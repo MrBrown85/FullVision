@@ -271,6 +271,7 @@ const PRECACHE_URLS = [
   '/shared/student-voice.js',
   '/teacher/learner-profile.js',
   '/shared/backup-restore.js',
+  '/teacher/cm-roster-dates.js',
   '/teacher/cm-roster-file.js',
   '/teacher/cm-block-picker.js',
   '/teacher/cm-std-help.js',

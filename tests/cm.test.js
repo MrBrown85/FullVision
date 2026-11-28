@@ -735,6 +735,31 @@ describe('cm-import-review', () => {
       var tmpl = readFileSync('roster-template.csv', 'utf8');
       expect(DashClassManager.rosterImportReady(DashClassManager.rosterImportTable(tmpl))).toBe(true);
     });
+
+    it("reads the FullVision field set's columns by name, Gender left out", () => {
+      var table = DashClassManager.rosterImportTable(
+        'Legal last name,Legal first name,Usual Name,Pupil #,Date of birth (mm/dd/yyyy),Gender,Primary email\n' +
+          'Bains,Arjun,AJ,1203400,04/10/2012,M,arjun.b@learn.example.ca\n' +
+          'Castillo,Maya,,1203407,02/24/2012,F,maya.c@learn.example.ca\n',
+      );
+      expect(table.map).toEqual(['lastName', 'firstName', 'preferred', 'studentNumber', 'dateOfBirth', '', 'email']);
+      expect(table.how).toEqual(['header', 'header', 'header', 'header', 'header', '', 'header']);
+      expect(DashClassManager.rosterImportReady(table)).toBe(true);
+    });
+
+    it('reads dates in the order the header names when every day is 12 or under', () => {
+      var table = DashClassManager.rosterImportTable(
+        'Legal last name,Legal first name,Date of birth (mm/dd/yyyy)\nBains,Arjun,04/10/2012\nCastillo,Maya,02/03/2012\n',
+      );
+      expect(table.dateOrder[2]).toBe('mdy');
+      expect(DashClassManager.rosterImportReady(table)).toBe(true);
+      expect(DashClassManager.rosterRowsFromTable(table).rows.map(r => r.dateOfBirth)).toEqual([
+        '2012-04-10',
+        '2012-02-03',
+      ]);
+      var plain = DashClassManager.rosterImportTable('Last,First,Birthday\nBains,Arjun,04/10/2012\n');
+      expect(plain.dateOrder[2]).toBe('ask');
+    });
   });
 
   describe('an empty class: the first import', () => {
