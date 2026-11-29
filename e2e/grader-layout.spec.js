@@ -186,10 +186,8 @@ test('Return and the Draft line are in view without scrolling on a rubric piece 
   await cell.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
   await expect(dialog).toBeVisible();
-  // The grading is longer than its room: it scrolls (beside the work, the scoring column scrolls on its own).
-  const scroller = (await dialog.evaluate(d => d.classList.contains('has-work')))
-    ? dialog.locator('.grader-panel-col')
-    : dialog.locator('.grader-scroll');
+  // The grading is longer than its room: the rubric column's middle scrolls on its own, under its head and over its foot.
+  const scroller = dialog.locator('.grader-panel-col .grader-scroll');
   expect(await scroller.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
   await expect(dialog.locator('.grader-returned')).toBeInViewport({ ratio: 1 });
 

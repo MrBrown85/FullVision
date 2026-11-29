@@ -1118,69 +1118,70 @@
   font-size: var(--text-base);
   font-weight: 600;
 }
-/* Every row puts its label over its control, so nothing is squeezed into
-   a side column or runs past the edge. */
-.grader-panel-col .grdl-card,
-.grader-panel-col .grdp-card {
+/* Beside the work, every row puts its label over its control, so nothing
+   is squeezed into a side column or runs past the edge. Without the work
+   the column is the dialog's width and the rows keep their own layouts. */
+.grader-dialog.has-work .grader-panel-col .grdl-card,
+.grader-dialog.has-work .grader-panel-col .grdp-card {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
 }
-.grader-panel-col .grdp-card {
+.grader-dialog.has-work .grader-panel-col .grdp-card {
   padding: var(--space-4);
 }
-.grader-panel-col .grdl-seg {
+.grader-dialog.has-work .grader-panel-col .grdl-seg {
   min-width: 0;
 }
-.grader-panel-col .grdl-level {
+.grader-dialog.has-work .grader-panel-col .grdl-level {
   min-width: 0;
   padding: 0 var(--space-2);
 }
-.grader-panel-col .grdt-note-row,
-.grader-panel-col .grader-report-note {
+.grader-dialog.has-work .grader-panel-col .grdt-note-row,
+.grader-dialog.has-work .grader-panel-col .grader-report-note {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
-.grader-panel-col .grdt-note-label {
+.grader-dialog.has-work .grader-panel-col .grdt-note-label {
   padding: 0;
 }
-.grader-panel-col .grader-report-note {
+.grader-dialog.has-work .grader-panel-col .grader-report-note {
   margin: 0;
 }
 /* Points: the box, "/ 10" and the percent on their own line. */
-.grader-panel-col .grdp-entry {
+.grader-dialog.has-work .grader-panel-col .grdp-entry {
   flex-wrap: wrap;
   gap: var(--space-3);
 }
-.grader-panel-col .grdp-pct {
+.grader-dialog.has-work .grader-panel-col .grdp-pct {
   margin-left: auto;
 }
 /* Single-point: name and codes, the Proficient Standard box, the levels,
    then Work On and Went Beyond, one under the next. */
-.grader-panel-col .grsp-legend {
+.grader-dialog.has-work .grader-panel-col .grsp-legend {
   display: none;
 }
-.grader-panel-col .grdt-crit.grsp-crit {
+.grader-dialog.has-work .grader-panel-col .grdt-crit.grsp-crit {
   display: flex;
   flex-direction: column;
   align-items: stretch;
 }
-.grader-panel-col .grsp-standard {
+.grader-dialog.has-work .grader-panel-col .grsp-standard {
   order: -1;
   padding: 0;
   align-items: stretch;
   text-align: left;
 }
-.grader-panel-col .grsp-standard .grdt-codes {
+.grader-dialog.has-work .grader-panel-col .grsp-standard .grdt-codes {
   justify-content: flex-start;
 }
-.grader-panel-col .grsp-words {
+.grader-dialog.has-work .grader-panel-col .grsp-words {
   padding: var(--space-3);
   border-radius: 10px;
   background: var(--divider-subtle);
   font-size: var(--text-sm);
 }
-.grader-panel-col .grsp-words::before {
+.grader-dialog.has-work .grader-panel-col .grsp-words::before {
   content: 'Proficient Standard';
   display: block;
   margin-bottom: 2px;
@@ -1188,25 +1189,25 @@
   font-weight: 700;
   color: var(--score-3-text);
 }
-.grader-panel-col .grsp-controls,
-.grader-panel-col .grsp-controls .grdl-seg {
+.grader-dialog.has-work .grader-panel-col .grsp-controls,
+.grader-dialog.has-work .grader-panel-col .grsp-controls .grdl-seg {
   justify-content: stretch;
   width: 100%;
 }
-.grader-panel-col .grsp-controls .grdl-level,
-.grader-panel-col .grsp-controls .grdl-pick {
+.grader-dialog.has-work .grader-panel-col .grsp-controls .grdl-level,
+.grader-dialog.has-work .grader-panel-col .grsp-controls .grdl-pick {
   flex: 1 1 0;
 }
-.grader-panel-col .grsp-standard .grdt-not-scored {
+.grader-dialog.has-work .grader-panel-col .grsp-standard .grdt-not-scored {
   align-self: flex-start;
 }
-.grader-panel-col .grsp-note {
+.grader-dialog.has-work .grader-panel-col .grsp-note {
   padding: 0;
   background: none;
 }
-.grader-panel-col .grsp-note .grdt-note,
-.grader-panel-col .grsp-note .grdt-note:focus,
-.grader-panel-col .grsp-note .grdt-note.has-text {
+.grader-dialog.has-work .grader-panel-col .grsp-note .grdt-note,
+.grader-dialog.has-work .grader-panel-col .grsp-note .grdt-note:focus,
+.grader-dialog.has-work .grader-panel-col .grsp-note .grdt-note.has-text {
   flex: none;
   min-height: 44px;
 }
