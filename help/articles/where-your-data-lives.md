@@ -3,7 +3,7 @@ title: Where Your Data Lives
 section: Privacy and Your Data
 order: 1
 summary: FullVision stores teacher and student information in a database in Canada. Each device keeps a working copy of the teacher's classes in the browser until sign-out.
-checked: 2026-11-05
+checked: 2026-11-29
 pages:
   - /dashboard
 demo: /dashboard
@@ -42,7 +42,7 @@ Demo Mode keeps everything on the device it runs on. Nothing in Demo Mode is sen
 
 ## Error Reports
 
-When an error occurs, it sends a report to Sentry, which stores reports in Germany. A report holds the error message, where in the code it happened, the page and the browser type. Before it is sent, FullVision removes log messages, form contents and the part of the page address that identifies a student, and masks email addresses, ids, dates and student numbers. No IP address is sent.
+When an error occurs, it sends a report to Sentry, which stores reports in Germany. A report holds the error message, where in the code it happened, the page and the browser type. Before it is sent, FullVision removes log messages, form contents and the part of the page address that identifies a student, and masks email addresses, ids, dates and student numbers. FullVision adds no IP address to a report, but Sentry sees the address of the device that sends it, as any website does. The Student Page sends no error reports.
 
 ## Download All My Data
 
