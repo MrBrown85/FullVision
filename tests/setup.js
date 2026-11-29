@@ -459,6 +459,7 @@ load('teacher/assign-list.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');
 load('teacher/grader-view.js');
+load('teacher/grader-tools.js');
 load('teacher/assign-grader-work.js');
 load('teacher/assign-returns.js');
 load('teacher/assign-grader-notes.js');

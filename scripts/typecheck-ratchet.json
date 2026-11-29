@@ -138,6 +138,7 @@
     "teacher/assign-grader-keys.js",
     "teacher/grader-top.js",
     "teacher/grader-view.js",
+    "teacher/grader-tools.js",
     "teacher/markup.js",
     "teacher/assign-comment-popover.js",
     "teacher/assign-rubric-grading.js",

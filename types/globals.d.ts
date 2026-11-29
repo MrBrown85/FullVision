@@ -640,9 +640,11 @@ interface Window {
 }
 declare var GraderTop: any;
 declare var GraderView: any;
+declare var GraderTools: any;
 interface Window {
   GraderTop?: any;
   GraderView?: any;
+  GraderTools?: any;
 }
 declare var CardMenu: any;
 declare var CommentLint: any;

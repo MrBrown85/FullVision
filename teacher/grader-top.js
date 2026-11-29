@@ -328,13 +328,13 @@
     return (
       '<section class="grader-work-sheet" aria-label="' +
       esc('Page ' + (at + 1) + ' of ' + n) +
-      // Side by Side: each page's own Rotate on its corner (GraderView.ROTATE).
+      // Side by Side: each page's own Rotate on its corner (GraderTools.ROTATE).
       '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
       at +
       '" aria-label="' +
       esc('Rotate Page ' + (at + 1)) +
       '" title="Rotate">' +
-      GraderView.ROTATE +
+      GraderTools.ROTATE +
       '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
       esc(file.id) +
       '" data-page="' +
