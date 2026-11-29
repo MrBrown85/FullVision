@@ -287,6 +287,39 @@ const SHOTS = [
     },
   },
   {
+    file: 'student-card.jpg',
+    async run(page) {
+      // One printed Student Card, drawn by the app's own card (cardHtml)
+      // at its printed size, with Demo Mode's sample code. The QR opens the
+      // student page's demo, as a Demo Mode card does.
+      await page.evaluate(() => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/teacher/qr-slips.css';
+        document.head.appendChild(link);
+        /** @type {any} */ (window).Router.withScripts('qrcode', () => {});
+      });
+      await page.waitForFunction(() => typeof (/** @type {any} */ (window).qrcode) === 'function', null, {
+        timeout: 15000,
+      });
+      await pause(page, 600);
+      await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        const url = 'https://fullvision.ca/s/#demo-card';
+        const item = { name: 'Cece Adeyemi', seq: 1, url, code: 'P3R8-WDK4' };
+        const card = document.createElement('div');
+        card.id = 'splash-card';
+        card.className = 'qs-slip';
+        card.style.cssText =
+          'position:fixed;top:40px;left:40px;z-index:99999;width:4in;height:2.625in;background:#fff;color:#000;border:0;';
+        card.innerHTML = w.StudentCards.cardHtml(item, 'Science 8 · Block A', w.QrSlips.qrSvg(url));
+        document.body.appendChild(card);
+      });
+      await pause(page, 400);
+      return page.locator('#splash-card');
+    },
+  },
+  {
     file: 'student-assignments.jpg',
     async run(page, base) {
       // The Light Refraction Lab waiting, with Send My Work.
