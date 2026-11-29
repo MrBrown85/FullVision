@@ -1,0 +1,38 @@
+/* FullVision's typeface: Inter 4.1, served from fullvision.ca itself.
+
+   Every computer shows the same letters (Colin, Nov 28 2026). Windows drew
+   the app in Segoe UI, wider and lighter than the Mac's San Francisco, so
+   labels wrapped and text looked thin on the school Dells. Inter is close to
+   San Francisco in width and weight and is open licensed (assets/fonts/OFL.txt).
+   It comes from this site, never a font service, so no third party sees who
+   opens a page (DECISIONS, "Self-hosted fonts").
+
+   One variable file holds every weight (100 to 900) and optical size; the
+   italic file loads only when a page shows italic text. Both are cut down to
+   the Latin letters, accents and symbols the app and students' names use
+   (assets/fonts/README.md). A character outside them, and every screen while
+   the file loads, falls back to the system stack after Inter in --font-base.
+
+   Print does not use Inter: Chrome prints a variable font as a Type 3 font,
+   which copiers process slowly (teacher/styles.css, @media print). Link this
+   file before teacher/styles.css so that print swap wins. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/fonts/InterVariable-4.1.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/assets/fonts/InterVariable-Italic-4.1.woff2') format('woff2');
+}
+
+:root {
+  --font-base: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+}

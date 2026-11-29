@@ -356,7 +356,7 @@ const LOGO =
 
 const STYLE = `
 body { margin: 0; background: #f5f5f7; color-scheme: light; }
-.fv { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif; color: #1d1d1f; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+.fv { font-family: var(--font-base); color: #1d1d1f; -webkit-font-smoothing: antialiased; min-height: 100vh; }
 a { color: #0071e3; }
 a:hover { color: #0058b0; }
 .skip { position: absolute; left: 16px; top: -48px; padding: 10px 14px; background: #fff; color: #1d1d1f; border-radius: 10px; box-shadow: 0 0 0 2px #0071e3; z-index: 10; }
@@ -585,6 +585,7 @@ function page({ title, description, articles, current, mainHtml, indexJson }) {
 <meta name="theme-color" content="#0071e3" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+<link rel="stylesheet" href="/shared/fonts.css" />
 <script src="/shared/sentry-init.js"></script>
 <style>${STYLE}</style>
 </head>

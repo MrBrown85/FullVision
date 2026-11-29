@@ -17,6 +17,7 @@ A classroom teacher who is not a software user. They know their rubric and the p
   - buttons: radius 10–14; secondary buttons blue-tinted; a filled primary uses `--active-fill` (#0066cc, 5.57:1 under white words), never `--active` (#007aff, 4.02:1), which is for links, focus rings and switches;
   - toolbar controls 32 px high and chips 24 px (`e2e/toolbar-consistency.spec.js` holds this);
   - no thin outlined capsules. A cloud of chips reads as early design: use short labelled checklists.
+- **One typeface everywhere: Inter**, served from fullvision.ca (`shared/fonts.css`, `--font-base`), so a school Dell in Edge shows the same letters as a Mac (Colin, 2026-11-28). A stylesheet never names its own sans stack: use `var(--font-base)`, or `--font-mono` for codes. Print keeps Helvetica Neue / Arial (`@media print` in `teacher/styles.css`). A fit still has to hold in the wide stand-in font (`docs/testing.md`), because the system fonts show while Inter loads and for any letter Inter lacks.
 - **Printed pages are black and white, always.** Reports, rubrics and handouts print in black and greys, never colour (Colin, 2026-11-27: "it can never be colour, ever"). Tell things apart by weight, shade, shape or a count, never by hue.
 - **Fixed sizes.** Controls keep their size so rows line up; a control's width never follows its text.
 - **Rows, not stray boxes.** A lone checkbox at the left of its own row reads as broken: make it a row with the label on the left and a switch on the right. A state must not look like a button.

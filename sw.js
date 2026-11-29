@@ -10,6 +10,11 @@ const PRECACHE_URLS = [
   '/',
   '/login.html',
   '/login.css',
+  // The typeface (shared/fonts.css, assets/fonts/README.md). The italic file
+  // is cached too, so italic text offline is still Inter.
+  '/shared/fonts.css',
+  '/assets/fonts/InterVariable-4.1.woff2',
+  '/assets/fonts/InterVariable-Italic-4.1.woff2',
   '/login-auth.js',
   '/manifest.json',
   '/favicon.svg',
