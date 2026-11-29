@@ -121,13 +121,22 @@ const SHOTS = [
       await tickRubric(page);
       await pause(page, 600);
       // The rubric half of the grader: ticks and the suggested level, from
-      // the first criterion down to the pinned Overall Comment.
+      // the first criterion to the foot of the last one that shows whole
+      // above the pinned Overall Comment, so no criterion is cut off.
       return {
         clip: await page.evaluate(() => {
-          const crit = document.querySelector('.grader-panel-col .grdt-crit[data-critid]').getBoundingClientRect();
+          const crits = [...document.querySelectorAll('.grader-panel-col .grdt-crit[data-critid]')].map(c =>
+            c.getBoundingClientRect(),
+          );
           const foot = document.querySelector('.grader-panel-col .grdt-overall').getBoundingClientRect();
+          const whole = crits.filter(r => r.bottom <= foot.top);
+          const first = crits[0];
+          const last = whole[whole.length - 1] || first;
+          // Half the gap between criteria above and below, so neither the
+          // panel's header nor the next criterion shows at the edge.
           const pad = 12;
-          return [crit.left - pad, crit.top - pad, crit.width + 2 * pad, foot.top - crit.top];
+          const edge = 6;
+          return [first.left - pad, first.top - edge, first.width + 2 * pad, last.bottom - first.top + 2 * edge];
         }),
       };
     },
@@ -273,6 +282,49 @@ const SHOTS = [
       await page.locator('.ps-screen').getByText('My Learning', { exact: true }).last().click();
       await pause(page, 1200);
       await page.locator('.ps-screen').getByText('Science Fair Proposal').first().click();
+      await pause(page, 1500);
+      return page.locator('.ps-screen');
+    },
+  },
+  {
+    file: 'student-card.jpg',
+    async run(page) {
+      // One printed Student Card, drawn by the app's own card (cardHtml)
+      // at its printed size, with Demo Mode's sample code. The QR opens the
+      // student page's demo, as a Demo Mode card does.
+      await page.evaluate(() => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/teacher/qr-slips.css';
+        document.head.appendChild(link);
+        /** @type {any} */ (window).Router.withScripts('qrcode', () => {});
+      });
+      await page.waitForFunction(() => typeof (/** @type {any} */ (window).qrcode) === 'function', null, {
+        timeout: 15000,
+      });
+      await pause(page, 600);
+      await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        const url = 'https://fullvision.ca/s/#demo-card';
+        const item = { name: 'Cece Adeyemi', seq: 1, url, code: 'P3R8-WDK4' };
+        const card = document.createElement('div');
+        card.id = 'splash-card';
+        card.className = 'qs-slip';
+        card.style.cssText =
+          'position:fixed;top:40px;left:40px;z-index:99999;width:4in;height:2.625in;background:#fff;color:#000;border:0;';
+        card.innerHTML = w.StudentCards.cardHtml(item, 'Science 8 · Block A', w.QrSlips.qrSvg(url));
+        document.body.appendChild(card);
+      });
+      await pause(page, 400);
+      return page.locator('#splash-card');
+    },
+  },
+  {
+    file: 'student-assignments.jpg',
+    async run(page, base) {
+      // The Light Refraction Lab waiting, with Send My Work.
+      await openPreview(page, base);
+      await page.locator('.ps-screen').getByText('Assignments', { exact: true }).last().click();
       await pause(page, 1500);
       return page.locator('.ps-screen');
     },
