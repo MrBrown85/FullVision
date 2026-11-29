@@ -101,7 +101,8 @@ window.DashRowFit = (function () {
     var divider = ghosts ? G + 1 : 0;
     // Enough cards to fill the row: they share it. Fewer: they keep the steady size.
     var fills = i.units >= cols || i.units + ghosts >= cols;
-    var w = fills ? (i.IW - (cols - 1) * G - divider) / cols : S;
+    // 1 px short: the room is measured in whole pixels, and a card that does not fit wraps.
+    var w = fills ? (i.IW - 1 - (cols - 1) * G - divider) / cols : S;
     w = Math.trunc(w * 100) / 100;
     return {
       lines: L,

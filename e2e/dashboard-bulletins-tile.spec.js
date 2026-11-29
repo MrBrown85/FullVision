@@ -55,7 +55,11 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
   const col = (await box(page, '.dash-row-left')).height;
   expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(1);
   expect(slot.height).toBeGreaterThanOrEqual(163);
-  expect(Math.abs(tile.height - slot.height)).toBeLessThanOrEqual(1);
+  await expect
+    .poll(async () =>
+      Math.abs((await box(page, '.dash-bulletins-tile')).height - (await box(page, '.dash-row-bulletins')).height),
+    )
+    .toBeLessThanOrEqual(1);
   expect(Math.round(slot.top - inbox.bottom)).toBe(12);
 
   const rows = page.locator('.dash-bulletins-row:visible');
