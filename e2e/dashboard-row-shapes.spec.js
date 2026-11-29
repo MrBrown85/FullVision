@@ -20,6 +20,11 @@ const SIZES = [
 ];
 
 async function demo(page, size, { noQuestion = false } = {}) {
+  // FV_THROTTLE=4: the CPU slowed that many times, as GitHub's runners are (CLAUDE.md rule 8).
+  if (process.env.FV_THROTTLE) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_THROTTLE) });
+  }
   await page.setViewportSize({ width: size.width, height: size.height });
   if (size.tablet) await page.addInitScript(() => document.documentElement.classList.add('fv-tablet'));
   await page.goto('/login.html?demo=1');
@@ -146,7 +151,8 @@ async function check(page, size, key, expectGhosts) {
     expect(m.overlap, where).toBe(false);
     expect(m.cut, where).toBe(false);
     expect(m.docOverflow, where).toBe(0);
-    expect(m.rowH, where).toBeGreaterThanOrEqual(m.stacked ? 0 : 419);
+    // The row is as tall as its tallest tile needs, up to the screen: never over it where the window allows.
+    expect(m.rowH, where).toBeGreaterThanOrEqual(m.stacked ? 0 : 180);
     // Where the window allows (the floor is 420), the row ends inside it, 12 px above its foot at most.
     if (!m.stacked && m.winH - 12 - m.rowTop >= 420) expect(m.rowBottom, where).toBeLessThanOrEqual(m.winH - 12 + 1);
     if (expectGhosts && !m.stacked) expect(m.ghosts, where).toBeGreaterThan(0);

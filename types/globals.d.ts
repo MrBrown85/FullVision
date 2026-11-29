@@ -457,6 +457,7 @@ declare var DashOverview: any; // teacher/dash-overview.js
 declare var DashTileRedraw: any; // teacher/dash-tile-redraw.js
 declare var DashNextReport: any; // teacher/dash-next-report.js
 declare var DashInboxQuestions: any; // teacher/dash-inbox-questions.js
+declare var DashBulletinsStrip: any; // teacher/dash-bulletins-strip.js
 declare var DashRowFit: any; // teacher/dash-row-fit.js
 declare var DashRowSize: any; // teacher/dash-row-size.js
 declare var DashComingUp: any; // teacher/dash-coming-up.js

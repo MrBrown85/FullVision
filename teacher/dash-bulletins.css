@@ -176,27 +176,6 @@
   color: var(--text-2);
   cursor: default;
 }
-.dash-bulletins-none {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--text-2);
-}
-.dash-bulletins-none b {
-  font-size: var(--text-md);
-  color: var(--text);
-}
-.dash-bulletins-none a {
-  color: var(--link);
-  white-space: nowrap;
-}
 /* Rows share the height under the header, each at least 40 px (48 on an iPad) so two lines of words fit; a row that would be thinner is not drawn, so none is ever cut and the spare is under one row's share. The container's height is the tile less its padding and border; the header is 32 px (44 on an iPad). */
 @container dash-bulletins (max-height: 239.99px) {
   .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(5) {

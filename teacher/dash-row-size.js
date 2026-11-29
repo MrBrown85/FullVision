@@ -62,17 +62,18 @@ window.DashRowSize = (function () {
     return row.getBoundingClientRect().top + (main ? main.scrollTop : 0) + (window.scrollY || 0);
   }
 
-  /** The Competencies tile as tall as all its rows: the tile less the list's box, plus the list's whole height.
+  /** The Competencies tile as tall as all its rows: the tile less the shown list's box, plus the list's whole content.
    * @param {Element} row */
   function _compNatural(row) {
     var tile = /** @type {HTMLElement | null} */ (row.querySelector('.dash-comp-tile'));
-    if (!tile) return 0;
-    var lists = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(tile.querySelectorAll('.dash-comp-list')));
-    var on = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-comp-page.is-on .dash-comp-list'));
-    var most = lists.reduce(function (m, l) {
-      return Math.max(m, l.scrollHeight);
-    }, 0);
-    return Math.ceil(tile.offsetHeight - (on ? on.clientHeight : 0) + most);
+    var list = /** @type {HTMLElement | null} */ (tile && tile.querySelector('.dash-comp-page.is-on .dash-comp-list'));
+    var box = list && list.parentElement;
+    var last = /** @type {HTMLElement | null} */ (list && list.lastElementChild);
+    if (!tile || !list || !box || !last) return 0;
+    // The list's padding-bottom is its fade's room.
+    var pad = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+    var content = last.offsetTop - list.offsetTop + last.offsetHeight + pad;
+    return Math.ceil(tile.offsetHeight - box.offsetHeight + content);
   }
 
   /** @param {Element} row
