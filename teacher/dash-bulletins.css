@@ -722,6 +722,36 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     padding: 0;
   }
 }
+/* iPad, a short tile (landscape, 150 to 180 px tall): the compact notes above, with each control still 44 px to press. Open Bulletins, Seen by and the words take their 44 px as a hit area (padding taken back by a negative margin, as Seen by does on a laptop), so the layout stays a note's height and nothing overlaps or is cut. */
+@container dash-bulletins (min-width: 580px) and (max-height: 249.99px) {
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -9px 0;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-seen {
+    min-height: 0;
+    padding: 14px 0;
+    margin: -14px 0;
+    line-height: 16px;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-row .dash-bulletins-words {
+    min-height: 0;
+    padding: 4px 0;
+    margin: -4px 0;
+    line-height: 1.4;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-blank-btn {
+    min-height: 0;
+    gap: 2px;
+    padding: 4px;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-blank-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .dash-bulletins-blank-btn {
     transition: none;
