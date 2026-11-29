@@ -105,3 +105,49 @@ describe('isTablet', () => {
     expect(tablet(390, 844, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 5)).toBe(false);
   });
 });
+
+// Windows draws a 17 px grey scrollbar in every scrolling box; html.fv-windows lets
+// teacher/styles.css draw thin ones there only (the older Dell audit, Nov 28 2026).
+describe('isWindows', () => {
+  const savedNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  afterEach(() => {
+    if (savedNav) Object.defineProperty(globalThis, 'navigator', savedNav);
+  });
+  function win(nav) {
+    Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true, writable: true });
+    load(1366, 768);
+    return globalThis.isWindows();
+  }
+  it('is true for Edge or Chrome on Windows', () => {
+    expect(
+      win({
+        userAgentData: { platform: 'Windows' },
+        platform: 'Win32',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/131.0',
+      }),
+    ).toBe(true);
+    expect(win({ platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })).toBe(true);
+  });
+  it('is false on a Mac, an iPad, a Chromebook and a phone', () => {
+    expect(
+      win({
+        userAgentData: { platform: 'macOS' },
+        platform: 'MacIntel',
+        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+      }),
+    ).toBe(false);
+    expect(
+      win({ platform: 'MacIntel', maxTouchPoints: 5, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }),
+    ).toBe(false);
+    expect(
+      win({
+        userAgentData: { platform: 'Chrome OS' },
+        platform: 'Linux x86_64',
+        userAgent: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)',
+      }),
+    ).toBe(false);
+    expect(win({ platform: 'iPhone', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)' })).toBe(
+      false,
+    );
+  });
+});
