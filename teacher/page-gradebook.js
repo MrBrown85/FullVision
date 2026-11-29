@@ -483,6 +483,7 @@ window.PageGradebook = (function () {
     if (keepScroll) restoreGridScroll(keepScroll);
     initGridHoverSync();
     initHeaderResize();
+    GradebookNameWidth.afterDraw();
     initColHoverTooltip();
     var again = refocus && _findCell(refocus);
     if (again) _selectCell(again);
