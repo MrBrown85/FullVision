@@ -158,13 +158,13 @@ describe('the pages beside the scoring', () => {
     );
     // The scoring sits in its own column, beside the pane.
     expect($(overlay, '.grader-panel-col .grader-body')).not.toBeNull();
-    // Both pages at once, side by side, each a sheet named for a screen reader: no pager.
+    // Every page, one under the next at Fit Width (the board opens so), each a sheet named for a screen reader: no pager.
     expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.getAttribute('aria-label'))).toEqual([
       'Page 1 of 2',
       'Page 2 of 2',
     ]);
     expect($(overlay, '[data-grader="work-page"]')).toBeNull();
-    expect($(overlay, '.grader-work-pages').className).toBe('grader-work-pages fit-all');
+    expect($(overlay, '.grader-work-pages').className).toBe('grader-work-pages fit-width');
     // How the pages show sits on the bar floating over the pages.
     expect($(overlay, '.grader-work .grader-work-bar [data-grader="work-fit"][data-fit="all"]')).not.toBeNull();
     expect(text($(overlay, '.grader-work-note-title'))).toBe('Ana’s Note, Sent With the Work');
@@ -188,6 +188,9 @@ describe('the pages beside the scoring', () => {
       'Whole Page',
       'Side by Side',
     ]);
+    // Fit Width as the board opens, until the teacher's choice is kept.
+    expect(fit()).toBe('grader-work-pages fit-width');
+    $(overlay, '[data-grader="work-fit"][data-fit="all"]').click();
     expect(fit()).toBe('grader-work-pages fit-all');
     const drawn = pages()[0];
     $(overlay, '[data-grader="work-fit"][data-fit="width"]').click();

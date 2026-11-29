@@ -56,6 +56,8 @@ test('draw, erase and write on a page in place; Return gives the student what is
   page.on('pageerror', e => errors.push(String(e)));
   const cid = await openDemo(page);
   const dialog = await openGrader(page, JORDAN);
+  // The whole page in view (the grader opens at Fit Width).
+  await dialog.locator('[data-grader="work-fit"][data-fit="page"]').click();
   // The sample's marks lie over the page in the work pane, each note's words beside its pin.
   const sheet = dialog.locator('.grader-work-sheet').first();
   await expect(sheet.locator('.markup-pin')).toHaveCount(3);

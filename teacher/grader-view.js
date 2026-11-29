@@ -47,11 +47,11 @@
     }
   }
 
-  /* The fit kept on this device: Fit Width, Whole Page or Side by Side
-     (which shows one page whole when there is only one). */
+  /* The fit kept on this device: Whole Page or Side by Side (one page shows
+     whole when there is only one), else Fit Width, as the board opens. */
   function fitSaved() {
     var f = _read(FIT_KEY);
-    return f === 'width' || f === 'page' ? f : 'all';
+    return f === 'page' || f === 'all' ? f : 'width';
   }
   function _zoomSaved() {
     var n = Number(_read(ZOOM_KEY));
@@ -73,7 +73,7 @@
 
   /* A fit chosen: 100% of it, kept on this device. */
   function chooseFit(w, fit) {
-    w.fit = fit === 'width' || fit === 'page' ? fit : 'all';
+    w.fit = fit === 'page' || fit === 'all' ? fit : 'width';
     w.zoom = 100;
     _write(FIT_KEY, w.fit);
     _write(ZOOM_KEY, null);
