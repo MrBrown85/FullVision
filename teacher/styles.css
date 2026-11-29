@@ -3564,7 +3564,52 @@ body.offline-active #app-dock {
   }
 }
 
+/* ── Scrollbars on Windows ─────────────────────────────────── */
+/* Windows draws a 17 px grey bar with arrows in every box that scrolls (the
+   student list, the main column, the Gradebook grid, the Observations feed,
+   Write Comments); a Mac hides its bars until you scroll. On Windows only
+   (html.fv-windows, shared/device.js) the bars are thin, round and in the
+   app's own grey, on a clear track, so a scrolling box reads as a scrolling
+   box without a slab of chrome beside it (the older Dell audit, Nov 28
+   2026). The standard properties serve Edge and Chrome 121 on and Firefox;
+   the -webkit- ones an older Edge. :where() keeps these at no weight, so a
+   box that hides its bar or draws its own (the top bar's tabs, the
+   roster's sideways bar, a rubric's preview) keeps its own rule; the
+   ::-webkit-scrollbar rules weigh no more than one such rule's own. */
+html.fv-windows {
+  --scrollbar-thumb: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.48);
+}
+:where(html.fv-windows),
+:where(html.fv-windows *:not(.cm-rs-scroll):not(.af-start-preview)) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+:where(html.fv-windows) ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-track,
+:where(html.fv-windows) ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
 /* ── Dark Mode ─────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  html.fv-windows {
+    --scrollbar-thumb: rgba(255, 255, 255, 0.3);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.48);
+  }
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1c1e;
