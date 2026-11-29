@@ -108,9 +108,10 @@ async function measure(page) {
     const stacked = !!left && !!comp && comp.top >= left.bottom - 1;
     const tiles = ['.dash-row-inbox', '.dash-row-bulletins'].map(r).filter(Boolean);
     const overlap = tiles.some((t, i) => i && t.top < tiles[i - 1].bottom - 0.5);
-    const cut = [...document.querySelectorAll('.dash-comp-tile, #dash-inbox, .dash-recent, .dash-bulletins-tile')].some(
-      t => t.scrollWidth > t.clientWidth + 1,
-    );
+    const cutTiles = [...document.querySelectorAll('.dash-comp-tile, #dash-inbox, .dash-recent, .dash-bulletins-tile')]
+      .filter(t => t.scrollWidth > t.clientWidth + 1)
+      .map(t => (t.id || t.className) + ' ' + t.scrollWidth + '>' + t.clientWidth);
+    const cut = cutTiles.length ? cutTiles.join(', ') : false;
     const cards = [
       ...document.querySelectorAll(
         '.dash-inbox-stacks-cards > .dash-inbox-stack-group, .dash-inbox-stacks-cards .dash-inbox-return, .dash-coming-card:not([hidden])',
@@ -138,6 +139,17 @@ async function measure(page) {
           ? Math.abs(cb.right - 12 - Math.max(...firstRow.map(c => c.getBoundingClientRect().right)))
           : null,
       compW: comp.width,
+      pageH: (() => {
+        const st = document.querySelector('.dash-inbox-stacks');
+        const v = st ? parseFloat(getComputedStyle(st).getPropertyValue('--dash-inbox-sh')) : NaN;
+        return isNaN(v) ? null : v;
+      })(),
+      studentsTop: (() => {
+        const h = [...document.querySelectorAll('h2, .dash-section-title')].find(e =>
+          /^\s*Students/.test(e.textContent || ''),
+        );
+        return h ? h.getBoundingClientRect().top : null;
+      })(),
       rowW: row.width,
     };
   });
@@ -151,10 +163,14 @@ async function check(page, size, key, expectGhosts) {
     expect(m.overlap, where).toBe(false);
     expect(m.cut, where).toBe(false);
     expect(m.docOverflow, where).toBe(0);
-    // The row is as tall as its tallest tile needs, up to the screen: never over it where the window allows.
-    expect(m.rowH, where).toBeGreaterThanOrEqual(m.stacked ? 0 : 180);
-    // Where the window allows (the floor is 420), the row ends inside it, 12 px above its foot at most.
-    if (!m.stacked && m.winH - 12 - m.rowTop >= 420) expect(m.rowBottom, where).toBeLessThanOrEqual(m.winH - 12 + 1);
+    // The row always fills the window (the Students bar starts below the fold, Colin Nov 28): it reaches
+    // 12 px above the window's foot, or runs past it where stacks keep their 112 px floor.
+    if (!m.stacked) {
+      expect(m.rowBottom, where).toBeGreaterThanOrEqual(Math.min(m.winH - 12, m.rowTop + 420) - 1);
+      if (m.winH - 12 - m.rowTop >= 420 && !(m.pageH <= 112))
+        expect(m.rowBottom, where).toBeLessThanOrEqual(m.winH - 12 + 1);
+      expect(m.studentsTop === null || m.studentsTop >= m.winH - 1, where + ' Students below the fold').toBe(true);
+    }
     if (expectGhosts && !m.stacked) expect(m.ghosts, where).toBeGreaterThan(0);
     if (m.cardsAcross > 1 && m.ghosts === 0 && !m.stacked) expect(m.edgeGap, where).toBeLessThanOrEqual(13);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${key}-${size.name}-${font}.png` });

@@ -82,10 +82,26 @@
   padding: 0;
   overflow: hidden;
 }
-/* More rows than show: the bottom edge fades, so the next row reads as more. */
-.dash-inbox-stacks-row.is-more .dash-inbox-stacks-cards {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+/* More rows than show: the head says "+ N More" (dash-row-size.js). The row
+   is never faded: a fade lay over the titles' second line (Colin, Nov 28,
+   "that's a downgrade"). It still scrolls with a wheel or a swipe, with no
+   bar drawn (a Windows bar is 17 px of grey). */
+.dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-cards {
+  scrollbar-width: none;
+}
+.dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-cards::-webkit-scrollbar {
+  display: none;
+}
+.dash-inbox-more {
+  /* Gives way first in a narrow head: it shortens, then goes, never widens the tile. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
 }
 .dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-cards {
   max-height: 100%;

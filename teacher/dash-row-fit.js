@@ -20,7 +20,7 @@ window.DashRowFit = (function () {
     BAND: 24,
     TITLE: 32,
     STRIP: 56,
-    NOTE_MAX: 168,
+    NOTE_MAX: 240,
     ROW_MIN: 420,
     SHORT_WINDOW: 760,
     COMP_MIN: 260,
@@ -31,7 +31,7 @@ window.DashRowFit = (function () {
     BUL_NATURAL: 236,
     QUIET: 64,
     PAGE_MAX: 208,
-    PAGE_MIN: 64,
+    PAGE_MIN: 112,
     STACK_MIN: 88,
     STACK_MAX: 200,
     RETURN_EXTRA: 40,
@@ -189,11 +189,11 @@ window.DashRowFit = (function () {
     } else if (i.kind === 'quiet') {
       nat = K.QUIET;
     }
-    if (i.kind === 'fill') {
-      rowH = screenH;
-    } else {
-      rowH = Math.min(screenH, Math.max(nat + b.want, i.compNat));
-    }
+    // The row always fills the window: the Students bar and cards start below the fold at
+    // every window size (Colin, Nov 28). It never shrinks to its tiles. Stacks are never
+    // shrunk below 112 px of page either: on a short screen the row runs past the bottom.
+    rowH = screenH;
+    if (i.kind === 'stacks') rowH = Math.max(rowH, nat + b.least);
     if (i.bul === 'strip') slotH = rowH - K.GAP - K.STRIP;
     else if (i.bul === 'notes' || i.bul === 'rows') slotH = i.kind === 'fill' ? share : Math.min(nat, rowH - b.least);
     else slotH = rowH;

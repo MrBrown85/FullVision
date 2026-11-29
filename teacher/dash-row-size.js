@@ -161,6 +161,33 @@ window.DashRowSize = (function () {
     var cards = /** @type {HTMLElement | null} */ (st.querySelector('.dash-inbox-stacks-cards'));
     var rowEl = st.querySelector('#dash-inbox-stacks-row');
     if (cards && rowEl) rowEl.classList.toggle('is-more', cards.scrollHeight - cards.clientHeight > 12);
+    _moreStacks(st, cards);
+  }
+
+  /** "+ N More" in the Inbox's head: the stacks below the first row, which the row hides.
+   * @param {HTMLElement} st the stacks @param {HTMLElement | null} cards */
+  function _moreStacks(st, cards) {
+    var tile = /** @type {HTMLElement | null} */ (st.closest('.dash-inbox'));
+    var head = tile && /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
+    if (!head) return;
+    var groups = cards ? Array.prototype.slice.call(cards.querySelectorAll('.dash-inbox-stack-group')) : [];
+    var top = groups.length ? groups[0].offsetTop : 0;
+    var hidden = groups.filter(function (/** @type {HTMLElement} */ g) {
+      return g.offsetTop > top + 4;
+    }).length;
+    var el = /** @type {HTMLElement | null} */ (head.querySelector('.dash-inbox-more'));
+    if (!hidden) {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('span');
+      el.className = 'dash-inbox-more';
+      var title = head.querySelector('.dash-inbox-switch, .seg, [role="tablist"]');
+      if (title && title.nextSibling) head.insertBefore(el, title.nextSibling);
+      else head.appendChild(el);
+    }
+    el.textContent = '+ ' + hidden + ' More';
   }
 
   /** Recent Assessments: as many rows as the tile has room for.
@@ -200,9 +227,13 @@ window.DashRowSize = (function () {
     var cols = F.noteColumns(BW);
     var notes = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ol.querySelectorAll('.dash-bulletins-row')));
     var shown = Math.min(notes.length, cols);
-    var noteH = F.g4(Math.min(bulH - 68, F.K.NOTE_MAX));
+    var noteH = F.g4(Math.min(bulH - 76, F.K.NOTE_MAX));
     var lines = Math.max(1, Math.trunc((noteH - 24 - 16 - 16) / 20));
-    var w = Math.trunc(((BW - (cols - 1) * 16) / cols) * 100) / 100;
+    // With room to spare the blank note is one more column: every note and Write a Bulletin
+    // share the row in equal parts, up to 420 px each, so the blank is never a wide empty box.
+    var room0 = notes.length < cols;
+    var parts = room0 ? notes.length + 1 : cols;
+    var w = Math.min(420, Math.trunc(((BW - (parts - 1) * 16) / parts) * 100) / 100);
     notes.forEach(function (el, i) {
       if (i < shown) el.style.removeProperty('display');
       else el.style.setProperty('display', 'none', 'important');
@@ -215,7 +246,7 @@ window.DashRowSize = (function () {
     }
     ol.style.setProperty(
       'grid-template-columns',
-      room ? 'repeat(' + shown + ', ' + w + 'px) minmax(0, 1fr)' : 'repeat(' + shown + ', minmax(0, 1fr))',
+      room ? 'repeat(' + (shown + 1) + ', ' + w + 'px)' : 'repeat(' + shown + ', minmax(0, 1fr))',
       'important',
     );
     ol.style.setProperty('--dbn-h', Math.max(noteH, 0) + 'px');

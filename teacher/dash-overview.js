@@ -374,9 +374,9 @@ window.DashOverview = (function () {
   }
 
   /* ── The middle row (docs/plans/dashboard-inbox-plan.md) ──
-     One row: a left column and one Competencies tile. The row is as tall as
-     its tallest tile needs, up to what the window leaves below where it
-     starts, never under 420 px; DashRowFit has the rules and DashRowSize
+     One row: a left column and one Competencies tile. The row fills what the
+     window leaves below where it starts, never under 420 px, so the
+     Students bar is always below the fold; DashRowFit has the rules and DashRowSize
      writes them to the page. */
   /** The tallest the row may be: the window less where the row starts and one gap, never under 420.
    * @param {number} winH @param {number} rowTop */

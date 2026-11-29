@@ -69,15 +69,46 @@ describe('the Inbox stacks fill the row', () => {
   });
 });
 
-describe('the row is as tall as its tallest tile needs', () => {
-  it('a new class with Send Work off: Recent and the strip, up to the screen', () => {
+describe('the row always fills the window (the Students bar starts below the fold)', () => {
+  it('a new class with Send Work off still fills the screen: Recent takes all but the strip', () => {
     const p = F().plan({ screenH: 443, compNat: 300, bul: 'strip', kind: 'recent', recent: 0, coming: 0, hint: true });
-    expect(p.rowH).toBeLessThan(443);
+    expect(p.rowH).toBe(443);
     expect(p.slotH + 12 + 56).toBe(p.rowH);
   });
-  it('never over the screen', () => {
+  it('a quiet Inbox with notes: the row fills the screen and Bulletins takes the rest', () => {
+    const p = F().plan({
+      screenH: 900,
+      compNat: 300,
+      bul: 'notes',
+      kind: 'stacks',
+      IW: 1100,
+      units: 1,
+      upcoming: 0,
+      qn: 0,
+      hasReturn: false,
+    });
+    expect(p.rowH).toBe(900);
+    expect(p.slotH + 12 + p.bulH).toBe(900);
+  });
+  it('never over the screen while nothing needs it', () => {
     const p = F().plan({ screenH: 420, compNat: 900, bul: 'none', kind: 'recent', recent: 12, coming: 3, hint: true });
     expect(p.rowH).toBe(420);
+  });
+  it('a short screen: the stacks keep 112 px of page and the row runs past the bottom', () => {
+    const p = F().plan({
+      screenH: 443,
+      compNat: 300,
+      bul: 'notes',
+      kind: 'stacks',
+      IW: 680,
+      units: 2,
+      upcoming: 0,
+      qn: 1,
+      hasReturn: true,
+    });
+    expect(p.inbox && p.inbox.pageH).toBeGreaterThanOrEqual(112);
+    expect(p.rowH).toBeGreaterThan(443);
+    expect(p.bulH).toBeGreaterThanOrEqual(164);
   });
   it('Recent Assessments shows the rows the tile has room for, at least one', () => {
     expect(F().recentRows(150, 8, 0, true)).toBe(1);
