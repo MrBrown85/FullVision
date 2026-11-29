@@ -31,11 +31,12 @@ window.DashRowFit = (function () {
     BUL_NATURAL: 236,
     QUIET: 64,
     PAGE_MAX: 208,
-    PAGE_MAX_ONE: 288,
+    PAGE_MAX_ONE: 420,
     ROW_GAP: 24,
     PAGE_MIN: 112,
     STACK_MIN: 100,
     STACK_MAX: 220,
+    STACK_MAX_ONE: 320,
     RETURN_EXTRA: 40,
     MAX_RECENT: 12,
     MAX_COMING_ROWS: 3,
@@ -94,35 +95,35 @@ window.DashRowFit = (function () {
    * head and line: the tile's head and a question line as laid out (the board's 32 and 40 unless a finger-sized control makes them taller).
    * @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean, head?: number, line?: number }} i */
   /** The page height, columns and rows the Inbox's stacks take in `room` px (the share less the
-   * tile's fixed parts and question lines): one row of steady stacks; more stacks than it holds take
-   * whole extra rows (each at least 140 px of page); stacks that all show grow into what is left.
-   * @param {number} room @param {number} units @param {(h: number) => { S: number, cols: number }} lay */
+   * tile's fixed parts and question lines). Each count of rows is tried at the largest page that
+   * shows the most stacks; the choice shows the most stacks, then the largest page. One row may
+   * shrink a little to hold every stack (an iPad: 4, not 3 and "+ 1 More"), or grow to 420 px when
+   * they all fit; extra rows keep at least 120 px of page. Never an empty Bulletins tile from
+   * stacks held small.
+   * @param {number} room @param {number} units @param {(h: number, max?: number) => { S: number, cols: number }} lay */
   function stackRows(room, units, lay) {
     var extra = K.ROW_GAP + 8 + K.TITLE;
-    var pageH = clamp(g4(room), K.PAGE_MIN, K.PAGE_MAX);
-    var l = lay(pageH);
-    var rows = 1;
-    if (units > l.cols) {
-      for (var k = Math.ceil(units / l.cols); k > 1; k--) {
-        var hk = Math.min(K.PAGE_MAX, g4((room - (k - 1) * extra) / k));
-        if (hk < 140) continue;
-        var lk = lay(hk);
-        rows = Math.min(k, Math.ceil(units / lk.cols));
-        pageH = hk;
-        l = lk;
+    /** @type {{ pageH: number, l: { S: number, cols: number }, rows: number } | null} */
+    var all = null;
+    /** @type {{ pageH: number, l: { S: number, cols: number }, rows: number } | null} */
+    var most = null;
+    for (var k = 1; k <= 6; k++) {
+      var top = Math.min(K.PAGE_MAX_ONE, g4((room - (k - 1) * extra) / k));
+      var least = k === 1 ? K.PAGE_MIN : 120;
+      if (top < least) break;
+      var lt = lay(Math.min(top, K.PAGE_MAX));
+      if (!most || Math.min(top, K.PAGE_MAX) > most.pageH) most = { pageH: Math.min(top, K.PAGE_MAX), l: lt, rows: k };
+      for (var h = top; h >= least; h -= 4) {
+        var lh = lay(h, h > K.PAGE_MAX ? K.STACK_MAX_ONE : undefined);
+        if (k * lh.cols < units) continue;
+        if (!all || h > all.pageH) all = { pageH: h, l: lh, rows: k };
         break;
       }
     }
-    if (rows * l.cols >= units) {
-      // Every stack shows: the rows may grow into what is left, while they still all fit.
-      var hg = Math.min(K.PAGE_MAX_ONE, g4((room - (rows - 1) * extra) / rows));
-      var lg = lay(hg);
-      if (hg > pageH && Math.ceil(units / lg.cols) <= rows) {
-        pageH = hg;
-        l = lg;
-      }
-    }
-    return { pageH: pageH, l: l, rows: rows };
+    // Every stack showing beats a bigger page with some hidden; with some hidden, the biggest page.
+    var best = all || most || { pageH: K.PAGE_MIN, l: lay(K.PAGE_MIN), rows: 1 };
+    best.rows = Math.max(1, Math.min(best.rows, Math.ceil(units / best.l.cols)));
+    return best;
   }
 
   function inboxPlan(i) {
@@ -133,8 +134,8 @@ window.DashRowFit = (function () {
     /** Columns for a page height: as many whole steady-size cards as fit, which then share the
      * spare width, so a card only ever grows to fill the row (never shrinks to squeeze one more in).
      * @param {number} h */
-    var lay = function (h) {
-      var S = clamp(Math.round(h * 0.76), K.STACK_MIN, K.STACK_MAX);
+    var lay = function (h, max) {
+      var S = clamp(Math.round(h * 0.76), K.STACK_MIN, max || K.STACK_MAX);
       return { S: S, cols: Math.max(1, Math.floor((i.IW + G) / (S + G))) };
     };
     var pick = stackRows(i.share - fixed - q, i.units, lay);

@@ -97,6 +97,10 @@
   text-decoration: none;
   cursor: pointer;
 }
+/* Beside the view switch, not pushed out to the middle by the head's own link rule. */
+.page-dashboard .dash-section-title a.dash-inbox-more {
+  margin-left: 0;
+}
 .dash-inbox-more:hover {
   text-decoration: underline;
 }

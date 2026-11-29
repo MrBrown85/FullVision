@@ -116,6 +116,24 @@ describe('the row always fills the window (the Students bar starts below the fol
   });
 });
 
+describe('the stacks the Inbox shows', () => {
+  it('a little smaller holds every stack in one row (an iPad: 4, not 3 and "+ 1 More")', () => {
+    const p = F().inboxPlan({ share: 300, IW: 560, units: 4, upcoming: 0, qn: 0, hasReturn: false });
+    expect(p.cols * p.rows).toBeGreaterThanOrEqual(4);
+    expect(p.pageH).toBeGreaterThanOrEqual(112);
+  });
+  it('a tall screen shows a second row rather than leave stacks hidden', () => {
+    const p = F().inboxPlan({ share: 620, IW: 1100, units: 10, upcoming: 0, qn: 0, hasReturn: true });
+    expect(p.rows).toBe(2);
+    expect(p.cols * p.rows).toBeGreaterThanOrEqual(10);
+  });
+  it('every stack showing, the stacks grow into the room (never past 420 px)', () => {
+    const p = F().inboxPlan({ share: 700, IW: 1900, units: 4, upcoming: 0, qn: 0, hasReturn: false });
+    expect(p.pageH).toBeGreaterThan(208);
+    expect(p.pageH).toBeLessThanOrEqual(420);
+  });
+});
+
 describe('Bulletins notes', () => {
   it('a column is at least 240 px wide', () => {
     expect(F().noteColumns(687)).toBe(2);
