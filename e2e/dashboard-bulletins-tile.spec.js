@@ -48,20 +48,13 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
 }) => {
   await open(page);
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  // The stacks size themselves once the tile is drawn again without the question.
-  await expect
-    .poll(
-      async () => (await box(page, '.dash-row-inbox')).height - ((await box(page, '.dash-row-left')).height - 12) * 0.6,
-    )
-    .toBeLessThanOrEqual(1);
   const inbox = await box(page, '.dash-row-inbox');
   const slot = await box(page, '.dash-row-bulletins');
   const tile = await box(page, '.dash-bulletins-tile');
-  // The Inbox is as tall as its row of stacks, never over its 60%; Bulletins has the rest (Colin, Nov 26).
+  // The Inbox is as tall as its row of stacks; Bulletins has the rest, never under 164 px (board "Dashboard Row, Revised After Review", Nov 28).
   const col = (await box(page, '.dash-row-left')).height;
-  expect(inbox.height).toBeLessThanOrEqual((col - 12) * 0.6 + 1);
   expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(1);
-  expect(slot.height).toBeGreaterThanOrEqual((col - 12) * 0.4 - 1);
+  expect(slot.height).toBeGreaterThanOrEqual(163);
   expect(Math.abs(tile.height - slot.height)).toBeLessThanOrEqual(1);
   expect(Math.round(slot.top - inbox.bottom)).toBe(12);
 
@@ -203,9 +196,6 @@ test('at 1100 x 900 the Inbox slot is at most 60% and the tile at least 239 px, 
   expect(Math.round((await box(page, '.dash-row')).height)).toBe(629);
   // The stacks size themselves once the row has its height, so the tiles settle a moment after the draw.
   await expect.poll(async () => (await box(page, '.dash-bulletins-tile')).height).toBeGreaterThanOrEqual(238);
-  expect((await box(page, '.dash-row-inbox')).height).toBeLessThanOrEqual(
-    ((await box(page, '.dash-row-left')).height - 12) * 0.6 + 1,
-  );
   await expect(page.locator('.dash-bulletins-row')).toHaveCount(3);
 });
 
