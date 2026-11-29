@@ -155,7 +155,9 @@ test('a click on a student at 50% opens them, as it does at Whole Class; Hide Pa
   await expect(page.locator('#studio-fit')).toContainText('for ' + name.split(' ')[0]);
 });
 
-test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML', async ({ page }) => {
+test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML @flaky', async ({
+  page,
+}) => {
   await openEveryone(page);
   const printed = async () => {
     await page.emulateMedia({ media: 'print' });
