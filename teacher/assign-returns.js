@@ -590,9 +590,8 @@
 
   // html-safe: Show's menu, Return N Graded last while grades wait (GraderTop.showMenuHtml)
   function _graderShowHtml(cid, a, counts) {
-    var g = pageState._grader;
-    var waiting = _holdsGrades(cid) ? GraderWork.draftsReturned(cid, a.id, g.studentIds) : [];
-    return GraderTop.showMenuHtml(_graderShowKeys(cid, a), _SHOW_LABELS, g.show || 'all', counts, cid, waiting);
+    var waiting = _holdsGrades(cid) ? GraderWork.draftsReturned(cid, a.id, pageState._grader.studentIds) : [];
+    return GraderTop.showMenuHtml(_graderShowKeys(cid, a), _SHOW_LABELS, counts, cid, a, waiting, pageState);
   }
 
   /* The bar is made only in a class that holds grades, under the

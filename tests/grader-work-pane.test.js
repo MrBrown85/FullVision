@@ -266,11 +266,19 @@ describe('the pages beside the scoring', () => {
     expect($(overlay, '.grader-work-what').getAttribute('title')).toMatch(/· 2 photos$/);
   });
 
-  // The strip of initials went (the board): Show's To Grade lists the work waiting, and ← → step through it.
-  it('Show’s To Grade counts the students whose work waits; there is no strip', () => {
+  // The strip of initials moved into Show's menu (the board, with the review): the students whose work waits,
+  // by name, under the choices; a name opens that student.
+  it('Show’s menu lists the students whose work waits, by name, and a name opens them', () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
-    expect($(overlay, '.grader-work-who')).toBeNull();
     expect(text($(overlay, '.grader-show [data-show="tograde"]'))).toBe('To Grade 3');
+    expect(text($(overlay, '.grader-show-menu .grader-menu-head'))).toBe('Students to Grade');
+    const who = () => Array.from(overlay.querySelectorAll('.grader-show-menu .grader-work-who'));
+    expect(who().map(text)).toEqual(['Ana Avila', 'Bo Bell', 'Cy Cole']);
+    expect(who()[0].getAttribute('aria-current')).toBe('true');
+    who()[2].click();
+    expect(text($(overlay, '.grader-student'))).toBe('Cy Cole');
+    expect(who()[2].getAttribute('aria-current')).toBe('true');
+    expect($(overlay, '.grader-show-btn').getAttribute('aria-label')).toBe('Show: All, ' + getStudents(CID).length);
   });
 });
 

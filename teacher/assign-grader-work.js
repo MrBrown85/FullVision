@@ -332,7 +332,7 @@
         '<div class="grader-work-pages">' +
         files
           .map(function (file, at) {
-            return GraderTop.sheetHtml(a, file, at, files.length);
+            return GraderTools.sheetHtml(a, file, at, files.length);
           })
           .join('') +
         '</div>';

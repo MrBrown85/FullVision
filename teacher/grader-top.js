@@ -119,10 +119,15 @@
      the students with one), which asks first as it always has (Colin, Nov 29
      2026). */
   // html-safe: labels are fixed words, counts are numbers, keys are fixed; the names in the title go through esc
-  function showMenuHtml(keys, labels, show, counts, cid, waiting) {
+  function showMenuHtml(keys, labels, counts, cid, a, waiting, pageState) {
+    var g = pageState._grader;
+    var show = g.show || 'all';
+    var sid = pageState.focusStudentId;
     return (
       '<button type="button" class="grader-show-btn" data-grader-menu="show" aria-haspopup="menu" aria-expanded="false" aria-label="Show: ' +
       labels[show] +
+      ', ' +
+      (counts[show] || 0) +
       '">' +
       labels[show] +
       ' <span class="grader-show-n">' +
@@ -148,10 +153,60 @@
           );
         })
         .join('') +
+      (a && keys.indexOf('tograde') >= 0 ? _waitingHtml(cid, a, sid, g) : '') +
       (waiting && waiting.length
         ? '<span class="grader-menu-sep" role="separator"></span>' + _returnAllHtml(cid, waiting)
         : '') +
       '</div>'
+    );
+  }
+
+  /* Under the choices, the students (or groups) whose work waits, by name:
+     a click opens one (the strip of initials this replaced did). */
+  // html-safe: names go through esc; ids are ours
+  function _waitingHtml(cid, a, sid, g) {
+    var waiting = GraderWork.workCounts(cid, a.id, g.studentIds).ids.tograde;
+    if (!waiting.length) return '';
+    var byId = {};
+    getStudents(cid).forEach(function (s) {
+      byId[s.id] = s;
+    });
+    var order = sortStudents(getStudents(cid), 'lastName').map(function (s) {
+      return s.id;
+    });
+    var units = groupGradingUnits(cid, a, order);
+    var items = units
+      ? units
+          .filter(function (u) {
+            return (u.linked || [u.sid]).some(function (id) {
+              return waiting.indexOf(id) >= 0;
+            });
+          })
+          .map(function (u) {
+            var ids = u.linked || [u.sid];
+            var name = u.linked ? collabGroupLabel(u.group) : displayNameWithLast(byId[u.sid] || {});
+            return { to: u.source || u.sid, name: name, here: ids.indexOf(sid) >= 0 };
+          })
+      : waiting.map(function (id) {
+          return { to: id, name: displayNameWithLast(byId[id] || {}), here: id === sid };
+        });
+    return (
+      '<span class="grader-menu-sep" role="separator"></span><span class="grader-menu-head" role="presentation">' +
+      (units ? 'Groups to Grade' : 'Students to Grade') +
+      '</span>' +
+      items
+        .map(function (it) {
+          return (
+            '<button type="button" class="grader-menu-item grader-work-who" role="menuitem" data-grader="work-open" data-sid="' +
+            esc(it.to) +
+            '"' +
+            (it.here ? ' aria-current="true"' : '') +
+            '><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
+            esc(it.name) +
+            '</span></button>'
+          );
+        })
+        .join('')
     );
   }
 
@@ -317,36 +372,6 @@
     h.title = label;
   }
 
-  /* One page: a sheet with its own Rotate (shown in Side by Side) and its
-     surface, the picture with whatever is drawn over it. */
-  // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
-  function sheetHtml(a, file, at, n) {
-    var size =
-      file.width > 0 && file.height > 0
-        ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
-        : '';
-    return (
-      '<section class="grader-work-sheet" aria-label="' +
-      esc('Page ' + (at + 1) + ' of ' + n) +
-      // Side by Side: each page's own Rotate on its corner (GraderTools.ROTATE).
-      '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
-      at +
-      '" aria-label="' +
-      esc('Rotate Page ' + (at + 1)) +
-      '" title="Rotate">' +
-      GraderTools.ROTATE +
-      '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
-      esc(file.id) +
-      '" data-page="' +
-      (at + 1) +
-      '"><img class="grader-work-img" draggable="false" alt="' +
-      esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
-      '"' +
-      size +
-      '></div></div></section>'
-    );
-  }
-
   /* The rubric's name over the column: the rubric's own, or what the
      piece is graded by. */
   function rubricName(cid, a) {
@@ -361,7 +386,6 @@
     showMenuHtml: showMenuHtml,
     refreshMore: refreshMore,
     rubricName: rubricName,
-    sheetHtml: sheetHtml,
     syncHandle: syncHandle,
     shortLevels: shortLevels,
     closeMenu: closeMenu,

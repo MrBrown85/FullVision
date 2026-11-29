@@ -123,11 +123,12 @@ describe('the grader on a group', () => {
     expect(overlay.querySelector('.grader-work-sheet').getAttribute('aria-label')).toBe('Page 1 of 2');
     expect(overlay.querySelector('.grader-work-note-title').textContent).toBe('Priya’s Note, Sent for the Group');
     expect(overlay.querySelector('.grader-work-unsubmit')).toBeNull();
-    // The strip of initials went (Show's To Grade covers it): ← → step group by group.
-    expect(overlay.querySelector('.grader-work-strip')).toBeNull();
-    expect(overlay.querySelector('.grader-student').textContent).toBe('Group 1');
-    for (let i = 0; i < 4 && !/^Sent by Eli G\./.test(overlay.querySelector('.grader-work-what').textContent); i++)
-      click(overlay.querySelector('[data-grader="next"]'));
+    // The groups whose work waits, by name, in Show's menu (the strip of faces moved there); a name opens one.
+    const who = [...overlay.querySelectorAll('.grader-show-menu .grader-work-who')];
+    expect(overlay.querySelector('.grader-show-menu .grader-menu-head').textContent).toBe('Groups to Grade');
+    expect(who.map(b => b.textContent)).toEqual(['Group 1', 'Group 2', 'Group 3', 'Group 4']);
+    expect(overlay.querySelector('.grader-show-menu [aria-current="true"]').textContent).toBe('Group 1');
+    click(who[2]);
     expect(overlay.querySelector('.grader-work-what').getAttribute('title')).toMatch(/^Sent by Eli G\. for the group/);
   });
 

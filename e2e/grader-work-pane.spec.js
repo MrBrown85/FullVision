@@ -106,6 +106,12 @@ test('the work beside the scoring, Focus on Work, and To Grade', async ({ page }
   await expect(dialog.locator('.grader-student')).toHaveText(names[0]);
   await dialog.locator('[data-grader="next"]').click();
   await expect(dialog.locator('.grader-student')).toHaveText(names[1]);
+  // …and the waiting students are named in the menu: a name opens them.
+  await dialog.locator('.grader-show-btn').click();
+  const who = dialog.locator('.grader-show-menu .grader-work-who');
+  await expect(who).toHaveText(names);
+  await who.nth(0).click();
+  await expect(dialog.locator('.grader-student')).toHaveText(names[0]);
   expect(errors).toEqual([]);
 });
 
