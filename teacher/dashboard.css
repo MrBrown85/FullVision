@@ -205,52 +205,65 @@ body.cm-open #app-dock [data-action='toggleSidebar'] {
   }
 }
 /* A short window (under 760 px; an older laptop's browser, a zoomed one)
-   gives the top bar one line a card: the name, the number and what is under
-   it side by side, 56 px tall, so the row below starts higher and fits
-   (board "Dashboard Row, Revised After Review", Nov 28). The bars and the
-   change line go; the numbers stay. */
+   gives the top bar two short lines a card: the name on the first, the
+   number and what is under it on the second, 64 px tall, so the row below
+   starts higher and fits (board "Dashboard Row, Revised After Review",
+   Nov 28). One line cut the words short on a 1366 px Dell ("3 Missi…"). The
+   bars and the change line go; the numbers stay. */
 @media (max-height: 759.98px) {
   .dash-glance-cell {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 20px 24px;
+    column-gap: 8px;
+    row-gap: 4px;
     align-items: center;
-    gap: 8px;
     box-sizing: border-box;
-    height: 56px;
-    padding: 0 16px;
+    height: 64px;
+    padding: 8px 16px;
     overflow: hidden;
   }
-  .dash-glance-label,
-  .dash-glance-value {
-    flex: 0 0 auto;
-    white-space: nowrap;
+  .dash-glance-cell > * {
+    grid-column: auto;
   }
   .dash-glance-label {
+    grid-column: 1 / -1;
+    grid-row: 1;
     font-size: var(--text-sm);
+    white-space: nowrap;
   }
   .dash-glance-value {
+    grid-column: 1;
+    grid-row: 2;
     font-size: var(--text-lg);
     line-height: 24px;
+    white-space: nowrap;
   }
   .dash-glance-word {
     font-size: var(--text-sm);
   }
-  .dash-glance-label,
-  .dash-glance-value,
   .dash-glance-sub,
   .dash-glance-key {
-    align-self: center;
-  }
-  .dash-glance-sub,
-  .dash-glance-key {
-    flex: 1 1 0;
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
     font-size: var(--text-sm);
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Next Report's line keeps the date: the report's name is in the card's link and Reports. */
+  .dash-glance-next .dash-glance-sub:has(.dash-glance-sep) .dash-glance-term,
+  .dash-glance-next .dash-glance-sep,
+  .dash-glance-next .dash-glance-wd {
+    display: none;
   }
   /* The level counts wrap and the ones that do not fit are cut whole, never mid-word. */
   .dash-glance-key {
+    display: flex;
     flex-wrap: wrap;
     height: 20px;
-    overflow: hidden;
   }
   .dash-glance-dist,
   .dash-glance-bar,

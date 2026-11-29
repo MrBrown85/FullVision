@@ -57,7 +57,7 @@ async function row(page) {
 for (const [w, h, rowH] of [
   [1280, 800, 529],
   [1440, 900, 629],
-  [1280, 720, 523], // a window under 760 px tall: the top bar is one line a card, so the row starts higher
+  [1280, 720, 515], // a window under 760 px tall: the top bar is two short lines a card (64 px), so the row starts higher
 ]) {
   test(`${w} x ${h}: the row is ${rowH} px and the Students heading starts below the first view`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });

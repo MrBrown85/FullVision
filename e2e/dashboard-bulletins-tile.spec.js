@@ -48,12 +48,22 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
 }) => {
   await open(page);
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  const inbox = await box(page, '.dash-row-inbox');
-  const slot = await box(page, '.dash-row-bulletins');
-  const tile = await box(page, '.dash-bulletins-tile');
+  let inbox = await box(page, '.dash-row-inbox');
+  let slot = await box(page, '.dash-row-bulletins');
+  let tile = await box(page, '.dash-bulletins-tile');
   // The Inbox is as tall as its row of stacks; Bulletins has the rest, never under 164 px (board "Dashboard Row, Revised After Review", Nov 28).
-  const col = (await box(page, '.dash-row-left')).height;
-  expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(2);
+  // Polled: the row is fitted again once the page settles (fonts, the sample question taken out).
+  await expect
+    .poll(async () => {
+      const col = (await box(page, '.dash-row-left')).height;
+      return Math.abs(
+        (await box(page, '.dash-row-inbox')).height + 12 + (await box(page, '.dash-row-bulletins')).height - col,
+      );
+    })
+    .toBeLessThanOrEqual(2);
+  inbox = await box(page, '.dash-row-inbox');
+  slot = await box(page, '.dash-row-bulletins');
+  tile = await box(page, '.dash-bulletins-tile');
   expect(slot.height).toBeGreaterThanOrEqual(163);
   await expect
     .poll(async () =>
@@ -297,12 +307,11 @@ for (const [w, h, rowsShown] of [
     test(`at ${w} x ${h} the rows are whole and fill the tile${wide ? ' in a wide font' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await open(page);
+      // Bulletins keeps its natural height for three rows (240 px) where the screen allows, never under
+      // 200 px; the Inbox has the rest (Nov 28).
       await expect
-        .poll(
-          async () =>
-            (await box(page, '.dash-row-inbox')).height - ((await box(page, '.dash-row-left')).height - 12) * 0.6,
-        )
-        .toBeLessThanOrEqual(1);
+        .poll(async () => (await box(page, '.dash-row-bulletins')).height)
+        .toBeGreaterThanOrEqual(h >= 900 ? 239 : 199);
       if (wide) await page.addStyleTag({ content: WIDE });
       const f = await fit(page);
       expect(f.shown).toBe(rowsShown);

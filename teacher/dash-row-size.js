@@ -160,7 +160,63 @@ window.DashRowSize = (function () {
     _show(st.querySelector('.dash-coming'), ip.ghosts > 0);
     var cards = /** @type {HTMLElement | null} */ (st.querySelector('.dash-inbox-stacks-cards'));
     var rowEl = st.querySelector('#dash-inbox-stacks-row');
-    if (cards && rowEl) rowEl.classList.toggle('is-more', cards.scrollHeight - cards.clientHeight > 12);
+    if (rowEl) rowEl.classList.remove('is-more');
+    _moreStacks(st, cards);
+    // The stacks' own sizing (dash-inbox-stacks.js) can settle after this: check again when the cards change size.
+    if (cards && typeof ResizeObserver !== 'undefined') {
+      if (_cardsWatch) _cardsWatch.disconnect();
+      var c = cards;
+      var s = st;
+      _cardsWatch = new ResizeObserver(function () {
+        _moreStacks(s, c);
+      });
+      _cardsWatch.observe(c);
+      c.querySelectorAll('.dash-inbox-stack-group').forEach(function (g) {
+        if (_cardsWatch) _cardsWatch.observe(g);
+      });
+    }
+  }
+
+  /** @type {ResizeObserver | null} */
+  var _cardsWatch = null;
+
+  /** "+ N More" in the Inbox's head: the stacks below the first row, which the row hides.
+   * @param {HTMLElement} st the stacks @param {HTMLElement | null} cards */
+  function _moreStacks(st, cards) {
+    var tile = /** @type {HTMLElement | null} */ (st.closest('.dash-inbox'));
+    if (!tile) return;
+    var head = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
+    if (!head) return;
+    // What the tile shows ends at its own foot, less its 16 px padding. A card that does not
+    // fit whole above it is hidden, never shown cut; the stacks among them are the count.
+    var foot = tile.getBoundingClientRect().bottom - 16;
+    var hidden = 0;
+    if (cards)
+      cards.querySelectorAll('.dash-inbox-stack-group, .dash-inbox-return, .dash-coming-card').forEach(function (el) {
+        var g = /** @type {HTMLElement} */ (el);
+        g.style.removeProperty('visibility');
+        var cut = g.getBoundingClientRect().bottom > foot + 6;
+        if (cut) g.style.visibility = 'hidden';
+        if (cut && g.classList.contains('dash-inbox-stack-group')) hidden++;
+      });
+    var el = /** @type {HTMLElement | null} */ (head.querySelector('.dash-inbox-more'));
+    if (!hidden) {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement('a');
+      el.className = 'dash-inbox-more';
+      el.setAttribute('role', 'link');
+      el.setAttribute('tabindex', '0');
+      var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
+      el.setAttribute('data-href', '/assignments?course=' + encodeURIComponent(cid || '') + '&show=tograde');
+      var title = head.querySelector('.dash-inbox-switch, .seg, [role="tablist"]');
+      if (title && title.nextSibling) head.insertBefore(el, title.nextSibling);
+      else head.appendChild(el);
+    }
+    el.textContent = '+ ' + hidden + ' More';
+    el.setAttribute('aria-label', hidden + ' more to grade: open To Grade on Assignments');
   }
 
   /** Recent Assessments: as many rows as the tile has room for.
@@ -200,9 +256,13 @@ window.DashRowSize = (function () {
     var cols = F.noteColumns(BW);
     var notes = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ol.querySelectorAll('.dash-bulletins-row')));
     var shown = Math.min(notes.length, cols);
-    var noteH = F.g4(Math.min(bulH - 68, F.K.NOTE_MAX));
+    var noteH = F.g4(Math.min(bulH - 76, F.K.NOTE_MAX));
     var lines = Math.max(1, Math.trunc((noteH - 24 - 16 - 16) / 20));
-    var w = Math.trunc(((BW - (cols - 1) * 16) / cols) * 100) / 100;
+    // With room to spare the blank note is one more column: every note and Write a Bulletin
+    // share the row in equal parts, up to 420 px each, so the blank is never a wide empty box.
+    var room0 = notes.length < cols;
+    var parts = room0 ? notes.length + 1 : cols;
+    var w = Math.min(420, Math.trunc(((BW - (parts - 1) * 16) / parts) * 100) / 100);
     notes.forEach(function (el, i) {
       if (i < shown) el.style.removeProperty('display');
       else el.style.setProperty('display', 'none', 'important');
@@ -215,7 +275,7 @@ window.DashRowSize = (function () {
     }
     ol.style.setProperty(
       'grid-template-columns',
-      room ? 'repeat(' + shown + ', ' + w + 'px) minmax(0, 1fr)' : 'repeat(' + shown + ', minmax(0, 1fr))',
+      room ? 'repeat(' + (shown + 1) + ', ' + w + 'px)' : 'repeat(' + shown + ', minmax(0, 1fr))',
       'important',
     );
     ol.style.setProperty('--dbn-h', Math.max(noteH, 0) + 'px');
