@@ -62,15 +62,7 @@
   animation: app-loading-shadow 1.2s ease-in-out infinite;
 }
 .app-loading-title {
-  font-family: var(
-    --font-base,
-    -apple-system,
-    BlinkMacSystemFont,
-    'SF Pro Text',
-    'Helvetica Neue',
-    system-ui,
-    sans-serif
-  );
+  font-family: var(--font-base);
   font-size: var(--text-2xl, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -78,15 +70,7 @@
 }
 .app-loading-text {
   min-height: 1.4em;
-  font-family: var(
-    --font-base,
-    -apple-system,
-    BlinkMacSystemFont,
-    'SF Pro Text',
-    'Helvetica Neue',
-    system-ui,
-    sans-serif
-  );
+  font-family: var(--font-base);
   font-size: var(--text-sm, 0.8125rem);
   font-weight: 500;
   color: var(--text-3, var(--sp-text-2, #58585d));

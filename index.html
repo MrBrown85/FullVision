@@ -25,6 +25,8 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <script src="shared/sentry-init.js"></script>
+    <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/shared/fonts.css" />
     <style>
       /* The front page, on the look of the FullVision deck: deep navy, slow
          colour in the background, screenshots that glow and drift, and words
@@ -73,8 +75,7 @@
       }
       .fv {
         position: relative;
-        font-family:
-          -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        font-family: var(--font-base);
         color: var(--ink);
         -webkit-font-smoothing: antialiased;
       }

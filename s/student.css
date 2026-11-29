@@ -89,7 +89,7 @@ body {
   touch-action: manipulation;
   background: var(--sp-bg);
   color: var(--sp-text);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  font-family: var(--font-base);
   -webkit-text-size-adjust: 100%;
 }
 button,
