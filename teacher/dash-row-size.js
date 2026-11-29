@@ -97,7 +97,13 @@ window.DashRowSize = (function () {
     var stacks = /** @type {HTMLElement | null} */ (q('#dash-inbox-stacks'));
     var units = n('.dash-inbox-stack-group') + n('.dash-inbox-return');
     var open = !!(stacks && stacks.classList.contains('has-open'));
-    var kind = q('.dash-recent') ? 'recent' : !inbox ? 'fill' : inbox.classList.contains('is-quiet') ? 'quiet' : 'fill';
+    var kind = q('.dash-recent')
+      ? 'recent'
+      : !inbox
+        ? 'fill'
+        : inbox.classList.contains('is-quiet') && !inbox.classList.contains('is-rest')
+          ? 'quiet'
+          : 'fill';
     if (inbox && stacks && !open && units && kind === 'fill') kind = 'stacks';
     var bul = q('.dash-row-bulletins');
     var qs = /** @type {HTMLElement | null} */ (q('.dash-inbox-qs'));
@@ -214,7 +220,9 @@ window.DashRowSize = (function () {
     });
     _rowH = p.rowH;
     row.style.setProperty('--dash-row-h', p.rowH + 'px');
-    if (f.left) f.left.style.gridTemplateRows = f.bul === 'none' ? '' : p.slotH + 'px minmax(0, 1fr)';
+    // The one-line Inbox's rows are the CSS's: 64 px, or its usual share while the targets show.
+    if (f.left)
+      f.left.style.gridTemplateRows = f.bul === 'none' || f.kind === 'quiet' ? '' : p.slotH + 'px minmax(0, 1fr)';
     if (p.inbox) {
       _questions(f.qs, p.inbox.lines, f.qn);
       _writeStacks(f, p.inbox);

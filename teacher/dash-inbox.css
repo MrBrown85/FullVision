@@ -356,3 +356,12 @@ html.fv-tablet .dash-inbox-q-answer,
 html.fv-tablet .dash-inbox-q-more {
   min-height: 44px;
 }
+
+/* The one-line tile keeps its tighter head: room for the chips beside the switch. */
+.page-dashboard .dash-inbox.is-quiet .dash-inbox-head {
+  gap: 8px;
+}
+.page-dashboard .dash-inbox.is-quiet .dash-inbox-head a {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}

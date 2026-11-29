@@ -79,7 +79,7 @@
 .dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-row {
   gap: var(--dash-gap);
   margin: 0 -12px;
-  padding: 0 12px;
+  padding: 0;
   overflow: hidden;
 }
 /* More rows than show: the bottom edge fades, so the next row reads as more. */
@@ -92,7 +92,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-top: 24px;
+  box-sizing: border-box;
+  padding: 24px 12px 0;
 }
 .dash-inbox-stacks-cards {
   flex: 1 1 auto;

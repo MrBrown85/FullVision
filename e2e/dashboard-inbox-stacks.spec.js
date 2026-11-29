@@ -272,8 +272,13 @@ for (const tile of [true, false]) {
               first: inside(first),
               firstTitle: inside(first.parentElement.querySelector('.dash-inbox-stack-title')),
               titlesTwoLines: [...document.querySelectorAll('.dash-inbox-stack-title')].every(t => lines(t) <= 2),
-              returns: [...document.querySelectorAll('.dash-inbox-return-btn, .dash-inbox-return-count')].every(inside),
-              returnsInRow: [...document.querySelectorAll('.dash-inbox-return')].every(within),
+              // Closed, a pile to return is a card in the columns: one on a row the tile scrolls to is not on show.
+              returns: [...document.querySelectorAll('.dash-inbox-return-btn, .dash-inbox-return-count')]
+                .filter(el => el.getBoundingClientRect().top < rowBox.bottom)
+                .every(inside),
+              returnsInRow: [...document.querySelectorAll('.dash-inbox-return')]
+                .filter(el => el.getBoundingClientRect().top < rowBox.bottom)
+                .every(el => el.getBoundingClientRect().right <= rowBox.right + 0.5),
               spread: spread
                 ? inside(spread) && [...spread.querySelectorAll('.dash-inbox-spread-head > *')].every(inside)
                 : true,

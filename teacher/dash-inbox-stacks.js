@@ -312,7 +312,7 @@ window.DashInboxStacks = (function () {
     var sh = avail - 76;
     if (el.querySelector('.dash-inbox-return')) sh = Math.min(sh, (avail - 140) / 0.8);
     sh = Math.max(MIN_SH, Math.min(STACK_H, Math.floor(sh)));
-    var ph = Math.max(MIN_PH, Math.min(Math.round(STACK_H * 0.8), Math.floor(avail - 140)));
+    var ph = Math.max(MIN_PH, Math.min(Math.round(STACK_H * 0.8), Math.floor(avail - 148)));
     el.style.setProperty('--dash-inbox-ph', ph + 'px');
     el.style.setProperty('--dash-inbox-sh', sh + 'px');
     var row = /** @type {HTMLElement} */ (el.querySelector('#dash-inbox-stacks-row'));
