@@ -272,6 +272,43 @@
     return true;
   }
 
+  var SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
+  /* With the rubric narrowed the scoring's level buttons show EMG, DEV, PRF
+     and EXT, and keep their whole names for a screen reader and the hover;
+     so they do at full width when a whole name would be cut (a wide font). */
+  function shortLevels(dialog) {
+    var levels = dialog.querySelectorAll('.grader-panel-col button[data-level]');
+    var cut = Array.prototype.some.call(levels, function (b) {
+      return !b.children.length && b.scrollWidth > b.clientWidth + 1;
+    });
+    if (cut) dialog.classList.add('is-tight');
+    if (!dialog.classList.contains('is-focus') && !dialog.classList.contains('is-tight')) return;
+    levels.forEach(function (b) {
+      var short = SHORT[b.dataset.level];
+      var name = b.textContent.trim();
+      if (!short || !name || b.children.length) return;
+      b.setAttribute('aria-label', name);
+      if (!b.title) b.title = name;
+      // html-safe: fixed short names and the level's fixed name
+      b.innerHTML =
+        '<span class="lvl-full">' +
+        esc(name) +
+        '</span><span class="lvl-short" aria-hidden="true">' +
+        short +
+        '</span>';
+    });
+  }
+
+  /* The handle on the divider says what it will do. */
+  function syncHandle(dialog, narrow) {
+    var h = dialog.querySelector('.grader-handle');
+    if (!h) return;
+    var label = narrow ? 'Widen the Rubric' : 'Narrow the Rubric';
+    h.setAttribute('aria-pressed', String(!!narrow));
+    h.setAttribute('aria-label', label);
+    h.title = label;
+  }
+
   /* The rubric's name over the column: the rubric's own, or what the
      piece is graded by. */
   function rubricName(cid, a) {
@@ -286,6 +323,8 @@
     showMenuHtml: showMenuHtml,
     refreshMore: refreshMore,
     rubricName: rubricName,
+    syncHandle: syncHandle,
+    shortLevels: shortLevels,
     closeMenu: closeMenu,
     onClick: onClick,
     onKey: onKey,

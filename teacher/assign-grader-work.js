@@ -58,7 +58,6 @@
      level names (EMG, DEV, PRF, EXT), as Focus on Work did.
      Every answer from the photo store, a file shrink or a confirm checks
      that the dialog still shows the same piece and student before it draws. */
-  var _WORK_SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
 
   // html-safe: the parts' fixed markup
   function _graderWorkShellHtml() {
@@ -571,24 +570,9 @@
     };
   }
 
-  /* In Focus on Work the scoring's level buttons show EMG, DEV, PRF and
-     EXT, and keep their whole names for a screen reader and the hover. */
+  // EMG, DEV, PRF and EXT on the level buttons (GraderView.shortLevels).
   function _graderShortLevels(dialog) {
-    if (!dialog.classList.contains('is-focus')) return;
-    dialog.querySelectorAll('.grader-panel-col button[data-level]').forEach(function (b) {
-      var short = _WORK_SHORT[b.dataset.level];
-      var name = b.textContent.trim();
-      if (!short || !name || b.children.length) return;
-      b.setAttribute('aria-label', name);
-      b.title = name;
-      // html-safe: fixed short names and the level's fixed name
-      b.innerHTML =
-        '<span class="lvl-full">' +
-        esc(name) +
-        '</span><span class="lvl-short" aria-hidden="true">' +
-        short +
-        '</span>';
-    });
+    GraderView.shortLevels(dialog);
   }
 
   function _graderWorkAction(what, btn) {

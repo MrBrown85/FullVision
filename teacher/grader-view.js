@@ -367,16 +367,6 @@
     return Math.max(0, Array.prototype.indexOf.call(scroll.querySelectorAll('.grader-work-sheet'), at.sheet));
   }
 
-  /* The handle on the divider says what it will do. */
-  function syncHandle(dialog, narrow) {
-    var h = dialog.querySelector('.grader-handle');
-    if (!h) return;
-    var label = narrow ? 'Widen the Rubric' : 'Narrow the Rubric';
-    h.setAttribute('aria-pressed', String(!!narrow));
-    h.setAttribute('aria-label', label);
-    h.title = label;
-  }
-
   return {
     fresh: fresh,
     fitSaved: fitSaved,
@@ -390,7 +380,8 @@
     glide: glide,
     bind: bind,
     pageAtCentre: pageAtCentre,
-    syncHandle: syncHandle,
+    syncHandle: GraderTop.syncHandle,
+    shortLevels: GraderTop.shortLevels,
     STEPS: STEPS,
   };
 })();

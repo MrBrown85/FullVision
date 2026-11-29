@@ -10,20 +10,15 @@
  * Escape or M puts the tools away. Each note's words sit on the page beside
  * its numbered pin.
  *
- * Marks are data over the photo; the stored photo never changes. Each change
- * saves that page's whole set as the teacher's working copy (saveMarkup in
- * shared/data.js, "Mark Up"). The copy the student was given is the data
- * layer's: Return gives the working marks (returnWork, through
- * Grader.returnGrades), so a mark erased before Return never reaches the
- * student. Drawing and hit-testing are shared/markup-draw.js's, which the
- * phone uses too.
+ * Marks are data over the photo, which never changes. Each change saves the
+ * page's whole set as the working copy (saveMarkup); Return gives it
+ * (returnWork, through Grader.returnGrades), so a mark erased before Return
+ * never reaches the student. Drawing is shared/markup-draw.js's.
  *
- * Behind the build switch and Send Work. Demo Mode keeps the marks on the
- * device; a signed-in class keeps them on the server (save_markup through the
- * outbox), and Mark Up reads the piece's marks again as its tools come down.
- *
- * window.MarkUp: sync(dialog, ctx) after each draw of the pane, toggle(),
- * open(), close(), isOpen(), onKey(e), drawSurface(surface, cid, fileId).
+ * Behind the build switch and Send Work; signed in, the marks are on the
+ * server (save_markup through the outbox) and read again as the tools come
+ * down. window.MarkUp: sync(dialog, ctx), toggle(), open(), close(),
+ * isOpen(), onKey(e), drawSurface(surface, cid, fileId).
  */
 /** @type {any} */ (window).MarkUp = (function () {
   'use strict';
@@ -64,14 +59,6 @@
 
   function isOpen() {
     return !!_s;
-  }
-
-  function _student(cid, sid) {
-    return (
-      (getStudents(cid) || []).find(function (x) {
-        return x.id === sid;
-      }) || null
-    );
   }
 
   // A key made once per save and sent again on a retry (saveMarkup).
@@ -222,11 +209,19 @@
     );
   }
 
+  function _workStudentOf(s) {
+    return (
+      (getStudents(s.cid) || []).find(function (x) {
+        return x.id === s.sid;
+      }) || null
+    );
+  }
+
   /* Who sees the marks, on a chip, and the whole sentence on hover: the
      piece's Students See Your Mark Up, and whether the class holds its grades
      for a Return, decide it. */
   function _sees(s) {
-    var st = _student(s.cid, s.sid);
+    var st = _workStudentOf(s);
     var first = st ? displayNameFirst(st) : 'The student';
     var work = typeof getAssessmentStudentWork === 'function' ? getAssessmentStudentWork(s.cid, s.aid) : null;
     if (work && work.students_see_markup === false)
@@ -280,8 +275,13 @@
 
   /* The tools' names go when the bar would not fit the pane: icons only. */
   function _compact(work, tray) {
-    tray.classList.remove('is-compact');
-    if (tray.scrollWidth > work.clientWidth - 24) tray.classList.add('is-compact');
+    var fit = function () {
+      tray.classList.remove('is-compact');
+      if (tray.scrollWidth > work.clientWidth - 24) tray.classList.add('is-compact');
+    };
+    fit();
+    // Measured again once the frame is laid out: the first measure, as the tools came down, could read short.
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fit);
   }
 
   /* ── The marks on the pages ──────────────────────────────── */
