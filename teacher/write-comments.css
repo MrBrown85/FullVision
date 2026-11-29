@@ -322,6 +322,50 @@
 .wc-fact:has(.wc-line-edit) {
   flex-wrap: wrap;
 }
+/* No Sentence Yet and its + Write One, kept together, at the row's gap. */
+.wc-say {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+/* A skill's row (Strength, Next Step: the ones with a bar) needs about
+   820 px for one line. In a narrower part (a window under about 1700 px,
+   so every school laptop) it is two set lines instead of wherever the
+   pieces fall: the skill, its bar and its level, then its chips with the
+   sentence's button at the right. Every bar keeps 120 px so levels compare
+   down the list. Before, the level or "+ Write One" fell onto a line of its
+   own (Nov 29 2026). */
+.wc-fact-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 819px) {
+  .wc-fact:has(> .wc-bar) {
+    column-gap: 8px;
+  }
+  .wc-fact:has(> .wc-bar) > .wc-fact-main {
+    flex: 1 1 0;
+  }
+  .wc-fact:has(> .wc-bar) > .wc-bar {
+    order: 1;
+    flex: 0 0 120px;
+  }
+  .wc-fact:has(> .wc-bar) > .wc-val {
+    order: 2;
+  }
+  .wc-fact:has(> .wc-bar)::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .wc-fact:has(> .wc-bar) > :not(.wc-fact-main):not(.wc-bar):not(.wc-val) {
+    order: 4;
+  }
+  .wc-fact:has(> .wc-bar) > .wc-val + * {
+    margin-left: auto;
+  }
+}
 .wc-fact-main {
   flex: 1 1 170px;
   min-width: 0;

@@ -7978,7 +7978,7 @@ button.grader-member-name {
   border-radius: 10px;
   font-family: inherit;
   font-weight: 700;
-  font-size: 0.6875rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.02em;
   border-width: 1.5px;
 }

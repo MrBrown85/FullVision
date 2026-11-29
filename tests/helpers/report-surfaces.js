@@ -185,7 +185,7 @@ function questionnaire(cid, students, ctx, out, view, ordinal) {
         screen: RQ.renderTermQuestionnaire(cid)
           .replace(/<button[^>]*data-do="wcSay"[^>]*>[^<]*<\/button>/g, '')
           .replace(
-            /<span class="wc-chip">No Sentence Yet<\/span><button[^>]*data-do="wcWrite"[^>]*>[^<]*<\/button>/g,
+            /(?:<span class="wc-say">)?<span class="wc-chip">No Sentence Yet<\/span><button[^>]*data-do="wcWrite"[^>]*>[^<]*<\/button>(?:<\/span>)?/g,
             '',
           ),
       });
