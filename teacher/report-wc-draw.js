@@ -123,7 +123,8 @@ window.ReportWcDraw = (function () {
   }
   function sayButton(f) {
     if (f.writeBox)
-      return `<span class="wc-chip">No Sentence Yet</span><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWrite" data-box="${esc(f.writeBox)}" title="Write your own sentence for ${esc(f.name)}.">+ Write One</button>`;
+      // One piece, so on a narrow part the pair keeps together at the right.
+      return `<span class="wc-say"><span class="wc-chip">No Sentence Yet</span><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWrite" data-box="${esc(f.writeBox)}" title="Write your own sentence for ${esc(f.name)}.">+ Write One</button></span>`;
     if (!f.sayData) return '';
     var data = Object.keys(f.sayData)
       .map(function (k) {
