@@ -104,6 +104,13 @@ async function openPreview(page, base) {
   await pause(page, 1500);
 }
 
+// Class Settings › Reflect for the sample class, with its reflections.
+async function openReflect(page, base) {
+  await page.goto(base + '/dashboard?manage=questionnaires');
+  await page.getByRole('button', { name: 'New Reflection' }).waitFor({ timeout: 15000 });
+  await pause(page, 1200);
+}
+
 // Write Comments on Cece: her six work habits rated, the comment generated
 // from her whole record, then every part closed.
 async function writeComments(page, base) {
@@ -253,6 +260,92 @@ const SHOTS = [
       return { clip: await writeCommentsFrame(page) };
     },
   })),
+  {
+    file: 'reflect-build.jpg',
+    async run(page, base) {
+      // The Unit 2 Exit Reflection in its builder, question 3 open to edit:
+      // its kind, options and switches among the questions as students see them.
+      await openReflect(page, base);
+      await page.getByRole('button', { name: 'Show Questions' }).click();
+      await pause(page, 600);
+      await page.getByRole('button', { name: 'Edit Questions' }).click();
+      await pause(page, 1200);
+      await page.locator('.rb-build').getByRole('button', { name: 'Edit question 3' }).click();
+      await pause(page, 900);
+      await page.mouse.move(0, 0);
+      // From the builder's top bar to the foot of the open question.
+      return {
+        clip: await page.evaluate(() => {
+          const build = document.querySelector('.rb-build');
+          const open = build.querySelector('.rb-q-on');
+          // The builder's top bar 24 px below the top of the column that
+          // scrolls (the page's main column, not the window), then the frame.
+          const head = build.querySelector('.rb-top');
+          let col = build.parentElement;
+          while (col && col.scrollHeight <= col.clientHeight) col = col.parentElement;
+          col.scrollTop += head.getBoundingClientRect().top - col.getBoundingClientRect().top - 24;
+          const b = build.getBoundingClientRect();
+          const top = head.getBoundingClientRect().top - 20;
+          const bottom = open.getBoundingClientRect().bottom + 20;
+          return [b.left - 20, top, b.width + 40, bottom - top];
+        }),
+      };
+    },
+  },
+  {
+    file: 'reflect-answers.jpg',
+    async run(page, base) {
+      // See Answers on the same reflection: who has not answered, the
+      // written answers and the class's choices at a glance.
+      await openReflect(page, base);
+      await page.getByRole('button', { name: 'See Answers' }).last().click();
+      await pause(page, 1500);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
+      return {
+        clip: await page.evaluate(() => {
+          const ra = document.querySelector('.ra').getBoundingClientRect();
+          const helped = [...document.querySelectorAll('.ra-card')].find(c => c.textContent.includes('Which helped'));
+          const bottom = helped.getBoundingClientRect().bottom + 20;
+          return [ra.left - 20, ra.top - 20, ra.width + 40, bottom - ra.top + 20];
+        }),
+      };
+    },
+  },
+  {
+    file: 'student-reflect.jpg',
+    width: 390,
+    height: 844,
+    async run(page, base) {
+      // The student's side: Cece's card, her Reflect tab, and the Unit 2
+      // Exit Reflection with three answers given. Nothing is sent.
+      await page.goto(base + '/s/#demo-card');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByLabel('Student Number').fill('1234567');
+      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await pause(page, 1500);
+      await page.locator('.sp-tabs-bottom').getByRole('button', { name: 'Reflect' }).click();
+      await pause(page, 800);
+      await page
+        .locator('.sp-forms-phone .sp-form-card', { hasText: 'Unit 2 Exit Reflection' })
+        .getByRole('button', { name: 'Start' })
+        .click();
+      await pause(page, 1200);
+      await page
+        .locator('.sp-main textarea')
+        .first()
+        .fill('Why the numbers in front change but the small numbers never do.');
+      // The visible buttons by their words (the rating's carry longer names).
+      const tap = words => page.locator('.sp-main button:visible', { hasText: words }).first().click();
+      await tap(/^4$/);
+      await tap(/^Labs$/);
+      await page.locator('.sp-main textarea').first().blur();
+      await pause(page, 600);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
+      return { clip: [0, 0, 390, 844] };
+    },
+  },
   {
     file: 'progress-report.jpg',
     async run(page, base) {

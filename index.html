@@ -181,6 +181,7 @@
         text-decoration: none;
         font-size: 15px;
         padding: 12px 2px;
+        white-space: nowrap;
       }
       .navlink:hover {
         color: #ffffff;
@@ -995,6 +996,13 @@
           transition: transform 0.3s ease-out;
         }
       }
+      /* The section links need about 1200 px beside the brand and the two
+         buttons; in a narrower window they go, and nothing wraps. */
+      @media (max-width: 1199px) {
+        .navlinks {
+          display: none;
+        }
+      }
       @media (max-width: 1020px) {
         .hero-grid,
         .feat,
@@ -1005,9 +1013,6 @@
         }
         .feat.flip .feat-text {
           order: 0;
-        }
-        .navlinks {
-          display: none;
         }
         .apps {
           column-gap: 32px;
@@ -1109,6 +1114,7 @@
           <nav class="navlinks" aria-label="Main">
             <a class="navlink" href="#grading">Assessment</a>
             <a class="navlink" href="#student-work">Student Work</a>
+            <a class="navlink" href="#reflect">Reflect</a>
             <a class="navlink" href="#comments">Comments</a>
             <a class="navlink" href="#reports">Reports</a>
             <a class="navlink" href="#apps">Apps</a>
@@ -1362,7 +1368,94 @@
             </div>
           </div>
         </section>
-        <section id="comments" class="band band-white">
+        <section id="reflect" class="band band-white">
+          <div class="wrap stack" style="gap: 48px">
+            <div class="stack reveal" style="max-width: 780px">
+              <h2 class="h2">Ask How It Went, <em>and Hear From Every Student</em></h2>
+              <p class="lede">
+                Build a reflection from written answers, ratings, choices and rankings. Students answer on their phone,
+                and you see who hasn’t answered and the whole class at a glance.
+              </p>
+            </div>
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
+              <div class="gal-tabs" role="tablist" aria-label="A reflection, from each side">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z"></path>
+                    <path d="M13.5 6.5l4 4"></path></svg
+                  >Build</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg
+                  >Answers</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student’s Phone
+                </button>
+              </div>
+              <div class="gal-stage tilt">
+                <div class="gal-item is-laptop is-on" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/reflect-build.jpg"
+                    width="1800"
+                    height="1591"
+                    alt="The Unit 2 Exit Reflection in its builder: a written question, a five-level rating, and a choice question open to edit, with its options, Multiple Answers and Required switches, and Preview as a Student."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/reflect-answers.jpg"
+                    width="1800"
+                    height="1309"
+                    alt="See Answers for the reflection: 19 of 27 answered, the eight who have not by name, students’ written answers, and bars for the class’s ratings and choices."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-reflect.jpg"
+                    width="831"
+                    height="1800"
+                    alt="The same reflection on a student’s phone: a written answer, 4 on the rating and Labs chosen, 3 of 6 answered, and Send to My Teacher."
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="comments" class="band">
           <div class="wrap stack" style="gap: 48px">
             <div class="stack reveal" style="max-width: 780px">
               <h2 class="h2">See the Whole Student <em>While You Write</em></h2>
@@ -1474,7 +1567,7 @@
             </div>
           </div>
         </section>
-        <section id="reports" class="band">
+        <section id="reports" class="band band-white">
           <div class="wrap feat flip">
             <div class="feat-text stack reveal">
               <h2 class="h2">Print Reports <em>From Your Own Records</em></h2>
@@ -1489,7 +1582,7 @@
             </div>
           </div>
         </section>
-        <section id="curriculum" class="band band-white">
+        <section id="curriculum" class="band">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
               <h2 class="h2">The Curriculum in the <em>Ministry’s Own Words</em></h2>
@@ -1503,7 +1596,7 @@
             />
           </div>
         </section>
-        <section id="apps" class="band">
+        <section id="apps" class="band band-white">
           <div class="wrap stack" style="gap: 56px">
             <div class="stack reveal" style="max-width: 780px">
               <h2 class="h2">An App for You, <em>and One for Your Students</em></h2>
