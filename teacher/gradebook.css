@@ -992,8 +992,11 @@ th.gb-group-alt {
   display: grid;
   /* minmax(0, …): the score area is as wide as the box and scrolls inside
      it, instead of growing to fit every column and pushing the page sideways. */
-  grid-template-columns: 200px minmax(0, 1fr);
+  /* The names column fits its longest name, or the width the teacher
+     dragged it to (gradebook-name-width.js). */
+  grid-template-columns: var(--gb-name-w, 200px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
+  position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1260,7 +1263,7 @@ th.gb-group-alt {
    Rubrics by Competency picker fit whole. */
 @media (min-width: 1200px) {
   .gb-grid.gb-grid-comp {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: var(--gb-name-w, 240px) minmax(0, 1fr);
   }
 }
 /* Sort toggle sits in the empty top of the corner, above Student / Overall. */
@@ -2201,4 +2204,56 @@ th.gb-group-alt {
 .gb-scores-cell:has(.gb-scores-input) > .gb-question,
 .gb-scores-cell:has(.gb-scores-input) > .gb-revising {
   display: none;
+}
+
+/* A short window (a 1366 × 768 laptop's browser is about 640 px tall; 125%
+   display scaling leaves less): the rows, the key and the slanted header give
+   back height so more students show. Rows stay in step: the names, the
+   scores and the Class Average change together. The header's own cap is in
+   gradebook-chrome.js (_headMax). */
+@media (max-height: 700px) {
+  .gb-grid-rowhead,
+  .gb-grid-rowheads .gb-scores-stats-head,
+  .gb-scores-stats td.gb-scores-avg,
+  .gb-scores-row {
+    height: 32px;
+  }
+  .gb-scores-cell {
+    padding: var(--space-1);
+  }
+  /* Late's L sits in the cell's bottom-right corner; the score rides near
+     the top so the two never touch. */
+  .gb-scores-cell:has(.gb-late) {
+    vertical-align: top;
+    padding-top: 2px;
+  }
+  .gb-grid-rowhead-comp,
+  .gb-grid-rowhead-stats,
+  .gb-grid-comp .gb-table tbody tr {
+    height: 40px;
+  }
+  .gb-key {
+    gap: var(--space-1) var(--space-3);
+    padding-top: var(--space-1);
+  }
+}
+
+/* The names column's right edge: drag to widen, double-click to fit
+   (gradebook-name-width.js). A strip over the column's border, the whole
+   height of the grid, that shows the drag colour on hover or focus. */
+.gb-name-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--gb-name-w, 200px) - 5px);
+  width: 8px;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+}
+.gb-name-resize-handle:hover,
+.gb-name-resize-handle:active,
+.gb-name-resize-handle:focus-visible {
+  background: rgba(0, 122, 255, 0.3);
+  outline: none;
 }

@@ -143,6 +143,7 @@
     "teacher/gradebook-toolbar.js",
     "teacher/student-outlook.js",
     "teacher/gradebook-student-menu.js",
+    "teacher/gradebook-name-width.js",
     "teacher/assign-list.js",
     "teacher/assign-revisions.js",
     "teacher/assign-grader-work.js",
