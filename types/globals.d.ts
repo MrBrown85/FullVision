@@ -638,6 +638,12 @@ declare var MarkUp: any;
 interface Window {
   MarkUp?: any;
 }
+declare var GraderTop: any;
+declare var GraderView: any;
+interface Window {
+  GraderTop?: any;
+  GraderView?: any;
+}
 declare var CardMenu: any;
 declare var CommentLint: any;
 declare var ReportScores: any;

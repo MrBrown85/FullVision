@@ -1,60 +1,62 @@
-/* markup.js — Mark Up on the desktop (S9-F1).
+// @ts-check
+/* markup.js — Mark Up on the desktop (S9-F1), in the grader's work pane.
  *
- * The board "Teacher: Mark Up": the teacher writes on a page of a student's
- * work with Pen, Highlight, Note, Tick, Cross and the Eraser, in red, green
- * or blue, with Undo and Redo, on a dark screen with labelled tool chips.
- * Each note's words sit on the page beside its pin, and the notes are listed
- * beside the page (Notes on This Page), with who sees the marks and the page
- * switcher under them. It opens from the grader's work pane (Mark Up, on
- * teacher/page-assignments.js) over everything, on the page that pane shows.
+ * The board "The Grader With Mark Up Built In" (Colin, Nov 29 2026): Mark Up
+ * ▾ on the work pane's floating bar slides a second bar down under it, with
+ * Pen, Highlight, Note, Tick, Cross and the Eraser, red, green or blue, Undo
+ * and Redo, and who sees the marks. The teacher draws on the pages right
+ * where they are, at the zoom and scroll they were reading at; nothing
+ * jumps, and the rubric, comments and Return stay usable. A second press,
+ * Escape or M puts the tools away. Each note's words sit on the page beside
+ * its numbered pin.
  *
  * Marks are data over the photo; the stored photo never changes. Each change
- * saves the page's whole set as the teacher's working copy
- * (saveMarkup in shared/data.js, "Mark Up"). The copy the student was given
- * is the data layer's: Return gives the working marks (returnWork, through
+ * saves that page's whole set as the teacher's working copy (saveMarkup in
+ * shared/data.js, "Mark Up"). The copy the student was given is the data
+ * layer's: Return gives the working marks (returnWork, through
  * Grader.returnGrades), so a mark erased before Return never reaches the
  * student. Drawing and hit-testing are shared/markup-draw.js's, which the
- * phone can use too.
+ * phone uses too.
  *
  * Behind the build switch and Send Work. Demo Mode keeps the marks on the
  * device; a signed-in class keeps them on the server (save_markup through the
- * outbox, shared/data.js "Mark Up and Reflect on Feedback for a signed-in
- * teacher"), and Mark Up reads the piece's marks again before it draws.
+ * outbox), and Mark Up reads the piece's marks again as its tools come down.
  *
- * window.MarkUp: open({ cid, aid, sid, page, turn, onClose }), close(),
- * isOpen().
+ * window.MarkUp: sync(dialog, ctx) after each draw of the pane, toggle(),
+ * open(), close(), isOpen(), onKey(e), drawSurface(surface, cid, fileId).
  */
-window.MarkUp = (function () {
+/** @type {any} */ (window).MarkUp = (function () {
   'use strict';
 
-  var D = window.MarkupDraw;
-  var _s = null;
+  var D = /** @type {any} */ (window).MarkupDraw;
+  /** @type {any} */ var _s = null; // the tools, while they are down
+  /** @type {any} */ var _ctx = null; // the piece and student the pane shows: { cid, aid, sid, version }
+  /** @type {any} */ var _dialog = null;
 
-  var TOOL_NAMES = {
-    pen: 'Pen',
-    highlight: 'Highlight',
-    note: 'Note',
-    tick: 'Tick',
-    cross: 'Cross',
-    eraser: 'Eraser',
-  };
+  var TOOL_NAMES = { pen: 'Pen', highlight: 'Highlight', note: 'Note', tick: 'Tick', cross: 'Cross', eraser: 'Eraser' };
   var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
   var NOTE_MAX = typeof MARKUP_NOTE_MAX === 'number' ? MARKUP_NOTE_MAX : 500;
 
-  // Small line icons for the tools, drawn in the button's own colour.
+  // The board's line icons, drawn in the button's own colour.
   var ICONS = {
-    pen: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/>',
-    highlight: '<path d="M5 19h6M9 15l-2 2 2 2 2-2M9 15l7-7 3 3-7 7"/>',
-    note: '<path d="M5 5h14v10H10l-5 4V5z"/>',
-    tick: '<path d="M5 12l4 4 10-10"/>',
-    cross: '<path d="M6 6l12 12M18 6L6 18"/>',
-    eraser: '<path d="M8 20h12M5 15l8-8 6 6-5 5H9l-4-3z"/>',
-    undo: '<path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3"/>',
-    redo: '<path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h3"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    highlight:
+      '<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    tick: '<path d="M20 6L9 17l-5-5"/>',
+    cross: '<path d="M18 6L6 18M6 6l12 12"/>',
+    eraser: '<path d="M20 20H8l-5-5a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 20"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   };
-  function _icon(name) {
+  function _icon(name, size) {
     return (
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<svg viewBox="0 0 24 24" width="' +
+      size +
+      '" height="' +
+      size +
+      '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
       ICONS[name] +
       '</svg>'
     );
@@ -71,23 +73,6 @@ window.MarkUp = (function () {
       }) || null
     );
   }
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (x) {
-        return x && x.id === aid;
-      }) || null
-    );
-  }
-  // The pages: the group's on a One per Group piece (S12-F2), else the student's own.
-  function _files(s) {
-    if (typeof getStudentWorkGroup === 'function' && getStudentWorkGroup(s.cid, s.sid, s.aid))
-      return getGroupWorkFiles(s.cid, s.sid, s.aid);
-    var sub = getStudentSubmission(s.cid, s.sid, s.aid);
-    return (sub && sub.files) || [];
-  }
-  function _file(s) {
-    return _files(s)[s.at] || null;
-  }
 
   // A key made once per save and sent again on a retry (saveMarkup).
   function _key() {
@@ -95,143 +80,110 @@ window.MarkUp = (function () {
     return 'mk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   }
 
-  /* ── Open and close ──────────────────────────────────────── */
+  function _same(a, b) {
+    return !!a && !!b && a.cid === b.cid && a.aid === b.aid && a.sid === b.sid && a.version === b.version;
+  }
 
-  function open(opts) {
-    if (!D || !opts || !opts.cid || !opts.aid || !opts.sid) return false;
-    close();
-    var s = {
-      cid: opts.cid,
-      aid: opts.aid,
-      sid: opts.sid,
-      at: Math.max(0, opts.page || 0),
-      turn: opts.turn || {},
-      onClose: opts.onClose || null,
-      tool: 'pen',
-      color: 'red',
-      hist: null,
+  /* ── The pane tells Mark Up what it shows ───────────────────── */
+
+  /* After each draw of the work pane: the piece and student on screen, or
+     null where marks can't be made (no pages, the first version, the class
+     not keeping the student page's rows). Another student keeps the tools
+     down with fresh pages; nowhere to mark puts them away. */
+  function sync(dialog, ctx) {
+    _dialog = dialog;
+    var was = _ctx;
+    _ctx = ctx;
+    _bind(dialog);
+    if (!_s) return _drawTray();
+    if (!ctx) return close();
+    if (!_same(was, ctx)) _s = _state(ctx, _s.tool, _s.color);
+    _drawTray();
+  }
+
+  function _state(ctx, tool, color) {
+    return {
+      cid: ctx.cid,
+      aid: ctx.aid,
+      sid: ctx.sid,
+      version: ctx.version,
+      tool: tool || 'pen',
+      color: color || 'red',
+      hists: {},
       revs: {},
       gens: {},
       chain: {},
-      pending: null,
+      at: null, // the page last marked, which Undo and Redo act on
+      pending: null, // a note being written: { fileId, x, y }
       drag: null,
       msg: '',
-      img: { key: null, url: null, release: null },
-      trigger: document.activeElement,
+      edited: false,
     };
-    var files = _files(s);
-    if (!files.length) return false;
-    s.at = Math.min(s.at, files.length - 1);
-    _s = s;
-    var overlay = document.createElement('div');
-    overlay.className = 'markup-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-labelledby', 'markup-title');
-    // html-safe: the shell is fixed words and icons; the parts with names are drawn by _draw
-    overlay.innerHTML = _shellHtml();
-    document.body.appendChild(overlay);
-    s.overlay = overlay;
-    overlay.addEventListener('click', _onClick);
-    overlay.addEventListener('keydown', _onKey);
-    var stage = overlay.querySelector('.markup-surface');
-    stage.addEventListener('pointerdown', _onDown);
-    stage.addEventListener('pointermove', _onMove);
-    stage.addEventListener('pointerup', _onUp);
-    stage.addEventListener('pointercancel', _onUp);
-    overlay.querySelector('.markup-img').addEventListener('load', function () {
-      if (_s === s) _drawLayer();
-    });
-    _loadPage();
+  }
+
+  // The page's marks as Undo and Redo know them, read once from the data layer.
+  function _hist(fileId) {
+    var s = _s;
+    if (!s.hists[fileId]) {
+      var row = getPageMarkup(s.cid, fileId);
+      s.revs[fileId] = row ? row.rev : 0;
+      s.hists[fileId] = D.history(row ? row.marks : D.empty());
+    }
+    return s.hists[fileId];
+  }
+
+  /* ── Down and up ─────────────────────────────────────────── */
+
+  function toggle() {
+    if (_s) close();
+    else open();
+  }
+
+  /* The tools come down where the teacher is: nothing on the page moves. */
+  function open() {
+    if (!D || !_ctx || !_dialog || !_dialog.isConnected) return false;
+    var s = (_s = _state(_ctx));
+    _drawTray();
+    _drawSurfaces();
     // A signed-in class: the piece's marks as the server has them now (another
-    // device may have marked a page). Used only if nothing was drawn meanwhile;
-    // a save on stale marks is answered changed, which the screen already shows.
+    // device may have marked a page). Used only if nothing was drawn meanwhile.
     if (typeof studentWorkLive === 'function' && studentWorkLive(s.cid) && typeof loadAssessmentMarkup === 'function') {
       loadAssessmentMarkup(s.cid, s.aid).then(function (read) {
         if (!read || _s !== s || s.edited) return;
-        var file = _file(s);
-        var row = file ? getPageMarkup(s.cid, file.id) : null;
-        if (!file || (row ? row.rev : 0) === (s.revs[file.id] || 0)) return;
-        s.revs[file.id] = row ? row.rev : 0;
-        s.hist = D.history(row ? row.marks : D.empty());
-        _draw();
+        s.hists = {};
+        _drawSurfaces();
       });
     }
-    var pen = overlay.querySelector('[data-mk-tool="pen"]');
+    var pen = _dialog.querySelector('[data-mk-tool="' + s.tool + '"]');
     if (pen) pen.focus({ preventScroll: true });
     return true;
   }
 
-  function _release(s) {
-    if (s.img.release) s.img.release();
-    s.img = { key: null, url: null, release: null };
-  }
-
-  /* Done. The marks are already saved, each change as it was made. */
+  /* The tools go up. The marks are already saved, each change as it was made. */
   function close() {
     if (!_s) return;
-    var s = _s;
     _s = null;
-    _release(s);
-    if (s.overlay) s.overlay.remove();
-    if (s.trigger && s.trigger.isConnected && s.trigger.focus) s.trigger.focus({ preventScroll: true });
-    if (s.onClose) s.onClose();
+    _drawTray();
+    _drawSurfaces();
+    var btn = _dialog && _dialog.querySelector('[data-grader="work-markup"]');
+    if (btn && _dialog.contains(document.activeElement)) btn.focus({ preventScroll: true });
   }
 
-  /* ── The page shown ──────────────────────────────────────── */
-
-  function _loadPage() {
-    var s = _s;
-    var file = _file(s);
-    s.pending = null;
-    s.drag = null;
-    s.msg = '';
-    var row = file ? getPageMarkup(s.cid, file.id) : null;
-    s.revs[file && file.id] = row ? row.rev : 0;
-    s.hist = D.history(row ? row.marks : D.empty());
-    _draw();
-    var img = s.overlay.querySelector('.markup-img');
-    if (!file) return;
-    var key = [s.cid, s.aid, s.sid, file.id, file.path].join('|');
-    if (s.img.key === key) return;
-    _release(s);
-    s.img.key = key;
-    img.removeAttribute('src');
-    openStudentWorkPage(s.cid, file, 'page').then(function (res) {
-      // Mark Up closed, or moved to another page, before the picture came.
-      if (_s !== s || s.img.key !== key) {
-        if (res) res.release();
-        return;
-      }
-      if (!res) return;
-      s.img.url = res.url;
-      s.img.release = res.release;
-      img.src = res.url;
-    });
-  }
-
-  function _step(dir) {
-    var s = _s;
-    var n = _files(s).length;
-    var to = s.at + dir;
-    if (to < 0 || to >= n) return;
-    s.at = to;
-    _loadPage();
-  }
-
-  /* ── Drawing the screen ──────────────────────────────────── */
+  /* ── The tray ────────────────────────────────────────────── */
 
   // html-safe: fixed words, icons and tool names
-  function _shellHtml() {
+  function _trayHtml() {
     var tools = D.TOOLS.map(function (t) {
       return (
-        '<button type="button" class="markup-tool" data-mk-tool="' +
+        '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
         t +
         '" title="' +
         TOOL_NAMES[t] +
+        '" aria-label="' +
+        TOOL_NAMES[t] +
         '" aria-pressed="false">' +
-        _icon(t) +
-        '<span>' +
+        _icon(t, 14) +
+        '<span class="markup-tool-name">' +
         TOOL_NAMES[t] +
         '</span></button>'
       );
@@ -247,141 +199,155 @@ window.MarkUp = (function () {
           COLOR_NAMES[c] +
           '" title="' +
           COLOR_NAMES[c] +
-          '" aria-pressed="false"></button>'
+          '" aria-pressed="false"><i></i></button>'
         );
       })
       .join('');
     return (
-      '<div class="markup-screen">' +
-      '<header class="markup-bar">' +
-      '<div class="markup-heading"><h2 id="markup-title" class="markup-title">Mark Up</h2>' +
-      '<p class="markup-sub"></p></div>' +
-      '<div class="markup-tools" role="toolbar" aria-label="Mark Up tools">' +
+      '<div class="seg markup-tools" role="group" aria-label="Tool">' +
       tools +
-      '<span class="markup-sep" aria-hidden="true"></span>' +
+      '</div><span class="grader-bar-sep" aria-hidden="true"></span>' +
       '<span class="markup-colors" role="group" aria-label="Colour">' +
       colors +
-      '</span>' +
-      '<span class="markup-sep" aria-hidden="true"></span>' +
-      '<button type="button" class="markup-tool markup-icon" data-mk="undo" aria-label="Undo" title="Undo">' +
-      _icon('undo') +
-      '</button>' +
-      '<button type="button" class="markup-tool markup-icon" data-mk="redo" aria-label="Redo" title="Redo">' +
-      _icon('redo') +
-      '</button>' +
-      '</div>' +
-      '<button type="button" class="btn btn-primary markup-done" data-mk="done">Done</button>' +
-      '</header>' +
-      '<div class="markup-body">' +
-      '<div class="markup-stage"><div class="markup-surface">' +
-      '<img class="markup-img" alt="" draggable="false">' +
-      '<div class="markup-layer-host"></div>' +
-      '</div></div>' +
-      '<aside class="markup-side" aria-label="Notes on This Page">' +
-      '<h3 class="markup-side-title">Notes on This Page</h3>' +
-      '<div class="markup-notes"></div>' +
-      '<p class="markup-msg" role="status"></p>' +
-      '<p class="markup-sees"></p>' +
-      '<span class="markup-pages">' +
-      '<button type="button" class="btn btn-secondary markup-page" data-mk="page" data-dir="-1"></button>' +
-      '<button type="button" class="btn btn-secondary markup-page" data-mk="page" data-dir="1"></button>' +
-      '</span>' +
-      '</aside>' +
-      '</div>' +
-      '</div>'
+      '</span><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="grader-bar-btn" data-mk="undo" aria-label="Undo" title="Undo">' +
+      _icon('undo', 16) +
+      '</button><button type="button" class="grader-bar-btn" data-mk="redo" aria-label="Redo" title="Redo">' +
+      _icon('redo', 16) +
+      '</button><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<span class="grader-chip markup-sees">' +
+      _icon('eye', 12) +
+      '<span class="markup-sees-text"></span></span>' +
+      '<span class="grader-chip markup-msg" role="status" hidden></span>'
     );
   }
 
-  /* "Jordan sees these marks and notes when you return the work." The
-     piece's Students See Your Mark Up, and whether the class holds its
-     grades for a Return, decide the line. */
-  function _seesLine(s) {
+  /* Who sees the marks, on a chip, and the whole sentence on hover: the
+     piece's Students See Your Mark Up, and whether the class holds its grades
+     for a Return, decide it. */
+  function _sees(s) {
     var st = _student(s.cid, s.sid);
     var first = st ? displayNameFirst(st) : 'The student';
     var work = typeof getAssessmentStudentWork === 'function' ? getAssessmentStudentWork(s.cid, s.aid) : null;
     if (work && work.students_see_markup === false)
-      return first + ' won’t see these marks. Students See Your Mark Up is off for this piece.';
+      return {
+        chip: 'Not Shown',
+        line: first + ' won’t see these marks. Students See Your Mark Up is off for this piece.',
+      };
     var held = typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(s.cid));
     return held
-      ? first + ' sees these marks and notes when you return the work.'
-      : first + ' sees these marks and notes as soon as you make them.';
+      ? { chip: 'Shown on Return', line: first + ' sees these marks and notes when you return the work.' }
+      : { chip: 'Shown Right Away', line: first + ' sees these marks and notes as soon as you make them.' };
   }
 
-  function _draw() {
+  /* The tray down or up, and its buttons' states. The work pane's class
+     slides it (teacher/grader.css); Mark Up's own button fills blue. */
+  function _drawTray() {
+    var d = _dialog;
+    var work = d && d.querySelector('.grader-work');
+    if (!work) return;
+    var tray = work.querySelector('.grader-markup-tray');
     var s = _s;
-    var o = s.overlay;
-    var files = _files(s);
-    var st = _student(s.cid, s.sid);
-    var a = _piece(s.cid, s.aid);
-    var file = _file(s);
-    o.querySelector('.markup-sub').textContent =
-      (st ? displayNameWithLast(st) : '') +
-      (a && a.title ? ' · ' + a.title : '') +
-      ' · Page ' +
-      (s.at + 1) +
-      ' of ' +
-      files.length;
-    var img = o.querySelector('.markup-img');
-    img.alt = 'Page ' + (s.at + 1) + ' of ' + (st ? displayNameFirst(st) + '’s work' : 'the work');
-    var turn = (file && s.turn[file.id]) || 0;
-    o.querySelector('.markup-stage').className = 'markup-stage turn-' + turn + ' tool-' + s.tool;
-    o.querySelectorAll('[data-mk-tool]').forEach(function (b) {
+    work.classList.toggle('is-marking', !!s);
+    var scroll = work.querySelector('.grader-work-scroll');
+    if (scroll) scroll.dataset.tool = s ? s.tool : '';
+    var btn = d.querySelector('[data-grader="work-markup"]');
+    if (btn) {
+      btn.classList.toggle('is-on', !!s);
+      btn.setAttribute('aria-expanded', String(!!s));
+    }
+    if (!s) return;
+    // html-safe: built by _trayHtml from fixed words and icons
+    if (!tray.firstChild) tray.innerHTML = _trayHtml();
+    tray.hidden = false;
+    _compact(work, tray);
+    tray.querySelectorAll('[data-mk-tool]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.mkTool === s.tool));
     });
-    o.querySelectorAll('[data-mk-color]').forEach(function (b) {
+    tray.querySelectorAll('[data-mk-color]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.mkColor === s.color));
     });
-    o.querySelector('[data-mk="undo"]').disabled = !s.hist.canUndo();
-    o.querySelector('[data-mk="redo"]').disabled = !s.hist.canRedo();
-    var prev = o.querySelector('[data-mk="page"][data-dir="-1"]');
-    var next = o.querySelector('[data-mk="page"][data-dir="1"]');
-    prev.textContent = '‹ Page ' + Math.max(1, s.at);
-    prev.disabled = s.at === 0;
-    next.textContent = 'Page ' + Math.min(files.length, s.at + 2) + ' ›';
-    next.disabled = s.at >= files.length - 1;
-    o.querySelector('.markup-pages').hidden = files.length < 2;
-    o.querySelector('.markup-sees').textContent = _seesLine(s);
-    o.querySelector('.markup-msg').textContent = s.msg || '';
-    _drawLayer();
-    _drawNotes();
+    var h = s.at ? _hist(s.at) : null;
+    tray.querySelector('[data-mk="undo"]').disabled = !(h && h.canUndo());
+    tray.querySelector('[data-mk="redo"]').disabled = !(h && h.canRedo());
+    var sees = _sees(s);
+    tray.querySelector('.markup-sees-text').textContent = sees.chip;
+    tray.querySelector('.markup-sees').title = sees.line;
+    var msg = tray.querySelector('.markup-msg');
+    msg.textContent = s.msg || '';
+    msg.hidden = !s.msg;
   }
 
-  /* The marks over the page: what is saved, plus a line being drawn or a
-     note being written. */
-  function _drawLayer(live) {
+  /* The tools' names go when the bar would not fit the pane: icons only. */
+  function _compact(work, tray) {
+    tray.classList.remove('is-compact');
+    if (tray.scrollWidth > work.clientWidth - 24) tray.classList.add('is-compact');
+  }
+
+  /* ── The marks on the pages ──────────────────────────────── */
+
+  // The marks a page shows: the tools' own while they are down, else the saved working copy.
+  function _marksOf(cid, fileId) {
+    if (_s && _s.cid === cid) return _hist(fileId).now();
+    var row = typeof getPageMarkup === 'function' ? getPageMarkup(cid, fileId) : null;
+    return row && row.marks ? row.marks : null;
+  }
+
+  /* One page's marks over its picture, with each note's words beside its
+     pin; drawn again only when they change. `live` is a set being drawn. */
+  function drawSurface(surface, cid, fileId, live) {
+    var img = surface && surface.querySelector('.grader-work-img');
+    if (!img || !D) return;
+    if (!img._markupLoad) {
+      img._markupLoad = true;
+      img.addEventListener('load', function () {
+        if (img.isConnected && _dialog && _dialog.contains(img)) drawSurface(surface, cid, fileId);
+      });
+    }
+    var marks = live || _marksOf(cid, fileId);
     var s = _s;
-    var host = s.overlay.querySelector('.markup-layer-host');
-    var marks = live || s.hist.now();
-    if (s.drag && s.drag.erased && s.drag.erased.length) marks = D.without(marks, s.drag.erased);
-    var file = _file(s);
-    var turn = (file && s.turn[file.id]) || 0;
+    var pending = s && s.pending && s.pending.fileId === fileId ? s.pending : null;
+    if (s && s.drag && s.drag.fileId === fileId && s.drag.erased) marks = D.without(marks, s.drag.erased);
+    var has = marks && marks.marks && marks.marks.length;
     // html-safe: built by MarkupDraw.svgHtml, which escapes a note's words, and _calloutsHtml, which escapes them through esc
-    host.innerHTML =
-      D.svgHtml(marks, D.aspect(s.overlay.querySelector('.markup-img')), { pending: s.pending }) +
-      _calloutsHtml(marks, turn);
+    var html = has || pending ? D.svgHtml(marks, D.aspect(img), { pending: pending }) + _calloutsHtml(marks) : '';
+    var host = surface.querySelector('.markup-layer-host');
+    if (host && host._html === html) return;
+    if (host) host.remove();
+    if (!html) return;
+    host = document.createElement('div');
+    host.className = 'markup-layer-host';
+    // html-safe: see above
+    host.innerHTML = html;
+    host._html = html;
+    img.insertAdjacentElement('afterend', host);
   }
 
-  /* Each note's words on the page beside its pin (the board's callouts),
-     in the pin's colour: the number sits on the pin and the words run
-     toward the middle of the page. On a turned page they stay upright.
-     The list beside the page says the same, so a screen reader hears it
-     once, there. */
+  function _drawSurfaces() {
+    if (!_dialog || !_ctx) return;
+    _dialog.querySelectorAll('.grader-work-surface').forEach(function (el) {
+      drawSurface(el, _ctx.cid, el.dataset.fileId);
+      _drawNoteEdit(el);
+    });
+  }
+
+  /* Each note's words on the page beside its pin (the board's callouts): the
+     number sits on the pin and the words run toward the middle of the page.
+     On a turned page they stay upright (teacher/grader.css). While the tools
+     are down each has its × to take it off. */
   // html-safe: a note's words go through esc; places and numbers are ours
-  function _calloutsHtml(marks, turn) {
+  function _calloutsHtml(marks) {
     var notes = D.notes(marks);
     if (!notes.length) return '';
-    var t = (((turn || 0) % 360) + 360) % 360;
     return (
-      '<div class="markup-callouts" aria-hidden="true">' +
+      '<div class="markup-callouts">' +
       notes
         .map(function (n) {
           var x = Math.min(1, Math.max(0, Number(n.x) || 0));
           var y = Math.min(1, Math.max(0, Number(n.y) || 0));
-          // Where the pin falls across the screen, once the page is turned.
-          var across = t === 90 ? 1 - y : t === 180 ? 1 - x : t === 270 ? y : x;
           return (
             '<span class="markup-callout' +
-            (across > 0.6 ? ' is-left' : '') +
+            (x > 0.6 ? ' is-left' : '') +
             '" style="left:' +
             Math.round(x * 10000) / 100 +
             '%;top:' +
@@ -390,7 +356,11 @@ window.MarkUp = (function () {
             n.n +
             '</span><span class="markup-callout-text">' +
             esc(n.text) +
-            '</span></span></span>'
+            '</span><button type="button" class="markup-note-remove" data-mk="remove-note" data-id="' +
+            esc(n.id) +
+            '" aria-label="' +
+            esc('Remove Note ' + n.n) +
+            '" title="Remove">×</button></span></span>'
           );
         })
         .join('') +
@@ -398,74 +368,45 @@ window.MarkUp = (function () {
     );
   }
 
-  // html-safe: a note's words go through esc; numbers are ours; labels are fixed words
-  function _drawNotes() {
+  /* A note being written: its box at the pin, Save Note and Cancel. */
+  // html-safe: fixed words; numbers are ours
+  function _drawNoteEdit(surface) {
     var s = _s;
-    var box = s.overlay.querySelector('.markup-notes');
-    var notes = D.notes(s.hist.now());
-    var html = '';
-    if (notes.length) {
-      html +=
-        '<ol class="markup-note-list">' +
-        notes
-          .map(function (n) {
-            return (
-              '<li class="markup-note"><span class="markup-note-n" aria-hidden="true">' +
-              n.n +
-              '</span><p class="markup-note-text">' +
-              esc(n.text) +
-              '</p><button type="button" class="markup-note-remove" data-mk="remove-note" data-id="' +
-              esc(n.id) +
-              '" aria-label="' +
-              esc('Remove note ' + n.n) +
-              '" title="Remove">×</button></li>'
-            );
-          })
-          .join('') +
-        '</ol>';
-    } else if (!s.pending) {
-      html += '<p class="markup-notes-none">No notes on this page yet.</p>';
-    }
-    if (s.pending) {
-      html +=
-        '<div class="markup-note-new">' +
-        '<label class="markup-note-label" for="markup-note-text">' +
-        esc('Note ' + (notes.length + 1)) +
-        '</label>' +
-        '<textarea id="markup-note-text" class="markup-note-input" rows="3" maxlength="' +
-        NOTE_MAX +
-        '"></textarea>' +
-        '<div class="markup-note-actions">' +
-        '<button type="button" class="btn btn-primary btn-sm" data-mk="note-save">Save Note</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-mk="note-cancel">Cancel</button>' +
-        '</div></div>';
-    } else if (s.tool === 'note') {
-      html += '<p class="markup-notes-hint">Click the page where the note goes.</p>';
-    }
-    var typed = s.overlay.querySelector('.markup-note-input');
-    var keep = typed ? typed.value : '';
-    box.innerHTML = html;
-    var input = box.querySelector('.markup-note-input');
-    if (input) {
-      input.value = keep;
-      input.focus({ preventScroll: true });
-    }
+    var p = s && s.pending && s.pending.fileId === surface.dataset.fileId ? s.pending : null;
+    var box = surface.querySelector('.markup-note-edit');
+    if (!p) return void (box && box.remove());
+    if (box && box._at === p) return;
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.className = 'markup-note-edit' + (p.x > 0.6 ? ' is-left' : '');
+    box.style.left = Math.round(p.x * 10000) / 100 + '%';
+    box.style.top = Math.round(p.y * 10000) / 100 + '%';
+    box._at = p;
+    box.innerHTML =
+      '<textarea class="markup-note-input" rows="3" aria-label="Note" placeholder="Write the note" maxlength="' +
+      NOTE_MAX +
+      '"></textarea><span class="markup-note-actions">' +
+      '<button type="button" class="markup-note-btn" data-mk="note-cancel">Cancel</button>' +
+      '<button type="button" class="markup-note-btn is-primary" data-mk="note-save">Save Note</button></span>';
+    surface.appendChild(box);
+    box.querySelector('textarea').focus({ preventScroll: true });
   }
 
   /* ── Changes, each saved as made ─────────────────────────── */
 
-  function _commit(next) {
-    var s = _s;
-    s.hist.push(next);
-    _changed();
+  function _commit(fileId, next) {
+    _hist(fileId).push(next);
+    _changed(fileId);
   }
 
-  function _changed() {
+  function _changed(fileId) {
     var s = _s;
     s.edited = true;
     s.msg = '';
-    _draw();
-    _save(s, _file(s), s.hist.now());
+    s.at = fileId;
+    _drawSurfaces();
+    _drawTray();
+    _save(s, fileId, _hist(fileId).now());
   }
 
   function _answerLine(res) {
@@ -476,231 +417,205 @@ window.MarkUp = (function () {
 
   /* One save at a time for each page, in order, each with the rev the last
      one answered. Another save that came first (changed) wins: its marks
-     are shown, and saves queued behind on the old marks are dropped. */
-  function _save(s, file, marks) {
-    if (!file) return;
-    var id = file.id;
+     are shown, and saves queued behind on the old marks are dropped. The
+     grader hears of each save (fv:markup-saved), so Return is up to date. */
+  function _save(s, id, marks) {
     var gen = s.gens[id] || 0;
     s.chain[id] = (s.chain[id] || Promise.resolve()).then(function () {
       if ((s.gens[id] || 0) !== gen) return;
       return saveMarkup(s.cid, id, marks, s.revs[id] == null ? 0 : s.revs[id], _key()).then(function (res) {
         if (!res) return;
-        if (res.result === 'saved') {
-          s.revs[id] = res.rev;
-          return;
-        }
+        document.dispatchEvent(new CustomEvent('fv:markup-saved'));
+        if (res.result === 'saved') return void (s.revs[id] = res.rev);
         if (res.result === 'changed') {
           s.revs[id] = res.rev;
           s.gens[id] = gen + 1;
         }
-        // Said, and redrawn, only while this page is the one on screen.
+        // Said, and drawn again, only while these tools are the ones down.
         if (_s !== s) return;
-        var on = _file(s);
-        if (!on || on.id !== id) return;
         if (res.result === 'changed') {
-          s.hist.reset(res.marks);
+          _hist(id).reset(res.marks);
           s.pending = null;
           s.msg = 'These marks were changed somewhere else. The newest are shown.';
-        } else {
-          s.msg = _answerLine(res);
-        }
-        _draw();
+        } else s.msg = _answerLine(res);
+        _drawSurfaces();
+        _drawTray();
       });
     });
   }
 
-  function _undo() {
+  function _undo(redo) {
     var s = _s;
-    if (s.hist.undo()) _changed();
-  }
-  function _redo() {
-    var s = _s;
-    if (s.hist.redo()) _changed();
+    if (!s || !s.at) return;
+    var h = _hist(s.at);
+    if (redo ? h.redo() : h.undo()) _changed(s.at);
   }
 
   function _saveNote() {
     var s = _s;
-    var input = s.overlay.querySelector('.markup-note-input');
+    var input = _dialog.querySelector('.markup-note-input');
     var text = input ? input.value.trim().slice(0, NOTE_MAX) : '';
-    if (!s.pending || !text) {
-      if (input) input.focus({ preventScroll: true });
-      return;
-    }
+    if (!s.pending || !text) return void (input && input.focus({ preventScroll: true }));
     var at = s.pending;
     s.pending = null;
-    if (input) input.value = '';
-    _commit(D.plus(s.hist.now(), D.place('note', s.color, at, text)));
+    _commit(at.fileId, D.plus(_hist(at.fileId).now(), D.place('note', s.color, at, text)));
   }
 
   function _cancelNote() {
-    var s = _s;
-    s.pending = null;
-    var input = s.overlay.querySelector('.markup-note-input');
-    if (input) input.value = '';
-    _draw();
+    _s.pending = null;
+    _drawSurfaces();
   }
 
-  /* ── Pointer on the page ─────────────────────────────────── */
+  /* ── Pointer on the pages ────────────────────────────────── */
 
-  function _place(e) {
-    var s = _s;
-    var el = s.overlay.querySelector('.markup-surface');
-    var r = el.getBoundingClientRect();
-    var file = _file(s);
-    var turn = (file && s.turn[file.id]) || 0;
+  // Where on its page a pointer is, the page laid out before it turns.
+  function _place(e, surface) {
+    var r = surface.getBoundingClientRect();
+    var sheet = surface.closest('.grader-work-sheet');
+    var turn = Number((sheet && sheet.dataset.turn) || 0);
     var side = turn % 180 !== 0;
-    var w = el.offsetWidth || (side ? r.height : r.width);
-    var h = el.offsetHeight || (side ? r.width : r.height);
+    var w = surface.offsetWidth || (side ? r.height : r.width);
+    var h = surface.offsetHeight || (side ? r.width : r.height);
     return D.toPage(e.clientX, e.clientY, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: w, h: h }, turn);
   }
 
-  function _aspect() {
-    return D.aspect(_s.overlay.querySelector('.markup-img'));
+  function _aspect(surface) {
+    return D.aspect(surface.querySelector('.grader-work-img'));
   }
 
   function _onDown(e) {
     var s = _s;
-    if (!s || (e.button != null && e.button !== 0)) return;
-    var p = _place(e);
+    var t = e.target;
+    if (!s || (e.button != null && e.button !== 0) || t.closest('.markup-note-edit, .markup-note-remove')) return;
+    var surface = t.closest('.grader-work-surface');
+    if (!surface) return;
+    var fileId = surface.dataset.fileId;
+    var p = _place(e, surface);
+    var now = _hist(fileId).now();
     e.preventDefault();
     if (s.tool === 'pen' || s.tool === 'highlight') {
-      s.drag = { line: D.stroke(s.tool, s.color, p) };
+      s.drag = { fileId: fileId, surface: surface, line: D.stroke(s.tool, s.color, p) };
     } else if (s.tool === 'eraser') {
-      var hit = D.hitTest(s.hist.now(), p, _aspect());
-      s.drag = { erased: hit ? [hit] : [] };
-      _drawLayer();
+      var hit = D.hitTest(now, p, _aspect(surface));
+      s.drag = { fileId: fileId, surface: surface, erased: hit ? [hit] : [] };
+      drawSurface(surface, s.cid, fileId);
     } else if (s.tool === 'note') {
-      s.pending = p;
-      _draw();
-      return;
-    } else {
-      _commit(D.plus(s.hist.now(), D.place(s.tool, s.color, p)));
-      return;
-    }
-    if (e.currentTarget && e.currentTarget.setPointerCapture && e.pointerId != null) {
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch (err) {
-        // A pointer the browser no longer knows: the drag still works.
-      }
+      s.pending = { fileId: fileId, x: p.x, y: p.y };
+      return _drawSurfaces();
+    } else return _commit(fileId, D.plus(now, D.place(s.tool, s.color, p)));
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (err) {
+      // A pointer the browser no longer knows: the drag still works.
     }
   }
 
   function _onMove(e) {
     var s = _s;
-    if (!s || !s.drag) return;
-    var p = _place(e);
-    if (s.drag.line) {
-      if (D.extend(s.drag.line, p)) _drawLayer(D.plus(s.hist.now(), s.drag.line));
-    } else if (s.drag.erased) {
-      var hit = D.hitTest(D.without(s.hist.now(), s.drag.erased), p, _aspect());
+    var d = s && s.drag;
+    if (!d) return;
+    var p = _place(e, d.surface);
+    var now = _hist(d.fileId).now();
+    if (d.line) {
+      if (D.extend(d.line, p)) drawSurface(d.surface, s.cid, d.fileId, D.plus(now, d.line));
+    } else if (d.erased) {
+      var hit = D.hitTest(D.without(now, d.erased), p, _aspect(d.surface));
       if (hit) {
-        s.drag.erased.push(hit);
-        _drawLayer();
+        d.erased.push(hit);
+        drawSurface(d.surface, s.cid, d.fileId);
       }
     }
   }
 
   function _onUp() {
     var s = _s;
-    if (!s || !s.drag) return;
-    var d = s.drag;
+    var d = s && s.drag;
+    if (!d) return;
     s.drag = null;
-    if (d.line) _commit(D.plus(s.hist.now(), d.line));
-    else if (d.erased && d.erased.length) _commit(D.without(s.hist.now(), d.erased));
-    else _drawLayer();
+    var now = _hist(d.fileId).now();
+    if (d.line) _commit(d.fileId, D.plus(now, d.line));
+    else if (d.erased && d.erased.length) _commit(d.fileId, D.without(now, d.erased));
+    else drawSurface(d.surface, s.cid, d.fileId);
+  }
+
+  /* The pane and the tray are drawn once a dialog: their listeners too. */
+  function _bind(dialog) {
+    var work = dialog && dialog.querySelector('.grader-work');
+    if (!work || work._markupBound) return;
+    work._markupBound = true;
+    var scroll = work.querySelector('.grader-work-scroll');
+    scroll.addEventListener('pointerdown', _onDown);
+    scroll.addEventListener('pointermove', _onMove);
+    scroll.addEventListener('pointerup', _onUp);
+    scroll.addEventListener('pointercancel', _onUp);
+    work.addEventListener('click', _onClick);
   }
 
   /* ── Buttons and keys ────────────────────────────────────── */
 
   function _onClick(e) {
-    // Mark Up's clicks are its own: the grader under it hears none.
-    e.stopPropagation();
     var s = _s;
-    if (!s) return;
-    var b = e.target.closest('button');
-    if (!b || b.disabled || !s.overlay.contains(b)) return;
+    var b = s && e.target.closest('button');
+    if (!b || b.disabled || !b.closest('.grader-markup-tray, .grader-work-scroll')) return;
     if (b.dataset.mkTool) {
       s.tool = b.dataset.mkTool;
       if (s.tool !== 'note') s.pending = null;
-      _draw();
-      b.focus({ preventScroll: true });
-      return;
+      _drawSurfaces();
+      return _drawTray();
     }
     if (b.dataset.mkColor) {
       s.color = b.dataset.mkColor;
-      _draw();
-      return;
+      return _drawTray();
     }
     var what = b.dataset.mk;
-    if (what === 'done') close();
-    else if (what === 'undo') _undo();
-    else if (what === 'redo') _redo();
-    else if (what === 'page') _step(parseInt(b.dataset.dir, 10) || 0);
+    if (what === 'undo' || what === 'redo') _undo(what === 'redo');
     else if (what === 'note-save') _saveNote();
     else if (what === 'note-cancel') _cancelNote();
-    else if (what === 'remove-note') _commit(D.without(s.hist.now(), [b.dataset.id]));
-    // A button redrawn under the press gets the keys back.
-    var again =
-      what === 'page'
-        ? '[data-mk="page"][data-dir="' + b.dataset.dir + '"]'
-        : what === 'undo' || what === 'redo'
-          ? '[data-mk="' + what + '"]'
-          : null;
-    var to = again && _s && _s.overlay.querySelector(again);
-    if (to && !to.disabled) to.focus({ preventScroll: true });
+    else if (what === 'remove-note') {
+      var surface = b.closest('.grader-work-surface');
+      if (surface) _commit(surface.dataset.fileId, D.without(_hist(surface.dataset.fileId).now(), [b.dataset.id]));
+    }
   }
 
-  function _focusables(o) {
-    return Array.prototype.filter.call(o.querySelectorAll('button, textarea'), function (el) {
-      return !el.disabled && !el.closest('[hidden]');
-    });
+  function _typing(t) {
+    return !!t && (t.isContentEditable || /^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName || ''));
   }
 
-  function _onKey(e) {
-    // The grader's keys (arrows, levels, Escape) stay off while Mark Up is open.
-    e.stopPropagation();
-    var s = _s;
-    if (!s) return;
-    var typing = e.target && e.target.tagName === 'TEXTAREA';
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (s.pending) _cancelNote();
-      else close();
-      return;
-    }
-    if (typing) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        _saveNote();
-      }
-      return;
-    }
+  /* The grader's keys hand Mark Up its own first: in a note, Enter saves it
+     and Escape drops it; M puts the tools down or up; ⌘Z and ⌘⇧Z (or ⌘Y)
+     undo and redo a mark while they are down. True when the key was used. */
+  function onKey(e) {
+    var t = e.target;
     var mod = e.metaKey || e.ctrlKey;
-    if (mod && (e.key === 'z' || e.key === 'Z')) {
+    if (_s && t && t.classList && t.classList.contains('markup-note-input')) {
+      if (e.key === 'Escape') _cancelNote();
+      else if (e.key === 'Enter' && !e.shiftKey) _saveNote();
+      else return false;
       e.preventDefault();
-      if (e.shiftKey) _redo();
-      else _undo();
-      return;
+      return true;
     }
-    if (mod && (e.key === 'y' || e.key === 'Y')) {
+    if (_typing(t)) return false;
+    if ((e.key === 'm' || e.key === 'M') && !mod && !e.altKey) {
+      if (!_dialog || !_dialog.isConnected || !_dialog.querySelector('[data-grader="work-markup"]')) return false;
       e.preventDefault();
-      _redo();
-      return;
+      toggle();
+      return true;
     }
-    if (e.key === 'Tab') {
-      var list = _focusables(s.overlay);
-      if (!list.length) return;
-      var i = list.indexOf(document.activeElement);
-      var to = e.shiftKey ? (i <= 0 ? list.length - 1 : i - 1) : i < 0 || i === list.length - 1 ? 0 : i + 1;
-      e.preventDefault();
-      list[to].focus();
-    }
+    if (!_s || !mod) return false;
+    var k = String(e.key).toLowerCase();
+    if (k !== 'z' && k !== 'y') return false;
+    e.preventDefault();
+    _undo(k === 'y' || e.shiftKey);
+    return true;
   }
 
   return {
+    sync: sync,
+    toggle: toggle,
     open: open,
     close: close,
     isOpen: isOpen,
+    onKey: onKey,
+    drawSurface: drawSurface,
   };
 })();

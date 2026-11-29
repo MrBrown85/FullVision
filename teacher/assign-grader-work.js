@@ -7,12 +7,9 @@
 
   /* Handed over by PageAssignments (configure). */
   var _formWorkDemo,
-    _graderFootHtml,
     _graderGroupView,
-    _graderHeadHtml,
     _graderPanelHtml,
     _graderToTop,
-    _graderToolbarHtml,
     _graderUnits,
     _rowFillOptionsHtml,
     _setEveryonePlan,
@@ -27,12 +24,9 @@
     _revisionWhen;
   function configure(h) {
     if ('_formWorkDemo' in h) _formWorkDemo = h._formWorkDemo;
-    if ('_graderFootHtml' in h) _graderFootHtml = h._graderFootHtml;
     if ('_graderGroupView' in h) _graderGroupView = h._graderGroupView;
-    if ('_graderHeadHtml' in h) _graderHeadHtml = h._graderHeadHtml;
     if ('_graderPanelHtml' in h) _graderPanelHtml = h._graderPanelHtml;
     if ('_graderToTop' in h) _graderToTop = h._graderToTop;
-    if ('_graderToolbarHtml' in h) _graderToolbarHtml = h._graderToolbarHtml;
     if ('_graderUnits' in h) _graderUnits = h._graderUnits;
     if ('_rowFillOptionsHtml' in h) _rowFillOptionsHtml = h._rowFillOptionsHtml;
     if ('_setEveryonePlan' in h) _setEveryonePlan = h._setEveryonePlan;
@@ -50,49 +44,25 @@
   /* ── The student's work in the dialog (S6-F1 to F3) ────────
      In a class whose student page (the build switch) and Send Work are on,
      on a piece whose Students Send is not Nothing (Grader.workOn), the
-     dialog grows a work pane beside the scoring panel:
-     - under the student's name, what came in ("Submitted Oct 30, 8:41 pm
-       · 2 photos", "Not In · 7 days late"), "Same photo as Mia K." when a
-       page is byte for byte another student's, and a strip of the students
-       whose work waits;
-     - every page the student sent, one under the other, each with its
-       own bar (its number, Rotate, the view only, and Mark Up); over them
-       Whole Page and Fit Width and Focus on Work; under them the
-       student's note and Unsubmit;
+     dialog grows a work pane beside the rubric column
+     (teacher/grader-top.js lays it out):
+     - on the top bar, chips for what came in ("Handed In Oct 30", Late when
+       it was late), and "Same photo as Mia K." when a page is byte for byte
+       another student's;
+     - every page the student sent, under a floating tool bar (the fits, the
+       zoom, Rotate and Mark Up, teacher/grader-view.js); the student's note
+       and links under the pages; Unsubmit in ⋯;
      - with nothing in: Add Work (Choose Files, shrunk as a student's are,
        shared/photo-shrink.js) and Grade From Paper's Set Logan To.
-     Focus on Work gives the page the room and narrows the scoring to a
-     column with short level names (EMG, DEV, PRF, EXT).
-     Demo Mode only for now: signed in, the data layer answers nothing is in
-     and Add Work answers not_available (S6-W1 wires it). Every answer from
-     the photo store, a file shrink or a confirm checks that the dialog
-     still shows the same piece and student before it draws. */
-  var _WORK_ROTATE_ICON =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+     The handle on the divider narrows the rubric to a column with short
+     level names (EMG, DEV, PRF, EXT), as Focus on Work did.
+     Every answer from the photo store, a file shrink or a confirm checks
+     that the dialog still shows the same piece and student before it draws. */
   var _WORK_SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
 
   // html-safe: the parts' fixed markup
   function _graderWorkShellHtml() {
-    return (
-      // The Show bar sits in the top bar here, beside Print Rubrics, not in a row of its own.
-      _graderToolbarHtml().replace(
-        '<div class="grader-toolbar-start"></div>',
-        '<div class="grader-toolbar-lead"><div class="grader-toolbar-start"></div><div class="grader-show-slot"></div></div>',
-      ) +
-      '<div class="grader-scroll grader-scroll-work">' +
-      // One row over the work and the scoring (Colin, Nov 13): the name,
-      // when the work came in, how the pages show, and the status.
-      _graderHeadHtml().replace(
-        '<span class="grader-spacer"></span>',
-        '<div class="grader-work-line"></div><div class="grader-work-view"></div><span class="grader-spacer"></span>',
-      ) +
-      '<div class="grader-split">' +
-      '<section class="grader-work" aria-label="Student work"></section>' +
-      '<div class="grader-panel-col">' +
-      _graderPanelHtml() +
-      '</div></div></div>' +
-      _graderFootHtml()
-    );
+    return GraderTop.shellHtml(true, _graderPanelHtml());
   }
 
   // The shell changed under a drawn dialog: what it remembers drawing is gone.
@@ -104,6 +74,7 @@
       'lineHtml',
       'returnHtml',
       'showHtml',
+      'moreHtml',
       'workHtml',
       'workLineHtml',
       'workToolsHtml',
@@ -231,108 +202,55 @@
     return displayNameFirst(st) + (last ? ' ' + last.charAt(0) + '.' : '');
   }
 
-  /* The line: what came in, Same photo as, and the strip of the students
-     whose work waits (up to five, then "+2"). Redrawn only when it changes. */
-  // html-safe: names go through esc; ids are ours; labels are fixed words
+  /* The top bar's chip for what came in ("Handed In Jun 12", "Not In"),
+     and a second for lateness: Late (the status, or sent after the due
+     day) or "7 Days Late" while nothing is in. */
+  function _workChip(cid, a, sid, sub) {
+    var due = String(a.dueDate || a.due_date || '').slice(0, 10);
+    var status = getAssignmentStatus(cid, sid, a.id);
+    if (!sub) {
+      if (status === 'EXC') return { text: 'Excused' };
+      var days = due ? Math.round((Date.parse(courseToday(cid)) - Date.parse(due)) / 86400000) : 0;
+      var late = days > 0 ? days + (days === 1 ? ' Day Late' : ' Days Late') : '';
+      return { text: status === 'NS' ? 'Missing' : 'Not In', late: late };
+    }
+    var at = String(sub.sent_at || sub.created_at || '').slice(0, 10);
+    var day = at ? ' ' + formatShortDate(at) : '';
+    var lateIn = status === 'LATE' || (!!due && !!at && at > due) ? 'Late' : '';
+    var rv = sub.group ? null : _graderRevisionOf(cid, a, sid);
+    if (_revisionIn(rv) && rv.revision_submission_id === sub.id)
+      return { text: 'Revised' + (rv.revision_sent_at ? ' ' + formatShortDate(rv.revision_sent_at) : '') };
+    if (sub.on_paper) return { text: 'Handed In on Paper', late: lateIn };
+    if (sub.sent_by === 'teacher') return { text: 'Added by You' + day, late: lateIn };
+    if (sub.group) return { text: 'Sent by ' + _workShortName(_workStudent(cid, sub.sender)) + day, late: lateIn };
+    return { text: 'Handed In' + day, late: lateIn };
+  }
+
+  /* The chips: what came in (its whole line on hover), Late, and Same
+     photo as. Redrawn only when they change. */
+  // html-safe: names and words go through esc; ids are ours
   function _workLineHtml(cid, a, sid) {
     var sub = _workSubOf(cid, sid, a.id);
-    var html = '<span class="grader-work-what">' + esc(_workLineText(cid, a, sid, sub)) + '</span>';
+    var chip = _workChip(cid, a, sid, sub);
+    var html =
+      '<span class="grader-chip grader-work-what" title="' +
+      esc(_workLineText(cid, a, sid, sub)) +
+      '">' +
+      esc(chip.text) +
+      '</span>' +
+      (chip.late ? '<span class="grader-chip is-late">' + esc(chip.late) + '</span>' : '');
     GraderWork.samePhotoAs(cid, a.id, sid, pageState._grader.studentIds).forEach(function (other) {
       var st = _workStudent(cid, other);
       if (!st) return;
       html +=
-        '<button type="button" class="grader-work-same" data-grader="work-open" data-sid="' +
+        '<button type="button" class="grader-chip grader-work-same" data-grader="work-open" data-sid="' +
         other +
         '" title="' +
         esc('A page of this work is the same photo, byte for byte, as one of ' + displayNameWithLast(st) + '’s.') +
         '">' +
-        esc('Same photo as ' + _workShortName(st)) +
+        esc('Same Photo as ' + _workShortName(st)) +
         '</button>';
     });
-    var waiting = GraderWork.workCounts(cid, a.id, pageState._grader.studentIds).ids.tograde;
-    // Group work (S12-F2): one button a group, "Groups to grade".
-    var units = waiting.length ? _graderUnits(cid, a) : null;
-    if (units) {
-      var on = _graderGroupView(cid, a, sid);
-      var shownUnits = units.filter(function (u) {
-        return _unitIds(u).some(function (id) {
-          return waiting.indexOf(id) >= 0;
-        });
-      });
-      var firstUnits = shownUnits.slice(0, 5);
-      var moreUnits = shownUnits.length - firstUnits.length;
-      return (
-        html +
-        '<span class="grader-work-strip" role="group" aria-label="Groups to grade">' +
-        firstUnits
-          .map(function (u) {
-            var to = u.source || u.sid;
-            var here = on ? !!u.linked && u.linked.indexOf(sid) >= 0 : u.sid === sid;
-            var st = u.linked ? null : _workStudent(cid, u.sid);
-            var name = u.linked ? collabGroupLabel(u.group) : st ? displayNameWithLast(st) : '';
-            var face = u.linked ? String(u.group.index + 1) : st ? initials(st) : '';
-            return (
-              '<button type="button" class="grader-work-who' +
-              (here ? ' is-on' : '') +
-              '" data-grader="work-open" data-sid="' +
-              to +
-              '" aria-label="' +
-              esc(name) +
-              '" title="' +
-              esc(name) +
-              '"' +
-              (here ? ' aria-current="true"' : '') +
-              '>' +
-              esc(face) +
-              '</button>'
-            );
-          })
-          .join('') +
-        (moreUnits
-          ? '<button type="button" class="grader-work-who grader-work-more" data-grader="show" data-show="tograde" aria-label="' +
-            moreUnits +
-            ' more to grade">+' +
-            moreUnits +
-            '</button>'
-          : '') +
-        '</span>'
-      );
-    }
-    if (waiting.length) {
-      var shown = waiting.slice(0, 5);
-      var more = waiting.length - shown.length;
-      html +=
-        '<span class="grader-work-strip" role="group" aria-label="Students to grade">' +
-        shown
-          .map(function (id) {
-            var st = _workStudent(cid, id);
-            var name = st ? displayNameWithLast(st) : '';
-            return (
-              '<button type="button" class="grader-work-who' +
-              (id === sid ? ' is-on' : '') +
-              '" data-grader="work-open" data-sid="' +
-              id +
-              '" aria-label="' +
-              esc(name) +
-              '" title="' +
-              esc(name) +
-              '"' +
-              (id === sid ? ' aria-current="true"' : '') +
-              '>' +
-              esc(st ? initials(st) : '') +
-              '</button>'
-            );
-          })
-          .join('') +
-        (more
-          ? '<button type="button" class="grader-work-who grader-work-more" data-grader="show" data-show="tograde" aria-label="' +
-            more +
-            ' more to grade">+' +
-            more +
-            '</button>'
-          : '') +
-        '</span>';
-    }
     return html;
   }
 
@@ -389,68 +307,11 @@
     return _formWorkDemo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));
   }
 
-  /* All Pages: the columns and rows that show `n` pages at once, as large
-     as a portrait page can be in a pane about as tall as it is wide: side
-     by side up to three, then two or three rows (four at most across). */
-  function _workGrid(n) {
-    var cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
-    return { cols: Math.max(1, cols), rows: Math.min(3, Math.ceil(n / Math.max(1, cols))) };
-  }
-
-  /* How the pages are shown, in the student row beside the name (Colin,
-     Nov 13: fewer rows of buttons over the page): New and First while a
-     revision is in, All Pages, Whole Page and Fit Width, and Focus on
-     Work. '' with no pages. */
-  // html-safe: fixed labels; the versions' dates go through esc
-  // `sub` and `versions` are worked out once a draw, in _drawGraderWork.
-  function _workToolsHtml(sub, versions) {
-    var w = pageState._grader.work;
-    var files = (sub && sub.files) || [];
-    if (!files.length) return '';
-    var fit = _workFit(w, files.length);
-    return (
-      versions +
-      '<div class="seg seg-sm grader-work-fit" role="group" aria-label="Show">' +
-      // Two choices (the review council, Nov 13: three read alike): every
-      // page side by side, or each page the column's full width, one under
-      // the other. One page: the whole page, or full width.
-      (files.length > 1 ? ['all', 'width'] : ['page', 'width'])
-        .map(function (f) {
-          return (
-            '<button type="button" class="seg-btn"' +
-            segAttr(fit === f) +
-            ' data-grader="work-fit" data-fit="' +
-            f +
-            '">' +
-            (f === 'all' ? 'Side by Side' : f === 'page' ? 'Whole Page' : 'Full Width') +
-            '</button>'
-          );
-        })
-        .join('') +
-      '</div>' +
-      '<button type="button" class="grader-work-tool grader-work-focus" data-grader="work-focus" aria-pressed="' +
-      !!w.focus +
-      '">Focus on Work</button>'
-    );
-  }
-
-  // Side by Side (every page in view at once) or Full Width; one page shows whole or full width.
-  function _workFit(w, n) {
-    if (w.fit === 'width') return 'width';
-    return n > 1 ? 'all' : 'page';
-  }
-
-  // The teacher's choice of Side by Side or Full Width, kept on this device for the next dialog.
-  var _WORK_FIT_KEY = 'fv-grader-work-fit';
-  function _workFitSaved() {
-    try {
-      return localStorage.getItem(_WORK_FIT_KEY) === 'width' ? 'width' : 'all';
-    } catch (e) {
-      return 'all';
-    }
-  }
-
-  /* The pane for `st`: their pages, or Add Work when nothing is in. */
+  /* The pane for `st`: their pages, or Add Work when nothing is in. Each
+     page is a sheet with its surface (S9-T1): the picture and whatever is
+     drawn over it (Mark Up), turned together inside it. Its size, turn and
+     fit are GraderView's, set on the elements, so a zoom moves nothing in
+     the markup and the pages glide. */
   // html-safe: names and the note go through esc; ids are ours; labels are fixed words
   function _workPaneHtml(cid, a, st, view, sub, versions) {
     var w = pageState._grader.work;
@@ -458,66 +319,30 @@
     var onFirst = !!versions && w.version === 'first';
     var first = view ? view.label : displayNameFirst(st);
     var files = (sub && sub.files) || [];
+    // Unsubmit puts one student's own piece back to not handed in (in ⋯); a group's is not offered here.
+    w.canUnsubmit = !!sub && !sub.group && !onFirst;
     if (!sub) return _addWorkHtml(cid, a, st, first);
-    // Unsubmit puts one student's own piece back to not handed in; a group's is not offered here.
-    var foot =
-      sub.group || onFirst
-        ? ''
-        : '<div class="grader-work-foot"><button type="button" class="grader-work-unsubmit" data-grader="work-unsubmit">Unsubmit</button></div>';
     var links = _workLinksHtml(sub);
     if (!files.length && !links)
-      return '<div class="grader-work-empty"><p>Handed in on paper. Grade it from the paper.</p></div>' + foot;
-    var fit = _workFit(w, files.length);
-    var grid = _workGrid(files.length);
-    var markUp = !!(window.MarkUp && !onFirst && _markUpHere(cid));
+      return '<div class="grader-work-empty"><p>Handed in on paper. Grade it from the paper.</p></div>';
     var html = !files.length
       ? ''
-      : // Every page the student sent at once (Colin, Nov 13: "I shouldn't
-        // have to switch pages"). On each page's corner: its number, Rotate
-        // (the view only) and Mark Up (S9-F1, teacher/markup.js).
-        '<div class="grader-work-pages fit-' +
-        fit +
-        (fit === 'all' ? ' cols-' + grid.cols + ' rows-' + grid.rows : '') +
-        '">' +
+      : // Every page the student sent at once (Colin, Nov 13: "I shouldn't have to switch pages").
+        '<div class="grader-work-pages">' +
         files
           .map(function (file, at) {
-            var turn = w.turns[file.id] || 0;
-            var what = 'Page ' + (at + 1) + ' of ' + files.length;
             var size =
               file.width > 0 && file.height > 0
                 ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
                 : '';
             return (
               '<section class="grader-work-sheet" aria-label="' +
-              esc(what) +
-              '"><div class="grader-work-corner"><span class="grader-work-at">' +
-              esc(what) +
-              '</span><span class="grader-spacer"></span>' +
-              '<button type="button" class="grader-work-tool grader-work-rotate" data-grader="work-rotate" data-at="' +
-              at +
-              '" aria-label="' +
-              esc('Rotate ' + what) +
-              '" title="Rotate">' +
-              _WORK_ROTATE_ICON +
-              '</button>' +
-              (markUp
-                ? '<button type="button" class="grader-work-tool grader-work-markup" data-grader="work-markup" data-at="' +
-                  at +
-                  '">Mark Up</button>'
-                : '') +
-              '</div>' +
-              '<div class="grader-work-page fit-' +
-              fit +
-              ' turn-' +
-              turn +
-              (fit === 'all' ? '" title="Click to see this page full width' : '') +
-              // The page's surface (S9-T1): the picture, and whatever is drawn
-              // over it (Mark Up), turn and fit together inside it.
-              '"><div class="grader-work-surface" data-file-id="' +
+              esc('Page ' + (at + 1) + ' of ' + files.length) +
+              '"><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
               esc(file.id) +
               '" data-page="' +
               (at + 1) +
-              '"><img class="grader-work-img" alt="' +
+              '"><img class="grader-work-img" draggable="false" alt="' +
               esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
               '"' +
               size +
@@ -542,7 +367,7 @@
         esc(sub.note) +
         '</p></div>';
     }
-    return html + foot;
+    return html;
   }
 
   /* The links on a submission, each opening in a new tab. Only http(s)
@@ -618,32 +443,54 @@
     );
   }
 
+  /* The floating tool bar, drawn only when it changes (it hides with no
+     pages to show). */
+  function _drawWorkTools(dialog, cid, sub, versions) {
+    var tools = dialog.querySelector('.grader-work-bar');
+    var w = pageState._grader.work;
+    var onFirst = !!versions && w.version === 'first';
+    var markUp = !!(window.MarkUp && !onFirst && _markUpHere(cid));
+    var html = GraderView.toolsHtml(w, ((sub && sub.files) || []).length, versions, markUp, markUp && MarkUp.isOpen());
+    if (!tools || pageState._grader.workToolsHtml === html) return markUp;
+    pageState._grader.workToolsHtml = html;
+    // html-safe: built by GraderView.toolsHtml
+    tools.innerHTML = html;
+    tools.hidden = !html;
+    return markUp;
+  }
+
   /* The pane, drawn only when it changes; every page's picture is fetched
      once, and let go when its page is no longer shown. Where the pages had
-     been scrolled to is kept when the pane is drawn again. */
+     been scrolled to is kept when the pane is drawn again for the same
+     student; another student opens at the top. */
   function _drawGraderWork(dialog, cid, a, st, view) {
-    var pane = dialog.querySelector('.grader-work');
+    var pane = dialog.querySelector('.grader-work-scroll');
     if (!pane) return;
+    var g = pageState._grader;
     // The submission and its versions, read once for the whole draw.
     var sub = _workPaneSubOf(cid, st.id, a.id);
     var versions = view ? '' : _workVersionsHtml(cid, a, st.id);
-    var tools = dialog.querySelector('.grader-work-view');
-    var toolsHtml = _workToolsHtml(sub, versions);
-    if (tools && pageState._grader.workToolsHtml !== toolsHtml) {
-      pageState._grader.workToolsHtml = toolsHtml;
-      // html-safe: built by _workToolsHtml
-      tools.innerHTML = toolsHtml;
-    }
+    var markUp = _drawWorkTools(dialog, cid, sub, versions);
     var html = _workPaneHtml(cid, a, st, view, sub, versions);
-    if (pageState._grader.workHtml !== html) {
-      pageState._grader.workHtml = html;
-      var was = pane.querySelector('.grader-work-pages');
-      var top = was ? was.scrollTop : 0;
+    var same = pane.dataset.sid === st.id;
+    var top = same ? pane.scrollTop : 0;
+    var left = same ? pane.scrollLeft : 0;
+    if (g.workHtml !== html) {
+      g.workHtml = html;
       // html-safe: built by _workPaneHtml
       pane.innerHTML = html;
-      var now = pane.querySelector('.grader-work-pages');
-      if (now && top) now.scrollTop = top;
     }
+    pane.dataset.sid = st.id;
+    GraderView.bind(dialog, g);
+    GraderView.syncHandle(dialog, g.work.focus);
+    GraderView.layout(dialog, g.work);
+    pane.scrollTop = top;
+    pane.scrollLeft = left;
+    MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
+    _fetchPages(pane, cid, a, st, sub);
+  }
+
+  function _fetchPages(pane, cid, a, st, sub) {
     var files = (sub && sub.files) || [];
     var surfaces = pane.querySelectorAll('.grader-work-surface');
     if (!surfaces.length || !files.length) return _graderReleasePage(pageState._grader);
@@ -657,7 +504,7 @@
       });
       var img = surface.querySelector('.grader-work-img');
       if (!file || !img) return;
-      _drawGraderMarks(surface, cid, file);
+      MarkUp.drawSurface(surface, cid, file.id);
       var key = [cid, a.id, st.id, file.id, file.path].join('|');
       keep[key] = true;
       var pic = w.pics[key];
@@ -688,32 +535,6 @@
       if (w.pics[key].release) w.pics[key].release();
       delete w.pics[key];
     });
-  }
-
-  /* The teacher's marks on a page (S9-F1), over the picture on its
-     surface: the working copy, what Return gives the student. Drawn
-     again only when the marks or the page's shape change; the shape is the
-     picture's, once it has loaded. */
-  function _drawGraderMarks(surface, cid, file) {
-    var img = surface && surface.querySelector('.grader-work-img');
-    if (!surface || !img || !window.MarkupDraw) return;
-    if (!img._markupLoad) {
-      img._markupLoad = true;
-      var g = pageState._grader;
-      img.addEventListener('load', function () {
-        if (pageState._grader === g && img.isConnected) _drawGraderMarks(surface, cid, file);
-      });
-    }
-    var row = typeof getPageMarkup === 'function' ? getPageMarkup(cid, file.id) : null;
-    var marks = row && row.marks && row.marks.marks && row.marks.marks.length ? row.marks : null;
-    var html = marks ? MarkupDraw.svgHtml(marks, MarkupDraw.aspect(img)) : '';
-    var layer = surface.querySelector('.markup-layer');
-    if (layer && layer._html === html) return;
-    if (layer) layer.remove();
-    if (!html) return;
-    // html-safe: built by MarkupDraw.svgHtml, which escapes a note's words
-    img.insertAdjacentHTML('afterend', html);
-    surface.querySelector('.markup-layer')._html = html;
   }
 
   /* The page on screen in the work pane, for a layer drawn over it (S9-T1,
@@ -776,18 +597,14 @@
     var sid = pageState.focusStudentId;
     if (!a || !sid) return;
     var w = pageState._grader.work;
+    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
     /** @type {any} */ var again = null;
-    // The page a page's own button acts on (its bar's data-at).
-    var at = parseInt(btn.dataset.at, 10);
-    if (at >= 0) w.page = at;
-    if (what === 'work-fit') {
-      w.fit = btn.dataset.fit === 'width' ? 'width' : 'all';
-      try {
-        localStorage.setItem(_WORK_FIT_KEY, w.fit);
-      } catch (e) {
-        /* the choice lasts this dialog only */
-      }
-      again = '[data-grader="work-fit"][data-fit="' + w.fit + '"]';
+    if (what === 'work-fit' || what === 'work-zoom') {
+      if (what === 'work-fit') GraderView.chooseFit(w, btn.dataset.fit);
+      else GraderView.chooseZoom(w, btn);
+      again = btn.dataset.step ? '[data-grader="work-zoom"][data-step="' + btn.dataset.step + '"]' : null;
+      if (what === 'work-fit') again = '[data-grader="work-fit"][data-fit="' + w.fit + '"]';
+      return _graderViewChanged(dialog, again || '.grader-zoom-btn');
     } else if (what === 'work-version') {
       // New or First (S11-F3): the chosen version opens on its first page.
       var version = btn.dataset.version === 'first' ? 'first' : null;
@@ -795,14 +612,17 @@
       w.version = version;
       again = '[data-grader="work-version"][data-version="' + (version || 'new') + '"]';
     } else if (what === 'work-rotate') {
+      // The page at the pane's centre turns (the view only).
+      w.page = GraderView.pageAtCentre(dialog);
       var sub = _workPaneSubOf(cid, sid, a.id);
       var file = sub && (sub.files || [])[w.page];
       if (file) w.turns[file.id] = ((w.turns[file.id] || 0) + 90) % 360;
-      again = '[data-grader="work-rotate"][data-at="' + w.page + '"]';
+      return _graderViewChanged(dialog, '[data-grader="work-rotate"]');
     } else if (what === 'work-focus') {
-      w.focus = !w.focus;
-      // The page fills the width it is given, as the board draws it.
+      // The handle: the rubric narrows (or widens) and the pages fill the width it gives, gliding.
+      GraderView.chooseNarrow(w, !w.focus);
       if (w.focus) w.fit = 'width';
+      GraderView.glide(dialog, 'rubric-glide');
       again = '[data-grader="work-focus"]';
     } else if (what === 'work-open') {
       if (!btn.dataset.sid || pageState._grader.studentIds.indexOf(btn.dataset.sid) < 0) return;
@@ -818,10 +638,19 @@
     } else if (what === 'work-unsubmit') {
       return _graderAskUnsubmit(cid, a, sid, btn);
     } else if (what === 'work-markup') {
-      return _graderOpenMarkUp(cid, a, sid);
+      return MarkUp.toggle();
     } else return;
     render();
     var to = again && pageState._grader && pageState._grader.overlay.querySelector(again);
+    if (to && !to.disabled) to.focus({ preventScroll: true });
+  }
+
+  /* A fit, zoom or turn: the pages are resized where they are, gliding,
+     with the point at the pane's centre held; then the bar is drawn again. */
+  function _graderViewChanged(dialog, again) {
+    GraderView.layout(dialog, pageState._grader.work, { glide: true });
+    render();
+    var to = pageState._grader && pageState._grader.overlay.querySelector(again);
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
 
@@ -831,37 +660,13 @@
     var surface = tile.querySelector('.grader-work-surface');
     var at = surface ? parseInt(surface.dataset.page, 10) - 1 : 0;
     pageState._grader.work.fit = 'width';
+    pageState._grader.work.zoom = 100;
     pageState._grader.work.page = Math.max(0, at);
     render();
-    var pages = pageState._grader && pageState._grader.overlay.querySelector('.grader-work-pages');
-    var sheet = pages && pages.querySelectorAll('.grader-work-sheet')[pageState._grader.work.page];
-    if (sheet) pages.scrollTop = sheet.offsetTop - pages.offsetTop;
-  }
-
-  /* Mark Up (S9-F1), on the page the pane shows. Done comes back here with
-     the marks drawn over the page and the Return row up to date. */
-  function _graderOpenMarkUp(cid, a, sid) {
-    var g = pageState._grader;
-    var w = g.work;
-    MarkUp.open({
-      cid: cid,
-      aid: a.id,
-      sid: sid,
-      page: w.page,
-      turn: Object.assign({}, w.turns),
-      onClose: function () {
-        if (
-          pageState._grader !== g ||
-          pageState.activeCourse !== cid ||
-          g.aid !== a.id ||
-          pageState.focusStudentId !== sid
-        )
-          return;
-        render();
-        var b = g.overlay.querySelector('[data-grader="work-markup"][data-at="' + w.page + '"]');
-        if (b) b.focus({ preventScroll: true });
-      },
-    });
+    var scroll = pageState._grader && pageState._grader.overlay.querySelector('.grader-work-scroll');
+    var sheet = scroll && scroll.querySelectorAll('.grader-work-sheet')[pageState._grader.work.page];
+    if (sheet)
+      scroll.scrollTop = sheet.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 64;
   }
 
   /* A new student opens on their first page. */
@@ -977,7 +782,6 @@
     _graderWorkShellHtml: _graderWorkShellHtml,
     _graderWorkStudentChanged: _graderWorkStudentChanged,
     _refreshGraderWorkLine: _refreshGraderWorkLine,
-    _workFitSaved: _workFitSaved,
     _workLineText: _workLineText,
     _workShortName: _workShortName,
     _workStudent: _workStudent,
