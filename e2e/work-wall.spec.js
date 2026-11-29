@@ -145,7 +145,7 @@ test('the + on a row with nothing in: attach a link, and it becomes See the Work
   await expect(see).toBeFocused();
   await see.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
-  await expect(dialog.locator('.grader-work-what')).toContainText('1 link');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /1 link/);
   await expect(dialog.getByRole('link', { name: /Lab Write-Up/ })).toHaveAttribute(
     'href',
     'https://docs.google.com/document/d/abc',
@@ -191,7 +191,7 @@ test('every kind of work has the +: a points quiz and Complete/Incomplete, not o
   await expect(see).toBeFocused();
   await see.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
-  await expect(dialog.locator('.grader-work-what')).toContainText('1 link');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /1 link/);
   await expect(dialog.getByRole('link', { name: /docs\.google\.com/ })).toHaveAttribute(
     'href',
     'https://docs.google.com/document/d/quiz',

@@ -58,8 +58,8 @@ test('a member’s cell opens their group, and grading it fills every member', a
   await expect(dialog.locator('.grader-student')).toHaveText('Group 1');
   await expect(dialog.locator('.grader-members-title')).toHaveText('Students in This Group');
   await expect(dialog.locator('.grader-member-name')).toHaveText(info.names);
-  await expect(dialog.locator('.grader-hint')).toHaveText('← → change group · Esc closes');
-  await expect(dialog.locator('.grader-student-row .grader-status')).toBeHidden();
+  // No status of the group's own: each member has theirs.
+  await expect(dialog.locator('.grader-rubric-head .grader-status')).toBeHidden();
   await expect(dialog.locator('.grader-report-note')).toBeHidden();
 
   await dialog.locator('[data-action="graderLevel"][data-level="4"]').first().click();
@@ -94,7 +94,7 @@ test('Grade Separately and Back to Group Grade', async ({ page }) => {
   await noor.locator('button.grader-member-name').click();
   await expect(dialog.locator('.grader-student')).toHaveText(info.names[1]);
   await expect(dialog.locator('.grader-separate-line')).toContainText('Graded Separately From Group 1');
-  await expect(dialog.locator('.grader-hint')).toHaveText('← → change student · Esc closes');
+  await expect(dialog.locator('.grader-rubric-head .grader-status')).toBeVisible();
   await dialog.locator('.grader-separate-line .grader-member-back').click();
   await expect(page.locator('.confirm-overlay')).toContainText('Back to Group Grade?');
   await page.locator('.confirm-overlay').getByRole('button', { name: 'Back to Group Grade' }).click();

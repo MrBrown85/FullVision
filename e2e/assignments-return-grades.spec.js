@@ -194,6 +194,9 @@ for (const colorScheme of ['light', 'dark']) {
       await cell.click();
       await expect(page.locator('#grader-overlay .grader-show')).toBeVisible();
       await readable();
+      // Show is a menu on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026).
+      await page.locator('.grader-show-btn').click();
+      await readable();
       await page.locator('.grader-show [data-show="returned"]').click();
       await expect(page.locator('#grader-overlay .grader-returned')).toBeVisible();
       await readable();

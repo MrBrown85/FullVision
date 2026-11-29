@@ -324,23 +324,26 @@ test('Mark Up on a student’s photo is saved to the server, and Return is retur
   await dialog.locator('[data-action="graderTagLevel"][data-tag="' + TAG + '"][data-level="3"]').click();
   await expect(dialog.locator('.grader-draft-mark')).toHaveText('Draft');
 
-  await dialog.locator('[data-grader="work-markup"]').first().click();
-  const mk = page.locator('.markup-overlay');
+  // Mark Up's tools come down over the work pane; the teacher draws on the page where it is
+  // (the board "The Grader With Mark Up Built In", Nov 29 2026).
+  await dialog.locator('[data-grader="work-markup"]').click();
+  const mk = dialog.locator('.grader-markup-tray');
   await expect(mk).toBeVisible();
-  await expect(mk.locator('.markup-img')).toHaveJSProperty('complete', true);
-  const box = await mk.locator('.markup-surface').boundingBox();
+  const page1 = dialog.locator('.grader-work-sheet').first();
+  await expect(page1.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+  const box = await page1.locator('.grader-work-surface').boundingBox();
   await mk.locator('[data-mk-tool="tick"]').click();
   await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
-  await expect(mk.locator('.markup-layer .markup-tick')).toHaveCount(1);
+  await expect(page1.locator('.markup-layer .markup-tick')).toHaveCount(1);
   await expect.poll(async () => (await calls(page, 'save_markup')).length).toBe(1);
   const save = (await calls(page, 'save_markup'))[0];
   expect(save.p_file_id).toBe(SEED.alice.files[0].id);
   expect(save.p_base_rev).toBe(0);
   expect(save.p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   expect(save.p_marks.marks.map(m => m.type)).toEqual(['tick']);
-  await expect(mk.locator('.markup-msg')).toHaveText('');
-  await mk.locator('[data-mk="done"]').click();
-  await expect(mk).toHaveCount(0);
+  await expect(mk.locator('.markup-msg')).toBeHidden();
+  await dialog.locator('[data-grader="work-markup"]').click();
+  await expect(mk).toBeHidden();
   // The marks lie over the page in the work pane; the student does not have them yet.
   await expect(dialog.locator('.grader-work-surface .markup-layer .markup-tick')).toHaveCount(1);
   expect(
