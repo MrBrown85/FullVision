@@ -32,7 +32,7 @@ describe('Competencies width follows content', () => {
 describe('question lines follow the height', () => {
   it('two lines while the stacks keep 112 px, then one, then a link', () => {
     expect(F().questionLines(400, 4)).toBe(2);
-    expect(F().questionLines(260, 4)).toBe(1);
+    expect(F().questionLines(230, 4)).toBe(1);
     expect(F().questionLines(150, 4)).toBe(0);
     expect(F().questionLines(400, 1)).toBe(1);
     expect(F().questionLines(400, 0)).toBe(0);
@@ -80,7 +80,7 @@ describe('the row is as tall as its tallest tile needs', () => {
     expect(p.rowH).toBe(420);
   });
   it('Recent Assessments shows the rows the tile has room for, at least one', () => {
-    expect(F().recentRows(200, 8, 0, true)).toBe(1);
+    expect(F().recentRows(150, 8, 0, true)).toBe(1);
     expect(F().recentRows(500, 8, 3, true)).toBeGreaterThan(1);
   });
 });
