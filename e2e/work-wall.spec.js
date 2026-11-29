@@ -292,7 +292,9 @@ test('a level picked through Grade in This Order is on the page once the wall cl
   const tile = dialog.locator('.grdt-crit').first();
   const crit = await tile.getAttribute('data-critid');
   await tile.locator('[data-action="graderLevel"][data-level="3"]').click();
-  await expect(tile.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  // Beside the work a level button holds its whole name and its short one (EMG · DEV · PRF · EXT); it is named by the whole one.
+  await expect(tile.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
+  await expect(tile.locator('.grdl-level.is-on .lvl-full')).toHaveText('Proficient');
   await page.locator('#grader-overlay [data-grader="close"]').first().click();
   await expect(page.locator('#grader-overlay')).toHaveCount(0);
   await wall.locator('.ww-back').click();
