@@ -391,33 +391,6 @@
         background: var(--c, var(--sky));
         box-shadow: 0 0 0 0 var(--c, var(--sky));
       }
-      .scale {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .pill {
-        padding: 7px 14px;
-        border-radius: 999px;
-        font-size: 14px;
-        font-weight: 800;
-      }
-      .pill.e {
-        background: rgba(255, 107, 107, 0.15);
-        color: #ff9a9a;
-      }
-      .pill.d {
-        background: rgba(245, 184, 67, 0.15);
-        color: #ffcd6a;
-      }
-      .pill.p {
-        background: rgba(52, 199, 123, 0.17);
-        color: #6ae3a8;
-      }
-      .pill.x {
-        background: rgba(76, 141, 255, 0.18);
-        color: #9dbfff;
-      }
       .minis {
         display: flex;
         flex-wrap: wrap;
@@ -426,16 +399,14 @@
         margin: 0;
         padding: 4px 0 0;
       }
-      .minis li,
-      .ticks li {
+      .minis li {
         position: relative;
         padding-left: 24px;
         font-size: 15px;
         line-height: 1.5;
         color: var(--ink-2);
       }
-      .minis li::before,
-      .ticks li::before {
+      .minis li::before {
         content: '';
         position: absolute;
         left: 2px;
@@ -445,35 +416,6 @@
         border-left: 2px solid var(--prf);
         border-bottom: 2px solid var(--prf);
         transform: rotate(-45deg);
-      }
-      .ticks {
-        list-style: none;
-        margin: 0;
-        padding: 4px 0 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .ticks li {
-        font-size: 16px;
-        padding-left: 38px;
-      }
-      .ticks li::before {
-        left: 0;
-        top: -1px;
-        width: 26px;
-        height: 26px;
-        box-sizing: border-box;
-        border: 0;
-        border-radius: 8px;
-        transform: none;
-        background:
-          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%2334c77b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-            center / 16px no-repeat,
-          rgba(52, 199, 123, 0.15);
-      }
-      .ticks b {
-        color: #ffffff;
       }
       /* Feature rows */
       .feat {
@@ -556,57 +498,6 @@
         gap: 48px;
         align-items: center;
       }
-      .steps {
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 32px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        counter-reset: step;
-      }
-      .steps li {
-        counter-increment: step;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        font-size: 16px;
-        line-height: 1.55;
-        color: var(--ink-2);
-        padding: 24px;
-        border-radius: 22px;
-        background: var(--card);
-        border: 1px solid var(--line);
-      }
-      .steps li::before {
-        content: counter(step);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: var(--blue);
-        box-shadow: 0 0 0 8px rgba(0, 113, 227, 0.18);
-        color: #ffffff;
-        font-weight: 850;
-        font-size: 19px;
-        margin-bottom: 10px;
-      }
-      .steps li:nth-child(2)::before {
-        background: #1f9d63;
-        box-shadow: 0 0 0 8px rgba(52, 199, 123, 0.18);
-      }
-      .steps li:nth-child(3)::before {
-        background: var(--gold);
-        box-shadow: 0 0 0 8px rgba(245, 184, 67, 0.18);
-      }
-      .steps b {
-        color: #ffffff;
-        font-size: 19px;
-        letter-spacing: -0.01em;
-      }
       /* Printed sheets, on a lit desk */
       .sheet-wrap {
         background: radial-gradient(ellipse at 50% 0%, rgba(90, 174, 255, 0.28), rgba(255, 255, 255, 0.04) 70%);
@@ -622,68 +513,13 @@
         border-radius: 8px 8px 0 0;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       }
-      /* Two ways to do the same job, side by side in the text column */
-      .choices {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding-top: 4px;
-      }
-      .choice {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 16px 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .choice b {
-        font-size: 16px;
-        letter-spacing: -0.01em;
-      }
-      .choice span {
-        font-size: 15px;
-        line-height: 1.5;
-        color: var(--ink-2);
-      }
-      /* Two choices side by side across a full-width section */
-      .choices.two {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-      }
-      /* New: a small marker beside an eyebrow */
-      .new {
-        display: inline-block;
-        margin-left: 10px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        color: #0b1a2a;
-        background: linear-gradient(120deg, #f1b434, #d69a2d);
-      }
-      .choice .new {
-        font-size: 11px;
-        line-height: 1.4;
-        color: #0b1a2a;
-        text-transform: uppercase;
-        vertical-align: 2px;
-      }
       /* Type: headings break into even lines, and no paragraph ends on one
          stranded word. A long lede stops at a readable measure. */
       .h1,
-      .h2,
-      .card h3,
-      .choice b {
+      .h2 {
         text-wrap: balance;
       }
-      .lede,
-      .ticks li,
-      .steps li,
-      .card p,
-      .choice span {
+      .lede {
         text-wrap: pretty;
       }
       .lede {
@@ -697,48 +533,6 @@
           radial-gradient(ellipse at 85% 100%, rgba(0, 113, 227, 0.25), transparent 55%), rgba(0, 0, 0, 0.25);
         border-top: 1px solid rgba(255, 255, 255, 0.06);
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .cards {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 26px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        transition:
-          transform 0.25s ease,
-          border-color 0.25s ease;
-      }
-      .card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(90, 174, 255, 0.45);
-      }
-      .card h3 {
-        margin: 0;
-        font-size: 18px;
-      }
-      .card h3::before {
-        content: '';
-        display: inline-block;
-        width: 9px;
-        height: 9px;
-        margin-right: 10px;
-        border-radius: 50%;
-        background: var(--prf);
-        box-shadow: 0 0 12px var(--prf);
-        vertical-align: 2px;
-      }
-      .card p {
-        margin: 0;
-        font-size: 15px;
-        line-height: 1.6;
-        color: var(--ink-2);
       }
       /* Questions */
       .faq {
@@ -1065,9 +859,6 @@
         .feat.flip .feat-text {
           order: 0;
         }
-        .cards {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
         .navlinks {
           display: none;
         }
@@ -1101,9 +892,6 @@
         .lede {
           font-size: 17px;
         }
-        .cards,
-        .steps,
-        .choices.two,
         .faq {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -1165,7 +953,8 @@
           <nav class="navlinks" aria-label="Main">
             <a class="navlink" href="#grading">Assessment</a>
             <a class="navlink" href="#student-work">Student Work</a>
-            <a class="navlink" href="#comments">Reports</a>
+            <a class="navlink" href="#comments">Comments</a>
+            <a class="navlink" href="#reports">Reports</a>
             <a class="navlink" href="#apps">Apps</a>
             <a class="navlink" href="#schools">Privacy</a>
             <a class="navlink" href="#questions">Questions</a>
@@ -1186,8 +975,7 @@
               <p class="eyebrow">The Gradebook for Communicating Student Learning in BC</p>
               <h1 class="h1">Assess, Give Feedback, <em>Write Reports</em></h1>
               <p class="lede">
-                Assess on the Provincial Proficiency Scale, keep your classroom observations, and write report comments
-                from what you have recorded. Students see their feedback, and your bulletins, on their own page.
+                Assess on the Provincial Proficiency Scale and write report comments from what you have recorded.
               </p>
               <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px">
                 <a class="btn btn-solid" href="/login.html?demo=1&amp;student=1" data-link="demo">Try Demo Mode</a>
@@ -1222,22 +1010,11 @@
         <section id="grading" class="band band-white">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">Assessment</p>
               <h2 class="h2">Assess With a Rubric, <em>One Criterion at a Time</em></h2>
               <p class="lede">
-                Tick the descriptors the student met and FullVision suggests a level for that criterion. You set the
-                final level.
+                Grade by proficiency, percentage, or both. Tick the descriptors the student met, and FullVision suggests
+                a level that you can change.
               </p>
-              <div class="scale" aria-label="The Proficiency Scale">
-                <span class="pill e">Emerging</span><span class="pill d">Developing</span
-                ><span class="pill p">Proficient</span><span class="pill x">Extending</span>
-              </div>
-              <ul class="ticks">
-                <li>The Proficiency Scale with + and −, points, or letter grades for 10 to 12</li>
-                <li>Pair and group work, assessed together or one by one</li>
-                <li>A comment on any criterion, and one for the whole piece</li>
-                <li>Print Rubrics hands back a completed sheet for every student, ready for the photocopier</li>
-              </ul>
             </div>
             <img
               class="shot reveal from-right tilt"
@@ -1250,25 +1027,11 @@
         <section id="student-work" class="band">
           <div class="wrap stack" style="gap: 48px">
             <div class="stack reveal" style="max-width: 780px">
-              <p class="eyebrow">Student Work</p>
               <h2 class="h2">Students Hand In Work and Read Your Feedback, <em>With No Accounts</em></h2>
               <p class="lede">
-                Each student gets a printed card with a code. It opens their own page in a browser: no email, no
-                password, no app store.
+                Each student opens their own page with a printed card instead of an email and password.
               </p>
             </div>
-            <ol class="steps">
-              <li class="reveal">
-                <b>Students Send Their Work</b>Students photograph their page, or upload a PDF, from their own page.
-              </li>
-              <li class="reveal" style="--d: 0.12s">
-                <b>You Assess It</b>Tick, circle and leave notes on the page, then score the rubric beside it.
-              </li>
-              <li class="reveal" style="--d: 0.24s">
-                <b>Students Read Your Feedback</b>Students read your notes, say whether the feedback made sense, and ask
-                you a question.
-              </li>
-            </ol>
             <div class="work">
               <img
                 class="shot reveal zoom tilt"
@@ -1285,41 +1048,16 @@
                 />
               </div>
             </div>
-            <div class="choices two reveal">
-              <div class="choice">
-                <b>Bulletins<span class="new">New</span></b>
-                <span
-                  >Announcements and reminders are the first tab on each student’s page. Post from your laptop or your
-                  phone, and see who has seen each one.</span
-                >
-              </div>
-              <div class="choice">
-                <b>Reflect<span class="new">New</span></b>
-                <span
-                  >Self-assessments and goals appear in each student’s Reflect tab, with no slips to print. Their words
-                  are there when you write their report.</span
-                >
-              </div>
-            </div>
           </div>
         </section>
         <section id="comments" class="band band-white">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">Write Comments<span class="new">New</span></p>
               <h2 class="h2">See the Whole Student <em>While You Write</em></h2>
               <p class="lede">
-                Each student’s grade, best piece, strengths, work habits, observations and their own words sit beside
-                the comment. Press Generate for a draft built from that record, edit it, then copy it into MyEducation
+                Draft each comment from the student’s grades, work habits and own words, then copy it into MyEducation
                 BC.
               </p>
-              <ul class="ticks">
-                <li>A Comment Bank of written sentences, filled in from each student’s grades and work habits</li>
-                <li>
-                  Generate uses a sentence only when the student’s record supports it, and shows where each came from
-                </li>
-                <li>Work through the class one student at a time, approving each comment as you go</li>
-              </ul>
             </div>
             <img
               class="shot reveal from-right tilt"
@@ -1332,17 +1070,8 @@
         <section id="reports" class="band">
           <div class="wrap feat flip">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">Reports</p>
               <h2 class="h2">Print Reports <em>From Your Own Records</em></h2>
-              <p class="lede">
-                Every report fills in from your gradebook: grades, your comment and the student’s self-assessment. You
-                choose what prints.
-              </p>
-              <ul class="ticks">
-                <li>Start from Grades, Report Card, Interim Update or Conference Pack, then switch parts on or off</li>
-                <li>A Parent / Guardian Response slip with a return-by date</li>
-                <li>Black and white, on Letter or Legal</li>
-              </ul>
+              <p class="lede">Every report fills in from your gradebook, and you choose what prints.</p>
             </div>
             <div class="sheet-wrap reveal from-left">
               <img
@@ -1356,12 +1085,8 @@
         <section id="curriculum" class="band band-white">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">BC Curriculum</p>
               <h2 class="h2">The Curriculum in the <em>Ministry’s Own Words</em></h2>
-              <p class="lede">
-                Pick a course when you make a class. Its competencies arrive word for word, with an I Can statement for
-                each one, <b><span data-count="5029">5,029</span> in all</b>.
-              </p>
+              <p class="lede">Pick a course and its competencies arrive word for word, each with an I Can statement.</p>
             </div>
             <img
               class="shot reveal from-right tilt"
@@ -1374,11 +1099,9 @@
         <section id="apps" class="band">
           <div class="wrap stack" style="gap: 56px">
             <div class="stack reveal" style="max-width: 780px">
-              <p class="eyebrow">Apps<span class="new">New</span></p>
               <h2 class="h2">An App for You, <em>and One for Your Students</em></h2>
               <p class="lede">
-                Open FullVision on a phone and add it to your home screen. There is nothing to download from an app
-                store, and your students need only their printed card.
+                Grade and observe from your phone, while students use their own app with their printed card.
               </p>
             </div>
             <div class="apps">
@@ -1390,8 +1113,7 @@
                   alt="The teacher app grading a Light Refraction Lab on the page, with Proficient picked and Return and Next."
                 />
                 <figcaption>
-                  <b>Grade on Your Phone</b>Score the work students send, with their page in front of you, and hand it
-                  back.
+                  <b>Grade on Your Phone</b>
                 </figcaption>
               </figure>
               <figure class="reveal" style="--d: 0.12s">
@@ -1402,8 +1124,7 @@
                   alt="The teacher app on one student: Proficient, an Observe button, work to grade and recent results."
                 />
                 <figcaption>
-                  <b>Observe in Class</b>Record a Strength, Growth or Concern on the spot, and post a bulletin from the
-                  same app.
+                  <b>Observe in Class</b>
                 </figcaption>
               </figure>
               <figure class="reveal" style="--d: 0.24s">
@@ -1414,8 +1135,7 @@
                   alt="The student app’s Bulletins tab: a pinned reminder, a returned lab and a photo of the board."
                 />
                 <figcaption>
-                  <b>Your Students’ App</b>Students read your bulletins, send work, see your feedback and answer
-                  reflections. Their printed card signs them in.
+                  <b>Your Students’ App</b>
                 </figcaption>
               </figure>
             </div>
@@ -1424,34 +1144,11 @@
         <section id="schools" class="schools">
           <div class="wrap stack" style="gap: 48px">
             <div class="stack reveal" style="max-width: 720px">
-              <p class="eyebrow">Policy and Privacy</p>
-              <h2 class="h2">Built Around <em>BC’s Reporting Policy</em></h2>
+              <h2 class="h2">BC’s Reporting Policy <em>and Student Privacy</em></h2>
               <p class="lede">
-                How FullVision follows the provincial reporting policy and looks after student information.
+                FullVision follows the K–12 Reporting Policy, keeps student records in Canada, and sends nothing to an
+                AI service.
               </p>
-            </div>
-            <div class="cards">
-              <div class="card reveal">
-                <h3>The K–12 Reporting Policy</h3>
-                <p>
-                  The Proficiency Scale, descriptive feedback, Core Competency self-assessment and goals, and Learning
-                  Updates through the year.
-                </p>
-              </div>
-              <div class="card reveal" style="--d: 0.08s">
-                <h3>Student Records Stay in Canada</h3>
-                <p>
-                  Stored in Canada. Only the teacher who owns the class sees it, and each student sees only their own
-                  page.
-                </p>
-              </div>
-              <div class="card reveal" style="--d: 0.16s">
-                <h3>No AI Writing About Students</h3>
-                <p>
-                  Nothing is sent to an AI service. Generate draws on a bank of written sentences, and you edit every
-                  comment.
-                </p>
-              </div>
             </div>
             <a href="/privacy.html" style="font-size: 17px; font-weight: 700; text-decoration: none"
               >Read the Privacy Policy →</a
@@ -1541,25 +1238,13 @@
     </div>
     <script>
       // Motion that needs a script, none of it for a visitor who asks for less:
-      // blocks rise in as they scroll into view, numbers count up, and the
+      // blocks rise in as they scroll into view, and the
       // screenshots lean a little toward the pointer. Blocks are hidden only
       // once this runs (html.fv-js), so a page without scripts shows everything.
       (function () {
         if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         if (!('IntersectionObserver' in window)) return;
         document.documentElement.classList.add('fv-js');
-        function countUp(el) {
-          var to = +el.getAttribute('data-count');
-          var t0 = null;
-          function step(t) {
-            if (!t0) t0 = t;
-            var p = Math.min((t - t0) / 1400, 1);
-            var n = Math.round(to * (1 - Math.pow(1 - p, 4)));
-            el.textContent = n.toLocaleString('en-CA');
-            if (p < 1) requestAnimationFrame(step);
-          }
-          requestAnimationFrame(step);
-        }
         var seen = new IntersectionObserver(
           function (entries) {
             entries.forEach(function (e) {
@@ -1568,7 +1253,6 @@
               setTimeout(function () {
                 e.target.classList.add('settled');
               }, 1300);
-              e.target.querySelectorAll('[data-count]').forEach(countUp);
               seen.unobserve(e.target);
             });
           },
