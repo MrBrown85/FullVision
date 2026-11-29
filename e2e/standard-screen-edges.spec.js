@@ -55,3 +55,18 @@ test('dark mode and print keep their own values', async ({ browser }) => {
   expect(await tokens(page)).toEqual(MAC);
   await context.close();
 });
+
+test('the phone app keeps the Mac values on a 1x screen', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/teacher-mobile/, { timeout: 15000 });
+  await page.locator('body.mobile-mode').waitFor();
+  const v = await page.evaluate(() => {
+    const cs = getComputedStyle(document.body);
+    const t = n => cs.getPropertyValue(n).trim();
+    return { bg: t('--bg'), bg2: t('--bg-secondary'), text2: t('--text-2'), divider: t('--divider-subtle') };
+  });
+  expect(v).toEqual(MAC);
+  await context.close();
+});

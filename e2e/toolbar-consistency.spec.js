@@ -40,8 +40,17 @@ function measureBar(page, selector) {
   }, selector);
 }
 
-// --divider-medium in light mode.
-const HAIRLINE = 'solid rgba(0, 0, 0, 0.09)';
+// --divider-medium in light mode, read from the page: it is firmer on a
+// standard-resolution screen (teacher/styles.css), as these tests run.
+const hairline = page =>
+  page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'border-top: 1px solid var(--divider-medium)';
+    document.body.appendChild(probe);
+    const v = getComputedStyle(probe).borderTopStyle + ' ' + getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    return v;
+  });
 
 const PAGES = [
   ['/dashboard', '.dash-toolbar'],
@@ -57,7 +66,7 @@ for (const [hash, bar] of PAGES) {
     await page.locator(bar).waitFor();
     const m = await measureBar(page, bar);
     expect(m.inset).toBe('12px');
-    expect(m.border).toBe(HAIRLINE);
+    expect(m.border).toBe(await hairline(page));
     expect(m.controls).toEqual([32]);
     if (m.chips.length) expect(m.chips).toEqual([24]);
   });
