@@ -46,13 +46,17 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  /* 6 px past the tile's padding on each side, given back inside the list: a scroller cuts what
+     sticks out of it, and a tick's ring (2 px, or its focus outline, 4 px) at either end of a bar
+     was cut at the list's edge (Colin, Nov 29). */
+  margin-inline: -6px;
 }
 .dash-comp-list {
   height: 100%;
   box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: 18px;
+  padding: 0 6px 18px;
 }
 .dash-comp-list:focus-visible {
   outline: 2px solid var(--active);
