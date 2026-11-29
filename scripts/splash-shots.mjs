@@ -287,6 +287,16 @@ const SHOTS = [
     },
   },
   {
+    file: 'student-assignments.jpg',
+    async run(page, base) {
+      // The Light Refraction Lab waiting, with Send My Work.
+      await openPreview(page, base);
+      await page.locator('.ps-screen').getByText('Assignments', { exact: true }).last().click();
+      await pause(page, 1500);
+      return page.locator('.ps-screen');
+    },
+  },
+  {
     file: 'student-bulletins.jpg',
     async run(page, base) {
       await openPreview(page, base);

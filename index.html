@@ -433,11 +433,6 @@
       .feat.narrow {
         grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
       }
-      .phone-col {
-        max-width: 300px;
-        justify-self: center;
-        width: 100%;
-      }
       .feat + .feat {
         margin-top: 112px;
       }
@@ -491,12 +486,177 @@
         font-size: 17px;
         letter-spacing: -0.01em;
       }
-      /* Student work */
-      .work {
-        display: grid;
-        grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
-        gap: 48px;
+      /* Galleries: one piece of work seen from each side. The frame changes
+         shape between a laptop screen and a phone as the view changes, the
+         new picture arrives from the side it was asked for, and a sheen
+         crosses the glass. Swipe or the arrow keys move between views. */
+      .gal {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-width: 0;
+      }
+      .gal-tabs {
+        position: relative;
+        align-self: flex-start;
+        display: inline-flex;
+        max-width: 100%;
+        padding: 5px;
+        gap: 2px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--line);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+      .gal-ink {
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 0;
+        width: 0;
+        border-radius: 12px;
+        background: linear-gradient(120deg, #2f8cff, #22b573);
+        box-shadow: 0 10px 28px -10px rgba(74, 163, 255, 0.9);
+      }
+      .gal-tab {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.25s ease;
+      }
+      .gal-tab:hover {
+        color: #ffffff;
+      }
+      .gal-tab[aria-selected='true'] {
+        color: #ffffff;
+      }
+      .gal-tab:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 2px;
+      }
+      .gal-tab svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      .gal-stage {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .gal-frame {
+        --dir: 1;
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow:
+          var(--glow),
+          0 0 0 0 #1a2130;
+        cursor: grab;
+      }
+      .gal-frame.is-phone {
+        border-radius: 36px;
+        box-shadow:
+          0 40px 80px -20px rgba(0, 0, 0, 0.8),
+          0 0 0 9px #1a2130,
+          0 0 0 10px rgba(255, 255, 255, 0.14),
+          0 0 80px -10px rgba(52, 199, 123, 0.35);
+      }
+      .gal-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .gal-img.is-on {
+        opacity: 1;
+      }
+      .gal-frame::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+        transform: translateX(-130%);
+      }
+      /* Motion, once the gallery has its first size. */
+      .gal.ready .gal-ink {
+        transition:
+          transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1),
+          width 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+      }
+      .gal.ready .gal-stage {
+        transition: height 0.75s cubic-bezier(0.22, 1, 0.2, 1);
+      }
+      .gal.ready .gal-frame {
+        transition:
+          width 0.75s cubic-bezier(0.22, 1, 0.2, 1),
+          height 0.75s cubic-bezier(0.22, 1, 0.2, 1),
+          border-radius 0.75s cubic-bezier(0.22, 1, 0.2, 1),
+          box-shadow 0.75s ease;
+      }
+      .gal.ready .gal-img {
+        transform: translateX(calc(var(--dir) * 9%)) scale(1.05);
+        filter: blur(12px);
+        transition:
+          opacity 0.4s ease,
+          transform 0.8s cubic-bezier(0.22, 1, 0.2, 1),
+          filter 0.5s ease;
+      }
+      .gal.ready .gal-img.is-on {
+        transform: none;
+        filter: none;
+        transition-delay: 0.1s;
+      }
+      .gal.ready .gal-img.is-off {
+        transform: translateX(calc(var(--dir) * -9%)) scale(0.94);
+        transition-delay: 0s;
+      }
+      .gal-frame.sweep::after {
+        animation: gal-sweep 1s cubic-bezier(0.3, 0.7, 0.2, 1) 0.15s;
+      }
+      @keyframes gal-sweep {
+        to {
+          transform: translateX(130%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gal.ready .gal-ink,
+        .gal.ready .gal-stage,
+        .gal.ready .gal-frame,
+        .gal.ready .gal-img {
+          transition: none;
+          transform: none;
+          filter: none;
+        }
+        .gal-frame.sweep::after {
+          animation: none;
+        }
       }
       /* Printed sheets, on a lit desk */
       .sheet-wrap {
@@ -851,8 +1011,7 @@
         .hero-grid,
         .feat,
         .feat.flip,
-        .feat.narrow,
-        .work {
+        .feat.narrow {
           grid-template-columns: minmax(0, 1fr);
           gap: 44px;
         }
@@ -861,9 +1020,6 @@
         }
         .navlinks {
           display: none;
-        }
-        .work .phone-col {
-          max-width: 260px;
         }
         .apps {
           column-gap: 32px;
@@ -875,6 +1031,18 @@
       @media (max-width: 680px) {
         .wrap {
           padding: 0 16px;
+        }
+        .gal-tabs {
+          align-self: stretch;
+          display: flex;
+        }
+        .gal-tab {
+          flex: 1;
+          padding: 0 6px;
+          font-size: 14px;
+        }
+        .gal-tab svg {
+          display: none;
         }
         .band,
         .schools {
@@ -1016,12 +1184,83 @@
                 a level that you can change.
               </p>
             </div>
-            <img
-              class="shot reveal from-right tilt"
-              loading="lazy"
-              src="/assets/splash/rubric.jpg"
-              alt="Rubric criteria with the boxes a teacher ticked and Suggested: Proficient beside each."
-            />
+            <div class="gal reveal from-right" data-gal>
+              <div class="gal-tabs" role="tablist" aria-label="Views of an assessed lab">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="5" width="16" height="11" rx="1.5"></rect>
+                    <path d="M2 19h20"></path></svg
+                  >Your Laptop</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Your Phone</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student’s Phone
+                </button>
+              </div>
+              <div class="gal-stage">
+                <div class="gal-frame tilt">
+                  <img
+                    class="gal-img is-on"
+                    data-kind="laptop"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/rubric.jpg"
+                    width="1800"
+                    height="1413"
+                    alt="Rubric criteria with the boxes a teacher ticked and Suggested: Proficient beside each."
+                  /><img
+                    class="gal-img"
+                    data-kind="phone"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/teacher-grade.jpg"
+                    width="831"
+                    height="1800"
+                    alt="The teacher app grading a Light Refraction Lab on the page, with Proficient picked and Return and Next."
+                  /><img
+                    class="gal-img"
+                    data-kind="phone"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-feedback.jpg"
+                    width="900"
+                    height="1800"
+                    alt="A returned piece on a student’s phone: Proficient − overall and on each rubric row, with Reflect on Feedback."
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
         <section id="student-work" class="band">
@@ -1032,20 +1271,81 @@
                 Each student opens their own page with a printed card instead of an email and password.
               </p>
             </div>
-            <div class="work">
-              <img
-                class="shot reveal zoom tilt"
-                loading="lazy"
-                src="/assets/splash/markup.jpg"
-                alt="Assessing a student’s lab on the page: green ticks, a circled angle and a note asking why light bends."
-              />
-              <div class="phone-col reveal from-right" style="--d: 0.15s">
-                <img
-                  class="phone float"
-                  loading="lazy"
-                  src="/assets/splash/student-feedback.jpg"
-                  alt="A returned piece on a student’s phone: Proficient − overall and on each rubric row, with Reflect on Feedback."
-                />
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
+              <div class="gal-tabs" role="tablist" aria-label="One piece of work, from each side">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student Sends</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="5" width="16" height="11" rx="1.5"></rect>
+                    <path d="M2 19h20"></path></svg
+                  >You Assess</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student Sees
+                </button>
+              </div>
+              <div class="gal-stage">
+                <div class="gal-frame tilt">
+                  <img
+                    class="gal-img is-on"
+                    data-kind="phone"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-assignments.jpg"
+                    width="899"
+                    height="1800"
+                    alt="A student’s Assignments tab: the Light Refraction Lab with Send My Work."
+                  /><img
+                    class="gal-img"
+                    data-kind="laptop"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/markup.jpg"
+                    width="1800"
+                    height="1163"
+                    alt="Assessing a student’s lab on the page: green ticks, a circled angle and a note asking why light bends."
+                  /><img
+                    class="gal-img"
+                    data-kind="phone"
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-learning.jpg"
+                    width="900"
+                    height="1800"
+                    alt="A student’s My Learning page: Proficient for the year so far, and each piece of work with its result."
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1284,6 +1584,101 @@
           },
           { passive: true },
         );
+      })();
+    </script>
+    <script>
+      // Galleries: the tabs, swipe and arrow keys change the view. Each view
+      // sizes the frame to its picture, a phone at most 300 px wide, inside a
+      // stage as tall as the tallest view so nothing below it moves (on a
+      // phone, as tall as the view shown).
+      (function () {
+        var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.querySelectorAll('[data-gal]').forEach(function (gal) {
+          var tabs = [].slice.call(gal.querySelectorAll('.gal-tab'));
+          var imgs = [].slice.call(gal.querySelectorAll('.gal-img'));
+          var stage = gal.querySelector('.gal-stage');
+          var frame = gal.querySelector('.gal-frame');
+          var ink = gal.querySelector('.gal-ink');
+          var cur = 0;
+          function size(i) {
+            var img = imgs[i];
+            var phone = img.getAttribute('data-kind') === 'phone';
+            var w = stage.clientWidth;
+            var fw = phone ? Math.min(w * 0.64, 300) : w;
+            return { w: fw, h: (fw * +img.getAttribute('height')) / +img.getAttribute('width'), phone: phone };
+          }
+          function layout() {
+            var tall = 0;
+            imgs.forEach(function (_, i) {
+              tall = Math.max(tall, size(i).h);
+            });
+            var s = size(cur);
+            // On a phone the stage takes the view's own height, so a laptop
+            // picture is not left floating in a phone-tall space.
+            stage.style.height = Math.ceil(stage.clientWidth < 520 ? s.h : tall) + 'px';
+            frame.style.width = s.w + 'px';
+            frame.style.height = s.h + 'px';
+            frame.classList.toggle('is-phone', s.phone);
+            var t = tabs[cur];
+            ink.style.width = t.offsetWidth + 'px';
+            ink.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+          }
+          function show(i, focus) {
+            i = (i + tabs.length) % tabs.length;
+            if (i === cur) return;
+            frame.style.setProperty('--dir', i > cur ? 1 : -1);
+            imgs.forEach(function (img) {
+              img.classList.remove('is-off');
+            });
+            imgs[cur].classList.remove('is-on');
+            imgs[cur].classList.add('is-off');
+            imgs[i].classList.add('is-on');
+            cur = i;
+            tabs.forEach(function (t, j) {
+              t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+              t.tabIndex = j === i ? 0 : -1;
+            });
+            if (!still) {
+              frame.classList.remove('sweep');
+              void frame.offsetWidth;
+              frame.classList.add('sweep');
+            }
+            layout();
+            if (focus) tabs[i].focus();
+          }
+          tabs.forEach(function (t, i) {
+            t.addEventListener('click', function () {
+              show(i);
+            });
+            t.addEventListener('keydown', function (e) {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                show(cur + (e.key === 'ArrowRight' ? 1 : -1), true);
+              }
+            });
+          });
+          var x0 = null;
+          stage.addEventListener('pointerdown', function (e) {
+            x0 = e.clientX;
+          });
+          stage.addEventListener('pointerup', function (e) {
+            if (x0 === null) return;
+            var dx = e.clientX - x0;
+            x0 = null;
+            if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+          });
+          stage.addEventListener('pointercancel', function () {
+            x0 = null;
+          });
+          layout();
+          // Motion only after the first size is drawn, so the page does not
+          // open with the frame growing into place.
+          setTimeout(function () {
+            gal.classList.add('ready');
+          }, 60);
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+          window.addEventListener('resize', layout);
+        });
       })();
     </script>
     <script>
