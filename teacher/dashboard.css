@@ -235,10 +235,22 @@ body.cm-open #app-dock [data-action='toggleSidebar'] {
   .dash-glance-word {
     font-size: var(--text-sm);
   }
+  .dash-glance-label,
+  .dash-glance-value,
+  .dash-glance-sub,
+  .dash-glance-key {
+    align-self: center;
+  }
   .dash-glance-sub,
   .dash-glance-key {
     flex: 1 1 0;
     font-size: var(--text-sm);
+  }
+  /* The level counts wrap and the ones that do not fit are cut whole, never mid-word. */
+  .dash-glance-key {
+    flex-wrap: wrap;
+    height: 20px;
+    overflow: hidden;
   }
   .dash-glance-dist,
   .dash-glance-bar,

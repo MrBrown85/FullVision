@@ -32,6 +32,20 @@
   flex-wrap: wrap;
   row-gap: 4px;
 }
+/* The head is 32 px tall with nothing under it (the question lines and the stacks have their own room), as the board draws it. */
+.page-dashboard .dash-inbox-head,
+.page-dashboard .dash-recent-head {
+  margin-bottom: 0;
+  min-height: 32px;
+  gap: 12px;
+}
+.page-dashboard .dash-inbox-head a,
+.page-dashboard .dash-recent-head a {
+  font-size: var(--text-base);
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .dash-inbox-title {
   margin: 0;
   font: inherit;
