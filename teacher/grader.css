@@ -474,6 +474,18 @@
 .grader-work-bar .seg-btn:disabled {
   opacity: 0.4;
 }
+.grader-work-bar .seg-btn[aria-pressed='true'],
+.grader-markup-tray .seg-btn[aria-pressed='true'] {
+  color: var(--text);
+}
+/* Dark: the quieter grey reads under 4.5:1 on the bar's track; the words take the text colour. */
+@media (prefers-color-scheme: dark) {
+  .grader-work-bar .seg-btn,
+  .grader-markup-tray .seg-btn,
+  .grader-chip {
+    color: var(--text);
+  }
+}
 .grader-zoom-seg .grader-zoom-step {
   width: 28px;
   padding: 0;
