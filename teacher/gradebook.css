@@ -2218,6 +2218,12 @@ th.gb-group-alt {
   .gb-scores-cell {
     padding: var(--space-1);
   }
+  /* Late's L sits in the cell's bottom-right corner; the score rides near
+     the top so the two never touch. */
+  .gb-scores-cell:has(.gb-late) {
+    vertical-align: top;
+    padding-top: 2px;
+  }
   .gb-grid-rowhead-comp,
   .gb-grid-rowhead-stats,
   .gb-grid-comp .gb-table tbody tr {
