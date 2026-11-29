@@ -244,15 +244,17 @@
      marks) keeps the page's own shape and turns inside it. */
   function _size(scroll, w) {
     var sheets = scroll.querySelectorAll('.grader-work-sheet');
-    if (!sheets.length || !scroll.clientWidth) return;
-    var room = {
-      w: Math.max(80, scroll.clientWidth - _pad(scroll, 'Left') - _pad(scroll, 'Right')),
-      h: Math.max(80, scroll.clientHeight - _pad(scroll, 'Top') - _pad(scroll, 'Bottom')),
-    };
     var fit = fitOf(w, sheets.length);
     var z = (w.zoom || 100) / 100;
     var pages = scroll.querySelector('.grader-work-pages');
     if (pages) pages.className = 'grader-work-pages fit-' + fit + (z > 1 ? ' is-zoomed' : '');
+    // Laid out (not in a test's document): the room the pages have.
+    var room = scroll.clientWidth
+      ? {
+          w: Math.max(80, scroll.clientWidth - _pad(scroll, 'Left') - _pad(scroll, 'Right')),
+          h: Math.max(80, scroll.clientHeight - _pad(scroll, 'Top') - _pad(scroll, 'Bottom')),
+        }
+      : null;
     Array.prototype.forEach.call(sheets, function (sheet) {
       var surface = sheet.querySelector('.grader-work-surface');
       var img = sheet.querySelector('.grader-work-img');
@@ -260,6 +262,7 @@
       var turn = w.turns[surface.dataset.fileId] || 0;
       var side = turn % 180 !== 0;
       sheet.dataset.turn = String(turn);
+      if (!room) return;
       var a = _aspect(img);
       var da = side ? 1 / a : a;
       var width = Math.max(40, Math.floor(_fitWidth(fit, room, da, sheets.length) * z));

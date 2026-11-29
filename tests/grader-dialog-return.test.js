@@ -328,8 +328,10 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them', () =>
     expect(text('[data-grader="return"]')).toBe('Return');
     expect(at('[data-grader="return"]').disabled).toBe(false);
     expect(at('.grader-draft-still')).toBe(null);
-    // Where the grade is finished (the review council, Nov 13): in the footer, after the grade, which does not scroll.
-    expect(row().parentNode.className).toBe('grader-foot');
+    // Where the grade is finished (the review council, Nov 13): in the rubric column's foot, after the
+    // grade, which does not scroll (the board "The Grader With Mark Up Built In", Nov 29 2026).
+    expect(row().parentNode.className).toBe('grader-foot-line');
+    expect(row().closest('.grader-foot').parentNode.className).toBe('grader-panel-col');
     expect(row().previousElementSibling.className).toBe('grader-grade tone-l3');
     expect(text('[data-grader="return-next"]')).toBe('Return & Next ›');
     expect(at('.grader-scroll .grader-return')).toBe(null);

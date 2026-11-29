@@ -204,7 +204,7 @@ describe('stepping across pieces', () => {
     expect(title()).toBe('Second Piece');
     expect(who()).toBe('Dev Dson');
     // Show is as it was opened: the next piece is on To Grade too.
-    expect(at('.grader-show [data-show="tograde"]').getAttribute('aria-pressed')).toBe('true');
+    expect(at('.grader-show [data-show="tograde"]').getAttribute('aria-checked')).toBe('true');
   });
 
   it('a piece with groups steps by group, and its last group is the edge', () => {

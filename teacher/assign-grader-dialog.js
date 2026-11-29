@@ -141,11 +141,9 @@
       page: page,
       // Show: To Grade, To Return, Returned, Not In or All (S1-F2, S6-F3).
       show: opts.show && _SHOW_LABELS[opts.show] ? opts.show : 'all',
-      // The student's work beside the scoring (S6-F1): its page, the fit and
-      // zoom, each page's turn, and the rubric narrowed (GraderView).
+      // The work (S6-F1): its page, fit, zoom, turns and the rubric narrowed (GraderView).
       work: GraderView.fresh(),
-      // A reflection's answer being written, by reflection (S10-F3), the
-      // one being sent, and a line about it.
+      // A reflection's answer being written (S10-F3), the one being sent, and a line about it.
       reflectDrafts: {},
       reflectBusy: null,
       reflectMsg: null,
@@ -163,9 +161,8 @@
       // Grade From Paper's Set Logan To menu (S6-F2): a grid row's fill options.
       var fill = /** @type {any} */ (e.target).closest('.grader-setto-menu [data-action="graderSetTo"]');
       if (fill) return _graderWorkAction('work-setto', fill);
-      // Side by Side: a click on a page shows it full width, scrolled to it (not while marking).
-      var tile =
-        !MarkUp.isOpen() && /** @type {any} */ (e.target).closest('.grader-work-pages.fit-all .grader-work-page');
+      // Side by Side: a page clicked shows full width, scrolled to (not while marking).
+      var tile = !MarkUp.isOpen() && /** @type {any} */ (e.target).closest('.fit-all .grader-work-page');
       if (tile) return _graderWorkEnlarge(tile);
       var btn = /** @type {any} */ (e.target).closest('[data-grader]');
       if (!btn) return;

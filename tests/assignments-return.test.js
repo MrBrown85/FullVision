@@ -1043,13 +1043,15 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the As
 });
 
 describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the grader dialog', () => {
+  // Show is a menu on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026): its
+  // button names the choice on screen; each choice is an item with its count. Return N Graded is in ⋯.
   const at = selector => overlay().querySelector(selector);
   const bar = () => at('.grader-show');
   const seg = which => at('.grader-show [data-show="' + which + '"]');
-  const segs = () => Array.from(overlay().querySelectorAll('.grader-show .seg-btn')).map(text);
+  const segs = () => Array.from(overlay().querySelectorAll('.grader-show [data-show]')).map(text);
   const pressed = () =>
-    Array.from(overlay().querySelectorAll('.grader-show .seg-btn'))
-      .filter(b => b.getAttribute('aria-pressed') === 'true')
+    Array.from(overlay().querySelectorAll('.grader-show [data-show]'))
+      .filter(b => b.getAttribute('aria-checked') === 'true')
       .map(b => b.getAttribute('data-show'));
   const returnAll = () => at('.grader-return-all');
   const name = () => text(at('.grader-student'));
@@ -1073,13 +1075,15 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     return overlay();
   }
 
-  it('a bar under the title has Show with its counts and Return N Graded', async () => {
+  it('the top bar has Show with its counts, and ⋯ has Return N Graded', async () => {
     open(ESSAY, AVA);
     await settled();
-    expect(bar().previousElementSibling.className).toBe('grader-toolbar');
-    expect(bar().nextElementSibling.className).toBe('grader-scroll');
-    expect(at('.grader-show-seg').getAttribute('role')).toBe('group');
-    expect(at('.grader-show-seg').getAttribute('aria-label')).toBe('Show');
+    expect(bar().closest('.grader-toolbar')).toBeTruthy();
+    expect(text(at('.grader-show-btn'))).toBe('All 5');
+    expect(at('.grader-show-btn').getAttribute('aria-haspopup')).toBe('menu');
+    expect(at('.grader-show-menu').getAttribute('role')).toBe('menu');
+    expect(at('.grader-show-menu').getAttribute('aria-label')).toBe('Show');
+    expect(returnAll().closest('.grader-more-menu')).toBeTruthy();
     expect(segs()).toEqual(['To Return 5', 'Returned 0', 'All 5']);
     expect(pressed()).toEqual(['all']);
     // Nothing is returned yet: that choice is greyed out.
@@ -1126,7 +1130,7 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     click(graderTagLevel(overlay(), QUESTION, 4));
     await settled();
     expect(bar()).toBe(null);
-    expect(overlay().outerHTML).not.toMatch(/grader-show|Return \d+ Graded|To Return/);
+    expect(overlay().outerHTML).not.toMatch(/"grader-show"|grader-show-btn|Return \d+ Graded|To Return/);
   });
 
   it('To Return is what the arrows step through; the student on screen stays until a step', async () => {
@@ -1144,8 +1148,9 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     expect(name()).toBe('Ben Brown');
     expect(prev().disabled).toBe(true);
     expect(next().disabled).toBe(false);
-    // The pressed choice keeps the keyboard.
-    expect(document.activeElement).toBe(seg('toreturn'));
+    // Show's button keeps the keyboard, and names the choice.
+    expect(document.activeElement).toBe(at('.grader-show-btn'));
+    expect(text(at('.grader-show-btn'))).toBe('To Return 2');
     click(next());
     await settled();
     // Cara has no draft: the step goes past her to Dev.

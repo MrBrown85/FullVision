@@ -138,7 +138,7 @@
             (counts[key] ? '' : ' disabled') +
             '><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
             labels[key] +
-            '</span><span class="grader-show-n">' +
+            '</span> <span class="grader-show-n">' +
             (counts[key] || 0) +
             '</span></button>'
           );
