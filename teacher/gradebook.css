@@ -2206,6 +2206,38 @@ th.gb-group-alt {
   display: none;
 }
 
+/* A short window (a 1366 × 768 laptop's browser is about 640 px tall; 125%
+   display scaling leaves less): the rows, the key and the slanted header give
+   back height so more students show. Rows stay in step: the names, the
+   scores and the Class Average change together. The header's own cap is in
+   gradebook-chrome.js (_headMax). */
+@media (max-height: 700px) {
+  .gb-grid-rowhead,
+  .gb-grid-rowheads .gb-scores-stats-head,
+  .gb-scores-stats td.gb-scores-avg,
+  .gb-scores-row {
+    height: 32px;
+  }
+  .gb-scores-cell {
+    padding: var(--space-1);
+  }
+  /* Late's L sits in the cell's bottom-right corner; the score rides near
+     the top so the two never touch. */
+  .gb-scores-cell:has(.gb-late) {
+    vertical-align: top;
+    padding-top: 2px;
+  }
+  .gb-grid-rowhead-comp,
+  .gb-grid-rowhead-stats,
+  .gb-grid-comp .gb-table tbody tr {
+    height: 40px;
+  }
+  .gb-key {
+    gap: var(--space-1) var(--space-3);
+    padding-top: var(--space-1);
+  }
+}
+
 /* The names column's right edge: drag to widen, double-click to fit
    (gradebook-name-width.js). A strip over the column's border, the whole
    height of the grid, that shows the drag colour on hover or focus. */

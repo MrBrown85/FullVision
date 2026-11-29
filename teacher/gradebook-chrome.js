@@ -119,14 +119,15 @@ window.GradebookChrome = (function () {
   }
 
   /* ── Header row height (Scores view) ─────────────────────── */
-  /* The slanted header's height: the one the teacher dragged to, kept on
-     the teacher's preferences, or else just tall enough for the longest title, up to
-     170px (a longer title ends in an ellipsis and shows whole on hover). */
+  /* The slanted header's height: the one the teacher dragged to (saved), or just tall enough
+     for the longest title, up to 170px; 120px in a short window (gradebook.css, max-height:
+     700px), where 40px is a student. A longer title ends in "…" and shows whole on hover. */
   function _headerHeightPref() {
     return parseInt(getViewPref('gb_headerHeight') || '0', 10) || 0;
   }
   var _savedHeaderHeight = _headerHeightPref();
-  var _headerHeight = _savedHeaderHeight || 170;
+  var _headMax = () => (window.matchMedia && matchMedia('(max-height: 700px)').matches ? 120 : 170);
+  var _headerHeight = _savedHeaderHeight || _headMax();
 
   var _measureCtx = null;
   // The titles' two fonts, read once from the first titles drawn.
@@ -146,7 +147,7 @@ window.GradebookChrome = (function () {
     });
     // A title runs at 45°: its length is the height × √2 less the 40px the
     // label starts in (gradebook.css), plus a little air.
-    return Math.max(100, Math.min(170, Math.ceil((widest + 48) / Math.SQRT2)));
+    return Math.max(100, Math.min(_headMax(), Math.ceil((widest + 48) / Math.SQRT2)));
   }
 
   /* The header's height for a draw whose titles are `titles` ({ name,
