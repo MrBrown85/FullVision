@@ -172,3 +172,24 @@ test('zoom in, then Mark Up lands where the teacher is looking', async ({ page }
   expect(Math.abs(tb.x + tb.width / 2 - spot.x)).toBeLessThan(24);
   expect(Math.abs(tb.y + tb.height / 2 - spot.y)).toBeLessThan(24);
 });
+
+/* The zoom's menu opens over Mark Up's tools: a fit chosen from it changes the fit, not the tool. */
+test('the zoom menu opens over the Mark Up tools', async ({ page }) => {
+  await openDemo(page);
+  const dialog = await openGrader(page, JORDAN);
+  await dialog.locator('[data-grader="work-markup"]').click();
+  await expect(dialog.locator('.grader-markup-tray')).toBeVisible();
+  await dialog.locator('.grader-zoom-btn').click();
+  const item = dialog.locator('.grader-zoom-menu [data-zoom="width"]');
+  await expect(item).toBeVisible();
+  const box = await item.boundingBox();
+  expect(
+    await page.evaluate(p => document.elementFromPoint(p.x, p.y).closest('.grader-zoom-menu') !== null, {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+    }),
+  ).toBe(true);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(dialog.locator('[data-grader="work-fit"][data-fit="width"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('[data-mk-tool="pen"]')).toHaveAttribute('aria-pressed', 'true');
+});

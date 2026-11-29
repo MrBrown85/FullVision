@@ -327,8 +327,9 @@
     var o = opts || {};
     var at = o.glide || o.hold ? _anchor(scroll) : null;
     var gliding = !!o.glide && glide(scroll, 'zoom-glide');
-    // Not gliding, the sizes land at once: no transition (Reduce Motion's 0.01 ms one
-    // included) may keep the old size on screen when the place is read back.
+    // A glide under way keeps its transitions. Otherwise the sizes land at once: no transition
+    // (Reduce Motion's 0.01 ms included) keeps the old size on screen when the place is read back.
+    if (scroll.classList.contains('zoom-glide') && !o.glide) return _size(scroll, w);
     if (!gliding) scroll.classList.add('is-sizing');
     _size(scroll, w);
     if (!gliding) {

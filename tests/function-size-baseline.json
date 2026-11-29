@@ -349,8 +349,6 @@
   "teacher/assign-grader-parts.js :: _graderSwitchPiece": 52,
   "teacher/assign-grader-parts.js :: _refreshGroupChrome": 78,
   "teacher/assign-grader-queue.js :: _cardMoreMenuHtml": 71,
-  "teacher/assign-grader-work.js :: _graderWorkAction": 54,
-  "teacher/assign-grader-work.js :: _workPaneHtml": 56,
   "teacher/assign-inputs.js :: _handleBlur": 85,
   "teacher/assign-ledger.js :: refreshLedgerSummary": 81,
   "teacher/assign-ledger.js :: renderPointsGrid": 56,

@@ -317,6 +317,36 @@
     h.title = label;
   }
 
+  /* One page: a sheet with its own Rotate (shown in Side by Side) and its
+     surface, the picture with whatever is drawn over it. */
+  // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
+  function sheetHtml(a, file, at, n) {
+    var size =
+      file.width > 0 && file.height > 0
+        ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
+        : '';
+    return (
+      '<section class="grader-work-sheet" aria-label="' +
+      esc('Page ' + (at + 1) + ' of ' + n) +
+      // Side by Side: each page's own Rotate on its corner (GraderView.ROTATE).
+      '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
+      at +
+      '" aria-label="' +
+      esc('Rotate Page ' + (at + 1)) +
+      '" title="Rotate">' +
+      GraderView.ROTATE +
+      '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
+      esc(file.id) +
+      '" data-page="' +
+      (at + 1) +
+      '"><img class="grader-work-img" draggable="false" alt="' +
+      esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
+      '"' +
+      size +
+      '></div></div></section>'
+    );
+  }
+
   /* The rubric's name over the column: the rubric's own, or what the
      piece is graded by. */
   function rubricName(cid, a) {
@@ -331,6 +361,7 @@
     showMenuHtml: showMenuHtml,
     refreshMore: refreshMore,
     rubricName: rubricName,
+    sheetHtml: sheetHtml,
     syncHandle: syncHandle,
     shortLevels: shortLevels,
     closeMenu: closeMenu,

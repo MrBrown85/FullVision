@@ -107,22 +107,59 @@ for (const rate of [1, 4]) {
   });
 }
 
-test('with Reduce Motion on, a zoom lands at once', async ({ page }) => {
+test('with Reduce Motion on, a zoom lands at once and the point at the centre holds', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const dialog = await openGrader(page);
   const sheet = dialog.locator('.grader-work-sheet').first();
+  const scroll = dialog.locator('.grader-work-scroll');
+  const centre = () =>
+    scroll.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const s = el.querySelector('.grader-work-sheet').getBoundingClientRect();
+      return [(r.left + el.clientWidth / 2 - s.left) / s.width, (r.top + el.clientHeight / 2 - s.top) / s.height];
+    });
   const before = await sheet.evaluate(el => parseFloat(el.style.width));
   await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
-  await expect(dialog.locator('.grader-work-scroll')).not.toHaveClass(/zoom-glide/);
-  expect(await dialog.locator('.grader-zoom-now').textContent()).toBe('125%');
-  const laid = await sheet.evaluate(el => parseFloat(el.style.width));
-  expect(Math.abs(laid - before * 1.25)).toBeLessThan(2);
-  // On screen by the next frame (the app's Reduce Motion rule leaves a 0.01 ms transition).
-  const shown = await sheet.evaluate(
-    el =>
-      new Promise(done =>
-        requestAnimationFrame(() => requestAnimationFrame(() => done(el.getBoundingClientRect().width))),
-      ),
-  );
-  expect(Math.abs(shown - laid)).toBeLessThan(2);
+  await expect(scroll).not.toHaveClass(/zoom-glide/);
+  // On screen at once, though the app's Reduce Motion rule leaves every property a 0.01 ms transition.
+  const now = await sheet.evaluate(el => [parseFloat(el.style.width), el.getBoundingClientRect().width]);
+  expect(Math.abs(now[0] - before * 1.25)).toBeLessThan(2);
+  expect(Math.abs(now[1] - now[0])).toBeLessThan(2);
+  // Zoomed in step by step, and to another fit, the point at the pane's centre stays put.
+  const was = await centre();
+  for (let i = 0; i < 3; i++) await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+  await expect(dialog.locator('.grader-zoom-now')).toHaveText('200%');
+  let at = await centre();
+  expect(Math.abs(at[0] - was[0])).toBeLessThan(0.02);
+  expect(Math.abs(at[1] - was[1])).toBeLessThan(0.02);
+  await dialog.locator('[data-grader="work-fit"][data-fit="width"]').click();
+  at = await centre();
+  expect(Math.abs(at[1] - was[1])).toBeLessThan(0.02);
+});
+
+/* Side by Side: each page turns by its own Rotate (Noor's two pages). */
+test('in Side by Side the second page turns by its own Rotate', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
+  await page.evaluate(() => {
+    const cid = getActiveCourse();
+    setStudentPageSwitch(cid, true, 'on_return');
+    const work = getCourseSubmissions(cid);
+    work.course.send_work = true;
+    saveDemoStudentWork(cid, work);
+  });
+  await page.goto('/gradebook');
+  await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+  await page.locator('.gb-scores-cell[data-sid="st2"][data-aid="' + LAB + '"]').click();
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect(dialog.locator('.grader-work-sheet')).toHaveCount(2);
+  await dialog.locator('[data-grader="work-fit"][data-fit="all"]').click();
+  await expect(dialog.locator('.grader-work-bar .grader-work-rotate')).toHaveCount(0);
+  const second = dialog.locator('.grader-work-sheet').nth(1);
+  await second.hover();
+  await second.locator('.grader-work-turn').click();
+  await expect(second).toHaveAttribute('data-turn', '90');
+  await expect(dialog.locator('.grader-work-sheet').first()).toHaveAttribute('data-turn', '0');
 });

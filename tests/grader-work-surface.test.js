@@ -5,7 +5,7 @@
  * on the surface, so a layer inside it turns with the picture.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, seedClass, clearClass, openGrader, closePages, settle } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
@@ -78,12 +78,9 @@ describe('PageAssignments.workSurface', () => {
       page: 1,
       turn: 0,
     });
-    // Every page shows; the surface named is the page last acted on: Rotate turns the page at the
-    // pane's centre (GraderView.pageAtCentre; linkedom lays nothing out, so it is said here).
-    const atCentre = vi.spyOn(GraderView, 'pageAtCentre').mockReturnValue(1);
-    overlay.querySelector('[data-grader="work-rotate"]').click();
+    // Every page shows; the surface named is the page last acted on: here, page 2's own Rotate (Side by Side).
+    overlay.querySelector('.grader-work-turn[data-at="1"]').click();
     expect(window.PageAssignments.workSurface()).toMatchObject({ fileId: 'a2', page: 2, turn: 90 });
-    atCentre.mockRestore();
   });
 
   it('null with nothing in and with the dialog closed; work that is in shows with Send Work off', () => {

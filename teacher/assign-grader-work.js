@@ -308,36 +308,6 @@
     return _formWorkDemo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));
   }
 
-  /* One page: a sheet with its own Rotate (shown in Side by Side) and its
-     surface, the picture with whatever is drawn over it. */
-  // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
-  function _workSheetHtml(a, file, at, n) {
-    var size =
-      file.width > 0 && file.height > 0
-        ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
-        : '';
-    return (
-      '<section class="grader-work-sheet" aria-label="' +
-      esc('Page ' + (at + 1) + ' of ' + n) +
-      // Side by Side: each page's own Rotate on its corner (GraderView.ROTATE).
-      '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
-      at +
-      '" aria-label="' +
-      esc('Rotate Page ' + (at + 1)) +
-      '" title="Rotate">' +
-      GraderView.ROTATE +
-      '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
-      esc(file.id) +
-      '" data-page="' +
-      (at + 1) +
-      '"><img class="grader-work-img" draggable="false" alt="' +
-      esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
-      '"' +
-      size +
-      '></div></div></section>'
-    );
-  }
-
   /* The pane for `st`: their pages, or Add Work when nothing is in. Each
      page is a sheet with its surface (S9-T1): the picture and whatever is
      drawn over it (Mark Up), turned together inside it. Its size, turn and
@@ -362,7 +332,7 @@
         '<div class="grader-work-pages">' +
         files
           .map(function (file, at) {
-            return _workSheetHtml(a, file, at, files.length);
+            return GraderTop.sheetHtml(a, file, at, files.length);
           })
           .join('') +
         '</div>';

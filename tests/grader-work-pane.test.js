@@ -220,10 +220,16 @@ describe('the pages beside the scoring', () => {
     pages()[1].click();
     expect(fit()).toBe('grader-work-pages fit-width');
     expect(localStorage.getItem('fv-grader-work-fit')).toBe('all');
-    // Rotate turns the page at the pane's centre only (said here: linkedom lays nothing out).
+    // Fit Width: the bar's Rotate turns the page at the pane's centre (said here: linkedom lays nothing out).
+    expect($(overlay, '.grader-work-bar .grader-work-rotate')).not.toBeNull();
     vi.spyOn(GraderView, 'pageAtCentre').mockReturnValue(1);
-    $(overlay, '[data-grader="work-rotate"]').click();
+    $(overlay, '.grader-work-bar .grader-work-rotate').click();
     expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.dataset.turn)).toEqual(['0', '90']);
+    // Side by Side: no Rotate on the bar; each page has its own, and page 2's turns page 2 only.
+    $(overlay, '[data-grader="work-fit"][data-fit="all"]').click();
+    expect($(overlay, '.grader-work-bar .grader-work-rotate')).toBeNull();
+    $(overlay, '.grader-work-turn[data-at="1"]').click();
+    expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.dataset.turn)).toEqual(['0', '180']);
     expect(JSON.stringify(getCourseSubmissions(CID))).toBe(before);
   });
 
