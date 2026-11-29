@@ -31,9 +31,12 @@ window.DashRowFit = (function () {
     BUL_NATURAL: 236,
     QUIET: 64,
     PAGE_MAX: 208,
-    PAGE_MIN: 64,
-    STACK_MIN: 88,
-    STACK_MAX: 200,
+    PAGE_MAX_ONE: 420,
+    ROW_GAP: 24,
+    PAGE_MIN: 112,
+    STACK_MIN: 100,
+    STACK_MAX: 220,
+    STACK_MAX_ONE: 320,
     RETURN_EXTRA: 40,
     MAX_RECENT: 12,
     MAX_COMING_ROWS: 3,
@@ -91,14 +94,57 @@ window.DashRowFit = (function () {
    * units: stacks to grade and piles to return; upcoming: Coming Up cards there are to show.
    * head and line: the tile's head and a question line as laid out (the board's 32 and 40 unless a finger-sized control makes them taller).
    * @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean, head?: number, line?: number }} i */
+  /** The page height, columns and rows the Inbox's stacks take in `room` px (the share less the
+   * tile's fixed parts and question lines). Each count of rows is tried at the largest page that
+   * shows the most stacks; the choice shows the most stacks, then the largest page. One row may
+   * shrink a little to hold every stack (an iPad: 4, not 3 and "+ 1 More"), or grow to 420 px when
+   * they all fit; extra rows keep at least 120 px of page. Never an empty Bulletins tile from
+   * stacks held small.
+   * @param {number} room @param {number} units @param {(h: number, max?: number) => { S: number, cols: number }} lay */
+  function stackRows(room, units, lay) {
+    var extra = K.ROW_GAP + 8 + K.TITLE;
+    /** @type {{ pageH: number, l: { S: number, cols: number }, rows: number } | null} */
+    var all = null;
+    /** @type {{ pageH: number, l: { S: number, cols: number }, rows: number } | null} */
+    var most = null;
+    for (var k = 1; k <= 6; k++) {
+      var top = Math.min(K.PAGE_MAX_ONE, g4((room - (k - 1) * extra) / k));
+      var least = k === 1 ? K.PAGE_MIN : 120;
+      if (top < least) break;
+      var lt = lay(Math.min(top, K.PAGE_MAX));
+      if (!most || Math.min(top, K.PAGE_MAX) > most.pageH) most = { pageH: Math.min(top, K.PAGE_MAX), l: lt, rows: k };
+      for (var h = top; h >= least; h -= 4) {
+        var lh = lay(h, h > K.PAGE_MAX ? K.STACK_MAX_ONE : undefined);
+        if (k * lh.cols < units) continue;
+        if (!all || h > all.pageH) all = { pageH: h, l: lh, rows: k };
+        break;
+      }
+    }
+    // Every stack showing beats a bigger page with some hidden; with some hidden, the biggest page.
+    var best = all || most || { pageH: K.PAGE_MIN, l: lay(K.PAGE_MIN), rows: 1 };
+    best.rows = Math.max(1, Math.min(best.rows, Math.ceil(units / best.l.cols)));
+    return best;
+  }
+
   function inboxPlan(i) {
     var fixed = K.TILE_Y + (i.head || K.HEAD) + K.BAND + 8 + K.TITLE + K.TILE_Y + (i.hasReturn ? K.RETURN_EXTRA : 0);
     var L = questionLines(i.share - fixed, i.qn, i.line);
-    var pageH = clamp(g4(i.share - fixed - qBlock(L, i.qn, i.line)), K.PAGE_MIN, K.PAGE_MAX);
-    var slotH = fixed + qBlock(L, i.qn, i.line) + pageH;
+    var q = qBlock(L, i.qn, i.line);
     var G = i.IW < 720 ? 16 : 24;
-    var S = clamp(Math.round(pageH * 0.76), K.STACK_MIN, K.STACK_MAX);
-    var cols = Math.max(1, Math.round((i.IW + G) / (S + G)));
+    /** Columns for a page height: as many whole steady-size cards as fit, which then share the
+     * spare width, so a card only ever grows to fill the row (never shrinks to squeeze one more in).
+     * @param {number} h */
+    var lay = function (h, max) {
+      var S = clamp(Math.round(h * 0.76), K.STACK_MIN, max || K.STACK_MAX);
+      return { S: S, cols: Math.max(1, Math.floor((i.IW + G) / (S + G))) };
+    };
+    var pick = stackRows(i.share - fixed - q, i.units, lay);
+    var pageH = pick.pageH;
+    var l = pick.l;
+    var rows = pick.rows;
+    var S = l.S;
+    var cols = l.cols;
+    var slotH = fixed + q + pageH + (rows - 1) * (K.ROW_GAP + pageH + 8 + K.TITLE);
     var ghosts = i.units < cols ? Math.min(cols - i.units, i.upcoming) : 0;
     var divider = ghosts ? G + 1 : 0;
     // Enough cards to fill the row: they share it. Fewer: they keep the steady size.
@@ -110,6 +156,7 @@ window.DashRowFit = (function () {
       lines: L,
       pageH: pageH,
       slotH: slotH,
+      rows: rows,
       gap: G,
       steady: S,
       cols: cols,
@@ -168,7 +215,9 @@ window.DashRowFit = (function () {
       i.bul === 'strip'
         ? screenH - K.GAP - K.STRIP
         : i.bul === 'notes' || i.bul === 'rows'
-          ? Math.min(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - b.least)
+          ? // Bulletins keeps its natural height where the screen allows, its least where it does not;
+            // the Inbox has the rest, for bigger stacks or a second row (never an empty Bulletins tile).
+            Math.min(Math.max(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - b.want), screenH - b.least)
           : screenH;
     var nat = share;
     if (i.kind === 'recent') {
@@ -189,11 +238,11 @@ window.DashRowFit = (function () {
     } else if (i.kind === 'quiet') {
       nat = K.QUIET;
     }
-    if (i.kind === 'fill') {
-      rowH = screenH;
-    } else {
-      rowH = Math.min(screenH, Math.max(nat + b.want, i.compNat));
-    }
+    // The row always fills the window: the Students bar and cards start below the fold at
+    // every window size (Colin, Nov 28). It never shrinks to its tiles. Stacks are never
+    // shrunk below 112 px of page either: on a short screen the row runs past the bottom.
+    rowH = screenH;
+    if (i.kind === 'stacks') rowH = Math.max(rowH, nat + b.least);
     if (i.bul === 'strip') slotH = rowH - K.GAP - K.STRIP;
     else if (i.bul === 'notes' || i.bul === 'rows') slotH = i.kind === 'fill' ? share : Math.min(nat, rowH - b.least);
     else slotH = rowH;

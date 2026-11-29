@@ -69,19 +69,68 @@ describe('the Inbox stacks fill the row', () => {
   });
 });
 
-describe('the row is as tall as its tallest tile needs', () => {
-  it('a new class with Send Work off: Recent and the strip, up to the screen', () => {
+describe('the row always fills the window (the Students bar starts below the fold)', () => {
+  it('a new class with Send Work off still fills the screen: Recent takes all but the strip', () => {
     const p = F().plan({ screenH: 443, compNat: 300, bul: 'strip', kind: 'recent', recent: 0, coming: 0, hint: true });
-    expect(p.rowH).toBeLessThan(443);
+    expect(p.rowH).toBe(443);
     expect(p.slotH + 12 + 56).toBe(p.rowH);
   });
-  it('never over the screen', () => {
+  it('a quiet Inbox with notes: the row fills the screen and Bulletins takes the rest', () => {
+    const p = F().plan({
+      screenH: 900,
+      compNat: 300,
+      bul: 'notes',
+      kind: 'stacks',
+      IW: 1100,
+      units: 1,
+      upcoming: 0,
+      qn: 0,
+      hasReturn: false,
+    });
+    expect(p.rowH).toBe(900);
+    expect(p.slotH + 12 + p.bulH).toBe(900);
+  });
+  it('never over the screen while nothing needs it', () => {
     const p = F().plan({ screenH: 420, compNat: 900, bul: 'none', kind: 'recent', recent: 12, coming: 3, hint: true });
     expect(p.rowH).toBe(420);
+  });
+  it('a short screen: the stacks keep 112 px of page and the row runs past the bottom', () => {
+    const p = F().plan({
+      screenH: 443,
+      compNat: 300,
+      bul: 'notes',
+      kind: 'stacks',
+      IW: 680,
+      units: 2,
+      upcoming: 0,
+      qn: 1,
+      hasReturn: true,
+    });
+    expect(p.inbox && p.inbox.pageH).toBeGreaterThanOrEqual(112);
+    expect(p.rowH).toBeGreaterThan(443);
+    expect(p.bulH).toBeGreaterThanOrEqual(164);
   });
   it('Recent Assessments shows the rows the tile has room for, at least one', () => {
     expect(F().recentRows(150, 8, 0, true)).toBe(1);
     expect(F().recentRows(500, 8, 3, true)).toBeGreaterThan(1);
+  });
+});
+
+describe('the stacks the Inbox shows', () => {
+  it('a little smaller holds every stack in one row (an iPad: 4, not 3 and "+ 1 More")', () => {
+    const p = F().inboxPlan({ share: 300, IW: 560, units: 4, upcoming: 0, qn: 0, hasReturn: false });
+    expect(p.cols * p.rows).toBeGreaterThanOrEqual(4);
+    expect(p.pageH).toBeGreaterThanOrEqual(112);
+  });
+  it('a tall screen shows a second row rather than leave stacks hidden', () => {
+    const p = F().inboxPlan({ share: 620, IW: 1100, units: 10, upcoming: 0, qn: 0, hasReturn: true });
+    expect(p.rows).toBe(2);
+    expect(p.cols * p.rows).toBeGreaterThanOrEqual(10);
+  });
+  it('every stack showing, the stacks grow into the room (never past 420 px)', () => {
+    const p = F().inboxPlan({ share: 700, IW: 1900, units: 4, upcoming: 0, qn: 0, hasReturn: false });
+    expect(p.pageH).toBeGreaterThan(208);
+    expect(p.pageH).toBeLessThanOrEqual(420);
   });
 });
 

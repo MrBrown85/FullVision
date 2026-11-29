@@ -817,7 +817,8 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
 }
 .dash-bulletins-tile.is-notes.is-fit .dash-bulletins-rows {
   gap: 0 16px !important;
-  padding: 0 !important;
+  /* 8 px above the notes for the pin, which sits 4 px over each note's top edge. */
+  padding: 8px 0 0 !important;
   grid-auto-rows: var(--dbn-h) !important;
   align-content: start;
 }
@@ -826,7 +827,8 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
   min-height: 0;
   padding: 12px 16px !important;
   row-gap: 8px !important;
-  overflow: hidden;
+  /* Visible, so the pin above the paper is never cut; the words clamp themselves. */
+  overflow: visible !important;
 }
 .dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row .dash-bulletins-words {
   line-height: 20px;

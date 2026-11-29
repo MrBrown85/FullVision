@@ -82,16 +82,39 @@
   padding: 0;
   overflow: hidden;
 }
-/* More rows than show: the bottom edge fades, so the next row reads as more. */
-.dash-inbox-stacks-row.is-more .dash-inbox-stacks-cards {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+/* More stacks than the rows show: the head links "+ N More" to To Grade on
+   Assignments (dash-row-size.js). The cards never scroll inside the tile and
+   are never faded: a fade lay over the titles' second line, and a hidden
+   scroll caught the wheel meant for the page (Colin, Nov 28, "that's a
+   downgrade"). Only whole rows show. */
+.dash-inbox-more {
+  flex: 0 0 auto;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--link);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Beside the view switch, not pushed out to the middle by the head's own link rule. */
+.page-dashboard .dash-section-title a.dash-inbox-more {
+  margin-left: 0;
+}
+.dash-inbox-more:hover {
+  text-decoration: underline;
+}
+/* In a narrow head, "Assignments →" gives way before the count does. */
+.dash-inbox-head > a.dash-inbox-all,
+.dash-inbox-head > [data-href*='/assignments']:not(.dash-inbox-more) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-cards {
   max-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   box-sizing: border-box;
   padding: 24px 12px 0;
 }
@@ -242,6 +265,9 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* A word wider than the card breaks with a hyphen, never cut mid-word ("Ontologica"). */
+  overflow-wrap: break-word;
+  hyphens: auto;
   min-width: 0;
   padding: 0;
   font: inherit;

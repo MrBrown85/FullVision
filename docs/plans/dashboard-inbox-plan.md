@@ -86,7 +86,7 @@ D5 is on Opus with a Fable review because a file that lands under the wrong stud
 **Build.**
 
 - `renderOverviewPanel` draws the new row when the flag is on and today's row when it is off. Today's code is left alone until D9.
-- **Superseded Nov 28 2026 (DECISIONS, "The Dashboard row fits the screen"):** the floor is 420 px, the row is only as tall as its tallest tile needs, Bulletins keeps at least 164 px beside a 60 / 70% Inbox that hugs its content, and the Competencies tile is a third of the row or, until something is assessed this term, 22% between 260 and 340 px. The sizes below are the Nov 17 ones.
+- **Superseded Nov 28 2026 (DECISIONS, "The Dashboard row fits the screen"):** the floor is 420 px, the row always fills the window (the Students bar starts below the fold), Bulletins keeps at least 164 px beside a 60 / 70% Inbox that hugs its content, and the Competencies tile is a third of the row or, until something is assessed this term, 22% between 260 and 340 px. The sizes below are the Nov 17 ones.
 - **Height.** Colin, Nov 17, on the stacked board: "the 'students' row at the bottom can also be below the fold, to increase the size fo the above the fold boxes." The rule (the board's Heights): **the row is the window's height less where the row starts (278 px on a desktop) and less one 12 px gap, and never under 510 px.** The tiles end at the bottom of the window and the Students heading starts just below it. In the left column the Inbox has 60% and Bulletins 40%, with a 12 px gap; Competencies is the row's full height.
 
   | Window                | Row | Inbox | Bulletins | Competencies |
