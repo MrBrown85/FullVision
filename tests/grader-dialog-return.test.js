@@ -17,7 +17,9 @@
  *    inside .grader-body was checked to be byte for byte what it was, the
  *    Overall Comment now sits in the column's foot, and a group's members
  *    card after the criteria. Written again the same day when the cards
- *    lost their Suggested line (Colin): checked to differ by that alone.
+ *    lost their Suggested line (Colin): checked to differ by that alone;
+ *    and again after the review: the rubric's name (whole and short),
+ *    Show's name with its count and Previous/Next Student, nothing else.
  * 2. With the switch on and When I Return Them: the Draft mark and "Saved.
  *    Not returned yet." after a save, Return, "Returned" with its date, and
  *    the one line about what the student still sees when a returned grade

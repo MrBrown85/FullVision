@@ -40,6 +40,12 @@
   outline: none;
   font-family: var(--font-base);
 }
+/* With the student's work, it fills the window; the page behind is
+   blurred out of sight in the 12 px round it. */
+.grader-overlay:has(.grader-dialog.has-work) {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
 /* With the student's work, it fills the window. */
 .grader-dialog.has-work {
   width: 100%;
@@ -161,6 +167,26 @@
   line-height: 16px;
   font-weight: 600;
   white-space: nowrap;
+}
+.grader-chip-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+button.grader-chip {
+  cursor: pointer;
+}
+.grader-chip-line {
+  left: 0;
+  right: auto;
+  min-width: 0;
+  width: max-content;
+  max-width: 320px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--text);
+  white-space: normal;
 }
 .grader-work-line .grader-work-what {
   flex: 0 1 auto;
@@ -1061,9 +1087,14 @@
   gap: var(--space-2);
   padding: var(--space-4) var(--space-4) 0;
 }
+.grader-rubric-head {
+  flex-wrap: wrap;
+}
+/* The whole name, cut only when it is longer than the column: in a wide
+   font Missing · Excused · Late goes under it first. */
 .grader-rubric-name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1073,7 +1104,20 @@
   font-weight: 600;
   color: var(--text);
 }
+.grader-rubric-short {
+  display: none;
+}
+.grader-dialog.is-focus .grader-rubric-name {
+  min-width: 0;
+}
+.grader-dialog.is-focus .grader-rubric-full {
+  display: none;
+}
+.grader-dialog.is-focus .grader-rubric-short {
+  display: inline;
+}
 .grader-rubric-head .grader-status {
+  margin-left: auto;
   flex: none;
   box-sizing: border-box;
   height: var(--control-h);
@@ -1165,11 +1209,53 @@
   font-size: var(--text-base);
   font-weight: 600;
 }
-/* Beside the work the four levels share 400 px: 13 px names, so Developing
-   and a chosen level's − | + fit in a wide font too. */
-.grader-dialog.has-work .grader-panel-col .grdl-level {
+/* The four levels share the row equally, the chosen one too: its − | +
+   sits inside its thumb, over the name's end while pointed at or focused,
+   and a fine-tune taken shows as + or − after the name. */
+.grader-dialog .grdl-pick {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.grader-dialog .grdl-pick > .grdl-level.is-on {
+  min-width: 0;
   padding: 0 var(--space-1);
-  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grader-dialog .grdl-pick .grdl-stepper {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 2px;
+  border-radius: 6px;
+  background: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.grader-dialog .grdl-pick.l1 .grdl-stepper {
+  background: var(--score-1);
+}
+.grader-dialog .grdl-pick.l2 .grdl-stepper {
+  background: var(--score-2);
+}
+.grader-dialog .grdl-pick.l3 .grdl-stepper {
+  background: var(--score-3);
+}
+.grader-dialog .grdl-pick.l4 .grdl-stepper {
+  background: var(--score-4);
+}
+.grader-dialog .grdl-pick:hover .grdl-stepper,
+.grader-dialog .grdl-pick:focus-within .grdl-stepper {
+  opacity: 1;
+  pointer-events: auto;
+}
+.grader-dialog .grdl-pick:has([data-mod='1'][aria-pressed='true']) > .grdl-level::after {
+  content: '+';
+}
+.grader-dialog .grdl-pick:has([data-mod='-1'][aria-pressed='true']) > .grdl-level::after {
+  content: '−';
 }
 /* Beside the work, every row puts its label over its control, so nothing
    is squeezed into a side column or runs past the edge. Without the work
@@ -1188,7 +1274,7 @@
 }
 .grader-dialog.has-work .grader-panel-col .grdl-level {
   min-width: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
 }
 .grader-dialog.has-work .grader-panel-col .grdt-note-row,
 .grader-dialog.has-work .grader-panel-col .grader-report-note {
@@ -1263,6 +1349,30 @@
 .grader-dialog.has-work .grader-panel-col .grsp-note .grdt-note.has-text {
   flex: none;
   min-height: 44px;
+}
+
+/* The checklists as the board draws them: four flat columns, 8 px apart,
+   a 16 px box in its level's colour and 13/16 words, no cell round each. */
+.grader-dialog .grdr-checklist {
+  gap: var(--space-2);
+  padding: 0;
+}
+.grader-dialog .grdr-checklist .rsg-checklist-col,
+.grader-dialog .grdr-checklist .rsg-checklist-col.is-chosen {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.grader-dialog .grdr-checklist .rsg-check {
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+.grader-dialog .grdr-checklist .rsg-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
 }
 
 /* Narrowed: EMG · DEV · PRF · EXT, Comment as its icon, the checklists
@@ -1357,7 +1467,6 @@
 }
 .grader-foot-line {
   min-height: var(--control-h);
-  margin-top: var(--space-1);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1383,17 +1492,71 @@
 .grader-foot-line .grader-dibels-levels {
   margin-right: auto;
 }
-/* The Return row's pieces take their places on the line; where the grade
-   stands goes on a line of its own above it. */
+/* One row, as the board: the grade, where it stands as a mark beside it
+   (its sentence read out and on hover), then Return & Next with its ▾. */
 .grader-foot .grader-return {
   display: contents;
 }
 .grader-foot .grader-draft,
 .grader-foot .grader-revision-line {
-  order: -1;
-  flex-basis: 100%;
-  margin: 0;
-  align-items: flex-start;
+  margin: 0 auto 0 0;
+  min-width: 0;
+}
+.grader-foot-line .grader-grade:has(~ .grader-return .grader-draft, ~ .grader-return .grader-returned) {
+  margin-right: 0;
+}
+.grader-foot .grader-draft-text,
+.grader-foot .grader-draft-still,
+.grader-foot .grader-revision-msg {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.grader-split-btn {
+  position: relative;
+  display: inline-flex;
+}
+.grader-foot .grader-split-btn .grader-return-next {
+  border-radius: 10px 0 0 10px;
+}
+.grader-split-more {
+  box-sizing: border-box;
+  width: 28px;
+  height: var(--control-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-left: 1px solid color-mix(in srgb, var(--surface) 40%, transparent);
+  border-radius: 0 10px 10px 0;
+  background: var(--active-fill);
+  color: #fff;
+  cursor: pointer;
+}
+.grader-split-more:hover,
+.grader-split-more[aria-expanded='true'] {
+  background: var(--btn-hover-blue);
+}
+.grader-return-menu {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+.grader-foot .grader-return-menu .grader-menu-item,
+.grader-foot .grader-return-menu .grader-menu-item:not(:disabled) {
+  height: var(--control-h);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+}
+.grader-foot .grader-return-menu .grader-menu-item:not(:disabled):hover,
+.grader-foot .grader-return-menu .grader-menu-item:focus-visible {
+  background: var(--overlay-hover);
 }
 .grader-foot .grader-draft-line {
   gap: var(--space-2);
@@ -1405,17 +1568,17 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
-.grader-foot .grader-draft-text,
-.grader-foot .grader-draft-still {
+/* Returned is where the grade stands, a 24 px mark, not a button. */
+.grader-foot .grader-returned {
+  height: var(--chip-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-right: auto;
 }
 .grader-foot .grader-return-btn,
 .grader-foot .grader-revise-btn,
 .grader-foot .grader-takeback-btn,
-.grader-foot .grader-returned,
 .grader-foot .grader-return-next {
   box-sizing: border-box;
   height: var(--control-h);

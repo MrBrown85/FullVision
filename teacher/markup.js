@@ -201,8 +201,7 @@
       tray.classList.remove('is-compact');
       if (tray.scrollWidth > work.clientWidth - 24) tray.classList.add('is-compact');
     };
-    fit();
-    // Measured again once the frame is laid out: the first measure, as the tools came down, could read short.
+    fit(); // and again once the frame is laid out: as the tools come down the first measure can read short
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fit);
   }
 
@@ -509,10 +508,6 @@
     }
   }
 
-  function _typing(t) {
-    return !!t && (t.isContentEditable || /^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName || ''));
-  }
-
   /* The grader's keys hand Mark Up its own first: in a note, Enter saves it
      and Escape drops it; M puts the tools down or up; ⌘Z and ⌘⇧Z (or ⌘Y)
      undo and redo a mark while they are down. True when the key was used. */
@@ -526,7 +521,7 @@
       e.preventDefault();
       return true;
     }
-    if (_typing(t)) return false;
+    if (GraderTools.typing(t)) return false;
     if ((e.key === 'm' || e.key === 'M') && !mod && !e.altKey) {
       if (!_dialog || !_dialog.isConnected || !_dialog.querySelector('[data-grader="work-markup"]')) return false;
       e.preventDefault();
@@ -549,5 +544,6 @@
     isOpen: isOpen,
     onKey: onKey,
     drawSurface: drawSurface,
+    refit: _drawTray, // the pane resized: the tools' names fit again, or drop to icons
   };
 })();

@@ -413,6 +413,7 @@ const PRECACHE_URLS = [
   '/teacher/grader-top.js',
   '/teacher/grader-view.js',
   '/teacher/grader-tools.js',
+  '/teacher/grader-foot.js',
   '/teacher/assign-grader-keys.js',
   '/teacher/assign-grader-dialog.js',
   '/teacher/assign-grader-parts.js',

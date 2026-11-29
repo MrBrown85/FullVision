@@ -45,9 +45,15 @@
         })
         .join('') +
       '<span class="grader-menu-sep" role="separator"></span>' +
-      GraderView.MENU_PERCENTS.map(function (p) {
-        return _zoomItem(String(p), p + '%', pct === p);
-      }).join('');
+      // The percent on screen is always listed, so one is ticked.
+      GraderView.MENU_PERCENTS.concat(GraderView.MENU_PERCENTS.indexOf(pct) < 0 ? [pct] : [])
+        .sort(function (x, y) {
+          return x - y;
+        })
+        .map(function (p) {
+          return _zoomItem(String(p), p + '%', pct === p);
+        })
+        .join('');
     return (
       '<div class="seg grader-zoom-seg" role="group" aria-label="Zoom">' +
       '<button type="button" class="seg-btn grader-zoom-step" data-grader="work-zoom" data-step="-1" aria-label="Zoom Out" title="Zoom Out"' +
@@ -232,8 +238,70 @@
     );
   }
 
+  /* The links on a submission, each opening in a new tab. Only http(s)
+     addresses are drawn (addStudentWorkLink checked them as they came in). */
+  // html-safe: the address, its site and its name go through esc; the icon is fixed
+  function linksHtml(sub) {
+    var links = ((sub && sub.links) || []).filter(function (l) {
+      return l && /^https?:\/\//i.test(String(l.url || ''));
+    });
+    if (!links.length) return '';
+    return (
+      '<div class="grader-work-links"><h3 class="grader-work-note-title">' +
+      (links.length === 1 ? 'Link' : 'Links') +
+      '</h3><ul class="grader-work-link-list">' +
+      links
+        .map(function (l) {
+          return (
+            '<li><a class="grader-work-link" href="' +
+            esc(l.url) +
+            '" target="_blank" rel="noopener noreferrer" title="' +
+            esc(l.url) +
+            '">' +
+            LINE_ICONS.link +
+            '<span class="grader-work-link-name">' +
+            esc(l.title || l.url) +
+            '</span><span class="grader-work-link-host">' +
+            esc(l.host || '') +
+            '</span></a></li>'
+          );
+        })
+        .join('') +
+      '</ul></div>'
+    );
+  }
+
+  /* What came in, as a chip that opens its whole line ("Submitted Oct 30,
+     8:41 pm · 2 photos"); the line is its name and its hover too. */
+  // html-safe: the words go through esc
+  function chipHtml(text, line) {
+    return (
+      '<span class="grader-chip-wrap"><button type="button" class="grader-chip grader-work-what" data-grader-menu="chip" aria-haspopup="dialog" aria-expanded="false" title="' +
+      esc(line) +
+      '" aria-label="' +
+      esc(line) +
+      '">' +
+      esc(text) +
+      '</button><span class="grader-menu grader-chip-line" role="status" hidden>' +
+      esc(line) +
+      '</span></span>'
+    );
+  }
+
+  // Text being typed (a checkbox or a button is not): M there is a letter.
+  function typing(t) {
+    if (!t || !t.tagName) return false;
+    if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
+    return (
+      t.tagName === 'INPUT' && /^(text|search|number|email|url|tel|password)?$/i.test(t.getAttribute('type') || '')
+    );
+  }
+
   return {
     toolsHtml: toolsHtml,
+    typing: typing,
+    linksHtml: linksHtml,
+    chipHtml: chipHtml,
     sheetHtml: sheetHtml,
     trayHtml: trayHtml,
     ROTATE: ROTATE,

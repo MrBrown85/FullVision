@@ -234,11 +234,7 @@
     var sub = _workSubOf(cid, sid, a.id);
     var chip = _workChip(cid, a, sid, sub);
     var html =
-      '<span class="grader-chip grader-work-what" title="' +
-      esc(_workLineText(cid, a, sid, sub)) +
-      '">' +
-      esc(chip.text) +
-      '</span>' +
+      GraderTools.chipHtml(chip.text, _workLineText(cid, a, sid, sub)) +
       (chip.late ? '<span class="grader-chip is-late">' + esc(chip.late) + '</span>' : '');
     GraderWork.samePhotoAs(cid, a.id, sid, pageState._grader.studentIds).forEach(function (other) {
       var st = _workStudent(cid, other);
@@ -323,7 +319,7 @@
     // Unsubmit puts one student's own piece back to not handed in (in ⋯); a group's is not offered here.
     w.canUnsubmit = !!sub && !sub.group && !onFirst;
     if (!sub) return _addWorkHtml(cid, a, st, first);
-    var links = _workLinksHtml(sub);
+    var links = GraderTools.linksHtml(sub);
     if (!files.length && !links)
       return '<div class="grader-work-empty"><p>Handed in on paper. Grade it from the paper.</p></div>';
     var html = !files.length
@@ -353,39 +349,6 @@
         '</p></div>';
     }
     return html;
-  }
-
-  /* The links on a submission, each opening in a new tab. Only http(s)
-     addresses are drawn (addStudentWorkLink checked them as they came in). */
-  // html-safe: the address, its site and its name go through esc; the icon is fixed
-  function _workLinksHtml(sub) {
-    var links = ((sub && sub.links) || []).filter(function (l) {
-      return l && /^https?:\/\//i.test(String(l.url || ''));
-    });
-    if (!links.length) return '';
-    return (
-      '<div class="grader-work-links"><h3 class="grader-work-note-title">' +
-      (links.length === 1 ? 'Link' : 'Links') +
-      '</h3><ul class="grader-work-link-list">' +
-      links
-        .map(function (l) {
-          return (
-            '<li><a class="grader-work-link" href="' +
-            esc(l.url) +
-            '" target="_blank" rel="noopener noreferrer" title="' +
-            esc(l.url) +
-            '">' +
-            LINE_ICONS.link +
-            '<span class="grader-work-link-name">' +
-            esc(l.title || l.url) +
-            '</span><span class="grader-work-link-host">' +
-            esc(l.host || '') +
-            '</span></a></li>'
-          );
-        })
-        .join('') +
-      '</ul></div>'
-    );
   }
 
   /* Nothing in: Add Work, and Grade From Paper's Set Logan To. */
@@ -468,7 +431,7 @@
     }
     pane.dataset.sid = st.id;
     GraderView.bind(dialog, g);
-    GraderView.syncHandle(dialog, g.work.focus);
+    GraderFoot.syncHandle(dialog, g.work.focus);
     GraderView.layout(dialog, g.work);
     pane.scrollTop = top;
     pane.scrollLeft = left;
@@ -556,9 +519,9 @@
     };
   }
 
-  // EMG, DEV, PRF and EXT on the level buttons (GraderView.shortLevels).
+  // EMG, DEV, PRF and EXT on the level buttons (GraderFoot.shortLevels).
   function _graderShortLevels(dialog) {
-    GraderView.shortLevels(dialog);
+    GraderFoot.shortLevels(dialog);
   }
 
   function _graderWorkAction(what, btn) {
@@ -719,15 +682,16 @@
       });
   }
 
-  /* Unsubmit (was Delete Work, Colin's ruling 87; Nov 17 2026): the work
-     goes, the piece is back to not handed in, the grade and comments stay.
-     The words are GraderWork.unsubmitAsk's, the phone's too. */
+  /* Unsubmit (was Delete Work, ruling 87; Nov 17 2026): the work goes, the piece is back to not handed
+     in, the grade and comments stay. The words are GraderWork.unsubmitAsk's, the phone's too. */
   function _graderAskUnsubmit(cid, a, sid, button) {
     var st = _workStudent(cid, sid);
     var sub = getStudentSubmission(cid, sid, a.id);
     if (!st || !sub) return;
     var g = pageState._grader;
     var ask = GraderWork.unsubmitAsk(a, st, sub);
+    var more = button && button.closest && button.closest('.grader-more'); // from ⋯: its button keeps the keys
+    button = (more && more.querySelector('.grader-more-btn')) || button;
     if (button && button.focus) button.focus({ preventScroll: true });
     showConfirm(
       ask.title,

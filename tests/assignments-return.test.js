@@ -30,7 +30,8 @@
  *    Nov 29 2026 for the grader's approved new frame (the board "The Grader
  *    With Mark Up Built In"); the page's own pictures are unchanged, and the
  *    grading inside the dialog was checked to be byte for byte the same,
- *    then once more that day without the cards' Suggested line (Colin).
+ *    then once more that day without the cards' Suggested line (Colin),
+ *    and after the review for the rubric's name and Title Case labels alone.
  * 2. With the switch on and When I Return Them, on the page: the Show bar's
  *    To Return option and its filter; a card's chips and Return N Graded, which
  *    asks first; the Draft or Returned mark on every kind of row; grading in

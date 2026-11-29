@@ -39,11 +39,11 @@
     return (
       '<header class="grader-toolbar">' +
       '<div class="grader-student-row">' +
-      '<button type="button" class="grader-step" data-grader="prev" aria-label="Previous student">' +
+      '<button type="button" class="grader-step" data-grader="prev" aria-label="Previous Student">' +
       CHEVRON_LEFT +
       '</button>' +
       '<h1 class="grader-student"></h1>' +
-      '<button type="button" class="grader-step" data-grader="next" aria-label="Next student">' +
+      '<button type="button" class="grader-step" data-grader="next" aria-label="Next Student">' +
       CHEVRON_RIGHT +
       '</button>' +
       '<span class="grader-print-mark"></span>' +
@@ -253,6 +253,7 @@
       wrap.querySelector('.grader-menu').innerHTML = html;
     }
     wrap.hidden = !html;
+    GraderFoot.arrange(dialog);
   }
 
   /* ── Menus ───────────────────────────────────────────────────────── */
@@ -312,7 +313,7 @@
   /* Keys while a menu is open: ↑ ↓ Home End move, Escape shuts it and
      gives its button the keys, Tab shuts it. True when the key was used. */
   function onKey(e) {
-    if (!_open) return false;
+    if (!_open) return _toolbarKey(e);
     if (e.key === 'Escape') {
       e.preventDefault();
       closeMenu(true);
@@ -335,41 +336,20 @@
     return true;
   }
 
-  var SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
-  /* With the rubric narrowed the scoring's level buttons show EMG, DEV, PRF
-     and EXT, and keep their whole names for a screen reader and the hover;
-     so they do at full width when a whole name would be cut (a wide font). */
-  function shortLevels(dialog) {
-    var levels = dialog.querySelectorAll('.grader-panel-col button[data-level]');
-    var cut = Array.prototype.some.call(levels, function (b) {
-      return !b.children.length && b.scrollWidth > b.clientWidth + 1;
+  /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
+  function _toolbarKey(e) {
+    var t = /** @type {any} */ (e.target);
+    var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
+    if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
+      return false;
+    var all = Array.prototype.filter.call(bar.querySelectorAll('button'), function (b) {
+      return !b.disabled && !b.closest('.grader-menu') && b.offsetParent !== null;
     });
-    if (cut) dialog.classList.add('is-tight');
-    if (!dialog.classList.contains('is-focus') && !dialog.classList.contains('is-tight')) return;
-    levels.forEach(function (b) {
-      var short = SHORT[b.dataset.level];
-      var name = b.textContent.trim();
-      if (!short || !name || b.children.length) return;
-      b.setAttribute('aria-label', name);
-      if (!b.title) b.title = name;
-      // html-safe: fixed short names and the level's fixed name
-      b.innerHTML =
-        '<span class="lvl-full">' +
-        esc(name) +
-        '</span><span class="lvl-short" aria-hidden="true">' +
-        short +
-        '</span>';
-    });
-  }
-
-  /* The handle on the divider says what it will do. */
-  function syncHandle(dialog, narrow) {
-    var h = dialog.querySelector('.grader-handle');
-    if (!h) return;
-    var label = narrow ? 'Widen the Rubric' : 'Narrow the Rubric';
-    h.setAttribute('aria-pressed', String(!!narrow));
-    h.setAttribute('aria-label', label);
-    h.title = label;
+    var i = all.indexOf(t);
+    var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + (e.key === 'ArrowRight' ? 1 : -1);
+    if (all[to]) all[to].focus();
+    e.preventDefault();
+    return true;
   }
 
   /* The rubric's name over the column: the rubric's own, or what the
@@ -386,8 +366,6 @@
     showMenuHtml: showMenuHtml,
     refreshMore: refreshMore,
     rubricName: rubricName,
-    syncHandle: syncHandle,
-    shortLevels: shortLevels,
     closeMenu: closeMenu,
     onClick: onClick,
     onKey: onKey,

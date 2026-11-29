@@ -134,7 +134,7 @@
     needsCat.textContent = NEEDS_CATEGORY_LABEL;
     needsCat.title = NEEDS_CATEGORY_TIP;
     var name = dialog.querySelector('.grader-rubric-name');
-    if (name) name.textContent = GraderTop.rubricName(cid, a);
+    GraderFoot.setRubricName(name, GraderTop.rubricName(cid, a));
   }
 
   /* The head for `st` (the member a group's grade is drawn from, when
@@ -150,8 +150,8 @@
     next.disabled = steps
       ? !(u >= 0 && u < steps.length - 1)
       : !(i >= 0 && i < pageState._grader.studentIds.length - 1);
-    prev.setAttribute('aria-label', view ? 'Previous' : 'Previous student');
-    next.setAttribute('aria-label', view ? 'Next' : 'Next student');
+    prev.setAttribute('aria-label', view ? 'Previous' : 'Previous Student');
+    next.setAttribute('aria-label', view ? 'Next' : 'Next Student');
   }
 
   // The grading controls for `st`.
@@ -572,7 +572,7 @@
       next.removeAttribute('title');
       // html-safe: a fixed icon
       next.innerHTML = GraderTop.CHEVRON_RIGHT;
-      next.setAttribute('aria-label', view ? 'Next' : 'Next student');
+      next.setAttribute('aria-label', view ? 'Next' : 'Next Student');
     }
     var back = _graderEdge(-1) ? _graderQueueTarget(-1) : -1;
     if (back >= 0) {

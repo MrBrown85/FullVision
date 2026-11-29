@@ -258,6 +258,7 @@
       if (now === last || !g.work) return;
       last = now;
       layout(dialog, g.work, { hold: true });
+      if (window.MarkUp) MarkUp.refit();
     }).observe(scroll);
   }
 
@@ -284,8 +285,6 @@
     glide: glide,
     bind: bind,
     pageAtCentre: pageAtCentre,
-    syncHandle: GraderTop.syncHandle,
-    shortLevels: GraderTop.shortLevels,
     STEPS: STEPS,
     NAMES: NAMES,
     MENU_PERCENTS: MENU_PERCENTS,
