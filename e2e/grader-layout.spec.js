@@ -198,11 +198,16 @@ test('Return and the Draft line are in view without scrolling on a rubric piece 
     .click();
   await page.mouse.move(640, 5);
   await expect(dialog.locator('.grader-draft-mark')).toHaveText('Draft');
-  await expect(dialog.locator('.grader-return [data-grader="return"]')).toBeInViewport({ ratio: 1 });
+  // One row at the foot: the grade, the Draft mark (its sentences read out and on hover) and Return & Next.
+  await expect(dialog.locator('.grader-return [data-grader="return-next"]')).toBeInViewport({ ratio: 1 });
   await expect(dialog.locator('.grader-draft-mark')).toBeInViewport({ ratio: 1 });
-  await expect(dialog.locator('.grader-draft-still')).toBeInViewport({ ratio: 1 });
+  await expect(dialog.locator('.grader-draft-still')).toHaveText(/still sees the grade you returned/);
+  expect(await dialog.locator('.grader-foot').evaluate(f => f.getBoundingClientRect().height)).toBeLessThanOrEqual(176);
   // It is not inside the part that scrolls.
   await expect(dialog.locator('.grader-scroll .grader-return')).toHaveCount(0);
+  // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
+  await dialog.locator('.grader-split-more').click();
+  await expect(dialog.locator('.grader-return [data-grader="return"]')).toBeInViewport({ ratio: 1 });
   await dialog.locator('.grader-return [data-grader="return"]').click();
   await expect(dialog.locator('.grader-returned')).toBeInViewport({ ratio: 1 });
 });

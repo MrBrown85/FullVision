@@ -308,6 +308,8 @@ test('Send Work on, a student’s photos in the grader, Add Work, a grade and Re
   // A grade, then Return, as always.
   await dialog.locator('[data-action="graderTagLevel"][data-tag="' + TAG + '"][data-level="3"]').click();
   await expect(dialog.locator('.grader-draft-mark')).toHaveText('Draft');
+  // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
+  await dialog.locator('.grader-split-more').click();
   await dialog.locator('.grader-return [data-grader="return"]').click();
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   // Return in a class with Send Work on is return_work (S9-W1): return_grades, and the marks.

@@ -340,6 +340,8 @@ test('switch on in Class Settings, a draft, Return, and a card for each student'
   await expect.poll(async () => ((await server(page)).rows[LAB] || {})[ALICE]).toEqual({ is_draft: true });
 
   // Return: one call, for this student and this work, with a key.
+  // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
+  await dialog.locator('.grader-split-more').click();
   await dialog.locator('.grader-return [data-grader="return"]').click();
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   await expect.poll(async () => (await calls(page, 'return_grades')).length).toBe(1);

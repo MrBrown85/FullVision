@@ -116,6 +116,7 @@ test('draw, erase and write on a page in place; Return gives the student what is
   // The student still has the marks they were given; Return gives the rest.
   expect((await givenTypes(page, cid)).sort()).toEqual(before.sort());
   await shot(page, 'S9-F1-grader-marks-waiting-1366');
+  await dialog.locator('.grader-split-more').click();
   await row.locator('[data-grader="return"]').click();
   const after = await givenTypes(page, cid);
   expect(after.filter(t => t === 'pen').length).toBe(2);

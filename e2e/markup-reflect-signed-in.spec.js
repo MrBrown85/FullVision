@@ -351,6 +351,8 @@ test('Mark Up on a student’s photo is saved to the server, and Return is retur
   ).toEqual([]);
 
   // Return: one return_work call for the student, and no return_grades.
+  // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
+  await dialog.locator('.grader-split-more').click();
   await dialog.locator('.grader-return [data-grader="return"]').click();
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   await expect.poll(async () => (await calls(page, 'return_work')).length).toBe(1);
