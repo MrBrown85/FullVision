@@ -39,22 +39,18 @@ async function openGrader(page) {
   return dialog;
 }
 
-// The page's laid-out width, read each frame for `ms`.
-const widths = (sheet, ms) =>
-  sheet.evaluate(
-    (el, ms) =>
-      new Promise(done => {
-        const out = [];
-        const end = performance.now() + ms;
-        const tick = () => {
-          out.push(el.getBoundingClientRect().width);
-          if (performance.now() < end) requestAnimationFrame(tick);
-          else done(out);
-        };
-        requestAnimationFrame(tick);
-      }),
-    ms,
-  );
+// The CSS transitions running in `root` straight after `act` runs, as "class property duration".
+// Read in the same task as the click, so a runner that draws a few frames a second (GitHub's) sees
+// the glide start even when it ends between two of its frames (CI run 46315492444).
+const glidesAfter = (dialog, act) =>
+  dialog.evaluate((el, act) => {
+    el.querySelector(act).click();
+    return [el, ...el.querySelectorAll('*')].flatMap(e =>
+      e
+        .getAnimations()
+        .map(a => String(e.className).split(' ')[0] + ' ' + a.transitionProperty + ' ' + a.effect.getTiming().duration),
+    );
+  }, act);
 
 for (const rate of [1, 4]) {
   test(`a zoom and the rubric handle glide; a resize does not (CPU ${rate}x)`, async ({ page }) => {
@@ -67,42 +63,26 @@ for (const rate of [1, 4]) {
     const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
     const before = await laid();
 
-    // + : the page grows in steps between, not at once, to 125% of the fit.
-    // Sampled for 1.5 s from before the click: on GitHub's runners the click alone can take longer than the glide.
-    const seen = widths(sheet, 1500);
-    await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
-    const frames = await seen;
-    const between = frames.filter(w => w > before * 1.02 && w < before * 1.23);
-    expect(between.length, frames.join(', ')).toBeGreaterThan(0);
+    // + : the page glides (180 ms, width and height) to 125% of the fit, then the glide class comes off.
+    const zoom = await glidesAfter(dialog, '[data-grader="work-zoom"][data-step="1"]');
+    expect(zoom).toEqual(expect.arrayContaining(['grader-work-sheet width 180', 'grader-work-sheet height 180']));
     await expect(scroll).not.toHaveClass(/zoom-glide/);
     expect(Math.abs((await laid()) - before * 1.25)).toBeLessThan(2);
 
-    // The handle: the rubric column glides from 464 to 320 px, and the page follows it.
+    // The handle: the split's columns glide (180 ms) from a 464 px rubric to 320 px.
     const col = dialog.locator('.grader-panel-col');
-    const colWidths = col.evaluate(
-      el =>
-        new Promise(done => {
-          const out = [];
-          const end = performance.now() + 1500;
-          const tick = () => {
-            out.push(el.getBoundingClientRect().width);
-            if (performance.now() < end) requestAnimationFrame(tick);
-            else done(out);
-          };
-          requestAnimationFrame(tick);
-        }),
-    );
-    await dialog.locator('.grader-handle').click();
-    const cols = await colWidths;
-    expect(
-      cols.filter(w => w < 462 && w > 322),
-      cols.join(', '),
-    ).not.toHaveLength(0);
+    const handle = await glidesAfter(dialog, '.grader-handle');
+    expect(handle).toContain('grader-split grid-template-columns 180');
     await expect(col).toHaveCSS('width', '320px');
     await expect(dialog).not.toHaveClass(/rubric-glide/);
 
     // A window resize sizes the page at once, with no glide.
     await page.setViewportSize({ width: 1366, height: 760 });
+    expect(
+      await dialog.evaluate(
+        el => [...el.querySelectorAll('.grader-work-sheet, .grader-split')].flatMap(e => e.getAnimations()).length,
+      ),
+    ).toBe(0);
     await expect(scroll).not.toHaveClass(/zoom-glide/);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
