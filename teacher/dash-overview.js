@@ -374,31 +374,19 @@ window.DashOverview = (function () {
   }
 
   /* ── The middle row (docs/plans/dashboard-inbox-plan.md) ──
-     One row: a left column at two thirds and one Competencies tile at one
-     third. The row is as tall as the window leaves it, never under 510 px,
-     so the Students heading starts below the first view. */
-  var ROW_MIN = 510;
-  var ROW_GAP = 12;
-  // The height last measured, so a redraw starts from it and nothing jumps.
-  var _rowH = null;
-
-  /* The row's height: the window's height less where the row starts (on the
-     page at scroll 0) and less one gap, never under ROW_MIN. */
+     One row: a left column and one Competencies tile. The row is as tall as
+     its tallest tile needs, up to what the window leaves below where it
+     starts, never under 420 px; DashRowFit has the rules and DashRowSize
+     writes them to the page. */
+  /** The tallest the row may be: the window less where the row starts and one gap, never under 420.
+   * @param {number} winH @param {number} rowTop */
   function rowHeight(winH, rowTop) {
-    return Math.max(ROW_MIN, Math.round(winH - rowTop - ROW_GAP));
+    return DashRowFit.screenHeight(winH, rowTop);
   }
 
-  /* Measures the row on screen, sets its height variable and keeps it for the
-     next draw. Where the row starts is read from the row itself, so the
-     photo-expiry line above the top bar is counted. */
+  /* Fits the row on screen (DashRowSize.apply) and keeps its height for the next draw. */
   function sizeRow() {
-    var row = document.querySelector('.dash-row');
-    if (!row) return null;
-    var main = document.getElementById('main');
-    var top = row.getBoundingClientRect().top + (main ? main.scrollTop : 0) + (window.scrollY || 0);
-    _rowH = rowHeight(window.innerHeight, top);
-    row.style.setProperty('--dash-row-h', _rowH + 'px');
-    return _rowH;
+    return DashRowSize.apply();
   }
 
   /* The left column: the Inbox slot (the Inbox where the class takes work,
@@ -427,9 +415,12 @@ window.DashOverview = (function () {
   }
 
   function rowHtml(opts) {
+    var h = DashRowSize.last();
     return (
-      '<div class="dash-row"' +
-      (_rowH ? ' style="--dash-row-h:' + _rowH + 'px"' : '') +
+      '<div class="dash-row' +
+      (DashRowSize.assessedThisTerm(opts.cid) ? '' : ' is-comp-narrow') +
+      '"' +
+      (h ? ' style="--dash-row-h:' + h + 'px"' : '') +
       '>' +
       leftColumnHtml(opts) +
       '<div class="dash-row-comp">' +

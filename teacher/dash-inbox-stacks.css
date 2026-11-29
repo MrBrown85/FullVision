@@ -8,7 +8,7 @@
 /* ── The header ────────────────────────────────────────── */
 .dash-inbox.is-stacks .dash-inbox-head {
   flex-wrap: nowrap;
-  gap: 14px;
+  gap: 12px;
 }
 .dash-inbox.is-stacks .dash-inbox-title {
   font-size: var(--text-xl);
@@ -23,7 +23,7 @@
 .dash-inbox-action {
   flex: 0 0 auto;
   white-space: nowrap;
-  min-height: 38px;
+  min-height: 32px;
   font-weight: 600;
 }
 /* The Dashboard has no solid blue action (e2e/primary-actions.spec.js):
@@ -49,62 +49,51 @@
 .dash-inbox-stacks {
   --dash-inbox-sh: 150px;
   --dash-inbox-ph: 120px;
+  --dash-gap: 24px;
+  --dash-w: 120px;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  container-type: inline-size;
 }
 .dash-inbox-stacks-row {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   align-items: flex-start;
-  gap: clamp(14px, 3cqw, 34px);
+  gap: 20px;
   /* Room above and to the right for the count on a stack's corner. */
-  padding: 12px 14px 0 4px;
+  padding: 12px 16px 0 4px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior: contain;
 }
-.dash-inbox-stacks.has-open .dash-inbox-stacks-row {
-  gap: 20px;
-}
-/* Closed, the stacks wrap into rows and scroll down the tile, never off its
-   side; the tile is as tall as its rows, up to its 60% of the column, and
-   Bulletins has the rest (Colin, Nov 26: "One steady size"). */
-.dash-row-left.has-bulletins:has(.dash-inbox-stacks:not(.has-open)) {
-  grid-template-rows: fit-content(calc((100% - 12px) * 0.6)) minmax(0, 1fr);
-}
-/* A question waiting takes a line above the stacks: the Inbox may then have
-   70%, closed or opened. */
-.dash-row-left.has-bulletins:has(.dash-inbox-qs) {
-  grid-template-rows: minmax(0, 7fr) minmax(0, 3fr);
-}
-.dash-row-left.has-bulletins:has(.dash-inbox-qs):has(.dash-inbox-stacks:not(.has-open)) {
-  grid-template-rows: fit-content(calc((100% - 12px) * 0.7)) minmax(0, 1fr);
+/* Closed, the cards are laid out across the whole row (DashRowSize writes
+   --dash-w, --dash-gap and --dash-inbox-sh from DashRowFit's plan): as many
+   columns as the width has room for, the cards sharing the spare width so the
+   row runs edge to edge, wrapping into more rows that scroll down the tile.
+   Beside Bulletins the tile is as tall as its one row of stacks (the left
+   column's rows are set inline). A band of 24 px above the cards holds the
+   count on a card's corner; the row's own padding holds what hangs past its
+   right edge. */
+.dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-row {
+  gap: var(--dash-gap);
+  margin: 0 -12px;
+  padding: 0 12px;
+  overflow: hidden;
 }
 /* More rows than show: the bottom edge fades, so the next row reads as more. */
 .dash-inbox-stacks-row.is-more .dash-inbox-stacks-cards {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
 }
-.dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-row {
-  overflow: hidden;
-}
 .dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-cards {
   max-height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Room for the count on a stack's corner: the stacks keep it inside
-     their own scroll, so the row gives none of its own. */
-  padding-top: 12px;
+  padding-top: 24px;
 }
-.dash-inbox-stacks:not(.has-open) .dash-inbox-stacks-row {
-  padding-top: 0;
-}
-/* The stacks wrap among themselves; Return stays at the right of the first row. */
 .dash-inbox-stacks-cards {
   flex: 1 1 auto;
   min-width: 0;
@@ -112,7 +101,7 @@
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: flex-start;
-  gap: 16px clamp(14px, 3cqw, 34px);
+  gap: 24px var(--dash-gap);
 }
 /* Opened, the stacks are the row's own items again, as before. */
 .dash-inbox-stacks.has-open .dash-inbox-stacks-cards {
@@ -122,17 +111,16 @@
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
+  width: var(--dash-w);
 }
 .dash-inbox-stack {
   position: relative;
   display: block;
   flex: 0 0 auto;
   box-sizing: border-box;
-  width: calc(var(--dash-inbox-sh) * 0.764);
+  width: 100%;
   height: var(--dash-inbox-sh);
-  /* The layers behind reach 3 px more for each; the group makes room. */
-  margin: 0 calc(var(--n, 0) * 3px) calc(var(--n, 0) * 3px) 0;
   padding: 0;
   font: inherit;
   color: var(--text);
@@ -155,8 +143,9 @@
   inset: 0;
   background: var(--surface);
   border: 1px solid var(--divider-heavy);
-  border-radius: 7px;
-  transform: translate(calc(var(--k) * 3px), calc(var(--k) * 3px));
+  border-radius: 4px;
+  /* Each layer reaches 2 px further; the four of them stay inside the 8 px gap under the stack. */
+  transform: translate(calc(var(--k) * 2px), calc(var(--k) * 2px));
 }
 .dash-inbox-stack-sheet {
   position: absolute;
@@ -164,7 +153,7 @@
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--divider-heavy);
-  border-radius: 7px;
+  border-radius: 4px;
   box-shadow: var(--shadow-sm);
 }
 .dash-inbox-stack-img {
@@ -183,7 +172,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 10px;
+  padding: 12px;
   text-align: center;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -201,28 +190,30 @@
 .dash-inbox-stack-count,
 .dash-inbox-return-count {
   position: absolute;
-  top: -10px;
-  right: -10px;
+  top: -12px;
+  right: -12px;
   box-sizing: border-box;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 9px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-lg);
+  font-size: var(--text-xs);
+  line-height: 24px;
   font-weight: 700;
   color: #fff;
   background: var(--active-fill);
   border-radius: 999px;
-  box-shadow: 0 0 0 3px var(--surface);
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .dash-inbox-stack-late {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 3px 10px;
-  font-size: var(--text-sm);
+  left: 8px;
+  bottom: 8px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+  line-height: 22px;
   font-weight: 700;
   color: var(--score-2-text);
   background: color-mix(in srgb, var(--late) 16%, var(--surface));
@@ -232,15 +223,15 @@
 .dash-inbox-stack-cap {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
-  width: max(calc(var(--dash-inbox-sh) * 0.764 + 6px), 100px);
-  min-height: 36px;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
 }
 .dash-inbox-stack-dot {
   flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
-  margin-top: 5px;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
   background: var(--active-fill);
   border-radius: 999px;
 }
@@ -253,9 +244,9 @@
   min-width: 0;
   padding: 0;
   font: inherit;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 16px;
   text-align: left;
   color: var(--text);
   background: none;
@@ -273,6 +264,7 @@
   width: calc(var(--dash-inbox-sh) * 0.71 * 0.766);
 }
 .dash-inbox-stacks.has-open .dash-inbox-stack-group {
+  width: auto;
   margin-top: 44px;
 }
 .dash-inbox-stacks.has-open .dash-inbox-stack-cap {
@@ -280,13 +272,6 @@
 }
 .dash-inbox-stacks.has-open .dash-inbox-stack-title {
   font-size: var(--text-sm);
-}
-.dash-inbox-stacks.has-open .dash-inbox-stack-count {
-  top: -9px;
-  right: -9px;
-  min-width: 30px;
-  height: 30px;
-  font-size: var(--text-base);
 }
 .dash-inbox-spread {
   /* Holds the menu a Not In name opens (dash-inbox-rollcall.js, menuOn). */
@@ -299,7 +284,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 16px 14px;
+  padding: 12px 16px 16px;
   background: var(--bg);
   border-radius: var(--radius);
 }
@@ -310,6 +295,7 @@
 }
 .dash-inbox-spread-title {
   flex: 1 1 auto;
+  line-height: 20px;
   font-size: var(--text-md);
   font-weight: 700;
   -webkit-line-clamp: 1;
@@ -377,7 +363,7 @@
   height: var(--dash-inbox-ph);
   background: var(--surface);
   border: 1px solid var(--divider-heavy);
-  border-radius: 7px;
+  border-radius: 4px;
   box-shadow: var(--shadow-sm);
 }
 .dash-inbox-page-count {
@@ -444,7 +430,7 @@
 .dash-inbox-notin-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
 }
 .dash-inbox-notin-chip {
   box-sizing: border-box;
@@ -466,39 +452,22 @@
 }
 
 /* ── Graded piles to return (R1, R4) ───────────────────── */
+/* Closed, a pile to return is a card like a stack, in the same columns: face
+   down, its count, its title and Return N under it. */
 .dash-inbox-returns {
-  flex: 0 0 auto;
-  margin-left: auto;
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 12px 16px 10px;
-  background: var(--ok-bg);
-  border-radius: var(--radius);
-}
-.dash-inbox-returns.is-solo {
-  margin-left: 0;
-  padding: 0;
-  gap: 40px;
-  background: none;
+  display: contents;
 }
 .dash-inbox-return {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: calc(var(--dash-inbox-sh) * 0.62);
-}
-.dash-inbox-returns.is-solo .dash-inbox-return {
-  width: calc(var(--dash-inbox-sh) * 0.694);
+  width: var(--dash-w);
 }
 .dash-inbox-return-back {
   position: relative;
   box-sizing: border-box;
-  height: calc(var(--dash-inbox-sh) * 0.8);
-  margin: 0 8px 8px 0;
-}
-.dash-inbox-returns.is-solo .dash-inbox-return-back {
-  height: calc(var(--dash-inbox-sh) * 0.9);
+  height: var(--dash-inbox-sh);
 }
 .dash-inbox-return-back .dash-inbox-stack-layer {
   background: var(--ok-bg);
@@ -513,7 +482,7 @@
   color: var(--score-3);
   background: var(--ok-bg);
   border: 1px solid color-mix(in srgb, var(--score-3) 35%, transparent);
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .dash-inbox-return-face svg {
   width: 44px;
@@ -523,21 +492,20 @@
   background: var(--score-3);
 }
 .dash-inbox-return .dash-inbox-stack-title {
-  min-height: 36px;
-  margin-top: 2px;
+  height: 32px;
 }
 .dash-inbox-return-btn {
   align-self: flex-start;
   box-sizing: border-box;
-  min-height: 36px;
-  padding: 7px 14px;
+  min-height: 32px;
+  padding: 0 12px;
   font: inherit;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   color: var(--score-3-dark);
   background: var(--surface);
-  border: 1.5px solid var(--score-3);
+  border: 1px solid var(--score-3);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -547,4 +515,125 @@
 }
 .dash-inbox-return-btn:hover {
   filter: brightness(0.94);
+}
+/* With a stack opened, the piles sit at the right in a green box, as before. */
+.dash-inbox-stacks.has-open .dash-inbox-returns {
+  display: flex;
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--ok-bg);
+  border-radius: var(--radius);
+}
+.dash-inbox-stacks.has-open .dash-inbox-return {
+  width: calc(var(--dash-inbox-sh) * 0.62);
+}
+.dash-inbox-stacks.has-open .dash-inbox-return-back {
+  height: calc(var(--dash-inbox-sh) * 0.8);
+  margin: 0 8px 8px 0;
+}
+
+/* ── Coming Up (board "Dashboard Row, Revised After Review") ──────────────
+   The class's next assignments in the columns the stacks leave empty: pale
+   solid cards, never dashed (dashed means a place to drop files), behind a
+   thin line with its label above. A card is a stack's size; DashRowSize
+   shows as many as the row has columns left. */
+.dash-coming {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--dash-gap);
+  margin-top: -24px;
+  padding: 24px 0 0 var(--dash-gap);
+  border-left: 1px solid var(--divider-medium);
+}
+.dash-coming[hidden],
+.dash-coming-card[hidden] {
+  display: none;
+}
+.dash-coming-label {
+  position: absolute;
+  top: 0;
+  left: var(--dash-gap);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.dash-coming-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: var(--dash-w);
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.dash-coming-card:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+.dash-coming-face {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--dash-inbox-sh);
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--surface-2);
+  border-radius: 4px;
+}
+.dash-coming-card:hover .dash-coming-face {
+  background: var(--bg-secondary);
+}
+.dash-coming-face b {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dash-coming-bar {
+  width: 64px;
+  height: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 2px;
+}
+.dash-coming-bar > span {
+  display: block;
+  height: 4px;
+  background: var(--text-2);
+}
+.dash-coming-cap {
+  display: flex;
+  flex-direction: column;
+  height: 32px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+.dash-coming-cap b,
+.dash-coming-cap span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dash-coming-cap b {
+  font-weight: 600;
+}
+.dash-coming-cap span {
+  color: var(--text-2);
+}
+.dash-inbox-stacks.has-open .dash-coming {
+  display: none;
 }

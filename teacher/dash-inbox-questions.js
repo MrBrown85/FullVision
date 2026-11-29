@@ -55,13 +55,18 @@ window.DashInboxQuestions = (function () {
     });
   }
 
-  /** The lines, '' with none waiting. @param {string} cid */
+  /** The lines, '' with none waiting. All that could show are drawn: two lines and the three
+   * words that can follow them (none shown, one shown, two shown), one visible; the row's fit
+   * (DashRowSize) shows the ones the stacks' height leaves room for (docs/DECISIONS.md, "The
+   * Dashboard row fits the screen"). @param {string} cid */
   // html-safe: names, titles and the student's words esc()'d; ids esc()'d
   function html(cid) {
     var list = rows(cid);
     if (!list.length) return '';
-    /** @param {any} row */
-    var btn = function (row, label, cls) {
+    var F = /** @type {any} */ (window).DashRowFit;
+    var first = Math.min(list.length, 2);
+    /** @param {any} row @param {string} label @param {string} cls @param {string} extra */
+    var btn = function (row, label, cls, extra) {
       return (
         '<button type="button" class="' +
         cls +
@@ -71,15 +76,19 @@ window.DashInboxQuestions = (function () {
         esc(row.a.id) +
         '" data-sid="' +
         esc(row.st.id) +
-        '">' +
+        '"' +
+        extra +
+        '>' +
         label +
         '</button>'
       );
     };
-    var lines = list.slice(0, 2).map(function (row) {
+    var lines = list.slice(0, 2).map(function (row, i) {
       var name = displayNameWithLast(row.st);
       return (
-        '<div class="dash-inbox-q" data-action="dashAnswerQuestion" data-cid="' +
+        '<div class="dash-inbox-q" data-q-line="' +
+        (i + 1) +
+        '" data-action="dashAnswerQuestion" data-cid="' +
         esc(cid) +
         '" data-aid="' +
         esc(row.a.id) +
@@ -89,17 +98,33 @@ window.DashInboxQuestions = (function () {
         esc(name) +
         '</b> asked on ' +
         esc(row.a.title) +
-        ': “' +
+        ': \u201c' +
         esc(row.text) +
-        '”</span>' +
-        btn(row, 'Answer', 'btn btn-ghost dash-inbox-q-answer') +
+        '\u201d</span>' +
+        btn(row, 'Answer', 'btn btn-ghost dash-inbox-q-answer', '') +
         '</div>'
       );
     });
-    var more = list.length - 2;
-    if (more > 0)
-      lines.push(btn(list[2], '+ ' + more + ' More ' + (more === 1 ? 'Question' : 'Questions'), 'dash-inbox-q-more'));
-    return '<div class="dash-inbox-qs" aria-label="Questions from students">' + lines.join('') + '</div>';
+    // The link after the lines: opens the first question not shown.
+    [0, 1, 2].forEach(function (shown) {
+      var text = F.moreQuestionsText(list.length, shown);
+      if (!text || !list[shown]) return;
+      lines.push(
+        btn(
+          list[shown],
+          text,
+          'dash-inbox-q-more',
+          ' data-q-more="' + shown + '"' + (shown === first ? '' : ' hidden'),
+        ),
+      );
+    });
+    return (
+      '<div class="dash-inbox-qs" data-n="' +
+      list.length +
+      '" aria-label="Questions from students">' +
+      lines.join('') +
+      '</div>'
+    );
   }
 
   /** Whether the Inbox steps back to one line: nothing to grade or return,
@@ -109,23 +134,11 @@ window.DashInboxQuestions = (function () {
     return !!(view.key === 'stacks' && caughtUp && targets && !rows(cid).length);
   }
 
-  /** The height one closed row of stacks has: the tile's share of the column
-   * (60% beside Bulletins, 70% with a question waiting) less its head and a stack's layers, title and gap,
-   * and less any question lines above the stacks. @param {HTMLElement} el the stacks */
-  function stackRoom(el) {
-    var col = /** @type {HTMLElement} */ (el.closest('.dash-row-left') || el);
-    var q = /** @type {HTMLElement | null} */ (el.previousElementSibling);
-    var part = col.classList.contains('has-bulletins') ? (q ? 0.7 : 0.6) : 1; // 70% with a question line (the CSS says so too)
-    var share = (col.clientHeight - 12) * part;
-    return share - 192 - (q ? q.offsetHeight + 10 : 0);
-  }
-
   return {
     html: html,
     rows: rows,
     questionsIn: questionsIn,
     waitingWords: waitingWords,
     quiet: quiet,
-    stackRoom: stackRoom,
   };
 })();

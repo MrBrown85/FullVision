@@ -68,30 +68,32 @@ window.DashRowFit = (function () {
 
   /** How many question lines the Inbox shows: two while the stacks keep 112 px of page, else one while they keep 88, else none.
    * @param {number} room the share less the tile's fixed parts
-   * @param {number} qn the questions waiting */
-  function questionLines(room, qn) {
+   * @param {number} qn the questions waiting
+   * @param {number} [line] a question line's height (a finger-sized tile's are taller) */
+  function questionLines(room, qn, line) {
     var L = Math.min(qn, 2);
-    if (L === 2 && room - qBlock(2, qn) < 112) L = 1;
-    if (L === 1 && room - qBlock(1, qn) < 88) L = 0;
+    if (L === 2 && room - qBlock(2, qn, line) < 112) L = 1;
+    if (L === 1 && room - qBlock(1, qn, line) < 88) L = 0;
     return L;
   }
 
   /** The height the question block takes above the stacks: L lines, then "+ N More Questions" or, with none shown, one link.
-   * @param {number} L @param {number} qn */
-  function qBlock(L, qn) {
+   * @param {number} L @param {number} qn @param {number} [line] */
+  function qBlock(L, qn, line) {
     if (!qn) return 0;
     if (!L) return 8 + 24;
-    return 12 + L * K.ROW + (L - 1) * 8 + (qn > L ? 8 + 24 : 0);
+    return 12 + L * (line || K.ROW) + (L - 1) * 8 + (qn > L ? 8 + 24 : 0);
   }
 
   /** What the Inbox's stacks look like in `share` px of tile height and `IW` px of room across.
    * units: stacks to grade and piles to return; upcoming: Coming Up cards there are to show.
-   * @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean }} i */
+   * head and line: the tile's head and a question line as laid out (the board's 32 and 40 unless a finger-sized control makes them taller).
+   * @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean, head?: number, line?: number }} i */
   function inboxPlan(i) {
-    var fixed = K.TILE_Y + K.HEAD + K.BAND + 8 + K.TITLE + K.TILE_Y + (i.hasReturn ? K.RETURN_EXTRA : 0);
-    var L = questionLines(i.share - fixed, i.qn);
-    var pageH = clamp(g4(i.share - fixed - qBlock(L, i.qn)), K.PAGE_MIN, K.PAGE_MAX);
-    var slotH = fixed + qBlock(L, i.qn) + pageH;
+    var fixed = K.TILE_Y + (i.head || K.HEAD) + K.BAND + 8 + K.TITLE + K.TILE_Y + (i.hasReturn ? K.RETURN_EXTRA : 0);
+    var L = questionLines(i.share - fixed, i.qn, i.line);
+    var pageH = clamp(g4(i.share - fixed - qBlock(L, i.qn, i.line)), K.PAGE_MIN, K.PAGE_MAX);
+    var slotH = fixed + qBlock(L, i.qn, i.line) + pageH;
     var G = i.IW < 720 ? 16 : 24;
     var S = clamp(Math.round(pageH * 0.76), K.STACK_MIN, K.STACK_MAX);
     var cols = Math.max(1, Math.round((i.IW + G) / (S + G)));
@@ -127,10 +129,10 @@ window.DashRowFit = (function () {
   }
 
   /** How many rows of Recent Assessments show: those the tile has room for, at least one.
-   * @param {number} slotH @param {number} recent @param {number} coming @param {boolean} hint */
-  function recentRows(slotH, recent, coming, hint) {
+   * @param {number} slotH @param {number} recent @param {number} coming @param {boolean} hint @param {number} [head] */
+  function recentRows(slotH, recent, coming, hint, head) {
     var comingH = coming ? 32 + coming * K.ROW : 0;
-    var room = slotH - (K.TILE_Y + K.HEAD + (hint ? 32 : 0) + K.TILE_Y) - comingH;
+    var room = slotH - (K.TILE_Y + (head || K.HEAD) + (hint ? 32 : 0) + K.TILE_Y) - comingH;
     return Math.min(recent, Math.max(1, Math.floor(room / K.ROW)));
   }
 
@@ -146,7 +148,7 @@ window.DashRowFit = (function () {
   /** The row: its height and what the left column's two tiles get.
    * screenH: the tallest it may be; compNat: the Competencies tile's own height with all its rows.
    * kind: 'recent', 'stacks' (the Inbox, closed, with units), 'quiet' (the Inbox's one line) or 'fill' (anything that wants the room: Roll Call, an open stack).
-   * @param {{ screenH: number, compNat: number, bul: string, kind: string, IW?: number, units?: number, upcoming?: number, qn?: number, hasReturn?: boolean, recent?: number, coming?: number, hint?: boolean }} i
+   * @param {{ screenH: number, compNat: number, bul: string, kind: string, IW?: number, units?: number, upcoming?: number, qn?: number, hasReturn?: boolean, recent?: number, coming?: number, hint?: boolean, head?: number, line?: number }} i
    * @returns {{ rowH: number, slotH: number, bulH: number, inbox: ReturnType<typeof inboxPlan> | null, recentShown: number }} */
   function plan(i) {
     var b = bulNeed(i.bul);
@@ -165,9 +167,8 @@ window.DashRowFit = (function () {
           : screenH;
     var nat = share;
     if (i.kind === 'recent') {
-      var listNat =
-        (i.recent ? Math.min(i.recent, K.MAX_RECENT) * K.ROW : 96) + (i.coming ? 32 + i.coming * K.ROW : 0);
-      nat = K.TILE_Y + K.HEAD + listNat + (i.hint ? 32 : 0) + K.TILE_Y;
+      var listNat = (i.recent ? Math.min(i.recent, K.MAX_RECENT) * K.ROW : 96) + (i.coming ? 32 + i.coming * K.ROW : 0);
+      nat = K.TILE_Y + (i.head || K.HEAD) + listNat + (i.hint ? 32 : 0) + K.TILE_Y;
     } else if (i.kind === 'stacks') {
       inbox = inboxPlan({
         share: share,
@@ -176,6 +177,8 @@ window.DashRowFit = (function () {
         upcoming: i.upcoming || 0,
         qn: i.qn || 0,
         hasReturn: !!i.hasReturn,
+        head: i.head,
+        line: i.line,
       });
       nat = inbox.slotH;
     } else if (i.kind === 'quiet') {
@@ -189,7 +192,7 @@ window.DashRowFit = (function () {
     if (i.bul === 'strip') slotH = rowH - K.GAP - K.STRIP;
     else if (i.bul === 'notes') slotH = i.kind === 'fill' ? share : Math.min(nat, rowH - b.least);
     else slotH = rowH;
-    if (i.kind === 'recent') recentShown = recentRows(slotH, i.recent || 0, i.coming || 0, !!i.hint);
+    if (i.kind === 'recent') recentShown = recentRows(slotH, i.recent || 0, i.coming || 0, !!i.hint, i.head);
     var bulH = i.bul === 'none' ? 0 : rowH - K.GAP - slotH;
     return { rowH: rowH, slotH: slotH, bulH: bulH, inbox: inbox, recentShown: recentShown };
   }

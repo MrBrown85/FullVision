@@ -1,0 +1,265 @@
+// @ts-check
+/* dash-row-size.js — fits the Dashboard's middle row to the screen: reads
+   the row on the page (its width, where it starts, what each tile holds),
+   asks DashRowFit for the sizes, and writes them back (board "Dashboard Row,
+   Revised After Review", Colin, Nov 28 2026). DashOverview.sizeRow calls
+   apply() after every draw, on every resize and when something above the
+   row changes height.
+
+   What it writes: the row's height (--dash-row-h), the left column's two
+   rows, the stacks' size, gap and card width (--dash-inbox-sh, --dash-gap,
+   --dash-w), which question lines, Coming Up cards and Recent Assessments
+   rows show (the rest are hidden), and whether the Competencies tile is
+   narrow. The page is drawn with everything in it; this only sets sizes and
+   hides what has no room, in the same frame, so nothing is seen to jump.
+   Where the tiles stack (under 900 px, an iPad upright) the heights are the
+   CSS's own and only the inside of each tile is fitted. */
+window.DashRowSize = (function () {
+  'use strict';
+
+  // The height last written, so a redraw starts from it and nothing jumps.
+  /** @type {number | null} */
+  var _rowH = null;
+  /** @type {ResizeObserver | null} */
+  var _watch = null;
+  /** @type {Element | null} */
+  var _watched = null;
+  var _watchW = 0;
+
+  /** @returns {any} */
+  function _F() {
+    return /** @type {any} */ (window).DashRowFit;
+  }
+
+  /** @param {Element | null} el @param {boolean} on */
+  function _show(el, on) {
+    if (!el) return;
+    if (on) el.removeAttribute('hidden');
+    else el.setAttribute('hidden', '');
+  }
+
+  /** Whether the class has anything assessed this term (this year when it has no term): a draft is not assessed.
+   * The Competencies tile is narrow until it does. Fixed to the term, so Term | Year never changes the width.
+   * @param {string} cid
+   * @returns {boolean} */
+  function assessedThisTerm(cid) {
+    var DC = /** @type {any} */ (window).DashCompetencies;
+    if (!cid || !DC || typeof getAssignedAssessments !== 'function') return false;
+    var period = DC.periodOf({ cid: cid, compSpan: 'term' });
+    return (getAssignedAssessments(cid) || []).some(function (/** @type {any} */ a) {
+      var d = String((a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '').slice(0, 10);
+      if (period.span === 'term' && !(d && d >= period.term.starts_on && d <= period.term.ends_on)) return false;
+      return !!(a && ((a.tagIds && a.tagIds.length) || (a.coreCompetencyIds && a.coreCompetencyIds.length)));
+    });
+  }
+
+  /** Where the row starts on the page (at scroll 0): the photo-expiry line above the top bar counts.
+   * @param {Element} row */
+  function _top(row) {
+    var main = document.getElementById('main');
+    return row.getBoundingClientRect().top + (main ? main.scrollTop : 0) + (window.scrollY || 0);
+  }
+
+  /** The Competencies tile as tall as all its rows: the tile less the list's box, plus the list's whole height.
+   * @param {Element} row */
+  function _compNatural(row) {
+    var tile = /** @type {HTMLElement | null} */ (row.querySelector('.dash-comp-tile'));
+    if (!tile) return 0;
+    var lists = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(tile.querySelectorAll('.dash-comp-list')));
+    var on = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-comp-page.is-on .dash-comp-list'));
+    var most = lists.reduce(function (m, l) {
+      return Math.max(m, l.scrollHeight);
+    }, 0);
+    return Math.ceil(tile.offsetHeight - (on ? on.clientHeight : 0) + most);
+  }
+
+  /** @param {Element} row */
+  function _stacked(row) {
+    var cols = getComputedStyle(row).gridTemplateColumns.split(/\s+/).filter(Boolean);
+    return cols.length < 2;
+  }
+
+  /** What the row holds, read from the page.
+   * @param {Element} row */
+  function _facts(row) {
+    var q = function (/** @type {string} */ s) {
+      return row.querySelector(s);
+    };
+    var n = function (/** @type {string} */ s) {
+      return row.querySelectorAll(s).length;
+    };
+    var inbox = /** @type {HTMLElement | null} */ (q('#dash-inbox'));
+    var stacks = /** @type {HTMLElement | null} */ (q('#dash-inbox-stacks'));
+    var units = n('.dash-inbox-stack-group') + n('.dash-inbox-return');
+    var open = !!(stacks && stacks.classList.contains('has-open'));
+    var kind = q('.dash-recent') ? 'recent' : !inbox ? 'fill' : inbox.classList.contains('is-quiet') ? 'quiet' : 'fill';
+    if (inbox && stacks && !open && units && kind === 'fill') kind = 'stacks';
+    var bul = q('.dash-row-bulletins');
+    var qs = /** @type {HTMLElement | null} */ (q('.dash-inbox-qs'));
+    var head = /** @type {HTMLElement | null} */ (q('.dash-inbox-head') || q('.dash-recent-head'));
+    var line = /** @type {HTMLElement | null} */ (q('.dash-inbox-q:not([hidden])'));
+    return {
+      head: head ? head.offsetHeight : 0,
+      line: line ? line.offsetHeight : 0,
+      kind: kind,
+      inbox: inbox,
+      stacks: stacks,
+      open: open,
+      units: units,
+      upcoming: n('.dash-coming-card'),
+      hasReturn: !!q('.dash-inbox-return'),
+      qn: qs ? Number(qs.getAttribute('data-n')) || 0 : 0,
+      qs: qs,
+      recent: n('.dash-recent-list:not(.dash-coming-list) .dash-recent-row'),
+      coming: n('.dash-coming-list .dash-recent-row'),
+      hint: !!q('.dash-recent-hint'),
+      bul: !bul ? 'none' : q('[data-bul="empty"]') ? 'strip' : 'notes',
+      left: /** @type {HTMLElement | null} */ (q('.dash-row-left')),
+    };
+  }
+
+  /** Which question lines and "more" link show.
+   * @param {HTMLElement | null} qs @param {number} lines @param {number} qn */
+  function _questions(qs, lines, qn) {
+    if (!qs) return;
+    qs.querySelectorAll('[data-q-line]').forEach(function (el) {
+      _show(el, Number(el.getAttribute('data-q-line')) <= lines);
+    });
+    qs.querySelectorAll('[data-q-more]').forEach(function (el) {
+      var on = Number(el.getAttribute('data-q-more')) === lines;
+      // With every question shown there is nothing more to say.
+      _show(el, on && qn > lines);
+    });
+  }
+
+  /** The stacks' size and the cards that show: the plan written to the page.
+   * @param {ReturnType<typeof _facts>} f @param {any} ip the inbox's plan */
+  function _writeStacks(f, ip) {
+    var st = f.stacks;
+    if (!st) return;
+    st.style.setProperty('--dash-inbox-sh', ip.pageH + 'px');
+    st.style.setProperty('--dash-gap', ip.gap + 'px');
+    st.style.setProperty('--dash-w', ip.cardW + 'px');
+    st.querySelectorAll('.dash-coming-card').forEach(function (el, i) {
+      _show(el, i < ip.ghosts);
+    });
+    _show(st.querySelector('.dash-coming'), ip.ghosts > 0);
+    var cards = /** @type {HTMLElement | null} */ (st.querySelector('.dash-inbox-stacks-cards'));
+    var rowEl = st.querySelector('#dash-inbox-stacks-row');
+    if (cards && rowEl) rowEl.classList.toggle('is-more', cards.scrollHeight - cards.clientHeight > 12);
+  }
+
+  /** Recent Assessments: as many rows as the tile has room for.
+   * @param {HTMLElement} row @param {number} shown */
+  function _writeRecent(row, shown) {
+    row.querySelectorAll('.dash-recent-list:not(.dash-coming-list) .dash-recent-row').forEach(function (el, i) {
+      _show(el, i < shown);
+    });
+  }
+
+  /** The inbox tile's inside width.
+   * @param {HTMLElement | null} inbox */
+  function _innerW(inbox) {
+    var body = inbox && inbox.querySelector('.dash-inbox-body');
+    return body ? body.clientWidth : 0;
+  }
+
+  /** Where the tiles stack: the CSS gives every height, the tiles' insides are fitted to them.
+   * @param {HTMLElement} row @param {ReturnType<typeof _facts>} f */
+  function _fitStacked(row, f) {
+    var F = _F();
+    var slot = /** @type {HTMLElement | null} */ (row.querySelector('.dash-row-inbox'));
+    var share = slot ? slot.clientHeight : 0;
+    if (f.kind === 'recent') return _writeRecent(row, F.recentRows(share, f.recent, f.coming, f.hint, f.head));
+    if (f.kind === 'stacks') {
+      var ip = F.inboxPlan({
+        share: share,
+        IW: _innerW(f.inbox),
+        units: f.units,
+        upcoming: f.upcoming,
+        qn: f.qn,
+        hasReturn: f.hasReturn,
+        head: f.head,
+        line: f.line,
+      });
+      _questions(f.qs, ip.lines, f.qn);
+      _writeStacks(f, ip);
+    } else _questions(f.qs, F.questionLines(share - 128, f.qn, f.line), f.qn);
+  }
+
+  /** @param {HTMLElement} row @param {ReturnType<typeof _facts>} f @param {number} winH */
+  function _fitWide(row, f, winH) {
+    var F = _F();
+    var screenH = F.screenHeight(winH, _top(row));
+    var p = F.plan({
+      screenH: screenH,
+      compNat: _compNatural(row),
+      bul: f.bul,
+      kind: f.kind,
+      IW: _innerW(f.inbox),
+      units: f.units,
+      upcoming: f.upcoming,
+      qn: f.qn,
+      hasReturn: f.hasReturn,
+      recent: f.recent,
+      coming: f.coming,
+      hint: f.hint,
+      head: f.head,
+      line: f.line,
+    });
+    _rowH = p.rowH;
+    row.style.setProperty('--dash-row-h', p.rowH + 'px');
+    if (f.left) f.left.style.gridTemplateRows = f.bul === 'none' ? '' : p.slotH + 'px minmax(0, 1fr)';
+    if (p.inbox) {
+      _questions(f.qs, p.inbox.lines, f.qn);
+      _writeStacks(f, p.inbox);
+    } else if (f.kind === 'recent') _writeRecent(row, p.recentShown);
+    else _questions(f.qs, F.questionLines(p.slotH - 128, f.qn, f.line), f.qn);
+  }
+
+  /** Re-fits the row when its width changes (the sidebar, a zoom): the window's own resize is page-dashboard's.
+   * @param {HTMLElement} row */
+  function _observe(row) {
+    if (typeof ResizeObserver === 'undefined') return;
+    if (_watch) _watch.disconnect();
+    _watched = row;
+    _watchW = row.clientWidth;
+    _watch = new ResizeObserver(function () {
+      var w = row.clientWidth;
+      if (Math.abs(w - _watchW) < 1) return;
+      _watchW = w;
+      apply();
+    });
+    _watch.observe(row);
+  }
+
+  /** Fits the row on the page. Returns its height, or null with no row.
+   * @returns {number | null} */
+  function apply() {
+    var row = /** @type {HTMLElement | null} */ (document.querySelector('.dash-row'));
+    if (!row || !_F()) return null;
+    var f = _facts(row);
+    if (_stacked(row)) {
+      row.style.removeProperty('--dash-row-h');
+      if (f.left) f.left.style.gridTemplateRows = '';
+      _fitStacked(row, f);
+      _rowH = null;
+    } else _fitWide(row, f, window.innerHeight);
+    if (_watched !== row) _observe(row);
+    return _rowH;
+  }
+
+  // Web fonts change what a tile needs: fit again once they are in.
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready)
+    document.fonts.ready.then(function () {
+      apply();
+    });
+
+  return {
+    apply: apply,
+    assessedThisTerm: assessedThisTerm,
+    last: function () {
+      return _rowH;
+    },
+  };
+})();
