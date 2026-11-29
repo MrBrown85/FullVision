@@ -821,6 +821,9 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
   padding: 8px 0 0 !important;
   grid-auto-rows: var(--dbn-h) !important;
   align-content: start;
+  /* Visible, so a tilted note's lower corner and its shadow draw into the tile's 16 px padding
+     instead of being cut at the bottom (Colin, Nov 29). The fit hides the notes that have no column. */
+  overflow: visible !important;
 }
 .dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row {
   height: var(--dbn-h);
