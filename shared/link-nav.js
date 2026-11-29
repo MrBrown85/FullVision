@@ -1,3 +1,4 @@
+// @ts-check
 /* Links without an href: <a data-href="/gradebook" role="link" tabindex="0">.
 
    A real href makes the browser print the address in a grey box at the

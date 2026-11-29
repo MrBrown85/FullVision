@@ -1,3 +1,4 @@
+// @ts-check
 /* rubric-checks.js — the level rule for Advanced Rubrics.
  *
  * An Advanced Rubric's level cells hold checkboxes as well as a descriptor
