@@ -655,8 +655,7 @@
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
 
-  /* A page clicked in Side by Side: every page full width, this one at the
-     top of the column. Not kept as the teacher's choice. */
+  // A page clicked in Side by Side: every page full width, this one at the top. Not kept as the choice.
   function _graderWorkEnlarge(tile) {
     var surface = tile.querySelector('.grader-work-surface');
     var at = surface ? parseInt(surface.dataset.page, 10) - 1 : 0;
