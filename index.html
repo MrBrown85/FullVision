@@ -48,15 +48,22 @@
           0 40px 90px -24px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.12),
           0 0 90px -20px rgba(74, 163, 255, 0.4);
       }
+      /* The slide-in pictures start off to the side. Clip, not hidden, on both
+         html and body: iOS Safari ignores overflow on body alone and lets the
+         page pan sideways, and hidden would stop the top bar sticking. No
+         rubber-band overscroll, so the top bar stays put. */
       html {
         background: var(--bg);
         scroll-behavior: smooth;
+        overflow-x: clip;
+        overscroll-behavior: none;
       }
       body {
         margin: 0;
         background: var(--bg);
         color-scheme: dark;
-        overflow-x: hidden;
+        overflow-x: clip;
+        overscroll-behavior: none;
       }
       a {
         color: var(--sky);
