@@ -420,7 +420,7 @@ test('the grader opened over the Dashboard still takes a photo dropped on its Ch
   // The tile is still on the page behind the grader.
   await expect(page.locator('#dash-inbox')).toHaveCount(1);
   await realDrop(page, dialog.locator('.grader-work-files'), SAMPLE_PHOTO);
-  await expect(dialog.locator('.grader-work-at')).toHaveText('Page 1 of 1', { timeout: 15000 });
+  await expect(dialog.locator('.grader-work-sheet')).toHaveAttribute('aria-label', 'Page 1 of 1', { timeout: 15000 });
   const n = await page.evaluate(
     sid => (getStudentSubmission(getActiveCourse(), sid, 'sci8a21') || { files: [] }).files.length,
     sid,

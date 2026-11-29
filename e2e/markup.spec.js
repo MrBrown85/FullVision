@@ -51,62 +51,148 @@ const givenTypes = (page, cid) =>
     { cid, LAB, JORDAN },
   );
 
-test('draw, erase and write on a page; Return gives the student what is left', async ({ page }) => {
+test('draw, erase and write on a page in place; Return gives the student what is left', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   const cid = await openDemo(page);
   const dialog = await openGrader(page, JORDAN);
-  // The sample's marks lie over the page in the work pane.
-  const paneLayer = dialog.locator('.grader-work-surface .markup-layer');
-  await expect(paneLayer.locator('.markup-pin')).toHaveCount(3);
+  // The whole page in view (the grader opens at Fit Width).
+  await dialog.locator('[data-grader="work-fit"][data-fit="page"]').click();
+  // The sample's marks lie over the page in the work pane, each note's words beside its pin.
+  const sheet = dialog.locator('.grader-work-sheet').first();
+  await expect(sheet.locator('.markup-pin')).toHaveCount(3);
+  await expect(sheet.locator('.markup-callout')).toHaveCount(3);
   const before = await givenTypes(page, cid);
   expect(before.sort()).toEqual(['note', 'note', 'note', 'pen', 'tick']);
 
+  // Mark Up on the floating bar: the tools slide down under it; the page stays where it is.
+  const surface = sheet.locator('.grader-work-surface');
+  await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+  const at = await surface.boundingBox();
   await dialog.locator('[data-grader="work-markup"]').click();
-  const mk = page.locator('.markup-overlay');
-  await expect(mk).toBeVisible();
-  await expect(mk.locator('.markup-sub')).toHaveText(/^Jordan .+ · Cell Microscope Lab · Page 1 of \d+$/);
-  await expect(mk.locator('.markup-note')).toHaveCount(3);
-  await expect(mk.locator('.markup-sees')).toHaveText('Jordan sees these marks and notes when you return the work.');
-  const img = mk.locator('.markup-img');
-  await expect(img).toHaveJSProperty('complete', true);
+  const tray = dialog.locator('.grader-markup-tray');
+  await expect(tray).toBeVisible();
+  await expect(dialog.locator('[data-grader="work-markup"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.markup-overlay')).toHaveCount(0);
+  await expect(tray.locator('.markup-sees')).toHaveText('Shown on Return');
+  await expect(tray.locator('.markup-sees')).toHaveAttribute(
+    'title',
+    'Jordan sees these marks and notes when you return the work.',
+  );
+  expect(await surface.boundingBox()).toEqual(at);
   await shot(page, 'S9-F1-mark-up-1366');
 
-  const box = await mk.locator('.markup-surface').boundingBox();
+  const box = await surface.boundingBox();
   // A pen line across the lower page.
   await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.9);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.88, { steps: 5 });
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.9, { steps: 5 });
   await page.mouse.up();
-  await expect(mk.locator('.markup-layer .markup-pen')).toHaveCount(2);
+  await expect(sheet.locator('.markup-layer .markup-pen')).toHaveCount(2);
   // A cross, then the Eraser takes it out again.
-  await mk.locator('[data-mk-tool="cross"]').click();
+  await tray.locator('[data-mk-tool="cross"]').click();
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
-  await expect(mk.locator('.markup-layer .markup-cross')).toHaveCount(1);
-  await mk.locator('[data-mk-tool="eraser"]').click();
+  await expect(sheet.locator('.markup-layer .markup-cross')).toHaveCount(1);
+  await tray.locator('[data-mk-tool="eraser"]').click();
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.6);
-  await expect(mk.locator('.markup-layer .markup-cross')).toHaveCount(0);
-  // A fourth note.
-  await mk.locator('[data-mk-tool="note"]').click();
+  await expect(sheet.locator('.markup-layer .markup-cross')).toHaveCount(0);
+  // A fourth note, written at its pin.
+  await tray.locator('[data-mk-tool="note"]').click();
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
-  await mk.locator('.markup-note-input').fill('Label the nucleus.');
-  await mk.locator('[data-mk="note-save"]').click();
-  await expect(mk.locator('.markup-note')).toHaveCount(4);
-  await shot(page, 'S9-F1-mark-up-drawn-1366');
-
-  await mk.locator('[data-mk="done"]').click();
-  await expect(mk).toHaveCount(0);
-  await expect(paneLayer.locator('.markup-pin')).toHaveCount(4);
-  // The student still has the marks they were given; Return gives the rest.
-  expect((await givenTypes(page, cid)).sort()).toEqual(before.sort());
+  await sheet.locator('.markup-note-input').fill('Label the nucleus.');
+  await sheet.locator('[data-mk="note-save"]').click();
+  await expect(sheet.locator('.markup-callout')).toHaveCount(4);
+  // The rubric is still in use with the tools down, and Return waits for the marks.
   const row = dialog.locator('.grader-return');
   await expect(row.locator('.grader-draft-text')).toHaveText(/Not returned yet\./);
+  await shot(page, 'S9-F1-mark-up-drawn-1366');
+
+  // Escape puts the tools away; the marks stay on the page.
+  await page.keyboard.press('Escape');
+  await expect(tray).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(sheet.locator('.markup-pin')).toHaveCount(4);
+  // The student still has the marks they were given; Return gives the rest.
+  expect((await givenTypes(page, cid)).sort()).toEqual(before.sort());
   await shot(page, 'S9-F1-grader-marks-waiting-1366');
+  await dialog.locator('.grader-split-more').click();
   await row.locator('[data-grader="return"]').click();
   const after = await givenTypes(page, cid);
   expect(after.filter(t => t === 'pen').length).toBe(2);
   expect(after.filter(t => t === 'note').length).toBe(4);
   expect(after).not.toContain('cross');
   expect(errors).toEqual([]);
+});
+
+/* Zoomed in, the teacher marks where they are looking: the zoom glides, the
+   point at the pane's centre stays put, and a tick lands under the pointer. */
+test('zoom in, then Mark Up lands where the teacher is looking', async ({ page }) => {
+  await openDemo(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const dialog = await openGrader(page, JORDAN);
+  const sheet = dialog.locator('.grader-work-sheet').first();
+  await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+  const scroll = dialog.locator('.grader-work-scroll');
+  const centre = () =>
+    scroll.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const s = el.querySelector('.grader-work-sheet').getBoundingClientRect();
+      return {
+        fx: (r.left + el.clientWidth / 2 - s.left) / s.width,
+        fy: (r.top + el.clientHeight / 2 - s.top) / s.height,
+      };
+    });
+  const was = await centre();
+  // The width the page is laid out at (the dialog's pop-in scales what a bounding box reads).
+  const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
+  const width = await laid();
+  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+  // It glides: the class is on for the change.
+  await expect(scroll).toHaveClass(/zoom-glide/);
+  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+  await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');
+  await expect(scroll).not.toHaveClass(/zoom-glide/);
+  expect(Math.abs((await laid()) - width * 1.75)).toBeLessThan(2);
+  const now = await centre();
+  expect(Math.abs(now.fx - was.fx)).toBeLessThan(0.03);
+  expect(Math.abs(now.fy - was.fy)).toBeLessThan(0.03);
+  // Mark Up after zooming: nothing moves, and a tick lands under the pointer.
+  const at = await sheet.boundingBox();
+  await dialog.locator('[data-grader="work-markup"]').click();
+  expect(await sheet.boundingBox()).toEqual(at);
+  await dialog.locator('[data-mk-tool="tick"]').click();
+  const ticks = sheet.locator('.markup-tick');
+  const had = await ticks.count();
+  // Near the centre, on the page itself (not on a note's words).
+  const r = await scroll.boundingBox();
+  const spot = { x: r.x + r.width / 2, y: r.y + r.height / 2 + 120 };
+  expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y).className, spot)).toBe('grader-work-img');
+  await page.mouse.click(spot.x, spot.y);
+  await expect(ticks).toHaveCount(had + 1);
+  const tb = await ticks.last().boundingBox();
+  expect(Math.abs(tb.x + tb.width / 2 - spot.x)).toBeLessThan(24);
+  expect(Math.abs(tb.y + tb.height / 2 - spot.y)).toBeLessThan(24);
+});
+
+/* The zoom's menu opens over Mark Up's tools: a fit chosen from it changes the fit, not the tool. */
+test('the zoom menu opens over the Mark Up tools', async ({ page }) => {
+  await openDemo(page);
+  const dialog = await openGrader(page, JORDAN);
+  await dialog.locator('[data-grader="work-markup"]').click();
+  await expect(dialog.locator('.grader-markup-tray')).toBeVisible();
+  await dialog.locator('.grader-zoom-btn').click();
+  const item = dialog.locator('.grader-zoom-menu [data-zoom="width"]');
+  await expect(item).toBeVisible();
+  const box = await item.boundingBox();
+  expect(
+    await page.evaluate(p => document.elementFromPoint(p.x, p.y).closest('.grader-zoom-menu') !== null, {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+    }),
+  ).toBe(true);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(dialog.locator('[data-grader="work-fit"][data-fit="width"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('[data-mk-tool="pen"]')).toHaveAttribute('aria-pressed', 'true');
 });

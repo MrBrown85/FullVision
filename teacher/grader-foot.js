@@ -1,0 +1,118 @@
+// @ts-check
+/* grader-foot.js — The grader's rubric column as the board draws it (Colin's
+   approved "The Grader With Mark Up Built In", Nov 29 2026, with its review):
+
+   - the foot is one row: the grade, then Return & Next with a ▾ that holds
+     the plain Return and Return for Revision; with nothing to return, the
+     Returned mark and Return for Revision. Every button keeps its own
+     data-grader action, so what each does, and what it asks, is the same;
+   - the level names: EMG, DEV, PRF, EXT with the rubric narrowed, and at
+     full width only while a whole name would be cut (a wide font), measured
+     again as the column changes size and once the fonts have loaded;
+   - the rubric's name: "Rubric" when narrowed, its whole name on hover;
+   - the handle's fixed name, pressed while narrowed. */
+/** @type {any} */ (window).GraderFoot = (function () {
+  'use strict';
+
+  var SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
+  var CARET =
+    '<svg class="grader-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+
+  /* Each level button holds its whole name and its short one; a screen
+     reader and the hover have the whole name. */
+  function _wrap(b) {
+    var short = SHORT[b.dataset.level];
+    var name = b.textContent.trim();
+    if (!short || !name || b.children.length) return;
+    b.setAttribute('aria-label', name);
+    if (!b.title) b.title = name;
+    // html-safe: fixed short names and the level's fixed name
+    b.innerHTML =
+      '<span class="lvl-full">' + esc(name) + '</span><span class="lvl-short" aria-hidden="true">' + short + '</span>';
+  }
+
+  /* Short names while narrowed; at full width only when a whole one is cut. */
+  function shortLevels(dialog) {
+    var levels = dialog.querySelectorAll('.grader-panel-col button[data-level]');
+    if (!dialog.classList.contains('has-work') && !dialog.classList.contains('is-focus')) return;
+    levels.forEach(_wrap);
+    dialog.classList.remove('is-tight');
+    if (dialog.classList.contains('is-focus')) return;
+    var cut = Array.prototype.some.call(levels, function (b) {
+      var full = b.querySelector('.lvl-full');
+      return !!full && full.scrollWidth > full.clientWidth + 1;
+    });
+    dialog.classList.toggle('is-tight', cut);
+  }
+
+  /* The column and the fonts: the names measured again as they change. */
+  function watch(dialog) {
+    var col = dialog.querySelector('.grader-panel-col');
+    if (!col || col._footWatched) return;
+    col._footWatched = true;
+    var again = function () {
+      if (dialog.isConnected) shortLevels(dialog);
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(again).observe(col);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+  }
+
+  /* The rubric's name: its whole name, and "Rubric" for the narrowed column. */
+  function setRubricName(el, name) {
+    if (!el) return;
+    el.title = name;
+    // html-safe: the name goes through esc
+    el.innerHTML = name
+      ? '<span class="grader-rubric-full">' + esc(name) + '</span><span class="grader-rubric-short">Rubric</span>'
+      : '';
+  }
+
+  /* The handle's name is what it does; pressed while the rubric is narrowed. */
+  function syncHandle(dialog, narrow) {
+    var h = dialog.querySelector('.grader-handle');
+    if (h) h.setAttribute('aria-pressed', String(!!narrow));
+    watch(dialog);
+  }
+
+  /* The foot's one row. Return & Next leads; its ▾ holds the plain Return
+     and Return for Revision, as menu items with their own actions. Drawn
+     again only when the Return row was (its buttons are new then). */
+  function arrange(dialog) {
+    var box = dialog.querySelector('.grader-foot .grader-return');
+    var next = box && box.querySelector('.grader-return-next');
+    if (!box || !next || box.querySelector('.grader-return-menu')) return;
+    var split = document.createElement('span');
+    split.className = 'grader-split-btn';
+    next.parentNode.insertBefore(split, next);
+    split.appendChild(next);
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'grader-split-more';
+    more.setAttribute('data-grader-menu', 'return');
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-label', 'More Ways to Return');
+    // html-safe: a fixed icon
+    more.innerHTML = CARET;
+    split.appendChild(more);
+    var menu = document.createElement('div');
+    menu.className = 'grader-menu grader-return-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Return');
+    menu.hidden = true;
+    box.querySelectorAll('.grader-return-btn, .grader-revise-btn').forEach(function (b) {
+      b.classList.add('grader-menu-item');
+      b.setAttribute('role', 'menuitem');
+      menu.appendChild(b);
+    });
+    split.appendChild(menu);
+  }
+
+  return {
+    shortLevels: shortLevels,
+    watch: watch,
+    setRubricName: setRubricName,
+    syncHandle: syncHandle,
+    arrange: arrange,
+  };
+})();

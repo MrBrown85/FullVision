@@ -11,7 +11,15 @@
  *    and teacher/page-assignments.js:
  *      UPDATE_GRADER_SNAPSHOT=1 npx vitest run tests/grader-dialog-return.test.js
  *    Run that only on code from before a change the dialog is meant to
- *    keep out; never to make a failing comparison pass.
+ *    keep out; never to make a failing comparison pass. Written again on
+ *    Nov 29 2026 for the grader's approved new frame (the board "The
+ *    Grader With Mark Up Built In"), which every class sees: the grading
+ *    inside .grader-body was checked to be byte for byte what it was, the
+ *    Overall Comment now sits in the column's foot, and a group's members
+ *    card after the criteria. Written again the same day when the cards
+ *    lost their Suggested line (Colin): checked to differ by that alone;
+ *    and again after the review: the rubric's name (whole and short),
+ *    Show's name with its count and Previous/Next Student, nothing else.
  * 2. With the switch on and When I Return Them: the Draft mark and "Saved.
  *    Not returned yet." after a save, Return, "Returned" with its date, and
  *    the one line about what the student still sees when a returned grade
@@ -328,8 +336,10 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them', () =>
     expect(text('[data-grader="return"]')).toBe('Return');
     expect(at('[data-grader="return"]').disabled).toBe(false);
     expect(at('.grader-draft-still')).toBe(null);
-    // Where the grade is finished (the review council, Nov 13): in the footer, after the grade, which does not scroll.
-    expect(row().parentNode.className).toBe('grader-foot');
+    // Where the grade is finished (the review council, Nov 13): in the rubric column's foot, after the
+    // grade, which does not scroll (the board "The Grader With Mark Up Built In", Nov 29 2026).
+    expect(row().parentNode.className).toBe('grader-foot-line');
+    expect(row().closest('.grader-foot').parentNode.className).toBe('grader-panel-col');
     expect(row().previousElementSibling.className).toBe('grader-grade tone-l3');
     expect(text('[data-grader="return-next"]')).toBe('Return & Next ›');
     expect(at('.grader-scroll .grader-return')).toBe(null);

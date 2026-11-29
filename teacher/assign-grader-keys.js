@@ -57,11 +57,13 @@
     if ('closeGrader' in h) closeGrader = h.closeGrader;
   }
 
-  /* Escape closes the dialog once nothing inside it (a comment box, the
-     rubric window, a confirm) is using the key. In a points box it first
+  /* Escape closes the dialog once nothing inside it (a menu, Mark Up's
+     tools, a comment box, the rubric window, a confirm) is using the key. In a points box it first
      puts back the saved points (_graderCardKey); a second Escape closes. */
   function _graderKeydown(e) {
     if (!pageState._grader || e.defaultPrevented) return;
+    // An open menu (Show, ⋯, the zoom) has the keys first; then Mark Up's (M, Undo, Redo).
+    if (GraderTop.onKey(e) || MarkUp.onKey(e)) return;
     // ⌘/Ctrl+Enter: Return & Next, from anywhere in the dialog, a comment box too.
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       var rn = pageState._grader.overlay.querySelector('[data-grader="return-next"]:not(:disabled)');
@@ -86,6 +88,8 @@
       _refreshGraderChrome();
       return;
     }
+    // Mark Up's tools close first; the next Escape closes the dialog.
+    if (MarkUp.isOpen()) return MarkUp.close();
     closeGrader();
   }
 

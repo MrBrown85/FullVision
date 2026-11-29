@@ -4,7 +4,7 @@ import { mockAuth, seedCourse, seedStudents, gotoApp, TEST_COURSE } from './help
 // The grade editor draws an Advanced Rubric as the board's compact rows:
 // the checklist folds under its chip, a column of boxes under each level.
 // Ticking every box of a level suggests and sets it; a level picked by hand
-// stays, and the Suggested line's hover says so.
+// stays. The grader's cards show no Suggested line (Colin, Nov 29 2026).
 const RUBRIC = {
   id: 'rub-adv',
   name: 'Lab Skills Rubric',
@@ -65,13 +65,14 @@ test('Advanced Rubric tiles tick, suggest and keep a hand-picked level', async (
 
   await crit.locator('input[data-checkid="k3a"]').check();
   await crit.locator('input[data-checkid="k3b"]').check();
-  await expect(crit.locator('.grdr-suggested')).toHaveText('Suggested: Proficient');
+  // The ticks still set the level they suggest; the card shows no Suggested line (Colin, Nov 29 2026).
   await expect(crit.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  await expect(crit.locator('.grdr-suggested')).toHaveCount(0);
   await expect(chip).toContainText('2');
 
-  // A level picked by hand stays, and the Suggested line's hover says so.
+  // A level picked by hand stays.
   await crit.locator('[data-action="graderLevel"][data-level="4"]').click();
   await expect(crit.locator('.grdl-level.is-on')).toHaveText('Extending');
-  await expect(crit.locator('.grdr-suggested')).toHaveAttribute('title', /^You picked Extending/);
+  await expect(crit.locator('.grdr-suggested')).toHaveCount(0);
   await expect(crit.locator('.rsg-checklist-col.is-chosen')).toContainText('Reminds others');
 });

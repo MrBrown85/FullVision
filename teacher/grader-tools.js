@@ -1,0 +1,309 @@
+// @ts-check
+/* grader-tools.js — The grader work pane's floating tool bar (the board "The
+   Grader With Mark Up Built In", Nov 29 2026): New | First while a revision
+   is in, Fit Width | Whole Page (| Side by Side), − 100% ▾ + (the percent
+   opens a menu of the fits and percents, as One Report's Zoom does), Rotate
+   (not in Side by Side, where each page has its own), and Mark Up ▾. The
+   choices themselves are GraderView's. Fixed markup only. */
+/** @type {any} */ (window).GraderTools = (function () {
+  'use strict';
+
+  /* ── The tool bar ──────────────────────────────────────────── */
+
+  var MINUS =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  var PLUS =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var ROTATE =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+  var PEN =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+  var CARET =
+    '<svg class="grader-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+  // html-safe: fixed words and numbers
+  function _zoomItem(key, name, on) {
+    return (
+      '<button type="button" class="grader-menu-item" role="menuitemradio" aria-checked="' +
+      on +
+      '" data-grader="work-zoom" data-zoom="' +
+      key +
+      '"><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
+      name +
+      '</span></button>'
+    );
+  }
+
+  /* − 100% ▾ +: the percent opens a menu of the fits and percents. */
+  // html-safe: fixed words, icons and numbers
+  function _zoomHtml(w, fits, fit) {
+    var pct = w.zoom || 100;
+    var items =
+      fits
+        .map(function (f) {
+          return _zoomItem(f, GraderView.NAMES[f], pct === 100 && fit === f);
+        })
+        .join('') +
+      '<span class="grader-menu-sep" role="separator"></span>' +
+      // The percent on screen is always listed, so one is ticked.
+      GraderView.MENU_PERCENTS.concat(GraderView.MENU_PERCENTS.indexOf(pct) < 0 ? [pct] : [])
+        .sort(function (x, y) {
+          return x - y;
+        })
+        .map(function (p) {
+          return _zoomItem(String(p), p + '%', pct === p);
+        })
+        .join('');
+    return (
+      '<div class="seg grader-zoom-seg" role="group" aria-label="Zoom">' +
+      '<button type="button" class="seg-btn grader-zoom-step" data-grader="work-zoom" data-step="-1" aria-label="Zoom Out" title="Zoom Out"' +
+      (pct <= GraderView.STEPS[0] ? ' disabled' : '') +
+      '>' +
+      MINUS +
+      '</button><span class="grader-zoom-wrap">' +
+      '<button type="button" class="seg-btn grader-zoom-btn" data-grader-menu="zoom" aria-haspopup="menu" aria-expanded="false" aria-label="Zoom: ' +
+      pct +
+      '%"><span class="grader-zoom-now">' +
+      pct +
+      '%</span>' +
+      CARET +
+      '</button><div class="grader-menu grader-zoom-menu" role="menu" aria-label="Zoom" hidden>' +
+      items +
+      '</div></span>' +
+      '<button type="button" class="seg-btn grader-zoom-step" data-grader="work-zoom" data-step="1" aria-label="Zoom In" title="Zoom In"' +
+      (pct >= GraderView.STEPS[GraderView.STEPS.length - 1] ? ' disabled' : '') +
+      '>' +
+      PLUS +
+      '</button></div>'
+    );
+  }
+
+  /* The bar for `n` pages: the versions (built by the caller), the fits,
+     the zoom, Rotate and, where marks can be made, Mark Up. '' with no
+     pages. */
+  // html-safe: fixed words and icons; `versions` is AssignGraderWork's, which escapes its dates
+  function toolsHtml(w, n, versions, markUp, marking) {
+    if (!n) return '';
+    var fit = GraderView.fitOf(w, n);
+    var fits = n > 1 ? ['width', 'page', 'all'] : ['width', 'page'];
+    return (
+      versions +
+      '<div class="seg grader-fit-seg" role="group" aria-label="Fit">' +
+      fits
+        .map(function (f) {
+          return (
+            '<button type="button" class="seg-btn"' +
+            segAttr(fit === f) +
+            ' data-grader="work-fit" data-fit="' +
+            f +
+            '">' +
+            GraderView.NAMES[f] +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div>' +
+      _zoomHtml(w, fits, fit) +
+      // Side by Side turns each page by its own Rotate, on its corner.
+      (fit === 'all'
+        ? ''
+        : '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
+          ROTATE +
+          '</button>') +
+      (markUp
+        ? '<span class="grader-bar-sep" aria-hidden="true"></span>' +
+          '<button type="button" class="grader-markup-btn' +
+          (marking ? ' is-on' : '') +
+          '" data-grader="work-markup" aria-expanded="' +
+          !!marking +
+          '" title="Mark Up (M)">' +
+          PEN +
+          '<span>Mark Up</span>' +
+          CARET +
+          '</button>'
+        : '')
+    );
+  }
+
+  /* ── Mark Up's tools (teacher/markup.js draws their state) ── */
+
+  var TOOL_NAMES = { pen: 'Pen', highlight: 'Highlight', note: 'Note', tick: 'Tick', cross: 'Cross', eraser: 'Eraser' };
+  var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
+
+  // The board's line icons, drawn in the button's own colour.
+  var ICONS = {
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    highlight:
+      '<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    tick: '<path d="M20 6L9 17l-5-5"/>',
+    cross: '<path d="M18 6L6 18M6 6l12 12"/>',
+    eraser: '<path d="M20 20H8l-5-5a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 20"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  };
+  function _icon(name, size) {
+    return (
+      '<svg viewBox="0 0 24 24" width="' +
+      size +
+      '" height="' +
+      size +
+      '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      ICONS[name] +
+      '</svg>'
+    );
+  }
+
+  // html-safe: fixed words, icons and tool names
+  function trayHtml(D) {
+    var tools = D.TOOLS.map(function (t) {
+      return (
+        '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
+        t +
+        '" title="' +
+        TOOL_NAMES[t] +
+        '" aria-label="' +
+        TOOL_NAMES[t] +
+        '" aria-pressed="false">' +
+        _icon(t, 14) +
+        '<span class="markup-tool-name">' +
+        TOOL_NAMES[t] +
+        '</span></button>'
+      );
+    }).join('');
+    var colors = Object.keys(D.COLORS)
+      .map(function (c) {
+        return (
+          '<button type="button" class="markup-color markup-color-' +
+          c +
+          '" data-mk-color="' +
+          c +
+          '" aria-label="' +
+          COLOR_NAMES[c] +
+          '" title="' +
+          COLOR_NAMES[c] +
+          '" aria-pressed="false"><i></i></button>'
+        );
+      })
+      .join('');
+    return (
+      '<div class="seg markup-tools" role="group" aria-label="Tool">' +
+      tools +
+      '</div><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<span class="markup-colors" role="group" aria-label="Colour">' +
+      colors +
+      '</span><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="grader-bar-btn" data-mk="undo" aria-label="Undo" title="Undo">' +
+      _icon('undo', 16) +
+      '</button><button type="button" class="grader-bar-btn" data-mk="redo" aria-label="Redo" title="Redo">' +
+      _icon('redo', 16) +
+      '</button><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<span class="grader-chip markup-sees">' +
+      _icon('eye', 12) +
+      '<span class="markup-sees-text"></span></span>' +
+      '<span class="grader-chip markup-msg" role="status" hidden></span>'
+    );
+  }
+
+  /* ── The pages ── */
+
+  /* One page: a sheet with its own Rotate (shown in Side by Side) and its
+     surface, the picture with whatever is drawn over it. */
+  // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
+  function sheetHtml(a, file, at, n) {
+    var size =
+      file.width > 0 && file.height > 0
+        ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
+        : '';
+    return (
+      '<section class="grader-work-sheet" aria-label="' +
+      esc('Page ' + (at + 1) + ' of ' + n) +
+      // Side by Side: each page's own Rotate on its corner (ROTATE).
+      '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
+      at +
+      '" aria-label="' +
+      esc('Rotate Page ' + (at + 1)) +
+      '" title="Rotate">' +
+      ROTATE +
+      '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
+      esc(file.id) +
+      '" data-page="' +
+      (at + 1) +
+      '"><img class="grader-work-img" draggable="false" alt="' +
+      esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
+      '"' +
+      size +
+      '></div></div></section>'
+    );
+  }
+
+  /* The links on a submission, each opening in a new tab. Only http(s)
+     addresses are drawn (addStudentWorkLink checked them as they came in). */
+  // html-safe: the address, its site and its name go through esc; the icon is fixed
+  function linksHtml(sub) {
+    var links = ((sub && sub.links) || []).filter(function (l) {
+      return l && /^https?:\/\//i.test(String(l.url || ''));
+    });
+    if (!links.length) return '';
+    return (
+      '<div class="grader-work-links"><h3 class="grader-work-note-title">' +
+      (links.length === 1 ? 'Link' : 'Links') +
+      '</h3><ul class="grader-work-link-list">' +
+      links
+        .map(function (l) {
+          return (
+            '<li><a class="grader-work-link" href="' +
+            esc(l.url) +
+            '" target="_blank" rel="noopener noreferrer" title="' +
+            esc(l.url) +
+            '">' +
+            LINE_ICONS.link +
+            '<span class="grader-work-link-name">' +
+            esc(l.title || l.url) +
+            '</span><span class="grader-work-link-host">' +
+            esc(l.host || '') +
+            '</span></a></li>'
+          );
+        })
+        .join('') +
+      '</ul></div>'
+    );
+  }
+
+  /* What came in, as a chip that opens its whole line ("Submitted Oct 30,
+     8:41 pm · 2 photos"); the line is its name and its hover too. */
+  // html-safe: the words go through esc
+  function chipHtml(text, line) {
+    return (
+      '<span class="grader-chip-wrap"><button type="button" class="grader-chip grader-work-what" data-grader-menu="chip" aria-haspopup="dialog" aria-expanded="false" title="' +
+      esc(line) +
+      '" aria-label="' +
+      esc(line) +
+      '">' +
+      esc(text) +
+      '</button><span class="grader-menu grader-chip-line" role="status" hidden>' +
+      esc(line) +
+      '</span></span>'
+    );
+  }
+
+  // Text being typed (a checkbox or a button is not): M there is a letter.
+  function typing(t) {
+    if (!t || !t.tagName) return false;
+    if (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
+    return (
+      t.tagName === 'INPUT' && /^(text|search|number|email|url|tel|password)?$/i.test(t.getAttribute('type') || '')
+    );
+  }
+
+  return {
+    toolsHtml: toolsHtml,
+    typing: typing,
+    linksHtml: linksHtml,
+    chipHtml: chipHtml,
+    sheetHtml: sheetHtml,
+    trayHtml: trayHtml,
+    ROTATE: ROTATE,
+  };
+})();

@@ -232,7 +232,7 @@ describe('the Assignments page', () => {
     click(document.querySelector('.assess-grade-work-btn[data-aid="' + LAB + '"]'));
     const overlay = document.getElementById('grader-overlay');
     expect(overlay).not.toBeNull();
-    expect(overlay.querySelector('.grader-show [data-show="tograde"]').getAttribute('aria-pressed')).toBe('true');
+    expect(overlay.querySelector('.grader-show [data-show="tograde"]').getAttribute('aria-checked')).toBe('true');
     expect(overlay.querySelector('.grader-student').textContent).toBe('S0 L0');
     // Done: the page is back, and still answers a click.
     click(overlay.querySelector('[data-grader="close"]'));

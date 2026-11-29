@@ -80,11 +80,13 @@ describe('grader-arrows-step-students', () => {
       expect(student()).toContain('Ava');
     });
 
-    it('says Return goes to the next student', () => {
-      openGrader();
-      expect(document.querySelector('#grader-overlay .grader-hint').textContent).toBe(
-        'Return next student · ← → change student · Esc closes',
-      );
+    // The footer's key hints went with the footer (the board "The Grader With Mark Up Built In",
+    // Nov 29 2026); Return in the box still goes to the next student.
+    it('Return goes to the next student', () => {
+      const box = openGrader();
+      expect(document.querySelector('#grader-overlay .grader-hint')).toBe(null);
+      key(box, 'Enter');
+      expect(student()).toContain('Ben');
     });
 
     it('selects the cell of the student it ended on when it closes', () => {

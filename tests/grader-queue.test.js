@@ -111,7 +111,7 @@ describe('Next on a piece’s last student', () => {
     expect(who()).toBe('Cara Cson');
     expect(next().disabled).toBe(true);
     expect(next().classList.contains('is-queue')).toBe(false);
-    expect(next().getAttribute('aria-label')).toBe('Next student');
+    expect(next().getAttribute('aria-label')).toBe('Next Student');
   });
 
   it('with a queue names the next piece, in its label, title and accessible name', () => {
@@ -125,13 +125,13 @@ describe('Next on a piece’s last student', () => {
   it('is the plain arrow before the last student', () => {
     open(P1, S[0], { studentIds: QUEUE[0].studentIds, queue: QUEUE });
     expect(next().classList.contains('is-queue')).toBe(false);
-    expect(next().getAttribute('aria-label')).toBe('Next student');
+    expect(next().getAttribute('aria-label')).toBe('Next Student');
     click(next());
     click(next());
     expect(label(next())).toBe('Next: Second Piece →');
     click(prev());
     expect(next().classList.contains('is-queue')).toBe(false);
-    expect(next().getAttribute('aria-label')).toBe('Next student');
+    expect(next().getAttribute('aria-label')).toBe('Next Student');
   });
 
   it('a queue without the opened piece is ignored', () => {
@@ -204,7 +204,7 @@ describe('stepping across pieces', () => {
     expect(title()).toBe('Second Piece');
     expect(who()).toBe('Dev Dson');
     // Show is as it was opened: the next piece is on To Grade too.
-    expect(at('.grader-show [data-show="tograde"]').getAttribute('aria-pressed')).toBe('true');
+    expect(at('.grader-show [data-show="tograde"]').getAttribute('aria-checked')).toBe('true');
   });
 
   it('a piece with groups steps by group, and its last group is the edge', () => {

@@ -115,23 +115,21 @@ describe('the grader on a group', () => {
   it('one work pane for the group, whoever sent it, with the board’s words', async () => {
     const overlay = openGrader(seed, CID, PIECE, S[1]);
     await settle();
-    expect(overlay.querySelector('.grader-work-what').textContent).toBe(
+    // The chip on the top bar, its whole line on hover.
+    expect(overlay.querySelector('.grader-work-what').textContent).toBe('Sent by Priya A. Nov 3');
+    expect(overlay.querySelector('.grader-work-what').getAttribute('title')).toBe(
       'Sent by Priya A. for the group, Nov 3 · 2 photos',
     );
-    expect(overlay.querySelector('.grader-work-at').textContent).toBe('Page 1 of 2');
+    expect(overlay.querySelector('.grader-work-sheet').getAttribute('aria-label')).toBe('Page 1 of 2');
     expect(overlay.querySelector('.grader-work-note-title').textContent).toBe('Priya’s Note, Sent for the Group');
     expect(overlay.querySelector('.grader-work-unsubmit')).toBeNull();
-    const strip = overlay.querySelector('.grader-work-strip');
-    expect(strip.getAttribute('aria-label')).toBe('Groups to grade');
-    expect([...strip.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toEqual([
-      'Group 1',
-      'Group 2',
-      'Group 3',
-      'Group 4',
-    ]);
-    expect(strip.querySelector('[aria-current="true"]').getAttribute('aria-label')).toBe('Group 1');
-    click(strip.querySelectorAll('button')[2]);
-    expect(overlay.querySelector('.grader-work-what').textContent).toMatch(/^Sent by Eli G\. for the group/);
+    // The groups whose work waits, by name, in Show's menu (the strip of faces moved there); a name opens one.
+    const who = [...overlay.querySelectorAll('.grader-show-menu .grader-work-who')];
+    expect(overlay.querySelector('.grader-show-menu .grader-menu-head').textContent).toBe('Groups to Grade');
+    expect(who.map(b => b.textContent)).toEqual(['Group 1', 'Group 2', 'Group 3', 'Group 4']);
+    expect(overlay.querySelector('.grader-show-menu [aria-current="true"]').textContent).toBe('Group 1');
+    click(who[2]);
+    expect(overlay.querySelector('.grader-work-what').getAttribute('title')).toMatch(/^Sent by Eli G\. for the group/);
   });
 
   it('Students in This Group: one grade for all three, each Same as group', () => {

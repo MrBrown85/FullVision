@@ -34,7 +34,6 @@
     _returnDrafts,
     _returnsAfterEvent,
     _stopShown,
-    _workFitSaved,
     _workStudent,
     closeGrader;
   function configure(h) {
@@ -66,60 +65,23 @@
     if ('_returnDrafts' in h) _returnDrafts = h._returnDrafts;
     if ('_returnsAfterEvent' in h) _returnsAfterEvent = h._returnsAfterEvent;
     if ('_stopShown' in h) _stopShown = h._stopShown;
-    if ('_workFitSaved' in h) _workFitSaved = h._workFitSaved;
     if ('_workStudent' in h) _workStudent = h._workStudent;
     if ('closeGrader' in h) closeGrader = h.closeGrader;
   }
 
   /* ── Grader parts (S6-T1) ─────────────────────────────────
      The dialog is put together from four parts, each with its own markup
-     and its own drawing, so a work pane can sit beside the scoring
-     without either knowing where the other is:
-     - the toolbar: Print, the title, Needs a Category, Counts As, Done;
-     - the head: ← the student's (or group's) name →, Printed, and the
-       Missing | Excused | Late control;
+     and its own drawing (teacher/grader-top.js lays them out):
+     - the toolbar: the student's name with ← →, what came in, the title,
+       Show, ⋯ and Done;
+     - the head: the name and the Missing | Excused | Late control over the
+       rubric column (the dialog itself is its root: the two sit apart);
      - the panel: Graded Separately From, the members card, the grading
        controls and the Note for the Report;
-     - the foot: the hint and the grade.
-     Today they sit as they always have: the head and the panel share the
-     part that scrolls, between the toolbar and the foot, and the markup is
-     the same to the byte (tests/fixtures/assignments-switch-off.json).
+     - the foot: the Overall Comment, the grade and Return.
      Each part is drawn and refreshed through its own root, found by
-     _graderPart, so a layout that moves the head above a work pane, or the
-     panel into a column of its own, changes the shell and nothing else.
-     The panel is four siblings, not one box: its root is the element that
-     holds them (today the scrolling part). */
-  // html-safe: fixed markup
-  function _graderToolbarHtml() {
-    return (
-      '<div class="grader-toolbar">' +
-      '<div class="grader-toolbar-start"></div>' +
-      '<div class="grader-title-wrap"><h2 class="grader-title" id="grader-title"></h2>' +
-      '<span class="type-badge type-badge-needs grader-needs-category" hidden></span>' +
-      '<p class="grader-counts-as"></p></div>' +
-      '<div class="grader-toolbar-end"><button type="button" class="grader-done" data-grader="close">Done</button></div>' +
-      '</div>'
-    );
-  }
-
-  // html-safe: fixed markup and icon constants
-  function _graderHeadHtml() {
-    return (
-      '<div class="grader-student-row">' +
-      '<button type="button" class="grader-step" data-grader="prev" aria-label="Previous student">' +
-      _GRADER_CHEVRON_LEFT +
-      '</button>' +
-      '<h1 class="grader-student"></h1>' +
-      '<button type="button" class="grader-step" data-grader="next" aria-label="Next student">' +
-      _GRADER_CHEVRON_RIGHT +
-      '</button>' +
-      '<span class="grader-print-mark"></span>' +
-      '<span class="grader-spacer"></span>' +
-      '<div class="grader-status" role="group" aria-label="Status"></div>' +
-      '</div>'
-    );
-  }
-
+     _graderPart. The panel is four siblings, not one box: its root is the
+     element that holds them (the column's scrolling part). */
   // html-safe: fixed markup
   function _graderPanelHtml() {
     return (
@@ -142,34 +104,18 @@
     );
   }
 
-  // html-safe: fixed markup
-  function _graderFootHtml() {
-    return (
-      '<div class="grader-foot">' +
-      '<span class="grader-hint">← → change student · Esc closes</span>' +
-      '<span class="grader-grade-label">Grade</span><span class="grader-grade"></span>' +
-      '</div>'
-    );
-  }
-
-  // The dialog as it has always been laid out.
+  // The dialog without the student's work: the top bar and the rubric column.
   // html-safe: the parts' fixed markup
   function _graderShellHtml() {
-    return (
-      _graderToolbarHtml() +
-      '<div class="grader-scroll">' +
-      _graderHeadHtml() +
-      _graderPanelHtml() +
-      '</div>' +
-      _graderFootHtml()
-    );
+    return GraderTop.shellHtml(false, _graderPanelHtml());
   }
 
-  /* A part's root in the dialog: the head's row; the element holding the
-     panel's pieces; the toolbar; the foot. Null when the dialog has none. */
+  /* A part's root in the dialog: the dialog itself for the head (the name
+     and the status sit apart); the element holding the panel's pieces; the
+     toolbar; the foot. Null when the dialog has none. */
   function _graderPart(dialog, part) {
     if (!dialog) return null;
-    if (part === 'head') return dialog.querySelector('.grader-student-row');
+    if (part === 'head') return dialog;
     if (part === 'panel') {
       var body = dialog.querySelector('.grader-body');
       return body ? body.parentNode : null;
@@ -187,8 +133,8 @@
     needsCat.hidden = !assessmentNeedsCategory(cid, a);
     needsCat.textContent = NEEDS_CATEGORY_LABEL;
     needsCat.title = NEEDS_CATEGORY_TIP;
-    // html-safe: _graderPrintButton is fixed labels and our id
-    bar.querySelector('.grader-toolbar-start').innerHTML = _graderPrintButton(cid, a);
+    var name = dialog.querySelector('.grader-rubric-name');
+    GraderFoot.setRubricName(name, GraderTop.rubricName(cid, a));
   }
 
   /* The head for `st` (the member a group's grade is drawn from, when
@@ -204,8 +150,8 @@
     next.disabled = steps
       ? !(u >= 0 && u < steps.length - 1)
       : !(i >= 0 && i < pageState._grader.studentIds.length - 1);
-    prev.setAttribute('aria-label', view ? 'Previous' : 'Previous student');
-    next.setAttribute('aria-label', view ? 'Next' : 'Next student');
+    prev.setAttribute('aria-label', view ? 'Previous' : 'Previous Student');
+    next.setAttribute('aria-label', view ? 'Next' : 'Next Student');
   }
 
   // The grading controls for `st`.
@@ -222,6 +168,13 @@
       '"><div class="assess-body">' +
       _graderHtml(cid, a, _scoreTagObjs(cid, a), [st], getScores(cid), true) +
       '</div></div>';
+    // The Overall Comment sits at the column's foot, over the grade, and
+    // never scrolls away (the board). It saves by its own data, wherever it is.
+    var slot = panel.parentNode && panel.parentNode.querySelector('.grader-foot-comment');
+    if (!slot) return;
+    slot.textContent = '';
+    var overall = body.querySelector('.grdt-overall');
+    if (overall) slot.appendChild(overall);
   }
 
   /* The head after a click: the Missing | Excused | Late control (none on
@@ -233,7 +186,7 @@
     var status = getAssignmentStatus(cid, sid, a.id);
     // A DIBELS benchmark is given on the day or not at all: no Late.
     var statusHtml = _graderStatusButtons(a.id, sid, status, isDibelsScored(a) ? ['NS', 'EXC'] : ['NS', 'EXC', 'LATE']);
-    var statusBox = head.querySelector('.grader-status');
+    var statusBox = head.querySelector('.grader-rubric-head .grader-status');
     if (pageState._grader.statusHtml !== statusHtml) {
       // html-safe: statusHtml is built by _graderStatusButtons
       if (!_patchStatusButtons(statusBox, statusHtml)) statusBox.innerHTML = statusHtml;
@@ -260,31 +213,6 @@
     panel.querySelector('.grader-body').classList.toggle('is-locked', status === 'NS' || status === 'EXC');
     _refreshReportNote(panel, cid, a, sid);
     if (view) panel.querySelector('.grader-report-note').hidden = true;
-  }
-
-  var _GRADER_CHEVRON_LEFT =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
-  var _GRADER_CHEVRON_RIGHT =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
-  var _GRADER_PRINTER =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
-
-  /* The card's label for the same print: Print Rubrics on rubric and
-     competency-level work (a graded rubric), Print Scores on points and
-     Complete/Incomplete work (the score or mark and feedback); none on DIBELS. */
-  // html-safe: fixed labels and icon; a.id is our id
-  function _graderPrintButton(cid, a) {
-    if (isDibelsScored(a)) return '';
-    var hasRubric = a.rubricId && getRubricById(cid, a.rubricId);
-    var label = !hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics';
-    return (
-      '<button type="button" class="grader-print" data-action="printRubrics" data-aid="' +
-      a.id +
-      '">' +
-      _GRADER_PRINTER +
-      label +
-      '</button>'
-    );
   }
 
   var _SUGGESTED_ICON =
@@ -577,7 +505,7 @@
     if (pageState._grader.rowOrder) pageState._grader.rowOrder = ids.slice();
     pageState._grader.menuSid = null;
     pageState._grader.show = pageState._grader.queueShow;
-    pageState._grader.work = { page: 0, fit: _workFitSaved(), turns: {}, focus: false, pics: {} };
+    pageState._grader.work = GraderView.fresh();
     pageState._grader.reflectDrafts = {};
     pageState._grader.reflectBusy = null;
     pageState._grader.reflectMsg = null;
@@ -643,8 +571,8 @@
       delete next.dataset.queueLabel;
       next.removeAttribute('title');
       // html-safe: a fixed icon
-      next.innerHTML = _GRADER_CHEVRON_RIGHT;
-      next.setAttribute('aria-label', view ? 'Next' : 'Next student');
+      next.innerHTML = GraderTop.CHEVRON_RIGHT;
+      next.setAttribute('aria-label', view ? 'Next' : 'Next Student');
     }
     var back = _graderEdge(-1) ? _graderQueueTarget(-1) : -1;
     if (back >= 0) {
@@ -1145,12 +1073,6 @@
     _refreshGraderPanel(_graderPart(dialog, 'panel'), cid, a, sid, view);
     _refreshGraderHead(_graderPart(dialog, 'head'), cid, a, sid, view);
     var foot = _graderPart(dialog, 'foot');
-    // Points work's box takes Return to the next student, so the hint says
-    // so; ← → step while nothing new is typed in it (_graderCardKey).
-    var returnStep = isPointsScored(a) && !isCompletionScored(a) ? 'Return next student \u00B7 ' : '';
-    foot.querySelector('.grader-hint').textContent = view
-      ? returnStep + '\u2190 \u2192 change group \u00B7 Esc closes'
-      : returnStep + '\u2190 \u2192 change student \u00B7 Esc closes';
     _refreshGraderReturn(dialog, cid, a, sid, view);
     // A revision's card and its "Was …" lines (S11-F3), on one student's own piece.
     var own = view ? null : _workStudent(cid, sid);
@@ -1164,6 +1086,7 @@
     // the dialog again itself when what Show lists has run out.
     if (_refreshGraderShow(dialog, cid, a)) return;
     _graderApplyQueue(dialog, cid, a, view);
+    GraderTop.refreshMore(dialog, cid, a, pageState._grader);
     var grade = _graderGrade(cid, a, sid);
     // The foot's: a member graded separately has a grade of her own in the
     // members card, above it.
@@ -1179,7 +1102,7 @@
       if (!levels) {
         levels = document.createElement('span');
         levels.className = 'grader-dibels-levels';
-        foot.appendChild(levels);
+        foot.querySelector('.grader-foot-line').appendChild(levels);
       }
       levels.innerHTML = _dibelsLevelPillsHtml(cid, a, sid);
     } else if (levels) levels.remove();
@@ -1195,10 +1118,8 @@
     _drawGraderPanel: _drawGraderPanel,
     _drawGraderToolbar: _drawGraderToolbar,
     _graderCaughtReturn: _graderCaughtReturn,
-    _graderFootHtml: _graderFootHtml,
     _graderGroupAction: _graderGroupAction,
     _graderGroupView: _graderGroupView,
-    _graderHeadHtml: _graderHeadHtml,
     _graderHideCaughtUp: _graderHideCaughtUp,
     _graderPanelHtml: _graderPanelHtml,
     _graderPart: _graderPart,
@@ -1208,7 +1129,6 @@
     _graderStatusButtons: _graderStatusButtons,
     _graderStepGroup: _graderStepGroup,
     _graderSteps: _graderSteps,
-    _graderToolbarHtml: _graderToolbarHtml,
     _graderUnits: _graderUnits,
     _gradingScope: _gradingScope,
     _inlineGraderHtml: _inlineGraderHtml,

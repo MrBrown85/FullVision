@@ -150,6 +150,8 @@ const DESKTOP = [
       const card = page.locator('[id^="ac-"]:has(.assess-return-btn)').first();
       await card.locator('.assess-title').click();
       await card.locator('.assess-grade-work-btn').click();
+      // Return N Graded is the last item of Show's menu (Colin, Nov 29 2026): open it to read it.
+      await page.locator('#grader-overlay .grader-show-btn').click();
       await expect(page.locator('.grader-return-all').first()).toBeVisible();
     },
   },
