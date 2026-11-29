@@ -14,12 +14,7 @@
   flex-direction: column;
   background: var(--hv-bg);
   color: var(--hv-ink);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font-base);
 }
 .hv-layer.hv-whole {
   position: fixed;

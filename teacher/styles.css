@@ -39,8 +39,8 @@
   --obs-note-text: #7a5900;
   --obs-note-edge: #a88600;
 
-  /* Font stack */
-  --font-base: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  /* Font stacks. --font-base (Inter, then the system's own) is set in
+     shared/fonts.css, which every page links before this file. */
   --font-mono: 'SF Mono', ui-monospace, 'Menlo', monospace;
 
   /* Apple System Colors */

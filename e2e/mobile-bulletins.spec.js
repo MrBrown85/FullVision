@@ -296,6 +296,11 @@ test('with motion on: a new photo glides in at the top, and the feed is not draw
 test('the tab as the board draws it: its own top bar, day headings, tiles, and "8 Not Seen" or "All Seen"', async ({
   page,
 }) => {
+  // Midday in Vancouver: the runners' browsers are on UTC, so from 4 p.m. in Vancouver a bulletin
+  // posted on the class's today is the browser's yesterday, and the heading says Yesterday (Nov 29).
+  const noon = new Date();
+  noon.setUTCHours(19, 0, 0, 0);
+  await page.clock.install({ time: noon });
   await openPhone(page);
   await openTab(page);
   // The top bar: the Demo pill, the class's name with a chevron, the sync dot and ⋯. No large title.
