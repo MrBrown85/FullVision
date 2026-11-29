@@ -591,3 +591,23 @@ describe('Focus on Work on each way of scoring', () => {
     expect(col).toMatch(/Incomplete/);
   });
 });
+
+describe('the chips take the day where the class is', () => {
+  // 5:30 pm in Vancouver on the due day is already the next day in UTC.
+  it('work sent at 5:30 pm on the due day is Handed In that day, and not Late', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        work.submissions.find(s => s.enrollment_id === ANA).sent_at = '2026-10-31T00:30:00Z';
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      ANA,
+    );
+    expect(courseDayOf(CID, '2026-10-31T00:30:00Z')).toBe('2026-10-30');
+    expect(text($(overlay, '.grader-work-what'))).toBe('Handed In Oct 30');
+    expect($(overlay, '.grader-chip.is-late')).toBeNull();
+  });
+});
