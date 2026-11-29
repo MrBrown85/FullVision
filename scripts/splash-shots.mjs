@@ -104,6 +104,47 @@ async function openPreview(page, base) {
   await pause(page, 1500);
 }
 
+// Write Comments on Cece: her six work habits rated, the comment generated
+// from her whole record, then every part closed.
+async function writeComments(page, base) {
+  await page.goto(base + '/reports?tab=questionnaire');
+  await page.locator('.qn-hs[role=slider]').first().waitFor({ timeout: 15000 });
+  await pause(page, 1200);
+  const habits = [4, 3, 4, 3, 3, 4];
+  for (let i = 0; i < habits.length; i++) {
+    const slider = page.locator('.qn-hs[role=slider]').nth(i);
+    await slider.focus();
+    await page.keyboard.press('End');
+    for (let k = habits[i]; k < 4; k++) await page.keyboard.press('ArrowLeft');
+    await pause(page, 300);
+  }
+  await page
+    .getByRole('button', { name: /^Generate/ })
+    .first()
+    .click();
+  // Its Undo toast, gone before the picture.
+  await page.locator('#undo-toast').waitFor({ state: 'detached', timeout: 15000 });
+  for (const head of await page.locator('.wc-head[aria-expanded=true]').all()) {
+    await head.click();
+    await pause(page, 400);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.move(0, 0);
+  await pause(page, 800);
+}
+
+// The parts and the comment, from the student's name down, with 16 px of
+// page round them: the same 4:3 frame for every part.
+async function writeCommentsFrame(page) {
+  return page.evaluate(() => {
+    const parts = document.querySelector('.wc-boxes').getBoundingClientRect();
+    const comment = document.querySelector('.wc-comment').getBoundingClientRect();
+    const left = parts.left - 16;
+    const width = comment.right + 16 - left;
+    return [left, comment.top - 16, width, Math.round((width * 3) / 4)];
+  });
+}
+
 const SHOTS = [
   {
     file: 'grader.jpg',
@@ -186,30 +227,32 @@ const SHOTS = [
   {
     file: 'write-comments.jpg',
     async run(page, base) {
-      // Write Comments on Cece: her six work habits rated, then the comment
-      // generated again from her whole record.
-      await page.goto(base + '/reports?tab=questionnaire');
-      await page.locator('.qn-hs[role=slider]').first().waitFor({ timeout: 15000 });
-      await pause(page, 1200);
-      const habits = [4, 3, 4, 3, 3, 4];
-      for (let i = 0; i < habits.length; i++) {
-        const slider = page.locator('.qn-hs[role=slider]').nth(i);
-        await slider.focus();
-        await page.keyboard.press('End');
-        for (let k = habits[i]; k < 4; k++) await page.keyboard.press('ArrowLeft');
-        await pause(page, 300);
-      }
-      await page
-        .getByRole('button', { name: /^Generate/ })
-        .first()
-        .click();
-      // Its Undo toast, gone before the picture.
-      await page.locator('#undo-toast').waitFor({ state: 'detached', timeout: 15000 });
-      await page.mouse.move(0, 0);
-      await pause(page, 800);
+      // Write Comments on Cece with every part closed: all that feeds her
+      // comment, each part saying how many of its sentences are in it.
+      await writeComments(page, base);
       return { clip: [0, 0, W, H] };
     },
   },
+  // Write Comments, one part open: the part's evidence and sentences, and
+  // those sentences marked in the comment beside it, in the same frame.
+  // A 1440 window makes the frame narrower, so the words read larger on the
+  // front page; Strength keeps 1728, where each skill's row is one line.
+  ...[
+    ['wc-strength.jpg', 'Strength', 1728, 1250],
+    ['wc-habits.jpg', 'Work Habits', 1440, 1000],
+    ['wc-voice.jpg', 'Cece’s Voice', 1440, 1000],
+  ].map(([file, part, width, height]) => ({
+    file,
+    width,
+    height,
+    async run(page, base) {
+      await writeComments(page, base);
+      await page.locator('.wc-head', { hasText: part }).first().click();
+      await pause(page, 900);
+      await page.mouse.move(0, 0);
+      return { clip: await writeCommentsFrame(page) };
+    },
+  })),
   {
     file: 'progress-report.jpg',
     async run(page, base) {
