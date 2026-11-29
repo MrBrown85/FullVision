@@ -199,27 +199,27 @@
 }
 /* Rows share the height under the header, each at least 40 px (48 on an iPad) so two lines of words fit; a row that would be thinner is not drawn, so none is ever cut and the spare is under one row's share. The container's height is the tile less its padding and border; the header is 32 px (44 on an iPad). */
 @container dash-bulletins (max-height: 239.99px) {
-  .dash-bulletins-row:nth-child(5) {
+  .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(5) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 199.99px) {
-  .dash-bulletins-row:nth-child(4) {
+  .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(4) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 159.99px) {
-  .dash-bulletins-row:nth-child(3) {
+  .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(3) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 119.99px) {
-  .dash-bulletins-row:nth-child(2) {
+  .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(2) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 79.99px) {
-  .dash-bulletins-row:nth-child(1) {
+  .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(1) {
     display: none;
   }
 }
@@ -252,27 +252,27 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
   height: auto;
 }
 @container dash-bulletins (max-height: 291.99px) {
-  html.fv-tablet .dash-bulletins-row:nth-child(5) {
+  html.fv-tablet .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(5) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 243.99px) {
-  html.fv-tablet .dash-bulletins-row:nth-child(4) {
+  html.fv-tablet .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(4) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 195.99px) {
-  html.fv-tablet .dash-bulletins-row:nth-child(3) {
+  html.fv-tablet .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(3) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 147.99px) {
-  html.fv-tablet .dash-bulletins-row:nth-child(2) {
+  html.fv-tablet .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(2) {
     display: none;
   }
 }
 @container dash-bulletins (max-height: 99.99px) {
-  html.fv-tablet .dash-bulletins-row:nth-child(1) {
+  html.fv-tablet .dash-bulletins-tile:not(.is-notes) .dash-bulletins-row:nth-child(1) {
     display: none;
   }
 }
@@ -298,8 +298,8 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     display: none;
   }
 }
-/* Wide: cards side by side (label and time on top, two lines of words, Seen by), the buttons in a foot, the class's name in the subtitle: three from 860 px across, two from 580 px (Colin, Nov 26: "always notes"). A card needs about 280 px across and 92 px down, so under 580 px, or under 150 px of height, the tile stays in rows. On an iPad every control is 44 px, so a card needs 250 px of height. */
-@container dash-bulletins (min-width: 580px) and (min-height: 150px) {
+/* Wide: cards side by side (label and time on top, two lines of words, Seen by), the buttons in a foot, the class's name in the subtitle: three from 860 px across, two from 580 px (Colin, Nov 26: "always notes"). A card needs about 280 px across, so under 580 px the tile stays in rows. Whatever its height, a tile 580 px wide is notes (Colin, Nov 26); a short one draws them compact (see the end of the notes rules). */
+@container dash-bulletins (min-width: 580px) {
   html:not(.fv-tablet) .dash-bulletins-tile .dash-bulletins-head {
     grid-column: 1 / -1;
     height: 26px;
@@ -363,7 +363,7 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     line-height: 16px;
   }
 }
-@container dash-bulletins (min-width: 580px) and (min-height: 250px) {
+@container dash-bulletins (min-width: 580px) {
   html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-head {
     grid-column: 1 / -1;
     height: 26px;
@@ -433,7 +433,7 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
 /* The cards as posted notes (Colin, Nov 18: "look like actual bulletins that
    are posted"): paper on the board with a pin at the top, a reminder on
    yellow, each set a little askew. Dark text on light paper in both modes. */
-@container dash-bulletins (min-width: 580px) and (min-height: 150px) {
+@container dash-bulletins (min-width: 580px) {
   .dash-bulletins-tile .dash-bulletins-rows {
     column-gap: 18px;
     padding: 5px 8px 3px;
@@ -701,6 +701,55 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     --dbn-lines: 6;
     --dbn-lines-rem: 5;
     --dbn-min: 180px;
+  }
+}
+/* A short tile (under 150 px of room, a 1366 x 640 laptop): compact notes, two lines of words ending in an ellipsis, the pin and Seen by inside the tile. */
+@container dash-bulletins (max-height: 149.99px) {
+  .dash-bulletins-tile.is-notes .dash-bulletins-rows {
+    --dbn-font: 13px;
+    --dbn-lines: 2;
+    --dbn-lines-rem: 1;
+    --dbn-min: 0px;
+    --dbn-top: 8px;
+    --dbn-gap: 0px;
+    padding: 8px 8px 4px !important;
+    gap: 8px 16px !important;
+  }
+  .dash-bulletins-tile.is-notes .dash-bulletins-row {
+    padding: var(--dbn-top) 12px 8px !important;
+  }
+  .dash-bulletins-tile.is-notes .dash-bulletins-row .dash-bulletins-words {
+    padding: 0;
+  }
+}
+/* iPad, a short tile (landscape, 150 to 180 px tall): the compact notes above, with each control still 44 px to press. Open Bulletins, Seen by and the words take their 44 px as a hit area (padding taken back by a negative margin, as Seen by does on a laptop), so the layout stays a note's height and nothing overlaps or is cut. */
+@container dash-bulletins (min-width: 580px) and (max-height: 249.99px) {
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -9px 0;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-seen {
+    min-height: 0;
+    padding: 14px 0;
+    margin: -14px 0;
+    line-height: 16px;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-row .dash-bulletins-words {
+    min-height: 0;
+    padding: 4px 0;
+    margin: -4px 0;
+    line-height: 1.4;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-blank-btn {
+    min-height: 0;
+    gap: 2px;
+    padding: 4px;
+  }
+  html.fv-tablet .dash-row .dash-bulletins-tile.is-notes .dash-bulletins-blank-btn svg {
+    width: 16px;
+    height: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
