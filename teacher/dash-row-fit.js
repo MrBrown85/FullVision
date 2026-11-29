@@ -20,7 +20,7 @@ window.DashRowFit = (function () {
     BAND: 24,
     TITLE: 32,
     STRIP: 56,
-    NOTE_MAX: 240,
+    NOTE_MAX: 168,
     ROW_MIN: 420,
     SHORT_WINDOW: 760,
     COMP_MIN: 260,

@@ -48,12 +48,22 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
 }) => {
   await open(page);
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  const inbox = await box(page, '.dash-row-inbox');
-  const slot = await box(page, '.dash-row-bulletins');
-  const tile = await box(page, '.dash-bulletins-tile');
+  let inbox = await box(page, '.dash-row-inbox');
+  let slot = await box(page, '.dash-row-bulletins');
+  let tile = await box(page, '.dash-bulletins-tile');
   // The Inbox is as tall as its row of stacks; Bulletins has the rest, never under 164 px (board "Dashboard Row, Revised After Review", Nov 28).
-  const col = (await box(page, '.dash-row-left')).height;
-  expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(2);
+  // Polled: the row is fitted again once the page settles (fonts, the sample question taken out).
+  await expect
+    .poll(async () => {
+      const col = (await box(page, '.dash-row-left')).height;
+      return Math.abs(
+        (await box(page, '.dash-row-inbox')).height + 12 + (await box(page, '.dash-row-bulletins')).height - col,
+      );
+    })
+    .toBeLessThanOrEqual(2);
+  inbox = await box(page, '.dash-row-inbox');
+  slot = await box(page, '.dash-row-bulletins');
+  tile = await box(page, '.dash-bulletins-tile');
   expect(slot.height).toBeGreaterThanOrEqual(163);
   await expect
     .poll(async () =>
