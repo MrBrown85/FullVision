@@ -369,7 +369,6 @@
   }
 
   /* A note being written: its box at the pin, Save Note and Cancel. */
-  // html-safe: fixed words; numbers are ours
   function _drawNoteEdit(surface) {
     var s = _s;
     var p = s && s.pending && s.pending.fileId === surface.dataset.fileId ? s.pending : null;
@@ -382,6 +381,7 @@
     box.style.left = Math.round(p.x * 10000) / 100 + '%';
     box.style.top = Math.round(p.y * 10000) / 100 + '%';
     box._at = p;
+    // html-safe: fixed words; NOTE_MAX is a number
     box.innerHTML =
       '<textarea class="markup-note-input" rows="3" aria-label="Note" placeholder="Write the note" maxlength="' +
       NOTE_MAX +
