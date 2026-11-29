@@ -88,3 +88,14 @@ Rehearse it locally first (`docs/migrations.md`) and push it once, with the live
 - **Deleted tests:** a commit that deletes a test file needs a line starting `Tests removed:` saying why.
 
 If the guard itself fails it lets the call through, so a bug in it never stops work. Its cases are in `tests/hooks-guard.test.js`; change both together.
+
+### Type checking as you go
+
+Colin, Nov 29 2026: "For everything we do from now on, there must be type checking … Type checking as we go." The type check CI runs (`npm run typecheck`, then `npm run typecheck:ratchet`) also runs at two earlier moments, through `scripts/hooks/typecheck.mjs`:
+
+- **After every edit** a Claude session makes to a file the check reads (app code under `shared/`, `teacher/`, `teacher-mobile/` and `s/`, `types/*.d.ts`, `tsconfig.json`, the ratchet list), as a PostToolUse hook in `.claude/settings.json`. Errors go back to the session as the edit's result; fix them before moving on.
+- **Before every commit** that stages such a file, whoever or whatever makes it, through `.githooks/pre-commit`. A failing check stops the commit. `npm install` turns it on (`prepare` sets `core.hooksPath`); run `git config core.hooksPath .githooks` in a checkout made before then.
+
+The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers only the files on the ratchet's checked list: a file still on `notYetChecked` is not type-checked, so an error made in one is not caught until the file moves over.
+
+Like the guard, a failure inside the script itself lets the edit or commit through. Its cases are in `tests/hooks-typecheck.test.js`.
