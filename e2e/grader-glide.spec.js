@@ -68,7 +68,8 @@ for (const rate of [1, 4]) {
     const before = await laid();
 
     // + : the page grows in steps between, not at once, to 125% of the fit.
-    const seen = widths(sheet, 400);
+    // Sampled for 1.5 s from before the click: on GitHub's runners the click alone can take longer than the glide.
+    const seen = widths(sheet, 1500);
     await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
     const frames = await seen;
     const between = frames.filter(w => w > before * 1.02 && w < before * 1.23);
@@ -82,7 +83,7 @@ for (const rate of [1, 4]) {
       el =>
         new Promise(done => {
           const out = [];
-          const end = performance.now() + 400;
+          const end = performance.now() + 1500;
           const tick = () => {
             out.push(el.getBoundingClientRect().width);
             if (performance.now() < end) requestAnimationFrame(tick);
