@@ -25,6 +25,8 @@ window.DashRowSize = (function () {
   /** @type {Element | null} */
   var _watched = null;
   var _watchW = 0;
+  // The tile is notes from 580 px across inside its padding and border (dash-bulletins.css, the container's width).
+  var NOTES_FROM = 580 + 42;
 
   /** @returns {any} */
   function _F() {
@@ -124,7 +126,7 @@ window.DashRowSize = (function () {
       recent: n('.dash-recent-list:not(.dash-coming-list) .dash-recent-row'),
       coming: n('.dash-coming-list .dash-recent-row'),
       hint: !!q('.dash-recent-hint'),
-      bul: !bul ? 'none' : q('[data-bul="empty"]') ? 'strip' : 'notes',
+      bul: !bul ? 'none' : q('[data-bul="empty"]') ? 'strip' : bul.clientWidth < NOTES_FROM ? 'rows' : 'notes',
       left: /** @type {HTMLElement | null} */ (q('.dash-row-left')),
     };
   }
@@ -175,6 +177,57 @@ window.DashRowSize = (function () {
     return body ? body.clientWidth : 0;
   }
 
+  /** Whether the notes' words are set a little larger: Windows draws a pixel smaller than a Mac at the same size.
+   * @returns {boolean} */
+  function _windows() {
+    var n = typeof navigator !== 'undefined' ? navigator : null;
+    return !!n && /Win/.test(String(n.platform || '') + ' ' + String(n.userAgent || ''));
+  }
+
+  /** Bulletins notes: columns of at least 240 px, as many as fit, as tall as the tile leaves; the rest go behind "+ N More".
+   * @param {HTMLElement} row @param {number} bulH the tile's slot height */
+  function _fitNotes(row, bulH) {
+    var F = _F();
+    var tile = /** @type {HTMLElement | null} */ (row.querySelector('.dash-bulletins-tile[data-bul="notes"]'));
+    if (!tile) return;
+    // Under 580 px across the tile stays in rows (dash-bulletins.css).
+    if (tile.clientWidth < NOTES_FROM) return tile.classList.remove('is-fit');
+    tile.classList.add('is-notes', 'is-fit');
+    var ol = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-bulletins-rows'));
+    if (!ol) return;
+    var BW = tile.clientWidth - 42;
+    var cols = F.noteColumns(BW);
+    var notes = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ol.querySelectorAll('.dash-bulletins-row')));
+    var shown = Math.min(notes.length, cols);
+    var noteH = F.g4(Math.min(bulH - 68, F.K.NOTE_MAX));
+    var lines = Math.max(1, Math.trunc((noteH - 24 - 16 - 16) / 20));
+    var w = Math.trunc(((BW - (cols - 1) * 16) / cols) * 100) / 100;
+    notes.forEach(function (el, i) {
+      if (i < shown) el.style.removeProperty('display');
+      else el.style.setProperty('display', 'none', 'important');
+    });
+    var blank = /** @type {HTMLElement | null} */ (ol.querySelector('.dash-bulletins-blank'));
+    var room = shown < cols;
+    if (blank) {
+      if (room) blank.style.removeProperty('display');
+      else blank.style.setProperty('display', 'none', 'important');
+    }
+    ol.style.setProperty(
+      'grid-template-columns',
+      room ? 'repeat(' + shown + ', ' + w + 'px) minmax(0, 1fr)' : 'repeat(' + shown + ', minmax(0, 1fr))',
+      'important',
+    );
+    ol.style.setProperty('--dbn-h', Math.max(noteH, 0) + 'px');
+    ol.style.setProperty('--dbn-lines', String(lines));
+    ol.style.setProperty('--dbn-lines-rem', String(Math.max(1, lines - 1)));
+    ol.style.setProperty('--dbn-font', _windows() ? '15px' : '14px');
+    var more = tile.querySelector('.dash-bulletins-more');
+    if (more) {
+      more.textContent = notes.length > cols ? '+ ' + (notes.length - cols) + ' More' : '';
+      _show(more, notes.length > cols);
+    }
+  }
+
   /** Where the tiles stack: the CSS gives every height, the tiles' insides are fitted to them.
    * @param {HTMLElement} row @param {ReturnType<typeof _facts>} f */
   function _fitStacked(row, f) {
@@ -223,6 +276,11 @@ window.DashRowSize = (function () {
     // The one-line Inbox's rows are the CSS's: 64 px, or its usual share while the targets show.
     if (f.left)
       f.left.style.gridTemplateRows = f.bul === 'none' || f.kind === 'quiet' ? '' : p.slotH + 'px minmax(0, 1fr)';
+    if (f.bul === 'notes') _fitNotes(row, p.bulH);
+    else if (f.bul === 'rows') {
+      var t = row.querySelector('.dash-bulletins-tile.is-fit');
+      if (t) t.classList.remove('is-fit');
+    }
     if (p.inbox) {
       _questions(f.qs, p.inbox.lines, f.qn);
       _writeStacks(f, p.inbox);

@@ -253,6 +253,33 @@
     );
   }
 
+  /** The strip: Bulletins, what there is to say, and the two ways in. One line, 56 px.
+   * @param {string} cid @param {{ mode: string, offered: boolean }} m */
+  // html-safe: fixed words, the class's address esc()'d
+  function _stripHtml(cid, m) {
+    var say =
+      m.mode === 'pageoff'
+        ? esc(PAGE_OFF_LINE) +
+          ' <a role="link" tabindex="0" data-href="' +
+          esc('/dashboard?course=' + encodeURIComponent(cid) + '&manage=student-page') +
+          '">Class Settings →</a>'
+        : 'Nothing Posted Yet';
+    var actions = m.offered
+      ? '<button type="button" class="btn btn-ghost dash-bulletins-write" data-dash-bulletins-go="' +
+        esc(_link(cid, '&write=1')) +
+        '">Write a Bulletin</button><a class="dash-bulletins-open" role="link" tabindex="0" data-href="' +
+        esc(_link(cid)) +
+        '">Open Bulletins →</a>'
+      : '';
+    return (
+      '<section class="dash-bulletins-tile is-strip" data-bul="empty" aria-labelledby="dash-bulletins-title"><h2 class="dash-bulletins-title" id="dash-bulletins-title">Bulletins</h2><span class="dash-bulletins-strip-say">' +
+      say +
+      '</span><span class="dash-bulletins-actions">' +
+      actions +
+      '</span></section>'
+    );
+  }
+
   /** The tile as a string: no state is read from the page. @param {string} cid @param {Date} [now] */
   function tileHtml(cid, now) {
     var m = model(cid, now);
@@ -270,9 +297,12 @@
         esc(_link(cid)) +
         '">Open Bulletins →</a></span>'
       : '';
+    // Nothing posted, or the Student Page off: one 56 px strip (board "Dashboard Row, Revised After Review"); the Inbox or Recent Assessments takes the rest.
+    if (m.mode === 'empty' || m.mode === 'pageoff') return _stripHtml(cid, m);
     var cls = sub ? _className(cid) : '';
     var h =
-      '<section class="dash-bulletins-tile" aria-labelledby="dash-bulletins-title"><div class="dash-bulletins-head"><h2 class="dash-bulletins-title" id="dash-bulletins-title">Bulletins</h2>' +
+      '<section class="dash-bulletins-tile" data-bul="notes" aria-labelledby="dash-bulletins-title"><div class="dash-bulletins-head"><h2 class="dash-bulletins-title" id="dash-bulletins-title">Bulletins</h2>' +
+      '<span class="dash-bulletins-more" hidden></span>' +
       (sub
         ? '<span class="dash-bulletins-sub' +
           // The notes show this line only when it has something to act on.

@@ -171,12 +171,14 @@ describe('the tile', () => {
     expect(out).toMatch(/aria-label="Reminder( · Until [A-Z][a-z]{2})?: Lab safety form/);
   });
 
-  it('empty: Nothing Posted Yet and one sentence; no rows', () => {
+  it('empty: one strip, Nothing Posted Yet with the two ways in; no rows', () => {
     globalThis.isDemoMode = () => true;
     localStorage.setItem('gb-bulletins-sci8', JSON.stringify({ bulletins: [], seen: {}, reactions: {} }));
     const out = D.html('sci8');
     expect(out).toContain('Nothing Posted Yet');
-    expect(out).toContain('Bulletins reach every student&#39;s phone, on the first tab of their page.');
+    expect(out).toContain('data-bul="empty"');
+    expect(out).toContain('data-dash-bulletins-go="/bulletins?course=sci8&amp;write=1">Write a Bulletin');
+    expect(out).toContain('Open Bulletins →');
     expect(out).not.toContain('dash-bulletins-row');
   });
 
@@ -300,7 +302,10 @@ describe('the tile', () => {
 
   it('the header reads the data layer: how many can see it and how many pages are paused', () => {
     globalThis.isDemoMode = () => true;
-    localStorage.setItem('gb-bulletins-sci8', JSON.stringify({ bulletins: [], seen: {}, reactions: {} }));
+    localStorage.setItem(
+      'gb-bulletins-sci8',
+      JSON.stringify({ bulletins: [b('a', { posted_at: at(17, 10, 15) })], seen: {}, reactions: {} }),
+    );
     globalThis.getBulletinsMeta = () => ({ can_see: 26, no_card: 0, paused: 1, page_on: true, more: false });
     expect(D.html('sci8')).toContain('26 can see it, 1 page paused');
     globalThis.getBulletinsMeta = () => ({ can_see: 25, no_card: 0, paused: 2, page_on: true, more: false });

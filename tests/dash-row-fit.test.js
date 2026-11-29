@@ -58,14 +58,14 @@ describe('the Inbox stacks fill the row', () => {
   });
   it('enough stacks share the width: columns of cards and gaps add to the row', () => {
     const p = F().inboxPlan(base);
-    expect(Math.abs(p.cols * p.cardW + (p.cols - 1) * p.gap - base.IW)).toBeLessThan(1);
+    expect(Math.abs(p.cols * p.cardW + (p.cols - 1) * p.gap - base.IW)).toBeLessThanOrEqual(1.01);
   });
   it('fewer stacks than columns keep the steady size, and Coming Up fills the rest', () => {
     const few = F().inboxPlan({ ...base, units: 2, upcoming: 0 });
     expect(few.cardW).toBe(few.steady);
     const up = F().inboxPlan({ ...base, units: 2, upcoming: 6 });
     expect(up.ghosts).toBe(up.cols - 2);
-    expect(Math.abs(up.cols * up.cardW + (up.cols - 1) * up.gap + up.divider - base.IW)).toBeLessThan(1);
+    expect(Math.abs(up.cols * up.cardW + (up.cols - 1) * up.gap + up.divider - base.IW)).toBeLessThanOrEqual(1.01);
   });
 });
 

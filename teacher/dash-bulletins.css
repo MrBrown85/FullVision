@@ -776,3 +776,90 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     display: none !important;
   }
 }
+
+/* ── The Bulletins tile fits the row (board "Dashboard Row, Revised After Review", Nov 28 2026) ──
+   Nothing posted, or the Student Page off: one 56 px strip, the title, what
+   there is to say, then Write a Bulletin and Open Bulletins → at the right. */
+.dash-bulletins-tile.is-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 20px;
+}
+.dash-bulletins-strip-say {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  line-height: 20px;
+  color: var(--text-2);
+}
+.dash-bulletins-strip-say a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+.dash-bulletins-tile.is-strip .dash-bulletins-actions {
+  flex: 0 0 auto;
+  gap: 12px;
+  margin-left: auto;
+}
+.dash-bulletins-tile.is-strip .dash-bulletins-write {
+  min-height: 32px;
+  padding: 0 16px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.dash-bulletins-tile.is-strip .dash-bulletins-open {
+  padding-right: 8px;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+/* "+ N More" beside the title: the notes the columns have no room for. */
+.dash-bulletins-more {
+  flex: 0 0 auto;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.dash-bulletins-more[hidden] {
+  display: none;
+}
+/* Notes that fill the row: DashRowSize (the fit) sets the columns (inline), --dbn-h (a note's height),
+   --dbn-lines and --dbn-font, and hides the notes the columns have no room for. A note is at
+   least 240 px across, 16 px apart, 12 px under the title, as tall as the tile leaves up to 168 px. */
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-head {
+  height: 24px;
+  margin-bottom: 12px !important;
+  gap: 12px;
+}
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-rows {
+  gap: 0 16px !important;
+  padding: 0 !important;
+  grid-auto-rows: var(--dbn-h) !important;
+  align-content: start;
+}
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row {
+  height: var(--dbn-h);
+  min-height: 0;
+  padding: 12px 16px !important;
+  row-gap: 8px !important;
+  overflow: hidden;
+}
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row .dash-bulletins-words {
+  line-height: 20px;
+  padding: 0;
+}
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row .dash-bulletins-seen,
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-row .dash-bulletins-time {
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.dash-bulletins-tile.is-notes.is-fit .dash-bulletins-blank-btn {
+  min-height: 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+}

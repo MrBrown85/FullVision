@@ -26,6 +26,8 @@ window.DashRowFit = (function () {
     COMP_MIN: 260,
     COMP_MAX: 340,
     BUL_MIN: 164,
+    BUL_ROWS_MIN: 200,
+    BUL_ROWS_NATURAL: 240,
     BUL_NATURAL: 236,
     QUIET: 64,
     PAGE_MAX: 208,
@@ -143,6 +145,8 @@ window.DashRowFit = (function () {
   function bulNeed(mode) {
     if (mode === 'strip') return { want: K.GAP + K.STRIP, least: K.GAP + K.STRIP };
     if (mode === 'notes') return { want: K.GAP + K.BUL_NATURAL, least: K.GAP + K.BUL_MIN };
+    // Under 580 px across the tile stays in rows: the header and three of them.
+    if (mode === 'rows') return { want: K.GAP + K.BUL_ROWS_NATURAL, least: K.GAP + K.BUL_ROWS_MIN };
     return { want: 0, least: 0 };
   }
 
@@ -163,8 +167,8 @@ window.DashRowFit = (function () {
     var share =
       i.bul === 'strip'
         ? screenH - K.GAP - K.STRIP
-        : i.bul === 'notes'
-          ? Math.min(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - K.GAP - K.BUL_MIN)
+        : i.bul === 'notes' || i.bul === 'rows'
+          ? Math.min(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - b.least)
           : screenH;
     var nat = share;
     if (i.kind === 'recent') {
@@ -191,7 +195,7 @@ window.DashRowFit = (function () {
       rowH = Math.min(screenH, Math.max(nat + b.want, i.compNat));
     }
     if (i.bul === 'strip') slotH = rowH - K.GAP - K.STRIP;
-    else if (i.bul === 'notes') slotH = i.kind === 'fill' ? share : Math.min(nat, rowH - b.least);
+    else if (i.bul === 'notes' || i.bul === 'rows') slotH = i.kind === 'fill' ? share : Math.min(nat, rowH - b.least);
     else slotH = rowH;
     if (i.kind === 'recent') recentShown = recentRows(slotH, i.recent || 0, i.coming || 0, !!i.hint, i.head);
     var bulH = i.bul === 'none' ? 0 : rowH - K.GAP - slotH;
