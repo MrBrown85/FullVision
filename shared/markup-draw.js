@@ -1,3 +1,4 @@
+// @ts-check
 /* markup-draw.js — Mark Up's drawing and hit-testing (S9).
  *
  * Plain functions over a page's marks, with no screen of their own, so the
@@ -8,8 +9,7 @@
  * A page's marks are { v: 1, marks: [ … ] }. A place is a fraction of the
  * page from its top left, x and y from 0 to 1, as Demo Mode's sample has
  * them (shared/seed-data.js, DEMO_MARKUP):
- *   { id, type: 'pen' | 'highlight', color, width, points: [[x, y], …] }
- *     width is a fraction of the page's width;
+ *   { id, type: 'pen' | 'highlight', color, width, points: [[x, y], …] }  width: share of page width;
  *   { id, type: 'note', x, y, text }  the pin's place; numbered in order;
  *   { id, type: 'tick' | 'cross', x, y, color }.
  * The Eraser takes marks out of the list; it is not a mark.

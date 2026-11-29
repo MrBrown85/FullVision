@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/device.js — which app a teacher lands in: phone or desktop.
  *
  * Phones get the phone app (teacher-mobile/); iPads, laptops and desktops

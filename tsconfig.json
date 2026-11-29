@@ -252,6 +252,13 @@
     "teacher/rubric-print-controls.js",
     "teacher/bulletin-share.js",
     "teacher/bulletin-seen.js",
-    "teacher/view-as-student.js"
+    "teacher/view-as-student.js",
+    "shared/device.js",
+    "shared/link-nav.js",
+    "shared/rubric-checks.js",
+    "shared/work-thumbs.js",
+    "shared/rubric-draft.js",
+    "shared/markup-draw.js",
+    "shared/questionnaire-templates.js"
   ]
 }
