@@ -104,7 +104,7 @@
     <main class="policy">
       <a class="back" role="link" tabindex="0" data-href="login.html">← Back to FullVision</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: November 24, 2026</p>
+      <p class="updated">Last updated: November 29, 2026</p>
 
       <p>
         FullVision is a gradebook and learning-profile tool for teachers in British Columbia. This page explains what
@@ -117,6 +117,12 @@
         run by a school district or the Ministry of Education and Child Care. Questions about privacy go to
         <a role="link" tabindex="0" data-href="mailto:colin.brown04@gmail.com">colin.brown04@gmail.com</a>.
       </p>
+      <p>
+        FullVision holds student information for the teacher and their school district. The district remains responsible
+        for its students' records under B.C.'s Freedom of Information and Protection of Privacy Act (FIPPA), and
+        FullVision uses the information only to provide the service described here. A district can ask the operator for
+        a written agreement.
+      </p>
 
       <h2>Who uses it</h2>
       <p>
@@ -124,6 +130,16 @@
         student opens their own page with a printed card, as described below. Teachers enter student information
         themselves, so each teacher decides what goes in. Before entering student information, a teacher should confirm
         that their school district allows it.
+      </p>
+
+      <h2>For students</h2>
+      <p>
+        Your teacher uses FullVision to keep track of your marks, feedback and learning. What you send from your Student
+        Page (questionnaire answers, photos of your work, quiz answers and reactions to bulletins) goes only to your
+        teacher, who uses it to assess your learning and write your reports. It is collected as part of your education
+        program, under section 26(c) of FIPPA. Classmates never see it. If you have a question about it, ask your
+        teacher, or email
+        <a role="link" tabindex="0" data-href="mailto:colin.brown04@gmail.com">colin.brown04@gmail.com</a>.
       </p>
 
       <h2>Student questionnaires</h2>
@@ -272,8 +288,9 @@
             <td>Students</td>
             <td>
               Name, preferred name, pronouns, student number, email address, date of birth, learning designations (such
-              as an IEP), and parents' or guardians' email addresses. Only a first name is required; the teacher chooses
-              whether to add the rest.
+              as an IEP), and parents' or guardians' email addresses (and, where filled in, their name, relationship,
+              phone and language). FullVision never emails parents or guardians; the addresses are there for the
+              teacher. Only a first name is required; the teacher chooses whether to add the rest.
             </td>
           </tr>
           <tr>
@@ -345,7 +362,8 @@
       </table>
       <p>
         FullVision does not use advertising, analytics or tracking cookies. It does not sell, rent or share information
-        for marketing. It does not send student information to artificial-intelligence services.
+        for marketing. It does not send student information to artificial-intelligence services, and the operator does
+        not use AI tools on student information.
       </p>
 
       <h2>Where it is stored</h2>
@@ -360,19 +378,30 @@
           the same place. Both refuse to run anywhere else. Neither passes through Netlify.
         </li>
         <li>
-          <strong>Web pages</strong> are delivered by Netlify, which serves them from data centres around the world.
-          Netlify handles page requests, including your IP address, but does not receive the information in your
-          gradebook.
+          <strong>Web pages</strong>, including the Student Page, are delivered by Netlify from data centres around the
+          world, some outside Canada. Netlify sees each device's IP address and the page it asks for, but does not
+          receive the information in your gradebook.
         </li>
         <li>
-          <strong>Error reports</strong> go to Sentry, which stores them in Germany. When the app hits an error, it
-          sends the error message, where in the code it happened, the page, and the browser type. Before a report is
-          sent, FullVision removes the app's log messages, form contents and the part of the page address that
-          identifies a student, and masks email addresses, so reports do not carry student information.
+          <strong>Error reports</strong> from teachers' pages go to Sentry, which stores them in Germany. The Student
+          Page sends none. When the app hits an error, it sends the error message, where in the code it happened, the
+          page, and the browser type. Before a report is sent, FullVision removes the app's log messages, form contents
+          and the part of the page address that identifies a student, and masks email addresses, ids, dates and numbers,
+          so reports do not carry student information. FullVision adds no IP address to a report, but Sentry sees the
+          address of the device that sends it, as any website does.
+        </li>
+        <li>
+          <strong>Companies outside Canada.</strong> Supabase, Netlify, Sentry and Google are U.S. companies. U.S. law
+          could, in rare cases, require them to hand over information they hold, including information stored in Canada.
         </li>
         <li>
           <strong>Your own device.</strong> FullVision keeps a copy of your classes in your browser so it works offline,
           along with changes waiting to be saved. Signing out removes this copy. On a shared computer, always sign out.
+        </li>
+        <li>
+          <strong>Files you download.</strong> Download All My Data, class backups and saved or printed reports are
+          files on your computer, outside FullVision's protection. Keep them only where your district allows student
+          records, and delete them when you no longer need them.
         </li>
       </ul>
 
@@ -386,8 +415,10 @@
         </li>
         <li>
           <strong>The operator.</strong> Colin Brown has administrator access to the database. He uses it only to keep
-          FullVision running and to fix problems, such as a save that failed, and does not look at student information
-          for any other reason. The database holds no card code for him to see.
+          FullVision running, to fix problems such as a save that failed, and to answer a teacher's request, and does
+          not look at student information for any other reason. He builds FullVision with AI coding tools; they work
+          with the code and with counts from the database, never with student records. The database holds no card code
+          for him to see.
         </li>
         <li>
           <strong>Service providers.</strong> Supabase, Netlify and Sentry run the systems described above. They process
@@ -400,6 +431,12 @@
       <h2>How long it is kept</h2>
       <ul>
         <li>Information stays until the teacher deletes it, except as this list says.</li>
+        <li>
+          <strong>Your district's records rules come first.</strong> Under FIPPA, information used to make a decision
+          about a student, such as a report-card grade, must be kept for at least a year after it is used. Before
+          deleting a class, a teacher should check that its grades are kept where their district requires, such as
+          MyEducation BC.
+        </li>
         <li>
           <strong>Deleting a class</strong> hides it right away and permanently deletes it, with its students' records,
           after 30 days. Until then, it can be restored by contacting the operator.
@@ -453,8 +490,10 @@
       <h2>If something goes wrong</h2>
       <p>
         If information in FullVision is lost, or seen by someone who should not see it, the operator will tell the
-        affected teachers as soon as possible and say what happened, what information was involved, and what is being
-        done. Teachers can then inform their school or district as their own policies require.
+        affected teachers and the privacy officer of each affected school district as soon as possible, and within 72
+        hours of learning of it. He will say what happened, what information was involved, and what is being done. The
+        district decides whether students, families or the Information and Privacy Commissioner must be told, as FIPPA
+        requires, and the operator will help.
       </p>
 
       <h2>Your choices</h2>
@@ -476,7 +515,8 @@
       <h2>Changes to this policy</h2>
       <p>
         If this policy changes, the date at the top changes too. Changes that affect how student information is stored
-        or shared will be sent to teachers by email before they take effect.
+        or shared will be sent to teachers by email at least 14 days before they take effect, unless a change is needed
+        sooner to protect information.
       </p>
     </main>
     <script src="shared/link-nav.js"></script>
