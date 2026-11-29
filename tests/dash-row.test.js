@@ -58,23 +58,21 @@ afterEach(() => {
 });
 
 describe('the row height rule', () => {
-  it('is the window less where the row starts less 12, never under 510', () => {
+  it('is the window less where the row starts less 12, never under 420', () => {
     expect(DashOverview.rowHeight(800, 278)).toBe(510);
     expect(DashOverview.rowHeight(900, 278)).toBe(610);
-    expect(DashOverview.rowHeight(720, 278)).toBe(510); // 430 by the rule: the floor
+    expect(DashOverview.rowHeight(720, 278)).toBe(430); // the floor is 420 now
     expect(DashOverview.rowHeight(900, 318)).toBe(570); // a taller start: the photo-expiry line
     expect(DashOverview.rowHeight(1000, 278)).toBe(710);
-    expect(DashOverview.rowHeight(400, 278)).toBe(510);
-    // 200% zoom on an 800 px window: a 400 px tall layout viewport. The floor holds.
-    expect(DashOverview.rowHeight(400, 278)).toBe(510);
-    expect(DashOverview.rowHeight(450, 278)).toBe(510);
+    expect(DashOverview.rowHeight(400, 278)).toBe(420);
+    expect(DashOverview.rowHeight(450, 278)).toBe(420);
   });
 });
 
 describe('the row', () => {
   it('draws one row: the left column, then the one Competencies tile', () => {
     const html = DashOverview.renderOverviewPanel(opts());
-    expect(html).toContain('<div class="dash-row"');
+    expect(html).toMatch(/<div class="dash-row[ "]/);
     expect(html).not.toContain('dash-overview-cards');
     expect(html.indexOf('dash-row-left')).toBeLessThan(html.indexOf('dash-comp-tile'));
     expect(html).toContain('dash-recent'); // no Inbox yet: Recent Assessments holds the slot

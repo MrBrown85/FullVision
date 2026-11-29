@@ -51,8 +51,7 @@ window.DashInbox = (function () {
 
   /** @type {any[]} */
   var _views = [];
-  /** The queue the tile drew (DashInboxQueue), or null. */
-  /** @type {any} */
+  /** The queue the tile drew (DashInboxQueue), or null. @type {any} */
   var _queue = null;
   /** @type {string | null} */
   var _cid = null;
@@ -428,6 +427,7 @@ window.DashInbox = (function () {
     _drawn = cid;
     if (!_pics && window.WorkThumbs) _pics = WorkThumbs.holder();
     _watchFit(tile);
+    if (window.DashRowSize) DashRowSize.apply(); // the column's new rows, before the glide reads them
     _glideColumn(cid);
     var view = viewOf(cid);
     _mounted = view;

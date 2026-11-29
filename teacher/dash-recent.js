@@ -10,7 +10,7 @@
 window.DashRecent = (function () {
   'use strict';
 
-  // The list scrolls inside the tile, so this is a cap, not what fits.
+  // The most rows drawn; the row's fit (DashRowSize) hides the ones the tile has no room for.
   var MAX_ROWS = 12;
 
   /** The pieces newest first: by the date assigned, then the later one in
@@ -85,6 +85,8 @@ window.DashRecent = (function () {
     } else {
       out += '<p class="dash-recent-none">No assessments in this class yet.</p>';
     }
+    // The next assignments due, under the rows (board "Dashboard Row, Revised After Review").
+    if (m.sendWorkOff && window.DashComingUp) out += DashComingUp.rowsHtml(DashComingUp.rows(cid));
     if (m.sendWorkOff) {
       out +=
         '<p class="dash-recent-hint">Students can send photos of their work once Send Work is on. ' +

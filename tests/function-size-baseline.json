@@ -497,7 +497,6 @@
   "teacher/crit-bank.js :: _overallFocus": 65,
   "teacher/crit-comment.js :: _critCommentEditorHtml": 57,
   "teacher/crit-comment.js :: _critOwnFieldsHtml": 53,
-  "teacher/dash-bulletins.js :: tileHtml": 52,
   "teacher/dash-competencies.js :: curricularModel": 65,
   "teacher/dash-competencies.js :: curricularModel > read": 53,
   "teacher/dash-competencies.js :: html": 71,
