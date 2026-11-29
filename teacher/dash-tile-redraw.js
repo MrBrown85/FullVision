@@ -29,6 +29,7 @@ window.DashTileRedraw = (function () {
     slot.innerHTML = html;
     left.classList.toggle('has-quiet-inbox', bulletins && !!DI.quiet());
     DI.afterRender(cid);
+    DashRowSize.apply();
     return true;
   }
 
@@ -46,6 +47,7 @@ window.DashTileRedraw = (function () {
       compPage: DC.pageOf(read(DC.PREF_KEY + cid)),
       compSpan: DC.spanOf(read(DC.SPAN_KEY + cid)),
     });
+    DashRowSize.apply();
     return true;
   }
 

@@ -57,7 +57,7 @@ async function row(page) {
 for (const [w, h, rowH] of [
   [1280, 800, 529],
   [1440, 900, 629],
-  [1280, 720, 510],
+  [1280, 720, 523], // a window under 760 px tall: the top bar is one line a card, so the row starts higher
 ]) {
   test(`${w} x ${h}: the row is ${rowH} px and the Students heading starts below the first view`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -245,7 +245,9 @@ test('Curricular and Core switch by click and by arrow key, and the choice survi
   expect(await page.evaluate(() => localStorage.getItem('fv-dash-comp-page:sci8'))).toBe('core');
 });
 
-test('with Bulletins built the Inbox takes at most 60% of the column and Bulletins the rest', async ({ page }) => {
+test('with Bulletins built the Inbox is as tall as its content and Bulletins keeps at least 164 px', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openDashboard(page);
   // A stand-in for the tile (the real one is tried in dashboard-bulletins-tile.spec.js): define it, then draw again.
@@ -259,8 +261,8 @@ test('with Bulletins built the Inbox takes at most 60% of the column and Bulleti
   const inbox = await box(page, '.dash-row-inbox');
   const bull = await box(page, '.dash-row-bulletins');
   const col = await box(page, '.dash-row-left');
-  expect(inbox.height).toBeLessThanOrEqual((col.height - 12) * 0.6 + 1);
-  expect(bull.height).toBeGreaterThanOrEqual((col.height - 12) * 0.4 - 1);
+  // The Inbox is as tall as its content; Bulletins keeps at least 164 px (board "Dashboard Row, Revised After Review").
+  expect(bull.height).toBeGreaterThanOrEqual(163);
   expect(Math.abs(inbox.height + 12 + bull.height - col.height)).toBeLessThanOrEqual(1);
   expect(Math.round(bull.top - inbox.bottom)).toBe(12);
 });

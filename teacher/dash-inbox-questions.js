@@ -55,51 +55,78 @@ window.DashInboxQuestions = (function () {
     });
   }
 
-  /** The lines, '' with none waiting. @param {string} cid */
+  /** One button that opens the grader on a question's student.
+   * @param {string} cid @param {any} row @param {string} label @param {string} cls @param {string} extra */
+  function _btn(cid, row, label, cls, extra) {
+    return (
+      '<button type="button" class="' +
+      cls +
+      '" data-action="dashAnswerQuestion" data-cid="' +
+      esc(cid) +
+      '" data-aid="' +
+      esc(row.a.id) +
+      '" data-sid="' +
+      esc(row.st.id) +
+      '"' +
+      extra +
+      '>' +
+      label +
+      '</button>'
+    );
+  }
+
+  /** One question's line, numbered so the row's fit can hide it.
+   * @param {string} cid @param {any} row @param {number} n */
   // html-safe: names, titles and the student's words esc()'d; ids esc()'d
+  function _line(cid, row, n) {
+    return (
+      '<div class="dash-inbox-q" data-q-line="' +
+      n +
+      '" data-action="dashAnswerQuestion" data-cid="' +
+      esc(cid) +
+      '" data-aid="' +
+      esc(row.a.id) +
+      '" data-sid="' +
+      esc(row.st.id) +
+      '"><span class="dash-inbox-q-text"><b>' +
+      esc(displayNameWithLast(row.st)) +
+      '</b> asked on ' +
+      esc(row.a.title) +
+      ': \u201c' +
+      esc(row.text) +
+      '\u201d</span>' +
+      _btn(cid, row, 'Answer', 'btn btn-ghost dash-inbox-q-answer', '') +
+      '</div>'
+    );
+  }
+
+  /** The lines, '' with none waiting. All that could show are drawn: two lines and the words
+   * that can follow them (none shown, one shown, two shown), one visible; the row's fit
+   * (DashRowSize) shows the ones the stacks' height leaves room for (docs/DECISIONS.md, "The
+   * Dashboard row fits the screen"). @param {string} cid */
+  // html-safe: built by _line and _btn, which esc() everything
   function html(cid) {
     var list = rows(cid);
     if (!list.length) return '';
-    /** @param {any} row */
-    var btn = function (row, label, cls) {
-      return (
-        '<button type="button" class="' +
-        cls +
-        '" data-action="dashAnswerQuestion" data-cid="' +
-        esc(cid) +
-        '" data-aid="' +
-        esc(row.a.id) +
-        '" data-sid="' +
-        esc(row.st.id) +
-        '">' +
-        label +
-        '</button>'
-      );
-    };
-    var lines = list.slice(0, 2).map(function (row) {
-      var name = displayNameWithLast(row.st);
-      return (
-        '<div class="dash-inbox-q" data-action="dashAnswerQuestion" data-cid="' +
-        esc(cid) +
-        '" data-aid="' +
-        esc(row.a.id) +
-        '" data-sid="' +
-        esc(row.st.id) +
-        '"><span class="dash-inbox-q-text"><b>' +
-        esc(name) +
-        '</b> asked on ' +
-        esc(row.a.title) +
-        ': “' +
-        esc(row.text) +
-        '”</span>' +
-        btn(row, 'Answer', 'btn btn-ghost dash-inbox-q-answer') +
-        '</div>'
-      );
+    var F = /** @type {any} */ (window).DashRowFit;
+    var first = Math.min(list.length, 2);
+    var lines = list.slice(0, 2).map(function (row, i) {
+      return _line(cid, row, i + 1);
     });
-    var more = list.length - 2;
-    if (more > 0)
-      lines.push(btn(list[2], '+ ' + more + ' More ' + (more === 1 ? 'Question' : 'Questions'), 'dash-inbox-q-more'));
-    return '<div class="dash-inbox-qs" aria-label="Questions from students">' + lines.join('') + '</div>';
+    // The link after the lines: opens the first question not shown.
+    [0, 1, 2].forEach(function (shown) {
+      var text = F.moreQuestionsText(list.length, shown);
+      if (!text || !list[shown]) return;
+      var attrs = ' data-q-more="' + shown + '"' + (shown === first ? '' : ' hidden');
+      lines.push(_btn(cid, list[shown], text, 'dash-inbox-q-more', attrs));
+    });
+    return (
+      '<div class="dash-inbox-qs" data-n="' +
+      list.length +
+      '" aria-label="Questions from students">' +
+      lines.join('') +
+      '</div>'
+    );
   }
 
   /** Whether the Inbox steps back to one line: nothing to grade or return,
@@ -109,23 +136,11 @@ window.DashInboxQuestions = (function () {
     return !!(view.key === 'stacks' && caughtUp && targets && !rows(cid).length);
   }
 
-  /** The height one closed row of stacks has: the tile's share of the column
-   * (60% beside Bulletins, 70% with a question waiting) less its head and a stack's layers, title and gap,
-   * and less any question lines above the stacks. @param {HTMLElement} el the stacks */
-  function stackRoom(el) {
-    var col = /** @type {HTMLElement} */ (el.closest('.dash-row-left') || el);
-    var q = /** @type {HTMLElement | null} */ (el.previousElementSibling);
-    var part = col.classList.contains('has-bulletins') ? (q ? 0.7 : 0.6) : 1; // 70% with a question line (the CSS says so too)
-    var share = (col.clientHeight - 12) * part;
-    return share - 192 - (q ? q.offsetHeight + 10 : 0);
-  }
-
   return {
     html: html,
     rows: rows,
     questionsIn: questionsIn,
     waitingWords: waitingWords,
     quiet: quiet,
-    stackRoom: stackRoom,
   };
 })();

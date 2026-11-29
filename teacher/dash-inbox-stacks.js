@@ -19,7 +19,7 @@
 window.DashInboxStacks = (function () {
   'use strict';
 
-  // A stack's width is this much of its height; a page's is this much of its own.
+  // Opened, a stack is as tall as the tile allows (the closed size is DashRowSize's).
   var STACK_H = 216;
   var MIN_SH = 110;
   var MIN_PH = 80;
@@ -284,12 +284,16 @@ window.DashInboxStacks = (function () {
           .join('') +
         '</div>'
       : '';
+    // The next assignments, in the columns the stacks leave empty (DashComingUp).
+    var skip = q.stacks.concat(q.returns).map(function (/** @type {any} */ x) {
+      return String(x.aid);
+    });
+    var coming = !open && window.DashComingUp ? DashComingUp.cardsHtml(DashComingUp.cards(cid, skip)) : '';
     return (
       '<div class="dash-inbox-stacks' +
       (open ? ' has-open' : '') +
       '" id="dash-inbox-stacks"><div class="dash-inbox-stacks-row" id="dash-inbox-stacks-row">' +
-      ('<div class="dash-inbox-stacks-cards">' + cards + '</div>') +
-      returns +
+      ('<div class="dash-inbox-stacks-cards">' + cards + returns + coming + '</div>') +
       '</div></div>'
     );
   }
@@ -300,26 +304,22 @@ window.DashInboxStacks = (function () {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  /** Closed: one steady size, one row in the tile's share of the column, whatever the count (Colin, Nov 26). Opened: as tall as the tile allows, shrinking to fit across. @param {HTMLElement} el */
+  /** Opened: as tall as the tile allows, shrinking to fit across. Closed, the size is the row's (DashRowSize).
+   * @param {HTMLElement} el */
   function _size(el) {
     var avail = el.clientHeight;
-    if (!avail) return;
-    var solo = !!el.querySelector('.dash-inbox-returns.is-solo'),
-      open = el.classList.contains('has-open');
-    var sh = open ? avail - 76 : DashInboxQuestions.stackRoom(el); // closed: under any question lines
-    if (open && el.querySelector('.dash-inbox-return'))
-      sh = Math.min(sh, (avail - (solo ? 120 : 140)) / (solo ? 0.9 : 0.8));
-    sh = Math.max(open ? MIN_SH : 96, Math.min(STACK_H, Math.floor(sh)));
-    var ph = Math.max(MIN_PH, Math.min(Math.round(STACK_H * 0.8), Math.floor(avail - 140)));
+    if (!avail || !el.classList.contains('has-open')) return;
+    var sh = avail - 76;
+    if (el.querySelector('.dash-inbox-return')) sh = Math.min(sh, (avail - 140) / 0.8);
+    sh = Math.max(MIN_SH, Math.min(STACK_H, Math.floor(sh)));
+    var ph = Math.max(MIN_PH, Math.min(Math.round(STACK_H * 0.8), Math.floor(avail - 148)));
     el.style.setProperty('--dash-inbox-ph', ph + 'px');
     el.style.setProperty('--dash-inbox-sh', sh + 'px');
     var row = /** @type {HTMLElement} */ (el.querySelector('#dash-inbox-stacks-row'));
-    while (open && row && sh > MIN_SH && row.scrollWidth - row.clientWidth > 1) {
+    while (row && sh > MIN_SH && row.scrollWidth - row.clientWidth > 1) {
       sh = Math.max(MIN_SH, sh - 8);
       el.style.setProperty('--dash-inbox-sh', sh + 'px');
     }
-    var cards = row && row.firstElementChild; // closed, the stacks scroll by themselves; Return stays put
-    if (cards) row.classList.toggle('is-more', !open && cards.scrollHeight - cards.clientHeight > 12);
   }
 
   /** Whether a picture is wanted now: a stack's top page, or an opened page

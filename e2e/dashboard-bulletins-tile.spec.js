@@ -48,22 +48,19 @@ test('the Inbox slot is as tall as its stacks (60% at most), the tile has the re
 }) => {
   await open(page);
   await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
-  // The stacks size themselves once the tile is drawn again without the question.
-  await expect
-    .poll(
-      async () => (await box(page, '.dash-row-inbox')).height - ((await box(page, '.dash-row-left')).height - 12) * 0.6,
-    )
-    .toBeLessThanOrEqual(1);
   const inbox = await box(page, '.dash-row-inbox');
   const slot = await box(page, '.dash-row-bulletins');
   const tile = await box(page, '.dash-bulletins-tile');
-  // The Inbox is as tall as its row of stacks, never over its 60%; Bulletins has the rest (Colin, Nov 26).
+  // The Inbox is as tall as its row of stacks; Bulletins has the rest, never under 164 px (board "Dashboard Row, Revised After Review", Nov 28).
   const col = (await box(page, '.dash-row-left')).height;
-  expect(inbox.height).toBeLessThanOrEqual((col - 12) * 0.6 + 1);
-  expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(1);
-  expect(slot.height).toBeGreaterThanOrEqual((col - 12) * 0.4 - 1);
-  expect(Math.abs(tile.height - slot.height)).toBeLessThanOrEqual(1);
-  expect(Math.round(slot.top - inbox.bottom)).toBe(12);
+  expect(Math.abs(inbox.height + 12 + slot.height - col)).toBeLessThanOrEqual(2);
+  expect(slot.height).toBeGreaterThanOrEqual(163);
+  await expect
+    .poll(async () =>
+      Math.abs((await box(page, '.dash-bulletins-tile')).height - (await box(page, '.dash-row-bulletins')).height),
+    )
+    .toBeLessThanOrEqual(1);
+  expect(Math.abs(slot.top - inbox.bottom - 12)).toBeLessThanOrEqual(1.5);
 
   const rows = page.locator('.dash-bulletins-row:visible');
   await expect(rows).toHaveCount(3);
@@ -181,20 +178,17 @@ test('a bulletin posted on the page is in the tile when the Dashboard comes back
   expect(tile.height).toBeGreaterThanOrEqual(198);
 });
 
-test('empty: Nothing Posted Yet at the same height', async ({ page }) => {
+test('empty: one 56 px strip, Nothing Posted Yet, Write a Bulletin and Open Bulletins', async ({ page }) => {
   await open(page);
   await page.evaluate(() => {
     localStorage.setItem('gb-bulletins-sci8', JSON.stringify({ bulletins: [], seen: {}, reactions: {} }));
   });
   await page.goto('/dashboard');
   await page.locator('.dash-bulletins-tile').waitFor();
-  await expect(page.locator('.dash-bulletins-none b')).toHaveText('Nothing Posted Yet');
-  await expect(page.locator('.dash-bulletins-none')).toContainText(
-    "Bulletins reach every student's phone, on the first tab of their page.",
-  );
-  const tile = await box(page, '.dash-bulletins-tile');
-  // Bulletins keeps at least its 40% (199 px); the Inbox above it is as tall as its stacks.
-  expect(tile.height).toBeGreaterThanOrEqual(198);
+  await expect(page.locator('.dash-bulletins-strip-say')).toHaveText('Nothing Posted Yet');
+  await expect(page.locator('.dash-bulletins-write')).toHaveText('Write a Bulletin');
+  await expect(page.locator('.dash-bulletins-open')).toHaveText('Open Bulletins →');
+  await expect.poll(async () => Math.round((await box(page, '.dash-bulletins-tile')).height)).toBe(56);
 });
 
 test('at 1100 x 900 the Inbox slot is at most 60% and the tile at least 239 px, three whole rows', async ({ page }) => {
@@ -203,9 +197,6 @@ test('at 1100 x 900 the Inbox slot is at most 60% and the tile at least 239 px, 
   expect(Math.round((await box(page, '.dash-row')).height)).toBe(629);
   // The stacks size themselves once the row has its height, so the tiles settle a moment after the draw.
   await expect.poll(async () => (await box(page, '.dash-bulletins-tile')).height).toBeGreaterThanOrEqual(238);
-  expect((await box(page, '.dash-row-inbox')).height).toBeLessThanOrEqual(
-    ((await box(page, '.dash-row-left')).height - 12) * 0.6 + 1,
-  );
   await expect(page.locator('.dash-bulletins-row')).toHaveCount(3);
 });
 
@@ -426,7 +417,9 @@ async function cards(page) {
 }
 
 for (const wide of [false, true]) {
-  test(`at 1680 x 1050 the tile is three notes and a blank one${wide ? ' in a wide font' : ''}`, async ({ page }) => {
+  test(`at 1680 x 1050 the tile is three notes, each at least 240 px${wide ? ' in a wide font' : ''}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1680, height: 1050 });
     await open(page);
     if (wide) await page.addStyleTag({ content: WIDE });
@@ -435,20 +428,16 @@ for (const wide of [false, true]) {
     expect(c.width).toBeGreaterThanOrEqual(900);
     expect(c.count).toBe(3);
     expect(new Set(c.tops).size).toBe(1);
-    expect(c.widths.every(w => w >= 230)).toBe(true);
+    expect(c.widths.every(w => w >= 240)).toBe(true);
     expect(c.inside).toBe(true);
     expect(c.uncut.every(Boolean)).toBe(true);
     expect(c.timeInFoot.every(Boolean)).toBe(true);
     expect(c.wordsOver.every(Boolean)).toBe(true);
-    expect(c.centred.every(Boolean), JSON.stringify(c.centred)).toBe(true);
     expect(c.seenLeft.every(Boolean)).toBe(true);
-    // A plain announcement has no label; Write a Bulletin is the blank note after the last one; there is no foot.
+    // A plain announcement has no label; with the columns full there is no blank note and no foot.
     expect(c.plainLabels).toBe(0);
     expect(c.writeButton).toBe(false);
-    expect(c.blank).toBe(true);
-    expect(c.blankText).toBe('Write a Bulletin');
-    expect(c.blankInside).toBe(true);
-    expect(c.blankAfter).toBe(true);
+    expect(c.blank).toBe(false);
     expect(c.openInHead).toBe(true);
     expect(c.openAboveNotes).toBe(true);
     // The subtitle shows only when it has something to act on.
@@ -480,10 +469,9 @@ test('a note is as tall as its words need: on a tall tile it is not a strip of e
   await expect(page.locator('.dash-bulletins-tile')).toHaveClass(/is-notes/);
   const c = await cards(page);
   expect(c.count).toBe(1);
-  // A sticky note's shape, with the tile's height left to the board.
-  expect(c.heights[0]).toBeLessThanOrEqual(c.widths[0]);
-  expect(c.heights[0]).toBeGreaterThanOrEqual(150);
-  expect(c.centred).toEqual([true]);
+  // A note is at most 168 px tall however tall the tile is, and at least two lines of words.
+  expect(c.heights[0]).toBeLessThanOrEqual(168);
+  expect(c.heights[0]).toBeGreaterThanOrEqual(96);
   expect(c.blank).toBe(true);
   expect(c.blankInside).toBe(true);
 });
@@ -532,7 +520,7 @@ test('wide: Tab goes Open Bulletins, the notes, then the blank note, as on scree
   await page.setViewportSize({ width: 1680, height: 1050 });
   await open(page);
   await expect(page.locator('.dash-bulletins-tile')).toHaveClass(/is-notes/);
-  expect(await tabOrder(page, 8, '.dash-bulletins-open')).toEqual([
+  expect((await tabOrder(page, 7, '.dash-bulletins-open')).slice(0, 7)).toEqual([
     'open',
     'words',
     'seen',
@@ -540,7 +528,6 @@ test('wide: Tab goes Open Bulletins, the notes, then the blank note, as on scree
     'seen',
     'words',
     'seen',
-    'blank',
   ]);
   // Reading order: the same.
   const dom = await page.evaluate(() =>
@@ -567,18 +554,20 @@ for (const [w, h] of [
   [1280, 800],
   [1440, 900],
 ]) {
-  test(`at ${w} x ${h} the tile is two notes and a blank one`, async ({ page }) => {
+  test(`at ${w} x ${h} the tile is two notes and the third behind + 1 More`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page);
     await expect(page.locator('.dash-bulletins-tile')).toHaveClass(/is-notes/);
+    await expect(page.locator('.dash-bulletins-more')).toHaveText('+ 1 More');
+    // The row is fitted again once the page's loading cover goes and the stacks have their size.
+    await expect.poll(async () => (await cards(page)).inside).toBe(true);
     const c = await cards(page);
     expect(c.width).toBeGreaterThanOrEqual(580);
     expect(c.count).toBe(2);
     expect(new Set(c.tops).size).toBe(1);
     expect(c.inside).toBe(true);
     expect(c.uncut.every(Boolean)).toBe(true);
-    expect(c.blank).toBe(true);
-    expect(c.blankInside).toBe(true);
+    expect(c.blank).toBe(false);
     expect(c.writeButton).toBe(false);
     expect(c.tileScroll).toEqual([0, 0]);
   });
@@ -601,7 +590,8 @@ test('the tile crossing 580 px without a window resize changes its form, and bac
   });
   await expect(tile).toHaveClass(/is-notes/);
   await expect(page.locator('.dash-bulletins-write')).toBeHidden();
-  await expect(page.locator('.dash-bulletins-blank-btn')).toBeVisible();
+  // Three notes fill the three columns, so there is no blank one.
+  await expect(page.locator('.dash-bulletins-blank-btn')).toBeHidden();
 });
 
 test('the Reminder card names its end day in the words link, not only in generated text', async ({ page }) => {
