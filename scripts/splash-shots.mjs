@@ -121,13 +121,22 @@ const SHOTS = [
       await tickRubric(page);
       await pause(page, 600);
       // The rubric half of the grader: ticks and the suggested level, from
-      // the first criterion down to the pinned Overall Comment.
+      // the first criterion to the foot of the last one that shows whole
+      // above the pinned Overall Comment, so no criterion is cut off.
       return {
         clip: await page.evaluate(() => {
-          const crit = document.querySelector('.grader-panel-col .grdt-crit[data-critid]').getBoundingClientRect();
+          const crits = [...document.querySelectorAll('.grader-panel-col .grdt-crit[data-critid]')].map(c =>
+            c.getBoundingClientRect(),
+          );
           const foot = document.querySelector('.grader-panel-col .grdt-overall').getBoundingClientRect();
+          const whole = crits.filter(r => r.bottom <= foot.top);
+          const first = crits[0];
+          const last = whole[whole.length - 1] || first;
+          // Half the gap between criteria above and below, so neither the
+          // panel's header nor the next criterion shows at the edge.
           const pad = 12;
-          return [crit.left - pad, crit.top - pad, crit.width + 2 * pad, foot.top - crit.top];
+          const edge = 6;
+          return [first.left - pad, first.top - edge, first.width + 2 * pad, last.bottom - first.top + 2 * edge];
         }),
       };
     },
