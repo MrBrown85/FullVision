@@ -19,7 +19,7 @@ const SIZES = [
   { name: 'ipad-1180x750', width: 1180, height: 750, tablet: true },
 ];
 
-async function demo(page, size) {
+async function demo(page, size, { noQuestion = false } = {}) {
   await page.setViewportSize({ width: size.width, height: size.height });
   if (size.tablet) await page.addInitScript(() => document.documentElement.classList.add('fv-tablet'));
   await page.goto('/login.html?demo=1');
@@ -28,6 +28,11 @@ async function demo(page, size) {
   if (!/\/dashboard/.test(page.url())) await page.goto('/dashboard');
   await page.locator('.dash-glance').waitFor();
   if (size.tablet) await page.evaluate(() => document.documentElement.classList.add('fv-tablet'));
+  // The sample class's question would show as a card above the row of a class that has no Inbox.
+  if (noQuestion)
+    await page.evaluate(() =>
+      setCourseFeedbackOptions(getActiveCourse(), { reflect_on_feedback: false }, _newEntryId()),
+    );
 }
 
 // A Send Work class's pieces with work waiting, and assignments due ahead.
@@ -153,7 +158,7 @@ async function check(page, size, key, expectGhosts) {
 for (const size of SIZES) {
   test(`${size.name}: a new class (Send Work off, nothing assessed)`, async ({ page }) => {
     test.setTimeout(120000);
-    await demo(page, size);
+    await demo(page, size, { noQuestion: true });
     const cid = await page.evaluate(() => {
       const c = createCourse({ name: 'New Class 9' });
       saveStudents(c.id, [
@@ -176,7 +181,7 @@ for (const size of SIZES) {
 
   test(`${size.name}: most classes (Send Work off, some assessed, work due ahead)`, async ({ page }) => {
     test.setTimeout(120000);
-    await demo(page, size);
+    await demo(page, size, { noQuestion: true });
     const cid = await buildClass(page, { name: 'Career Education 8', tags: ['CAREE8'], self: false, students: 24 });
     await page.evaluate(id => {
       const day = n => {
