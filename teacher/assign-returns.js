@@ -498,7 +498,7 @@
   /* ── Show and Return N Graded in the dialog (S1-F2) ─────────
      A menu on the dialog's top bar, in a class that holds grades, when the
      dialog steps through more than one student: Show (To Return 3,
-     Returned 14, All 28), and Return 3 Graded in ⋯. The counts are students, as
+     Returned 14, All 28), Return 3 Graded its last item. The counts are students, as
      the gradebook's and the phone's are. To Return is the drafts among the
      dialog's students; Return N Graded also counts a partner a search has
      hidden, as the gradebook's column does. Show is what ← → step
@@ -588,11 +588,11 @@
     return GraderWork.workCounts(cid, a.id, pageState._grader.studentIds);
   }
 
-  /* Show is a menu on the top bar (the board's "To Grade 3 ▾"); Return
-     N Graded is in ⋯ (GraderTop.refreshMore). */
-  // html-safe: fixed labels and numbers (GraderTop.showMenuHtml)
+  // html-safe: Show's menu, Return N Graded last while grades wait (GraderTop.showMenuHtml)
   function _graderShowHtml(cid, a, counts) {
-    return GraderTop.showMenuHtml(_graderShowKeys(cid, a), _SHOW_LABELS, pageState._grader.show || 'all', counts);
+    var g = pageState._grader;
+    var waiting = _holdsGrades(cid) ? GraderWork.draftsReturned(cid, a.id, g.studentIds) : [];
+    return GraderTop.showMenuHtml(_graderShowKeys(cid, a), _SHOW_LABELS, g.show || 'all', counts, cid, waiting);
   }
 
   /* The bar is made only in a class that holds grades, under the
@@ -677,8 +677,7 @@
       if (!pageState._grader || pageState._grader.overlay !== overlay || pageState.activeCourse !== cid) return;
       _returnDrafts(cid, a.id, ids);
       _refreshGraderChrome();
-      // The button is gone: the dialog keeps the keys.
-      var dialog = pageState._grader && pageState._grader.overlay.querySelector('.grader-dialog');
+      var dialog = pageState._grader && pageState._grader.overlay.querySelector('.grader-dialog'); // keeps the keys
       if (dialog && !pageState._grader.overlay.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     };
     var onScreen = _graderReturnIds(pageState.focusStudentId, _graderGroupView(cid, a, pageState.focusStudentId));
@@ -686,7 +685,8 @@
       return onScreen.indexOf(sid) >= 0;
     });
     if (justThese) return done();
-    _askReturn(cid, waiting, button, done);
+    var show = button && button.closest && button.closest('.grader-show'); // its menu shuts: Show's button has the keys
+    _askReturn(cid, waiting, (show && show.querySelector('.grader-show-btn')) || button, done);
   }
 
   return {

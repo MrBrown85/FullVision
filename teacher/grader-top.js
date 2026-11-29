@@ -5,7 +5,8 @@
    One 48 px bar over everything: ‹ the student's name ›, the chips for what
    came in, the piece's title in the middle, then the Show menu ("To Grade 3
    ▾", which decides what ‹ › step through), ⋯ for what is rarely wanted
-   (Print Rubrics, Return N Graded, Unsubmit) and Done. Under it the work
+   (Print Rubrics, Unsubmit) and Done; Return N Graded is the Show menu's
+   last item while grades wait. Under it the work
    pane (when the piece takes work) and the rubric column, whose foot holds
    the Overall Comment, the grade and Return.
 
@@ -114,8 +115,11 @@
 
   /* Show's button and its menu: the choice on screen and its count, then
      every choice with its count; a choice with none is greyed out. */
-  // html-safe: labels are fixed words, counts are numbers, keys are fixed
-  function showMenuHtml(keys, labels, show, counts) {
+  /* …and last, under a line, Return N Graded while grades wait (`waiting`:
+     the students with one), which asks first as it always has (Colin, Nov 29
+     2026). */
+  // html-safe: labels are fixed words, counts are numbers, keys are fixed; the names in the title go through esc
+  function showMenuHtml(keys, labels, show, counts, cid, waiting) {
     return (
       '<button type="button" class="grader-show-btn" data-grader-menu="show" aria-haspopup="menu" aria-expanded="false" aria-label="Show: ' +
       labels[show] +
@@ -144,13 +148,27 @@
           );
         })
         .join('') +
+      (waiting && waiting.length
+        ? '<span class="grader-menu-sep" role="separator"></span>' + _returnAllHtml(cid, waiting)
+        : '') +
       '</div>'
     );
   }
 
+  // html-safe: the line of names and the label go through esc
+  function _returnAllHtml(cid, waiting) {
+    return (
+      '<button type="button" class="grader-menu-item grader-return-all" role="menuitem" data-grader="returnAll" title="' +
+      esc(GradeState.draftsSentence(cid, waiting)) +
+      '"><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
+      esc(GradeState.returnNGraded(waiting.length)) +
+      '</span></button>'
+    );
+  }
+
   /* What ⋯ holds for this piece and student: Print Rubrics (or Print
-     Scores), Return N Graded while grades wait, and Unsubmit on one
-     student's own work. */
+     Scores), and Unsubmit on one student's own work. Return N Graded is the
+     Show menu's last item (Colin, Nov 29 2026). */
   // html-safe: ids are ours; labels are fixed words or go through esc
   function _moreItemsHtml(cid, a, g) {
     var html = '';
@@ -163,16 +181,6 @@
         (!hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics') +
         '</button>';
     }
-    var klass = typeof getReturnSettings === 'function' ? getReturnSettings(cid) : null;
-    var holds = !!klass && !!klass.student_page && GradeState.holds(klass) && !isDibelsScored(a);
-    var waiting = holds && g.studentIds.length > 1 ? GraderWork.draftsReturned(cid, a.id, g.studentIds) : [];
-    if (waiting.length)
-      html +=
-        '<button type="button" class="grader-menu-item grader-return-all" role="menuitem" data-grader="returnAll" title="' +
-        esc(GradeState.draftsSentence(cid, waiting)) +
-        '">' +
-        esc(GradeState.returnNGraded(waiting.length)) +
-        '</button>';
     if (g.work && g.work.canUnsubmit)
       html +=
         '<button type="button" class="grader-menu-item grader-work-unsubmit" role="menuitem" data-grader="work-unsubmit">Unsubmit</button>';

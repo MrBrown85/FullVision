@@ -29,7 +29,8 @@
  *    was (see PILL below). The three dialog pictures were written again on
  *    Nov 29 2026 for the grader's approved new frame (the board "The Grader
  *    With Mark Up Built In"); the page's own pictures are unchanged, and the
- *    grading inside the dialog was checked to be byte for byte the same.
+ *    grading inside the dialog was checked to be byte for byte the same,
+ *    then once more that day without the cards' Suggested line (Colin).
  * 2. With the switch on and When I Return Them, on the page: the Show bar's
  *    To Return option and its filter; a card's chips and Return N Graded, which
  *    asks first; the Draft or Returned mark on every kind of row; grading in
@@ -1078,7 +1079,7 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     return overlay();
   }
 
-  it('the top bar has Show with its counts, and ⋯ has Return N Graded', async () => {
+  it('the top bar has Show with its counts, and Return N Graded as its menu’s last item', async () => {
     open(ESSAY, AVA);
     await settled();
     expect(bar().closest('.grader-toolbar')).toBeTruthy();
@@ -1086,7 +1087,11 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     expect(at('.grader-show-btn').getAttribute('aria-haspopup')).toBe('menu');
     expect(at('.grader-show-menu').getAttribute('role')).toBe('menu');
     expect(at('.grader-show-menu').getAttribute('aria-label')).toBe('Show');
-    expect(returnAll().closest('.grader-more-menu')).toBeTruthy();
+    // Return N Graded is the Show menu's last item, under a line (Colin, Nov 29 2026); ⋯ has none.
+    expect(returnAll().closest('.grader-show-menu')).toBeTruthy();
+    expect(at('.grader-show-menu').lastElementChild).toBe(returnAll());
+    expect(returnAll().previousElementSibling.getAttribute('role')).toBe('separator');
+    expect(at('.grader-more-menu .grader-return-all')).toBe(null);
     expect(segs()).toEqual(['To Return 5', 'Returned 0', 'All 5']);
     expect(pressed()).toEqual(['all']);
     // Nothing is returned yet: that choice is greyed out.
@@ -1227,7 +1232,8 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them: the gr
     confirmCancel();
     await settled();
     expect(returns).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(button);
+    // The question gives the keys back to Show's button: the menu its item was in has shut.
+    expect(document.activeElement).toBe(at('.grader-show-btn'));
     click(returnAll());
     confirmOk();
     await settled();

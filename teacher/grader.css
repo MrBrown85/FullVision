@@ -1097,15 +1097,9 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
 }
-/* Comment at the right of the name; Suggested after it, or under the name
-   when the line is full. */
+/* Comment at the right of the name. */
 .grader-dialog .grdr-head .rsg-crit-comment {
-  order: 1;
   margin-left: auto;
-}
-.grader-dialog .grdr-suggested {
-  order: 2;
-  margin-left: 0;
 }
 /* Levels 40 px: a 2 px track round 36 px thumbs. */
 .grader-dialog .grdr-levels .grdl-seg,
@@ -1250,7 +1244,6 @@
   padding: 0;
   font-size: 0;
 }
-.grader-dialog.is-focus .grdr-suggested,
 .grader-dialog.is-focus .grdr-checklist,
 .grader-dialog.is-focus .grader-panel-col .grader-report-note {
   display: none;
