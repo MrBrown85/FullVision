@@ -490,9 +490,8 @@
       /* Galleries: one piece of work seen from each side, the views layered
          as a stack so they read as one story. The chosen view swings to the
          front; the others wait behind it, smaller and dimmed, and a tap on
-         one brings it forward. A sheen crosses the view as it arrives, and
-         the whole stack leans toward the pointer. Tabs, swipe and the arrow
-         keys move between views. */
+         one brings it forward. The whole stack leans toward the pointer.
+         Tabs, swipe and the arrow keys move between views. */
       .gal {
         display: flex;
         flex-direction: column;
@@ -622,23 +621,6 @@
       .gal-item:not(.is-on):hover::before {
         opacity: 0.28;
       }
-      .gal-item::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        pointer-events: none;
-        background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
-        transform: translateX(-130%);
-      }
-      .gal-item.sweep::after {
-        animation: gal-sweep 1s cubic-bezier(0.3, 0.7, 0.2, 1) 0.25s;
-      }
-      @keyframes gal-sweep {
-        to {
-          transform: translateX(130%);
-        }
-      }
       /* Motion, once the gallery has its first size. */
       .gal.ready .gal-ink {
         transition:
@@ -662,9 +644,6 @@
         .gal.ready .gal-item,
         .gal.ready .gal-item::before {
           transition: none;
-        }
-        .gal-item.sweep::after {
-          animation: none;
         }
       }
       /* Printed sheets, on a lit desk */
@@ -1626,7 +1605,6 @@
       // arrow keys bring a view forward. The stage is as tall as the tallest
       // view, so nothing below it moves.
       (function () {
-        var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         document.querySelectorAll('[data-gal]').forEach(function (gal) {
           var tabs = [].slice.call(gal.querySelectorAll('.gal-tab'));
           var items = [].slice.call(gal.querySelectorAll('.gal-item'));
@@ -1722,11 +1700,6 @@
               t.setAttribute('aria-selected', j === i ? 'true' : 'false');
               t.tabIndex = j === i ? 0 : -1;
             });
-            if (!still) {
-              items[i].classList.remove('sweep');
-              void items[i].offsetWidth;
-              items[i].classList.add('sweep');
-            }
             layout();
             if (focus) tabs[i].focus();
           }
