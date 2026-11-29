@@ -28,9 +28,9 @@
     'grip title actions chevron'
     'grip meta actions chevron';
   align-items: center;
-  column-gap: 10px;
-  row-gap: 6px;
-  padding: 12px 16px 12px 10px;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  padding: 12px 16px 12px var(--space-3);
   border-radius: 16px;
   cursor: pointer;
   transition: background 0.1s;
@@ -68,7 +68,7 @@
   grid-area: meta;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 .assess-date {
@@ -96,7 +96,7 @@
   grid-area: actions;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   opacity: 0;
   transition: opacity 0.15s var(--ease-out);
 }
@@ -179,7 +179,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 20px;
+  padding: var(--space-3) 20px;
   background: var(--focus-banner-bg);
   border-bottom: 1px solid var(--focus-banner-border);
 }
@@ -193,7 +193,7 @@
   min-width: 90px;
   text-align: center;
   cursor: pointer;
-  padding: 3px 2px;
+  padding: var(--space-1) 2px;
   border-radius: var(--radius-sm);
   transition: background 0.1s;
   position: relative;
@@ -227,8 +227,8 @@
 .col-fill-option {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) 8px;
   font-size: var(--text-base);
   cursor: pointer;
   border-radius: var(--radius-xs);
@@ -255,7 +255,7 @@
   display: flex;
   align-items: start;
   gap: 0;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--overlay-hover);
   position: relative;
 }
@@ -383,7 +383,7 @@
 .collab-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   font-family: var(--font-base);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -395,7 +395,7 @@
 
 /* ── Assessment Form ─────────────────────────────────────────── */
 .af-field {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 .af-label {
   display: block;
@@ -403,7 +403,7 @@
   font-size: var(--text-sm);
   color: var(--text-3);
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: var(--space-1);
 }
 .af-input {
   width: 100%;
@@ -412,7 +412,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 9px 12px;
+  padding: var(--space-2) 12px;
   color: var(--text);
   outline: none;
   transition: border 0.12s;
@@ -435,7 +435,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 9px 12px;
+  padding: var(--space-2) 12px;
   color: var(--text);
   outline: none;
   resize: vertical;
@@ -467,8 +467,8 @@
   flex: 1;
   /* At phone widths a long option ("Complete/Incomplete") wraps inside its
      segment instead of pushing the form past the screen. */
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -484,9 +484,9 @@
 .af-mode-card {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-height: 44px;
-  padding: 6px 14px;
+  padding: var(--space-2) var(--space-4);
   font-family: var(--font-base);
   font-size: var(--text-base);
   font-weight: 500;
@@ -545,8 +545,8 @@
 
 /* ── Collaboration panel (expanded below toggle) ────────────── */
 .collab-panel {
-  margin-top: 10px;
-  padding: 14px;
+  margin-top: var(--space-3);
+  padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -568,7 +568,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 .collab-panel-title {
   font-family: var(--font-base);
@@ -578,10 +578,10 @@
 }
 .collab-panel-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .collab-panel-btn {
-  padding: 5px 12px;
+  padding: var(--space-1) 12px;
   border-radius: 8px;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -620,7 +620,7 @@
 .collab-panel-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
   min-width: 0;
 }
@@ -780,7 +780,7 @@
 .collab-groups-container {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
   max-height: 360px;
   overflow-y: auto;
   padding: 2px;
@@ -789,7 +789,7 @@
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 10px;
+  padding: var(--space-3);
   min-height: 60px;
 }
 .collab-group-header {
@@ -797,7 +797,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-3);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -805,8 +805,8 @@
 .collab-group-member {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
+  gap: var(--space-2);
+  padding: 4px var(--space-2);
   margin: 2px 0;
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -941,7 +941,7 @@
   font-size: var(--text-2xs);
   font-weight: 700;
   color: #fff;
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius);
   min-width: 18px;
   text-align: center;
@@ -955,7 +955,7 @@
   border: none;
   cursor: pointer;
   font-weight: 500;
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-xs);
   transition:
     background-color 0.1s,
@@ -970,7 +970,7 @@
 .af-tag-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   padding: 8px 12px;
   border-bottom: 1px solid var(--overlay-hover);
   cursor: pointer;
@@ -1020,8 +1020,8 @@
   transform: rotate(90deg);
 }
 .af-tag-icans {
-  margin: 2px 8px 8px 22px;
-  padding: 6px 12px 6px 22px;
+  margin: 2px 8px 8px var(--space-6);
+  padding: var(--space-2) 12px var(--space-2) var(--space-6);
   border-radius: var(--radius-sm);
   background: var(--bg);
   font-size: var(--text-sm);
@@ -1064,7 +1064,7 @@
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  padding-top: 14px;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
   margin-top: 4px;
 }
@@ -1173,7 +1173,7 @@
   line-height: 18px;
 }
 .af-students-names {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 .af-students-row .collab-panel {
   margin-top: 12px;
@@ -1208,7 +1208,7 @@
   padding-bottom: 0;
 }
 .af-card-what .af-copy-field {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
 }
 .af-card-scoring .af-rubric-field {
   margin-top: 4px;
@@ -1235,7 +1235,7 @@
 .af-card-scoring .af-mode-card {
   min-height: 36px;
   white-space: nowrap;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   gap: 8px;
   font-size: 14px;
   border: 0;
@@ -1485,9 +1485,9 @@ body.af-comp-open #gb-tooltip {
 .af-comp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border-radius: 4px;
   background: #f2f2f4;
   font-size: var(--text-sm);
@@ -1538,7 +1538,7 @@ body.af-comp-open #gb-tooltip {
   gap: 8px;
 }
 .af-codes-course {
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-2);
@@ -1582,12 +1582,12 @@ body.af-comp-open #gb-tooltip {
 .af-codes-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-code {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 36px;
   padding: 0 12px;
   border: 0;
@@ -1625,7 +1625,7 @@ body.af-comp-open #gb-tooltip {
 }
 .af-codes-focus {
   position: relative;
-  margin: 16px 0 14px;
+  margin: 16px 0 var(--space-4);
   padding: 16px 20px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -1659,7 +1659,7 @@ body.af-comp-open #gb-tooltip {
   display: inline-flex;
   align-items: center;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border-radius: 6px;
   background: var(--active-fill);
   color: #fff;
@@ -1676,7 +1676,7 @@ body.af-comp-open #gb-tooltip {
 }
 .af-codes-focus-count {
   margin-left: auto;
-  padding: 4px 10px;
+  padding: 4px var(--space-3);
   border-radius: 6px;
   background: #f2f2f4;
   font-size: var(--text-sm);
@@ -1688,7 +1688,7 @@ body.af-comp-open #gb-tooltip {
   color: #a06800;
 }
 .af-codes-focus-text {
-  margin: 10px 0 0;
+  margin: var(--space-3) 0 0;
   max-width: 900px;
   font-size: 16px;
   line-height: 1.5;
@@ -1701,8 +1701,8 @@ body.af-comp-open #gb-tooltip {
   color: var(--text-2);
 }
 .af-codes-focus-icans {
-  margin: 6px 0 0;
-  padding: 10px 14px 10px 32px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4) var(--space-3) 32px;
   border-radius: 8px;
   background: #f2f2f4;
   font-size: var(--text-base);
@@ -1732,15 +1732,15 @@ body.af-comp-open #gb-tooltip {
 .af-card-competencies[data-view='list'] .af-tag-item {
   /* Code, name and wording share their first line's baseline. */
   align-items: baseline;
-  gap: 10px;
-  padding: 7px 10px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   margin-bottom: 0 !important;
   font-size: var(--text-base);
   line-height: 1.4;
 }
 .af-card-competencies[data-view='list'] .af-tag-item input[type='checkbox'] {
   align-self: flex-start;
-  margin: 3px 0 0;
+  margin: var(--space-1) 0 0;
 }
 .af-card-competencies[data-view='list'] .af-tag-id {
   min-width: 40px;
@@ -1773,14 +1773,14 @@ body.af-comp-open #gb-tooltip {
 }
 .af-list-group + .af-list-group,
 .af-tag-row + .af-list-group {
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 .af-list-group-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   /* The folder's box lines up with its competencies' boxes. */
-  padding: 0 0 4px 11px;
+  padding: 0 0 4px var(--space-3);
 }
 .af-list-group-name {
   font-size: var(--text-sm);
@@ -1798,7 +1798,7 @@ body.af-comp-open #gb-tooltip {
   }
   .af-card-competencies[data-view='list'] .af-tag-name {
     flex-basis: 100%;
-    padding-left: 26px;
+    padding-left: var(--space-6);
   }
 }
 .af-card-competencies.is-rubric .af-comp-tools {
@@ -1807,7 +1807,7 @@ body.af-comp-open #gb-tooltip {
 @media (max-width: 900px) {
   .af-codes-group {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: var(--space-2);
   }
 }
 
@@ -1836,7 +1836,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 10px 2px 0;
+  margin: var(--space-3) 2px 0;
   font-size: var(--text-sm);
   color: var(--text-2);
 }
@@ -1884,9 +1884,9 @@ body.af-comp-open #gb-tooltip {
 .af-rubric-card-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  padding: 10px 12px;
+  padding: var(--space-3) 12px;
   background: var(--af-grey);
 }
 .af-rubric-card-name {
@@ -1902,7 +1902,7 @@ body.af-comp-open #gb-tooltip {
 }
 .af-rubric-card-head .btn {
   min-height: 32px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   background: var(--surface);
 }
 .af-rubric-card-head .btn-primary {
@@ -1911,7 +1911,7 @@ body.af-comp-open #gb-tooltip {
 }
 .af-rubric-card .rb-grid {
   margin: 0;
-  padding: 0 6px 8px;
+  padding: 0 var(--space-2) 8px;
 }
 .af-rubric-card .rb-weight,
 .af-rubric-card .rb-pie {
@@ -1940,7 +1940,7 @@ body.af-comp-open #gb-tooltip {
 .af-rubric-starts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
 }
 /* Under 900px the starts are one row of short names that scrolls
    sideways (rubric starts PR 7). */
@@ -1959,7 +1959,7 @@ body.af-comp-open #gb-tooltip {
   }
   .af-rubric-start {
     flex: 0 0 auto;
-    padding: 10px 16px;
+    padding: var(--space-3) 16px;
   }
   .af-rubric-start .af-start-name,
   .af-rubric-start span {
@@ -1974,7 +1974,7 @@ body.af-comp-open #gb-tooltip {
   display: grid;
   gap: 4px;
   align-content: start;
-  padding: 12px 14px;
+  padding: 12px var(--space-4);
   border: 0;
   border-radius: 10px;
   background: var(--af-grey);
@@ -2003,10 +2003,10 @@ body.af-comp-open #gb-tooltip {
   line-height: 1.35;
 }
 #af-tag-rubric:not(:empty) {
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 #af-tag-rubric:not(:empty) + .af-rubric-field:not([hidden]) {
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 .af-tag-rubric-note {
   padding: 8px 12px;
@@ -2021,7 +2021,7 @@ body.af-comp-open #gb-tooltip {
 }
 .af-wording-list {
   display: grid;
-  gap: 14px;
+  gap: var(--space-4);
   margin: 12px 0;
 }
 .af-wording-set {
@@ -2029,16 +2029,16 @@ body.af-comp-open #gb-tooltip {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-wording-set legend {
   font-weight: 700;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .af-wording-level {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
-  gap: 10px;
+  gap: var(--space-3);
   align-items: start;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -2046,7 +2046,7 @@ body.af-comp-open #gb-tooltip {
 .af-wording-level textarea {
   height: auto;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   font-size: var(--text-sm);
   resize: vertical;
 }
@@ -2070,7 +2070,7 @@ body.af-comp-open #gb-tooltip {
 }
 #new-assess-form > .af-actions .btn {
   min-height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
 }
 /* "Created …" after Create and Add Another, until the next edit. */
 .af-saved-note {
@@ -2124,7 +2124,7 @@ body.af-comp-open #gb-tooltip {
   height: var(--control-h);
   font-family: var(--font-base);
   font-size: var(--text-base);
-  padding: 5px 12px 5px 28px;
+  padding: var(--space-1) 12px var(--space-1) 28px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: rgba(118, 118, 128, 0.12);
@@ -2174,7 +2174,7 @@ body.af-comp-open #gb-tooltip {
 .mod-folder-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   padding: 2px 4px;
   cursor: pointer;
   user-select: none;
@@ -2183,7 +2183,7 @@ body.af-comp-open #gb-tooltip {
 }
 /* Expand header hit area when an assessment is being dragged over a collapsed folder */
 .mod-folder.drag-over:not(.open) .mod-folder-header {
-  padding: 10px 4px;
+  padding: var(--space-3) 4px;
 }
 .mod-folder-chevron {
   width: 26px;
@@ -2313,8 +2313,8 @@ body.af-comp-open #gb-tooltip {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
-  padding: 2px 6px;
-  margin-left: -6px;
+  padding: 2px var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
   min-width: 6ch;
   max-width: min(420px, 100%);
   field-sizing: content;
@@ -2336,7 +2336,7 @@ body.af-comp-open #gb-tooltip {
   text-overflow: clip;
 }
 .mod-folder-meta {
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.7);
   font-family: var(--font-base);
@@ -2386,7 +2386,7 @@ body.af-comp-open #gb-tooltip {
   margin-bottom: 0;
 }
 .mod-folder-empty {
-  padding: 22px;
+  padding: var(--space-6);
   border-radius: 14px;
   border: 1.5px dashed rgba(60, 60, 67, 0.35);
   text-align: center;
@@ -2424,7 +2424,7 @@ body.af-comp-open #gb-tooltip {
   bottom: -13px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px 11px;
+  padding: 4px var(--space-3);
   border-radius: 12px;
   background: var(--mod-badge);
   color: #fff;
@@ -2478,8 +2478,8 @@ body.af-comp-open #gb-tooltip {
 /* Drop zones between modules for reordering — large hit area, thin visual line */
 .mod-drop-zone {
   height: 0;
-  padding: 14px 0;
-  margin: -14px 0;
+  padding: var(--space-4) 0;
+  margin: calc(-1 * var(--space-4)) 0;
   position: relative;
   z-index: 5;
   border-radius: 2px;
@@ -2499,7 +2499,7 @@ body.af-comp-open #gb-tooltip {
 }
 .mod-drop-zone.drag-over {
   padding: 16px 0;
-  margin: -10px 0;
+  margin: calc(-1 * var(--space-3)) 0;
 }
 .mod-drop-zone.drag-over::after {
   background: var(--active);
@@ -2510,9 +2510,9 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 14px;
+  padding: var(--space-4);
   margin-top: 8px;
   border: 2px dashed var(--border);
   border-radius: var(--radius);
@@ -2560,7 +2560,7 @@ body.af-comp-open #gb-tooltip {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 600;
-  padding: 1px 7px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius);
   border: 1.5px solid;
   background: transparent;
@@ -2571,13 +2571,13 @@ body.af-comp-open #gb-tooltip {
 .af-cc-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-cc-chip {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
+  gap: var(--space-1);
+  padding: var(--space-2) 12px;
   font-family: var(--font-base);
   font-size: var(--text-base);
   font-weight: 500;
@@ -2675,7 +2675,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-scope-btn {
   height: 30px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -2726,7 +2726,7 @@ body.af-comp-open #gb-tooltip {
   gap: 8px;
   height: 36px;
   margin: 12px 12px 4px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -2770,7 +2770,7 @@ body.af-comp-open #gb-tooltip {
 .rb-class {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: 100%;
   padding: 12px 12px 4px;
   border: none;
@@ -2797,7 +2797,7 @@ body.af-comp-open #gb-tooltip {
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 9px 12px;
+  padding: var(--space-2) 12px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -2836,7 +2836,7 @@ body.af-comp-open #gb-tooltip {
   color: var(--text-3);
 }
 .rb-hint {
-  padding: 10px 16px;
+  padding: var(--space-3) 16px;
   border-top: 1px solid var(--divider-subtle);
   font-size: var(--text-xs);
   color: var(--text-3);
@@ -2861,7 +2861,7 @@ body.af-comp-open #gb-tooltip {
 .rb-title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .rb-title {
@@ -2886,7 +2886,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-sub {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: center;
   flex-wrap: wrap;
   font-size: var(--text-sm);
@@ -2896,7 +2896,7 @@ body.af-comp-open #gb-tooltip {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border-radius: 12px;
   background: var(--active-light);
   color: var(--link);
@@ -2910,7 +2910,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-btn {
   height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
@@ -2920,7 +2920,7 @@ body.af-comp-open #gb-tooltip {
   color: var(--text);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2959,7 +2959,7 @@ body.af-comp-open #gb-tooltip {
   top: 44px;
   z-index: 2;
   width: 200px;
-  padding: 6px;
+  padding: var(--space-2);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2990,7 +2990,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-menu-sep {
   height: 1px;
-  margin: 6px 0;
+  margin: var(--space-2) 0;
   background: var(--divider-medium);
 }
 
@@ -3004,7 +3004,7 @@ body.af-comp-open #gb-tooltip {
   width: 100%;
   border-collapse: separate;
   border-spacing: 6px 0;
-  margin: 0 -6px;
+  margin: 0 calc(-1 * var(--space-2));
   table-layout: fixed;
 }
 .rb-grid th,
@@ -3014,13 +3014,13 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-crit-head {
   width: 210px;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-3);
 }
 .rb-level-head {
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border-radius: 6px;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -3052,7 +3052,7 @@ body.af-comp-open #gb-tooltip {
 .rb-stats {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
   font-size: var(--text-sm);
   color: var(--text-3);
@@ -3063,7 +3063,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-stats-scope {
   height: 28px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--surface);
@@ -3080,7 +3080,7 @@ body.af-comp-open #gb-tooltip {
 .rb-crit-wrap {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .rb-crit-main {
   flex: 1;
@@ -3097,7 +3097,7 @@ body.af-comp-open #gb-tooltip {
 .rb-overall {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
   flex-shrink: 0;
   padding-top: 12px;
   border-top: 1px solid var(--divider-medium);
@@ -3134,7 +3134,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-crit,
 .rb-cell {
-  padding: 12px 10px;
+  padding: 12px var(--space-3);
   border-top: 1px solid var(--divider-medium);
 }
 .rb-crit {
@@ -3150,7 +3150,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 .rb-chip {
   display: inline-block;
@@ -3174,8 +3174,8 @@ body.af-comp-open #gb-tooltip {
 .rb-note {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 10px;
   font-size: var(--text-sm);
@@ -3194,11 +3194,11 @@ body.af-comp-open #gb-tooltip {
 .rb-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .rb-weight {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-xs);
   color: var(--text-3);
 }
@@ -3210,7 +3210,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-cell-value {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-xs);
   color: var(--text-3);
 }
@@ -3220,13 +3220,13 @@ body.af-comp-open #gb-tooltip {
   align-items: center;
   gap: 16px;
   flex-shrink: 0;
-  padding-top: 14px;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--divider-medium);
 }
 .rb-used {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
   min-width: 0;
 }
@@ -3242,7 +3242,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rb-use-chip {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 13px;
   background: var(--surface);
@@ -3273,7 +3273,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
   text-align: center;
 }
 .rb-empty-title {
@@ -3298,7 +3298,7 @@ body.af-comp-open #gb-tooltip {
     height: 36px;
   }
   .rb-pane {
-    padding: 18px 18px;
+    padding: var(--space-4) var(--space-4);
   }
 }
 @media (max-width: 760px) {
@@ -3342,7 +3342,7 @@ body.af-comp-open #gb-tooltip {
   align-items: center;
   gap: 12px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   font-family: var(--font-base);
   font-size: var(--text-base);
   color: var(--text);
@@ -3426,7 +3426,7 @@ body.af-comp-open #gb-tooltip {
 .rubric-editor-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
   padding: 20px 28px 16px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -3475,7 +3475,7 @@ body.af-comp-open #gb-tooltip {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 11px 14px;
+  padding: var(--space-3) var(--space-4);
   color: var(--text);
   outline: none;
   margin-bottom: 20px;
@@ -3499,8 +3499,8 @@ body.af-comp-open #gb-tooltip {
 .rubric-criterion-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   background: var(--overlay-hover);
   border-bottom: 1px solid var(--border);
   cursor: pointer;
@@ -3573,7 +3573,7 @@ body.af-comp-open #gb-tooltip {
   font-size: var(--text-xs);
   font-weight: 500;
   color: var(--text-2);
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--sec) 35%, transparent);
   background: color-mix(in srgb, var(--sec) 10%, transparent);
@@ -3586,7 +3586,7 @@ body.af-comp-open #gb-tooltip {
 .rubric-criterion-weight-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   color: var(--text-2);
   font-weight: 500;
@@ -3594,7 +3594,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rubric-criterion-weight {
   width: 54px;
-  padding: 4px 6px;
+  padding: 4px var(--space-2);
   font-family: var(--font-base);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -3636,8 +3636,8 @@ body.af-comp-open #gb-tooltip {
 .rubric-criterion-body {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 16px 18px 18px;
+  gap: var(--space-4);
+  padding: 16px var(--space-4) var(--space-4);
 }
 .rubric-part-label {
   font-size: var(--text-xs);
@@ -3665,7 +3665,7 @@ body.af-comp-open #gb-tooltip {
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-2);
-  margin: 10px 0 6px;
+  margin: var(--space-3) 0 var(--space-2);
 }
 .rubric-comp-group:first-of-type {
   margin-top: 0;
@@ -3673,13 +3673,13 @@ body.af-comp-open #gb-tooltip {
 .rubric-comp-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .rubric-comp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 12px 5px 7px;
+  gap: var(--space-2);
+  padding: var(--space-1) 12px var(--space-1) var(--space-2);
   font-family: var(--font-base);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -3750,7 +3750,7 @@ body.af-comp-open #gb-tooltip {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px 7px 12px;
+  padding: var(--space-2) var(--space-3) var(--space-2) 12px;
   border-bottom: 1px solid var(--border);
 }
 .rubric-level-name {
@@ -3767,7 +3767,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rubric-level-value {
   width: 44px;
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   font-family: var(--font-base);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -3846,13 +3846,13 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 8px 10px;
+  padding: 8px 8px var(--space-3);
   border-top: 1px dashed var(--border);
 }
 .rubric-check-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   padding: 1px 0;
   border-radius: var(--radius-sm);
 }
@@ -3885,7 +3885,7 @@ body.af-comp-open #gb-tooltip {
 .rubric-check-input {
   flex: 1;
   min-width: 0;
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   font-family: var(--font-base);
   font-size: var(--text-sm);
   line-height: 1.35;
@@ -3908,7 +3908,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rubric-check-remove {
   flex-shrink: 0;
-  padding: 2px 5px;
+  padding: 2px var(--space-1);
   font-size: var(--text-xs);
   line-height: 1;
   color: var(--text-3);
@@ -3930,7 +3930,7 @@ body.af-comp-open #gb-tooltip {
 .rubric-add-check-btn {
   align-self: flex-start;
   margin: 4px 0 0 16px;
-  padding: 3px 9px;
+  padding: var(--space-1) var(--space-2);
   font-family: var(--font-base);
   font-size: var(--text-xs);
   font-weight: 500;
@@ -3959,7 +3959,7 @@ body.af-comp-open #gb-tooltip {
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
-  padding: 14px 28px;
+  padding: var(--space-4) 28px;
   border-top: 1px solid var(--border);
   flex-shrink: 0;
   background: var(--surface);
@@ -4054,8 +4054,8 @@ body.af-comp-open #gb-tooltip {
 .af-share {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 14px;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 .af-share-bar {
   display: flex;
@@ -4091,7 +4091,7 @@ body.af-comp-open #gb-tooltip {
 .af-untagged-note {
   font-size: var(--text-sm);
   color: var(--text-2);
-  margin: 6px 0 12px;
+  margin: var(--space-2) 0 12px;
 }
 /* Why scored work in a class with categories needs one (shown while
    none is chosen in the form or the copy dialog). */
@@ -4118,11 +4118,11 @@ body.af-comp-open #gb-tooltip {
 .rubric-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   font-family: var(--font-base);
   font-size: var(--text-xs);
   font-weight: 600;
-  padding: 1px 7px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius);
   border: 1.5px solid var(--text-3);
   color: var(--text-3);
@@ -4141,8 +4141,8 @@ body.af-comp-open #gb-tooltip {
 .rsg-student {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 16px 14px;
+  gap: var(--space-3);
+  padding: 16px 16px var(--space-4);
 }
 .rsg-student + .rsg-student {
   border-top: 8px solid var(--surface-2);
@@ -4150,7 +4150,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-student-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
 }
 /* Group work on the page: the group's members under its name, each with
    their own status and ⋯ menu (Group grading). */
@@ -4170,12 +4170,12 @@ body.af-comp-open #gb-tooltip {
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding: 0 6px 0 10px;
+  padding: 0 var(--space-2) 0 var(--space-3);
   border-radius: 10px;
   background: rgba(118, 118, 128, 0.08);
 }
 .rsg-group-member.is-separate {
-  padding-right: 10px;
+  padding-right: var(--space-3);
 }
 .rsg-group-member-name {
   font-size: var(--text-base);
@@ -4204,11 +4204,11 @@ body.af-comp-open #gb-tooltip {
 }
 .rsg-status .grader-status-btn {
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   font-size: var(--text-xs);
 }
 .rsg-status .grader-status-sep {
-  margin: 6px 0;
+  margin: var(--space-2) 0;
 }
 .rsg-student-head .score-row-action {
   margin-left: auto;
@@ -4237,7 +4237,7 @@ body.af-comp-open #gb-tooltip {
   width: 100%;
   height: 36px;
   margin: 0;
-  padding: 7px 12px;
+  padding: var(--space-2) 12px;
   border: 1px solid #aeaeb2;
   border-radius: 9px;
   background: var(--surface);
@@ -4298,14 +4298,14 @@ body.af-comp-open #gb-tooltip {
 .rsg-criterion-side {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   padding-top: 2px;
   min-width: 0;
 }
 .rsg-criterion-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 700;
   line-height: 1.3;
@@ -4320,7 +4320,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-crit-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 /* The level control: a grey track, the chosen level solid with white text. */
@@ -4349,7 +4349,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-level-sep {
   width: 1px;
   flex-shrink: 0;
-  margin: 7px 0;
+  margin: var(--space-2) 0;
   background: rgba(60, 60, 67, 0.25);
 }
 .rsg-level.active + .rsg-level-sep,
@@ -4406,13 +4406,13 @@ body.af-comp-open #gb-tooltip {
 .ldg-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 16px;
+  gap: var(--space-4);
+  padding: var(--space-3) 16px;
   box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
 }
 .ldg-tally {
   display: flex;
-  gap: 14px;
+  gap: var(--space-4);
   font-size: var(--text-sm);
   color: var(--text);
 }
@@ -4427,7 +4427,7 @@ body.af-comp-open #gb-tooltip {
 }
 .ldg-action {
   height: 28px;
-  padding: 0 11px;
+  padding: 0 var(--space-3);
   border: none;
   border-radius: 14px;
   background: rgba(118, 118, 128, 0.12);
@@ -4452,7 +4452,7 @@ body.af-comp-open #gb-tooltip {
   grid-template-columns: var(--ldg-cols);
   gap: 12px;
   align-items: center;
-  padding: 6px 16px;
+  padding: var(--space-2) 16px;
   box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -4465,7 +4465,7 @@ body.af-comp-open #gb-tooltip {
   align-items: center;
   min-height: 44px;
   margin: 0;
-  padding: 7px 16px;
+  padding: var(--space-2) 16px;
   border: none;
   border-radius: 0;
   box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
@@ -4477,7 +4477,7 @@ body.af-comp-open #gb-tooltip {
   /* Undo the generic .score-row:hover widening (margin 0 -8px): these rows
      already carry their padding, so the widening slid every control left. */
   margin: 0;
-  padding: 7px 16px;
+  padding: var(--space-2) 16px;
   background: transparent;
 }
 .score-row.ldg-row:focus-visible {
@@ -4502,12 +4502,12 @@ body.af-comp-open #gb-tooltip {
 }
 .ldg-seg {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .cmp-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 30px;
   padding: 0 12px;
   border: none;
@@ -4563,11 +4563,11 @@ body.af-comp-open #gb-tooltip {
 }
 .ldg-status .grader-status-btn {
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   font-size: var(--text-xs);
 }
 .ldg-status .grader-status-sep {
-  margin: 6px 0;
+  margin: var(--space-2) 0;
 }
 /* Comment: a blue-tinted pill with its count */
 /* The row's Overall Comment field, taking the rest of the row. */
@@ -4585,7 +4585,7 @@ body.af-comp-open #gb-tooltip {
   width: 60px;
   height: 30px;
   box-sizing: border-box;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: 8px;
   background: rgba(118, 118, 128, 0.12);
@@ -4619,7 +4619,7 @@ body.af-comp-open #gb-tooltip {
 }
 .ldg-pts .gb-pts-live-pct {
   min-width: 44px;
-  margin-left: 14px;
+  margin-left: var(--space-4);
   font-family: inherit;
   font-size: var(--text-base);
   font-weight: 600;
@@ -4628,8 +4628,8 @@ body.af-comp-open #gb-tooltip {
 .ldg-stats {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 10px 16px;
+  gap: var(--space-4);
+  padding: var(--space-3) 16px;
   background: rgba(118, 118, 128, 0.06);
   box-shadow: inset 0 0.5px 0 var(--divider-heavy);
   font-size: var(--text-sm);
@@ -4657,15 +4657,15 @@ body.af-comp-open #gb-tooltip {
 .rsg-level.has-mods {
   padding: 0;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .rsg-level-name {
-  margin-left: 10px;
+  margin-left: var(--space-3);
   white-space: nowrap;
 }
 .rsg-mods {
   flex-shrink: 0;
-  margin-right: 3px;
+  margin-right: var(--space-1);
   display: flex;
   align-items: center;
   padding: 1px;
@@ -4718,7 +4718,7 @@ body.af-comp-open #gb-tooltip {
     gap: 2px;
   }
   .rsg-level.has-mods .rsg-level-name {
-    margin-left: 6px;
+    margin-left: var(--space-2);
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4734,8 +4734,8 @@ body.af-comp-open #gb-tooltip {
 /* Student assignment status toggles (excused / not submitted) */
 .student-status-toggles {
   display: flex;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 .student-status-row2 {
   margin-top: 2px;
@@ -4744,7 +4744,7 @@ body.af-comp-open #gb-tooltip {
   font-family: var(--font-base);
   font-size: var(--text-sm);
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 4px var(--space-3);
   border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   background: transparent;
@@ -4814,7 +4814,7 @@ body.af-comp-open #gb-tooltip {
 }
 .comment-btn .comment-count {
   background: rgba(0, 0, 0, 0.2);
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius);
   font-size: var(--text-2xs);
   font-weight: 700;
@@ -4899,13 +4899,13 @@ body.af-comp-open #gb-tooltip {
 .comment-popover-entries {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .comment-entry {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border-radius: 8px;
   background: var(--bg);
 }
@@ -4967,13 +4967,13 @@ body.af-comp-open #gb-tooltip {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 6px 8px;
+  padding: var(--space-2) 8px;
   resize: vertical;
 }
 .comment-entry-edit-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .comment-entry-del:hover {
   color: var(--priority);
@@ -4993,7 +4993,7 @@ body.af-comp-open #gb-tooltip {
 }
 .comment-popover-capture {
   display: block;
-  padding: 10px 16px 14px;
+  padding: var(--space-3) 16px var(--space-4);
 }
 .comment-popover-capture .obsc {
   border: 0;
@@ -5049,7 +5049,7 @@ body.af-comp-open #gb-tooltip {
   min-width: 0;
   height: 40px;
   box-sizing: border-box;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   font-family: var(--font-base);
   font-size: var(--text-base);
   font-weight: 500;
@@ -5128,7 +5128,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: var(--space-4);
 }
 .af-copy-dates-bar[hidden] {
   display: none;
@@ -5148,7 +5148,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 #af-copy-dates:empty {
   display: none;
@@ -5213,8 +5213,8 @@ body.af-comp-open #gb-tooltip {
 .copy-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 10px 0 16px;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 16px;
   max-height: 60vh;
   overflow-y: auto;
   font-size: var(--text-md);
@@ -5223,8 +5223,8 @@ body.af-comp-open #gb-tooltip {
 .copy-review-class {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-3) 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -5244,7 +5244,7 @@ body.af-comp-open #gb-tooltip {
 .copy-review-check {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-md);
   color: var(--text);
   cursor: pointer;
@@ -5267,14 +5267,14 @@ body.af-comp-open #gb-tooltip {
 }
 .copy-change-list {
   margin: 0;
-  padding-left: 26px;
+  padding-left: var(--space-6);
   color: var(--text-2);
   line-height: 1.5;
 }
 .copy-from-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 /* ── Add From Another Class (teacher/add-from-class.js) ──────────────
@@ -5304,7 +5304,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px 24px 14px;
+  padding: 20px 24px var(--space-4);
 }
 .afrom-title {
   margin: 0;
@@ -5324,7 +5324,7 @@ body.af-comp-open #gb-tooltip {
 .afrom-from {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .afrom-label {
   flex-shrink: 0;
@@ -5335,7 +5335,7 @@ body.af-comp-open #gb-tooltip {
 .afrom-classes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .afrom-class {
@@ -5391,7 +5391,7 @@ body.af-comp-open #gb-tooltip {
 .afrom-row {
   display: grid;
   grid-template-columns: var(--afrom-cols);
-  column-gap: 14px;
+  column-gap: var(--space-4);
   align-items: center;
   padding: 0 24px;
 }
@@ -5436,8 +5436,8 @@ body.af-comp-open #gb-tooltip {
 }
 .afrom-row {
   min-height: 38px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
   box-sizing: border-box;
   border-bottom: 1px solid var(--divider-subtle);
   font-size: var(--text-base);
@@ -5562,7 +5562,7 @@ body.af-comp-open #gb-tooltip {
 
 /* Rubric editor: note about scored criteria whose top value changed. */
 .rubric-guard-note {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   padding: 8px 12px;
   border-radius: 6px;
   background: var(--score-2-bg);
@@ -5584,7 +5584,7 @@ body.af-comp-open #gb-tooltip {
    criterion has a comment. C opens it on the focused row. */
 .rsg-crit-comment {
   height: 26px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border: none;
   border-radius: 7px;
   background: rgba(0, 122, 255, 0.12);
@@ -5602,15 +5602,15 @@ body.af-comp-open #gb-tooltip {
    rubric, not feedback. The chosen level's cell is the one that reads dark. */
 .rsg-words {
   display: flex;
-  margin-top: -3px;
-  padding: 6px 2px 7px;
+  margin-top: calc(-1 * var(--space-1));
+  padding: var(--space-2) 2px var(--space-2);
   border-radius: 0 0 9px 9px;
   background: rgba(118, 118, 128, 0.07);
 }
 .rsg-words-col {
   flex: 1;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   font-size: var(--text-xs);
   line-height: 1.35;
   color: var(--text-3, var(--text-2));
@@ -5631,8 +5631,8 @@ body.af-comp-open #gb-tooltip {
 /* The teacher's comment to the student, marked as feedback: a blue rule and
    its name, so it never reads as the rubric's own words. */
 .rsg-crit-note {
-  margin-top: 6px;
-  padding: 1px 4px 1px 10px;
+  margin-top: var(--space-2);
+  padding: 1px 4px 1px var(--space-3);
   border-left: 3px solid var(--link);
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -5678,7 +5678,7 @@ body.af-comp-open #gb-tooltip {
   background: rgba(0, 122, 255, 0.2);
 }
 .rsg-crit-edit {
-  margin-top: 6px;
+  margin-top: var(--space-2);
   animation: rsg-crit-edit-in var(--duration-fast) var(--ease-out);
 }
 @keyframes rsg-crit-edit-in {
@@ -5705,7 +5705,7 @@ body.af-comp-open #gb-tooltip {
   width: 100%;
   min-height: 36px;
   margin: 0;
-  padding: 7px 76px 7px 12px;
+  padding: var(--space-2) 76px var(--space-2) 12px;
   border: 1px solid #aeaeb2;
   border-radius: 9px;
   background: var(--surface);
@@ -5756,9 +5756,9 @@ body.af-comp-open #gb-tooltip {
 .rsg-crit-reuse {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-2);
 }
@@ -5771,7 +5771,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-crit-reuse-chip {
   min-width: 0;
   max-width: 460px;
-  padding: 3px 8px;
+  padding: var(--space-1) 8px;
   border: 0;
   border-radius: 6px;
   background: rgba(0, 122, 255, 0.1);
@@ -5811,7 +5811,7 @@ body.af-comp-open #gb-tooltip {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  margin: 4px 0 6px;
+  margin: 4px 0 var(--space-2);
   padding: 0 2px;
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -5842,15 +5842,15 @@ body.af-comp-open #gb-tooltip {
 .rsg-crit-bank {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
 }
 .rsg-crit-bank-label {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   height: 24px;
   margin: 0;
   padding: 0;
@@ -5874,7 +5874,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-crit-bank-chips {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   flex: 1;
 }
@@ -5889,7 +5889,7 @@ body.af-comp-open #gb-tooltip {
   min-width: 0;
   max-width: 100%;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 6px;
   background: rgba(0, 122, 255, 0.1);
@@ -5925,9 +5925,9 @@ body.af-comp-open #gb-tooltip {
   display: inline-flex;
   align-items: center;
   flex: none;
-  gap: 5px;
+  gap: var(--space-1);
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 6px;
   font: inherit;
@@ -5950,7 +5950,7 @@ body.af-comp-open #gb-tooltip {
 }
 /* The opened bank: one soft panel, so its rows read as one thing. */
 .rsg-crit-bank-panel {
-  padding: 9px 10px 7px;
+  padding: var(--space-2) var(--space-3) var(--space-2);
   border-radius: 10px;
   background: rgba(118, 118, 128, 0.08);
 }
@@ -5962,7 +5962,7 @@ body.af-comp-open #gb-tooltip {
   font-size: var(--text-sm);
 }
 .rsg-crit-bank-line + .rsg-crit-bank-line {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 .rsg-crit-bank-lv {
   flex: none;
@@ -5989,7 +5989,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rsg-crit-bank-line.is-edit {
   justify-content: flex-end;
-  margin-top: 3px;
+  margin-top: var(--space-1);
 }
 .rsg-crit-bank-edit {
   display: inline-flex;
@@ -6021,11 +6021,11 @@ body.af-comp-open #gb-tooltip {
 /* Line for One Student (group work): a member's own field under the
    group's, and the buttons that open one. */
 .rsg-crit-own {
-  margin: 6px 0 0 24px;
+  margin: var(--space-2) 0 0 24px;
 }
 .rsg-crit-own-label {
   display: block;
-  margin: 0 0 3px 2px;
+  margin: 0 0 var(--space-1) 2px;
   font-size: var(--text-xs);
   font-weight: 700;
   color: var(--text-2);
@@ -6037,13 +6037,13 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
-  margin-top: 6px;
+  gap: 4px var(--space-2);
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-2);
 }
 .rsg-crit-each-btn {
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   border: 0;
   border-radius: 5px;
   background: none;
@@ -6059,7 +6059,7 @@ body.af-comp-open #gb-tooltip {
 }
 /* A saved line for one student, under the group's comment. */
 .rsg-crit-own-note {
-  margin: 3px 0 0 13px;
+  margin: var(--space-1) 0 0 var(--space-3);
   font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--text-2);
@@ -6089,7 +6089,7 @@ body.af-comp-open #gb-tooltip {
   font-weight: 600;
 }
 .rubric-copy-summary {
-  padding-left: 22px;
+  padding-left: var(--space-6);
   font-size: var(--text-sm);
   line-height: 1.4;
 }
@@ -6106,7 +6106,7 @@ body.af-comp-open #gb-tooltip {
 /* Rubric editor: "Draft from …" beside the Level descriptors label, and the
    competency picker behind "+ From competency". */
 .rubric-draft-btn {
-  margin-left: 10px;
+  margin-left: var(--space-3);
   padding: 2px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -6135,7 +6135,7 @@ body.af-comp-open #gb-tooltip {
 .rb-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .rb-title-row {
@@ -6146,7 +6146,7 @@ body.af-comp-open #gb-tooltip {
   display: inline-flex;
   align-items: center;
   height: 18px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border-radius: 5px;
   background: var(--accent-purple-light);
   color: var(--accent-purple);
@@ -6171,7 +6171,7 @@ body.af-comp-open #gb-tooltip {
 .rb-cell-check {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   line-height: 1.35;
   color: var(--text-2);
@@ -6222,7 +6222,7 @@ body.af-comp-open #gb-tooltip {
 }
 .rsg-checks-btn {
   height: 26px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6251,8 +6251,8 @@ body.af-comp-open #gb-tooltip {
 /* A criterion with its checklist open: a pale blue panel holding the
    suggestion under the tools and a column of boxes under each level. */
 .rsg-criterion-row.has-checklist {
-  padding: 10px;
-  margin: 0 -10px;
+  padding: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
   border-radius: 14px;
   background: rgba(0, 122, 255, 0.035);
   box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.22);
@@ -6260,13 +6260,13 @@ body.af-comp-open #gb-tooltip {
 .rsg-criterion-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 6px;
+  row-gap: var(--space-2);
   min-width: 0;
 }
 .rsg-checklist-advice {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
   margin-top: 4px;
 }
 .rsg-checklist-head {
@@ -6301,13 +6301,13 @@ body.af-comp-open #gb-tooltip {
 }
 .rsg-checklist-col {
   min-width: 0;
-  padding: 10px 12px;
+  padding: var(--space-3) var(--space-2);
   border-radius: 10px;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-2);
 }
 .rsg-checklist-col.is-chosen.l4 {
   background: color-mix(in srgb, var(--score-4) 9%, var(--surface));
@@ -6328,7 +6328,7 @@ body.af-comp-open #gb-tooltip {
 .rsg-check {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   line-height: 1.4;
   color: var(--text);
@@ -6416,7 +6416,7 @@ body.af-comp-open #gb-tooltip {
 }
 .grader-done {
   height: 30px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: var(--radius-sm);
   background: var(--active-fill);
@@ -6433,7 +6433,7 @@ body.af-comp-open #gb-tooltip {
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   border: none;
   border-radius: 8px;
   background: rgba(0, 122, 255, 0.1);
@@ -6464,12 +6464,12 @@ body.af-comp-open #gb-tooltip {
   padding: 20px 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
 }
 .grader-student-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
 }
 .grader-student {
   margin: 0;
@@ -6571,7 +6571,7 @@ body.af-comp-open #gb-tooltip {
 }
 .grader-caught-up-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grader-spacer {
   flex: 1;
@@ -6587,7 +6587,7 @@ body.af-comp-open #gb-tooltip {
 .grader-status-sep {
   width: 1px;
   flex-shrink: 0;
-  margin: 7px 0;
+  margin: var(--space-2) 0;
   background: rgba(60, 60, 67, 0.25);
 }
 .grader-status-btn.is-on + .grader-status-sep,
@@ -6601,7 +6601,7 @@ body.af-comp-open #gb-tooltip {
 }
 .grader-status-btn {
   height: 28px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -6640,7 +6640,7 @@ body.af-comp-open #gb-tooltip {
 .grader-members {
   background: var(--surface);
   border-radius: 16px;
-  padding: 14px 16px 16px;
+  padding: var(--space-4) 16px 16px;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),
     0 0 0 0.5px var(--divider-medium);
@@ -6651,7 +6651,7 @@ body.af-comp-open #gb-tooltip {
   display: none;
 }
 .grader-members-title {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   font-size: var(--text-md);
   font-weight: 700;
   color: var(--text);
@@ -6665,7 +6665,7 @@ body.af-comp-open #gb-tooltip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--space-2) 12px;
   padding: 8px 0;
   border-top: 1px solid var(--divider-subtle);
 }
@@ -6722,7 +6722,7 @@ button.grader-member-name {
   right: 0;
   z-index: 5;
   min-width: 200px;
-  padding: 5px;
+  padding: var(--space-1);
   border-radius: 10px;
   background: var(--surface);
   box-shadow:
@@ -6734,7 +6734,7 @@ button.grader-member-name {
 }
 .grader-member-menu button {
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -6750,7 +6750,7 @@ button.grader-member-name {
   background: rgba(0, 122, 255, 0.1);
 }
 .grader-member .grader-status-btn {
-  padding: 0 10px;
+  padding: 0 var(--space-3);
 }
 .grader-member-separate {
   display: flex;
@@ -6767,7 +6767,7 @@ button.grader-member-name {
 }
 .grader-member-back {
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: none;
   border-radius: 8px;
   background: rgba(118, 118, 128, 0.14);
@@ -6786,7 +6786,7 @@ button.grader-member-name {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--space-2));
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--text);
@@ -6797,7 +6797,7 @@ button.grader-member-name {
   margin: 0;
   background: var(--surface);
   border-radius: 16px;
-  padding: 4px 14px;
+  padding: 4px var(--space-4);
 }
 /* The dialog grades one student: their name, status and Comment live in
    its header and the Overall Comment, so the grids' own copies stand aside. */
@@ -6818,7 +6818,7 @@ button.grader-member-name {
    the Report · Optional", that opens to the field (Colin, Nov 13: the open
    box confused teachers). Open by itself where a note is written. */
 .grader-report-note {
-  margin: -6px 16px 0;
+  margin: calc(-1 * var(--space-2)) 16px 0;
   padding: 0 4px;
 }
 .grader-report-note[hidden] {
@@ -6828,7 +6828,7 @@ button.grader-member-name {
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
   cursor: pointer;
   list-style: none;
   color: var(--text-2);
@@ -6871,15 +6871,15 @@ button.grader-member-name {
 .grader-report-note-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 4px 0 8px 14px;
+  padding: 4px 0 8px var(--space-4);
 }
 /* The same field edges as every comment field (.grdt-note), one line. */
 .grader-report-note-input {
   box-sizing: border-box;
   height: 36px;
-  padding: 7px 12px;
+  padding: var(--space-2) 12px;
   border: 1px solid #aeaeb2;
   border-radius: 9px;
   background: var(--surface);
@@ -7003,7 +7003,7 @@ button.grader-member-name {
   flex-shrink: 0;
   min-height: 56px;
   box-sizing: border-box;
-  padding: 6px 44px;
+  padding: var(--space-2) 44px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -7013,7 +7013,7 @@ button.grader-member-name {
 }
 .grader-return-btn {
   height: 34px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: 17px;
   background: var(--active-fill);
@@ -7060,7 +7060,7 @@ button.grader-member-name {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border-radius: 12px;
   border: 1.5px dashed var(--score-3);
   color: var(--score-3-text);
@@ -7108,7 +7108,7 @@ button.grader-member-name {
 .grader-return-all {
   flex-shrink: 0;
   height: 30px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: 15px;
   background: var(--active-fill);
@@ -7224,7 +7224,7 @@ button.grader-member-name {
   flex-shrink: 0;
   min-height: 44px;
   box-sizing: border-box;
-  padding: 6px 16px;
+  padding: var(--space-2) 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -7245,13 +7245,13 @@ button.grader-member-name {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
 }
 
 .grdt-crit {
   background: var(--surface);
   border-radius: 16px;
-  padding: 14px;
+  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -7278,7 +7278,7 @@ button.grader-member-name {
   gap: 4px;
 }
 .grdt-code {
-  padding: 3px 8px;
+  padding: var(--space-1) 8px;
   border-radius: 10px;
   background: rgba(118, 118, 128, 0.14);
   font-size: var(--text-xs);
@@ -7289,8 +7289,8 @@ button.grader-member-name {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px 3px 7px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-2);
   border-radius: 10px;
   background: rgba(255, 149, 0, 0.16);
   font-size: var(--text-xs);
@@ -7310,7 +7310,7 @@ button.grader-member-name {
   align-items: start;
 }
 .grdt-note-label {
-  padding: 9px 2px 0;
+  padding: var(--space-2) 2px 0;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
@@ -7330,7 +7330,7 @@ button.grader-member-name {
   width: 100%;
   height: 36px;
   margin: 0;
-  padding: 7px 12px;
+  padding: var(--space-2) 12px;
   border: 1px solid #aeaeb2;
   border-radius: 9px;
   background: var(--surface);
@@ -7376,11 +7376,11 @@ button.grader-member-name {
    under them; the checklist folded under its chip (a pale blue card while
    open, as the Assignments page's rows); the comment under the levels. */
 .grdr-rows {
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grdt-crit.grdr-crit {
   gap: 8px;
-  padding: 12px 14px;
+  padding: 12px var(--space-4);
 }
 .grdt-crit.grdr-crit.is-open {
   background: color-mix(in srgb, var(--active) 4%, var(--surface));
@@ -7390,7 +7390,7 @@ button.grader-member-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: var(--space-2) 8px;
 }
 .grdr-head .grdt-crit-name {
   font-size: var(--text-base);
@@ -7431,7 +7431,7 @@ button.grader-member-name {
 .grdr-note {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
   padding: 0 2px;
   border: none;
   background: none;
@@ -7444,7 +7444,7 @@ button.grader-member-name {
 }
 .grdr-note svg {
   flex-shrink: 0;
-  margin-top: 3px;
+  margin-top: var(--space-1);
   color: var(--active);
 }
 /* Narrow (Focus on Work): the checklist's columns stack, each under its
@@ -7469,7 +7469,7 @@ button.grader-member-name {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
 }
 .grdl-card,
 .grdp-card {
@@ -7477,7 +7477,7 @@ button.grader-member-name {
   grid-template-columns: 240px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
-  padding: 14px 16px;
+  padding: var(--space-4) 16px;
   background: var(--surface);
   border-radius: 16px;
   box-shadow:
@@ -7486,7 +7486,7 @@ button.grader-member-name {
   outline: none;
 }
 .grdp-card {
-  padding: 22px 24px;
+  padding: var(--space-6) 24px;
 }
 .grdl-card:focus-visible {
   box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.35);
@@ -7517,7 +7517,7 @@ button.grader-member-name {
 .grdl-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grdl-seg {
   flex: 1;
@@ -7662,13 +7662,13 @@ button.grader-member-name {
 .grdp-entry {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-4);
 }
 .grdp-input {
   box-sizing: border-box;
   width: 120px;
   height: 56px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border: none;
   border-radius: 12px;
   background: rgba(118, 118, 128, 0.12);
@@ -7691,8 +7691,8 @@ button.grader-member-name {
   color: var(--text);
 }
 .grdp-pct {
-  margin-left: 6px;
-  padding: 6px 12px;
+  margin-left: var(--space-2);
+  padding: var(--space-2) 12px;
   border-radius: 14px;
   background: rgba(118, 118, 128, 0.14);
   font-size: var(--text-md);
@@ -7702,7 +7702,7 @@ button.grader-member-name {
 .grdc-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grdc-btn {
   height: 64px;
@@ -7716,7 +7716,7 @@ button.grader-member-name {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-3);
   cursor: pointer;
 }
 .grdc-complete .grdc-icon-bg {
@@ -7780,8 +7780,8 @@ button.grader-member-name {
 .grader-inline-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0 10px;
+  gap: var(--space-3);
+  padding: 8px 0 var(--space-3);
   box-shadow: inset 0 -0.5px 0 var(--divider-medium);
 }
 .grader-inline-name {
@@ -7793,7 +7793,7 @@ button.grader-member-name {
 }
 .grader-inline .grader-status-btn {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   font-size: var(--text-xs);
 }
 .grader-inline .grader-hint {
@@ -7813,7 +7813,7 @@ button.grader-member-name {
 .grader-inline .grdp-card {
   background: none;
   border-radius: 0;
-  padding: 12px 0 14px;
+  padding: 12px 0 var(--space-4);
   box-shadow: inset 0 -0.5px 0 var(--divider-medium);
 }
 .grader-inline .grdt-crit:last-child,
@@ -7881,7 +7881,7 @@ button.grader-member-name {
   left: 30px;
   z-index: 50;
   width: 270px;
-  padding: 6px;
+  padding: var(--space-2);
   border-radius: 12px;
   background: var(--surface);
   box-shadow:
@@ -7894,14 +7894,14 @@ button.grader-member-name {
   display: flex;
 }
 .grader-inline .grader-status-sep {
-  margin: 6px 0;
+  margin: var(--space-2) 0;
 }
 
 /* Assessment card chips (plan PR 7): category capsule in its tint, the
    rubric outlined with its icon, core competencies outlined in their
    colour, collaboration in blue, Also In as a grey button. */
 .assess-meta .type-badge {
-  padding: 3px 10px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 10px;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -7956,7 +7956,7 @@ button.grader-member-name {
 .assess-meta .score-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: 10px;
   box-shadow: inset 0 0 0 1px rgba(60, 60, 67, 0.45);
   color: var(--text);
@@ -7967,7 +7967,7 @@ button.grader-member-name {
 }
 .assess-meta .rubric-badge {
   gap: 4px;
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border: none;
   border-radius: 10px;
   box-shadow: inset 0 0 0 1px rgba(60, 60, 67, 0.45);
@@ -7983,14 +7983,14 @@ button.grader-member-name {
   border-width: 1.5px;
 }
 .assess-meta .collab-badge {
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: 10px;
   background: var(--active-light);
   color: var(--link);
 }
 .assess-meta .copy-badge {
   height: 22px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border: none;
   border-radius: 11px;
   background: rgba(118, 118, 128, 0.12);
@@ -8022,13 +8022,13 @@ button.grader-member-name {
 .grsp-legend {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr) 232px;
-  column-gap: 10px;
-  padding: 2px 14px 0;
+  column-gap: var(--space-3);
+  padding: 2px var(--space-4) 0;
 }
 .grsp-legend > span {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
@@ -8039,7 +8039,7 @@ button.grader-member-name {
 .grdt-crit.grsp-crit {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr) 232px;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: stretch;
 }
 .grsp-note {
@@ -8053,7 +8053,7 @@ button.grader-member-name {
 .grsp-note-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
@@ -8069,11 +8069,11 @@ button.grader-member-name {
   resize: none;
 }
 .grsp-standard {
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
   text-align: center;
 }
 .grsp-standard .grdt-codes {
@@ -8106,7 +8106,7 @@ button.grader-member-name {
   flex: 0 1 auto;
   min-width: 0;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-sm);
@@ -8122,7 +8122,7 @@ button.grader-member-name {
   align-self: center;
 }
 .grader-inline .grdt-crit.grsp-crit {
-  padding: 12px 0 14px;
+  padding: 12px 0 var(--space-4);
 }
 
 /* Whole class: the Proficient standard once above the students, and Work On
@@ -8131,13 +8131,13 @@ button.grader-member-name {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 16px 12px;
+  padding: var(--space-3) 16px 12px;
   box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
 }
 .rsg-sp-strip-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--text);
@@ -8148,7 +8148,7 @@ button.grader-member-name {
   gap: 8px;
 }
 .rsg-sp-card {
-  padding: 10px 12px;
+  padding: var(--space-3) 12px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--score-3) 10%, var(--surface));
   display: flex;
@@ -8179,7 +8179,7 @@ button.grader-member-name {
 .rsg-sp-label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text);
@@ -8192,7 +8192,7 @@ button.grader-member-name {
   box-sizing: border-box;
   width: 100%;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   border: 1px solid #aeaeb2;
   border-radius: 8px;
   background: var(--surface);
@@ -8211,15 +8211,15 @@ button.grader-member-name {
   }
 }
 .rsg-grid.is-single-point .rsg-criteria {
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 /* ── DIBELS 8 benchmark (plan PR 19) ───────────────────────── */
 .dbl-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   border-radius: 10px;
   font-size: var(--text-xs);
   font-weight: 700;
@@ -8276,11 +8276,11 @@ button.grader-member-name {
 }
 .dbl-period .grader-status-btn {
   height: 26px;
-  padding: 0 11px;
+  padding: 0 var(--space-3);
   font-size: var(--text-xs);
 }
 .dbl-period .grader-status-sep {
-  margin: 6px 0;
+  margin: var(--space-2) 0;
 }
 .grader-status-btn.is-on.is-period {
   background: var(--surface);
@@ -8288,7 +8288,7 @@ button.grader-member-name {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 .dbl-no-grade {
-  padding: 3px 10px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 10px;
   background: rgba(118, 118, 128, 0.12);
   font-size: var(--text-xs);
@@ -8310,19 +8310,19 @@ button.grader-member-name {
   padding: 0 4px;
 }
 .grdl-card.dbl-card {
-  padding: 18px 22px;
+  padding: var(--space-4) var(--space-6);
 }
 .dbl-fields {
   display: flex;
   align-items: flex-end;
-  gap: 22px;
+  gap: var(--space-6);
   flex-wrap: wrap;
 }
 .dbl-field,
 .dbl-stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .dbl-stat-label {
   font-size: var(--text-sm);
@@ -8338,7 +8338,7 @@ button.grader-member-name {
   color: var(--text);
 }
 .dbl-stat-value .dbl-chip {
-  padding: 7px 14px;
+  padding: var(--space-2) var(--space-4);
   border-radius: 16px;
   font-size: var(--text-base);
 }
@@ -8346,7 +8346,7 @@ button.grader-member-name {
   box-sizing: border-box;
   width: 56px;
   height: 30px;
-  padding: 0 9px;
+  padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: 8px;
   background: rgba(118, 118, 128, 0.12);
@@ -8365,7 +8365,7 @@ button.grader-member-name {
 .dbl-input.is-big {
   width: 120px;
   height: 52px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border-radius: 12px;
   font-size: 1.625rem;
 }
@@ -8409,7 +8409,7 @@ button.grader-member-name {
 .dbl-count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text);
 }
@@ -8424,7 +8424,7 @@ button.grader-member-name {
   gap: 8px;
   min-width: 900px;
   align-items: center;
-  padding: 6px 16px;
+  padding: var(--space-2) 16px;
   box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
 }
 .dbl-head {
@@ -8440,7 +8440,7 @@ button.grader-member-name {
   text-align: right;
 }
 .dbl-head-groups {
-  padding-top: 10px;
+  padding-top: var(--space-3);
   padding-bottom: 0;
   box-shadow: none;
 }
@@ -8456,7 +8456,7 @@ button.grader-member-name {
 }
 .score-row.dbl-row:hover {
   margin: 0;
-  padding: 6px 16px;
+  padding: var(--space-2) 16px;
   background: transparent;
 }
 .dbl-row .dbl-input {
@@ -8506,11 +8506,11 @@ button.grader-member-name {
 .af-type-add:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-type-add-btns {
   display: flex;
-  gap: 14px;
+  gap: var(--space-4);
 }
 .af-past-card {
   max-width: 560px;
@@ -8525,7 +8525,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .af-past-group {
-  padding: 10px 4px 4px;
+  padding: var(--space-3) 4px 4px;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-3);
@@ -8538,7 +8538,7 @@ button.grader-member-name {
   justify-content: space-between;
   gap: 12px;
   min-height: 40px;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border: 0;
   border-radius: 8px;
   background: none;
@@ -8617,8 +8617,8 @@ button.grader-member-name {
 .af-rubric-starts.has-open .af-rubric-start.is-open {
   position: relative;
   z-index: 3;
-  margin-bottom: -10px;
-  padding-bottom: 22px;
+  margin-bottom: calc(-1 * var(--space-3));
+  padding-bottom: var(--space-6);
   border-radius: 10px 10px 0 0;
   background: var(--af-grey);
 }
@@ -8647,7 +8647,7 @@ button.grader-member-name {
 @media (max-width: 900px) {
   .af-rubric-starts.has-open .af-rubric-start.is-open {
     margin-bottom: 0;
-    padding-bottom: 10px;
+    padding-bottom: var(--space-3);
     border-radius: 10px;
   }
   .af-start-card.af-rubric-card,
@@ -8665,9 +8665,9 @@ button.grader-member-name {
 .af-start-pick {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--space-4);
   height: 470px;
-  padding: 12px 12px 10px;
+  padding: 12px 12px var(--space-3);
 }
 .af-start-side {
   display: flex;
@@ -8694,7 +8694,7 @@ button.grader-member-name {
 .af-start-row {
   display: grid;
   gap: 2px;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border: 0;
   border-radius: 8px;
   background: none;
@@ -8809,7 +8809,7 @@ button.grader-member-name {
   border-bottom-right-radius: inherit;
 }
 .af-ge-body {
-  padding: 0 6px 8px;
+  padding: 0 var(--space-2) 8px;
 }
 .af-ge-grid {
   margin: 0;
@@ -8821,8 +8821,8 @@ button.grader-member-name {
 .af-ge-crit-name {
   display: block;
   width: calc(100% + 12px);
-  margin: -5px -6px 0;
-  padding: 5px 6px;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) 0;
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: 6px;
   resize: none;
@@ -8851,7 +8851,7 @@ button.grader-member-name {
 .af-ge-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   height: 26px;
   padding: 0 4px 0 8px;
   border-radius: 4px;
@@ -8878,7 +8878,7 @@ button.grader-member-name {
 .af-ge-tools {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   margin-top: 8px;
   font-size: var(--text-sm);
 }
@@ -8928,7 +8928,7 @@ button.grader-member-name {
 }
 .af-ge-points {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-ge-points > span {
   font-weight: 600;
@@ -8986,8 +8986,8 @@ button.grader-member-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  padding: 8px 14px;
+  gap: var(--space-2) var(--space-3);
+  padding: 8px var(--space-4);
   font-size: var(--text-sm);
 }
 .af-ge-whole-label {
@@ -9012,7 +9012,7 @@ button.grader-member-name {
 .af-ge-pick {
   display: flex;
   gap: 8px;
-  padding: 6px 8px;
+  padding: var(--space-2) 8px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -9033,7 +9033,7 @@ button.grader-member-name {
 }
 .af-ge-cell {
   vertical-align: top;
-  padding: 6px 0;
+  padding: var(--space-2) 0;
 }
 /* A level cell reads like the Competency Rubric card's: the words sit in
    the cell. Empty, it is a soft field with its question; pointed at, a
@@ -9046,7 +9046,7 @@ button.grader-member-name {
   overflow: hidden;
   border: 0;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   background: transparent;
   font: inherit;
   font-size: var(--text-sm);
@@ -9076,13 +9076,13 @@ button.grader-member-name {
 .af-ge-checks {
   display: grid;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--text-sm);
 }
 .af-ge-check {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-ge-check-input {
   flex: 1;
@@ -9115,7 +9115,7 @@ button.grader-member-name {
   width: 100%;
   border: 0;
   border-radius: 8px;
-  padding: 7px 10px;
+  padding: var(--space-2) var(--space-3);
   background: rgba(0, 122, 255, 0.1);
   font: inherit;
   font-size: var(--text-sm);
@@ -9193,7 +9193,7 @@ button.grader-member-name {
 }
 .af-cm-overall-name {
   display: block;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-2);
@@ -9201,7 +9201,7 @@ button.grader-member-name {
 .af-cm-overall .af-cm-lines {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 6px;
+  column-gap: var(--space-2);
   margin-top: 0;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -9270,15 +9270,15 @@ button.grader-member-name {
     border-radius: 14px;
   }
   .grader-toolbar {
-    padding: 0 10px;
-    gap: 6px;
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
   }
   .grader-scroll {
     padding: 12px;
   }
   .grader-student-row {
     flex-wrap: wrap;
-    gap: 8px 10px;
+    gap: 8px var(--space-3);
   }
   .grader-student {
     font-size: 1.375rem;
@@ -9300,7 +9300,7 @@ button.grader-member-name {
     grid-template-columns: minmax(0, 1fr);
   }
   .grdp-card {
-    padding: 14px 16px;
+    padding: var(--space-4) 16px;
   }
   .grdl-controls {
     flex-wrap: wrap;
@@ -9374,7 +9374,7 @@ button.grader-member-name {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
-  padding: 12px 14px;
+  padding: 12px var(--space-4);
 }
 .af-work-row + .af-work-row {
   border-top: 1px solid var(--divider-subtle);
@@ -9402,7 +9402,7 @@ button.grader-member-name {
   gap: 8px;
 }
 .af-work-seg .seg-btn {
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   white-space: nowrap;
 }
 .af-work-until {
@@ -9421,7 +9421,7 @@ button.grader-member-name {
 }
 /* Cece Sees: the student page's card, small (s/page-view.css's look). */
 .af-work-peek {
-  padding: 14px;
+  padding: var(--space-4);
   border-radius: var(--radius);
   background: var(--bg);
 }
@@ -9429,10 +9429,10 @@ button.grader-member-name {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-3);
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 .af-peek-card {
-  padding: 14px;
+  padding: var(--space-4);
   border-radius: 16px;
   background: var(--surface);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
@@ -9451,7 +9451,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .af-peek-due {
-  padding: 2px 9px;
+  padding: 2px var(--space-2);
   border-radius: 999px;
   background: #fff3dc;
   color: #8a4b00;
@@ -9473,8 +9473,8 @@ button.grader-member-name {
 }
 .af-peek-cat {
   display: inline-block;
-  margin-top: 6px;
-  padding: 2px 9px;
+  margin-top: var(--space-2);
+  padding: 2px var(--space-2);
   border-radius: 999px;
   background: rgba(0, 122, 255, 0.1);
   color: var(--link);
@@ -9508,7 +9508,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .af-peek-fact {
-  margin: 10px 2px 0;
+  margin: var(--space-3) 2px 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--text-2);
@@ -9538,14 +9538,14 @@ button.grader-member-name {
   max-height: calc(97vh - 24px);
 }
 .grader-scroll-work {
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grader-work-line {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--space-2));
   color: var(--text-2);
   font-size: 13px;
 }
@@ -9554,7 +9554,7 @@ button.grader-member-name {
   color: var(--late, #b45309);
   background: transparent;
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 2px var(--space-3);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -9592,7 +9592,7 @@ button.grader-member-name {
 .grader-panel-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .grader-work {
@@ -9600,7 +9600,7 @@ button.grader-member-name {
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .grader-work-view {
@@ -9620,7 +9620,7 @@ button.grader-member-name {
 .grader-work-pager {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -9637,7 +9637,7 @@ button.grader-member-name {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   padding: 0 8px;
   cursor: pointer;
 }
@@ -9693,7 +9693,7 @@ button.grader-member-name {
 .grader-work-note {
   background: var(--surface);
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   font-size: 14px;
 }
 .grader-work-note-title {
@@ -9723,7 +9723,7 @@ button.grader-member-name {
 .grader-addwork {
   background: var(--surface);
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: var(--space-4) 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -9734,7 +9734,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .grader-addwork-title {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: 15px;
   font-weight: 700;
 }
@@ -9775,7 +9775,7 @@ button.grader-member-name {
 }
 .grader-setto-btn {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border-radius: 10px;
   border: 1px solid var(--divider-heavy);
   background: var(--bg);
@@ -9809,7 +9809,7 @@ button.grader-member-name {
   background: none;
   font: inherit;
   font-size: 14px;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border-radius: 6px;
   text-align: left;
   cursor: pointer;
@@ -9893,7 +9893,7 @@ button.grader-member-name {
 .grader-foot .grader-returned,
 .grader-return-next {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   white-space: nowrap;
@@ -9920,7 +9920,7 @@ button.grader-member-name {
   background: var(--btn-hover-blue);
 }
 .grader-foot .grader-draft-line {
-  gap: 6px;
+  gap: var(--space-2);
 }
 .grader-foot .grader-draft-mark,
 .grader-foot .grader-revising-mark {
@@ -9955,7 +9955,7 @@ button.grader-member-name {
 .grader-toolbar-lead {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .grader-show-slot .grader-show {
@@ -9983,8 +9983,8 @@ button.grader-member-name {
       'title end'
       'lead lead';
     row-gap: 8px;
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
   }
   .grader-title-wrap {
     grid-area: title;
@@ -10020,14 +10020,14 @@ button.grader-member-name {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   pointer-events: none;
 }
 .grader-work-corner > * {
   pointer-events: auto;
 }
 .grader-work-at {
-  padding: 3px 8px;
+  padding: var(--space-1) 8px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
@@ -10074,7 +10074,7 @@ button.grader-member-name {
   /* The name and the work line stay put; the split takes the rest. */
   .grader-dialog.has-work .grader-scroll-work {
     overflow: hidden;
-    padding: 14px 20px 0;
+    padding: var(--space-4) 20px 0;
   }
   .grader-dialog.has-work .grader-split {
     flex: 1;
@@ -10095,7 +10095,7 @@ button.grader-member-name {
   /* The scoring scrolls on its own. */
   .grader-dialog.has-work .grader-panel-col {
     overflow-y: auto;
-    padding: 2px 6px 20px 2px;
+    padding: 2px var(--space-2) 20px 2px;
   }
   /* The pages scroll on their own, in the room the tools leave them. */
   .grader-dialog.has-work .grader-work-pages {
@@ -10111,14 +10111,14 @@ button.grader-member-name {
   }
   /* One row over the split: the name, the work line, the page choices, the status. */
   .grader-dialog.has-work .grader-student-row {
-    gap: 10px;
+    gap: var(--space-3);
     flex-wrap: wrap;
   }
   .grader-dialog.has-work .grader-student {
     font-size: 1.4rem;
   }
   .grader-dialog.has-work .grader-student-row .grader-work-line {
-    margin: 0 0 0 6px;
+    margin: 0 0 0 var(--space-2);
     flex-wrap: nowrap;
     min-width: 0;
   }
@@ -10179,7 +10179,7 @@ button.grader-member-name {
     position: sticky;
     bottom: -20px;
     z-index: 3;
-    padding: 10px 0 20px;
+    padding: var(--space-3) 0 20px;
     background: var(--bg);
     box-shadow: 0 -10px 12px -10px rgba(0, 0, 0, 0.15);
   }
@@ -10198,7 +10198,7 @@ button.grader-member-name {
 .grader-panel-col .grdp-card {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grader-panel-col .grdp-card {
   padding: 16px;
@@ -10213,7 +10213,7 @@ button.grader-member-name {
 .grader-panel-col .grdt-note-row,
 .grader-panel-col .grader-report-note {
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--space-2);
 }
 .grader-panel-col .grdt-note-label {
   padding: 0;
@@ -10226,7 +10226,7 @@ button.grader-member-name {
 /* Points: the box, "/ 10" and the percent on their own line. */
 .grader-panel-col .grdp-entry {
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grader-panel-col .grdp-pct {
   margin-left: auto;
@@ -10240,7 +10240,7 @@ button.grader-member-name {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .grader-panel-col .grsp-standard {
   order: -1;
@@ -10252,7 +10252,7 @@ button.grader-member-name {
   justify-content: flex-start;
 }
 .grader-panel-col .grsp-words {
-  padding: 10px 12px;
+  padding: var(--space-3) 12px;
   border-radius: 10px;
   background: rgba(118, 118, 128, 0.08);
   font-size: var(--text-sm);
@@ -10392,7 +10392,7 @@ button.grader-member-name {
   right: 0;
   z-index: 30;
   width: 300px;
-  padding: 10px;
+  padding: var(--space-3);
   border-radius: 12px;
   background: var(--surface);
   box-shadow:
@@ -10419,13 +10419,13 @@ button.grader-member-name {
 }
 .rsg-attach-actions .btn {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 var(--space-4);
 }
 /* Links attached as work, under the pages in the grader's work pane. */
 .grader-work-links {
   background: var(--surface);
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: var(--space-3) var(--space-4);
   font-size: 14px;
 }
 .grader-work-link-list {
@@ -10493,7 +10493,7 @@ button.grader-member-name {
   right: 0;
   z-index: 30;
   min-width: 220px;
-  padding: 5px;
+  padding: var(--space-1);
   border-radius: 12px;
   background: var(--surface);
   box-shadow:
@@ -10540,9 +10540,9 @@ button.grader-member-name {
 .assess-menu-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -10616,7 +10616,7 @@ button.grader-member-name {
 }
 .gb-work-camera {
   display: inline-flex;
-  margin-left: 3px;
+  margin-left: var(--space-1);
   color: var(--active);
   vertical-align: middle;
 }
@@ -10702,7 +10702,7 @@ button.grader-member-name {
 .markup-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex-wrap: wrap;
   margin-left: auto;
 }
@@ -10711,7 +10711,7 @@ button.grader-member-name {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 40px;
   padding: 0 12px;
   border: none;
@@ -10752,12 +10752,12 @@ button.grader-member-name {
   width: 1px;
   height: 28px;
   background: var(--mk-line);
-  margin: 0 6px;
+  margin: 0 var(--space-2);
 }
 .markup-colors {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .markup-color {
   width: 26px;
@@ -10783,7 +10783,7 @@ button.grader-member-name {
 }
 .btn.markup-done {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
   border-radius: 20px;
   font-size: 15px;
   font-weight: 600;
@@ -10863,10 +10863,10 @@ button.grader-member-name {
   top: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: max-content;
   max-width: 320px;
-  padding: 4px 9px 4px 4px;
+  padding: 4px var(--space-2) 4px 4px;
   border-radius: 13px;
   background: #fff3f2;
   color: #a50e0e;
@@ -10880,7 +10880,7 @@ button.grader-member-name {
 }
 .markup-callout.is-left .markup-callout-box {
   flex-direction: row-reverse;
-  padding: 4px 4px 4px 9px;
+  padding: 4px 4px 4px var(--space-2);
   transform: rotate(var(--mk-unturn)) translate(calc(-100% + 15px), -50%);
 }
 .markup-stage.turn-90 .markup-callout-box {
@@ -10938,14 +10938,14 @@ button.grader-member-name {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .markup-note {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 22px;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: start;
-  padding: 10px 8px 10px 12px;
+  padding: var(--space-3) 8px var(--space-3) 12px;
   border-radius: 10px;
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--divider);
@@ -10985,7 +10985,7 @@ button.grader-member-name {
   margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .markup-note-label {
   font-size: 13px;
@@ -11054,7 +11054,7 @@ button.grader-member-name {
 }
 .grader-change-one {
   position: relative;
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 .grader-change-one .grader-member-menu {
   top: 36px;
@@ -11086,15 +11086,15 @@ button.grader-member-name {
   border-left: 4px solid var(--active);
   border-radius: 12px;
   padding: 12px 16px;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
   font-size: 14px;
 }
 .grader-reflect-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .grader-reflect-title {
   margin: 0;
@@ -11121,7 +11121,7 @@ button.grader-member-name {
   color: #8a5300;
 }
 .grader-reflect-who {
-  margin: 6px 0 2px;
+  margin: var(--space-2) 0 2px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-2);
@@ -11138,7 +11138,7 @@ button.grader-member-name {
 }
 .grader-reflect-label {
   display: block;
-  margin: 10px 0 4px;
+  margin: var(--space-3) 0 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-2);
@@ -11156,7 +11156,7 @@ button.grader-member-name {
 .grader-reflect-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   margin-top: 8px;
 }
 .grader-reflect-only {
@@ -11164,7 +11164,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .grader-reflect-msg {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: 13px;
   color: var(--score-1, #c0392b);
 }
@@ -11214,7 +11214,7 @@ button.grader-member-name {
 }
 .grader-revising-mark {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }
 /* The gradebook's Revising: a grey arrow turning back, in the cell's corner
@@ -11234,7 +11234,7 @@ button.grader-member-name {
   border-left: 4px solid var(--active);
   border-radius: 12px;
   padding: 12px 16px;
-  margin-bottom: 14px;
+  margin-bottom: var(--space-4);
   font-size: 14px;
 }
 .grader-revision-title {
@@ -11243,7 +11243,7 @@ button.grader-member-name {
   font-weight: 700;
 }
 .grader-revision-who {
-  margin: 6px 0 2px;
+  margin: var(--space-2) 0 2px;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-2);
@@ -11253,7 +11253,7 @@ button.grader-member-name {
   white-space: pre-wrap;
 }
 .grader-revision-ba {
-  margin-top: 10px;
+  margin-top: var(--space-3);
   padding-top: 8px;
   border-top: 1px solid var(--divider-heavy);
 }
@@ -11269,7 +11269,7 @@ button.grader-member-name {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
-  padding: 3px 0;
+  padding: var(--space-1) 0;
   align-items: baseline;
 }
 .grader-revision-ba-row dt,
@@ -11287,7 +11287,7 @@ button.grader-member-name {
 }
 .grader-revision-ba-row .grader-draft-mark {
   height: 20px;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   font-size: 11px;
 }
 /* "Was Developing + on the Oct 30 version" as an amber chip under the level
@@ -11296,7 +11296,7 @@ button.grader-member-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px var(--space-3);
 }
 .grdl-card > .grader-was {
   grid-column: 2;
@@ -11334,7 +11334,7 @@ button.grader-member-name {
   max-height: 100%;
   overflow: auto;
   box-sizing: border-box;
-  padding: 20px 22px;
+  padding: 20px var(--space-6);
   border-radius: 14px;
   background: var(--surface);
   color: var(--text);
@@ -11362,7 +11362,7 @@ button.grader-member-name {
 .grader-sheet-crit {
   width: 100%;
   box-sizing: border-box;
-  padding: 8px 10px;
+  padding: 8px var(--space-3);
   border: 1px solid var(--divider-heavy);
   border-radius: 8px;
   background: var(--surface);
@@ -11406,10 +11406,10 @@ button.grader-member-name {
 .af-res-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-width: 0;
   height: 44px;
-  padding: 0 6px 0 12px;
+  padding: 0 var(--space-2) 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -11488,7 +11488,7 @@ button.grader-member-name {
 }
 .af-res-linkrow .btn {
   height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--space-4);
 }
 .af-res-adds {
   display: flex;
@@ -11530,7 +11530,7 @@ button.grader-member-name {
   color: var(--text-2);
 }
 .af-res-msg {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   color: var(--text-2);
 }
@@ -11558,14 +11558,14 @@ button.grader-member-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 .alv-fchip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 6px 4px 10px;
+  gap: var(--space-1);
+  padding: 4px var(--space-2) 4px var(--space-3);
   border: 1px solid var(--divider-strong);
   border-radius: 999px;
   background: var(--surface);
@@ -11574,7 +11574,7 @@ button.grader-member-name {
   cursor: pointer;
 }
 .alv-fchip-check {
-  padding-right: 10px;
+  padding-right: var(--space-3);
 }
 .alv-fchip.is-on {
   border-color: var(--active);
@@ -11618,7 +11618,7 @@ button.grader-member-name {
   font-weight: 600;
   font-size: 0.75rem;
   color: var(--text-2);
-  padding: 8px 4px 7px;
+  padding: 8px 4px var(--space-2);
   border-bottom: 1px solid var(--divider-medium);
   white-space: nowrap;
   vertical-align: bottom;
@@ -11636,7 +11636,7 @@ button.grader-member-name {
 }
 .alv-arrow {
   color: var(--active);
-  margin-left: 3px;
+  margin-left: var(--space-1);
 }
 .alv-hint {
   display: block;
@@ -11708,7 +11708,7 @@ button.grader-member-name {
 .alv-title {
   width: 100%;
   min-width: 210px;
-  padding: 4px 6px;
+  padding: 4px var(--space-2);
   font-weight: 600;
   font-size: 0.84375rem;
 }
@@ -11769,7 +11769,7 @@ button.grader-member-name {
 }
 .alv-factor-in {
   width: 38px;
-  padding: 3px 0;
+  padding: var(--space-1) 0;
   text-align: center;
 }
 .alv-sub {
@@ -11792,16 +11792,16 @@ button.grader-member-name {
   color: var(--text-2);
   border: 1px solid var(--divider-strong);
   border-radius: 6px;
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
 }
 .alv-open-col {
   text-align: right;
-  padding-right: 10px !important;
+  padding-right: var(--space-3) !important;
 }
 .alv-link {
   border: 0;
   background: none;
-  padding: 4px 6px;
+  padding: 4px var(--space-2);
   font: inherit;
   color: var(--link);
   cursor: pointer;
@@ -11827,7 +11827,7 @@ button.grader-member-name {
 .alv-bar input[type='date'] {
   font: inherit;
   font-size: 0.78125rem;
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--divider-strong);
   border-radius: 7px;
   background: var(--surface);
@@ -11836,11 +11836,11 @@ button.grader-member-name {
 .alv-bar-date {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .alv-bar-done {
   color: var(--text-2);
-  margin-left: 6px;
+  margin-left: var(--space-2);
 }
 .alv-sort-bar {
   background: var(--notice-bg);
@@ -11897,15 +11897,15 @@ button.grader-member-name {
   background: var(--active-light);
 }
 .draft-assign-btn {
-  padding: 5px 14px;
+  padding: var(--space-1) var(--space-4);
   font-size: 13px;
 }
 .draft-body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 4px 16px 16px 30px;
+  gap: var(--space-3);
+  padding: 4px 16px 16px var(--space-8);
   font-size: 14px;
   color: var(--text-2);
 }
@@ -11918,7 +11918,7 @@ button.grader-member-name {
   cursor: default;
 }
 .alv-title-col .draft-badge {
-  margin-right: 6px;
+  margin-right: var(--space-2);
   vertical-align: middle;
 }
 .alv-title-col .draft-badge + .alv-title {
@@ -11927,7 +11927,7 @@ button.grader-member-name {
   min-width: 150px;
 }
 .alv-assign {
-  padding: 4px 14px;
+  padding: 4px var(--space-4);
   font-size: 13px;
 }
 
@@ -12046,7 +12046,7 @@ button.sp6-btn {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 24px 10px;
+  padding: var(--space-4) 24px var(--space-3);
 }
 .rb-ed-title {
   margin: 0;
@@ -12088,13 +12088,13 @@ button.sp6-btn {
 .af-ge-level-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .af-ge-colname {
   flex: 1;
   min-width: 0;
-  margin: -3px 0 -3px -6px;
-  padding: 3px 6px;
+  margin: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -12162,7 +12162,7 @@ button.sp6-btn {
 .af-ge-counts {
   display: grid;
   gap: 4px;
-  padding: 4px 6px 8px;
+  padding: 4px var(--space-2) 8px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -12173,13 +12173,13 @@ button.sp6-btn {
 }
 .af-ge-colnote {
   margin: 0;
-  padding: 4px 6px 8px;
+  padding: 4px var(--space-2) 8px;
   color: var(--text-3);
 }
 .af-ge-menu-item {
   display: block;
   width: 100%;
-  padding: 7px 8px;
+  padding: var(--space-2) 8px;
   border: 0;
   border-radius: 6px;
   background: none;

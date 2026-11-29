@@ -1510,7 +1510,7 @@ a.dash-ins-name:hover {
 /* Class Actions' menu, in the look of the Assignments bar's menus (.assess-menu). */
 .cm-std-menu.cm-class-actions-menu {
   min-width: 220px;
-  padding: 5px;
+  padding: var(--space-1);
   border: 0;
   border-radius: 12px;
   box-shadow:
@@ -1520,7 +1520,8 @@ a.dash-ins-name:hover {
 .cm-std-menu.cm-class-actions-menu .cm-std-menu-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
