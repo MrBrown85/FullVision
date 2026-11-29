@@ -166,8 +166,9 @@ window.DashRowSize = (function () {
     if (cards && typeof ResizeObserver !== 'undefined') {
       if (_cardsWatch) _cardsWatch.disconnect();
       var c = cards;
+      var s = st;
       _cardsWatch = new ResizeObserver(function () {
-        _moreStacks(st, c);
+        _moreStacks(s, c);
       });
       _cardsWatch.observe(c);
       c.querySelectorAll('.dash-inbox-stack-group').forEach(function (g) {
@@ -183,7 +184,8 @@ window.DashRowSize = (function () {
    * @param {HTMLElement} st the stacks @param {HTMLElement | null} cards */
   function _moreStacks(st, cards) {
     var tile = /** @type {HTMLElement | null} */ (st.closest('.dash-inbox'));
-    var head = tile && /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
+    if (!tile) return;
+    var head = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
     if (!head) return;
     // What the tile shows ends at its own foot, less its 16 px padding. A card that does not
     // fit whole above it is hidden, never shown cut; the stacks among them are the count.

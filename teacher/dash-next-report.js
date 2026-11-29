@@ -64,7 +64,7 @@ window.DashNextReport = (function () {
       comma > 0
         ? '<span class="dash-glance-wd">' + esc(d.slice(0, comma + 2)) + '</span>' + esc(d.slice(comma + 2))
         : esc(d);
-    var when = d ? (t.ended ? 'ended ' : 'ends ') : '';
+    var when = d && t ? (t.ended ? 'ended ' : 'ends ') : '';
     // The report's name and the separator go on a short window's one-line card, so the date fits.
     var sub = t
       ? '<b class="dash-glance-term">' +
