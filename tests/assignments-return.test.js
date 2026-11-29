@@ -26,7 +26,10 @@
  *    (docs/DECISIONS.md), and again that day for the icons before its menus'
  *    items (each differs from the last only by those icons); every other
  *    picture is still the old one, the category pill put back as the span it
- *    was (see PILL below).
+ *    was (see PILL below). The three dialog pictures were written again on
+ *    Nov 29 2026 for the grader's approved new frame (the board "The Grader
+ *    With Mark Up Built In"); the page's own pictures are unchanged, and the
+ *    grading inside the dialog was checked to be byte for byte the same.
  * 2. With the switch on and When I Return Them, on the page: the Show bar's
  *    To Return option and its filter; a card's chips and Return N Graded, which
  *    asks first; the Draft or Returned mark on every kind of row; grading in

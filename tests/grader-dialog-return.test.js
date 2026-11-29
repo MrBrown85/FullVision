@@ -11,7 +11,12 @@
  *    and teacher/page-assignments.js:
  *      UPDATE_GRADER_SNAPSHOT=1 npx vitest run tests/grader-dialog-return.test.js
  *    Run that only on code from before a change the dialog is meant to
- *    keep out; never to make a failing comparison pass.
+ *    keep out; never to make a failing comparison pass. Written again on
+ *    Nov 29 2026 for the grader's approved new frame (the board "The
+ *    Grader With Mark Up Built In"), which every class sees: the grading
+ *    inside .grader-body was checked to be byte for byte what it was, the
+ *    Overall Comment now sits in the column's foot, and a group's members
+ *    card after the criteria.
  * 2. With the switch on and When I Return Them: the Draft mark and "Saved.
  *    Not returned yet." after a save, Return, "Returned" with its date, and
  *    the one line about what the student still sees when a returned grade
