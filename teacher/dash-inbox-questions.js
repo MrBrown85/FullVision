@@ -55,68 +55,70 @@ window.DashInboxQuestions = (function () {
     });
   }
 
-  /** The lines, '' with none waiting. All that could show are drawn: two lines and the three
-   * words that can follow them (none shown, one shown, two shown), one visible; the row's fit
+  /** One button that opens the grader on a question's student.
+   * @param {string} cid @param {any} row @param {string} label @param {string} cls @param {string} extra */
+  function _btn(cid, row, label, cls, extra) {
+    return (
+      '<button type="button" class="' +
+      cls +
+      '" data-action="dashAnswerQuestion" data-cid="' +
+      esc(cid) +
+      '" data-aid="' +
+      esc(row.a.id) +
+      '" data-sid="' +
+      esc(row.st.id) +
+      '"' +
+      extra +
+      '>' +
+      label +
+      '</button>'
+    );
+  }
+
+  /** One question's line, numbered so the row's fit can hide it.
+   * @param {string} cid @param {any} row @param {number} n */
+  // html-safe: names, titles and the student's words esc()'d; ids esc()'d
+  function _line(cid, row, n) {
+    return (
+      '<div class="dash-inbox-q" data-q-line="' +
+      n +
+      '" data-action="dashAnswerQuestion" data-cid="' +
+      esc(cid) +
+      '" data-aid="' +
+      esc(row.a.id) +
+      '" data-sid="' +
+      esc(row.st.id) +
+      '"><span class="dash-inbox-q-text"><b>' +
+      esc(displayNameWithLast(row.st)) +
+      '</b> asked on ' +
+      esc(row.a.title) +
+      ': \u201c' +
+      esc(row.text) +
+      '\u201d</span>' +
+      _btn(cid, row, 'Answer', 'btn btn-ghost dash-inbox-q-answer', '') +
+      '</div>'
+    );
+  }
+
+  /** The lines, '' with none waiting. All that could show are drawn: two lines and the words
+   * that can follow them (none shown, one shown, two shown), one visible; the row's fit
    * (DashRowSize) shows the ones the stacks' height leaves room for (docs/DECISIONS.md, "The
    * Dashboard row fits the screen"). @param {string} cid */
-  // html-safe: names, titles and the student's words esc()'d; ids esc()'d
+  // html-safe: built by _line and _btn, which esc() everything
   function html(cid) {
     var list = rows(cid);
     if (!list.length) return '';
     var F = /** @type {any} */ (window).DashRowFit;
     var first = Math.min(list.length, 2);
-    /** @param {any} row @param {string} label @param {string} cls @param {string} extra */
-    var btn = function (row, label, cls, extra) {
-      return (
-        '<button type="button" class="' +
-        cls +
-        '" data-action="dashAnswerQuestion" data-cid="' +
-        esc(cid) +
-        '" data-aid="' +
-        esc(row.a.id) +
-        '" data-sid="' +
-        esc(row.st.id) +
-        '"' +
-        extra +
-        '>' +
-        label +
-        '</button>'
-      );
-    };
     var lines = list.slice(0, 2).map(function (row, i) {
-      var name = displayNameWithLast(row.st);
-      return (
-        '<div class="dash-inbox-q" data-q-line="' +
-        (i + 1) +
-        '" data-action="dashAnswerQuestion" data-cid="' +
-        esc(cid) +
-        '" data-aid="' +
-        esc(row.a.id) +
-        '" data-sid="' +
-        esc(row.st.id) +
-        '"><span class="dash-inbox-q-text"><b>' +
-        esc(name) +
-        '</b> asked on ' +
-        esc(row.a.title) +
-        ': \u201c' +
-        esc(row.text) +
-        '\u201d</span>' +
-        btn(row, 'Answer', 'btn btn-ghost dash-inbox-q-answer', '') +
-        '</div>'
-      );
+      return _line(cid, row, i + 1);
     });
     // The link after the lines: opens the first question not shown.
     [0, 1, 2].forEach(function (shown) {
       var text = F.moreQuestionsText(list.length, shown);
       if (!text || !list[shown]) return;
-      lines.push(
-        btn(
-          list[shown],
-          text,
-          'dash-inbox-q-more',
-          ' data-q-more="' + shown + '"' + (shown === first ? '' : ' hidden'),
-        ),
-      );
+      var attrs = ' data-q-more="' + shown + '"' + (shown === first ? '' : ' hidden');
+      lines.push(_btn(cid, list[shown], text, 'dash-inbox-q-more', attrs));
     });
     return (
       '<div class="dash-inbox-qs" data-n="' +

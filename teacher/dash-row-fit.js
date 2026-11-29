@@ -39,7 +39,7 @@ window.DashRowFit = (function () {
 
   /** @param {number} v */
   function g4(v) {
-    return Math.floor(v / 4) * 4;
+    return Math.trunc(v / 4) * 4;
   }
 
   /** @param {number} v @param {number} a @param {number} b */
@@ -102,7 +102,7 @@ window.DashRowFit = (function () {
     // Enough cards to fill the row: they share it. Fewer: they keep the steady size.
     var fills = i.units >= cols || i.units + ghosts >= cols;
     var w = fills ? (i.IW - (cols - 1) * G - divider) / cols : S;
-    w = Math.floor(w * 100) / 100;
+    w = Math.trunc(w * 100) / 100;
     return {
       lines: L,
       pageH: pageH,

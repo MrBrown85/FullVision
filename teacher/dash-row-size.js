@@ -73,9 +73,14 @@ window.DashRowSize = (function () {
     return Math.ceil(tile.offsetHeight - (on ? on.clientHeight : 0) + most);
   }
 
-  /** @param {Element} row */
+  /** @param {Element} row
+   * @returns {boolean | null} */
   function _stacked(row) {
-    var cols = getComputedStyle(row).gridTemplateColumns.split(/\s+/).filter(Boolean);
+    // No layout (a unit test's page): nothing to fit.
+    if (typeof getComputedStyle !== 'function') return null;
+    var cols = String(getComputedStyle(row).gridTemplateColumns || '')
+      .split(/\s+/)
+      .filter(Boolean);
     return cols.length < 2;
   }
 
@@ -238,8 +243,10 @@ window.DashRowSize = (function () {
   function apply() {
     var row = /** @type {HTMLElement | null} */ (document.querySelector('.dash-row'));
     if (!row || !_F()) return null;
+    var stacked = _stacked(row);
+    if (stacked === null) return null;
     var f = _facts(row);
-    if (_stacked(row)) {
+    if (stacked) {
       row.style.removeProperty('--dash-row-h');
       if (f.left) f.left.style.gridTemplateRows = '';
       _fitStacked(row, f);

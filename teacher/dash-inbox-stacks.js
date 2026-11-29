@@ -274,7 +274,9 @@ window.DashInboxStacks = (function () {
       .join('');
     var solo = !q.stacks.length;
     var returns = q.returns.length
-      ? '<div class="dash-inbox-returns">' +
+      ? '<div class="dash-inbox-returns' +
+        (solo ? ' is-solo' : '') +
+        '">' +
         q.returns
           .map(function (/** @type {any} */ r) {
             return _returnHtml(r, !solo);

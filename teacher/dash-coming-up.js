@@ -117,7 +117,6 @@ window.DashComingUp = (function () {
       '<div class="dash-coming" role="group" aria-label="Coming Up"><span class="dash-coming-label">Coming Up</span>' +
       list
         .map(function (u) {
-          var pct = u.of ? Math.round((u.got / u.of) * 100) : 0;
           return (
             '<a class="dash-coming-card" role="link" tabindex="0" data-href="' +
             esc(u.href) +
@@ -128,8 +127,11 @@ window.DashComingUp = (function () {
             ' of ' +
             u.of +
             ' in</b><span class="dash-coming-bar" aria-hidden="true"><span style="width:' +
-            pct +
-            '%"></span></span></span><span class="dash-coming-cap"><b>' +
+            'calc(100% * ' +
+            u.got +
+            ' / ' +
+            (u.of || 1) +
+            ')"></span></span></span><span class="dash-coming-cap"><b>' +
             esc(u.title) +
             '</b><span>Due ' +
             esc(u.dueText) +
