@@ -394,7 +394,8 @@
 .grader-work-bar,
 .grader-markup-tray {
   position: absolute;
-  z-index: 3;
+  /* The first bar over the tools, so its zoom menu opens over them. */
+  z-index: 4;
   top: var(--space-3);
   left: 50%;
   transform: translateX(-50%);
@@ -524,6 +525,7 @@
 /* Mark Up's tools: tinted with a blue edge so it is plain they are on,
    sliding 8 px down under the first bar (200 ms), and back up. */
 .grader-markup-tray {
+  z-index: 3;
   background: color-mix(in srgb, var(--active) 4%, var(--surface));
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--active-fill) 32%, transparent),
@@ -652,6 +654,23 @@
 .grader-work-pages.fit-all .grader-work-page {
   cursor: zoom-in;
 }
+/* Side by Side: each page's Rotate on its top right corner, on hover or focus. */
+.grader-work-turn {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: none;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+.grader-work-pages.fit-all .grader-work-sheet:hover .grader-work-turn,
+.grader-work-pages.fit-all .grader-work-turn:focus-visible {
+  display: inline-flex;
+}
+.grader-work-pages.fit-all .grader-work-turn:focus {
+  display: inline-flex;
+}
 .grader-work.is-marking .grader-work-pages.fit-all .grader-work-page {
   cursor: default;
 }
@@ -698,6 +717,11 @@
       height 180ms var(--ease-out),
       transform 180ms var(--ease-out);
   }
+}
+/* Sized at once (not gliding): nothing transitions, so the new size is read back as it lands. */
+.grader-work-scroll.is-sizing .grader-work-sheet,
+.grader-work-scroll.is-sizing .grader-work-surface {
+  transition: none !important;
 }
 @media print {
   .grader-work-sheet,

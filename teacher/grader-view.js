@@ -159,9 +159,12 @@
         .join('') +
       '</div>' +
       _zoomHtml(w, fits, fit) +
-      '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
-      ROTATE +
-      '</button>' +
+      // Side by Side turns each page by its own Rotate, on its corner.
+      (fit === 'all'
+        ? ''
+        : '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
+          ROTATE +
+          '</button>') +
       (markUp
         ? '<span class="grader-bar-sep" aria-hidden="true"></span>' +
           '<button type="button" class="grader-markup-btn' +
@@ -324,9 +327,18 @@
     var o = opts || {};
     var at = o.glide || o.hold ? _anchor(scroll) : null;
     var gliding = !!o.glide && glide(scroll, 'zoom-glide');
+    // Not gliding, the sizes land at once: no transition (Reduce Motion's 0.01 ms one
+    // included) may keep the old size on screen when the place is read back.
+    if (!gliding) scroll.classList.add('is-sizing');
     _size(scroll, w);
+    if (!gliding) {
+      void scroll.offsetHeight;
+      if (at) _hold(scroll, at);
+      scroll.classList.remove('is-sizing');
+      return;
+    }
     if (!at) return;
-    if (!gliding || typeof requestAnimationFrame !== 'function') return _hold(scroll, at);
+    if (typeof requestAnimationFrame !== 'function') return _hold(scroll, at);
     var end = Date.now() + GLIDE;
     var frame = function () {
       _hold(scroll, at);
@@ -383,5 +395,6 @@
     syncHandle: GraderTop.syncHandle,
     shortLevels: GraderTop.shortLevels,
     STEPS: STEPS,
+    ROTATE: ROTATE,
   };
 })();

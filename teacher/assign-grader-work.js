@@ -213,7 +213,9 @@
       var late = days > 0 ? days + (days === 1 ? ' Day Late' : ' Days Late') : '';
       return { text: status === 'NS' ? 'Missing' : 'Not In', late: late };
     }
-    var at = String(sub.sent_at || sub.created_at || '').slice(0, 10);
+    // The day it came in where the class is (as GraderWork counts it), not the UTC day.
+    var ts = sub.sent_at || sub.created_at;
+    var at = !ts ? '' : typeof courseDayOf === 'function' ? courseDayOf(cid, ts) : String(ts).slice(0, 10);
     var day = at ? ' ' + formatShortDate(at) : '';
     var lateIn = status === 'LATE' || (!!due && !!at && at > due) ? 'Late' : '';
     var rv = sub.group ? null : _graderRevisionOf(cid, a, sid);
@@ -306,6 +308,36 @@
     return _formWorkDemo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));
   }
 
+  /* One page: a sheet with its own Rotate (shown in Side by Side) and its
+     surface, the picture with whatever is drawn over it. */
+  // html-safe: ids and words go through esc; the icon is fixed; numbers are ours
+  function _workSheetHtml(a, file, at, n) {
+    var size =
+      file.width > 0 && file.height > 0
+        ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
+        : '';
+    return (
+      '<section class="grader-work-sheet" aria-label="' +
+      esc('Page ' + (at + 1) + ' of ' + n) +
+      // Side by Side: each page's own Rotate on its corner (GraderView.ROTATE).
+      '"><button type="button" class="grader-bar-btn grader-work-turn" data-grader="work-rotate" data-at="' +
+      at +
+      '" aria-label="' +
+      esc('Rotate Page ' + (at + 1)) +
+      '" title="Rotate">' +
+      GraderView.ROTATE +
+      '</button><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
+      esc(file.id) +
+      '" data-page="' +
+      (at + 1) +
+      '"><img class="grader-work-img" draggable="false" alt="' +
+      esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
+      '"' +
+      size +
+      '></div></div></section>'
+    );
+  }
+
   /* The pane for `st`: their pages, or Add Work when nothing is in. Each
      page is a sheet with its surface (S9-T1): the picture and whatever is
      drawn over it (Mark Up), turned together inside it. Its size, turn and
@@ -330,23 +362,7 @@
         '<div class="grader-work-pages">' +
         files
           .map(function (file, at) {
-            var size =
-              file.width > 0 && file.height > 0
-                ? ' width="' + Math.round(file.width) + '" height="' + Math.round(file.height) + '"'
-                : '';
-            return (
-              '<section class="grader-work-sheet" aria-label="' +
-              esc('Page ' + (at + 1) + ' of ' + files.length) +
-              '"><div class="grader-work-page"><div class="grader-work-surface" data-file-id="' +
-              esc(file.id) +
-              '" data-page="' +
-              (at + 1) +
-              '"><img class="grader-work-img" draggable="false" alt="' +
-              esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
-              '"' +
-              size +
-              '></div></div></section>'
-            );
+            return _workSheetHtml(a, file, at, files.length);
           })
           .join('') +
         '</div>';
@@ -597,12 +613,7 @@
       w.version = version;
       again = '[data-grader="work-version"][data-version="' + (version || 'new') + '"]';
     } else if (what === 'work-rotate') {
-      // The page at the pane's centre turns (the view only).
-      w.page = GraderView.pageAtCentre(dialog);
-      var sub = _workPaneSubOf(cid, sid, a.id);
-      var file = sub && (sub.files || [])[w.page];
-      if (file) w.turns[file.id] = ((w.turns[file.id] || 0) + 90) % 360;
-      return _graderViewChanged(dialog, '[data-grader="work-rotate"]');
+      return _graderTurn(dialog, cid, a, sid, btn);
     } else if (what === 'work-focus') {
       // The handle: the rubric narrows (or widens) and the pages fill the width it gives, gliding.
       GraderView.chooseNarrow(w, !w.focus);
@@ -628,6 +639,17 @@
     render();
     var to = again && pageState._grader && pageState._grader.overlay.querySelector(again);
     if (to && !to.disabled) to.focus({ preventScroll: true });
+  }
+
+  /* Rotate, the view only: a page's own (Side by Side) turns it, the bar's the page at the pane's centre. */
+  function _graderTurn(dialog, cid, a, sid, btn) {
+    var w = pageState._grader.work;
+    w.page = btn.dataset.at ? parseInt(btn.dataset.at, 10) : GraderView.pageAtCentre(dialog);
+    var sub = _workPaneSubOf(cid, sid, a.id);
+    var file = sub && (sub.files || [])[w.page];
+    if (file) w.turns[file.id] = ((w.turns[file.id] || 0) + 90) % 360;
+    var again = btn.dataset.at ? '.grader-work-turn[data-at="' + w.page + '"]' : '.grader-work-rotate';
+    _graderViewChanged(dialog, again);
   }
 
   /* A fit, zoom or turn: the pages are resized where they are, gliding,
