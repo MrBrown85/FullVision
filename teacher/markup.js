@@ -425,7 +425,7 @@
       if ((s.gens[id] || 0) !== gen) return;
       return saveMarkup(s.cid, id, marks, s.revs[id] == null ? 0 : s.revs[id], _key()).then(function (res) {
         if (!res) return;
-        document.dispatchEvent(new CustomEvent('fv:markup-saved'));
+        document.dispatchEvent(new (document.defaultView || window).Event('fv:markup-saved'));
         if (res.result === 'saved') return void (s.revs[id] = res.rev);
         if (res.result === 'changed') {
           s.revs[id] = res.rev;

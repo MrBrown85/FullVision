@@ -252,7 +252,8 @@
     var room = scroll.clientWidth
       ? {
           w: Math.max(80, scroll.clientWidth - _pad(scroll, 'Left') - _pad(scroll, 'Right')),
-          h: Math.max(80, scroll.clientHeight - _pad(scroll, 'Top') - _pad(scroll, 'Bottom')),
+          // The height without the sideways scrollbar a zoom brings, so the fit does not shift under it.
+          h: Math.max(80, scroll.offsetHeight - _pad(scroll, 'Top') - _pad(scroll, 'Bottom')),
         }
       : null;
     Array.prototype.forEach.call(sheets, function (sheet) {

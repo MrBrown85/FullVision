@@ -81,20 +81,31 @@ test('the work beside the scoring, Focus on Work, and To Grade', async ({ page }
   const dialog = await openGrader(page, at.toGrade[0]);
   await expect(dialog).toHaveClass(/has-work/);
   await expect(dialog.locator('.grader-show [data-show="tograde"]')).toHaveText(/To Grade\s*2/);
-  await expect(dialog.locator('.grader-work-what')).toHaveText(/^(Submitted|Added by you|Handed in on paper)/);
+  // What came in, as a chip on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026).
+  await expect(dialog.locator('.grader-toolbar .grader-work-what')).toHaveText(/^(Handed In|Added by You)/);
   // Every page at once: the first is enough to look at here.
   const img = dialog.locator('.grader-work-img').first();
   await expect(img).toBeVisible();
   await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   await shot(page, 'S6-F1-grader-with-work-1366');
-  await dialog.locator('[data-grader="work-focus"]').click();
+  // The handle on the divider narrows the rubric, and widens it again.
+  await dialog.locator('.grader-handle').click();
   await expect(dialog).toHaveClass(/is-focus/);
+  await expect(dialog.locator('.grader-panel-col')).toHaveCSS('width', '320px');
   await shot(page, 'S6-F1-focus-on-work-1366');
-  await dialog.locator('[data-grader="work-focus"]').click();
-  // To Grade steps through the work waiting.
+  await dialog.locator('.grader-handle').click();
+  await expect(dialog.locator('.grader-panel-col')).toHaveCSS('width', '464px');
+  // To Grade, from Show's menu, steps through the work waiting.
+  await dialog.locator('.grader-show-btn').click();
   await dialog.locator('.grader-show [data-show="tograde"]').click();
+  await expect(dialog.locator('.grader-show-btn')).toHaveText(/To Grade\s*2/);
+  const names = await page.evaluate(
+    ids => ids.map(id => displayNameWithLast(getStudents(getActiveCourse()).find(s => s.id === id))),
+    at.toGrade,
+  );
+  await expect(dialog.locator('.grader-student')).toHaveText(names[0]);
   await dialog.locator('[data-grader="next"]').click();
-  await expect(dialog.locator('.grader-work-who[aria-current="true"]')).toHaveAttribute('data-sid', at.toGrade[1]);
+  await expect(dialog.locator('.grader-student')).toHaveText(names[1]);
   expect(errors).toEqual([]);
 });
 
@@ -124,13 +135,15 @@ test('Add Work for a student with nothing in, then Unsubmit', async ({ page }) =
   await expect(pane).toContainText('Grade From Paper');
   await shot(page, 'S6-F2-nothing-in-1366');
   await pane.locator('.grader-work-files').setInputFiles(PHOTO);
-  await expect(dialog.locator('.grader-work-at')).toHaveText('Page 1 of 1', { timeout: 15000 });
-  await expect(dialog.locator('.grader-work-what')).toHaveText(/^Added by you .* · 1 photo$/);
+  await expect(dialog.locator('.grader-work-sheet')).toHaveAttribute('aria-label', 'Page 1 of 1', { timeout: 15000 });
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /^Added by you .* · 1 photo$/);
   const img = dialog.locator('.grader-work-img');
   await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   // The photo was made smaller in the browser before it was kept.
   const size = await img.evaluate(el => Math.max(el.naturalWidth, el.naturalHeight));
   expect(size).toBeLessThanOrEqual(2000);
+  // Unsubmit is in ⋯.
+  await dialog.locator('.grader-more-btn').click();
   await dialog.locator('[data-grader="work-unsubmit"]').click();
   const confirm = page.locator('.confirm-overlay');
   await expect(confirm.locator('.confirm-title')).toHaveText(/^Unsubmit .*’s Work\?$/);
@@ -187,9 +200,11 @@ test('every kind of piece fits the scoring column, with and without Focus on Wor
       await expect(chosen).toHaveText('Proficient');
       expect(await chosen.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
-    await dialog.locator('[data-grader="work-focus"]').click();
+    await dialog.locator('.grader-handle').click();
     await expect(dialog).toHaveClass(/is-focus/);
     expect(await past(col), aid + ' in Focus on Work').toEqual([]);
+    // Widened again for the next piece (the choice is kept on this device).
+    await dialog.locator('.grader-handle').click();
     await page.keyboard.press('Escape');
   }
 });

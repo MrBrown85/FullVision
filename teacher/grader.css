@@ -606,6 +606,9 @@
   inset: 0;
   box-sizing: border-box;
   overflow: auto;
+  /* The upright scrollbar's room is kept whether or not it shows, so Fit
+     Width does not change as the pages grow past the pane. */
+  scrollbar-gutter: stable;
   padding: 64px var(--space-6) var(--space-6);
   outline: none;
 }

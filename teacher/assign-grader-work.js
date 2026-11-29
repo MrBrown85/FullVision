@@ -449,8 +449,9 @@
     var tools = dialog.querySelector('.grader-work-bar');
     var w = pageState._grader.work;
     var onFirst = !!versions && w.version === 'first';
-    var markUp = !!(window.MarkUp && !onFirst && _markUpHere(cid));
-    var html = GraderView.toolsHtml(w, ((sub && sub.files) || []).length, versions, markUp, markUp && MarkUp.isOpen());
+    var n = ((sub && sub.files) || []).length;
+    var markUp = !!(window.MarkUp && n && !onFirst && _markUpHere(cid));
+    var html = GraderView.toolsHtml(w, n, versions, markUp, markUp && MarkUp.isOpen());
     if (!tools || pageState._grader.workToolsHtml === html) return markUp;
     pageState._grader.workToolsHtml = html;
     // html-safe: built by GraderView.toolsHtml
