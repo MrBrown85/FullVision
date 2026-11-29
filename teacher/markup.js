@@ -28,34 +28,7 @@
   /** @type {any} */ var _ctx = null; // the piece and student the pane shows: { cid, aid, sid, version }
   /** @type {any} */ var _dialog = null;
 
-  var TOOL_NAMES = { pen: 'Pen', highlight: 'Highlight', note: 'Note', tick: 'Tick', cross: 'Cross', eraser: 'Eraser' };
-  var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
   var NOTE_MAX = typeof MARKUP_NOTE_MAX === 'number' ? MARKUP_NOTE_MAX : 500;
-
-  // The board's line icons, drawn in the button's own colour.
-  var ICONS = {
-    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-    highlight:
-      '<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
-    note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
-    tick: '<path d="M20 6L9 17l-5-5"/>',
-    cross: '<path d="M18 6L6 18M6 6l12 12"/>',
-    eraser: '<path d="M20 20H8l-5-5a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 20"/>',
-    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
-    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
-    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  };
-  function _icon(name, size) {
-    return (
-      '<svg viewBox="0 0 24 24" width="' +
-      size +
-      '" height="' +
-      size +
-      '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      ICONS[name] +
-      '</svg>'
-    );
-  }
 
   function isOpen() {
     return !!_s;
@@ -158,57 +131,6 @@
 
   /* ── The tray ────────────────────────────────────────────── */
 
-  // html-safe: fixed words, icons and tool names
-  function _trayHtml() {
-    var tools = D.TOOLS.map(function (t) {
-      return (
-        '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
-        t +
-        '" title="' +
-        TOOL_NAMES[t] +
-        '" aria-label="' +
-        TOOL_NAMES[t] +
-        '" aria-pressed="false">' +
-        _icon(t, 14) +
-        '<span class="markup-tool-name">' +
-        TOOL_NAMES[t] +
-        '</span></button>'
-      );
-    }).join('');
-    var colors = Object.keys(D.COLORS)
-      .map(function (c) {
-        return (
-          '<button type="button" class="markup-color markup-color-' +
-          c +
-          '" data-mk-color="' +
-          c +
-          '" aria-label="' +
-          COLOR_NAMES[c] +
-          '" title="' +
-          COLOR_NAMES[c] +
-          '" aria-pressed="false"><i></i></button>'
-        );
-      })
-      .join('');
-    return (
-      '<div class="seg markup-tools" role="group" aria-label="Tool">' +
-      tools +
-      '</div><span class="grader-bar-sep" aria-hidden="true"></span>' +
-      '<span class="markup-colors" role="group" aria-label="Colour">' +
-      colors +
-      '</span><span class="grader-bar-sep" aria-hidden="true"></span>' +
-      '<button type="button" class="grader-bar-btn" data-mk="undo" aria-label="Undo" title="Undo">' +
-      _icon('undo', 16) +
-      '</button><button type="button" class="grader-bar-btn" data-mk="redo" aria-label="Redo" title="Redo">' +
-      _icon('redo', 16) +
-      '</button><span class="grader-bar-sep" aria-hidden="true"></span>' +
-      '<span class="grader-chip markup-sees">' +
-      _icon('eye', 12) +
-      '<span class="markup-sees-text"></span></span>' +
-      '<span class="grader-chip markup-msg" role="status" hidden></span>'
-    );
-  }
-
   function _workStudentOf(s) {
     return (
       (getStudents(s.cid) || []).find(function (x) {
@@ -252,8 +174,8 @@
       btn.setAttribute('aria-expanded', String(!!s));
     }
     if (!s) return;
-    // html-safe: built by _trayHtml from fixed words and icons
-    if (!tray.firstChild) tray.innerHTML = _trayHtml();
+    // html-safe: built by GraderTools.trayHtml from fixed words and icons
+    if (!tray.firstChild) tray.innerHTML = GraderTools.trayHtml(D);
     tray.hidden = false;
     _compact(work, tray);
     tray.querySelectorAll('[data-mk-tool]').forEach(function (b) {
@@ -310,7 +232,8 @@
     if (s && s.drag && s.drag.fileId === fileId && s.drag.erased) marks = D.without(marks, s.drag.erased);
     var has = marks && marks.marks && marks.marks.length;
     // html-safe: built by MarkupDraw.svgHtml, which escapes a note's words, and _calloutsHtml, which escapes them through esc
-    var html = has || pending ? D.svgHtml(marks, D.aspect(img), { pending: pending }) + _calloutsHtml(marks) : '';
+    var turn = _turnOf(surface);
+    var html = has || pending ? D.svgHtml(marks, D.aspect(img), { pending: pending }) + _calloutsHtml(marks, turn) : '';
     var host = surface.querySelector('.markup-layer-host');
     if (host && host._html === html) return;
     if (host) host.remove();
@@ -336,7 +259,7 @@
      On a turned page they stay upright (teacher/grader.css). While the tools
      are down each has its × to take it off. */
   // html-safe: a note's words go through esc; places and numbers are ours
-  function _calloutsHtml(marks) {
+  function _calloutsHtml(marks, turn) {
     var notes = D.notes(marks);
     if (!notes.length) return '';
     return (
@@ -347,14 +270,14 @@
           var y = Math.min(1, Math.max(0, Number(n.y) || 0));
           return (
             '<span class="markup-callout' +
-            (x > 0.6 ? ' is-left' : '') +
+            (_across(x, y, turn) > 0.6 ? ' is-left' : '') +
             '" style="left:' +
             Math.round(x * 10000) / 100 +
             '%;top:' +
             Math.round(y * 10000) / 100 +
-            '%"><span class="markup-callout-box"><span class="markup-callout-n">' +
+            '%"><span class="markup-callout-n">' +
             n.n +
-            '</span><span class="markup-callout-text">' +
+            '</span><span class="markup-callout-box"><span class="markup-callout-text">' +
             esc(n.text) +
             '</span><button type="button" class="markup-note-remove" data-mk="remove-note" data-id="' +
             esc(n.id) +
@@ -368,7 +291,16 @@
     );
   }
 
-  /* A note being written: its box at the pin, Save Note and Cancel. */
+  // The page's turn on screen, and where a place on it falls across the screen once turned.
+  function _turnOf(surface) {
+    var sheet = surface.closest('.grader-work-sheet');
+    return (((Number(sheet && sheet.dataset.turn) || 0) % 360) + 360) % 360;
+  }
+  function _across(x, y, t) {
+    return t === 90 ? 1 - y : t === 180 ? 1 - x : t === 270 ? y : x;
+  }
+
+  /* A note being written: its box at the pin, Save Note and Cancel, on the side toward the page's middle. */
   function _drawNoteEdit(surface) {
     var s = _s;
     var p = s && s.pending && s.pending.fileId === surface.dataset.fileId ? s.pending : null;
@@ -377,7 +309,7 @@
     if (box && box._at === p) return;
     if (box) box.remove();
     box = document.createElement('div');
-    box.className = 'markup-note-edit' + (p.x > 0.6 ? ' is-left' : '');
+    box.className = 'markup-note-edit' + (_across(p.x, p.y, _turnOf(surface)) > 0.6 ? ' is-left' : '');
     box.style.left = Math.round(p.x * 10000) / 100 + '%';
     box.style.top = Math.round(p.y * 10000) / 100 + '%';
     box._at = p;

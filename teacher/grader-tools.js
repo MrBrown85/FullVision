@@ -119,8 +119,90 @@
     );
   }
 
+  /* ── Mark Up's tools (teacher/markup.js draws their state) ── */
+
+  var TOOL_NAMES = { pen: 'Pen', highlight: 'Highlight', note: 'Note', tick: 'Tick', cross: 'Cross', eraser: 'Eraser' };
+  var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
+
+  // The board's line icons, drawn in the button's own colour.
+  var ICONS = {
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    highlight:
+      '<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    note: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    tick: '<path d="M20 6L9 17l-5-5"/>',
+    cross: '<path d="M18 6L6 18M6 6l12 12"/>',
+    eraser: '<path d="M20 20H8l-5-5a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 20"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  };
+  function _icon(name, size) {
+    return (
+      '<svg viewBox="0 0 24 24" width="' +
+      size +
+      '" height="' +
+      size +
+      '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      ICONS[name] +
+      '</svg>'
+    );
+  }
+
+  // html-safe: fixed words, icons and tool names
+  function trayHtml(D) {
+    var tools = D.TOOLS.map(function (t) {
+      return (
+        '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
+        t +
+        '" title="' +
+        TOOL_NAMES[t] +
+        '" aria-label="' +
+        TOOL_NAMES[t] +
+        '" aria-pressed="false">' +
+        _icon(t, 14) +
+        '<span class="markup-tool-name">' +
+        TOOL_NAMES[t] +
+        '</span></button>'
+      );
+    }).join('');
+    var colors = Object.keys(D.COLORS)
+      .map(function (c) {
+        return (
+          '<button type="button" class="markup-color markup-color-' +
+          c +
+          '" data-mk-color="' +
+          c +
+          '" aria-label="' +
+          COLOR_NAMES[c] +
+          '" title="' +
+          COLOR_NAMES[c] +
+          '" aria-pressed="false"><i></i></button>'
+        );
+      })
+      .join('');
+    return (
+      '<div class="seg markup-tools" role="group" aria-label="Tool">' +
+      tools +
+      '</div><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<span class="markup-colors" role="group" aria-label="Colour">' +
+      colors +
+      '</span><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="grader-bar-btn" data-mk="undo" aria-label="Undo" title="Undo">' +
+      _icon('undo', 16) +
+      '</button><button type="button" class="grader-bar-btn" data-mk="redo" aria-label="Redo" title="Redo">' +
+      _icon('redo', 16) +
+      '</button><span class="grader-bar-sep" aria-hidden="true"></span>' +
+      '<span class="grader-chip markup-sees">' +
+      _icon('eye', 12) +
+      '<span class="markup-sees-text"></span></span>' +
+      '<span class="grader-chip markup-msg" role="status" hidden></span>'
+    );
+  }
+
   return {
     toolsHtml: toolsHtml,
+    trayHtml: trayHtml,
     ROTATE: ROTATE,
   };
 })();
