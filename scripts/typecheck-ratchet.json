@@ -1,5 +1,6 @@
 {
   "checked": [
+    "teacher/gradebook-name-width.js",
     "teacher/preview-send.js",
     "teacher/obs-roster.js",
     "teacher/obs-toolbar.js",

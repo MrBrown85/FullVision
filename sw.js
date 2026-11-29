@@ -432,6 +432,7 @@ const PRECACHE_URLS = [
   '/teacher/gradebook-toolbar.js',
   '/teacher/page-gradebook.js',
   '/teacher/gradebook-chrome.js',
+  '/teacher/gradebook-name-width.js',
   '/teacher/gradebook-student-menu.js',
   '/teacher/gradebook-csv.js',
   '/teacher/page-bulletins.js',

@@ -498,6 +498,7 @@ load('teacher/student-edit-dialog.js');
 load('teacher/student-groups.js');
 load('teacher/student-outlook.js');
 load('teacher/gradebook-chrome.js');
+load('teacher/gradebook-name-width.js');
 load('teacher/gradebook-student-menu.js');
 load('teacher/gradebook-toolbar.js');
 load('teacher/top-bar.js');
