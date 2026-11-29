@@ -31,9 +31,11 @@ window.DashRowFit = (function () {
     BUL_NATURAL: 236,
     QUIET: 64,
     PAGE_MAX: 208,
+    PAGE_MAX_ONE: 288,
+    ROW_GAP: 24,
     PAGE_MIN: 112,
-    STACK_MIN: 88,
-    STACK_MAX: 200,
+    STACK_MIN: 100,
+    STACK_MAX: 220,
     RETURN_EXTRA: 40,
     MAX_RECENT: 12,
     MAX_COMING_ROWS: 3,
@@ -91,14 +93,57 @@ window.DashRowFit = (function () {
    * units: stacks to grade and piles to return; upcoming: Coming Up cards there are to show.
    * head and line: the tile's head and a question line as laid out (the board's 32 and 40 unless a finger-sized control makes them taller).
    * @param {{ share: number, IW: number, units: number, upcoming: number, qn: number, hasReturn: boolean, head?: number, line?: number }} i */
+  /** The page height, columns and rows the Inbox's stacks take in `room` px (the share less the
+   * tile's fixed parts and question lines): one row of steady stacks; more stacks than it holds take
+   * whole extra rows (each at least 140 px of page); stacks that all show grow into what is left.
+   * @param {number} room @param {number} units @param {(h: number) => { S: number, cols: number }} lay */
+  function stackRows(room, units, lay) {
+    var extra = K.ROW_GAP + 8 + K.TITLE;
+    var pageH = clamp(g4(room), K.PAGE_MIN, K.PAGE_MAX);
+    var l = lay(pageH);
+    var rows = 1;
+    if (units > l.cols) {
+      for (var k = Math.ceil(units / l.cols); k > 1; k--) {
+        var hk = Math.min(K.PAGE_MAX, g4((room - (k - 1) * extra) / k));
+        if (hk < 140) continue;
+        var lk = lay(hk);
+        rows = Math.min(k, Math.ceil(units / lk.cols));
+        pageH = hk;
+        l = lk;
+        break;
+      }
+    }
+    if (rows * l.cols >= units) {
+      // Every stack shows: the rows may grow into what is left, while they still all fit.
+      var hg = Math.min(K.PAGE_MAX_ONE, g4((room - (rows - 1) * extra) / rows));
+      var lg = lay(hg);
+      if (hg > pageH && Math.ceil(units / lg.cols) <= rows) {
+        pageH = hg;
+        l = lg;
+      }
+    }
+    return { pageH: pageH, l: l, rows: rows };
+  }
+
   function inboxPlan(i) {
     var fixed = K.TILE_Y + (i.head || K.HEAD) + K.BAND + 8 + K.TITLE + K.TILE_Y + (i.hasReturn ? K.RETURN_EXTRA : 0);
     var L = questionLines(i.share - fixed, i.qn, i.line);
-    var pageH = clamp(g4(i.share - fixed - qBlock(L, i.qn, i.line)), K.PAGE_MIN, K.PAGE_MAX);
-    var slotH = fixed + qBlock(L, i.qn, i.line) + pageH;
+    var q = qBlock(L, i.qn, i.line);
     var G = i.IW < 720 ? 16 : 24;
-    var S = clamp(Math.round(pageH * 0.76), K.STACK_MIN, K.STACK_MAX);
-    var cols = Math.max(1, Math.round((i.IW + G) / (S + G)));
+    /** Columns for a page height: as many whole steady-size cards as fit, which then share the
+     * spare width, so a card only ever grows to fill the row (never shrinks to squeeze one more in).
+     * @param {number} h */
+    var lay = function (h) {
+      var S = clamp(Math.round(h * 0.76), K.STACK_MIN, K.STACK_MAX);
+      return { S: S, cols: Math.max(1, Math.floor((i.IW + G) / (S + G))) };
+    };
+    var pick = stackRows(i.share - fixed - q, i.units, lay);
+    var pageH = pick.pageH;
+    var l = pick.l;
+    var rows = pick.rows;
+    var S = l.S;
+    var cols = l.cols;
+    var slotH = fixed + q + pageH + (rows - 1) * (K.ROW_GAP + pageH + 8 + K.TITLE);
     var ghosts = i.units < cols ? Math.min(cols - i.units, i.upcoming) : 0;
     var divider = ghosts ? G + 1 : 0;
     // Enough cards to fill the row: they share it. Fewer: they keep the steady size.
@@ -110,6 +155,7 @@ window.DashRowFit = (function () {
       lines: L,
       pageH: pageH,
       slotH: slotH,
+      rows: rows,
       gap: G,
       steady: S,
       cols: cols,
@@ -168,7 +214,9 @@ window.DashRowFit = (function () {
       i.bul === 'strip'
         ? screenH - K.GAP - K.STRIP
         : i.bul === 'notes' || i.bul === 'rows'
-          ? Math.min(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - b.least)
+          ? // Bulletins keeps its natural height where the screen allows, its least where it does not;
+            // the Inbox has the rest, for bigger stacks or a second row (never an empty Bulletins tile).
+            Math.min(Math.max(g4((screenH - K.GAP) * (i.qn ? 0.7 : 0.6)), screenH - b.want), screenH - b.least)
           : screenH;
     var nat = share;
     if (i.kind === 'recent') {

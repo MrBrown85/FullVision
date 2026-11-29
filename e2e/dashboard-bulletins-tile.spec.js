@@ -307,12 +307,11 @@ for (const [w, h, rowsShown] of [
     test(`at ${w} x ${h} the rows are whole and fill the tile${wide ? ' in a wide font' : ''}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await open(page);
+      // Bulletins keeps its natural height for three rows (240 px) where the screen allows, never under
+      // 200 px; the Inbox has the rest (Nov 28).
       await expect
-        .poll(
-          async () =>
-            (await box(page, '.dash-row-inbox')).height - ((await box(page, '.dash-row-left')).height - 12) * 0.6,
-        )
-        .toBeLessThanOrEqual(1);
+        .poll(async () => (await box(page, '.dash-row-bulletins')).height)
+        .toBeGreaterThanOrEqual(h >= 900 ? 239 : 199);
       if (wide) await page.addStyleTag({ content: WIDE });
       const f = await fit(page);
       expect(f.shown).toBe(rowsShown);

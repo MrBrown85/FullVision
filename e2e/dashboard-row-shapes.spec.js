@@ -144,6 +144,31 @@ async function measure(page) {
         const v = st ? parseFloat(getComputedStyle(st).getPropertyValue('--dash-inbox-sh')) : NaN;
         return isNaN(v) ? null : v;
       })(),
+      // Only whole cards show, and "+ N More" counts the stacks hidden.
+      cardsCut: (() => {
+        const t = document.querySelector('#dash-inbox');
+        if (!t) return 0;
+        const foot = t.getBoundingClientRect().bottom - 16 + 6;
+        return [
+          ...document.querySelectorAll(
+            '.dash-inbox-stacks-cards .dash-inbox-stack-group, .dash-inbox-stacks-cards .dash-inbox-return',
+          ),
+        ].filter(e => getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().bottom > foot).length;
+      })(),
+      hiddenStacks: [...document.querySelectorAll('.dash-inbox-stacks-cards .dash-inbox-stack-group')].filter(
+        e => getComputedStyle(e).visibility === 'hidden',
+      ).length,
+      moreN: (() => {
+        const e = document.querySelector('.dash-inbox-more');
+        const m = e && /\+ (\d+) More/.exec(e.textContent || '');
+        return m ? Number(m[1]) : 0;
+      })(),
+      // The pin sits 4 px over a note's top edge: the notes keep room above them.
+      pinRoom: (() => {
+        const ol = document.querySelector('.dash-bulletins-tile.is-notes .dash-bulletins-rows');
+        const n = ol && [...ol.querySelectorAll('.dash-bulletins-row')].find(x => x.offsetParent);
+        return n ? n.getBoundingClientRect().top - ol.getBoundingClientRect().top : null;
+      })(),
       studentsTop: (() => {
         const h = [...document.querySelectorAll('h2, .dash-section-title')].find(e =>
           /^\s*Students/.test(e.textContent || ''),
@@ -170,6 +195,9 @@ async function check(page, size, key, expectGhosts) {
       if (m.winH - 12 - m.rowTop >= 420 && !(m.pageH <= 112))
         expect(m.rowBottom, where).toBeLessThanOrEqual(m.winH - 12 + 1);
       expect(m.studentsTop === null || m.studentsTop >= m.winH - 1, where + ' Students below the fold').toBe(true);
+      expect(m.cardsCut, where + ' a card shown cut').toBe(0);
+      expect(m.moreN, where + ' "+ N More" counts the hidden stacks').toBe(m.hiddenStacks);
+      if (m.pinRoom !== null) expect(m.pinRoom, where + ' room for the pins').toBeGreaterThanOrEqual(4);
     }
     if (expectGhosts && !m.stacked) expect(m.ghosts, where).toBeGreaterThan(0);
     if (m.cardsAcross > 1 && m.ghosts === 0 && !m.stacked) expect(m.edgeGap, where).toBeLessThanOrEqual(13);

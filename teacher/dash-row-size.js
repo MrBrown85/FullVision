@@ -160,9 +160,24 @@ window.DashRowSize = (function () {
     _show(st.querySelector('.dash-coming'), ip.ghosts > 0);
     var cards = /** @type {HTMLElement | null} */ (st.querySelector('.dash-inbox-stacks-cards'));
     var rowEl = st.querySelector('#dash-inbox-stacks-row');
-    if (cards && rowEl) rowEl.classList.toggle('is-more', cards.scrollHeight - cards.clientHeight > 12);
+    if (rowEl) rowEl.classList.remove('is-more');
     _moreStacks(st, cards);
+    // The stacks' own sizing (dash-inbox-stacks.js) can settle after this: check again when the cards change size.
+    if (cards && typeof ResizeObserver !== 'undefined') {
+      if (_cardsWatch) _cardsWatch.disconnect();
+      var c = cards;
+      _cardsWatch = new ResizeObserver(function () {
+        _moreStacks(st, c);
+      });
+      _cardsWatch.observe(c);
+      c.querySelectorAll('.dash-inbox-stack-group').forEach(function (g) {
+        if (_cardsWatch) _cardsWatch.observe(g);
+      });
+    }
   }
+
+  /** @type {ResizeObserver | null} */
+  var _cardsWatch = null;
 
   /** "+ N More" in the Inbox's head: the stacks below the first row, which the row hides.
    * @param {HTMLElement} st the stacks @param {HTMLElement | null} cards */
@@ -170,24 +185,36 @@ window.DashRowSize = (function () {
     var tile = /** @type {HTMLElement | null} */ (st.closest('.dash-inbox'));
     var head = tile && /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
     if (!head) return;
-    var groups = cards ? Array.prototype.slice.call(cards.querySelectorAll('.dash-inbox-stack-group')) : [];
-    var top = groups.length ? groups[0].offsetTop : 0;
-    var hidden = groups.filter(function (/** @type {HTMLElement} */ g) {
-      return g.offsetTop > top + 4;
-    }).length;
+    // What the tile shows ends at its own foot, less its 16 px padding. A card that does not
+    // fit whole above it is hidden, never shown cut; the stacks among them are the count.
+    var foot = tile.getBoundingClientRect().bottom - 16;
+    var hidden = 0;
+    if (cards)
+      cards.querySelectorAll('.dash-inbox-stack-group, .dash-inbox-return, .dash-coming-card').forEach(function (el) {
+        var g = /** @type {HTMLElement} */ (el);
+        g.style.removeProperty('visibility');
+        var cut = g.getBoundingClientRect().bottom > foot + 6;
+        if (cut) g.style.visibility = 'hidden';
+        if (cut && g.classList.contains('dash-inbox-stack-group')) hidden++;
+      });
     var el = /** @type {HTMLElement | null} */ (head.querySelector('.dash-inbox-more'));
     if (!hidden) {
       if (el) el.remove();
       return;
     }
     if (!el) {
-      el = document.createElement('span');
+      el = document.createElement('a');
       el.className = 'dash-inbox-more';
+      el.setAttribute('role', 'link');
+      el.setAttribute('tabindex', '0');
+      var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
+      el.setAttribute('data-href', '/assignments?course=' + encodeURIComponent(cid || '') + '&show=tograde');
       var title = head.querySelector('.dash-inbox-switch, .seg, [role="tablist"]');
       if (title && title.nextSibling) head.insertBefore(el, title.nextSibling);
       else head.appendChild(el);
     }
     el.textContent = '+ ' + hidden + ' More';
+    el.setAttribute('aria-label', hidden + ' more to grade: open To Grade on Assignments');
   }
 
   /** Recent Assessments: as many rows as the tile has room for.

@@ -253,6 +253,12 @@ body.cm-open #app-dock [data-action='toggleSidebar'] {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Next Report's line keeps the date: the report's name is in the card's link and Reports. */
+  .dash-glance-next .dash-glance-sub:has(.dash-glance-sep) .dash-glance-term,
+  .dash-glance-next .dash-glance-sep,
+  .dash-glance-next .dash-glance-wd {
+    display: none;
+  }
   /* The level counts wrap and the ones that do not fit are cut whole, never mid-word. */
   .dash-glance-key {
     display: flex;
