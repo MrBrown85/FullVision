@@ -211,6 +211,7 @@ describe('the writing’s rule, as the database keeps it', () => {
     'an empty run': { v: 1, blocks: [{ t: 'p', c: [{ x: '' }] }] },
     'a tab in a run': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a\tb' }] }] },
     'a line break in a run': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a\nb' }] }] },
+    'a C1 control character': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a\u0085b' }] }] },
     'a lone surrogate': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a\ud800' }] }] },
     'a javascript: link': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a', a: 'javascript:alert(1)' }] }] },
     'a link with a space': { v: 1, blocks: [{ t: 'p', c: [{ x: 'a', a: 'https://a b' }] }] },

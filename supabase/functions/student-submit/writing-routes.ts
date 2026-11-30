@@ -126,9 +126,10 @@ export const ERRORS = {
 } as const;
 
 // ── The writing's rule (public._writing_runs and _writing_plain) ────────────
-// No control character, as [[:cntrl:]] under collation C finds them, and no lone surrogate (jsonb cannot hold one).
-const CONTROL = /[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
-const LINK = /^(https?:\/\/|mailto:)[^ \t\n\v\f\r\u0000-\u001f\u007f]+$/;
+// No control character, as [[:cntrl:]] under collation C finds them on live (PostgreSQL 17, measured Nov 30 2026:
+// U+0000 to U+001F and U+007F to U+009F, as shared/writing-model.js has it), and no lone surrogate (jsonb cannot hold one).
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const LINK = /^(https?:\/\/|mailto:)[^\u0000-\u0020\u007f-\u009f]+$/;
 const points = (s: string): number => [...s].length;
 const only = (v: Json, keys: string[]): boolean => Object.keys(v).every(k => keys.includes(k));
 
