@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest';
 import { CARD_ROUTES, cardReply } from '../supabase/functions/student-submit/card-routes.ts';
 import { SENT as B, makeBulletinRoutes } from '../supabase/functions/student-submit/bulletin-routes.ts';
 import { SENT as Q, makeQuizRoutes } from '../supabase/functions/student-submit/quiz-routes.ts';
+import { SENT as W } from '../supabase/functions/student-submit/writing-routes.ts';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const SQL = [
@@ -647,5 +648,46 @@ describe('quiz-result: the route copies exactly the keys the SQL builds', () => 
     expect(JSON.stringify(r.body)).not.toMatch(/LEAK|made_up|tag_id|tolerance|00000009/);
     const none = makeQuizRoutes({ db: { call: async () => extra({ ok: true, returned: false }) } });
     expect((await none('quiz-result', body, 'h')).body).toEqual({ ok: true, returned: false });
+  });
+});
+
+/* Write Your Work (migrations/2026112702_student_writing.sql, W1; the routes are
+   supabase/functions/student-submit/writing-routes.ts, W3). The lists the routes copy are the keys the SQL builds. */
+describe('writing: the routes copy exactly the keys the SQL builds', () => {
+  const W1 = read('migrations/2026112702_student_writing.sql');
+  const objects = name => {
+    const at = W1.lastIndexOf('create or replace function ' + name + '(');
+    expect(at, name).toBeGreaterThan(-1);
+    const open = W1.indexOf('$function$', at);
+    const text = W1.slice(open, W1.indexOf('$function$;', open)).replace(/--.*$/gm, '');
+    const found = [];
+    let i = -1;
+    while ((i = text.indexOf('jsonb_build_object(', i + 1)) >= 0) {
+      found.push(
+        args(text, i + 'jsonb_build_object('.length)
+          .filter((_, n) => n % 2 === 0)
+          .map(k => /^'([a-z0-9_]+)'$/.exec(k)[1]),
+      );
+    }
+    return found;
+  };
+  const REFUSAL = ['ok', 'error'];
+
+  it('writing builds two refusals, then the answer, the draft, a version sent and a comment', () => {
+    expect(objects('student_submit.writing')).toEqual([REFUSAL, REFUSAL, W.writing, W.draft, W.sent, W.comment]);
+  });
+
+  it('writing_save builds only refusals, a draft for changed, a deletion and a save', () => {
+    const seen = new Set(objects('student_submit.writing_save').map(k => k.join(',')));
+    expect([...seen].sort()).toEqual(
+      [REFUSAL, [...REFUSAL, 'chars', 'max'], [...REFUSAL, 'draft'], W.draft, W.deleted, W.saved]
+        .map(k => k.join(','))
+        .sort(),
+    );
+  });
+
+  it('writing_start adds only state and files to the finish it passes on', () => {
+    expect(objects('student_submit.writing_start')).toEqual([['state', 'files']]);
+    for (const k of ['state', 'files']) expect(W.send).toContain(k);
   });
 });
