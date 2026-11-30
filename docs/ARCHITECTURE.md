@@ -238,17 +238,16 @@ Legacy per-course fan-out reads are no longer the active architecture.
 
 ### Writes
 
-Local writes update `_cache` and localStorage first so the UI stays responsive.
-Remote persistence then happens through explicit v2 helpers and dispatchers, including `window.v2.*` methods for:
+Every write takes the same path (`docs/write-path-plan.md`):
 
-- course and policy updates
-- roster and student writes
-- assessment CRUD
-- score and rubric writes
-- observations
-- term ratings
-- report configuration and preferences
-- imports and restore flows
+1. **The device first.** A save changes the in-memory cache and the class's saved copy in localStorage (`gb-<field>-<cid>`), so the screen never waits for the network.
+2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, `saveStudents` and the rest) compares the list with the server-state baseline (`_SERVER_STATE_FIELDS`): what the server is believed to hold, set when the class loads and advanced as each change is handed to the outbox. It sends one call for each record that differs. Before the class has loaded from the server there is no baseline, and a save compares with this tab's own copy (`_keptText`, for scores and statuses) or the saved copy. A one-cell writer (a level, a point score, a comment) sends its cell and advances the baseline for that cell only (`_rememberScoreCell`).
+3. **Through the outbox.** Every write RPC goes through `_writeRpc` into `window.v2Queue` (`shared/offline-queue.js`; "Offline and retry" below). Nothing writes to Supabase another way. Demo Mode sends nothing.
+4. **Safe to send twice.** Where an RPC takes `p_idempotency_key` (`FV_IDEMPOTENT_RPCS`), the call carries its outbox entry's id, so a retry after a lost answer makes no second row. The old one-cell score writes overwrite by student and assessment and take no key (CLAUDE.md rule 7).
+5. **Local ids become server ids.** A create returns at once with a local id. A write that names a record whose create is still queued waits behind it (`blocked_on`). When the create lands, `_onCreateLanded` re-keys the cache, the saved copy, the baseline and the queued writes, and tells the other tabs (`_broadcastRekey`).
+6. **A write that does not get through.** When the outbox is full it refuses the write (`_onWriteRefused`): the record's row goes back into the baseline so the next save sends it again, and the sync dot turns red. A write the server rejects goes to the failed list, and its baseline row goes back the same way (`_baselineUndo`).
+7. **The data-loss guard.** `saveScores` refuses a save that would drop more than half of a class's students, or more than 70% of its score entries, compared with the saved copy, so an empty list passed by mistake cannot clear the class. Marks of work and students that are gone do not count (S19-B3). A tab that is behind the saved copy is still blocked, and its mark is not saved ("Cross-tab behavior and other devices").
+8. **Undo sends twice, on purpose.** `Grader.undoCell`, `Grader.undoOnPhone` and `restoreScoreCells` save the list and then send the change again: in one case the second send is the only one that puts the mark back on the server (DECISIONS, "Undo keeps its second send").
 
 #### Class settings
 
@@ -267,20 +266,15 @@ The decisions are in `docs/DECISIONS.md`, "Class settings on two computers"; the
 
 ### Offline and retry
 
-`shared/offline-queue.js` exposes `window.v2Queue`, which provides:
+`shared/offline-queue.js` (`window.v2Queue`) is the outbox. Its header holds the full rules; in short:
 
-- queued writes
-- retry with backoff
-- dead-letter handling
-- queue stats
-- subscription hooks for UI surfaces
-
-Desktop UI currently exposes queue and offline state through:
-
-- offline banner
-- the sync dot (green saved, yellow syncing, red a problem; the tooltip says which). No count or popover (removed Oct 2026: the number next to the teacher's name confused people).
-
-The queue is the active retry mechanism for flows that opt into queued dispatch.
+- **Kept until the server accepts it.** Entries live in localStorage (`fv-sync-queue-v1`) and survive a reload. Network errors, timeouts and server errors retry with backoff (1 s, 5 s, 30 s, then every 60 s) for as long as it takes. Over 500 entries or about 5 MB, a new write is refused.
+- **Order.** Writes to one record (the entry's key) go one at a time, in order; different records go in parallel, up to six at once. A write to a whole column (`clear_column_scores`, `delete_assessment`) waits for the column's earlier writes and holds back the later ones. An unsent cell write is replaced by a newer write to the same cell, so a cell changed three times offline sends once.
+- **One tab sends.** Every tab shares the outbox. The tab holding the Web Lock `fv-sync-queue-v1` sends (a lease with a heartbeat where Web Locks are missing); the others queue and ask it to send over a BroadcastChannel.
+- **Rejected writes.** A validation, permission or not-found error moves the entry to the failed list (`fv-sync-dead-letter-v1`) at once, without holding up the rest. On the next page load each is sent once more; rejected again, it is dropped and reported to Sentry.
+- **Waiting.** An expired session that a token refresh can't fix pauses the whole outbox until the teacher signs in again. Writes also wait while cloud sync is paused (degraded) and while start-up's sign-in check runs. Each entry belongs to the user who made it; one made by someone else is discarded, never sent.
+- **What the teacher sees.** Only the sync dot (`getSyncDotState`, desktop and phone): green saved, yellow syncing, red a problem, with the reason in its tooltip (offline, signed out, some changes couldn't be saved). No count, banner or list for sync problems (CLAUDE.md rule 5). The phone also shows an offline banner while the browser has no connection (`m-offline-banner`); it says nothing about saving.
+- **An older score over a newer one.** The server keeps no version for a score: the last write to arrive wins. `shared/overwrite-count.js` counts how often a score that waited in the outbox lands over a newer one from another device, and sends the count to Sentry (DECISIONS, "Older scores landing over newer ones: measured before anything is built").
 
 ### Draft and Returned, and student cards
 
@@ -294,9 +288,13 @@ Behind a per-class switch (`course.student_page_enabled`, off for every class un
 - **Student cards** (`teacher/student-cards.js`): `issue_student_cards` and `list_student_cards` are asked for online with the teacher waiting; `mark_student_cards_printed` goes through the outbox. A signed-in teacher's card codes are held in memory only, and are read only while the Student Cards list is on the page. Cards print on the eight-to-a-page sheet in `teacher/qr-slips.js` (`QrSlips.printSheet`).
 - **Demo Mode** runs all of it on the device (`gb-grade-returns-<cid>`, `gb-student-cards-<cid>`) and sends nothing.
 
-### Cross-tab behavior
+### Cross-tab behavior and other devices
 
-The browser cache remains shared across tabs. Cross-tab state coordination still uses browser messaging and storage events where needed, but the old generic realtime bridge is not the primary architecture anymore.
+- **Another device.** The open class subscribes to its row in `course_sync_cursor` (Supabase Realtime). When the class's version moves and it is not this page's own change coming back (`_isOwnChangeEcho`), the class is read again with `get_class_bundle`, which answers "not modified" when the version is the one this page holds. A channel that reconnects checks the class again, because events sent while it was down are not replayed.
+- **A refresh waits.** `_handleExternalCourseUpdate` waits until nothing is waiting in the outbox and the class has had no local edit for two seconds (`_REFRESH_QUIET_MS`). A field edited while the refresh was fetching is not overwritten; it is fetched again after the next pause (`_refreshMustSkip`). Offline, a refresh never runs.
+- **Another tab.** Tabs share the saved copy and the outbox. A save posts on the BroadcastChannel `td-data-sync` (the storage event where BroadcastChannel is missing), and another tab with the class open refreshes the same way. Re-keys are posted too, so every tab swaps a local id for its server id.
+- **Each tab's own copy of the marks.** For scores and statuses each tab keeps the text it last read or wrote (`_keptText`). A whole-list save works out its change against that, not against the saved copy as another tab left it, so a points mark, a clear or an Undo in one tab no longer clears marks made in the other (`docs/plans/one-mark-save-design.md`, step 4).
+- **The open gap.** A tab that is behind still saves other whole lists (work, roster, categories, settings) from its old copy, over the other tab's newer one in the saved copy, and a mark it enters after another tab's fill is blocked by the guard and not saved. The server is mostly safe, because saves send only what differs from the tab's own baseline; the saved copy is not, and in Demo Mode it is all there is. The fix waits until every save goes through one write path (`docs/plans/stale-tab-plan.md`).
 
 ## Domain architecture
 

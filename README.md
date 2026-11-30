@@ -167,7 +167,7 @@ Primary backend-design references:
 - [docs/backend-design/read-paths.md](docs/backend-design/read-paths.md)
 - [docs/backend-design/write-paths.md](docs/backend-design/write-paths.md)
 - [docs/backend-design/auth-lifecycle.md](docs/backend-design/auth-lifecycle.md)
-- [docs/backend-design/offline-sync.md](docs/backend-design/offline-sync.md)
+- [docs/backend-design/offline-sync.md](docs/backend-design/offline-sync.md) (history; the current design is in ARCHITECTURE.md)
 
 ## Repository layout
 
