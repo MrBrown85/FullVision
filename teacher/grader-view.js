@@ -181,13 +181,16 @@
   /* A sheet of writing (shared/writing-work.js): as wide as a letter page would be for the fit and percent, at
      least a page tall and as long as the writing, its words scaled with it. It never turns. */
   function _sizeWriting(sheet, fit, room, n, z) {
+    // The comment column (teacher/writing-comments.js) takes its room beside the sheet while it shows.
+    var col = Number(sheet.dataset.col) || 0;
+    if (col && fit !== 'all') room = { w: Math.max(80, room.w - col), h: room.h };
     var width = Math.max(40, Math.floor(_fitWidth(fit, room, LETTER, n) * z));
     sheet.dataset.turn = '0';
     sheet.style.width = width + 'px';
     sheet.style.height = '';
     sheet.style.minHeight = Math.round(width * LETTER) + 'px';
     var words = sheet.querySelector('.grader-work-writing');
-    if (words) words.style.fontSize = window.WritingWork.fontPx(width) + 'px';
+    if (words) words.style.fontSize = window.WritingWork.fontPx(z) + 'px';
   }
 
   /* The page under the pane's centre and where on it: { sheet, fx, fy }. */
@@ -250,6 +253,7 @@
   function layout(dialog, w, opts) {
     var scroll = dialog && dialog.querySelector('.grader-work-scroll');
     if (!scroll || !w) return;
+    dialog._graderWork = w; // for relayout
     var o = opts || {};
     // A zoom pressed before the last one's hold has landed keeps that one's point. Read again,
     // the centre would land wherever the scroll had got to, which trails the growing page on a
@@ -343,6 +347,10 @@
     glide: glide,
     bind: bind,
     pageAtCentre: pageAtCentre,
+    // The pages sized again with the fit last laid out: the comment column shown or taken away (W6).
+    relayout: function (/** @type {any} */ dialog) {
+      if (dialog && dialog._graderWork) layout(dialog, dialog._graderWork, { hold: true });
+    },
     STEPS: STEPS,
     NAMES: NAMES,
     MENU_PERCENTS: MENU_PERCENTS,

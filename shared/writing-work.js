@@ -18,7 +18,6 @@
    (WritingHtml). */
 window.WritingWork = (function () {
   'use strict';
-  var LETTER_PX = 816; // a letter page's width at 96 px an inch: the words are 16 px across one
   var BASE_PX = 16;
   var loaded = {}; // submission id → { body } | { failed: true }, held while the class is open
   var asked = {}; // submission id → the promise of its writing
@@ -104,7 +103,10 @@ window.WritingWork = (function () {
       (w.photoPages), for the tool bar's Rotate. @param {any} sub @param {any} w */
   function pages(sub, w) {
     var n = ((sub && sub.files) || []).length;
-    if (w) w.photoPages = n;
+    if (w) {
+      w.photoPages = n;
+      w.hasWriting = has(sub);
+    }
     return n + (has(sub) ? 1 : 0);
   }
 
@@ -127,7 +129,8 @@ window.WritingWork = (function () {
           var data = res && !res.error ? _rpcObject(res.data) : null;
           delete asked[id];
           if (!data || !data.body) return null; // asked again the next time it is shown
-          loaded[id] = { body: data.body };
+          // The working comments come with it (shared/data-writing-comments.js reads them).
+          loaded[id] = { body: data.body, comments: data.comments || [], rev: data.rev || 0, waiting: !!data.waiting };
           return loaded[id];
         },
         function () {
@@ -154,12 +157,15 @@ window.WritingWork = (function () {
       box.dataset.drawn = String(sub.id);
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
       box.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
+      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
+      if (window.WritingComments) window.WritingComments.mount(box, cid, sub, got.body);
     });
   }
 
-  /** The words' size for a sheet `width` px wide: a letter page's 16 px, scaled with it. @param {number} width */
-  function fontPx(width) {
-    return Math.max(6, (width / LETTER_PX) * BASE_PX);
+  /** The words' size at a zoom (1 is 100%): a reading size, 16 px at 100%. Writing reflows to its sheet rather
+      than shrinking with it, so it stays readable beside the comment column (W6, the council's reading). @param {number} z */
+  function fontPx(z) {
+    return BASE_PX * z;
   }
 
   /** The class closed or the teacher signed out: nothing of the writing is kept. */

@@ -476,6 +476,8 @@ declare var BuildFlags: { on(name: string): boolean };
 declare var WorkThumbs: any;
 declare var WorkWall: any;
 declare var WritingWork: any;
+declare var WritingRule: any;
+declare var RubricComments: any;
 declare var WorkGlance: any;
 declare var PageAssignments: any;
 declare function segSelect(btn: Element): void; // teacher/ui.js
@@ -707,6 +709,10 @@ interface Window {
   WritingView: any;
   WritingDrafts: any;
   SendWriting: any;
+  // The grader's comments on writing (W6): teacher/writing-marks.js, writing-comments-view.js, writing-comments.js.
+  WritingMarks: any;
+  WritingCommentsView: any;
+  WritingComments: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }

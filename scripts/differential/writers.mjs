@@ -133,6 +133,7 @@ export const NOT_WRITERS = {
   saveDemoRevisions: "Demo Mode's store under returnForRevision and cancelRevision",
   saveDemoStudentWork: "Demo Mode's store of sent photos",
   saveMarkup: 'Mark Up drawings on a photo, not a mark',
+  saveWritingComments: "comments pinned to a student's writing, as Mark Up is, not a mark",
   saveNotes: 'student notes, not marks on work',
   saveRubrics: 'rubric definitions, not marks',
   saveStudents: 'the roster',
