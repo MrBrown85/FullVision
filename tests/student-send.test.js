@@ -212,7 +212,7 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
       ['Choose a File', 'image/*,application/pdf', false],
     ]);
     expect(text(page, '.sp-send-hint')).toBe(
-      'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.',
+      'Photos or PDFs. Working in Word or Google? Copy it and paste it into Write It Here.',
     );
     expect(text(page, '.sp-send-note-label')).toBe('Note for Your Teacher');
     expect(page.root().querySelector('[data-act="send-go"]').hasAttribute('disabled')).toBe(true);

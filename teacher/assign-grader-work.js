@@ -118,11 +118,8 @@
   }
   // "2 photos", "1 link", "2 photos · 1 link": a submission's pages and the links added to it (Demo Mode).
   function _workPhotosAndLinks(sub) {
-    var n = ((sub && sub.files) || []).length;
-    var links = ((sub && sub.links) || []).length;
-    if (!links) return _workPhotos(n);
-    var said = links + (links === 1 ? ' link' : ' links');
-    return n ? _workPhotos(n) + ' · ' + said : said;
+    // "Writing · 2 photos", "3 photos · 1 link" (shared/writing-work.js).
+    return WritingWork.words(sub, _workPhotos(((sub && sub.files) || []).length), ((sub && sub.links) || []).length);
   }
 
   /* The work the grader shows for `sid` (S12-F2): on a One per Group
@@ -320,18 +317,20 @@
     w.canUnsubmit = !!sub && !sub.group && !onFirst;
     if (!sub) return _addWorkHtml(cid, a, st, first);
     var links = GraderTools.linksHtml(sub);
-    if (!files.length && !links)
+    if (!files.length && !links && !WritingWork.has(sub))
       return '<div class="grader-work-empty"><p>Handed in on paper. Grade it from the paper.</p></div>';
-    var html = !files.length
-      ? ''
-      : // Every page the student sent at once (Colin, Nov 13: "I shouldn't have to switch pages").
-        '<div class="grader-work-pages">' +
-        files
-          .map(function (file, at) {
-            return GraderTools.sheetHtml(a, file, at, files.length);
-          })
-          .join('') +
-        '</div>';
+    var html =
+      !files.length && !WritingWork.has(sub)
+        ? ''
+        : // Every page the student sent at once (Colin, Nov 13: "I shouldn't have to switch pages"), writing first.
+          '<div class="grader-work-pages">' +
+          WritingWork.sheetHtml(sub) +
+          files
+            .map(function (file, at) {
+              return GraderTools.sheetHtml(a, file, at, files.length);
+            })
+            .join('') +
+          '</div>';
     // Links the teacher attached from the row's + (Demo Mode), under the pages.
     html += links;
     // A revision's note is on its Revision card (S11-F3).
@@ -399,7 +398,7 @@
     var onFirst = !!versions && w.version === 'first';
     var n = ((sub && sub.files) || []).length;
     var markUp = !!(window.MarkUp && n && !onFirst && _markUpHere(cid));
-    var html = GraderView.toolsHtml(w, n, versions, markUp, markUp && MarkUp.isOpen());
+    var html = GraderView.toolsHtml(w, WritingWork.pages(sub, w), versions, markUp, markUp && MarkUp.isOpen());
     if (!tools || pageState._grader.workToolsHtml === html) return markUp;
     pageState._grader.workToolsHtml = html;
     // html-safe: built by GraderView.toolsHtml
@@ -442,6 +441,7 @@
   function _fetchPages(pane, cid, a, st, sub) {
     var files = (sub && sub.files) || [];
     var surfaces = pane.querySelectorAll('.grader-work-surface');
+    WritingWork.fill(pane, cid, sub);
     if (!surfaces.length || !files.length) return _graderReleasePage(pageState._grader);
     var w = pageState._grader.work;
     if (!w.pics) w.pics = {};
@@ -603,7 +603,7 @@
     pageState._grader.work.page = Math.max(0, at);
     render();
     var scroll = pageState._grader && pageState._grader.overlay.querySelector('.grader-work-scroll');
-    var sheet = scroll && scroll.querySelectorAll('.grader-work-sheet')[pageState._grader.work.page];
+    var sheet = scroll && scroll.querySelectorAll('.grader-work-sheet:not(.is-writing)')[pageState._grader.work.page];
     if (sheet)
       scroll.scrollTop = sheet.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 64;
   }

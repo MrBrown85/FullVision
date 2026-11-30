@@ -116,3 +116,43 @@ test('the student list is the same elements from page to page', async ({ page })
 
   expect(errors).toEqual([]);
 });
+
+/* The rows are the same elements from page to page, so a page's own click
+   handling must leave with the page. Observations put a listener on each row
+   that outlived it: after a visit there, a click on a student on the
+   Dashboard did nothing until a reload (Colin, Nov 30, 2026). */
+test('a click on a student opens them after a visit to Observations', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  const row = n => page.locator('#gb-roster-list .student-row').nth(n);
+  await row(0).waitFor();
+
+  // On Observations a click picks the student, and shift-click adds one.
+  await tab(page, '/observations', 'Observations');
+  await row(1).click();
+  await row(2).click({ modifiers: ['Shift'] });
+  await expect(page.locator('#gb-roster-list .student-row.selected')).toHaveCount(2);
+  await expect(page).toHaveURL(/\/observations/);
+
+  // Twice round, so a listener left from each visit would pile up.
+  for (let i = 0; i < 2; i++) {
+    await tab(page, '/dashboard', 'Dashboard');
+    const sid = await row(3).getAttribute('data-sid');
+    await row(3).click();
+    await expect(page).toHaveURL(new RegExp('/student\\?id=' + sid));
+    await tab(page, '/observations', 'Observations');
+    await row(1).click();
+    await expect(page).toHaveURL(/\/observations/);
+  }
+
+  // Reporting picks a student on its own page, and leaves the rows alone too.
+  await tab(page, '/reports', 'Reporting');
+  await tab(page, '/dashboard', 'Dashboard');
+  await row(4).click();
+  await expect(page).toHaveURL(/\/student\?id=/);
+
+  expect(errors).toEqual([]);
+});

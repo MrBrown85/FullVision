@@ -54,6 +54,7 @@
   var NOTE_MAX = 1000;
   var urls = []; // object addresses made for pages on this device, let go after Done
   var prepareFn = null; // tests pass their own PhotoShrink.prepare
+  var SW = window.SendWriting; // Write Your Work (s/send-writing.js): with studentWriting off, its hooks do nothing
   var clock = function () {
     return Date.now();
   };
@@ -554,7 +555,7 @@
      the page that didn't send. */
   function go(again) {
     var send = S.send;
-    if (!send || send.busy || !send.pages.length) return Promise.resolve();
+    if (!send || send.busy || (!send.pages.length && !SW.has(send))) return Promise.resolve();
     if (send.real) return goReal(send);
     var now = clock();
     if (again && send.startedAt && now > send.startedAt + HOLD_MS) {
@@ -618,6 +619,7 @@
       }),
       // A Replace keeps the pages the teacher added (ruling 92).
       teacherPages: (old && old.teacherPages) || 0,
+      writing: SW.demoTake(send),
     };
     send.sentAt = now;
     send.step = 'sent';
@@ -1164,7 +1166,7 @@
     };
     // A revision has no plan to answer (S11-W1); its request id is its own, made for this send.
     if (!send.revision) body.followed_plan = p && p.plan && FOLLOWED[send.followed] ? send.followed : null;
-    var route = send.revision ? 'revise-start' : send.replace ? 'replace' : 'send-start';
+    var route = SW.route(send, body) || (send.revision ? 'revise-start' : send.replace ? 'replace' : 'send-start');
     return askRoute(route, body, send.student).then(function (res) {
       if (!res || res.ok !== true) return refused(send, res);
       // Handed in already: an earlier try's finish went through and its answer was lost.
@@ -1275,6 +1277,7 @@
 
   function handedIn(send, at, res) {
     forget(send);
+    SW.sent(send);
     send.busy = false;
     send.sentAt = at;
     send.step = 'sent';
@@ -1396,8 +1399,8 @@
       return loadWork();
     }
     // An answer the page doesn't understand, from a connection that works: not Not Sent Yet, which waits for one.
-    if (e === 'bad_request') return stop(send, 'check', NOT_UNDERSTOOD);
-    return stop(send, 'notsent');
+    var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e); // Write Your Work's own refusals
+    return words ? stop(send, 'check', words) : stop(send, 'notsent');
   }
 
   // What the teacher asks of a revision may have changed: s/feedback.js asks `feedback` again.
@@ -1526,6 +1529,7 @@
       rec.teacherOnly = true;
       rec.note = '';
     } else {
+      SW.demoUnsent(S, S.page.student.id, q.id, rec);
       delete S.demoSent[q.id];
     }
     unsent(q.id);
@@ -1797,7 +1801,8 @@
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
           '<p class="sp-send-late" role="note">This will be marked Late.</p></div></div>'
         : '') +
-      (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) : '') +
+      SW.cardHtml(send, p) +
+      (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
       (send.busy ? '<p class="sp-send-msg" role="status">Getting your photos ready…</p>' : '') +
       (send.message ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.message) + '</p>' : '') +
       (full
@@ -1807,21 +1812,16 @@
           : '<div class="sp-send-add sp-send-start">' +
             pickHtml('Use the Camera', 'sp-btn-primary', 'image/*', { capture: true }) +
             pickHtml('Choose a File', 'sp-btn-tint', accept, { multiple: true }) +
+            SW.startHtml(send, p) +
             '<p class="sp-send-hint">' +
-            esc(
-              p.send.takes === 'photos_files'
-                ? 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.'
-                : 'Take a photo of each page.',
-            ) +
+            esc(SW.hint(p)) +
             '</p></div>') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
       window.SendNote.html(send.note, NOTE_MAX) +
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
-      (!n || send.busy ? ' disabled' : '') +
+      ((!n && !SW.has(send)) || send.busy || SW.waiting(send) ? ' disabled' : '') +
       '>' +
-      esc(
-        send.step === 'sending' ? 'Sending…' : late ? 'Send Late' : 'Send ' + n + ' ' + plural(n, 'Photo', 'Photos'),
-      ) +
+      esc(send.step === 'sending' ? 'Sending…' : late ? 'Send Late' : SW.label(send, n)) +
       '</button></div>'
     );
   }

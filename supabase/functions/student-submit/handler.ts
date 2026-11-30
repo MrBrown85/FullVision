@@ -8,7 +8,8 @@
 // handout-routes.ts: handout-links; and a class's bulletins, in
 // bulletin-routes.ts: bulletins, bulletin-seen, bulletin-react and
 // bulletin-files; and a quiz, in quiz-routes.ts: quiz, quiz-save, quiz-send,
-// quiz-list (which pieces are quizzes) and quiz-result (the returned view).
+// quiz-list (which pieces are quizzes) and quiz-result (the returned view); and Write Your Work, in
+// writing-routes.ts: writing, writing-save and writing-send.
 // The SQL functions (migrations/2026110904_student_sessions_page.sql for a
 // card, and the ones after) hold every rule; this file only checks the
 // request's shape, refuses to run outside ca-central-1, turns the caller's IP
@@ -33,6 +34,8 @@ import { HANDOUT_ROUTES, makeHandoutRoutes } from './handout-routes.ts';
 import { BULLETIN_ROUTES, makeBulletinRoutes } from './bulletin-routes.ts';
 // Quizzes: list the quizzes, open one, save each answer, send the try, the returned view (quiz-routes.ts).
 import { QUIZ_ROUTES, makeQuizRoutes } from './quiz-routes.ts';
+// Write Your Work: the draft, its saves and a send with writing (writing-routes.ts).
+import { MAX_REQUEST as MAX_WRITING_REQUEST, WRITING_ROUTES, makeWritingRoutes } from './writing-routes.ts';
 
 export type Db = {
   // One statement (card-routes.ts and the other route files) with its parameters. Gives back the function's reply.
@@ -239,6 +242,7 @@ export function makeHandler(opts: Options) {
   const handoutRoute = makeHandoutRoutes({ db: opts.db, store: opts.store || null });
   const bulletinRoute = makeBulletinRoutes({ db: opts.db, store: opts.store || null });
   const quizRoute = makeQuizRoutes({ db: opts.db });
+  const writingRoute = makeWritingRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const revisionRoute = makeRevisionRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const sendRoute = makeSendRoutes({
     removal,
@@ -265,18 +269,24 @@ export function makeHandler(opts: Options) {
     }
     if (req.method !== 'POST') return reply(405, { ok: false, error: 'method' }, origin);
 
+    // writing-save carries a draft of up to 600,000 bytes; every other route is held to MAX_BODY once read.
     const length = Number(req.headers.get('content-length') || 0);
-    if (length > MAX_BODY) return reply(413, { ok: false, error: 'too_large' }, origin);
+    if (length > MAX_WRITING_REQUEST) return reply(413, { ok: false, error: 'too_large' }, origin);
     let body: Record<string, unknown>;
+    let size = 0;
     try {
       const text = await req.text();
-      if (text.length > MAX_BODY) return reply(413, { ok: false, error: 'too_large' }, origin);
+      size = text.length;
+      if (size > MAX_WRITING_REQUEST) return reply(413, { ok: false, error: 'too_large' }, origin);
       body = JSON.parse(text);
     } catch {
       return reply(400, { ok: false, error: 'bad_request' }, origin);
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return reply(400, { ok: false, error: 'bad_request' }, origin);
+    }
+    if ((size > MAX_BODY || length > MAX_BODY) && body.route !== 'writing-save') {
+      return reply(413, { ok: false, error: 'too_large' }, origin);
     }
 
     // The device's session token goes no further than here (2026112401): every route reads `session` as its
@@ -304,7 +314,9 @@ export function makeHandler(opts: Options) {
                     ? bulletinRoute
                     : Object.hasOwn(QUIZ_ROUTES, route)
                       ? quizRoute
-                      : null;
+                      : Object.hasOwn(WRITING_ROUTES, route)
+                        ? writingRoute
+                        : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
       return reply(500, { ok: false, error: 'server' }, origin);

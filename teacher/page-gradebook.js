@@ -866,8 +866,7 @@ window.PageGradebook = (function () {
       : (sub.sent_by === 'teacher' ? 'Added by you' : 'Sent') +
         (day ? ' ' + day : '') +
         ' · ' +
-        n +
-        (n === 1 ? ' photo' : ' photos');
+        WritingWork.words(sub, n + (n === 1 ? ' photo' : ' photos'), 0);
     return {
       tograde: tograde,
       photos: n > 0,

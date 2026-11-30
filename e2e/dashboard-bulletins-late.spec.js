@@ -81,17 +81,25 @@ const height = (page, sel) =>
     .first()
     .evaluate(el => Math.round(el.getBoundingClientRect().height));
 
-test('the answer comes late: no slot at first, then the row is drawn once, and not over an open menu @flaky', async ({
+test('the answer comes late: no slot at first, then the row is drawn once, and not over an open menu', async ({
   page,
 }) => {
   await signedIn(page);
   await page.goto('/dashboard');
   await page.locator('.dash-row').waitFor();
   // Nothing offered yet: the Inbox has the whole column and there is no slot.
-  // Read once the Inbox has drawn: on a slow runner it can still be 0 px tall (Nov 18, main 5bc26217).
-  await expect.poll(() => height(page, '.dash-row-inbox')).toBeGreaterThan(0);
-  const row = await height(page, '.dash-row');
-  expect(await height(page, '.dash-row-inbox')).toBe(row);
+  // Both read in one step, until they agree: the page draws itself again as it
+  // starts, and a row read just as it is replaced measures 0 px (a slow runner,
+  // Nov 18, main 5bc26217; CPU x5, Nov 30).
+  const firstRow = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('.dash-row');
+      const i = document.querySelector('.dash-row-inbox');
+      const h = el => (el ? Math.round(el.getBoundingClientRect().height) : 0);
+      return h(r) > 0 && h(i) === h(r) ? h(r) : 0;
+    });
+  await expect.poll(firstRow).toBeGreaterThan(0);
+  const row = await firstRow();
   await expect(page.locator('.dash-row-bulletins')).toHaveCount(0);
   await expect(page.locator('.dash-bulletins-tile')).toHaveCount(0);
 
@@ -116,13 +124,19 @@ test('the answer comes late: no slot at first, then the row is drawn once, and n
   await expect(open).toHaveAttribute('aria-expanded', 'true');
   expect(await page.evaluate(() => window.__renders)).toBe(0);
 
-  // The menu closes: the row is drawn once more, with the tile under a 299 px Inbox.
+  // The menu closes: the row is drawn once more, with the tile under the Inbox.
   await open.click();
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(() => page.locator('.dash-bulletins-tile').count(), { timeout: 6000 }).toBe(1);
-  // 60 and 40 percent of the row less the 12 px gap.
-  expect(Math.abs((await height(page, '.dash-row-inbox')) - (row - 12) * 0.6)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await height(page, '.dash-bulletins-tile')) - (row - 12) * 0.4)).toBeLessThanOrEqual(1);
+  // The two share the column as dashboard-row.spec.js has it: the Inbox as tall as
+  // its content, Bulletins at least 164 px, 12 px between. (This test asked for
+  // a 60/40 split, which the row stopped using when its tiles began to fit their
+  // content, Nov 26, 2026; it failed every run from then on: issue #1882.)
+  const inbox = await height(page, '.dash-row-inbox');
+  const tile = await height(page, '.dash-row-bulletins');
+  expect(tile).toBeGreaterThanOrEqual(163);
+  expect(Math.abs(inbox + 12 + tile - row)).toBeLessThanOrEqual(1);
+  expect(await height(page, '.dash-row-left')).toBe(row);
   await expect(page.locator('.dash-bulletins-row')).toHaveCount(1);
   expect(await page.evaluate(() => window.__renders)).toBe(1);
   // No second draw follows.

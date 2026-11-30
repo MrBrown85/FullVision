@@ -19,7 +19,11 @@
 
    commentBank (the Comment Bank per rubric, docs/plans/comment-bank-plan.md)
    is on since Nov 25 2026; the rubric editor and the grader still ask for
-   it. */
+   it.
+
+   studentWriting (Write Your Work, docs/plans/student-writing-plan.md) is
+   on since W9 (Nov 30 2026). The screens still ask for it; a default that is
+   on wins over what a device has, as for the others. */
 (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
@@ -29,6 +33,7 @@
     inboxStacks: true,
     phoneLook: true,
     commentBank: true,
+    studentWriting: true,
   };
 
   /** @param {string} name */

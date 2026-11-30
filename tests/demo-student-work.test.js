@@ -77,9 +77,17 @@ describe('the sample work, in the shape of list_course_submissions', () => {
         'students_send',
       ]),
     );
-    expect(all.submissions).toHaveLength(16);
+    expect(all.submissions).toHaveLength(19);
+    // Three are typed work alone (Write Your Work, W5): KMT & States of Matter Lab, with `writing` as
+    // public._submission_json gives it, and its document (Demo Mode keeps it on the submission).
+    expect(all.submissions.filter(s => s.writing).map(s => s.enrollment_id)).toEqual(['st8', 'st9', 'st11']);
     all.submissions.forEach(s => {
-      expect(Object.keys(s).sort()).toEqual([
+      if (s.writing) expect(Object.keys(s.writing).sort()).toEqual(['body', 'chars', 'start']);
+      expect(
+        Object.keys(s)
+          .filter(k => k !== 'writing')
+          .sort(),
+      ).toEqual([
         'assessment_id',
         'created_at',
         'enrollment_id',
@@ -200,8 +208,10 @@ describe('the sample work, in the shape of list_course_submissions', () => {
       CID,
       getAssessments(CID).filter(a => a.id !== LAB),
     );
-    // Only Light Refraction Lab's work is left.
-    expect(getCourseSubmissions(CID).submissions.map(s => s.assessment_id)).toEqual(Array(6).fill(LIGHT));
+    // Only Light Refraction Lab's work, and the KMT lab's typed work, are left.
+    expect(getCourseSubmissions(CID).submissions.map(s => s.assessment_id)).toEqual(
+      Array(6).fill(LIGHT).concat(['sci8a4', 'sci8a4', 'sci8a4']),
+    );
     expect(getStudentSubmission(CID, 'st1', LAB)).toBeNull();
   });
 });
@@ -349,7 +359,7 @@ describe('outside Demo Mode, and the store’s limits', () => {
   it('refuses a submission of more than 30 pages', () => {
     const files = Array.from({ length: 31 }, (_, i) => ({ id: 'f' + i, page: i + 1 }));
     expect(saveDemoStudentWork(CID, { submissions: [{ id: 's', state: 'sent', files }] })).toBe(false);
-    expect(getCourseSubmissions(CID).submissions).toHaveLength(16);
+    expect(getCourseSubmissions(CID).submissions).toHaveLength(19);
     expect(saveDemoStudentWork(CID, { submissions: [{ id: 's', state: 'sent', files: files.slice(0, 30) }] })).toBe(
       true,
     );
@@ -366,7 +376,7 @@ describe('outside Demo Mode, and the store’s limits', () => {
     localStorage.removeItem('gb-student-work-sci8');
     expect(getCourseSubmissions(CID).submissions).toEqual([]);
     seedIfNeeded();
-    expect(getCourseSubmissions(CID).submissions).toHaveLength(16);
+    expect(getCourseSubmissions(CID).submissions).toHaveLength(19);
   });
 
   it('goes with the class when the class is deleted', async () => {

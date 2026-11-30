@@ -170,9 +170,9 @@ window.MGradePhotos = (function () {
     return ts ? formatShortDate(String(ts).slice(0, 10)) : '';
   }
 
-  // "2 photos", "1 photo"
-  function photosText(n) {
-    return n + (n === 1 ? ' photo' : ' photos');
+  // "2 photos", "1 photo"; with writing sent too, "Writing · 2 photos" (shared/writing-work.js).
+  function photosText(n, sub) {
+    return WritingWork.words(sub || null, n + (n === 1 ? ' photo' : ' photos'), 0);
   }
 
   // "Sent Oct 30 · 2 photos" (or Submitted, on the grading card); on paper, "Handed in on paper".
@@ -194,10 +194,10 @@ window.MGradePhotos = (function () {
         ' for the group' +
         (day ? ', ' + day : '') +
         ' · ' +
-        photosText((sub.files || []).length)
+        photosText((sub.files || []).length, sub)
       );
     }
-    return (verb || 'Sent') + (day ? ' ' + day : '') + ' · ' + photosText((sub.files || []).length);
+    return (verb || 'Sent') + (day ? ' ' + day : '') + ' · ' + photosText((sub.files || []).length, sub);
   }
 
   // "Missing · Due Oct 26", or "Not In · Due Oct 26".
@@ -220,7 +220,7 @@ window.MGradePhotos = (function () {
     var w = _cardWork(cid, a, st, unit);
     if (w.skip) return '';
     var sub = w.sub;
-    var chips = (opts && opts.chips) || '';
+    var chips = ((opts && opts.chips) || '') + MGradeWriting.html(cid, sub); // then any writing, before the photos
     if (!sub) return notInHtml(cid, a, st, (opts && opts.status) || '', chips);
     var files = sub.files || [];
     var first = displayNameFirst(st) || displayName(st);

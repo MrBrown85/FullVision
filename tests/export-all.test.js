@@ -483,6 +483,7 @@ describe('the export stays complete', () => {
       readFileSync(resolve(root, 'shared/data-reflect.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-student-work.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-markup.js'), 'utf-8') +
+      readFileSync(resolve(root, 'shared/data-markup-student.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-feedback-live.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-revisions.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-bulletins.js'), 'utf-8');

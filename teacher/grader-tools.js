@@ -123,12 +123,14 @@
         .join('') +
       '</div>' +
       _zoomHtml(w, fits, fit) +
-      // Side by Side turns each page by its own Rotate, on its corner.
-      (fit === 'all'
+      // Side by Side turns each page by its own Rotate, on its corner; writing alone has no page to turn.
+      (fit === 'all' || w.photoPages === 0
         ? ''
         : '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
           ROTATE +
           '</button>') +
+      // Comment on the writing (teacher/writing-comments.js), as Mark Up is on photos.
+      (w.hasWriting && window.WritingCommentsView ? window.WritingCommentsView.commentButtonHtml() : '') +
       (markUp
         ? '<span class="grader-bar-sep" aria-hidden="true"></span>' +
           '<button type="button" class="grader-markup-btn' +

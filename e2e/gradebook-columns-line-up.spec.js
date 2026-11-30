@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 16, null, { timeout: 15000 });
+  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 19, null, { timeout: 15000 });
   await page.evaluate(turnOn);
   // Demo Mode opened again: the class holds grades now, so the drafts are made.
   await page.goto('/dashboard');

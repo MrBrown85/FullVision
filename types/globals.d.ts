@@ -475,6 +475,10 @@ declare var PageDashboard: any; // teacher/page-dashboard.js
 declare var BuildFlags: { on(name: string): boolean };
 declare var WorkThumbs: any;
 declare var WorkWall: any;
+declare var WritingWork: any;
+declare var WritingRule: any;
+declare var RubricComments: any;
+declare var WorkGlance: any;
 declare var PageAssignments: any;
 declare function segSelect(btn: Element): void; // teacher/ui.js
 declare var StudentCards: any;
@@ -698,6 +702,21 @@ interface Window {
   WritingModel: any;
   WritingRule: any;
   WritingHtml: any;
+  // Write Your Work on the student's page (W4): s/writing-edit.js, writing-keys.js, writing-view.js,
+  // writing-drafts.js and send-writing.js.
+  WritingEdit: any;
+  WritingKeys: any;
+  WritingView: any;
+  WritingDrafts: any;
+  SendWriting: any;
+  // The grader's comments on writing (W6): teacher/writing-marks.js, writing-comments-view.js, writing-comments.js.
+  WritingMarks: any;
+  WritingCommentsView: any;
+  WritingComments: any;
+  // Returned writing on the student's page (W7): s/writing-returned.js.
+  WritingReturned: any;
+  // The phone's grading card (W8): teacher-mobile/grade-writing.js.
+  MGradeWriting: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }

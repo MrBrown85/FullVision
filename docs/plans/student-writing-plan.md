@@ -1,6 +1,6 @@
 # Students' typed work: Write Your Work
 
-Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. Nothing is built or applied. Before any build: Colin's OK on the artboard ("Write Your Work", https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and on the SQL (`migrations/2026112702_student_writing.sql`).
+Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. The artboard is "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q); the SQL is `migrations/2026112702_student_writing.sql`. W1 is applied, W2 is on `main`, W3's routes are deployed (Nov 30, from main @ 7fb9858e, checked file by file against the commit), W4, the student's editor, is on `main` behind the flag, and W5, the teacher's reading view, is built behind it (Demo Mode's sample writing is on the KMT & States of Matter Lab). Not in W5: the Dashboard inbox's stacks show writing alone as their plain lined sheet, not its first lines. The artboard was not open to W4's build (it is on Colin's other account): W4 follows this plan's words and `docs/design.md`.
 
 ## Colin's decisions (Nov 27 2026)
 
@@ -68,7 +68,7 @@ A new file, `supabase/functions/student-submit/writing-routes.ts`, kept to the s
    pages: [{width, height}], draft_rev, note, followed_plan, request_id}
 ```
 
-`writing-send` answers as `send-start` does (submission id, one-time upload links for any pages); a send with pages finishes through the existing `send-finish` or `revise-finish`. A body over 600,000 bytes is refused before the database (`too_long`); a body the rule refuses comes back from the database as 22023 and is answered `bad_writing` and logged as a bug, since the browser builds the JSON to the rule. `work` already carries the new fields once the migration is in.
+`writing-send` answers as `send-start` does (submission id, one-time upload links for any pages); a send with pages finishes through the existing `send-finish` or `revise-finish`. A body over 600,000 bytes is refused before the database (`too_long`); a body the rule refuses comes back from the database as 22023 and is answered `bad_writing` and logged as a bug, since the browser builds the JSON to the rule. `work` already carries the new fields once the migration is in. Every other route is held to 120,000 characters of request; `writing-save` alone takes up to 640,000. The route rebuilds the writing by the database's rule both ways, so a body it lets through and the database refuses (22023) is a bug on one side.
 
 ## The screens
 
@@ -121,3 +121,13 @@ Pictures in writing, comments from the student back to the teacher, suggestions 
 - **contenteditable differs by browser**, mostly in lists, tables and paste. The model owns the document; the DOM is redrawn from it after every structural change, so a browser's own markup never reaches the server.
 - **Offsets drift** if the browser and database count differently. One fixture set checked on both sides.
 - **Autosave and the outbox.** Draft saves are not queued in the offline outbox (a stale queued draft would overwrite newer work); they retry in place and show Not Saved.
+
+## Handoff (Nov 30 2026)
+
+Handed to another account mid-W6. W1 to W5 are on `main` (W3's edge function deployed from main @ 7fb9858e), all behind `studentWriting`; none of it is released (the last release is #2050).
+
+**W6 is finished** (the pull request from `claude/writing-comments-w6`). One gap stays open by choice: signed in, To Return counts waiting comments only for submissions the grader has opened, since no class list carries writing's waiting state; and `save_writing_comments` is not coalesced in the outbox (each save is its own entry, with the rev it will make).
+
+**The approved design** is the artboard "Pinned Comments on Student Writing" (https://claude.ai/artifact/PSmAAoLB9FkYLJRAK173Ac, on the old account: Colin shares it). Colin approved its revised row: Comment with nothing selected pins to the sentence clicked; a ✕ on the card, no Cancel; From the Bank fills the field to edit, most used first; Add to Bank keeps a typed comment in the rubric's overall comments; the comment column shows only while there are comments; the writing's words stay at reading size and reflow. For W7: on a phone each comment sits under its paragraph; on a Chromebook in a column, the returned screen 960 px wide.
+
+**W7 is built** (the student sees the comments on See Your Work, and beside the editor while revising). Its `work` reply change (`writing` on sent work) reaches students only once `student-submit` is deployed again, on Colin's OK. W7's `student-submit` change is deployed (from main @ c7235225). **W8 is built** (the phone's grading card shows writing and the teacher's comments, read-only). **W9 is built**: the build flag is on, the help article is `help/articles/comment-on-student-writing.md`, and STATUS and DECISIONS say so. Still owed before teachers rely on it: a check on a real iPhone and iPad (WebKit fails at sign-in on the old Mac for every student spec). W9 needs a real iPhone and iPad check: WebKit fails at sign-in on the old Mac for every student spec, so the editor has not run in WebKit.

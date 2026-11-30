@@ -115,6 +115,11 @@
     "shared/data-courses-terms.js",
     "shared/photo-expiry.js",
     "shared/data-markup.js",
+    "shared/data-markup-student.js",
+    "shared/data-writing-comments.js",
+    "teacher/writing-marks.js",
+    "teacher/writing-comments-view.js",
+    "teacher/writing-comments.js",
     "shared/data-categories.js",
     "shared/data-profile-summaries.js",
     "shared/data-assessments.js",
@@ -200,6 +205,12 @@
     "s/keyboard-settle.js",
     "s/home-screen-card.js",
     "s/send-note.js",
+    "s/send-writing.js",
+    "s/writing-drafts.js",
+    "s/writing-edit.js",
+    "s/writing-keys.js",
+    "s/writing-view.js",
+    "s/writing.js",
     "s/rubric-whole.js",
     "shared/website-ask.js",
     "s/settings.js",
@@ -265,7 +276,10 @@
     "shared/work-thumbs.js",
     "shared/rubric-draft.js",
     "shared/markup-draw.js",
-    "shared/questionnaire-templates.js"
+    "shared/questionnaire-templates.js",
+    "shared/writing-work.js",
+    "s/writing-returned.js",
+    "teacher-mobile/grade-writing.js"
   ],
   "notYetChecked": [
     "s/app.js",
@@ -371,6 +385,8 @@
     "teacher/student-overrides.js",
     "shared/student-voice.js",
     "teacher/ui.js",
-    "shared/work-wall.js"
+    "shared/work-wall.js",
+    "shared/work-glance.js",
+    "s/page-work.js"
   ]
 }

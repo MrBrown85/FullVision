@@ -106,6 +106,10 @@ describe('the class', () => {
 
 describe('the piece list', () => {
   it('includes a piece with nothing in yet, newest dated first', () => {
+    // The KMT lab's three typed reports (Write Your Work) taken away: it is the sample's piece with nothing in.
+    const stored = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
+    stored.submissions = stored.submissions.filter(s => s.assessment_id !== 'sci8a4');
+    saveDemoStudentWork(CID, stored);
     const list = DashInboxRollCall.pieces(CID);
     const withWork = new Set(
       (getCourseSubmissions(CID).submissions || []).filter(s => s.state === 'sent').map(s => s.assessment_id),
