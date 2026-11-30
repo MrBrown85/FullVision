@@ -287,6 +287,7 @@ const PRECACHE_URLS = [
   '/teacher/cm-pts-pointer.js',
   '/teacher/cm-students.js',
   '/teacher/cm-roster-import.js',
+  '/teacher/cm-import-pronouns.js',
   '/teacher/cm-guardians.js',
   '/teacher/cm-other-classes.js',
   '/teacher/cm-grading.js',

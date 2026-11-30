@@ -1876,3 +1876,12 @@ Colin, Nov 28 2026: FullVision should look its best on every computer, and he ap
 3. **Two files.** One variable file holds every weight and optical size (120 KB), preloaded on sign-in, the desktop app, the phone app and the student page. The italic file (133 KB) loads only when a page shows italic text. Both are cut down to Latin, Latin-1, Latin Extended-A, Vietnamese, the combining accents (BC First Nations orthographies), and the punctuation, arrows and marks the app uses; `assets/fonts/README.md` has the command. The service worker keeps both, and each file's name carries the version so browsers keep it for a year.
 4. **Print is unchanged.** Printouts keep Helvetica Neue on a Mac and Arial on Windows. Chrome prints a variable font as a Type 3 font, the problem that once made a class set of reports a 466 MB print job (checked Nov 28: Inter variable printed as Type 3, a static Inter as an ordinary embedded font). Printing in Inter would need static files for each weight, loaded before printing; not done.
 5. **Fit tests keep the wide stand-in.** The specs that force Verdana with extra letter spacing still do, because the system fonts show while Inter loads and for letters outside it. A fit that holds only in Inter is not a fit.
+
+## Pronouns suggested by MyEd's Gender (2026-11-29)
+
+Teachers set pronouns one student at a time, and Generate uses them in every comment. A MyEducation BC class list carries Gender, so the roster import reads it, as a suggestion only (Colin, Nov 27: "build it that way").
+
+1. **M is he/him, F she/her, X they/them.** Male and Female spelled out read the same. A blank or any other value suggests nothing, and a student with no pronouns is written as they.
+2. **A suggestion, never a final answer.** Gender is the student's legal record, not their pronouns; a wrong one would misgender a student in a comment sent home and could tell a family something the student hasn't. On a first import the list shows **Pronouns From Gender** beside each name as a choice (he/him, she/her, they/them, None) to change before adding.
+3. **Never over pronouns already on file**, on a first import or any later one. A Pronouns column in the file wins over Gender. On a class with students, a suggestion shows in Details Updated as Pronouns From Gender only for a student with no pronouns.
+4. **Gender is not kept.** Only the pronouns are saved. The code is `teacher/cm-import-pronouns.js`.

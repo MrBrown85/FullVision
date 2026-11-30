@@ -143,6 +143,7 @@ interface Window {
   CmGradingBars: unknown;
   CmGrading: unknown;
   CmPtsModel: unknown;
+  CmImportPronouns: unknown;
   CmPtsRuler: unknown;
   CmPtsEdit: unknown;
   CmPtsSave: unknown;
@@ -574,6 +575,7 @@ declare var CmQuestionnaires: any;
 declare var CmGradingBars: any;
 declare var CmGrading: any;
 declare var CmPtsModel: any;
+declare var CmImportPronouns: any;
 declare var CmPtsRuler: any;
 declare var CmPtsEdit: any;
 declare var CmPtsSave: any;

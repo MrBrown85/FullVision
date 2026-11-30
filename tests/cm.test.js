@@ -575,6 +575,27 @@ describe('cm-import-review', () => {
       expect(st.designations).toEqual(['G']);
     });
 
+    it("never replaces pronouns on file with Gender's, even when the row changes something else", () => {
+      document.getElementById = originalGetElementById;
+      openStudents([
+        Object.assign(student('s1', 'Fatima', 'Hassan', 'STU-208'), { pronouns: 'they/them' }),
+        student('s2', 'Tyler', 'Rowe', 'STU-215'),
+      ]);
+      var table = DashClassManager.rosterImportTable(
+        'Pupil #,Legal first name,Legal last name,Gender,Date of birth (mm/dd/yyyy)\n' +
+          'STU-208,Fatima,Hassan,F,07/09/2013\nSTU-215,Tyler,Rowe,M,\n',
+      );
+      var read = DashClassManager.rosterRowsFromTable(table);
+      DashClassManager.cmShowImportPreview(read.rows, 'myed.csv', table, read.skipped);
+      var html = main.innerHTML;
+      expect(html).toContain('Pronouns From Gender <span class="cm-import-old">blank →</span> he/him');
+      expect(html.match(/Pronouns From Gender/g)).toHaveLength(1);
+      act('cmConfirmImport');
+      var st = getStudents(CID);
+      expect(st.find(s => s.id === 's1')).toMatchObject({ pronouns: 'they/them', dateOfBirth: '2013-07-09' });
+      expect(st.find(s => s.id === 's2').pronouns).toBe('he/him');
+    });
+
     it('re-reads the file when a column is matched to a different field', () => {
       var table = DashClassManager.rosterImportTable('First Name,Last Name,Code\nNoor,Al-Rashid,STU-202\n');
       var read = DashClassManager.rosterRowsFromTable(table);
@@ -727,23 +748,40 @@ describe('cm-import-review', () => {
       });
     });
 
-    it('lets a MyEd class list go straight through, Grade, Homeroom and Gender left out', () => {
+    it('lets a MyEd class list go straight through, Grade and Homeroom left out, Gender read', () => {
       var table = DashClassManager.rosterImportTable(MYED);
       expect(table.myEd).toBe(true);
       expect(DashClassManager.rosterImportReady(table)).toBe(true);
-      expect(table.map).toEqual(['lastName', 'firstName', 'preferred', 'studentNumber', '', '', '', 'dateOfBirth']);
+      expect(table.map).toEqual([
+        'lastName',
+        'firstName',
+        'preferred',
+        'studentNumber',
+        '',
+        '',
+        'gender',
+        'dateOfBirth',
+      ]);
       var tmpl = readFileSync('roster-template.csv', 'utf8');
       expect(DashClassManager.rosterImportReady(DashClassManager.rosterImportTable(tmpl))).toBe(true);
     });
 
-    it("reads the FullVision field set's columns by name, Gender left out", () => {
+    it("reads the FullVision field set's columns by name", () => {
       var table = DashClassManager.rosterImportTable(
         'Legal last name,Legal first name,Usual Name,Pupil #,Date of birth (mm/dd/yyyy),Gender,Primary email\n' +
           'Bains,Arjun,AJ,1203400,04/10/2012,M,arjun.b@learn.example.ca\n' +
           'Castillo,Maya,,1203407,02/24/2012,F,maya.c@learn.example.ca\n',
       );
-      expect(table.map).toEqual(['lastName', 'firstName', 'preferred', 'studentNumber', 'dateOfBirth', '', 'email']);
-      expect(table.how).toEqual(['header', 'header', 'header', 'header', 'header', '', 'header']);
+      expect(table.map).toEqual([
+        'lastName',
+        'firstName',
+        'preferred',
+        'studentNumber',
+        'dateOfBirth',
+        'gender',
+        'email',
+      ]);
+      expect(table.how).toEqual(['header', 'header', 'header', 'header', 'header', 'header', 'header']);
       expect(DashClassManager.rosterImportReady(table)).toBe(true);
     });
 
@@ -788,7 +826,7 @@ describe('cm-import-review', () => {
       expect(html).toContain(
         "This is a class list from MyEducation BC. Every column was read, so there's nothing to match.",
       );
-      expect(html).toContain('Left out: Grade, Homeroom and Gender.');
+      expect(html).toContain('Left out: Grade and Homeroom.');
       expect(html).not.toContain('cm-import-field-btn');
       expect(html).toContain('Add 3 Students');
       act('cmConfirmImport');
@@ -796,7 +834,10 @@ describe('cm-import-review', () => {
       expect(getStudents(CID).find(s => s.firstName === 'Arjun')).toMatchObject({
         preferred: 'AJ',
         studentNumber: '1203400',
+        pronouns: 'he/him',
       });
+      expect(getStudents(CID).find(s => s.firstName === 'Maya').pronouns).toBe('she/her');
+      expect(getStudents(CID).find(s => s.firstName === 'Maya')).not.toHaveProperty('gender');
       html = main.innerHTML;
       expect(html).toContain('3 Students Added to Science 8');
       expect(html).toContain('Set Up Grading');
@@ -811,6 +852,34 @@ describe('cm-import-review', () => {
       act('cmImportShowColumns');
       expect(main.innerHTML).toContain('cm-import-field-btn');
       expect(main.innerHTML).toContain('Check How Your File Was Read');
+    });
+
+    it('shows pronouns from Gender as a choice beside each name, and adds what the teacher picks', () => {
+      importText(MYED, 'ScienceD_Roster.csv');
+      var html = main.innerHTML;
+      expect(html).toContain('<span>Pronouns From Gender</span>');
+      expect(html).toContain('aria-label="Pronouns for Arjun Bains"');
+      expect(html).toContain('<option value="he/him" selected>he/him</option>');
+      DashClassManager.handleChange({
+        dataset: { actionChange: 'cmImportFix', line: '3', field: 'pronouns' },
+        value: 'they/them',
+      });
+      DashClassManager.handleChange({
+        dataset: { actionChange: 'cmImportFix', line: '4', field: 'pronouns' },
+        value: 'none',
+      });
+      expect(main.innerHTML).toContain('<option value="they/them" selected>they/them</option>');
+      act('cmConfirmImport');
+      var by = n => getStudents(CID).find(s => s.firstName === n).pronouns;
+      expect([by('Arjun'), by('Maya'), by('Simran')]).toEqual(['he/him', 'they/them', '']);
+    });
+
+    it('takes a Pronouns column over Gender, and leaves a blank or unknown Gender without pronouns', () => {
+      importText('First Name,Last Name,Pronouns,Gender\nAri,Bell,they/them,M\nBo,Cruz,,\nCy,Dale,,U\nDee,Eng,,X\n');
+      act('cmConfirmImport');
+      var by = n => getStudents(CID).find(s => s.firstName === n).pronouns;
+      expect([by('Ari'), by('Bo'), by('Cy'), by('Dee')]).toEqual(['they/them', '', '', 'they/them']);
+      expect(main.innerHTML).not.toContain('Pronouns From Gender');
     });
 
     it('checks any other file column by column, with the rows that need a look', () => {
