@@ -79,6 +79,13 @@
     );
   }
 
+  /* Beside | Over: the rubric beside the work, or floating over its right side (GraderDivider). */
+  var PLACE_SEG =
+    '<div class="seg grader-place-seg" role="group" aria-label="Rubric">' +
+    '<button type="button" class="seg-btn" data-place="beside" aria-pressed="true" title="The rubric beside the work">Beside</button>' +
+    '<button type="button" class="seg-btn" data-place="over" aria-pressed="false" title="The rubric over the work, which keeps its width">Over</button>' +
+    '</div>';
+
   /* The rubric column: its name and Missing | Excused | Late on the grey,
      the scoring, which scrolls, and the foot, which does not. */
   // html-safe: the panel's fixed markup (AssignGraderParts._graderPanelHtml) and fixed markup
@@ -91,6 +98,7 @@
           '</button>'
         : '') +
       '<div class="grader-rubric-head"><h2 class="grader-rubric-name"></h2>' +
+      (work ? PLACE_SEG : '') +
       '<div class="grader-status" role="group" aria-label="Status"></div></div>' +
       '<div class="grader-scroll">' +
       panelHtml +

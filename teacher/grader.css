@@ -429,6 +429,69 @@ button.grader-chip {
   .grader-dialog.rubric-glide .grader-split {
     transition: grid-template-columns 180ms var(--ease-out);
   }
+  .grader-dialog.rubric-glide.is-over .grader-panel-col {
+    transition: width 180ms var(--ease-out);
+  }
+}
+/* While the edge is dragged it follows the pointer one to one: nothing
+   eases, and no text is selected on the way. */
+.grader-dialog.is-dragging,
+.grader-dialog.is-dragging * {
+  transition: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: col-resize !important;
+}
+
+/* Over: the rubric floats over the right of the work, which keeps its whole
+   width underneath; a card standing off the page, its shadow on the work. */
+@media (min-width: 901px) {
+  .grader-dialog.has-work.is-over .grader-split {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grader-dialog.has-work.is-over .grader-panel-col {
+    position: absolute;
+    z-index: 5;
+    top: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: var(--rubric-w);
+    border-radius: var(--radius-xl);
+    box-shadow:
+      inset 0 0 0 1px var(--divider-strong),
+      var(--shadow-lg);
+  }
+  .grader-dialog.has-work.is-over .grader-rubric-head {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .grader-dialog.has-work.is-over .grader-foot {
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  }
+  /* The floating bars stay centred on the part of the work still in view. */
+  .grader-dialog.has-work.is-over .grader-work-bar,
+  .grader-dialog.has-work.is-over .grader-markup-tray {
+    left: calc((100% - var(--rubric-w) - var(--space-2)) / 2);
+    max-width: calc(100% - var(--rubric-w) - var(--space-8));
+  }
+}
+/* Beside | Over in the rubric's head. */
+.grader-place-seg {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--control-h);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+}
+.grader-place-seg .seg-btn {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  line-height: 16px;
+  font-weight: 600;
 }
 
 /* ── The work pane ─────────────────────────────────────────── */
@@ -1368,6 +1431,35 @@ button.grader-chip {
   font-size: var(--text-sm);
   line-height: 16px;
 }
+/* A narrow rubric (under 640 px, wherever the window): the checklists turn
+   to full-width rows grouped under their level, its name a quiet label over
+   them, each box in its level's colour (a container query on the column). */
+.grader-panel-col {
+  container: rubric / inline-size;
+}
+@container rubric (max-width: 639px) {
+  .grader-dialog .grdr-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .grader-dialog .grdr-checklist .rsg-checklist-col:empty {
+    display: none;
+  }
+  .grader-dialog .grdr-checklist .rsg-checklist-col::before {
+    content: attr(data-level-name);
+    font-size: var(--text-xs);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .grader-dialog .grdr-checklist .rsg-check {
+    line-height: 18px;
+  }
+  .grader-dialog .grdr-checklist .rsg-check input {
+    margin-top: 1px;
+  }
+}
 .grader-dialog .grdr-checklist .rsg-check input {
   width: 16px;
   height: 16px;
@@ -1601,10 +1693,22 @@ button.grader-chip {
   box-shadow:
     inset 0 0 0 1px var(--divider-strong),
     var(--shadow-sm);
-  cursor: pointer;
+  cursor: col-resize;
+  touch-action: none;
 }
 .grader-handle:hover {
   color: var(--text);
+}
+/* A finger's target: 44 px across, the handle drawn as before. */
+.grader-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
+}
+@media (pointer: coarse) {
+  .grader-handle::before {
+    inset: -4px -12px;
+  }
 }
 .grader-handle .grader-handle-widen,
 .grader-dialog.is-focus .grader-handle .grader-handle-narrow {
@@ -1637,7 +1741,8 @@ button.grader-chip {
   .grader-dialog.has-work .grader-panel-col {
     box-shadow: inset 0 1px 0 var(--divider-strong);
   }
-  .grader-handle {
+  .grader-handle,
+  .grader-place-seg {
     display: none;
   }
   .grader-toolbar {

@@ -66,10 +66,12 @@
       : '';
   }
 
-  /* The handle's name is what it does; pressed while the rubric is narrowed. */
-  function syncHandle(dialog, narrow) {
+  /* The handle's name is what it does; pressed while the rubric is small.
+     Its width and Beside | Over are GraderDivider's. */
+  function syncHandle(dialog, w) {
     var h = dialog.querySelector('.grader-handle');
-    if (h) h.setAttribute('aria-pressed', String(!!narrow));
+    if (h) h.setAttribute('aria-pressed', String(!!(w && w.focus)));
+    GraderDivider.apply(dialog, w);
     watch(dialog);
   }
 

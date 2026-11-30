@@ -60,7 +60,17 @@
 
   /* A dialog's work state as it opens, or opens on another piece. */
   function fresh() {
-    return { page: 0, fit: fitSaved(), zoom: _zoomSaved(), turns: {}, focus: _read(NARROW_KEY) === '1', pics: {} };
+    return {
+      page: 0,
+      fit: fitSaved(),
+      zoom: _zoomSaved(),
+      turns: {},
+      focus: _read(NARROW_KEY) === '1',
+      // The rubric's dragged width and Beside | Over (GraderDivider).
+      rubricW: GraderDivider.widthSaved(),
+      place: GraderDivider.placeSaved(),
+      pics: {},
+    };
   }
 
   // The fit drawn for `n` pages.

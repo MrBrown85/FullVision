@@ -431,7 +431,7 @@
     }
     pane.dataset.sid = st.id;
     GraderView.bind(dialog, g);
-    GraderFoot.syncHandle(dialog, g.work.focus);
+    GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
     pane.scrollTop = top;
     pane.scrollLeft = left;
