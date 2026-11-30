@@ -114,6 +114,13 @@
     h.setAttribute('aria-valuenow', String(now));
     var size = w.widths[w.place] ? 'Dragged' : w.focus ? 'Small' : 'Large';
     h.setAttribute('aria-valuetext', size + ', ' + now + ' pixels');
+    // Gliding to a new size: say the size it lands at.
+    if (dialog.classList.contains('rubric-glide') && !h._again) {
+      h._again = setTimeout(function () {
+        h._again = null;
+        _values(dialog, w);
+      }, 260);
+    }
   }
 
   function _bind(dialog, w0) {
@@ -150,6 +157,7 @@
       drag = null;
       document.removeEventListener('keydown', onKey, true);
       dialog.classList.remove('is-dragging');
+      if (d && !d.moved && d.touch && keep) return _tap(handle);
       if (!d || !d.moved) return;
       handle._dragged = true;
       // A click that follows the release is the drag's, not the handle's; a touch may have none.
@@ -167,7 +175,7 @@
     };
     handle.addEventListener('pointerdown', function (e) {
       if ((e.button != null && e.button !== 0) || _stacked(dialog)) return;
-      drag = { x: e.clientX, from: _now(dialog), moved: false, w: 0, slop: e.pointerType === 'touch' ? 8 : 4 };
+      drag = { x: e.clientX, from: _now(dialog), moved: false, w: 0, touch: e.pointerType === 'touch' };
       document.addEventListener('keydown', onKey, true);
       try {
         handle.setPointerCapture(e.pointerId);
@@ -178,20 +186,35 @@
     handle.addEventListener('pointermove', function (e) {
       if (!drag) return;
       if (e.pointerType === 'mouse' && e.buttons === 0) return stop(true);
-      var dx = e.clientX - drag.x;
-      if (!drag.moved && Math.abs(dx) < drag.slop) return;
-      drag.moved = true;
-      dialog.classList.add('is-dragging');
-      drag.w = _clamp(dialog, work().place, drag.from - dx);
-      dialog.style.setProperty('--rubric-w', drag.w + 'px');
-      var w = dialog.querySelector('.grader-work');
-      if (w) GraderTools.fitBars(w);
+      _follow(dialog, drag, work(), e.clientX);
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
       handle.addEventListener(type, function () {
         if (drag) stop(true);
       });
     });
+  }
+
+  // The edge where the pointer is, one to one, once it has moved past a click (a finger's tap may move 8 px).
+  function _follow(dialog, drag, w, x) {
+    var dx = x - drag.x;
+    if (!drag.moved && Math.abs(dx) < (drag.touch ? 8 : 4)) return;
+    drag.moved = true;
+    dialog.classList.add('is-dragging');
+    drag.w = _clamp(dialog, w.place, drag.from - dx);
+    dialog.style.setProperty('--rubric-w', drag.w + 'px');
+    var work = dialog.querySelector('.grader-work');
+    if (work) GraderTools.fitBars(work);
+  }
+
+  /* A finger's tap is the handle's click, made here: a browser may give none
+     after a touch that moved a little, so the one it does give is let go. */
+  function _tap(handle) {
+    handle._tapped = true;
+    handle.click();
+    setTimeout(function () {
+      handle._tapped = false;
+    }, 500);
   }
 
   /* A drag is not a click. A click after a drag goes to the other size from
@@ -201,7 +224,7 @@
     handle.addEventListener(
       'click',
       function (e) {
-        if (handle._dragged) {
+        if (handle._dragged || (handle._tapped && e.isTrusted)) {
           handle._dragged = false;
           e.stopPropagation();
           e.preventDefault();

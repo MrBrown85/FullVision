@@ -5,9 +5,11 @@
  * floating over it, the work keeping its whole width. The drag follows the
  * pointer one to one and stays where it is let go ("no bounce for anything");
  * nothing in the grader eases past its end. And a stress test: long criteria
- * and checklist words, a points piece and a single-point rubric, at four
- * sizes in the page font and a wide one: nothing cut or past its card.
- * Demo Mode, Science 8.
+ * and checklist words with a level at DEV+, a points piece and a single-point
+ * rubric, at 1280, 1366, 1440, 1680 and 1920 wide and an iPad on its side, in
+ * the page font and a wide one, Beside and Over, large, small, 400 px and its
+ * widest: nothing cut or past its card, and the rubric's head, the work's bar
+ * and Mark Up's tools fit the room they have. Demo Mode, Science 8.
  */
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
@@ -111,8 +113,9 @@ for (const rate of [1, 4]) {
     await page.mouse.down();
     await page.mouse.move(5, h3.y, { steps: 4 });
     await page.mouse.up();
+    // The widest Beside: 70% of the grader, but never leaving the work under the 540 px its bar needs.
     const dialogW = (await dialog.boundingBox()).width;
-    expect(Math.abs((await colWidth(dialog)) - dialogW * 0.7)).toBeLessThan(2);
+    expect(Math.abs((await colWidth(dialog)) - Math.min(dialogW * 0.7, dialogW - 540))).toBeLessThan(2);
     // A click without a drag lets the dragged width go and swaps to the small size.
     await dialog.locator('.grader-handle').click();
     await expect(dialog).toHaveClass(/is-focus/);
@@ -228,91 +231,119 @@ test('nothing in the open grader eases past its end', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
-/* The stress test: long words in every size, both fonts, both places. */
+/* The stress test: long words at five sizes, both fonts, Beside and Over, large, small, dragged to 400 px and
+   to its widest, with a level fine-tuned (DEV+); the rubric's head, the work's bar and Mark Up's tools must fit
+   the room they have. */
 const SIZES = [
+  [1280, 720],
   [1366, 657],
   [1440, 860],
+  [1680, 1050],
   [1920, 1000],
 ];
+const MODES = [];
+for (const place of ['beside', 'over'])
+  for (const size of ['large', 'small', 'w400', 'widest']) MODES.push({ place, size });
+
+// What is cut, or runs past its card, its head, or the work in view.
 const cutIn = dialog =>
   dialog.evaluate(d => {
     const out = [];
+    const clipped = el => {
+      const s = getComputedStyle(el);
+      return (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1;
+    };
+    const inside = (box, sel, what) =>
+      box.querySelectorAll(sel).forEach(el => {
+        const r = el.getBoundingClientRect();
+        const edge = box.getBoundingClientRect();
+        if (!r.width || getComputedStyle(el).visibility === 'hidden') return;
+        if (r.right > edge.right + 1 || r.left < edge.left - 1) out.push(what + ' past: ' + el.className);
+        if (clipped(el) && !el.matches('.grdt-note, textarea, .grader-rubric-name'))
+          out.push(what + ' cut: ' + el.className + ' ' + el.textContent.trim().slice(0, 30));
+      });
     d.querySelectorAll(
       '.grader-panel-col .grdt-crit, .grader-panel-col .grdl-card, .grader-panel-col .grdp-card',
-    ).forEach(card => {
-      const edge = card.getBoundingClientRect().right + 1;
-      card.querySelectorAll('*').forEach(el => {
-        const r = el.getBoundingClientRect();
-        if (!r.width || getComputedStyle(el).visibility === 'hidden') return;
-        if (r.right > edge) out.push('past: ' + el.className);
-        const s = getComputedStyle(el);
-        const clips = s.overflow !== 'visible' || s.textOverflow === 'ellipsis';
-        if (clips && el.scrollWidth > el.clientWidth + 1 && !el.matches('.grdt-note, textarea'))
-          out.push('cut: ' + el.className + ' ' + el.textContent.trim().slice(0, 30));
+    ).forEach(card => inside(card, '*', 'card'));
+    const head = d.querySelector('.grader-rubric-head');
+    if (head) inside(head, ':scope > *', 'head');
+    // The bars against the work still in view.
+    const work = d.querySelector('.grader-work');
+    const col = d.querySelector('.grader-panel-col');
+    if (work) {
+      const wr = work.getBoundingClientRect();
+      const over = d.classList.contains('is-over') && getComputedStyle(col).position === 'absolute';
+      const right = over ? col.getBoundingClientRect().left : wr.right;
+      d.querySelectorAll('.grader-work-bar, .grader-markup-tray').forEach(bar => {
+        if (getComputedStyle(bar).visibility === 'hidden' || bar.hidden) return;
+        const r = bar.getBoundingClientRect();
+        if (r.left < wr.left || r.right > right + 1) out.push('bar past the work in view: ' + bar.className);
+        if (bar.scrollWidth > bar.clientWidth + 1) out.push('bar cut: ' + bar.className);
       });
-    });
+    }
     return out;
   });
 
+async function setMode(page, { place, size }) {
+  await page.evaluate(
+    ({ place, size }) => {
+      localStorage.setItem('fv-grader-rubric-place', place);
+      ['beside', 'over'].forEach(p => localStorage.removeItem('fv-grader-rubric-w-' + p));
+      localStorage.removeItem('fv-grader-narrow');
+      if (size === 'small') localStorage.setItem('fv-grader-narrow', '1');
+      if (size === 'w400') localStorage.setItem('fv-grader-rubric-w-' + place, '400');
+      if (size === 'widest') localStorage.setItem('fv-grader-rubric-w-' + place, '4000');
+    },
+    { place, size },
+  );
+}
+
+// A level fine-tuned, so DEV+ shows: the first criterion at Developing +.
+async function devPlus(dialog) {
+  const crit = dialog.locator('.grdt-crit').first();
+  if (!(await crit.locator('.grdl-level.has-code').count())) {
+    await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
+    await crit.locator('.grdl-pick').hover();
+    await crit.locator('.grdl-stepper [data-mod="1"]').click();
+  }
+  await expect(crit.locator('.grdl-level.has-code .lvl-code')).toHaveText('DEV+');
+}
+
 for (const font of ['page', 'wide']) {
-  test(`long rubric words, points and single-point fit every size (${font} font)`, async ({ page }) => {
-    test.setTimeout(120_000);
+  test(`long rubric words, points and single-point fit every size, place and width (${font} font)`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
     await page.setViewportSize({ width: 1440, height: 860 });
     const at = await demo(page, { long: true, pieces: ['sci8q1', 'sci8a18'] });
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
-      for (const aid of [LAB, 'sci8q1', 'sci8a18']) {
-        for (const place of ['beside', 'over']) {
-          for (const size of ['large', 'small']) {
-            await page.evaluate(
-              ({ place, size }) => {
-                localStorage.setItem('fv-grader-rubric-place', place);
-                localStorage.removeItem('fv-grader-rubric-w-beside');
-                localStorage.removeItem('fv-grader-rubric-w-over');
-                if (size === 'small') localStorage.setItem('fv-grader-narrow', '1');
-                else localStorage.removeItem('fv-grader-narrow');
-              },
-              { place, size },
-            );
-            const dialog = await openGrader(page, at.sid, aid);
-            await useFont(page, font);
-            await page.evaluate(() => window.PageAssignments.render());
-            const where = font + ' ' + width + 'x' + height + ' ' + aid + ' ' + place + ' ' + size;
-            expect(await cutIn(dialog), where).toEqual([]);
-            if (width === 1440 && aid === LAB)
-              await page.screenshot({
-                path: 'test-results/grader-drag-' + font + '-' + place + '-' + size + '.png',
-              });
-            await page.keyboard.press('Escape');
-            await expect(page.locator('#grader-overlay')).toHaveCount(0);
-          }
+      const runs = MODES.map(m => [LAB, m]).concat(
+        ['sci8q1', 'sci8a18'].flatMap(aid => [
+          [aid, { place: 'beside', size: 'large' }],
+          [aid, { place: 'over', size: 'w400' }],
+        ]),
+      );
+      for (const [aid, mode] of runs) {
+        await setMode(page, mode);
+        const dialog = await openGrader(page, at.sid, aid);
+        await useFont(page, font);
+        if (aid === LAB) {
+          await devPlus(dialog);
+          await dialog.locator('[data-grader="work-markup"]').click();
+          await expect(dialog.locator('.grader-markup-tray')).toBeVisible();
         }
+        await page.evaluate(() => window.PageAssignments.render());
+        await page.waitForTimeout(50);
+        const where = [font, width + 'x' + height, aid, mode.place, mode.size].join(' ');
+        expect(await cutIn(dialog), where).toEqual([]);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#grader-overlay')).toHaveCount(0);
       }
     }
   });
 }
-
-test('long rubric words fit an iPad on its side, both fonts', async ({ browser }) => {
-  test.setTimeout(60_000);
-  const context = await browser.newContext({
-    viewport: { width: 1180, height: 820 },
-    hasTouch: true,
-    userAgent: IPAD_UA,
-  });
-  await context.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }));
-  const page = await context.newPage();
-  const at = await demo(page, { long: true, pieces: ['sci8q1', 'sci8a18'] });
-  for (const font of ['page', 'wide']) {
-    for (const aid of [LAB, 'sci8q1', 'sci8a18']) {
-      const dialog = await openGrader(page, at.sid, aid);
-      await useFont(page, font);
-      await page.evaluate(() => window.PageAssignments.render());
-      expect(await cutIn(dialog), font + ' ' + aid).toEqual([]);
-      await page.keyboard.press('Escape');
-    }
-  }
-  await context.close();
-});
 
 test('a chosen level fine-tuned reads its code with its sign: DEV+', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 860 });
@@ -329,4 +360,108 @@ test('a chosen level fine-tuned reads its code with its sign: DEV+', async ({ pa
   await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
   await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
+});
+
+for (const [width, height] of [
+  [1180, 820],
+  [1366, 1024],
+]) {
+  test(`long rubric words fit an iPad on its side at ${width}x${height}, Over, both fonts`, async ({ browser }) => {
+    test.setTimeout(90_000);
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, userAgent: IPAD_UA });
+    await context.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }));
+    const page = await context.newPage();
+    const at = await demo(page, { long: true, pieces: ['sci8q1', 'sci8a18'] });
+    for (const font of ['page', 'wide']) {
+      for (const aid of [LAB, 'sci8q1', 'sci8a18']) {
+        const dialog = await openGrader(page, at.sid, aid);
+        await expect(dialog).toHaveClass(/is-over/);
+        await useFont(page, font);
+        if (aid === LAB) {
+          await devPlus(dialog);
+          await dialog.locator('[data-grader="work-markup"]').click();
+          await expect(dialog.locator('.grader-markup-tray')).toBeVisible();
+        }
+        await page.evaluate(() => window.PageAssignments.render());
+        await page.waitForTimeout(50);
+        expect(await cutIn(dialog), font + ' ' + aid).toEqual([]);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+      }
+    }
+    await context.close();
+  });
+}
+
+test('Escape during a drag puts the width back and keeps the grader open', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 860 });
+  const at = await demo(page);
+  const dialog = await openGrader(page, at.sid);
+  const before = await colWidth(dialog);
+  const h = await handleAt(dialog);
+  await page.mouse.move(h.x, h.y);
+  await page.mouse.down();
+  await page.mouse.move(h.x - 150, h.y, { steps: 3 });
+  expect(Math.abs((await colWidth(dialog)) - (before + 150))).toBeLessThan(1.5);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('#grader-overlay')).toHaveCount(1);
+  expect(Math.abs((await colWidth(dialog)) - before)).toBeLessThan(1.5);
+  expect(await page.evaluate(() => localStorage.getItem('fv-grader-rubric-w-beside'))).toBe(null);
+  // The handle as a resizer: its name and values, ← → by 16 px, Enter for the other size.
+  const handle = dialog.locator('.grader-handle');
+  await expect(handle).toHaveAttribute('role', 'separator');
+  await expect(handle).toHaveAccessibleName('Rubric Width');
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  expect(Math.abs((await colWidth(dialog)) - (before + 16))).toBeLessThan(1.5);
+  await expect(handle).toHaveAttribute('aria-valuenow', String(Math.round(before + 16)));
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveClass(/is-focus/);
+  await expect(handle).toHaveAttribute('aria-valuetext', /^Small, 464 pixels$/);
+});
+
+test('a tap after a touch drag swaps the sizes; an upright iPad keeps no width from a sideways drag', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1180, height: 820 },
+    hasTouch: true,
+    userAgent: IPAD_UA,
+  });
+  await context.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }));
+  const page = await context.newPage();
+  const at = await demo(page);
+  const dialog = await openGrader(page, at.sid);
+  const cdp = await context.newCDPSession(page);
+  const h = await handleAt(dialog);
+  const touch = (type, x, y = h.y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', h.x);
+  await touch('touchMove', h.x - 60);
+  await touch('touchEnd', h.x - 60);
+  await page.waitForTimeout(50);
+  const h2 = await handleAt(dialog);
+  await page.touchscreen.tap(h2.x, h2.y);
+  await expect.poll(() => dialog.evaluate(d => d.classList.contains('is-focus'))).toBe(true);
+  // A press that moves under 8 px is still a tap (once the swap has landed).
+  await page.waitForTimeout(300);
+  const h3 = await handleAt(dialog);
+  await touch('touchStart', h3.x, h3.y);
+  await touch('touchMove', h3.x - 5, h3.y);
+  await touch('touchEnd', h3.x - 5, h3.y);
+  await expect.poll(() => dialog.evaluate(d => d.classList.contains('is-focus'))).toBe(false);
+  await page.keyboard.press('Escape');
+  // Upright: the work is above the rubric; a sideways drag on the handle saves no width.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.evaluate(() => ['beside', 'over'].forEach(p => localStorage.removeItem('fv-grader-rubric-w-' + p)));
+  const up = await openGrader(page, at.sid);
+  const u = await handleAt(up);
+  await touch('touchStart', u.x, u.y);
+  await touch('touchMove', u.x - 120, u.y);
+  await touch('touchEnd', u.x - 120, u.y);
+  expect(
+    await page.evaluate(() => ['beside', 'over'].map(p => localStorage.getItem('fv-grader-rubric-w-' + p))),
+  ).toEqual([null, null]);
+  await context.close();
 });
