@@ -261,6 +261,13 @@ test.describe('The Comment Bank in the grader', () => {
 for (const width of [1280, 820, 744]) {
   for (const font of FONTS) {
     test(`no chip or row spills its box at ${width} wide, in the ${font} font`, async ({ page }) => {
+      // A long comment typed a key at a time, the bank answering each key: GitHub's runners need more
+      // than the default 30 s (it ran out mid-typing on main on Nov 30; 10 s on a Mac at 4x CPU, FV_SLOW=1).
+      test.setTimeout(90000);
+      if (process.env.FV_SLOW) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      }
       await page.setViewportSize({ width, height: 900 });
       await startScenario(page);
       await useFont(page, font);

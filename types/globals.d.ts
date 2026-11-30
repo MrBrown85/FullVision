@@ -687,3 +687,13 @@ declare var ReportWcHabits: any;
 declare var CommentBankHabits: any;
 declare var ReportQnMotion: any;
 declare var COMMENT_BANK: { sentences: any[]; [key: string]: any };
+
+// Write Your Work: a student's typed work as data (shared/writing-model.js, writing-rule.js,
+// writing-html.js, writing-paste-lines.js, writing-paste.js).
+interface Window {
+  WritingModel: any;
+  WritingRule: any;
+  WritingHtml: any;
+  WritingPasteLines: any;
+  WritingPaste: any;
+}
