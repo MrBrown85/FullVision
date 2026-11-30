@@ -203,7 +203,7 @@
     "teacher/grade-change.js",
     "teacher/expand-motion.js",
     "teacher/report-print-paper.js",
-    "teacher/report-print-who.js",
+    "teacher/report-print-box.js",
     "teacher/report-toolbar.js",
     "teacher/card-menu.js",
     "teacher-mobile/tab-bar.js",

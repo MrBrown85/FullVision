@@ -94,8 +94,16 @@ async function printReports(page) {
   await page.getByRole('button', { name: 'Print Reports' }).click();
   await expect(page.locator('#issue-overlay')).toBeVisible();
   // Opened from One Student it offers that student first: the class, as the drafts are two students'.
-  await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
-  await page.locator('#issue-overlay [data-issue="go"]').click();
+  await page
+    .locator('#issue-overlay')
+    .getByRole('button', { name: /^Which Students / })
+    .click();
+  await page
+    .locator('#issue-overlay')
+    .page()
+    .getByRole('menuitemradio', { name: /^All Students/ })
+    .click();
+  await page.locator('#issue-overlay [data-pb="print"]').click();
 }
 
 test.describe('Print Reports with drafts', () => {
@@ -135,7 +143,7 @@ test.describe('Print Reports with drafts', () => {
     expect(await waiting(page)).toBe(2);
 
     // Escape is Cancel too, and leaves the Print dialog open.
-    await page.locator('#issue-overlay [data-issue="go"]').click();
+    await page.locator('#issue-overlay [data-pb="print"]').click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

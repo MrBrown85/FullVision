@@ -55,7 +55,7 @@ window.Router = (function () {
         '/teacher/report-one-page.js',
         '/teacher/report-one-comment.js',
         ...['word-ops', 'words', 'copy', 'undo', 'zoom', 'head', 'opts'].map(n => '/teacher/report-one-' + n + '.js'),
-        ...['paper', 'who'].map(n => '/teacher/report-print-' + n + '.js'),
+        ...['paper', 'box'].map(n => '/teacher/report-print-' + n + '.js'),
         '/teacher/report-toolbar.js',
         '/teacher/page-reports.js',
       ],
