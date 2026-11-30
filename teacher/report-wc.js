@@ -128,6 +128,15 @@ window.ReportWc = (function () {
     return kept - was;
   }
 
+  /* After an x: focus to the first place given or the x's own box, not scrolling (the place was just held). */
+  function focusAfter(/** @type {any} */ from, /** @type {string[]} */ sels) {
+    var box = from && from.closest && from.closest('[data-bk]');
+    var near = box ? ['[data-bk="' + box.getAttribute('data-bk') + '"] [data-do="wcBrowse"]'] : [];
+    var all = sels.concat(near, '.wc-box [data-do="wcBrowse"]');
+    var el = all.map(s => document.querySelector(s)).find(Boolean);
+    if (el) /** @type {HTMLElement} */ (el).focus({ preventScroll: true });
+  }
+
   /* The boxes redrawn in place, gliding what moved; the comment's own
      sentences follow. Nothing redraws while the teacher types in the box. */
   function redraw() {
@@ -372,6 +381,7 @@ window.ReportWc = (function () {
     configure: configure,
     render: render,
     redraw: redraw,
+    focusAfter: focusAfter,
     syncReading: syncReading,
     after: after,
     act: act,
