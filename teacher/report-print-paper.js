@@ -1,7 +1,7 @@
 // @ts-check
-/* report-print-paper.js — Progress Reports, the Print Reports box's rows
-   about sheets and paper (teacher/page-reports.js _printDialogHtml), and
-   the sentence a saved copy's reprint shows for its paper.
+/* report-print-paper.js — Progress Reports: the Print Reports box's
+   Sheets line (teacher/report-print-box.js), and the sentence a saved
+   copy's reprint shows for its paper.
 
    The app cannot know what paper is in a printer, so the box asks: a
    Paper switch like the toolbar's (Letter | Legal), and right under it a
@@ -54,42 +54,5 @@ window.ReportPrintPaper = (function () {
     return n + (n === 1 ? ' student' : ' students') + ' · ' + rest;
   }
 
-  /** The Paper row (the switch, then the sentence) and the Copier row, as
-      issue-kv cells. Fixed markup only: the paper is one of two names.
-      @param {unknown} paper  the class's paper
-      @returns {string} */
-  // html-safe: literal labels, data values and the two fixed sentences only
-  function rowsHtml(paper) {
-    var on = paper === 'legal' ? 'legal' : 'letter';
-    var buttons = [
-      ['letter', 'Letter'],
-      ['legal', 'Legal'],
-    ]
-      .map(function (o) {
-        var active = o[0] === on;
-        return (
-          '<button type="button" class="seg-btn' +
-          (active ? ' active' : '') +
-          '" data-issue="paper" data-paper="' +
-          o[0] +
-          '" role="radio" aria-checked="' +
-          active +
-          '">' +
-          o[1] +
-          '</button>'
-        );
-      })
-      .join('');
-    return (
-      '<span class="issue-k" id="issue-paper-k">Paper</span><span class="issue-paper">' +
-      '<span class="seg seg-sm" id="issue-paper" role="radiogroup" aria-labelledby="issue-paper-k">' +
-      buttons +
-      '</span><span class="issue-paper-say" id="issue-paper-say">' +
-      sentence(on) +
-      '</span></span>' +
-      '<span class="issue-k">Copier</span><span>2-sided, flip on long edge</span>'
-    );
-  }
-
-  return { COUNTING: COUNTING, sentence: sentence, sheetsLine: sheetsLine, rowsHtml: rowsHtml };
+  return { COUNTING: COUNTING, sentence: sentence, sheetsLine: sheetsLine };
 })();

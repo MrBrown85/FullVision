@@ -120,10 +120,18 @@ test('Everyone a second time lays out no student again; the Print dialog lays ou
   await counted(page, () => view('one'));
   expect(await counted(page, () => page.locator('#tb-print-btn').click())).toBeGreaterThanOrEqual(students);
   // Opened from One Student it offers that student first; every student is laid out all the same.
-  await expect(page.locator('#issue-title')).toHaveText('Print 1 Report');
-  await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
-  await expect(page.locator('#issue-title')).toHaveText('Print ' + students + ' Reports');
-  await page.locator('[data-issue="cancel"]').click();
+  await expect(page.locator('#pb-who')).toHaveText(/^This Student · /);
+  await page
+    .locator('#issue-overlay')
+    .getByRole('button', { name: /^Which Students / })
+    .click();
+  await page
+    .locator('#issue-overlay')
+    .page()
+    .getByRole('menuitemradio', { name: /^All Students/ })
+    .click();
+  await expect(page.locator('#pb-who')).toHaveText('All Students · ' + students);
+  await page.locator('[data-pb="cancel"]').click();
   expect(errors).toEqual([]);
 });
 
@@ -152,11 +160,11 @@ test('the Print dialog, the print and the saved copy are laid out fresh', async 
   await expect(sheet).toContainText('Written behind the page once.');
   // A paper changed and put back in the dialog keeps nothing from before either.
   await say('Written behind the page twice.');
-  const paper = p => page.locator('#issue-overlay [data-paper="' + p + '"]').click();
+  const paper = p => page.locator('#pb-paper [data-value="' + p + '"]').click();
   await paper('legal');
-  await expect(page.locator('#issue-overlay [data-paper="legal"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#pb-paper [data-value="legal"]')).toHaveAttribute('aria-checked', 'true');
   await paper('letter');
-  await expect(page.locator('#issue-overlay [data-paper="letter"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#pb-paper [data-value="letter"]')).toHaveAttribute('aria-checked', 'true');
   await expect(sheet).toContainText('Written behind the page twice.');
   await page.evaluate(sid => {
     window.__printed = [];
@@ -164,7 +172,7 @@ test('the Print dialog, the print and the saved copy are laid out fresh', async 
     const issue = ReportIssues.issue;
     ReportIssues.issue = o => ((window.__issued = o.students.find(s => s.sid === sid).html), issue(o));
   }, sid);
-  await page.locator('#issue-overlay [data-issue="go"]').click();
+  await page.locator('#issue-overlay [data-pb="print"]').click();
   await expect.poll(() => page.evaluate(() => window.__printed.length)).toBe(1);
   expect(await page.evaluate(() => window.__printed[0])).toContain('Written behind the page twice.');
   expect(await page.evaluate(() => window.__issued)).toContain('Written behind the page twice.');

@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 
-/* Print Reports from One Student prints that student (page-reports.js,
-   openIssueDialog and _whoIds). Colin, on One Student with one student
-   chosen, pressed Print Reports and the box offered only All 30: the
-   whole class printed. The box now opens on This Student, named, with the
-   class one choice away; from Everyone it opens on the class as before.
-   Demo Mode's Science 8, 27 students. */
+/* Print Reports from One Student prints that student (report-print-box.js).
+   Colin, on One Student with one student chosen, pressed Print Reports and
+   the box offered only All 30: the whole class printed. Which Students now
+   opens on This Student, named, with the class one choice away; from
+   Everyone it opens on the class. The foot and Print N Pages count what
+   the choice prints. Demo Mode's Science 8, 27 students. */
 
 test.setTimeout(120_000);
 
@@ -44,9 +44,14 @@ async function openBox(page) {
   return box;
 }
 
+async function choose(box, label) {
+  await box.getByRole('button', { name: /^Which Students / }).click();
+  await box.page().getByRole('menuitemradio', { name: label }).click();
+}
+
 async function printFromBox(page, box) {
   const before = await page.evaluate(() => window.__printed.length);
-  await box.locator('[data-issue="go"]').click();
+  await box.locator('[data-pb="print"]').click();
   await expect(box).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.__printed.length), { timeout: 30_000 }).toBe(before + 1);
   return page.evaluate(() => window.__printed[window.__printed.length - 1]);
@@ -58,36 +63,42 @@ test('from One Student the box opens on This Student, named, and prints only the
   const name = await page.evaluate(id => fullName(getStudents('sci8').find(s => s.id === id)), sid);
   const box = await openBox(page);
 
-  const one = box.locator('input[name="issue-who"][value="one"]');
-  await expect(one).toBeChecked();
-  await expect(box.locator('label.issue-option:has(input[name="issue-who"][value="one"])')).toHaveText(
-    'This Student (' + name + ')',
-  );
-  await expect(box.locator('#issue-title')).toHaveText('Print 1 Report');
-  await expect(box.locator('#issue-sheets')).toHaveText(/^1 student · /);
+  await expect(box.locator('#issue-title')).toHaveText('Print Reports');
+  await expect(box.locator('#pb-who')).toHaveText('This Student · ' + name);
+  await expect(box.locator('#pb-summary')).toHaveText(/^1 student · /);
+  // The preview is this student's page, and Print names the pages.
+  await expect(box.locator('.pb-at')).toHaveText(/^Page 1 of \d+$/);
+  await expect(box.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages?$/);
   // The class is the next choice.
-  await expect(box.locator('input[name="issue-who"][value="all"]')).not.toBeChecked();
-  await expect(box).toContainText('All ' + STUDENTS);
+  await box.getByRole('button', { name: /^Which Students / }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['This Student · ' + name, 'All Students · ' + STUDENTS]);
+  await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveText('This Student · ' + name);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
 
   expect(await printFromBox(page, box)).toEqual([sid]);
   // Back on One Student, the same student, and the Students picker still holds the class.
   await expect(page.locator('#studio.studio-one')).toBeVisible();
   expect(await shownSid(page)).toBe(sid);
   const box2 = await openBox(page);
-  await expect(box2).toContainText('All ' + STUDENTS);
-  await box2.locator('[data-issue="cancel"]').click();
+  await choose(box2, /^All Students/);
+  await expect(box2.locator('#pb-who')).toHaveText('All Students · ' + STUDENTS);
+  await box2.locator('[data-pb="cancel"]').click();
 });
 
-test('choosing All 27 counts and prints the class', async ({ page }) => {
+test('choosing All Students counts and prints the class', async ({ page }) => {
   await openReports(page);
   const box = await openBox(page);
-  await box.locator('input[name="issue-who"][value="all"]').check();
-  await expect(box.locator('#issue-title')).toHaveText('Print ' + STUDENTS + ' Reports');
-  await expect(box.locator('#issue-sheets')).toHaveText(/^27 students · /);
+  const one = await box.locator('[data-pb="print"]').innerText();
+  await choose(box, /^All Students/);
+  await expect(box.locator('#pb-summary')).toHaveText(/^27 students · /);
+  await expect(box.locator('[data-pb="print"]')).not.toHaveText(one);
   // Back to This Student, and the counts follow.
-  await box.locator('input[name="issue-who"][value="one"]').check();
-  await expect(box.locator('#issue-title')).toHaveText('Print 1 Report');
-  await box.locator('input[name="issue-who"][value="all"]').check();
+  await choose(box, /^This Student/);
+  await expect(box.locator('#pb-summary')).toHaveText(/^1 student · /);
+  await expect(box.locator('[data-pb="print"]')).toHaveText(one);
+  await choose(box, /^All Students/);
   expect((await printFromBox(page, box)).length).toBe(STUDENTS);
 });
 
@@ -96,7 +107,7 @@ test('from Everyone the box opens on the class, with no This Student', async ({ 
   await page.locator('[data-action="studioView"][data-view="all"]').click();
   await expect(page.locator('#rb-preview.studio-all')).toBeVisible();
   const box = await openBox(page);
-  await expect(box.locator('input[name="issue-who"][value="one"]')).toHaveCount(0);
-  await expect(box.locator('input[name="issue-who"][value="all"]')).toBeChecked();
-  await expect(box.locator('#issue-title')).toHaveText('Print ' + STUDENTS + ' Reports');
+  await expect(box.locator('#pb-who')).toHaveText('All Students · ' + STUDENTS);
+  await box.getByRole('button', { name: /^Which Students / }).click();
+  await expect(page.getByRole('menuitemradio', { name: /^This Student/ })).toHaveCount(0);
 });

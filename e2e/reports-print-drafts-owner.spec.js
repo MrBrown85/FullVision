@@ -81,11 +81,14 @@ const FAILED = 'Those grades couldn’t be returned, so nothing printed. Try aga
 async function printReports(page, who) {
   await page.getByRole('button', { name: 'Print Reports' }).click();
   await expect(printDialog(page)).toBeVisible();
-  if (who)
+  if (who) {
+    const label = { all: /^All Students/, one: /^This Student/, changed: /^Changed Since the Last Print/ }[who];
     await printDialog(page)
-      .locator('input[name="issue-who"][value="' + who + '"]')
-      .check();
-  await printDialog(page).locator('[data-issue="go"]').click();
+      .getByRole('button', { name: /^Which Students / })
+      .click();
+    await page.getByRole('menuitemradio', { name: label }).click();
+  }
+  await printDialog(page).locator('[data-pb="print"]').click();
 }
 
 test.describe('the question goes with the page it was asked on', () => {
@@ -187,7 +190,7 @@ test.describe('a Return that does not return every draft it named', () => {
     await expect(printDialog(page).locator('.drafts-print-failed')).toHaveText(FAILED);
     expect(await waiting(page)).toBe(1);
     // Print again: one grade is left to ask about; print without it.
-    await printDialog(page).locator('[data-issue="go"]').click();
+    await printDialog(page).locator('[data-pb="print"]').click();
     await expect(question(page).locator('.confirm-title')).toHaveText('1 Grade Isn’t Returned Yet');
     await question(page).getByRole('button', { name: 'Print Without Them' }).click();
     await expect.poll(() => prints(page)).toBe(1);
@@ -305,8 +308,14 @@ test.describe('which drafts the question asks about', () => {
     await expect(question(page)).toContainText('Periodic Table Quiz');
     await question(page).getByRole('button', { name: 'Cancel' }).click();
     // Changed Since the Last Print: the drafted student's report did not change, so nothing is asked.
-    await printDialog(page).locator('input[name="issue-who"][value="changed"]').check();
-    await printDialog(page).locator('[data-issue="go"]').click();
+    await printDialog(page)
+      .getByRole('button', { name: /^Which Students / })
+      .click();
+    await printDialog(page)
+      .page()
+      .getByRole('menuitemradio', { name: /^Changed Since the Last Print/ })
+      .click();
+    await printDialog(page).locator('[data-pb="print"]').click();
     await expect.poll(() => prints(page)).toBe(2);
     await expect(question(page)).toHaveCount(0);
     expect(await waiting(page)).toBe(1);

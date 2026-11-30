@@ -1051,75 +1051,51 @@ window.PageReports = (function () {
     return { ids: ids, paper: reportPaper, hashes: hashes, last: last, changed: changed, ctx: ctx, summary: s };
   }
 
-  // html-safe: term, course, form name, issue label and student names esc()'d; counts are numbers; the rest is fixed markup
+  /* One Print Box (report-print-box.js). While the box re-counts for a
+     new paper (_issuePaper), the paper shown is the one being counted. */
   function _printDialogHtml(c) {
     var course = COURSES[activeCourse] || {};
-    var subtitle = [
-      c.ctx.termLabel,
-      course.name,
-      typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : '',
-    ]
-      .filter(Boolean)
-      .map(esc)
-      .join(' \u00B7 ');
-    // While the box re-counts for a new paper (_issuePaper), the counts say so.
     var wait = _issueState && _issueState.counting;
-    var picked = ReportPrintWho.ids(_issueState, c, ReportPrintWho.who(_issueState, c));
-    var sheets = picked.map(function (sid) {
-      return c.summary.perStudent[sid].sheets;
+    var paper = wait || reportPaper;
+    var sub = [c.ctx.termLabel, course.name, typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : ''];
+    return ReportPrintBox.cardHtml(_issueState, c, {
+      sub: sub.filter(Boolean).join(' · '),
+      setup: _oneSetupName(),
+      paper: paper,
+      nameStyle: (_oneModel().options.header || {}).name,
+      warn: _issueWarnHtml(c),
+      // The print box may open on Letter whatever the page asks (teacher/print-legal.js).
+      legalStep: paper === 'legal' && typeof PrintLegal !== 'undefined' ? PrintLegal.stepHtml() : '',
     });
-    var html = '<div class="confirm-card issue-card">';
-    html += '<div class="confirm-title" id="issue-title">' + ReportPrintWho.title(picked.length) + '</div>';
-    html += '<div class="confirm-message">' + subtitle + '</div>';
-    html += '<div class="issue-kv">';
-    html += '<span class="issue-k">Setup</span><span>' + esc(_oneSetupName()) + ' \u00B7 Black</span>';
-    html += '<span class="issue-k">Sheets</span><span id="issue-sheets" aria-live="polite">';
-    html += (wait ? ReportPrintPaper.COUNTING : ReportPrintPaper.sheetsLine(sheets)) + '</span>';
-    html += ReportPrintPaper.rowsHtml(wait || reportPaper) + '</div>';
-    var legal = (wait || reportPaper) === 'legal';
-    // The print box may open on Letter whatever the page asks (teacher/print-legal.js).
-    if (legal && typeof PrintLegal !== 'undefined') html += PrintLegal.stepHtml();
-    html += ReportPrintWho.groupsHtml(_issueState, c, wait, (_oneModel().options.header || {}).name);
+  }
+
+  /* Before You Print: who has no Teacher Comment or attendance, and a
+     block taller than a page. Attendance is optional: a student without
+     totals prints without the block, and the box says so once. */
+  // html-safe: student names esc()'d; the rest is fixed markup
+  function _issueWarnHtml(c) {
     var warn = [];
-    if (c.summary.noComment.length) {
+    var no = c.summary.noComment;
+    if (no.length) {
       warn.push(
-        esc(c.summary.noComment.join(', ')) +
-          (c.summary.noComment.length === 1 ? ' has' : ' have') +
-          ' no Teacher Comment. The box prints with lines. <button type="button" data-issue="write">Write them now</button>',
+        esc(no.join(', ')) +
+          (no.length === 1 ? ' has' : ' have') +
+          ' no Teacher Comment. The box prints with lines. <button type="button" data-issue="write">Write Them Now</button>',
       );
     }
-    // Attendance is optional: a student without totals prints without the
-    // block, and the dialog says so once, like a missing comment.
     var noAtt = c.summary.noAttendance || [];
     if (noAtt.length) {
       warn.push(
         (noAtt.length === c.ids.length
           ? 'No attendance is entered for this report.'
           : esc(noAtt.join(', ')) + (noAtt.length === 1 ? ' has' : ' have') + ' no attendance entered.') +
-          ' Their reports print without it. <button type="button" data-issue="attendance">Enter it now</button>',
+          ' Their reports print without it. <button type="button" data-issue="attendance">Enter It Now</button>',
       );
     }
-    if (c.summary.over && c.summary.over.length) {
+    if (c.summary.over && c.summary.over.length)
       warn.push(esc(c.summary.over.join(', ')) + ': a block is taller than a page.');
-    }
-    if (warn.length) {
-      html +=
-        '<div class="issue-warn"><b>Before you print</b>' +
-        warn
-          .map(function (w) {
-            return '<div>' + w + '</div>';
-          })
-          .join('') +
-        '</div>';
-    }
-    html +=
-      '<div class="confirm-actions"><button type="button" class="confirm-cancel" data-issue="cancel">Cancel</button>';
-    html +=
-      '<button type="button" class="confirm-ok primary" data-issue="go">' +
-      (legal ? 'Print on Legal' : 'Print') +
-      '</button></div>';
-    html += '</div>';
-    return html;
+    if (!warn.length) return '';
+    return '<div class="issue-warn"><b>Before You Print</b><div>' + warn.join('</div><div>') + '</div></div>';
   }
 
   /* The dialog and the copy take every selected student, so the canvas
@@ -1128,7 +1104,7 @@ window.PageReports = (function () {
   function openIssueDialog() {
     closeIssueDialog();
     if (typeof PrintLegal !== 'undefined') PrintLegal.close();
-    // The student on the canvas before it switches to Everyone: This Student (report-print-who.js).
+    // The student on the canvas before it switches to Everyone: This Student (report-print-box.js).
     var shown = studioView === 'one' ? _previewStudent() : null;
     // Laid out from the data now, as on every print path: what prints and is saved.
     if (studioView === 'one') {
@@ -1155,74 +1131,86 @@ window.PageReports = (function () {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'issue-title');
     overlay.innerHTML = _printDialogHtml(c);
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) {
-        closeIssueDialog();
-        return;
-      }
-      var a = e.target.closest ? e.target.closest('[data-issue]') : null;
-      if (!a) return;
-      e.preventDefault();
-      if (a.dataset.issue === 'cancel') closeIssueDialog();
-      else if (a.dataset.issue === 'paper') _issuePaper(overlay, a.dataset.paper);
-      else if (a.dataset.issue === 'go') _issueFromDialog(overlay);
-      else if (a.dataset.issue === 'write' || a.dataset.issue === 'attendance') {
-        var key = a.dataset.issue === 'write' ? 'noComment' : 'noAttendance';
-        var first = Object.keys(c.summary.perStudent).find(function (sid) {
-          return c.summary.perStudent[sid][key];
-        });
-        closeIssueDialog();
-        if (first) {
-          tqSelectStudent(first);
-          switchTab('questionnaire');
-        }
-      }
-    });
-    overlay.addEventListener('change', _issueChange);
-    _issueState.keyHandler = function (e) {
-      if (e.key === 'Escape') closeIssueDialog();
-      // Tab and Shift-Tab stay inside the dialog, which is modal (step 4
-      // group 3 #64).
-      else if (e.key === 'Tab') _trapTab(e, overlay);
-    };
-    document.addEventListener('keydown', _issueState.keyHandler);
+    _issueState.unbind = PrintBox.bind(overlay, _issueHandlers(overlay));
     document.body.appendChild(overlay);
-    var first = overlay.querySelector('input');
+    ReportPrintBox.refresh(overlay, _issueState, reportPaper === 'legal');
+    var first = overlay.querySelector('#pb-who');
     if (first && first.focus) first.focus();
   }
 
-  /* Which Students: the title and Sheets follow. Name: change the
-     Letterhead option, redraw the reports, and print what is now on screen. */
-  function _issueChange(e) {
-    var t = e.target;
-    if (!t || !_issueState) return;
-    if (t.name === 'issue-who') {
-      _issueState.who = t.value;
-      ReportPrintWho.sync(e.currentTarget, _issueState);
-    } else if (t.name === 'issue-name') {
-      _setOne(ReportOne.setOption(_oneModel(), 'header', 'name', t.value === 'first' ? 'first' : 'preferred'));
-      _issueState.nameChanged = true;
-      _issueState.counts = _issueCounts();
+  /* Write Them Now and Enter It Now in Before You Print: the Term
+     Questionnaire on the first student it names. */
+  function _issueWriteNow(e) {
+    var a = e.target.closest ? e.target.closest('[data-issue]') : null;
+    if (!a) return false;
+    var key = a.dataset.issue === 'write' ? 'noComment' : 'noAttendance';
+    var c = _issueState.counts;
+    var first = Object.keys(c.summary.perStudent).find(function (sid) {
+      return c.summary.perStudent[sid][key];
+    });
+    closeIssueDialog();
+    if (first) {
+      tqSelectStudent(first);
+      switchTab('questionnaire');
     }
+    return true;
+  }
+
+  /* What each choice in the box does (One Print Box, print-box-bind.js). */
+  function _issueHandlers(overlay) {
+    var redraw = function (focusId) {
+      if (!_issueState) return;
+      // html-safe: _printDialogHtml is escaped; the card's contents only, so it does not pop in again
+      var fresh = document.createElement('div');
+      fresh.innerHTML = _printDialogHtml(_issueState.counts);
+      overlay.firstElementChild.replaceChildren.apply(overlay.firstElementChild, fresh.firstElementChild.childNodes);
+      ReportPrintBox.refresh(overlay, _issueState, (_issueState.counting || reportPaper) === 'legal');
+      var el = focusId && overlay.querySelector(focusId);
+      if (el && el.focus) el.focus();
+    };
+    return {
+      menu: function () {
+        var c = _issueState.counts;
+        return { items: ReportPrintBox.items(_issueState, c), value: ReportPrintBox.who(_issueState, c) };
+      },
+      pick: function (key, value) {
+        _issueState.who = value;
+        _issueState.at = 0;
+        redraw('#pb-who');
+      },
+      // Name changes the Letterhead option and redraws the reports: what prints is what is on screen.
+      seg: function (key, value) {
+        if (key === 'paper') return _issuePaper(overlay, value, redraw);
+        _setOne(ReportOne.setOption(_oneModel(), 'header', 'name', value === 'first' ? 'first' : 'preferred'));
+        _issueState.nameChanged = true;
+        _issueState.counts = _issueCounts();
+        redraw('#pb-name [aria-checked="true"]');
+      },
+      toggle: function () {},
+      page: function (dir) {
+        _issueState.at += dir;
+        ReportPrintBox.refresh(overlay, _issueState, reportPaper === 'legal');
+        var back = overlay.querySelector('[data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+        if (back && !back.disabled) back.focus();
+      },
+      click: _issueWriteNow,
+      cancel: function () {
+        closeIssueDialog();
+      },
+      print: function () {
+        _issueFromDialog(overlay);
+      },
+    };
   }
 
   /* Paper in the box: the toolbar's setPaper. Counting Sheets… with Print off until the pages
      are laid out for the new paper (a few hundred ms for a class), then the new counts. */
-  function _issuePaper(overlay, paper) {
+  function _issuePaper(overlay, paper, redraw) {
     var state = _issueState;
     if (!state || state.counting || paper === reportPaper) return;
-    var who = (overlay.querySelector('input[name="issue-who"]:checked') || {}).value;
-    var repaint = function () {
-      // The card's contents only: a new card would replay its pop-in.
-      var fresh = document.createElement('div');
-      fresh.innerHTML = _printDialogHtml(state.counts);
-      overlay.firstElementChild.replaceChildren.apply(overlay.firstElementChild, fresh.firstElementChild.childNodes);
-      (overlay.querySelector('input[name="issue-who"][value="' + who + '"]:not([disabled])') || {}).checked = true;
-      overlay.querySelector('[data-issue="go"]').disabled = !!state.counting;
-      overlay.querySelector('#issue-paper [data-paper="' + paper + '"]').focus();
-    };
+    var focus = '#pb-paper [data-value="' + paper + '"]';
     state.counting = paper;
-    repaint();
+    redraw(focus);
     requestAnimationFrame(function () {
       setTimeout(function () {
         if (!_mounted) return;
@@ -1230,38 +1218,9 @@ window.PageReports = (function () {
         if (_issueState !== state) return;
         state.counts = _issueCounts();
         state.counting = false;
-        repaint();
+        redraw(focus);
       }, 0);
     });
-  }
-
-  /* Keeps Tab inside a modal dialog: past its last control it goes to the
-     first, before its first to the last. */
-  function _trapTab(e, box) {
-    var items = Array.prototype.slice
-      .call(
-        box.querySelectorAll(
-          'button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex="0"]',
-        ),
-      )
-      .filter(function (x) {
-        // A radio group is one stop: its checked radio.
-        return !x.hidden && x.offsetParent !== null && (x.type !== 'radio' || x.checked);
-      });
-    if (!items.length) return;
-    var first = items[0];
-    var last = items[items.length - 1];
-    var at = document.activeElement;
-    if (!box.contains(at)) {
-      e.preventDefault();
-      (e.shiftKey ? last : first).focus();
-    } else if (e.shiftKey && at === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && at === last) {
-      e.preventDefault();
-      first.focus();
-    }
   }
 
   /* keepEveryone: the dialog closes to print, so the canvas stays on
@@ -1284,7 +1243,7 @@ window.PageReports = (function () {
       renderReports(true);
     }
     if (_issueState) {
-      if (_issueState.keyHandler) document.removeEventListener('keydown', _issueState.keyHandler);
+      if (_issueState.unbind) _issueState.unbind();
       var trigger = _issueState.trigger;
       _issueState = null;
       try {
@@ -1321,8 +1280,8 @@ window.PageReports = (function () {
     var c = _issueState && _issueState.counts;
     // Never counts or pages laid out for the other paper (_issuePaper).
     if (!c || _issueState.counting || c.paper !== reportPaper) return;
-    var who = (overlay.querySelector('input[name="issue-who"]:checked') || {}).value || 'all';
-    var found = _draftsInPrint(ReportPrintWho.ids(_issueState, c, who));
+    var who = ReportPrintBox.who(_issueState, c);
+    var found = _draftsInPrint(ReportPrintBox.ids(_issueState, c, who));
     if (!found) return _issueAndPrint(c, who);
     // The question belongs to this Print dialog, for this class and this report.
     var owner = {
@@ -1364,7 +1323,7 @@ window.PageReports = (function () {
   function _issueAndPrint(c, who) {
     var doPrint = true;
     // Read before the dialog closes: This Student is the dialog's.
-    var ids = ReportPrintWho.ids(_issueState, c, who);
+    var ids = ReportPrintBox.ids(_issueState, c, who);
     closeIssueDialog(true);
     if (who !== 'all') {
       // Show and print only these; This Student puts the picker back after (_putBackSelection).

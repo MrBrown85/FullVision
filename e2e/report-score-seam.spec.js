@@ -197,7 +197,7 @@ test('every grade the Reports page draws, from a click, a timer or a promise, is
   await expect(page.locator('.sheet-student')).toHaveCount(STUDENTS);
   await forget(page);
   await page.getByRole('button', { name: 'Print Reports' }).click();
-  await page.locator('#issue-overlay [data-issue="go"]').click();
+  await page.locator('#issue-overlay [data-pb="print"]').click();
   await expect(page.locator('#issue-overlay')).toHaveCount(0);
   await page.waitForTimeout(600);
 
