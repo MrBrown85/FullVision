@@ -384,6 +384,7 @@
     "shared/student-voice.js",
     "teacher/ui.js",
     "shared/work-wall.js",
-    "shared/work-glance.js"
+    "shared/work-glance.js",
+    "s/page-work.js"
   ]
 }
