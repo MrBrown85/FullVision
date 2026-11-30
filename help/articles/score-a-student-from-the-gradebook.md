@@ -41,7 +41,7 @@ shots:
     route: /gradebook
     steps:
       - 'click #gb-data tr[data-sid] >> nth=6 >> td >> nth=1'
-    clip: 170,96,1100,790
+    clip: 240,12,960,790
 ---
 
 ## Steps
@@ -49,13 +49,13 @@ shots:
 1. Open the **Gradebook** and select the cell where the student's row meets the assessment's column. The grader opens for that student and assessment.
 2. Score the work the way the assessment is set up:
 
-- For levels or a rubric, choose **Emerging**, **Developing**, **Proficient** or **Extending** for each competency or criterion. The − and + buttons beside the chosen level add a minus or a plus.
+- For levels or a rubric, choose **Emerging**, **Developing**, **Proficient** or **Extending** for each competency or criterion. The − and + buttons inside the chosen level (point at it to see them) add a minus or a plus.
 - For points, type the points earned under **Score**. Points above the total, up to twice the total, count as extra credit.
 - For Complete/Incomplete work, choose **Complete** or **Incomplete**. Choosing the same mark again clears it.
 
 ![The grader open on one student for an assessment scored on two competencies](img/score-a-student-from-the-gradebook.jpg 'The grader for one student. Each competency takes a level.')
 
-3. Each competency or criterion has a **Comment (Optional)** box; **Overall Comment** and **Note for the Report** are below.
+3. Each competency or criterion has a **Comment (Optional)** box and **Note for the Report** is below them; **Overall Comment** stays at the foot, over the grade.
 4. Choose **Done**. The cell shows the new score.
 
 The arrows beside the student's name, or the ← and → keys, move to the previous or next student on the same assessment. Esc closes the grader.

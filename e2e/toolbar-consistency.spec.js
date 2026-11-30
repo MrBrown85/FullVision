@@ -202,3 +202,82 @@ for (const font of FONTS) {
     }
   });
 }
+
+/* The grader's bars (the board "The Grader With Mark Up Built In", Nov 29 2026): the 48 px top bar, the floating
+   tool bar and Mark Up's tools hold 32 px controls and 24 px chips; nothing in them is cut off or runs past the
+   window, at a school Dell's 1366 x 657, 1280 x 720, 1440 x 860 and 1920 x 1000, in the page font and the wide one. */
+for (const font of FONTS) {
+  test(`the grader's bars: 32 px controls, 24 px chips, nothing cut off (${font} font)`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await open(page, '/dashboard');
+    await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
+    const sid = await page.evaluate(() => {
+      const cid = getActiveCourse();
+      setStudentPageSwitch(cid, true, 'on_return');
+      const work = getCourseSubmissions(cid);
+      work.course.send_work = true;
+      saveDemoStudentWork(cid, work);
+      return sortStudents(getStudents(cid), 'lastName')[0].id;
+    });
+    for (const [width, height] of [
+      [1366, 657],
+      [1280, 720],
+      [1440, 860],
+      [1920, 1000],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(r => window.Router.navigate(r), '/gradebook');
+      await useFont(page, font);
+      await page.locator('.gb-scores-cell[data-sid="' + sid + '"][data-aid="sci8a1"]').click();
+      const dialog = page.locator('#grader-overlay .grader-dialog');
+      await dialog.locator('[data-grader="work-markup"]').click();
+      await expect(dialog.locator('.grader-markup-tray')).toBeVisible();
+      const m = await dialog.evaluate(d => {
+        const h = el => Math.round(el.getBoundingClientRect().height);
+        const shown = el => el.getBoundingClientRect().width > 0;
+        const bars = ['.grader-toolbar', '.grader-work-bar', '.grader-markup-tray'].map(s => d.querySelector(s));
+        const controls = bars.flatMap(b =>
+          [...b.querySelectorAll(':scope button, :scope .seg')].filter(
+            el =>
+              shown(el) &&
+              !el.closest('.grader-menu') &&
+              !el.closest('.seg') &&
+              !/chip|markup-color/.test(el.className),
+          ),
+        );
+        const chips = bars.flatMap(b => [...b.querySelectorAll('.grader-chip')].filter(shown));
+        const cut = bars.flatMap(b =>
+          [...b.querySelectorAll('button, span')].filter(
+            el =>
+              shown(el) &&
+              !el.closest('.grader-menu') &&
+              getComputedStyle(el).textOverflow !== 'ellipsis' &&
+              el.scrollWidth > el.clientWidth + 1 &&
+              el.clientWidth > 0,
+          ),
+        );
+        const right = Math.max(...bars.map(b => b.getBoundingClientRect().right));
+        return {
+          top: h(bars[0]),
+          bar: h(bars[1]),
+          tray: h(bars[2]),
+          controls: [...new Set(controls.map(h))],
+          chips: [...new Set(chips.map(h))],
+          cut: cut.map(el => el.className + ' ' + el.textContent.trim()),
+          inside: right <= window.innerWidth,
+        };
+      });
+      const at = font + ' ' + width + 'x' + height;
+      expect(m.top, at).toBe(48);
+      expect(m.bar, at).toBe(40);
+      expect(m.tray, at).toBe(40);
+      expect(m.controls, at).toEqual([32]);
+      expect(m.chips, at).toEqual([24]);
+      expect(m.cut, at).toEqual([]);
+      expect(m.inside, at).toBe(true);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#grader-overlay')).toHaveCount(0);
+    }
+  });
+}

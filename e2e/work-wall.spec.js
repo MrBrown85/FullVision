@@ -145,7 +145,7 @@ test('the + on a row with nothing in: attach a link, and it becomes See the Work
   await expect(see).toBeFocused();
   await see.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
-  await expect(dialog.locator('.grader-work-what')).toContainText('1 link');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /1 link/);
   await expect(dialog.getByRole('link', { name: /Lab Write-Up/ })).toHaveAttribute(
     'href',
     'https://docs.google.com/document/d/abc',
@@ -191,7 +191,7 @@ test('every kind of work has the +: a points quiz and Complete/Incomplete, not o
   await expect(see).toBeFocused();
   await see.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
-  await expect(dialog.locator('.grader-work-what')).toContainText('1 link');
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /1 link/);
   await expect(dialog.getByRole('link', { name: /docs\.google\.com/ })).toHaveAttribute(
     'href',
     'https://docs.google.com/document/d/quiz',
@@ -292,7 +292,9 @@ test('a level picked through Grade in This Order is on the page once the wall cl
   const tile = dialog.locator('.grdt-crit').first();
   const crit = await tile.getAttribute('data-critid');
   await tile.locator('[data-action="graderLevel"][data-level="3"]').click();
-  await expect(tile.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  // Beside the work a level button holds its whole name and its short one (EMG · DEV · PRF · EXT); it is named by the whole one.
+  await expect(tile.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
+  await expect(tile.locator('.grdl-level.is-on .lvl-full')).toHaveText('Proficient');
   await page.locator('#grader-overlay [data-grader="close"]').first().click();
   await expect(page.locator('#grader-overlay')).toHaveCount(0);
   await wall.locator('.ww-back').click();

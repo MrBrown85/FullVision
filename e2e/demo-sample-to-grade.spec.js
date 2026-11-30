@@ -96,8 +96,11 @@ test.describe('desktop, 1366 wide', () => {
     await expect(dialog.locator('img').first()).toHaveAttribute('src', /sample-work\/light-lab-ines-1\.jpg$/);
     await page.waitForTimeout(400);
     await shot(page, 'Demo-sample-grader-to-grade-1366');
+    // Show is a menu on the top bar: its button names the choice.
+    await dialog.locator('.grader-show-btn').click();
     await dialog.locator('.grader-show [data-show="toreturn"]').click();
-    await expect(dialog.locator('.grader-show [data-show="toreturn"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.locator('.grader-show [data-show="toreturn"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(dialog.locator('.grader-show-btn')).toHaveText(new RegExp('To Return\\s*' + at.piece.toreturn));
     await shot(page, 'Demo-sample-grader-to-return-1366');
     await dialog.locator('[data-grader="close"]').click();
 

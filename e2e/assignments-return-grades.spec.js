@@ -194,9 +194,62 @@ for (const colorScheme of ['light', 'dark']) {
       await cell.click();
       await expect(page.locator('#grader-overlay .grader-show')).toBeVisible();
       await readable();
+      // Show is a menu on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026).
+      await page.locator('.grader-show-btn').click();
+      await readable();
       await page.locator('.grader-show [data-show="returned"]').click();
       await expect(page.locator('#grader-overlay .grader-returned')).toBeVisible();
       await readable();
     });
   });
 }
+
+/* Return N Graded is the last item of the grader's Show menu, under a line, only while graded drafts wait, and asks
+   first as it always has (Colin, Nov 29 2026; DECISIONS, "A Return that reaches past the student on screen asks
+   first"). Cancel returns nothing and gives the keys back to Show's button. */
+test('the grader’s Return N Graded: last in Show’s menu, and it asks first', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
+  const at = await page.evaluate(() => {
+    const cid = getActiveCourse();
+    setStudentPageSwitch(cid, true, 'on_return');
+    const ids = sortStudents(getStudents(cid), 'lastName').map(s => s.id);
+    // Two drafts, neither the student the dialog opens on.
+    ids.slice(1, 3).forEach(sid => Grader.setOverallComment(cid, sid, 'sci8a3', 'Draft ' + sid));
+    return { cid, first: ids[0], waiting: GraderWork.draftsReturned(cid, 'sci8a3', ids) };
+  });
+  expect(at.waiting.length).toBeGreaterThan(1);
+  await page.goto('/gradebook');
+  await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+  await page.locator('.gb-scores-cell[data-sid="' + at.first + '"][data-aid="sci8a3"]').click();
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await dialog.locator('.grader-show-btn').click();
+  const menu = dialog.locator('.grader-show-menu');
+  const item = menu.locator('.grader-return-all');
+  await expect(item).toHaveText('Return ' + at.waiting.length + ' Graded');
+  expect(
+    await menu.evaluate(m => [
+      m.lastElementChild.className,
+      m.lastElementChild.previousElementSibling.getAttribute('role'),
+    ]),
+  ).toEqual(['grader-menu-item grader-return-all', 'separator']);
+  await expect(dialog.locator('.grader-more-menu .grader-return-all')).toHaveCount(0);
+  await item.click();
+  const confirm = page.locator('.confirm-overlay');
+  await expect(confirm.locator('.confirm-title')).toHaveText('Return ' + at.waiting.length + ' Grades Now?');
+  await page.locator('#confirm-cancel-btn').click();
+  await expect(dialog.locator('.grader-show-btn')).toBeFocused();
+  expect(await page.evaluate(a => GraderWork.draftsReturned(a.cid, 'sci8a3', [a.first, ...a.waiting]).length, at)).toBe(
+    at.waiting.length,
+  );
+  await dialog.locator('.grader-show-btn').click();
+  await item.click();
+  await page.locator('#confirm-ok-btn').click();
+  await expect.poll(() => page.evaluate(a => GraderWork.draftsReturned(a.cid, 'sci8a3', a.waiting).length, at)).toBe(0);
+  // Nothing waits: the item and its line are gone.
+  await dialog.locator('.grader-show-btn').click();
+  await expect(menu.locator('.grader-return-all')).toHaveCount(0);
+  await expect(menu.locator('[role="separator"]')).toHaveCount(0);
+});

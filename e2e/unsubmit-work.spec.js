@@ -65,10 +65,13 @@ test.describe('desktop grader', () => {
     await openDesktop(page);
     const graded = await scoresOf(page, 'st6');
     const dialog = await openGrader(page, 'st6');
-    await expect(dialog.locator('.grader-work-what')).toHaveText('Handed in on paper');
+    await expect(dialog.locator('.grader-work-what')).toHaveText('Handed In on Paper');
     await expect(dialog.locator('.grader-work-empty')).toHaveText('Handed in on paper. Grade it from the paper.');
+    // Unsubmit is in ⋯ (the board "The Grader With Mark Up Built In", Nov 29 2026).
+    const more = dialog.locator('.grader-more-btn');
     const unsubmit = dialog.locator('[data-grader="work-unsubmit"]');
     await expect(unsubmit).toHaveText('Unsubmit');
+    await more.click();
     await unsubmit.click();
     const confirm = page.locator('.confirm-overlay');
     await expect(confirm.locator('.confirm-title')).toHaveText('Unsubmit Ethan’s Work?');
@@ -82,10 +85,11 @@ test.describe('desktop grader', () => {
     // Keep It changes nothing.
     await page.locator('#confirm-cancel-btn').click();
     expect(await subOf(page, 'st6')).not.toBeNull();
+    await more.click();
     await unsubmit.click();
     await page.locator('#confirm-ok-btn').click();
     await expect(dialog.locator('.grader-addwork')).toBeVisible();
-    await expect(dialog.locator('.grader-work-what')).toHaveText(/^(Not In|Missing)/);
+    await expect(dialog.locator('.grader-work-what')).toHaveText(/^(Not In|Missing)$/);
     expect(await subOf(page, 'st6')).toBeNull();
     expect(await scoresOf(page, 'st6')).toBe(graded);
     expect(errors).toEqual([]);
@@ -97,7 +101,8 @@ test.describe('desktop grader', () => {
     await openDesktop(page);
     const graded = await scoresOf(page, 'st2');
     const dialog = await openGrader(page, 'st2');
-    await expect(dialog.locator('.grader-work-at').first()).toHaveText('Page 1 of 2');
+    await expect(dialog.locator('.grader-work-sheet').first()).toHaveAttribute('aria-label', 'Page 1 of 2');
+    await dialog.locator('.grader-more-btn').click();
     await dialog.locator('[data-grader="work-unsubmit"]').click();
     const confirm = page.locator('.confirm-overlay');
     await expect(confirm.locator('.confirm-title')).toHaveText('Unsubmit Noor’s Work?');
@@ -113,8 +118,9 @@ test.describe('desktop grader', () => {
     expect(await scoresOf(page, 'st2')).toBe(graded);
     // The retake, with no reload.
     await pane.locator('.grader-work-files').setInputFiles(PHOTO);
-    await expect(dialog.locator('.grader-work-at')).toHaveText('Page 1 of 1', { timeout: 15000 });
-    await expect(dialog.locator('.grader-work-what')).toHaveText(/^Added by you .* · 1 photo$/);
+    await expect(dialog.locator('.grader-work-sheet')).toHaveAttribute('aria-label', 'Page 1 of 1', { timeout: 15000 });
+    await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /^Added by you .* · 1 photo$/);
+    await dialog.locator('.grader-more-btn').click();
     await expect(dialog.locator('[data-grader="work-unsubmit"]')).toBeVisible();
     expect(errors).toEqual([]);
   });

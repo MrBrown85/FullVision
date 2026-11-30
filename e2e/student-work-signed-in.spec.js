@@ -296,8 +296,9 @@ test('Send Work on, a student’s photos in the grader, Add Work, a grade and Re
   // Alice's photos, from storage through a 300-second link.
   let dialog = await openGrader(page, ALICE);
   await expect(dialog).toHaveClass(/has-work/);
-  // Both pages at once, each named on its corner.
-  await expect(dialog.locator('.grader-work-at')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
+  // Both pages at once, each named for a screen reader.
+  await expect(dialog.locator('.grader-work-sheet').nth(0)).toHaveAttribute('aria-label', 'Page 1 of 2');
+  await expect(dialog.locator('.grader-work-sheet').nth(1)).toHaveAttribute('aria-label', 'Page 2 of 2');
   const img = dialog.locator('.grader-work-img').first();
   await expect.poll(() => img.evaluate(el => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   expect(await img.getAttribute('src')).toMatch(/^blob:/);
@@ -307,6 +308,8 @@ test('Send Work on, a student’s photos in the grader, Add Work, a grade and Re
   // A grade, then Return, as always.
   await dialog.locator('[data-action="graderTagLevel"][data-tag="' + TAG + '"][data-level="3"]').click();
   await expect(dialog.locator('.grader-draft-mark')).toHaveText('Draft');
+  // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
+  await dialog.locator('.grader-split-more').click();
   await dialog.locator('.grader-return [data-grader="return"]').click();
   await expect(dialog.locator('.grader-returned')).toHaveText(/^Returned /);
   // Return in a class with Send Work on is return_work (S9-W1): return_grades, and the marks.
@@ -320,7 +323,9 @@ test('Send Work on, a student’s photos in the grader, Add Work, a grade and Re
   const pane = dialog.locator('.grader-addwork');
   await expect(pane).toBeVisible();
   await pane.locator('.grader-work-files').setInputFiles(PHOTO);
-  await expect(dialog.locator('.grader-work-what')).toHaveText(/^Added by you .* · 1 photo$/, { timeout: 15000 });
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /^Added by you .* · 1 photo$/, {
+    timeout: 15000,
+  });
   await expect.poll(async () => (await calls(page, 'finish_work_upload')).length, { timeout: 15000 }).toBe(1);
   const start = (await calls(page, 'start_work_upload'))[0];
   expect(start).toMatchObject({ p_assessment_id: LAB, p_enrollment_id: BOB, p_mode: 'new' });
