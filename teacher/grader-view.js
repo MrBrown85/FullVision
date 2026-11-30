@@ -183,9 +183,11 @@
   function _mid(scroll) {
     var r = scroll.getBoundingClientRect();
     var k = scroll.offsetWidth ? r.width / scroll.offsetWidth : 1;
+    // A pinch zooms about the point between the fingers, held for its zoom (GraderPan).
+    var at = scroll._zoomAt;
     return {
-      x: r.left + (scroll.clientLeft + scroll.clientWidth / 2) * k,
-      y: r.top + (scroll.clientTop + scroll.clientHeight / 2) * k,
+      x: at ? at.x : r.left + (scroll.clientLeft + scroll.clientWidth / 2) * k,
+      y: at ? at.y : r.top + (scroll.clientTop + scroll.clientHeight / 2) * k,
       k: k,
     };
   }

@@ -4820,6 +4820,18 @@ a.dash-ins-name:hover {
 .cm-import-list-row .is-name {
   font-weight: 600;
 }
+/* Pronouns From Gender: the heading may take two lines; each choice fits its row. */
+.cm-import-list-row.is-head > span {
+  white-space: normal;
+  line-height: 1.2;
+  padding-block: 6px;
+}
+.cm-import-list-row .cm-import-pron {
+  width: 100%;
+  max-width: 9.5rem;
+  padding: 3px 8px;
+  font-size: var(--text-base);
+}
 .cm-import-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

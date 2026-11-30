@@ -9,7 +9,7 @@ keywords:
   - import
   - class list
   - MyEducation BC
-checked: 2026-11-11
+checked: 2026-11-29
 pages:
   - /dashboard
 demo: /dashboard
@@ -24,6 +24,7 @@ labels:
   - Choose File
   - Download Template
   - Import Roster
+  - Pronouns From Gender
   - Change What's Kept
   - Check How Your File Was Read
   - Read
@@ -61,7 +62,7 @@ shots:
 A class list from MyEducation BC goes in as it is: [Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find it. Any spreadsheet saved as CSV works too. FullVision reads the file on the computer; the file isn't uploaded.
 
 1. Open the **Students** tab. A class with no students shows **Add Your Students**: choose **Choose File**, or drop the file there. A class that has students has **Import Roster**, which opens a strip to drop the file on, with **Choose File** and **Download Template**.
-2. A file whose columns FullVision all knows, such as a MyEd class list or the template, goes straight to Ready to Add, with nothing to match. It names the columns it leaves out, such as Grade and Gender. **Change What's Kept** shows its columns.
+2. A file whose columns FullVision all knows, such as a MyEd class list or the template, goes straight to Ready to Add, with nothing to match. It names the columns it leaves out, such as Grade and Homeroom. A Gender column suggests pronouns (M he/him, F she/her, X they/them), shown under **Pronouns From Gender** beside each name to change before adding; it never replaces pronouns already on file, and Gender itself is not kept. **Change What's Kept** shows its columns.
 3. Any other file opens **Check How Your File Was Read**. Above each of the file's columns is what FullVision will do with it, over the first rows: **Read** when its heading was known, **Best Guess** when it was read from the values. Choose a column's button to change it; each choice says what it takes. A column that looks like designations is left out unless it is chosen.
 4. Rows with a date that isn't real, a student number used twice, or no name are listed under the columns. Nothing there stops the import: the student is added with that field blank. Type a fix in the row's box, or fill it in later in the student table. A row with no name is left out until a name is typed.
 5. Untick anyone who shouldn't be added, then choose the button that adds them, such as Add 27 Students.

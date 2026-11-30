@@ -442,7 +442,7 @@
   "teacher/cm-relink.js :: _cmCrosswalkPairs": 75,
   "teacher/cm-relink.js :: renderCmRelinkPanel": 136,
   "teacher/cm-roster-file.js :: _rosterGuess": 68,
-  "teacher/cm-roster-file.js :: rosterImportTable": 93,
+  "teacher/cm-roster-file.js :: rosterImportTable": 89,
   "teacher/cm-roster-file.js :: rosterRowsFromTable": 102,
   "teacher/cm-roster-file.js :: rosterRowsFromTable > forEach callback 1": 65,
   "teacher/cm-roster-import.js :: _cmImportDoneHtml": 91,

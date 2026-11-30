@@ -3,6 +3,12 @@
 var CmRosterFile = (function () {
   'use strict';
 
+  /* Reading dates, and the order a column's dates run: cm-roster-dates.js. */
+  var _ROSTER_NUM_DATE = CmRosterDates.NUM_DATE;
+  var _rosterDate = CmRosterDates.date;
+  var rosterDateOrder = CmRosterDates.dateOrder;
+  var _rosterHeaderDateOrder = CmRosterDates.headerDateOrder;
+
   /* ── Import Roster: reading the file ────────────────────────
      Columns are read by their header, so a MyEd export or a spreadsheet in
      any column order lands in the right fields. A column whose header isn't
@@ -10,9 +16,8 @@ var CmRosterFile = (function () {
      student number, a date, a name), and the guess is marked. A column that
      looks like designations is only suggested: designations are never
      imported unless the teacher chooses them. A file with no header the
-     importer knows is read in the old fixed order: First, Last, Preferred,
-     Pronouns, Student Number, Date of Birth, Email; or Name, Preferred,
-     Pronouns with fewer than four columns. */
+     importer knows is read in the old fixed order (rosterImportTable). A
+     Gender column only suggests pronouns (cm-import-pronouns.js). */
   var ROSTER_IMPORT_FIELDS = [
     ['', 'Ignore'],
     ['lastName', 'Last Name'],
@@ -27,6 +32,7 @@ var CmRosterFile = (function () {
     ['parentEmail2', 'Parent Email 2'],
     ['designations', 'Designations'],
     ['ell', 'ELL'],
+    ['gender', 'Gender'],
   ];
   /* The column menu: each choice says what it takes, so there are no rules
      to read up front. */
@@ -47,6 +53,7 @@ var CmRosterFile = (function () {
         ['dateOfBirth', '2012-05-15, May 15 2012, or 5/15/2012.'],
         ['pronouns', 'As written, like she/her.'],
         ['email', 'Their school address.'],
+        ['gender', 'M, F or X. Suggests pronouns to check; not kept.'],
       ],
     ],
     [
@@ -82,7 +89,7 @@ var CmRosterFile = (function () {
       'local id',
     ],
     dateOfBirth: ['dob', 'date of birth', 'birth date', 'birthdate', 'birthday'],
-    email: ['email', 'student email', 'school email', 'e-mail', 'email address'],
+    email: ['email', 'student email', 'school email', 'e-mail', 'email address', 'primary email'],
     parentEmail: [
       'parent email',
       'guardian email',
@@ -95,6 +102,7 @@ var CmRosterFile = (function () {
     parentEmail2: ['parent email 2', 'guardian email 2', 'parent 2 email', 'guardian 2 email', 'second parent email'],
     designations: ['designation', 'designations', 'special ed', 'special education', 'special ed category'],
     ell: ['ell', 'esl', 'ell status', 'esl status', 'english language learner'],
+    gender: ['gender', 'sex'],
   };
   /* Columns a class list often has that FullVision doesn't keep. They are
      left out on purpose, so a file with them still goes straight through. */
@@ -104,8 +112,6 @@ var CmRosterFile = (function () {
     'gr',
     'homeroom',
     'hr',
-    'gender',
-    'sex',
     'yog',
     'year of graduation',
     'block',
@@ -132,10 +138,14 @@ var CmRosterFile = (function () {
     'pupil no',
   ];
 
+  /* A header as the alias lists spell it. A format note in brackets at the
+     end is dropped, so MyEd's "Date of birth (mm/dd/yyyy)" reads as Date of
+     Birth. */
   function _rosterHeaderKey(header) {
     return String(header || '')
       .trim()
       .toLowerCase()
+      .replace(/\s*\([^()]*\)$/, '')
       .replace(/[_.]+/g, ' ')
       .replace(/\s+/g, ' ');
   }
@@ -198,82 +208,6 @@ var CmRosterFile = (function () {
       out.push(cells);
     });
     return out;
-  }
-
-  var _ROSTER_MONTHS = {
-    jan: 1,
-    feb: 2,
-    mar: 3,
-    apr: 4,
-    may: 5,
-    jun: 6,
-    jul: 7,
-    aug: 8,
-    sep: 9,
-    oct: 10,
-    nov: 11,
-    dec: 12,
-  };
-  var _ROSTER_NUM_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/;
-
-  function _rosterYmd(y, mo, d) {
-    var t = new Date(Date.UTC(y, mo - 1, d));
-    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return '';
-    return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
-  }
-
-  function _rosterYear(y) {
-    if (y.length === 4) return +y;
-    var yy = +y;
-    return yy <= new Date().getFullYear() % 100 ? 2000 + yy : 1900 + yy;
-  }
-
-  /* A date as YYYY-MM-DD, or '' when it can't be read or isn't a real date.
-     Year first (2012-05-15, 2012/5/15) and written dates (May 15, 2012;
-     15 May 2012; Sept 30 2012) are read as they are. A number date with the
-     year last is read in the column's order: 'mdy' or 'dmy'. Without one,
-     it is read only when a part over 12 says which is the day. */
-  function _rosterDate(v, order) {
-    v = String(v || '').trim();
-    var m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(v);
-    if (m) return _rosterYmd(+m[1], +m[2], +m[3]);
-    m = _ROSTER_NUM_DATE.exec(v);
-    if (m) {
-      var a = +m[1],
-        b = +m[2],
-        y = _rosterYear(m[3]);
-      var o = order === 'mdy' || order === 'dmy' ? order : a > 12 ? 'dmy' : b > 12 ? 'mdy' : '';
-      if (!o) return '';
-      return o === 'mdy' ? _rosterYmd(y, a, b) : _rosterYmd(y, b, a);
-    }
-    m = /^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/i.exec(v);
-    if (m && _ROSTER_MONTHS[m[1].slice(0, 3).toLowerCase()])
-      return _rosterYmd(+m[3], _ROSTER_MONTHS[m[1].slice(0, 3).toLowerCase()], +m[2]);
-    m = /^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\.?,?\s+(\d{4})$/i.exec(v);
-    if (m && _ROSTER_MONTHS[m[2].slice(0, 3).toLowerCase()])
-      return _rosterYmd(+m[3], _ROSTER_MONTHS[m[2].slice(0, 3).toLowerCase()], +m[1]);
-    return '';
-  }
-
-  /* Which way a column's number dates run, from all of them together:
-     'mdy' when some second part is over 12 (5/22/2012 can only be May 22),
-     'dmy' when some first part is, 'ask' when every one could go either
-     way, '' when the column has no number dates with the year last. */
-  function rosterDateOrder(values) {
-    var mdy = false,
-      dmy = false,
-      any = false;
-    values.forEach(function (v) {
-      var m = _ROSTER_NUM_DATE.exec(String(v || '').trim());
-      if (!m) return;
-      any = true;
-      if (+m[1] > 12) dmy = true;
-      if (+m[2] > 12) mdy = true;
-    });
-    if (!any) return '';
-    if (mdy && !dmy) return 'mdy';
-    if (dmy && !mdy) return 'dmy';
-    return 'ask';
   }
 
   function _rosterEmailOk(v) {
@@ -414,9 +348,7 @@ var CmRosterFile = (function () {
         table.suggest = table.map.map(function () {
           return '';
         });
-        table.dateOrder = table.map.map(function (f, i) {
-          return f === 'dateOfBirth' ? rosterDateOrder(_rosterColumn(table, i)) : '';
-        });
+        table.dateOrder = _rosterDateOrders(table);
         return table;
       }
     } else {
@@ -454,13 +386,21 @@ var CmRosterFile = (function () {
         if (!(same && vals.length === table.body.length && vals.length > 1)) table.suggest[i] = g.suggest;
       }
     });
-    table.dateOrder = table.map.map(function (f, i) {
-      return f === 'dateOfBirth' ? rosterDateOrder(_rosterColumn(table, i)) : '';
-    });
+    table.dateOrder = _rosterDateOrders(table);
     table.myEd = table.headers.some(function (h) {
       return ROSTER_MYED_HEADERS.indexOf(_rosterHeaderKey(h)) >= 0;
     });
     return table;
+  }
+
+  /* Each date column's order, from its dates, or from its header's format
+     note when the dates could run either way. */
+  function _rosterDateOrders(table) {
+    return table.map.map(function (f, i) {
+      if (f !== 'dateOfBirth') return '';
+      var order = rosterDateOrder(_rosterColumn(table, i));
+      return order === 'ask' ? _rosterHeaderDateOrder(table.headers[i]) || order : order;
+    });
   }
 
   /* Column i's filled-in cells. */
