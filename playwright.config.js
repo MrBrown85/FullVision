@@ -52,11 +52,11 @@ export default defineConfig({
             },
           },
           /* Teachers use Safari on a Mac: the Bulletins page, its Dashboard
-             tile and the Reflect builder in WebKit at a desktop size. Run: FV_WEBKIT=1 npx playwright
+             tile, the Reflect builder and the grader's Hand in WebKit at a desktop size. Run: FV_WEBKIT=1 npx playwright
              test --project=webkit-teacher */
           {
             name: 'webkit-teacher',
-            testMatch: /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder)\.spec\.js$/,
+            testMatch: /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand)\.spec\.js$/,
             use: { browserName: 'webkit' },
           },
           /* Teachers' phones are mostly iPhones: the phone's grader, Students
