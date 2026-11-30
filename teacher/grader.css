@@ -1465,7 +1465,10 @@ button.grader-chip {
 }
 /* A narrow rubric (under 640 px, wherever the window): the checklists turn
    to full-width rows grouped under their level, its name a quiet label over
-   them, each box in its level's colour (a container query on the column). */
+   them, each box in its level's colour (a container query on the column).
+   The groups sit one spacing step apart, not two (Colin, Nov 30 2026, after
+   the council and quad: readable, and a three-criterion rubric scrolls less
+   on a Dell). */
 .grader-panel-col {
   container: rubric / inline-size;
 }
@@ -1473,7 +1476,7 @@ button.grader-chip {
   .grader-dialog .grdr-checklist {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .grader-dialog .grdr-checklist .rsg-checklist-col:empty {
     display: none;
