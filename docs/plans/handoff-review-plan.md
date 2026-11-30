@@ -365,23 +365,23 @@ Lines 100, 1362-1364, 2136 and 14594-14598, and `tests/write-path-audit.test.js:
 
 Delete the three extra `persistScoreDiffToCanonical` calls. The pin tests change to expect one send per cell.
 **Needs Colin.** Save path.
-**Status.** Waits for Colin.
+**Status.** Closed, not to be built (Colin, 2026-11-30; `docs/DECISIONS.md`, "Undo keeps its second send"). Deleting the second send loses a mark in one reproduced case (`docs/plans/one-mark-save-design.md`, step 1), and the safe version is not worth its cost.
 
 #### S19-B5. Make the score send private
 
 Rename it `_sendScoreDiff`, take it off the export list and the grader-guard allowlist.
-**Status.** Later (after S19-B4).
+**Status.** Closed with S19-B4: the grader's two Undo paths still call the send, so it stays where it is.
 
 #### S19-B6. Delete `_savedCopyHasLegacyRubricKeys`
 
 Its last caller went in `87ed0faa` (S0-F1e), which is titled "Needs Colin's review".
 **Needs Colin.** Wait for that review; if he reverts it, the function is needed again.
-**Status.** Waits for Colin.
+**Status.** Done and released (PR 1333).
 
 #### S19-B7. Bring the docs up to date
 
 `docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior") and `docs/backend-design/offline-sync.md`, which is almost all stale.
-**Status.** Later (after S19-B3 to B5, so they describe the final code).
+**Status.** Later. Nothing blocks it now: S19-B3 is done and S19-B4 and B5 are closed.
 
 #### S19-B8. Retire the April-era data shapes
 
