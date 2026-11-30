@@ -715,6 +715,8 @@ interface Window {
   WritingComments: any;
   // Returned writing on the student's page (W7): s/writing-returned.js.
   WritingReturned: any;
+  // The phone's grading card (W8): teacher-mobile/grade-writing.js.
+  MGradeWriting: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }
