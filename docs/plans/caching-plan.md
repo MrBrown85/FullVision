@@ -1,6 +1,6 @@
 # Caching: a fast repeat visit, and no one left on old code (2026-11-12)
 
-The plan for S19-C5, C6 and C7 in `docs/plans/handoff-review-plan.md` (Track C). Steps 1 to 3 are built and released: the live check, option (e) (PR 1289) and option (d) (PR 1290). Step 6, option (a) with the guard, is built and not released: Colin approved it on 2026-11-13, to be released on its own (section 8). Steps 4 and 5 and options (b) and (c) are design only. Measured on the live site (fullvision.ca, release `dce10ed6`) and checked against `origin/main` at `9eddcecb`.
+The plan for S19-C5, C6 and C7 in `docs/plans/handoff-review-plan.md` (Track C). Steps 1 to 3 are built and released: the live check, option (e) (PR 1289) and option (d) (PR 1290). Step 6, option (a) with the guard, is built and released: Colin approved it on 2026-11-13 and it shipped that evening in release PR 1439 (section 8). Steps 4 and 5 and options (b) and (c) are design only. Measured on the live site (fullvision.ca, release `dce10ed6`) and checked against `origin/main` at `9eddcecb`.
 
 ## 1. What a visit and a release cost today
 
@@ -57,7 +57,7 @@ Escape hatches that work for every option: Ctrl+Shift+R (Shift-Reload on a Mac) 
 Needs Colin:
 
 - **(e), the edge function on HTML only (C7).** It is deploy configuration that only a release proves, and it touches the page that carries the content policy.
-- **(a), the worker answering first.** It changes the path every file takes to a teacher's screen, and its worst case is a device on old code. Approved with the guard on 2026-11-13 (section 8); its release still waits for his word.
+- **(a), the worker answering first.** It changes the path every file takes to a teacher's screen, and its worst case is a device on old code. Approved with the guard on 2026-11-13 and released the same day (section 8).
 - **(b), fingerprinted names.** It changes the no-bundler rule.
 - **Moving the security headers (S19-A9).** Only a release proves it; a mistake silently drops a protection.
 - **The on-demand reload (step 5 below).** A click on Reports in a tab that is behind would reload the page.
@@ -142,7 +142,7 @@ Pages verdict: all 14 pages have their policy, a fresh nonce on every script and
 
 ## 8. Option (a) as built (2026-11-13)
 
-Colin approved (a) on 2026-11-13: build it with the guard, with the proof tests passing, and release it on its own. It is built on `main` and not released. It changes how every file reaches a teacher's screen, so its release carries nothing else.
+Colin approved (a) on 2026-11-13: build it with the guard, with the proof tests passing, and release it on its own. It shipped on 2026-11-13 in release PR 1439 (PR 1419).
 
 **What the worker does with each request** (`sw.js`, "The saved copy first"):
 
@@ -188,6 +188,8 @@ Two smaller changes keep the cache exactly one release, which did not matter whi
 Breaking the guard on purpose (trusting every page) fails five of these. `e2e/sw-keep-unchanged.spec.js` still passes; its bad-copy test now stores the bad copy itself, since the worker no longer writes over an installed copy.
 
 **After the release.** `node scripts/check-repeat-visit.mjs --expect-no-files` opens Demo Mode in a fresh Chrome and prints what a repeat visit sent to the network. On the live site before this release it printed 127 files for the Dashboard; on a local build with this change, 0.
+
+On the live site on 2026-11-30 (release `fullvision-4243c5c5ac91`): a first visit usable in 2.9 s; a repeat visit sent one file to the network for the Dashboard (usable in 0.46 s) and one for the Gradebook (0.51 s). That file is Netlify's own `/.netlify/scripts/rum`, which Netlify adds to the pages; none of FullVision's files went to the network.
 
 **Not proven on a static build:**
 
