@@ -144,6 +144,7 @@
     "teacher/grader-tools.js",
     "teacher/grader-foot.js",
     "teacher/grader-divider.js",
+    "teacher/grader-pan.js",
     "teacher/markup.js",
     "teacher/assign-comment-popover.js",
     "teacher/assign-rubric-grading.js",

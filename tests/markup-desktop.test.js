@@ -134,7 +134,9 @@ describe('Mark Up’s tools', () => {
     expect(markUpButton().classList.contains('is-on')).toBe(true);
     expect(markUpButton().getAttribute('aria-expanded')).toBe('true');
     expect(tray().getAttribute('aria-label')).toBe('Mark Up tools');
+    // The Hand first, to move the work (Colin, Nov 30 2026; teacher/grader-pan.js).
     expect([...tray().querySelectorAll('[data-mk-tool]')].map(b => b.textContent)).toEqual([
+      'Hand',
       'Pen',
       'Highlight',
       'Note',

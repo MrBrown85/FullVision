@@ -464,6 +464,7 @@ load('teacher/grader-view.js');
 load('teacher/grader-tools.js');
 load('teacher/grader-foot.js');
 load('teacher/grader-divider.js');
+load('teacher/grader-pan.js');
 load('teacher/assign-grader-work.js');
 load('teacher/assign-returns.js');
 load('teacher/assign-grader-notes.js');
