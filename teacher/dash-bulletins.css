@@ -612,15 +612,25 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
   text-align: center;
   /* --link: the app's blue for words, light enough on the dark note too. */
   color: var(--link);
-  background: var(--active-light);
-  border: 2px dashed color-mix(in srgb, var(--active) 45%, transparent);
+  /* A blank sheet among the posted notes, solid with their shadow: dashed means a drop target
+     (DECISIONS, "Write a Bulletin is a blank note, not a dashed box"). */
+  background: color-mix(in srgb, var(--active) 7%, var(--surface));
+  border: 0;
   border-radius: 3px;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.1),
+    0 8px 16px -6px rgba(0, 0, 0, 0.22);
   cursor: pointer;
   transform: rotate(0.5deg);
-  transition: transform 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .dash-bulletins-blank-btn:hover {
   transform: rotate(0deg) translateY(-2px);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.1),
+    0 12px 22px -8px rgba(0, 0, 0, 0.28);
 }
 .dash-bulletins-blank-btn:focus-visible {
   outline: 2px solid var(--active);
