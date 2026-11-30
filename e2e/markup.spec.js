@@ -134,15 +134,19 @@ test('zoom in, then Mark Up lands where the teacher is looking', async ({ page }
   const sheet = dialog.locator('.grader-work-sheet').first();
   await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
   const scroll = dialog.locator('.grader-work-scroll');
+  // The pane's centre in screen pixels, at whatever scale the dialog's pop-in has it.
   const centre = () =>
     scroll.evaluate(el => {
       const r = el.getBoundingClientRect();
+      const k = r.width / el.offsetWidth;
       const s = el.querySelector('.grader-work-sheet').getBoundingClientRect();
       return {
-        fx: (r.left + el.clientWidth / 2 - s.left) / s.width,
-        fy: (r.top + el.clientHeight / 2 - s.top) / s.height,
+        fx: (r.left + (el.clientLeft + el.clientWidth / 2) * k - s.left) / s.width,
+        fy: (r.top + (el.clientTop + el.clientHeight / 2) * k - s.top) / s.height,
       };
     });
+  // The pop-in has finished (a slow runner was still at 98% scale here: CI run 46324784926).
+  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
   const was = await centre();
   // The width the page is laid out at (the dialog's pop-in scales what a bounding box reads).
   const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
