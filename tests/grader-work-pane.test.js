@@ -291,7 +291,11 @@ describe('Focus on Work', () => {
     $(overlay, '[data-grader="work-focus"]').click();
     const dialog = $(overlay, '.grader-dialog');
     expect(dialog.classList.contains('is-focus')).toBe(true);
-    expect($(overlay, '[data-grader="work-focus"]').getAttribute('aria-pressed')).toBe('true');
+    // The handle is the rubric's edge: a separator, named Rubric Width, that says its size.
+    const handle = $(overlay, '[data-grader="work-focus"]');
+    expect(handle.getAttribute('role')).toBe('separator');
+    expect(handle.getAttribute('aria-label')).toBe('Rubric Width');
+    expect(handle.getAttribute('aria-valuetext')).toMatch(/^Small, /);
     expect($(overlay, '.grader-work-pages').classList.contains('fit-width')).toBe(true);
     // Narrowed is kept on this device, as the board says.
     expect(localStorage.getItem('fv-grader-narrow')).toBe('1');

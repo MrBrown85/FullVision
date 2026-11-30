@@ -151,9 +151,17 @@ test('zoom in, then Mark Up lands where the teacher is looking', async ({ page }
   // The width the page is laid out at (the dialog's pop-in scales what a bounding box reads).
   const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
   const width = await laid();
-  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
-  // It glides: the class is on for the change.
-  await expect(scroll).toHaveClass(/zoom-glide/);
+  // It glides: the page's width transition starts with the click, read in the same task (a slow runner
+  // can draw past the 180 ms glide before a later check: CI run 46333287375).
+  expect(
+    await dialog.evaluate(el => {
+      el.querySelector('[data-grader="work-zoom"][data-step="1"]').click();
+      return el
+        .querySelector('.grader-work-sheet')
+        .getAnimations()
+        .map(a => a.transitionProperty);
+    }),
+  ).toContain('width');
   await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
   await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
   await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');

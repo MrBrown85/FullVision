@@ -174,7 +174,7 @@
     if (!slot) return;
     slot.textContent = '';
     var overall = body.querySelector('.grdt-overall');
-    if (overall) slot.appendChild(overall);
+    GraderFoot.placeComment(slot, overall);
   }
 
   /* The head after a click: the Missing | Excused | Late control (none on

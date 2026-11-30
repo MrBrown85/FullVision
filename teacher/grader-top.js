@@ -86,9 +86,10 @@
     return (
       '<div class="grader-panel-col">' +
       (work
-        ? '<button type="button" class="grader-handle" data-grader="work-focus" aria-pressed="false" aria-label="Narrow the Rubric" title="Narrow the Rubric">' +
+        ? // The rubric's edge: a separator to drag or step with ← →, and a click (Enter, Space) for large or small.
+          '<div class="grader-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Rubric Width" title="Rubric Width" data-grader="work-focus">' +
           HANDLE +
-          '</button>'
+          '</div>'
         : '') +
       '<div class="grader-rubric-head"><h2 class="grader-rubric-name"></h2>' +
       '<div class="grader-status" role="group" aria-label="Status"></div></div>' +
@@ -210,12 +211,24 @@
     );
   }
 
+  /* A menu item's icon, in the tick's 16 px slot so icons and ticks line up, as the
+     Assignments page's menus show theirs (Colin, Nov 30 2026: "where are the little icons"). */
+  // html-safe: a fixed icon from LINE_ICONS
+  // The work with a panel over its right side, in the app's line-icon style.
+  var PANEL_ICON =
+    '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><rect x="8.5" y="4.5" width="4" height="7" rx="1"/></svg>';
+  function _ic(name) {
+    return '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' + LINE_ICONS[name] + '</span>';
+  }
+
   // html-safe: the line of names and the label go through esc
   function _returnAllHtml(cid, waiting) {
     return (
       '<button type="button" class="grader-menu-item grader-return-all" role="menuitem" data-grader="returnAll" title="' +
       esc(GradeState.draftsSentence(cid, waiting)) +
-      '"><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
+      '">' +
+      _ic('send') +
+      '<span class="grader-menu-name">' +
       esc(GradeState.returnNGraded(waiting.length)) +
       '</span></button>'
     );
@@ -233,12 +246,28 @@
         '<button type="button" class="grader-menu-item grader-print" role="menuitem" data-action="printRubrics" data-aid="' +
         a.id +
         '">' +
+        _ic('print') +
+        '<span class="grader-menu-name">' +
         (!hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics') +
-        '</button>';
+        '</span></button>';
+    }
+    // The rubric over the work, keeping its whole width, or beside it (GraderDivider): ticked while over.
+    if (g.workShell) {
+      var over = !!g.work && g.work.place === 'over';
+      html +=
+        '<button type="button" class="grader-menu-item grader-place-item" role="menuitemcheckbox" aria-checked="' +
+        over +
+        '" data-place-toggle>' +
+        '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' +
+        PANEL_ICON +
+        '</span><span class="grader-menu-name">Rubric Over the Work</span>' +
+        '<span class="grader-menu-check" aria-hidden="true"></span></button>';
     }
     if (g.work && g.work.canUnsubmit)
       html +=
-        '<button type="button" class="grader-menu-item grader-work-unsubmit" role="menuitem" data-grader="work-unsubmit">Unsubmit</button>';
+        '<button type="button" class="grader-menu-item grader-work-unsubmit" role="menuitem" data-grader="work-unsubmit">' +
+        _ic('trash') +
+        '<span class="grader-menu-name">Unsubmit</span></button>';
     return html;
   }
 
@@ -254,6 +283,7 @@
     }
     wrap.hidden = !html;
     GraderFoot.arrange(dialog);
+    GraderFoot.shortLevels(dialog);
   }
 
   /* ── Menus ───────────────────────────────────────────────────────── */
@@ -313,7 +343,7 @@
   /* Keys while a menu is open: ↑ ↓ Home End move, Escape shuts it and
      gives its button the keys, Tab shuts it. True when the key was used. */
   function onKey(e) {
-    if (!_open) return _toolbarKey(e);
+    if (!_open) return GraderTools.toolbarKey(e);
     if (e.key === 'Escape') {
       e.preventDefault();
       closeMenu(true);
@@ -333,22 +363,6 @@
     else return false;
     e.preventDefault();
     if (next) next.focus();
-    return true;
-  }
-
-  /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
-  function _toolbarKey(e) {
-    var t = /** @type {any} */ (e.target);
-    var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
-    if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
-      return false;
-    var all = Array.prototype.filter.call(bar.querySelectorAll('button'), function (b) {
-      return !b.disabled && !b.closest('.grader-menu') && b.offsetParent !== null;
-    });
-    var i = all.indexOf(t);
-    var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + (e.key === 'ArrowRight' ? 1 : -1);
-    if (all[to]) all[to].focus();
-    e.preventDefault();
     return true;
   }
 

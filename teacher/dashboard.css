@@ -3301,7 +3301,7 @@ a.dash-ins-name:hover {
   box-shadow: var(--shadow-lg);
   font-family: var(--font-base);
   color: var(--text);
-  animation: slide-up var(--duration-normal) var(--ease-spring);
+  animation: slide-up var(--duration-normal) var(--ease-out);
 }
 .cm-help-head {
   display: flex;

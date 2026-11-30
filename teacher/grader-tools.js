@@ -20,6 +20,19 @@
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
   var CARET =
     '<svg class="grader-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  // The fits as icons, for a bar with little room (fitBars).
+  var FIT_ICONS = {
+    width: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+    page: '<rect x="6" y="3" width="12" height="18" rx="2"/>',
+    all: '<rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/>',
+  };
+  function _fitIcon(f) {
+    return (
+      '<svg class="grader-fit-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      FIT_ICONS[f] +
+      '</svg>'
+    );
+  }
 
   // html-safe: fixed words and numbers
   function _zoomItem(key, name, on) {
@@ -96,9 +109,15 @@
             segAttr(fit === f) +
             ' data-grader="work-fit" data-fit="' +
             f +
-            '">' +
+            '" aria-label="' +
             GraderView.NAMES[f] +
-            '</button>'
+            '" title="' +
+            GraderView.NAMES[f] +
+            '">' +
+            _fitIcon(f) +
+            '<span class="grader-fit-name">' +
+            GraderView.NAMES[f] +
+            '</span></button>'
           );
         })
         .join('') +
@@ -116,13 +135,39 @@
           (marking ? ' is-on' : '') +
           '" data-grader="work-markup" aria-expanded="' +
           !!marking +
-          '" title="Mark Up (M)">' +
+          '" aria-label="Mark Up" title="Mark Up (M)">' +
           PEN +
-          '<span>Mark Up</span>' +
+          '<span class="grader-markup-name">Mark Up</span>' +
           CARET +
           '</button>'
         : '')
     );
+  }
+
+  /* Both floating bars sized to the work still in view (all of it Beside;
+     what the rubric leaves Over): each takes the first of its forms that
+     fits, words, then icons, then icons on two rows. The pages start
+     under the bar, however tall it is. */
+  var FORMS = ['is-compact', 'is-tiny', 'is-wrap'];
+  function fitBars(work) {
+    var dialog = work && work.closest('.grader-dialog');
+    if (!dialog || !work.clientWidth) return;
+    var col = dialog.querySelector('.grader-panel-col');
+    var wr = work.getBoundingClientRect();
+    var over = dialog.classList.contains('is-over') && !!col && getComputedStyle(col).position === 'absolute';
+    var visible = over ? col.getBoundingClientRect().left - wr.left : wr.width;
+    work.style.setProperty('--work-visible', Math.max(0, Math.round(visible)) + 'px');
+    var room = visible - 24;
+    ['.grader-work-bar', '.grader-markup-tray'].forEach(function (sel) {
+      var bar = work.querySelector(sel);
+      if (!bar) return;
+      FORMS.forEach(function (f) {
+        bar.classList.remove(f);
+      });
+      for (var i = 0; i < FORMS.length && bar.scrollWidth > room + 1; i++) bar.classList.add(FORMS[i]);
+    });
+    var first = work.querySelector('.grader-work-bar');
+    work.style.setProperty('--bar-h', (first && first.offsetHeight ? first.offsetHeight : 40) + 'px');
   }
 
   /* ── Mark Up's tools (teacher/markup.js draws their state) ── */
@@ -297,7 +342,25 @@
     );
   }
 
+  /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
+  function toolbarKey(e) {
+    var t = /** @type {any} */ (e.target);
+    var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
+    if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
+      return false;
+    var all = Array.prototype.filter.call(bar.querySelectorAll('button'), function (b) {
+      return !b.disabled && !b.closest('.grader-menu') && b.offsetParent !== null;
+    });
+    var i = all.indexOf(t);
+    var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + (e.key === 'ArrowRight' ? 1 : -1);
+    if (all[to]) all[to].focus();
+    e.preventDefault();
+    return true;
+  }
+
   return {
+    fitBars: fitBars,
+    toolbarKey: toolbarKey,
     toolsHtml: toolsHtml,
     typing: typing,
     linksHtml: linksHtml,

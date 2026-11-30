@@ -177,7 +177,7 @@
     // html-safe: built by GraderTools.trayHtml from fixed words and icons
     if (!tray.firstChild) tray.innerHTML = GraderTools.trayHtml(D);
     tray.hidden = false;
-    _compact(work, tray);
+    _compact(work);
     tray.querySelectorAll('[data-mk-tool]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.mkTool === s.tool));
     });
@@ -196,13 +196,12 @@
   }
 
   /* The tools' names go when the bar would not fit the pane: icons only. */
-  function _compact(work, tray) {
-    var fit = function () {
-      tray.classList.remove('is-compact');
-      if (tray.scrollWidth > work.clientWidth - 24) tray.classList.add('is-compact');
-    };
-    fit(); // and again once the frame is laid out: as the tools come down the first measure can read short
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(fit);
+  function _compact(work) {
+    GraderTools.fitBars(work); // and again once the frame is laid out: as the tools come down the first can read short
+    if (typeof requestAnimationFrame === 'function')
+      requestAnimationFrame(function () {
+        GraderTools.fitBars(work);
+      });
   }
 
   /* ── The marks on the pages ──────────────────────────────── */

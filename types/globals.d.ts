@@ -642,11 +642,13 @@ declare var GraderTop: any;
 declare var GraderView: any;
 declare var GraderTools: any;
 declare var GraderFoot: any;
+declare var GraderDivider: any;
 interface Window {
   GraderTop?: any;
   GraderView?: any;
   GraderTools?: any;
   GraderFoot?: any;
+  GraderDivider?: any;
 }
 declare var CardMenu: any;
 declare var CommentLint: any;
