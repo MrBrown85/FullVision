@@ -65,7 +65,9 @@ test('the whole-class rubric grid scores, fine-tunes and sets a status', async (
   await expect(hyp.locator('.rsg-level.active .rsg-mod')).toHaveCount(2);
   await hyp.locator('.rsg-mod[data-mod="1"]').click();
   await expect(hyp.locator('.rsg-mod.active')).toHaveCount(1);
-  await expect(hyp.locator('.rsg-level.active .rsg-level-name')).toHaveText('Proficient +');
+  // The level reads Proficient alone; the + shows pressed (Colin, Nov 30 2026).
+  await expect(hyp.locator('.rsg-level.active .rsg-level-name')).toHaveText('Proficient');
+  await expect(hyp.locator('.rsg-mod[data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(hyp.locator('.rsg-level.l3')).toHaveClass(/active/);
 
   // Scored work can't be Missing or Excused; Late still applies.

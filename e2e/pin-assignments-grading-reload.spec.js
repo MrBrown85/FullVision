@@ -106,7 +106,9 @@ test('a rubric level with +, a criterion comment and Missing on another student 
   await quality.locator('.rsg-level.l2').click();
   await expect(quality.locator('.rsg-level.active .rsg-level-name')).toHaveText('Developing');
   await quality.locator('.rsg-mod[data-mod="1"]').click();
-  await expect(quality.locator('.rsg-level.active .rsg-level-name')).toHaveText('Developing +');
+  // The level reads Developing alone; the + shows pressed (Colin, Nov 30 2026).
+  await expect(quality.locator('.rsg-level.active .rsg-level-name')).toHaveText('Developing');
+  await expect(quality.locator('.rsg-mod[data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
 
   // Cece: a comment on Analysis.
   const comment = criterion(card, CECE, ANALYSIS).locator('.rsg-crit-comment');
@@ -130,7 +132,7 @@ test('a rubric level with +, a criterion comment and Missing on another student 
   card = await openCard(page, RUBRIC);
   const qualityAfter = criterion(card, CECE, QUALITY);
   await expect(qualityAfter.locator('.rsg-level.l2')).toHaveClass(/active/);
-  await expect(qualityAfter.locator('.rsg-level.active .rsg-level-name')).toHaveText('Developing +');
+  await expect(qualityAfter.locator('.rsg-level.active .rsg-level-name')).toHaveText('Developing');
   await expect(qualityAfter.locator('.rsg-mod[data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   const commentAfter = criterion(card, CECE, ANALYSIS).locator('.rsg-crit-comment');
   await expect(commentAfter).toHaveClass(/has-comment/);

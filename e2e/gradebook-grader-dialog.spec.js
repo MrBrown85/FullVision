@@ -107,12 +107,12 @@ test('a click anywhere on a chosen rubric level clears it', async ({ page }) => 
   // − | + fine-tunes without clearing.
   await chosen.locator('[data-mod="1"]').click();
   // The + shows pressed on its own button, and the chosen level's code carries it: PRF+, named
-  // Proficient + (Colin, Nov 30 2026).
+  // Proficient alone, the + pressed beside it, as on the Assignments page (Colin, Nov 30 2026).
   await expect(chosen.locator('[data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('.grdl-level.is-on')).toHaveAccessibleName(
     await page.evaluate(() => scoreLevelText(3, 1)),
   );
-  await expect(dialog.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient +');
+  await expect(dialog.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await slowClick(page, dialog.locator('.grdl-level.is-on'));
   await expect(dialog.locator('.grdl-level.is-on')).toHaveCount(0);
   await expect(dialog.locator('.grader-grade')).toHaveText('Not Graded');

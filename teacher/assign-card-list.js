@@ -270,8 +270,7 @@
             esc(note) +
             '</span></button>'
           : '';
-      // On pair or group work, the line for this student alone (written on
-      // the Assignments page, under the group's comment).
+      // On pair or group work, the line for this student alone (the Assignments page's, under the group's).
       var own = getRubricCriterionOwn(cid, st.id, a.id, crit);
       if (own)
         comment +=
@@ -307,6 +306,7 @@
         '">' +
         seg +
         '</div></div>' +
+        (advanced || six ? '' : RubricWords[pageState._grader ? 'graderHtml' : 'panelHtml'](crit, order, state.level)) +
         checklist +
         comment +
         '</section>';
