@@ -1930,3 +1930,7 @@ Colin, on Class Settings › Grading: "yikes. course percentage should have the 
 
 1. **Not built** (Colin, Nov 30: close B4). The second send writes the same value: one extra server call per undo, nothing lost. A record in the path every tap takes is more risk than that call is worth.
 2. **The send stays public.** S19-B5 (rename it `_sendScoreDiff`) and the design's step 7 close with it, because the grader's Undo still calls it.
+
+## Write a Bulletin is a blank note, not a dashed box (2026-11-30)
+
+The blank note at the end of the Bulletins tile had a dashed blue edge. In FullVision a dashed edge means a drop target ("The Dashboard row fits the screen", Coming Up: "never dashed (dashed means a drop target)"), and this note takes no drop: it opens the editor. After a council and quad review Colin chose, from three drawn options, a solid blank note (Nov 30: "Yes, go with A"): the same pale blue, no edge, the posted notes' shadow and lift on hover. Pale grey was not chosen: grey reads as switched off.
