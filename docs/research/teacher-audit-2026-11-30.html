@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>FullVision Teacher Audit</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    />
+    <style>
+      /* Layout: FullVision's own look (grey page, white 20px cards, Inter, one blue) — a gradebook-style matrix up top, the detailed grid below, the shared fixes last. */
+      :root {
+        --bg: #f5f5f7;
+        --surface: #ffffff;
+        --surface-2: #f0f1f4;
+        --fg: #1d1d1f;
+        --fg-2: #55575e;
+        --line: rgba(0, 0, 0, 0.09);
+        --accent: #0066cc;
+        --fit: #1d7a3e;
+        --fit-bg: #e2f3e7;
+        --ok: #3b5b8c;
+        --ok-bg: #e6edf7;
+        --gap: #a35a00;
+        --gap-bg: #fbeedb;
+        --block: #b42318;
+        --block-bg: #fbe4e1;
+        --font: 'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        --r-xl: 20px;
+        --r: 12px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #111214;
+          --surface: #1c1d21;
+          --surface-2: #25262b;
+          --fg: #f2f2f4;
+          --fg-2: #a6a8b0;
+          --line: rgba(255, 255, 255, 0.1);
+          --accent: #5aa2ff;
+          --fit: #6fd391;
+          --fit-bg: #173524;
+          --ok: #9db8e6;
+          --ok-bg: #1d2a40;
+          --gap: #f2b360;
+          --gap-bg: #3a2a12;
+          --block: #ff8b80;
+          --block-bg: #3e1a17;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #111214;
+        --surface: #1c1d21;
+        --surface-2: #25262b;
+        --fg: #f2f2f4;
+        --fg-2: #a6a8b0;
+        --line: rgba(255, 255, 255, 0.1);
+        --accent: #5aa2ff;
+        --fit: #6fd391;
+        --fit-bg: #173524;
+        --ok: #9db8e6;
+        --ok-bg: #1d2a40;
+        --gap: #f2b360;
+        --gap-bg: #3a2a12;
+        --block: #ff8b80;
+        --block-bg: #3e1a17;
+        color-scheme: dark;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .wrap {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding-block: 32px 64px;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+        display: grid;
+        gap: 24px;
+      }
+      header {
+        display: grid;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0;
+        text-wrap: balance;
+      }
+      .lede {
+        color: var(--fg-2);
+        max-width: 70ch;
+        margin: 0;
+      }
+      .card {
+        background: var(--surface);
+        border-radius: var(--r-xl);
+        padding: 20px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        display: grid;
+        gap: 16px;
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      /* status chips and legend */
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .legend button {
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        border: 0;
+        border-radius: 8px;
+        padding: 4px 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .legend button[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 2px currentColor;
+      }
+      .s-fit {
+        color: var(--fit);
+        background: var(--fit-bg);
+      }
+      .s-ok {
+        color: var(--ok);
+        background: var(--ok-bg);
+      }
+      .s-gap {
+        color: var(--gap);
+        background: var(--gap-bg);
+      }
+      .s-block {
+        color: var(--block);
+        background: var(--block-bg);
+      }
+      .chip {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        border-radius: 6px;
+        padding: 2px 7px;
+        white-space: nowrap;
+      }
+
+      /* at a glance matrix */
+      .scroll {
+        overflow-x: auto;
+        min-width: 0;
+      }
+      .mx {
+        display: grid;
+        grid-template-columns: minmax(170px, 1.3fr) 90px repeat(7, minmax(78px, 1fr));
+        min-width: 900px;
+      }
+      .mx > div {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+      }
+      .mx .mh {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--fg-2);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        align-items: end;
+      }
+      .mx .who {
+        font-weight: 600;
+        gap: 8px;
+      }
+      .mx .who small {
+        color: var(--fg-2);
+        font-weight: 500;
+      }
+      .sq {
+        width: 100%;
+        height: 22px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .jump {
+        font: inherit;
+        font-weight: 600;
+        color: var(--accent);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      .jump:hover {
+        text-decoration: underline;
+      }
+      .jump:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      .round {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--fg-2);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 0 5px;
+      }
+
+      /* detailed grid */
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        min-width: 1820px;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+        z-index: 2;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--fg-2);
+        border-bottom: 2px solid var(--line);
+      }
+      thead th span {
+        display: block;
+        font-weight: 500;
+        text-transform: none;
+        margin-top: 2px;
+      }
+      tbody th {
+        position: sticky;
+        left: 0;
+        background: var(--surface);
+        z-index: 1;
+        width: 190px;
+        border-right: 1px solid var(--line);
+      }
+      thead th:first-child {
+        left: 0;
+        z-index: 3;
+        width: 190px;
+      }
+      tbody th .name {
+        font-size: 15px;
+        font-weight: 700;
+        display: block;
+      }
+      tbody th .grades {
+        color: var(--fg-2);
+        font-size: 12px;
+        display: block;
+        margin: 2px 0 8px;
+      }
+      td {
+        font-size: 13px;
+      }
+      td .chip {
+        margin-bottom: 6px;
+      }
+      td p {
+        margin: 0;
+      }
+      td.fix {
+        background: var(--surface-2);
+        font-weight: 500;
+      }
+      tr.group td,
+      tr.group th {
+        background: var(--bg);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--fg-2);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 8px 12px;
+        position: static;
+      }
+      tbody tr.flash th,
+      tbody tr.flash td {
+        animation: flash 1.2s ease-out;
+      }
+      @keyframes flash {
+        from {
+          background: var(--ok-bg);
+        }
+      }
+      .dim {
+        opacity: 0.28;
+      }
+
+      /* fixes */
+      .fixes {
+        display: grid;
+        gap: 12px;
+      }
+      .fx {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 14px 16px;
+        border-radius: var(--r);
+        background: var(--surface-2);
+      }
+      .fx h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .fx p {
+        margin: 0;
+        color: var(--fg-2);
+        max-width: 90ch;
+      }
+      .who-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .who-list span {
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--surface);
+        border-radius: 6px;
+        padding: 2px 8px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--fg-2);
+        margin: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        tbody tr.flash th,
+        tbody tr.flash td {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>FullVision Teacher Audit</h1>
+        <p class="lede">
+          Twelve teachers, eight parts of the job. Read from the released app in Demo Mode (desktop and the teacher
+          phone app), a Pre-calculus 11 class made in Demo, the curriculum bank and the code on Nov 30, 2026. None of
+          these teachers use FullVision yet, so every cell is a reading of their day, not their words.
+        </p>
+      </header>
+
+      <section class="card" aria-labelledby="glance-h">
+        <div class="card-head">
+          <h2 id="glance-h">At a Glance</h2>
+          <div class="legend" id="legend" role="group" aria-label="Highlight a status"></div>
+        </div>
+        <div class="scroll"><div class="mx" id="matrix"></div></div>
+        <p class="note">Click a teacher to jump to their row. Click a status to fade everything else.</p>
+      </section>
+
+      <section class="card" aria-labelledby="grid-h">
+        <div class="card-head"><h2 id="grid-h">Teacher by Teacher</h2></div>
+        <div class="scroll" style="max-height: 80vh; overflow-y: auto">
+          <table id="grid">
+            <colgroup>
+              <col style="width: 190px" />
+              <col span="7" />
+              <col style="width: 230px" />
+            </colgroup>
+            <thead id="grid-head"></thead>
+            <tbody id="grid-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="fix-h">
+        <div class="card-head"><h2 id="fix-h">Fixes That Help the Most Teachers</h2></div>
+        <div class="fixes" id="fixes"></div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        var STATUS = {
+          fit: { label: 'Fits Well', short: 'Fits' },
+          ok: { label: 'Workable', short: 'OK' },
+          gap: { label: 'Gap', short: 'Gap' },
+          block: { label: 'Blocks Them', short: 'Block' },
+        };
+        var COLS = [
+          { key: 'setup', title: 'Setting Up the Class', sub: 'Curriculum bank, New Class wizard' },
+          { key: 'plan', title: 'Building Assessments', sub: 'Types, scoring, rubrics' },
+          { key: 'room', title: 'Capturing in the Room', sub: 'Phone: Observe, Sweep, grader, Add Work' },
+          { key: 'work', title: 'Student Work and Page', sub: 'Send Work, the student page' },
+          { key: 'grades', title: 'Grades', sub: 'Letter / proficiency, calculation' },
+          { key: 'reports', title: 'Reports and Comments', sub: 'One Report, Write Comments' },
+          { key: 'access', title: 'Roster and Access', sub: 'Who teaches, who can see' },
+        ];
+        var GROUPS = [
+          { key: 'fit', title: 'Fits Well Today' },
+          { key: 'ok', title: 'Workable With Effort' },
+          { key: 'gap', title: 'Missing What Their Subject Runs On' },
+          { key: 'block', title: 'Cannot Use It Yet' },
+        ];
+        var T = [
+          {
+            name: 'Science 9–12',
+            courses: 'Science 9, 10; Chemistry, Physics, Life, Earth 11–12',
+            round: 2,
+            overall: 'fit',
+            setup: [
+              'fit',
+              'Every senior science course is in the bank (Chemistry, Physics, Life Sciences, Earth Sciences, Environmental Science 11–12, Anatomy and Physiology 12, Geology 12). Letter grades and BC Letter Bands are set for Grades 10–12.',
+            ],
+            plan: [
+              'ok',
+              'Lab type, lab rubrics and Complete/Incomplete for safety all fit. Quizzes take choice, true/false, number or text answers with no notation, so chemical formulas and units with exponents read as plain text.',
+            ],
+            room: [
+              'fit',
+              'The phone grader scores a lab one student at a time with big level buttons. Add Work photographs a lab notebook page.',
+            ],
+            work: ['fit', 'Students send lab reports as PDFs or photos. Teacher handouts take PDFs up to 20 pages.'],
+            grades: [
+              'gap',
+              'Category weights (Labs, Tests, Quizzes) give the % as expected. A retest is a new assessment, so both papers count; nothing says “this replaces the Unit 3 Test.”',
+            ],
+            reports: ['fit', 'Write Comments has plenty to draw on: rubric levels, lab comments, observations.'],
+            access: ['fit', 'One teacher, one block, one roster: the model FullVision was built around.'],
+            fix: 'Notation in quizzes (exponents, subscripts, fractions), then a retest that replaces a named score.',
+          },
+          {
+            name: 'Art',
+            courses: 'Visual Arts 9; Art Studio, Studio Arts 2D/3D, Photography 10–12',
+            round: 1,
+            overall: 'fit',
+            setup: [
+              'fit',
+              'Visual Arts 9, Art Studio 10–12, Studio Arts 2D and 3D, Photography and Graphic Arts are all in the bank. Grade 8 art uses Arts Education 8.',
+            ],
+            plan: [
+              'fit',
+              'Project type with a Single-Point rubric matches a studio critique. Rubrics copy between classes.',
+            ],
+            room: [
+              'ok',
+              'Add Work photographs a 3D piece at the table. An observation is text only, so “she reworked the composition” cannot sit beside the picture.',
+            ],
+            work: [
+              'ok',
+              'Send Work with photos fits a studio well. Photos are kept as JPEGs under 2 MB, which loses fine detail. Not confirmed: whether a student can add progress photos to the same piece over several weeks.',
+            ],
+            grades: ['fit', 'Proficiency for 8–9, letter and % for 10–12, both from the class setting.'],
+            reports: [
+              'fit',
+              'Reflections and returned feedback carry the artist statement and the critique into Write Comments.',
+            ],
+            access: ['fit', 'One teacher per class matches most art rooms.'],
+            fix: 'A photo on an observation, and progress photos added to one piece over time (a process portfolio).',
+          },
+          {
+            name: 'Metalwork',
+            courses: 'Metalwork 10–12, Art Metal and Jewellery 12, Machining and Welding 12',
+            round: 1,
+            overall: 'ok',
+            setup: [
+              'fit',
+              'Metalwork 10–12, Art Metal and Jewellery 12 and Machining and Welding 12 are in the bank. Letter grades are set for 10–12.',
+            ],
+            plan: [
+              'ok',
+              'A build fits Project with a Single-Point rubric. Each machine’s safety test is its own Complete/Incomplete assessment, so about 12 columns land among the projects. Leaving Category blank keeps them out of the grade.',
+            ],
+            room: [
+              'fit',
+              'Add Work photographs a finished piece at the bench. The level buttons are big enough for gloved hands.',
+            ],
+            work: [
+              'ok',
+              'Students send photos and PDFs of drawings and plans. A 3D piece is better photographed by the teacher than the student.',
+            ],
+            grades: ['fit', 'Category weights (Projects, Theory, Safety) give the % shop teachers already use.'],
+            reports: [
+              'ok',
+              'Write Comments draws on project rubrics. No report or screen lists which machines a student is cleared on.',
+            ],
+            access: ['ok', 'Fine for one shop teacher. A shop shared by two teachers cannot share a class.'],
+            fix: 'A sign-off checklist (machine by student) kept out of the grade and readable on the phone at the machine.',
+          },
+          {
+            name: 'Math 10–12',
+            courses: 'Foundations and Pre-calculus 10, Workplace, Pre-calculus 11–12, Calculus 12, Statistics 12',
+            round: 2,
+            overall: 'ok',
+            setup: [
+              'fit',
+              'Every math course 8–12 is in the bank. Picking Pre-calculus 11 sets Letter grades, BC Letter Bands and the school’s four terms without asking.',
+            ],
+            plan: [
+              'ok',
+              'Points take decimals (33.5 / 40). Quizzes accept a number answer but cannot show an exponent, fraction or square root.',
+            ],
+            room: ['ok', 'Little happens on the phone: math evidence is paper. Add Work photographs a test page.'],
+            work: ['fit', 'Photos or PDFs of written work. The student page shows the score and returned feedback.'],
+            grades: [
+              'gap',
+              'Category weights work as expected. A retest is a new assessment and both count. The wizard explains Calculation in levels (“2, 3 and 4 make 3”), which means nothing in a letter class. Demo Mode is Science 8 in proficiency, so a math teacher never sees a letter grade without building a class.',
+            ],
+            reports: [
+              'ok',
+              'Letter and % print. The 18 auto-chosen competencies mean little to a teacher who grades by unit test.',
+            ],
+            access: ['fit', 'One teacher, one block.'],
+            fix: 'A retest that replaces a named score (grade math, your review). Then a letter-grade class in Demo Mode.',
+          },
+          {
+            name: 'PE',
+            courses: 'PHE 8–10; Active Living, Fitness and Conditioning, Outdoor Education 11–12',
+            round: 1,
+            overall: 'ok',
+            setup: [
+              'fit',
+              'PHE 8–10, Active Living 11–12, Fitness and Conditioning 11–12 and Outdoor Education 11–12 are in the bank.',
+            ],
+            plan: [
+              'ok',
+              'Performance and Observation types fit. A fitness result (a beep-test level, a run time, laps) has no type of its own: Points holds the number but shows no change over the year.',
+            ],
+            room: [
+              'ok',
+              'Sweep is the best fit in the app for a gym: a grid of names, tap, tap a starter, Save and Next, saved offline when the wifi drops. The built-in starters are classroom lines (“Asked a great question in class”), and scoring one skill for 30 students on the phone takes 30 screens.',
+            ],
+            work: ['gap', 'No video of a skill. Photos are rarely useful in a gym.'],
+            grades: [
+              'ok',
+              'Proficiency 8–9, letter for 10–12. A daily participation mark would need one column per day.',
+            ],
+            reports: [
+              'ok',
+              'Observations from Sweep give Write Comments real sentences, if the teacher wrote their own starters.',
+            ],
+            access: ['gap', 'Combined PE blocks taught by two teachers cannot share one class.'],
+            fix: 'A roster list on the phone with level buttons on every row, plus starters written for the gym.',
+          },
+          {
+            name: 'ADST 8',
+            courses: 'Applied Design, Skills and Technologies 8 (rotations)',
+            round: 1,
+            overall: 'ok',
+            setup: [
+              'ok',
+              'ADST 8 is in the bank with 29 competencies. Module content (woodwork, foods, coding, textiles) is not separate, so every rotation uses the same set.',
+            ],
+            plan: ['fit', 'Copy From Another Class carries rubrics and assessments from one rotation to the next.'],
+            room: ['fit', 'Sweep and Add Work suit a hands-on room.'],
+            work: ['fit', 'Photos of projects from students or the teacher.'],
+            grades: [
+              'ok',
+              'Proficiency by default for Grade 8. Ten weeks of evidence is thin for any calculation method.',
+            ],
+            reports: [
+              'gap',
+              'A rotation can end partway through a reporting period, and report dates come from the school’s terms. A class that ended in October is reported on a December date.',
+            ],
+            access: ['gap', 'Four or more fresh rosters a semester, each a New Class and a roster import.'],
+            fix: 'A report date set by the class (the rotation’s own end), and starting the next rotation as a copy of this one with a new roster.',
+          },
+          {
+            name: 'Dance',
+            courses: 'Dance 9; Foundations, Technique and Performance, Choreography, Company, Conditioning 10–12',
+            round: 1,
+            overall: 'gap',
+            setup: [
+              'fit',
+              'Every dance course 9–12 is in the bank (Foundations, Technique and Performance, Choreography, Company, Conditioning). Grade 8 uses Arts Education 8.',
+            ],
+            plan: ['ok', 'Performance type, Group for a choreography piece, rubrics for technique.'],
+            room: [
+              'ok',
+              'The phone grader scores a live performance one dancer at a time. Sweep covers rehearsal notes. An observation cannot hold a clip.',
+            ],
+            work: ['block', 'The evidence is movement, and students can only send photos and PDFs. No video.'],
+            grades: ['fit', 'Proficiency or letter from the class setting.'],
+            reports: ['ok', 'Write Comments has only the teacher’s written notes and rubric levels to draw on.'],
+            access: ['gap', 'Team-taught programs and dance companies with two teachers cannot share a class.'],
+            fix: 'Video on student work and on teacher observations. Storage and privacy are your call before the design.',
+          },
+          {
+            name: 'Music',
+            courses: 'Music 9; Choral, Instrumental, Contemporary, Composition and Production 10–12',
+            round: 2,
+            overall: 'gap',
+            setup: [
+              'fit',
+              'Music 9, Choral, Instrumental and Contemporary Music 10–12 and Composition and Production 11–12 are in the bank. Grade 8 uses Arts Education 8.',
+            ],
+            plan: [
+              'ok',
+              'Performance type fits a playing test. Group is set per assessment, so standing sections (flutes, trumpets) are rebuilt every time.',
+            ],
+            room: [
+              'gap',
+              'A 40–60 student ensemble means 40–60 screens on the phone grader. Sweep works for rehearsal notes.',
+            ],
+            work: ['block', 'Playing tests are judged by ear, and students cannot send a recording.'],
+            grades: ['fit', 'Proficiency or letter from the class setting.'],
+            reports: ['ok', 'Comments draw on rubric levels and notes only.'],
+            access: [
+              'gap',
+              'An ensemble mixing Grades 9–12 is a split class, which FullVision does not have yet (a class holds one grade).',
+            ],
+            fix: 'Audio on student work, then a roster-row grader on the phone.',
+          },
+          {
+            name: 'Languages',
+            courses: 'French, Spanish, Punjabi, Mandarin',
+            round: 2,
+            overall: 'gap',
+            setup: [
+              'block',
+              'The bank has no Second Languages subject. Make Your Own Class plus the competency CSV import is the only route, and the teacher finds the Ministry text themselves. The app is English only (French is set aside).',
+            ],
+            plan: ['ok', 'Oral and Conversation types exist, and rubrics work for speaking.'],
+            room: ['gap', 'Much of the evidence is spoken, and an observation is text only.'],
+            work: ['gap', 'No audio upload. Written work as photos is fine.'],
+            grades: ['fit', 'Proficiency or letter from the class setting.'],
+            reports: [
+              'ok',
+              'Generate draws on the curriculum library, which a made-up class lacks, so it has less to work with.',
+            ],
+            access: ['fit', 'One teacher, one block.'],
+            fix: 'Add the Second Languages curriculum to the bank, then audio on evidence.',
+          },
+          {
+            name: 'ELL Teacher',
+            courses: 'English Language Learning support across classes',
+            round: 2,
+            overall: 'block',
+            setup: [
+              'gap',
+              'Their own ELL blocks set up fine as a made-up class. Most of their students sit in other teachers’ classes.',
+            ],
+            plan: ['ok', 'Nothing in the form is specific to adapted work.'],
+            room: ['gap', 'Cannot observe a student in another teacher’s class.'],
+            work: [
+              'gap',
+              'The student page is English only, with no read-aloud and no plainer wording. Students rely on whatever their browser translates.',
+            ],
+            grades: [
+              'ok',
+              'ELL is a support flag kept out of IEP and Modified counts and out of every statistic, as it should be.',
+            ],
+            reports: ['gap', 'Write Comments has no wording for a student on an adapted program.'],
+            access: [
+              'block',
+              'A teacher sees only their own classes, so the students they follow are invisible to them.',
+            ],
+            fix: 'The case manager’s access rule (below), then a read-aloud or plain-language option on the student page.',
+          },
+          {
+            name: 'Learning Support',
+            courses: 'Case manager, IEPs, adapted and modified programs',
+            round: 2,
+            overall: 'block',
+            setup: [
+              'block',
+              'They have no class of their own students; they support students across other teachers’ classes.',
+            ],
+            plan: [
+              'gap',
+              'No place to record adaptations (extra time, a scribe, a reader) for a student or a piece of work.',
+            ],
+            room: ['gap', 'Cannot observe a student in another teacher’s class.'],
+            work: ['ok', 'Nothing on the student page changes for a student on an IEP.'],
+            grades: [
+              'gap',
+              'A student on a modified program is graded on the course scale like everyone else. The designation is a tag beside the name (IEP, Modified Program on hover) and nothing else reads it.',
+            ],
+            reports: [
+              'block',
+              'Reporting against IEP goals (ROADMAP item 7) and IEP Goals on One Report are both unbuilt.',
+            ],
+            access: ['block', 'A teacher sees only their own classes. The case manager has no way in.'],
+            fix: 'IEP-goal reporting, then a case-manager view of their students across classes (a privacy decision with the district first).',
+          },
+          {
+            name: 'Elementary (K–7)',
+            courses: 'Generalist, all subjects',
+            round: 2,
+            overall: 'block',
+            setup: [
+              'block',
+              'The grade picker offers 8–12. K–7 is not in the bank, so Make Your Own Class means typing every competency for every subject.',
+            ],
+            plan: ['ok', 'The assessment form itself works for any subject.'],
+            room: ['fit', 'Sweep, Add Work and the phone grader suit a primary room.'],
+            work: ['ok', 'Students open their page with a printed card. Not checked with K–3 readers.'],
+            grades: ['block', 'A class gives one overall grade. An elementary report needs one per subject.'],
+            reports: ['block', 'One overall and one comment per class, where the report needs each subject.'],
+            access: [
+              'ok',
+              'The setup assumes high school: Blocks A–E, semesters, secondary reporting dates. One teacher per class leaves out the music or PE specialist who teaches the same students.',
+            ],
+            fix: 'Per-course reporting (the plan exists), then K–7 in the bank.',
+          },
+        ];
+        var FIXES = [
+          {
+            title: 'More than one teacher on a student',
+            body: 'A case manager or ELL teacher following students in other teachers’ classes, and two teachers sharing one class. Both decide what a teacher can see of a student they do not own, which makes this a privacy decision for you and the district before it is a design.',
+            who: ['Learning Support', 'ELL Teacher', 'Dance', 'PE', 'Metalwork'],
+          },
+          {
+            title: 'Recordings on evidence',
+            body: 'Video and audio on student work and on teacher observations, plus a photo on an observation. Storage size and where recordings of students live come first.',
+            who: ['Dance', 'Music', 'PE', 'Languages', 'Art', 'Metalwork'],
+          },
+          {
+            title: 'IEP and adapted reporting',
+            body: 'Report a student against their IEP goals instead of the course scale, with the right words on the report. Already ROADMAP item 7 and owed on One Report.',
+            who: ['Learning Support', 'ELL Teacher'],
+          },
+          {
+            title: 'Per-course reporting',
+            body: 'One grade and comment per course in a class. The same gap as Humanities 8, and the one change that lets elementary in at all.',
+            who: ['Elementary (K–7)', 'Music', 'ADST 8'],
+          },
+          {
+            title: 'Faster whole-class scoring on the phone',
+            body: 'A roster list with level buttons on every row, and starters written for the subject the class teaches.',
+            who: ['PE', 'Music', 'Dance'],
+          },
+          {
+            title: 'A retest that replaces a score',
+            body: 'Name the piece a retest replaces so only one counts. Grade math, so it needs your review.',
+            who: ['Math 10–12', 'Science 9–12'],
+          },
+          {
+            title: 'Notation in quizzes',
+            body: 'Exponents, subscripts, fractions and roots in quiz questions and answers.',
+            who: ['Math 10–12', 'Science 9–12'],
+          },
+          {
+            title: 'A checklist outside the grade',
+            body: 'Sign-offs by student and item (machines, equipment, safety), readable on the phone.',
+            who: ['Metalwork', 'ADST 8', 'Science 9–12', 'PE'],
+          },
+          {
+            title: 'Second Languages and K–7 in the bank',
+            body: 'The two parts of the BC curriculum FullVision does not carry.',
+            who: ['Languages', 'Elementary (K–7)'],
+          },
+        ];
+
+        function el(tag, cls, text) {
+          var e = document.createElement(tag);
+          if (cls) e.className = cls;
+          if (text != null) e.textContent = text;
+          return e;
+        }
+        function chip(s, short) {
+          return el('span', 'chip s-' + s, short ? STATUS[s].short : STATUS[s].label);
+        }
+        function rowId(t) {
+          return 'row-' + t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        }
+
+        // legend
+        var legend = document.getElementById('legend');
+        var active = null;
+        Object.keys(STATUS).forEach(function (k) {
+          var b = el('button', 's-' + k, STATUS[k].label);
+          b.type = 'button';
+          b.id = 'legend-' + k;
+          b.setAttribute('aria-pressed', 'false');
+          b.addEventListener('click', function () {
+            active = active === k ? null : k;
+            applyFilter();
+          });
+          legend.appendChild(b);
+        });
+        function applyFilter() {
+          legend.querySelectorAll('button').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.id === 'legend-' + active));
+          });
+          document.querySelectorAll('[data-s]').forEach(function (n) {
+            n.classList.toggle('dim', !!active && n.getAttribute('data-s') !== active);
+          });
+        }
+
+        // matrix
+        var mx = document.getElementById('matrix');
+        mx.appendChild(el('div', 'mh', 'Teacher'));
+        mx.appendChild(el('div', 'mh', 'Overall'));
+        COLS.forEach(function (c) {
+          mx.appendChild(
+            el(
+              'div',
+              'mh',
+              c.title
+                .replace('Capturing in the Room', 'In the Room')
+                .replace('Student Work and Page', 'Student Work')
+                .replace('Setting Up the Class', 'Setup')
+                .replace('Building Assessments', 'Assessments')
+                .replace('Reports and Comments', 'Reports')
+                .replace('Roster and Access', 'Access'),
+            ),
+          );
+        });
+        T.forEach(function (t) {
+          var r = document.createDocumentFragment();
+          var who = el('div', 'who');
+          var jb = el('button', 'jump', t.name);
+          jb.type = 'button';
+          jb.setAttribute('aria-label', t.name + ': jump to their row');
+          who.appendChild(jb);
+          who.appendChild(el('span', 'round', t.round === 1 ? 'Round 1' : 'Round 2'));
+          r.appendChild(who);
+          var o = el('div');
+          var oc = chip(t.overall, false);
+          oc.setAttribute('data-s', t.overall);
+          o.appendChild(oc);
+          r.appendChild(o);
+          COLS.forEach(function (c) {
+            var d = el('div');
+            var s = t[c.key][0];
+            var q = el('div', 'sq s-' + s, STATUS[s].short);
+            q.setAttribute('data-s', s);
+            q.title = c.title + ': ' + STATUS[s].label;
+            d.appendChild(q);
+            r.appendChild(d);
+          });
+          function go() {
+            var row = document.getElementById(rowId(t));
+            if (!row) return;
+            row.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              block: 'center',
+              inline: 'nearest',
+            });
+            row.classList.remove('flash');
+            void row.offsetWidth;
+            row.classList.add('flash');
+          }
+          jb.addEventListener('click', go);
+          mx.appendChild(r);
+        });
+
+        // grid
+        var head = document.getElementById('grid-head');
+        var hr = el('tr');
+        hr.appendChild(el('th', null, 'Teacher'));
+        COLS.forEach(function (c) {
+          var th = el('th', null, c.title);
+          th.appendChild(el('span', null, c.sub));
+          hr.appendChild(th);
+        });
+        var fth = el('th', null, 'What Would Fix It First');
+        hr.appendChild(fth);
+        head.appendChild(hr);
+        var body = document.getElementById('grid-body');
+        GROUPS.forEach(function (g) {
+          var members = T.filter(function (t) {
+            return t.overall === g.key;
+          });
+          if (!members.length) return;
+          var gr = el('tr', 'group');
+          var gth = el('th', null, g.title);
+          gth.colSpan = COLS.length + 2;
+          gr.appendChild(gth);
+          body.appendChild(gr);
+          members.forEach(function (t) {
+            var tr = el('tr');
+            tr.id = rowId(t);
+            var th = el('th');
+            th.scope = 'row';
+            th.appendChild(el('span', 'name', t.name));
+            th.appendChild(el('span', 'grades', t.courses));
+            var oc = chip(t.overall, false);
+            oc.setAttribute('data-s', t.overall);
+            th.appendChild(oc);
+            tr.appendChild(th);
+            COLS.forEach(function (c) {
+              var td = el('td');
+              var s = t[c.key][0];
+              td.setAttribute('data-s', s);
+              td.appendChild(chip(s, false));
+              td.appendChild(el('p', null, t[c.key][1]));
+              tr.appendChild(td);
+            });
+            tr.appendChild(el('td', 'fix', t.fix));
+            body.appendChild(tr);
+          });
+        });
+
+        // fixes, most teachers first
+        var fx = document.getElementById('fixes');
+        FIXES.slice()
+          .sort(function (a, b) {
+            return b.who.length - a.who.length;
+          })
+          .forEach(function (f) {
+            var box = el('div', 'fx');
+            box.appendChild(el('h3', null, f.title + ' · ' + f.who.length + ' teachers'));
+            box.appendChild(el('p', null, f.body));
+            var wl = el('div', 'who-list');
+            f.who.forEach(function (w) {
+              wl.appendChild(el('span', null, w));
+            });
+            box.appendChild(wl);
+            fx.appendChild(box);
+          });
+      })();
+    </script>
+  </body>
+</html>
