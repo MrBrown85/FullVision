@@ -58,14 +58,14 @@ test('level cards score, fine-tune and take keys', async ({ page }) => {
   await card.locator('.grdl-level[data-level="3"]').click();
   // The chosen level shows its code beside its − | + and is named the whole level (Colin, Nov 30 2026).
   await expect(card.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
-  await expect(card.locator('.grdl-level.is-on .lvl-code')).toHaveText('PRF');
+  await expect(card.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await card.locator('.grdl-stepper [data-mod="1"]').click();
   await expect(card.locator('.grdl-stepper [data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
 
   await card.focus();
   await page.keyboard.press('2');
   await expect(card.locator('.grdl-level.is-on')).toHaveAccessibleName('Developing');
-  await expect(card.locator('.grdl-level.is-on .lvl-code')).toHaveText('DEV');
+  await expect(card.locator('.grdl-level.is-on .lvl-code')).toHaveText('Developing');
   await expect(dialog.locator('.grader-grade')).toContainText('Developing');
 
   // Feedback on the competency saves when the box loses focus.

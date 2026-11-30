@@ -71,6 +71,7 @@ labels:
   - Everyone
   - Print Reports
   - Which Students
+  - This Student
   - Name
   - Print
   - Live
@@ -114,6 +115,6 @@ shots:
 7. The options of the two student reflections and the **Parent / Guardian Response** open **Edit Questions** or **Edit Wording**. The new wording is for this class only. **Reset to Original Wording** puts the original back.
 8. **Changes Apply To** sets who a change is for: **Class**, or the student on the page. A part switched on or off, or a row left off, for one student is kept for that student only.
 9. Choose **Letter** or **Legal**. **One Student** shows one student's pages; **Everyone** shows the whole class.
-10. Choose **Print Reports**. The dialog lists the setup, the sheets and the copier settings. Set **Which Students** and **Name**, then choose **Print** to open the browser's print dialog.
+10. Choose **Print Reports**. The dialog lists the setup, the sheets and the copier settings. Set **Which Students** and **Name**, then choose **Print** to open the browser's print dialog. From **One Student**, **Which Students** starts on **This Student**, the student on the page; the whole class is the next choice.
 
 Each print is saved as a copy. A list beside the report period then offers **Live** and each printed copy. A printed copy shows the reports as they went home, and **Print This Copy** prints it again.

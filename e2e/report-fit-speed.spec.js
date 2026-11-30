@@ -119,6 +119,9 @@ test('Everyone a second time lays out no student again; the Print dialog lays ou
   expect(await sheets()).toEqual(first);
   await counted(page, () => view('one'));
   expect(await counted(page, () => page.locator('#tb-print-btn').click())).toBeGreaterThanOrEqual(students);
+  // Opened from One Student it offers that student first; every student is laid out all the same.
+  await expect(page.locator('#issue-title')).toHaveText('Print 1 Report');
+  await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
   await expect(page.locator('#issue-title')).toHaveText('Print ' + students + ' Reports');
   await page.locator('[data-issue="cancel"]').click();
   expect(errors).toEqual([]);

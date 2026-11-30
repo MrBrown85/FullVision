@@ -97,6 +97,7 @@
     "teacher/report-legend.js",
     "teacher/report-student-page.js",
     "teacher/report-print-paper.js",
+    "teacher/report-print-who.js",
     "teacher/report-toolbar.js",
     "shared/data-withdrawn.js",
     "shared/data-overrides.js",
