@@ -1,0 +1,904 @@
+{
+  "_about": "The writing rule, as the database (public._writing_plain, public._writing_comment_list) and the browser (shared/writing-rule.js) must both answer it. tests/writing-model.test.js checks the browser; migrations/local-test/student_writing.py (scenario rule) checks the database. Size cases (5,001 blocks, 101 rows, 21 cells, 301 comments) are built by both tests.",
+  "good": [
+    {
+      "name": "every kind of block and mark",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "h1",
+            "c": [
+              {
+                "x": "Title"
+              }
+            ]
+          },
+          {
+            "t": "h2",
+            "c": [
+              {
+                "x": "Part"
+              }
+            ]
+          },
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "Plain "
+              },
+              {
+                "x": "bold",
+                "b": true
+              },
+              {
+                "x": " "
+              },
+              {
+                "x": "it",
+                "i": true,
+                "u": true
+              },
+              {
+                "x": " "
+              },
+              {
+                "x": "link",
+                "a": "https://example.ca/x?y=1"
+              }
+            ]
+          },
+          {
+            "t": "ul",
+            "items": [
+              {
+                "c": [
+                  {
+                    "x": "one"
+                  }
+                ]
+              },
+              {
+                "c": [
+                  {
+                    "x": "two"
+                  }
+                ],
+                "lvl": 1
+              }
+            ]
+          },
+          {
+            "t": "ol",
+            "items": [
+              {
+                "c": [
+                  {
+                    "x": "first"
+                  }
+                ],
+                "lvl": 0
+              }
+            ]
+          },
+          {
+            "t": "table",
+            "rows": [
+              [
+                {
+                  "c": [
+                    {
+                      "x": "a"
+                    }
+                  ]
+                },
+                {
+                  "c": []
+                }
+              ],
+              [
+                {
+                  "c": [
+                    {
+                      "x": "c"
+                    }
+                  ]
+                },
+                {
+                  "c": [
+                    {
+                      "x": "d",
+                      "b": true
+                    }
+                  ]
+                }
+              ]
+            ]
+          },
+          {
+            "t": "p",
+            "c": []
+          }
+        ]
+      },
+      "plain": "Title\nPart\nPlain bold it link\none\ntwo\nfirst\na\t\nc\td\n"
+    },
+    {
+      "name": "an empty writing",
+      "doc": {
+        "v": 1,
+        "blocks": []
+      },
+      "plain": ""
+    },
+    {
+      "name": "a character outside the BMP counts once",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\ud83d\ude00b"
+              }
+            ]
+          }
+        ]
+      },
+      "plain": "a\ud83d\ude00b",
+      "chars": 3
+    },
+    {
+      "name": "accented letters and a non-breaking space",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "caf\u00e9\u00a0\u0101"
+              }
+            ]
+          }
+        ]
+      },
+      "plain": "caf\u00e9\u00a0\u0101",
+      "chars": 6
+    },
+    {
+      "name": "mailto: is an address",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "mail",
+                "a": "mailto:a@b.ca"
+              }
+            ]
+          }
+        ]
+      },
+      "plain": "mail"
+    },
+    {
+      "name": "a cell with many runs",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "table",
+            "rows": [
+              [
+                {
+                  "c": [
+                    {
+                      "x": "x",
+                      "b": true
+                    },
+                    {
+                      "x": "y"
+                    }
+                  ]
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "plain": "xy"
+    },
+    {
+      "name": "four list levels",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "ol",
+            "items": [
+              {
+                "c": [
+                  {
+                    "x": "a"
+                  }
+                ]
+              },
+              {
+                "c": [
+                  {
+                    "x": "b"
+                  }
+                ],
+                "lvl": 1
+              },
+              {
+                "c": [
+                  {
+                    "x": "c"
+                  }
+                ],
+                "lvl": 2
+              },
+              {
+                "c": [
+                  {
+                    "x": "d"
+                  }
+                ],
+                "lvl": 3
+              }
+            ]
+          }
+        ]
+      },
+      "plain": "a\nb\nc\nd"
+    },
+    {
+      "name": "a zero-width space and a soft hyphen are not control characters",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\u200bb\u00adc"
+              }
+            ]
+          }
+        ]
+      },
+      "plain": "a\u200bb\u00adc",
+      "chars": 5
+    }
+  ],
+  "bad": [
+    {
+      "name": "not an object",
+      "doc": []
+    },
+    {
+      "name": "v 2",
+      "doc": {
+        "v": 2,
+        "blocks": []
+      }
+    },
+    {
+      "name": "no blocks",
+      "doc": {
+        "v": 1
+      }
+    },
+    {
+      "name": "an extra key",
+      "doc": {
+        "v": 1,
+        "blocks": [],
+        "html": "<b>"
+      }
+    },
+    {
+      "name": "blocks not a list",
+      "doc": {
+        "v": 1,
+        "blocks": {}
+      }
+    },
+    {
+      "name": "an unknown block",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "img",
+            "c": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a block with html",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [],
+            "html": "x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a block not an object",
+      "doc": {
+        "v": 1,
+        "blocks": ["text"]
+      }
+    },
+    {
+      "name": "a run not an object",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": ["text"]
+          }
+        ]
+      }
+    },
+    {
+      "name": "x a number",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an empty run",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "b false",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "b": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "i \"yes\"",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "i": "yes"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a colour",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "color": "red"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a font size",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "size": 12
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a tab",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\tb"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a line break",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\nb"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a carriage return",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\rb"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a control character",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\u0007b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "javascript: link",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "a": "javascript:alert(1)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an upper-case scheme",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "a": "HTTPS://a.ca"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a link with a space",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "a": "https://a.ca/x y"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a link not text",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "a": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a list with no items",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "ul",
+            "items": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "lvl 4",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "ul",
+            "items": [
+              {
+                "c": [],
+                "lvl": 4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "lvl \"1\"",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "ol",
+            "items": [
+              {
+                "c": [],
+                "lvl": "1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a ragged table",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "table",
+            "rows": [
+              [
+                {
+                  "c": []
+                },
+                {
+                  "c": []
+                }
+              ],
+              [
+                {
+                  "c": []
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a table with no rows",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "table",
+            "rows": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a cell with a key",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "table",
+            "rows": [
+              [
+                {
+                  "c": [],
+                  "span": 2
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a nested table",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "table",
+            "rows": [
+              [
+                {
+                  "t": "table"
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a C1 control character",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a\u0085b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a link with a C1 control character",
+      "doc": {
+        "v": 1,
+        "blocks": [
+          {
+            "t": "p",
+            "c": [
+              {
+                "x": "a",
+                "a": "https://a.ca/\u0085"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "comments": {
+    "chars": 20,
+    "good": [
+      {
+        "name": "trimmed and sorted by start",
+        "list": [
+          {
+            "id": "b",
+            "start": 5,
+            "end": 9,
+            "text": "  Good point.\n"
+          },
+          {
+            "id": "a",
+            "start": 0,
+            "end": 3,
+            "text": "Strong start"
+          }
+        ],
+        "stored": [
+          {
+            "id": "a",
+            "start": 0,
+            "end": 3,
+            "text": "Strong start"
+          },
+          {
+            "id": "b",
+            "start": 5,
+            "end": 9,
+            "text": "Good point."
+          }
+        ]
+      },
+      {
+        "name": "the end may be the last character",
+        "list": [
+          {
+            "id": "a",
+            "start": 19,
+            "end": 20,
+            "text": "x"
+          }
+        ],
+        "stored": [
+          {
+            "id": "a",
+            "start": 19,
+            "end": 20,
+            "text": "x"
+          }
+        ]
+      }
+    ],
+    "bad": {
+      "not a list": {},
+      "start at end": [
+        {
+          "id": "a",
+          "start": 3,
+          "end": 3,
+          "text": "x"
+        }
+      ],
+      "past the writing": [
+        {
+          "id": "a",
+          "start": 3,
+          "end": 21,
+          "text": "x"
+        }
+      ],
+      "a negative start": [
+        {
+          "id": "a",
+          "start": -1,
+          "end": 2,
+          "text": "x"
+        }
+      ],
+      "a start of 1.5": [
+        {
+          "id": "a",
+          "start": 1.5,
+          "end": 2,
+          "text": "x"
+        }
+      ],
+      "a start as text": [
+        {
+          "id": "a",
+          "start": "1",
+          "end": 2,
+          "text": "x"
+        }
+      ],
+      "no text": [
+        {
+          "id": "a",
+          "start": 0,
+          "end": 2
+        }
+      ],
+      "only spaces": [
+        {
+          "id": "a",
+          "start": 0,
+          "end": 2,
+          "text": "   "
+        }
+      ],
+      "1001 characters": [
+        {
+          "id": "a",
+          "start": 0,
+          "end": 2,
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "an extra key": [
+        {
+          "id": "a",
+          "start": 0,
+          "end": 2,
+          "text": "x",
+          "quote": "y"
+        }
+      ],
+      "the same id twice": [
+        {
+          "id": "a",
+          "start": 0,
+          "end": 2,
+          "text": "x"
+        },
+        {
+          "id": "a",
+          "start": 3,
+          "end": 4,
+          "text": "y"
+        }
+      ],
+      "an id of 65": [
+        {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "start": 0,
+          "end": 2,
+          "text": "x"
+        }
+      ],
+      "an empty id": [
+        {
+          "id": "",
+          "start": 0,
+          "end": 2,
+          "text": "x"
+        }
+      ]
+    }
+  }
+}

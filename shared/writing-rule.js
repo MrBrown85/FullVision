@@ -1,0 +1,248 @@
+// @ts-check
+/* writing-rule.js — the writing's rule in the browser (Write Your Work, W2).
+ *
+ * validate(doc) answers what public._writing_plain would refuse (null when
+ * the database accepts it), and normalize(doc) makes any document fit:
+ * adjacent runs with the same marks joined, empty runs dropped, control
+ * characters and unpaired surrogates taken out, a link that breaks the
+ * address rule kept as plain text, list levels that jump kept one step
+ * down, table rows made as long as the longest, and lists, tables and runs
+ * past their limits split or joined. The 60,000-character limit is not
+ * normalize's: the editor refuses what would pass it (WritingModel.LIMITS).
+ *
+ * The fixtures in tests/fixtures/writing-rule.json are checked against this
+ * file and against the database's function, so the two cannot drift.
+ */
+window.WritingRule = (function () {
+  'use strict';
+
+  var M = window.WritingModel;
+  var L = M.LIMITS;
+  var LINE_KEYS = {
+    p: ['t', 'c'],
+    h1: ['t', 'c'],
+    h2: ['t', 'c'],
+    ul: ['t', 'items'],
+    ol: ['t', 'items'],
+    table: ['t', 'rows'],
+  };
+
+  /** @param {any} o @param {string[]} keys */
+  function onlyKeys(o, keys) {
+    return (
+      !!o &&
+      typeof o === 'object' &&
+      !Array.isArray(o) &&
+      Object.keys(o).every(function (k) {
+        return keys.indexOf(k) >= 0;
+      })
+    );
+  }
+
+  /** What the database says of one line's runs, or null. @param {any} runs */
+  function checkRuns(runs) {
+    if (!Array.isArray(runs) || runs.length > L.runs) return "a line's runs must be a list of at most 2000";
+    for (var i = 0; i < runs.length; i++) {
+      var r = runs[i];
+      if (!onlyKeys(r, ['x', 'b', 'i', 'u', 'a']) || typeof r.x !== 'string') return 'a run must be {x, b, i, u, a}';
+      if (('b' in r && r.b !== true) || ('i' in r && r.i !== true) || ('u' in r && r.u !== true))
+        return 'b, i and u must be true';
+      if ('a' in r && typeof r.a !== 'string') return "a link's address must be a text";
+      var n = M.cpLength(r.x);
+      if (n < 1 || n > L.chars || M.CONTROL.test(r.x))
+        return "a run's text must be 1 to 60000 characters with no control character";
+      if ('a' in r && (M.cpLength(r.a) < 1 || M.cpLength(r.a) > L.link || !M.LINK.test(r.a)))
+        return "a link's address breaks the rule";
+    }
+    return null;
+  }
+
+  /** @param {any} b */
+  function checkBlock(b) {
+    var t = b && typeof b === 'object' && typeof b.t === 'string' ? b.t : null;
+    if (!t || !LINE_KEYS[t]) return 'a block is a paragraph, a heading, a list or a table';
+    if (!onlyKeys(b, LINE_KEYS[t])) return 'a block has a key the rule does not know';
+    if (t === 'p' || t === 'h1' || t === 'h2') return checkRuns(b.c);
+    if (t === 'ul' || t === 'ol') {
+      if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > L.items)
+        return 'a list has 1 to 1000 items';
+      for (var i = 0; i < b.items.length; i++) {
+        var it = b.items[i];
+        if (!onlyKeys(it, ['c', 'lvl'])) return 'a list item is {c, lvl}';
+        if ('lvl' in it && [0, 1, 2, 3].indexOf(it.lvl) < 0) return 'a list item level is 0 to 3';
+        var e = checkRuns(it.c);
+        if (e) return e;
+      }
+      return null;
+    }
+    if (!Array.isArray(b.rows) || b.rows.length < 1 || b.rows.length > L.rows) return 'a table has 1 to 100 rows';
+    /** @type {number | null} */
+    var width = null;
+    for (var r = 0; r < b.rows.length; r++) {
+      var row = b.rows[r];
+      if (!Array.isArray(row) || row.length < 1 || row.length > L.cells || (width !== null && row.length !== width))
+        return 'a table row has 1 to 20 cells, as many as the first row';
+      width = row.length;
+      for (var c = 0; c < row.length; c++) {
+        if (!onlyKeys(row[c], ['c'])) return 'a table cell is {c}';
+        var ce = checkRuns(row[c].c);
+        if (ce) return ce;
+      }
+    }
+    return null;
+  }
+
+  /** null when the database accepts doc as writing; else what it would say. @param {any} doc */
+  function validate(doc) {
+    if (!onlyKeys(doc, ['v', 'blocks']) || doc.v !== 1 || !Array.isArray(doc.blocks) || doc.blocks.length > L.blocks)
+      return 'writing must be {v: 1, blocks: a list of at most 5000}';
+    for (var i = 0; i < doc.blocks.length; i++) {
+      var e = checkBlock(doc.blocks[i]);
+      if (e) return e;
+    }
+    return null;
+  }
+
+  /** Text the rule accepts: no control characters (a tab or line break is a space), no unpaired surrogate. @param {string} s */
+  function cleanText(s) {
+    return String(s)
+      .replace(/[\t\n\r\v\f]/g, ' ')
+      .replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f]/g, '')
+      .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g, function (m, before) {
+        return (before || '') + String.fromCharCode(0xfffd);
+      });
+  }
+
+  /** @param {any} r */
+  function sameMarks(r, s) {
+    return !!r.b === !!s.b && !!r.i === !!s.i && !!r.u === !!s.u && (r.a || '') === (s.a || '');
+  }
+
+  /** One line's runs as the rule wants them: cleaned, joined where the marks match, none empty. @param {any} runs */
+  function normalizeRuns(runs) {
+    /** @type {any[]} */
+    var out = [];
+    (Array.isArray(runs) ? runs : []).forEach(function (r) {
+      if (!r || typeof r.x !== 'string') return;
+      var run = { x: cleanText(r.x) };
+      if (!run.x) return;
+      M.MARKS.forEach(function (k) {
+        if (r[k]) run[k] = true;
+      });
+      if (typeof r.a === 'string' && M.LINK.test(r.a) && M.cpLength(r.a) <= L.link) run.a = r.a;
+      var last = out[out.length - 1];
+      if (last && sameMarks(last, run)) last.x += run.x;
+      else out.push(run);
+    });
+    if (out.length > L.runs) {
+      // Past 2,000 runs on one line the rest keeps its words and loses its marks.
+      var tail = out.splice(L.runs - 1).map(function (r) {
+        return r.x;
+      });
+      out.push({ x: tail.join('') });
+    }
+    return out;
+  }
+
+  /** A list's items: levels 0 to 3, never more than one step below the item before. @param {any[]} items */
+  function normalizeItems(items) {
+    var prev = -1;
+    return (Array.isArray(items) ? items : []).map(function (it) {
+      var asked = Number(it && it.lvl);
+      var lvl = Math.max(0, Math.min(L.level, Number.isInteger(asked) ? asked : 0, prev + 1));
+      prev = lvl;
+      var out = { c: normalizeRuns(it && it.c) };
+      if (lvl) out.lvl = lvl;
+      return out;
+    });
+  }
+
+  /** A table's rows: at most 20 cells (the rest joined into the last), all as long as the longest. @param {any[]} rows */
+  function normalizeRows(rows) {
+    var list = (Array.isArray(rows) ? rows : []).filter(Array.isArray).map(function (row) {
+      var cells = row.map(function (cell) {
+        return normalizeRuns(cell && cell.c);
+      });
+      while (cells.length > L.cells) {
+        var extra = cells.pop() || [];
+        var last = cells[cells.length - 1];
+        cells[cells.length - 1] = normalizeRuns(last.concat(last.length && extra.length ? [{ x: ' ' }] : [], extra));
+      }
+      return cells.length ? cells : [[]];
+    });
+    var width = list.reduce(function (w, row) {
+      return Math.max(w, row.length);
+    }, 1);
+    return list.map(function (cells) {
+      while (cells.length < width) cells.push([]);
+      return cells.map(function (c) {
+        return { c: c };
+      });
+    });
+  }
+
+  /** @param {any[]} list @param {number} size */
+  function chunks(list, size) {
+    var out = [];
+    for (var i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+  }
+
+  /** Any document as the rule wants it (the 5,000-block and 60,000-character limits aside). @param {any} doc */
+  function normalize(doc) {
+    var blocks = [];
+    (doc && Array.isArray(doc.blocks) ? doc.blocks : []).forEach(function (b) {
+      var t = b && b.t;
+      if (t === 'p' || t === 'h1' || t === 'h2') blocks.push({ t: t, c: normalizeRuns(b.c) });
+      else if (t === 'ul' || t === 'ol')
+        chunks(normalizeItems(b.items), L.items).forEach(function (items) {
+          blocks.push({ t: t, items: items });
+        });
+      else if (t === 'table')
+        chunks(normalizeRows(b.rows), L.rows).forEach(function (rows) {
+          blocks.push({ t: 'table', rows: rows });
+        });
+    });
+    return { v: 1, blocks: blocks };
+  }
+
+  /** @param {any} n */
+  function offset(n) {
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 999999;
+  }
+
+  /** The teacher's pinned comments as public._writing_comment_list stores them: {list} sorted by start,
+   * end, id, each text trimmed; or {error} for what the database would refuse. @param {any} list @param {number} chars */
+  function checkComments(list, chars) {
+    if (!Array.isArray(list) || list.length > 300) return { error: 'comments must be a list of at most 300' };
+    var ids = {};
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!onlyKeys(c, ['id', 'start', 'end', 'text']) || typeof c.id !== 'string' || typeof c.text !== 'string')
+        return { error: 'a comment is {id, start, end, text}' };
+      var idLen = M.cpLength(c.id);
+      if (idLen < 1 || idLen > 64 || !offset(c.start) || !offset(c.end))
+        return { error: 'a comment is {id, start, end, text}' };
+      if (c.start >= c.end || c.end > (chars || 0))
+        return { error: "a comment's start and end must be within the writing" };
+      var text = c.text.replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, '');
+      if (M.cpLength(text) < 1 || M.cpLength(text) > 1000) return { error: 'a comment must be 1 to 1000 characters' };
+      if (ids[c.id]) return { error: "a comment's id is used twice" };
+      ids[c.id] = true;
+      out.push({ id: c.id, start: c.start, end: c.end, text: text });
+    }
+    out.sort(function (a, b) {
+      return a.start - b.start || a.end - b.end || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    });
+    return { list: out };
+  }
+
+  return {
+    validate: validate,
+    normalize: normalize,
+    normalizeRuns: normalizeRuns,
+    cleanText: cleanText,
+    checkComments: checkComments,
+  };
+})();
