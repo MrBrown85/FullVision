@@ -9,22 +9,18 @@
   var renderClassManager,
     state,
     _cmDefaultGradingSystem,
-    _cmRenderCategoriesField,
     _cmRenderLevelOrderField,
     _cmStdCode,
     cmSetFolderCountsAsOne,
-    cmSetFoldersCountAsOne,
-    cmSetRoundPercent;
+    cmSetFoldersCountAsOne;
   function configure(h) {
     if ('renderClassManager' in h) renderClassManager = h.renderClassManager;
     if ('state' in h) state = h.state;
     if ('_cmDefaultGradingSystem' in h) _cmDefaultGradingSystem = h._cmDefaultGradingSystem;
-    if ('_cmRenderCategoriesField' in h) _cmRenderCategoriesField = h._cmRenderCategoriesField;
     if ('_cmRenderLevelOrderField' in h) _cmRenderLevelOrderField = h._cmRenderLevelOrderField;
     if ('_cmStdCode' in h) _cmStdCode = h._cmStdCode;
     if ('cmSetFolderCountsAsOne' in h) cmSetFolderCountsAsOne = h.cmSetFolderCountsAsOne;
     if ('cmSetFoldersCountAsOne' in h) cmSetFoldersCountAsOne = h.cmSetFoldersCountAsOne;
-    if ('cmSetRoundPercent' in h) cmSetRoundPercent = h.cmSetRoundPercent;
   }
 
   /* ── Grading tab ────────────────────────────────────────────
@@ -195,30 +191,16 @@
       '</div>';
 
     var pctOff = gs === 'proficiency';
-    var whole = getRoundWholePercent(cid);
     var pct =
       '<div class="cm-section cm-lane' +
       (pctOff ? ' cm-lane-off' : '') +
       '">' +
-      '<h2 class="cm-grade-title">Course Percentage</h2>' +
+      CmPctView.headHtml(cid) +
       '<div class="cm-hint">How the letter grade and % come from points and proficiency.</div>' +
       (pctOff
         ? '<div class="cm-lane-note">Not used in a Proficiency class. Choose Letter or Both to turn it on. Your categories stay saved.</div>'
         : '') +
-      _cmRenderWeightBar(cid) +
-      _cmRenderCategoriesField(cid) +
-      '<div class="cm-field">' +
-      '<label class="cm-label" for="cm-round-percent">Show the % As</label>' +
-      '<select class="cm-input" id="cm-round-percent" data-action-change="cmRoundPercentSelect">' +
-      '<option value="whole"' +
-      (whole ? ' selected' : '') +
-      '>Whole Number (86%)</option>' +
-      '<option value="decimal"' +
-      (whole ? '' : ' selected') +
-      '>One Decimal (85.9%)</option>' +
-      '</select>' +
-      '<div class="cm-hint">BC report cards for grades 10–12 show a whole %.</div>' +
-      '</div>' +
+      CmPctView.bodyHtml(cid) +
       '<div class="cm-rule-box">' +
       '<div class="cm-rule-title">Exactly How the % Works</div>' +
       '<div class="cm-rule-text">With no categories, the % is total points earned out of total points possible.</div>' +
@@ -430,8 +412,6 @@
     );
   }
 
-  var _cmRenderWeightBar = CmGradingBars.renderWeightBar;
-
   /* One student's grade with the settings on the left, from the class's own
      scores: the year so far, as the gradebook shows it, even when Class
      // html-safe: the card is built by _cmRenderCheckStudentNow, which escapes every name and number
@@ -606,8 +586,9 @@
     renderClassManager();
   }
 
+  // Show the % As is held until Save, with the rest of the edit (CmPctEdit).
   function cmRoundPercentSelect(value) {
-    cmSetRoundPercent(value === 'decimal' ? 'decimal' : 'whole');
+    CmPctEdit.pickRound(value);
   }
 
   return {

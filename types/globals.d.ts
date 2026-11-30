@@ -146,6 +146,8 @@ interface Window {
   CmImportPronouns: unknown;
   CmPtsRuler: unknown;
   CmPtsEdit: unknown;
+  CmPctEdit: unknown;
+  CmPctView: unknown;
   CmPtsSave: unknown;
   CmPtsPointer: unknown;
   ReportOneZoom: unknown;
@@ -578,6 +580,8 @@ declare var CmPtsModel: any;
 declare var CmImportPronouns: any;
 declare var CmPtsRuler: any;
 declare var CmPtsEdit: any;
+declare var CmPctEdit: any;
+declare var CmPctView: any;
 declare var CmPtsSave: any;
 declare var CmPtsPointer: any;
 declare var FVBackupRestore: any;

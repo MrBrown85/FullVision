@@ -14,7 +14,10 @@
    pointer (drag, the pull on a locked marker, previewing a preset). This
    file keeps the draft and answers the buttons. DashClassManager hands it,
    through configure(), the state object, how to redraw, how to redraw the
-   Check With a Student card, and the course's ended term. */
+   Check With a Student card, and the course's ended term.
+
+   The same Edit opens Course Percentage (DECISIONS, "Course Percentage locks
+   with Points and Proficiency"): its share of the draft is CmPctEdit's. */
 window.CmPtsEdit = (function () {
   'use strict';
 
@@ -89,7 +92,7 @@ window.CmPtsEdit = (function () {
       typed: _ui.typed,
       error: _ui.error,
       previewing: false,
-      dirty: ed && dirty(cid),
+      dirty: CmPctEdit.saveable(cid),
       notice: _notice && _notice.cid === cid ? CmPtsRuler.noticeHtml(_notice) : '',
       preview: ed ? CmPtsSave.previewHtml(cid) : '',
     });
@@ -103,36 +106,39 @@ window.CmPtsEdit = (function () {
     _preview = null;
     _notice = null;
     _draft = { cid: cid, scale: structuredClone(getGradingScale(cid)), opened: structuredClone(getGradingScale(cid)) };
-    focusOn('#cm-pts-step-1');
+    CmPctEdit.open(cid);
+    focusOn(CmPctEdit.focusSel('start'));
     _host.render();
   }
   function cancel() {
     var cid = selected();
     drop();
-    focusOn('#cm-pts-edit-btn');
+    focusOn(CmPctEdit.focusSel('edit'));
     if (cid) _host.render();
   }
   /* A scale that arrived from another device while the draft was open is
      never written over (Class Settings keeps categories the same way, DECISIONS
      "Class settings on two computers"). Nothing typed yet: the draft starts
      again from the new scale. Something typed: the ruler shows the saved
-     markers and the line says what was typed, until Dismiss. True when the
-     draft was let go. */
+     markers and the line says what was typed, until Dismiss; with Course
+     Percentage changed too the edit stays open for it. True when what was
+     typed was let go. */
   function reconcile(cid) {
     var d = draftOf(cid) && _draft;
     if (!d || M.stored(getGradingScale(cid)) === M.stored(d.opened)) return false;
-    if (M.differs(d.opened, d.scale)) {
+    var typed = M.differs(d.opened, d.scale);
+    if (typed) {
       _notice = { cid: cid, typed: M.lines(d.opened, d.scale) };
       _reveal = true;
-      drop();
-      return true;
     }
+    if (typed && !CmPctEdit.changed(cid)) return (drop(), true);
     d.opened = structuredClone(getGradingScale(cid));
     d.scale = structuredClone(d.opened);
-    return false;
+    return typed;
   }
   // Let the draft go, without a redraw (leaving the tab, or the class).
   function drop() {
+    CmPctEdit.close();
     _draft = null;
     _live = null;
     _preview = null;
@@ -334,6 +340,7 @@ window.CmPtsEdit = (function () {
 
   /* Every cmPts* press from the dispatcher; true when it was one of these. */
   function handleAction(action, el) {
+    if (/^cmPts(Edit|Cancel|Save)$/.test(action)) CmPctEdit.from(el);
     if (action === 'cmPtsEdit') start();
     else if (action === 'cmPtsCancel') cancel();
     else if (action === 'cmPtsSave') CmPtsSave.save();
@@ -351,6 +358,10 @@ window.CmPtsEdit = (function () {
     editing: editing,
     draft: draftOf,
     dirty: dirty,
+    // Either card changed: the markers, or Course Percentage.
+    changed: function (cid) {
+      return dirty(cid) || CmPctEdit.changed(cid);
+    },
     shownScale: shownScale,
     keep: keep,
     drop: drop,

@@ -122,7 +122,6 @@ window.DashClassManager = (function () {
   var _cmDefaultLevelOrder = CmEditActions._cmDefaultLevelOrder;
   var _cmGradeChangeMessage = CmEditActions._cmGradeChangeMessage;
   var _cmGradingSystemDescription = CmEditActions._cmGradingSystemDescription;
-  var _cmRenderCategoriesField = CmEditActions._cmRenderCategoriesField;
   var _cmRenderLevelOrderField = CmEditActions._cmRenderLevelOrderField;
   var _initCmCatDrag = CmEditActions._initCmCatDrag;
   var cmCatAdd = CmEditActions.cmCatAdd;
@@ -333,12 +332,10 @@ window.DashClassManager = (function () {
   CmGrading.configure({
     state: state,
     _cmDefaultGradingSystem: _cmDefaultGradingSystem,
-    _cmRenderCategoriesField: _cmRenderCategoriesField,
     _cmRenderLevelOrderField: _cmRenderLevelOrderField,
     _cmStdCode: _cmStdCode,
     cmSetFolderCountsAsOne: cmSetFolderCountsAsOne,
     cmSetFoldersCountAsOne: cmSetFoldersCountAsOne,
-    cmSetRoundPercent: cmSetRoundPercent,
     renderClassManager: renderClassManager,
   });
   CmWizard.configure({

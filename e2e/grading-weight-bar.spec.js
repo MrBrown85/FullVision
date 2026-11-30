@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 /* Grading › Course Percentage: the line between two categories drags (mouse
    or touch) and moves by the arrow keys, the weight boxes follow, and Save
-   Categories saves what the drag set. The math and the save are pinned in
+   saves what the drag set. At rest the bar has no lines to drag: one Edit opens
+   it with Points and Proficiency (Colin, Nov 29 2026). The math and the save are pinned in
    tests/grading-bars.test.js; this checks the drag on a real page. */
 
 async function openGrading(page) {
@@ -21,9 +22,13 @@ const box = i => `.cm-cat-weight[data-idx="${i}"]`;
 test('dragging a line moves weight between two categories and saves', async ({ page }) => {
   await openGrading(page);
   // The presets and their sentences show once Edit is pressed.
-  await page.locator('[data-action="cmPtsEdit"]').click();
+  await page.locator('#cm-pts-edit-btn').click();
   await expect(page.locator('.cm-pts-preset-text').first()).toContainText('Extending counts as 100% (A)');
-  await page.locator('[data-action="cmPtsCancel"]').click();
+  await page.locator('[data-action="cmPtsCancel"]').first().click();
+  // Locked: no line to drag, no box to type in.
+  await expect(page.locator('.cm-weight-grip')).toHaveCount(0);
+  await expect(page.locator(box(0))).toHaveCount(0);
+  await page.locator('#cm-pct-edit-btn').click();
   await expect(page.locator(box(0))).toHaveValue('40');
   await expect(page.locator(box(1))).toHaveValue('35');
 
@@ -47,6 +52,8 @@ test('dragging a line moves weight between two categories and saves', async ({ p
   await expect(page.locator(box(1))).toHaveValue('21');
   await expect(page.locator('.cm-weight-grip').first()).toBeFocused();
 
-  await page.locator('[data-action="cmCatSave"]').click();
+  // Nothing is written before Save.
+  expect(await page.evaluate(() => getCategories('sci8').map(c => c.weight))).toEqual([40, 35, 25]);
+  await page.locator('#cm-pct-save').click();
   await expect.poll(() => page.evaluate(() => getCategories('sci8').map(c => c.weight))).toEqual([54, 21, 25]);
 });

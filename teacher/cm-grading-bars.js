@@ -165,8 +165,7 @@ window.CmGradingBars = (function () {
 
   /* ── Course Percentage: the categories' weights as one bar ── */
 
-  // A fill and a text colour for each category, in turn; the text passes
-  // 4.5:1 on its fill.
+  // A fill and a text colour for each category, in turn; the text passes 4.5:1 on its fill.
   var SHADES = [
     ['#0a63c9', '#ffffff'],
     ['#a9c9f2', '#12355e'],
@@ -201,7 +200,32 @@ window.CmGradingBars = (function () {
     return _name(rows[i]) + ' ' + _w(rows[i]) + '%, ' + _name(rows[i + 1]) + ' ' + _w(rows[i + 1]) + '%';
   }
 
-  function renderWeightBar(cid) {
+  function _gripsHtml(rows, total) {
+    return rows
+      .slice(0, -1)
+      .map(function (r, i) {
+        return (
+          '<button type="button" class="cm-weight-grip" data-idx="' +
+          i +
+          '" role="slider" aria-label="' +
+          esc('Between ' + _name(r) + ' and ' + _name(rows[i + 1])) +
+          '" aria-valuemin="0" aria-valuemax="' +
+          (_w(r) + _w(rows[i + 1])) +
+          '" aria-valuenow="' +
+          _w(r) +
+          '" aria-valuetext="' +
+          esc(_gripText(rows, i)) +
+          '" style="left:' +
+          _lineAt(rows, i, total) +
+          '%"></button>'
+        );
+      })
+      .join('');
+  }
+
+  // `editing` false: a picture of the weights, no line to drag (locked until Edit: Colin, Nov 29 2026).
+  function renderWeightBar(cid, editing) {
+    var locked = editing === false;
     var rows = _rows(cid);
     var total = _sum(rows);
     if (!rows.length || total <= 0) return '';
@@ -227,32 +251,15 @@ window.CmGradingBars = (function () {
         );
       })
       .join('');
-    var grips = rows
-      .slice(0, -1)
-      .map(function (r, i) {
-        return (
-          '<button type="button" class="cm-weight-grip" data-idx="' +
-          i +
-          '" role="slider" aria-label="' +
-          esc('Between ' + _name(r) + ' and ' + _name(rows[i + 1])) +
-          '" aria-valuemin="0" aria-valuemax="' +
-          (_w(r) + _w(rows[i + 1])) +
-          '" aria-valuenow="' +
-          _w(r) +
-          '" aria-valuetext="' +
-          esc(_gripText(rows, i)) +
-          '" style="left:' +
-          _lineAt(rows, i, total) +
-          '%"></button>'
-        );
-      })
-      .join('');
+    var grips = locked ? '' : _gripsHtml(rows, total);
     return (
-      '<div class="cm-weight-bar" id="cm-weight-bar">' +
+      '<div class="cm-weight-bar' +
+      (locked ? ' is-locked' : '') +
+      '" id="cm-weight-bar">' +
       segs +
       grips +
       '</div>' +
-      (rows.length > 1
+      (rows.length > 1 && !locked
         ? '<div class="cm-hint cm-weight-hint">Drag a line between two categories to move weight from one to the other. The total stays the same.</div>'
         : '')
     );

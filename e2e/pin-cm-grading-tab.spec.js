@@ -45,8 +45,22 @@ async function gradebookOverall(page) {
 
 const categories = page =>
   page.evaluate(() => getCategories('sci8').map(c => ({ name: c.name, weight: Number(c.weight) })));
-const rowNames = page => page.locator('.cm-cat-row .cm-cat-name').evaluateAll(els => els.map(e => e.value));
-const rowWeights = page => page.locator('.cm-cat-row .cm-cat-weight').evaluateAll(els => els.map(e => e.value));
+// A category row's name and weight: the boxes while editing, the text at rest (Course Percentage is
+// locked until Edit, with Points and Proficiency: Colin, Nov 29 2026).
+const rowNames = page =>
+  page
+    .locator('.cm-cat-row:not(.cm-cat-move) .cm-cat-name, .cm-cat-row.is-rest .cm-cat-name-text')
+    .evaluateAll(els => els.map(e => (e.value != null ? e.value : e.textContent.trim())));
+const rowWeights = page =>
+  page
+    .locator('.cm-cat-row:not(.cm-cat-move) .cm-cat-weight, .cm-cat-row.is-rest .cm-cat-weight-text')
+    .evaluateAll(els => els.map(e => (e.value != null ? e.value : e.textContent.trim().replace('%', ''))));
+// One Edit opens Points and Proficiency and Course Percentage; Save writes both and closes the edit.
+const editPct = async page => {
+  await page.locator('#cm-pct-edit-btn').click();
+  await expect(page.locator('#cm-pct-save')).toBeVisible();
+};
+const pctSaved = page => expect(page.locator('#cm-pct-edit-btn')).toBeVisible();
 const inCategory = (page, id) =>
   page.evaluate(cid => getAssessments('sci8').filter(a => a.categoryId === cid).length, id);
 
@@ -123,11 +137,19 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
   test('Show the % As Whole Number rounds the Overall in a Letter class, and a reload keeps it', async ({ page }) => {
     await openGrading(page);
     await system(page, 'letter').click();
+    // At rest it is text: nothing can be picked until Edit.
+    await expect(page.locator('select#cm-round-percent')).toHaveCount(0);
+    await expect(page.locator('#cm-round-percent')).toHaveText('One Decimal (85.9%)');
+    await expect(checkValue(page)).toHaveText('B 78.9%');
+    await editPct(page);
     const select = page.locator('#cm-round-percent');
     await expect(select).toHaveValue('decimal');
-    await expect(checkValue(page)).toHaveText('B 78.9%');
 
     await select.selectOption('whole');
+    // Nothing is written before Save.
+    expect(await page.evaluate(() => getRoundWholePercent('sci8'))).toBe(false);
+    await page.locator('#cm-pct-save').click();
+    await pctSaved(page);
     await expect(checkValue(page)).toHaveText('B 79%');
     expect(await page.evaluate(() => [getCourseConfig('sci8').roundPercent, getRoundWholePercent('sci8')])).toEqual([
       true,
@@ -137,10 +159,13 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
 
     await openGrading(page);
     await reloadGrading(page);
-    await expect(page.locator('#cm-round-percent')).toHaveValue('whole');
     await expect(checkValue(page)).toHaveText('B 79%');
+    await editPct(page);
+    await expect(page.locator('#cm-round-percent')).toHaveValue('whole');
 
     await page.locator('#cm-round-percent').selectOption('decimal');
+    await page.locator('#cm-pct-save').click();
+    await pctSaved(page);
     await expect(checkValue(page)).toHaveText('B 78.9%');
     expect(await page.evaluate(() => getRoundWholePercent('sci8'))).toBe(false);
   });
@@ -185,7 +210,10 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
     await openGrading(page);
     expect(await rowNames(page)).toEqual(['Labs & Investigations', 'Projects & Communication', 'Quizzes & Checks']);
     expect(await rowWeights(page)).toEqual(['40', '35', '25']);
-    const save = page.locator('#cm-cat-save-sci8');
+    // At rest nothing on the card can be typed in or dragged.
+    await expect(page.locator('.cm-cat-name, .cm-cat-weight, .cm-weight-grip')).toHaveCount(0);
+    await editPct(page);
+    const save = page.locator('#cm-pct-save');
     const sum = page.locator('#cm-cat-sum-sci8');
     await expect(save).toBeDisabled();
 
@@ -212,7 +240,7 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
       { name: 'Homework', weight: 10 },
     ];
     await expect.poll(() => categories(page)).toEqual(saved);
-    await expect(save).toBeDisabled();
+    await pctSaved(page);
 
     await reloadGrading(page);
     expect(await categories(page)).toEqual(saved);
@@ -221,7 +249,7 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
     expect(await rowWeights(page)).toEqual(['30', '35', '25', '10']);
   });
 
-  test('Deleting a category that has work asks where the work goes, moves it at once, and Save removes the category', async ({
+  test('Deleting a category that has work asks where the work goes, and Save moves it and removes the category', async ({
     page,
   }) => {
     await openGrading(page);
@@ -231,6 +259,7 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
     // A Quizzes & Checks assessment, to find on the Assignments page later.
     const movedId = await page.evaluate(() => getAssessments('sci8').find(a => a.categoryId === 'sci8-cat-checks').id);
 
+    await editPct(page);
     await page.locator('.cm-cat-row').nth(2).locator('[data-action="cmCatDelete"]').click();
     const move = page.locator('.cm-cat-move');
     await expect(move).toContainText('Move ' + checks + ' assessments in Quizzes & Checks to');
@@ -241,13 +270,12 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
     await page.locator('#cm-cat-move-target').selectOption({ label: 'Labs & Investigations' });
     await page.locator('[data-action="cmCatMoveDelete"]').click();
 
-    // The work moves now; the category leaves the list and is removed on Save.
-    await expect.poll(() => inCategory(page, 'sci8-cat-checks')).toBe(0);
-    expect(await inCategory(page, 'sci8-cat-labs')).toBe(labs + checks);
+    // The category leaves the list; its work moves, and the category is removed, on Save.
+    expect(await inCategory(page, 'sci8-cat-checks')).toBe(checks);
     expect((await categories(page)).map(c => c.name)).toContain('Quizzes & Checks');
     expect(await rowNames(page)).toEqual(['Labs & Investigations', 'Projects & Communication']);
     const sum = page.locator('#cm-cat-sum-sci8');
-    const save = page.locator('#cm-cat-save-sci8');
+    const save = page.locator('#cm-pct-save');
     await expect(sum).toHaveText('Total: 75 / 100% (weights must total 100)');
     await expect(save).toBeDisabled();
 
@@ -259,6 +287,9 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
       { name: 'Projects & Communication', weight: 35 },
     ];
     await expect.poll(() => categories(page)).toEqual(saved);
+    await pctSaved(page);
+    expect(await inCategory(page, 'sci8-cat-checks')).toBe(0);
+    expect(await inCategory(page, 'sci8-cat-labs')).toBe(labs + checks);
 
     await reloadGrading(page);
     expect(await categories(page)).toEqual(saved);
