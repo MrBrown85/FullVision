@@ -156,9 +156,9 @@ window.Grader = (function () {
 
   /* Undo for one gradebook cell (Cmd+Z, or the Score Cleared toast):
      `scores` is the class's score list with the cell's old entries put
-     back; it is saved, then what changed since `before` is sent. Saving
-     the list sends the change too, so it goes up twice, as before. The
-     ticks Clear Score took off go back through setTick. */
+     back; it is saved, then what changed since `before` is sent: twice,
+     on purpose (DECISIONS, "Undo keeps its second send"). The ticks Clear
+     Score took off go back through setTick. */
   function undoCell(cid, sid, aid, before, scores) {
     var out = saveScores(cid, scores);
     persistScoreDiffToCanonical(cid, before, scores);

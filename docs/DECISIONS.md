@@ -1923,3 +1923,10 @@ Colin, on Class Settings › Grading: "yikes. course percentage should have the 
 3. **Nothing is written before Save.** Weights, names, order, Calculation, added and deleted categories, the work moved out of a deleted category or given one, and Show the % As all wait for Save. Cancel puts back exactly what Edit found. Leaving the tab, the class or Class Settings with changes asks first.
 4. **Save writes both.** Course Percentage goes first: the moved work, then the whole category list in one online moment (`saveCategoriesNow`), then Show the % As. Then the markers. If the categories can't be saved (offline, or changed on another device), nothing else is written and the edit stays open. Only the markers changed: they are written at once, as before. A changed Calculation that moves an ended term's % asks first, as a marker change does.
 5. **Save Categories is gone**; Save took it over.
+
+## Undo keeps its second send (2026-11-30)
+
+`Grader.undoCell`, `Grader.undoOnPhone` and `restoreScoreCells` save the class's scores, which sends what changed, and then send the same change again. The Nov 12 handoff plan (S19-B4) proposed deleting the second send. The Nov 13 design (`plans/one-mark-save-design.md`, step 1) had already found that wrong: in a tab that is behind, the data-loss guard can block Clear Score's save while `clear_score` still reaches the server, and then only the second send puts the mark back on the server after Cmd+Z. Its safe version keeps the second send and skips what the save just sent, which needs a record kept in the three places a mark is handed to the outbox.
+
+1. **Not built** (Colin, Nov 30: close B4). The second send writes the same value: one extra server call per undo, nothing lost. A record in the path every tap takes is more risk than that call is worth.
+2. **The send stays public.** S19-B5 (rename it `_sendScoreDiff`) and the design's step 7 close with it, because the grader's Undo still calls it.
