@@ -69,11 +69,11 @@ for (const rate of [1, 4]) {
     await expect(scroll).not.toHaveClass(/zoom-glide/);
     expect(Math.abs((await laid()) - before * 1.25)).toBeLessThan(2);
 
-    // The handle: the split's columns glide (180 ms) from a 464 px rubric to 320 px.
+    // The handle: the split's columns glide (180 ms) from the large rubric to the small, 464 px.
     const col = dialog.locator('.grader-panel-col');
     const handle = await glidesAfter(dialog, '.grader-handle');
     expect(handle).toContain('grader-split grid-template-columns 180');
-    await expect(col).toHaveCSS('width', '320px');
+    await expect(col).toHaveCSS('width', '464px');
     await expect(dialog).not.toHaveClass(/rubric-glide/);
 
     // A window resize sizes the page at once, with no glide.

@@ -48,11 +48,15 @@
 }
 /* With the student's work, it fills the window. */
 .grader-dialog.has-work {
+  /* Large: room for a rubric's own wording and its checklists, growing with the window
+     (560 on a 1366 Dell, 760 from about 1810). Small, the handle's other size, is 464
+     (Colin, Nov 30 2026: "the full sized view needs to be able to hold the wording"). */
+  --rubric-w: clamp(560px, 42vw, 760px);
   width: 100%;
   height: 100%;
 }
-.grader-dialog.is-focus {
-  --rubric-w: 320px;
+.grader-dialog.has-work.is-focus {
+  --rubric-w: 464px;
 }
 
 /* ── The top bar ───────────────────────────────────────────── */
@@ -1111,15 +1115,6 @@ button.grader-chip {
 .grader-rubric-short {
   display: none;
 }
-.grader-dialog.is-focus .grader-rubric-name {
-  min-width: 0;
-}
-.grader-dialog.is-focus .grader-rubric-full {
-  display: none;
-}
-.grader-dialog.is-focus .grader-rubric-short {
-  display: inline;
-}
 .grader-rubric-head .grader-status {
   margin-left: auto;
   flex: none;
@@ -1379,41 +1374,15 @@ button.grader-chip {
   margin: 0;
 }
 
-/* Narrowed: EMG · DEV · PRF · EXT, Comment as its icon, the checklists
-   folded away (open the rubric to see them). */
+/* EMG · DEV · PRF · EXT only where a whole name would be cut (a wide font in the small rubric). */
 .lvl-short {
   display: none;
 }
-.grader-dialog.is-focus .lvl-full,
 .grader-dialog.is-tight .lvl-full {
   display: none;
 }
-.grader-dialog.is-focus .lvl-short,
 .grader-dialog.is-tight .lvl-short {
   display: inline;
-}
-.grader-dialog.is-focus .grader-body .grdt-crit,
-.grader-dialog.is-focus .grader-body .grdt-crit.grdr-crit {
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-.grader-dialog.is-focus .grdr-head .grdt-crit-name {
-  font-size: var(--text-base);
-}
-.grader-dialog.is-focus .grdl-level {
-  height: 32px;
-  font-size: var(--text-sm);
-  letter-spacing: var(--tracking-wide);
-}
-.grader-dialog.is-focus .grdr-head .rsg-crit-comment {
-  width: var(--chip-h);
-  justify-content: center;
-  padding: 0;
-  font-size: 0;
-}
-.grader-dialog.is-focus .grdr-checklist,
-.grader-dialog.is-focus .grader-panel-col .grader-report-note {
-  display: none;
 }
 
 /* ── The foot: the Overall Comment, the grade and Return ───── */
@@ -1465,9 +1434,6 @@ button.grader-chip {
 }
 .grader-foot .grdt-note:focus {
   box-shadow: 0 0 0 2px var(--active);
-}
-.grader-dialog.is-focus .grader-foot .grdt-note {
-  height: 56px;
 }
 .grader-foot-line {
   min-height: var(--control-h);

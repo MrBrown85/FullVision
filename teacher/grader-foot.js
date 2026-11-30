@@ -6,10 +6,10 @@
      the plain Return and Return for Revision; with nothing to return, the
      Returned mark and Return for Revision. Every button keeps its own
      data-grader action, so what each does, and what it asks, is the same;
-   - the level names: EMG, DEV, PRF, EXT with the rubric narrowed, and at
-     full width only while a whole name would be cut (a wide font), measured
-     again as the column changes size and once the fonts have loaded;
-   - the rubric's name: "Rubric" when narrowed, its whole name on hover;
+   - the level names: EMG, DEV, PRF, EXT only while a whole name would be
+     cut (a wide font), measured again as the column changes size and once
+     the fonts have loaded (Colin, Nov 30 2026: small is the old full size);
+   - the rubric's name, whole, on hover too;
    - the handle's fixed name, pressed while narrowed. */
 /** @type {any} */ (window).GraderFoot = (function () {
   'use strict';
@@ -37,7 +37,6 @@
     if (!dialog.classList.contains('has-work') && !dialog.classList.contains('is-focus')) return;
     levels.forEach(_wrap);
     dialog.classList.remove('is-tight');
-    if (dialog.classList.contains('is-focus')) return;
     var cut = Array.prototype.some.call(levels, function (b) {
       var full = b.querySelector('.lvl-full');
       return !!full && full.scrollWidth > full.clientWidth + 1;

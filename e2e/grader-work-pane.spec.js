@@ -91,10 +91,16 @@ test('the work beside the scoring, Focus on Work, and To Grade', async ({ page }
   // The handle on the divider narrows the rubric, and widens it again.
   await dialog.locator('.grader-handle').click();
   await expect(dialog).toHaveClass(/is-focus/);
-  await expect(dialog.locator('.grader-panel-col')).toHaveCSS('width', '320px');
+  // Small is the old full size, 464 px; large holds a rubric's wording, 560 to 760 px (Colin, Nov 30 2026).
+  await expect(dialog.locator('.grader-panel-col')).toHaveCSS('width', '464px');
   await shot(page, 'S6-F1-focus-on-work-1366');
   await dialog.locator('.grader-handle').click();
-  await expect(dialog.locator('.grader-panel-col')).toHaveCSS('width', '464px');
+  await expect
+    .poll(() => dialog.locator('.grader-panel-col').evaluate(el => el.getBoundingClientRect().width))
+    .toBeGreaterThanOrEqual(560);
+  expect(
+    await dialog.locator('.grader-panel-col').evaluate(el => el.getBoundingClientRect().width),
+  ).toBeLessThanOrEqual(760);
   // To Grade, from Show's menu, steps through the work waiting.
   await dialog.locator('.grader-show-btn').click();
   await dialog.locator('.grader-show [data-show="tograde"]').click();
