@@ -40,6 +40,24 @@ async function openBox(page, key) {
   await expect(head).toHaveAttribute('aria-expanded', 'true');
 }
 const settle = page => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))));
+/* The left column has stopped scrolling: its place read the same over a few frames. */
+const still = page =>
+  page.evaluate(
+    () =>
+      new Promise(done => {
+        const sc = document.querySelector('.wc-left');
+        let last = -1;
+        let same = 0;
+        const tick = () => {
+          const now = sc.scrollTop;
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 3) done(0);
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
 /* The on-screen top of a skill row of the Strength box, by its id. */
 const topOf = (page, id) =>
   page.evaluate(i => {
@@ -73,7 +91,7 @@ for (const font of FONTS)
         }
       });
 
-      test('Strength: Say This on a lower row names the group and the page keeps its place; x reverses it @flaky', async ({
+      test('Strength: Say This on a lower row names the group and the page keeps its place; x reverses it', async ({
         page,
       }) => {
         await openBox(page, 'strength');
@@ -90,7 +108,10 @@ for (const font of FONTS)
         const n = await says.count();
         expect(n).toBeGreaterThan(1);
         const say = says.nth(n - 1);
-        await say.scrollIntoViewIfNeeded();
+        // Centred, clear of the Undo note at the foot of the window, so the press itself scrolls nothing.
+        await still(page);
+        await say.evaluate(el => el.scrollIntoView({ block: 'center' }));
+        await still(page);
         const id = await say.evaluate(el => el.closest('.wc-fact-wrap').getAttribute('data-fact'));
         const next = await nextId(page, id);
         expect(next).not.toBeNull();
@@ -120,6 +141,7 @@ for (const font of FONTS)
         const nextBack = await nextId(page, id);
         const x = box(page, 'strength').locator('.wc-line .wc-x').first();
         await x.scrollIntoViewIfNeeded();
+        await still(page);
         const at = await topOf(page, nextBack);
         await x.click();
         await expect(box(page, 'strength').locator('.wc-group')).toHaveCount(0);

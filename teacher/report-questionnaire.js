@@ -5084,9 +5084,8 @@ window.ReportQuestionnaire = (function () {
         _writeRows(st);
         // A typed sentence was never in a bank: Undo is the way back.
         _undoToast(st, 'Removed from the comment.', removed);
-        _focusAny([
+        ReportWc.focusAfter(el, [
           '#tq-sentences [data-row="' + Math.min(i, _rows[key].length - 1) + '"] .qn-srow-handle[tabindex]',
-          '.wc-box [data-do="wcBrowse"]',
         ]);
         return;
       }

@@ -2,6 +2,7 @@
    Write Your Work, W8). The writing as a white sheet; each commented passage tinted and numbered; each comment
    under its paragraph. */
 .m-wr {
+  position: relative;
   margin: 0 0 var(--space-3);
 }
 .m-wr-sheet {
@@ -105,4 +106,89 @@
 }
 .m-wr-c-text {
   overflow-wrap: anywhere;
+}
+
+/* Commenting on the phone (teacher-mobile/grade-writing-comments.js; W10): the sentence tapped or the words
+   selected, lit, with Comment beside them; a tinted passage and its comment open their sheet when tapped. */
+.m-wr-sheet .wc-mark,
+.m-wr-c[data-id] {
+  cursor: pointer;
+}
+.m-wr-hover-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.m-wr-hover {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(0, 122, 255, 0.12);
+  box-shadow: inset 0 -2px 0 var(--link);
+}
+.m-wr-comment-btn {
+  position: absolute;
+  z-index: 3;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--active-fill, #0066cc);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+}
+.m-wc-quote {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.m-wc-quote q {
+  quotes: '“' '”';
+}
+.m-wc-bank-btn {
+  width: 100%;
+  border: 0;
+  background: var(--surface);
+  color: var(--link);
+  font: inherit;
+  text-align: left;
+}
+.m-wc-bank {
+  display: flex;
+  flex-direction: column;
+  max-height: 40vh;
+  overflow-y: auto;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.m-wc-bank[hidden] {
+  display: none;
+}
+.m-wc-bank-item {
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--divider-subtle);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.m-wc-bank-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.m-wc-delete {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--priority);
+  font: inherit;
+  font-size: 17px;
 }
