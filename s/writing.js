@@ -82,6 +82,7 @@
       } else {
         w.doc = got.doc;
         w.rev = got.rev;
+        w.comments = got.comments || []; // revising: the teacher's comments, beside the editor (W7)
         w.savedText = got.rev ? JSON.stringify(got.doc) : JSON.stringify(M.empty());
         w.status = 'saved';
         // A revision with no draft yet starts from the writing returned: unsaved until the first save.

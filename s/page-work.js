@@ -236,6 +236,8 @@
     var got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
     var pages = readyPages(ui, p) || [];
     var i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
+    // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
+    var wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
     var body;
     if (got && got.state === 'failed') {
       body =
@@ -246,9 +248,9 @@
     } else if (!got || got.state !== 'ready') {
       body = '<p class="sp-lead sp-msg-calm" role="status">Getting your work…</p>';
     } else if (!pages.length) {
-      body = '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
+      body = wr || '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
     } else {
-      body = workPageHtml(view, ui, pages, p);
+      body = wr + workPageHtml(view, ui, pages, p);
     }
     return (
       '<section class="sp-feedback sp-work" aria-labelledby="sp-work-title">' +

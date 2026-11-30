@@ -713,6 +713,8 @@ interface Window {
   WritingMarks: any;
   WritingCommentsView: any;
   WritingComments: any;
+  // Returned writing on the student's page (W7): s/writing-returned.js.
+  WritingReturned: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }

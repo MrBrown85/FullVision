@@ -243,6 +243,7 @@
     "s/writing-keys.js",
     "s/writing-view.js",
     "s/writing.js",
+    "s/writing-returned.js",
     "s/rubric-whole.js",
     "shared/website-ask.js",
     "s/settings.js",

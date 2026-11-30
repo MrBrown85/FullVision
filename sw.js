@@ -161,6 +161,7 @@ const PRECACHE_URLS = [
   '/s/writing.js',
   '/s/send-writing.js',
   '/s/writing.css',
+  '/s/writing-returned.js',
   '/s/feedback.js',
   '/s/handouts.js',
   '/s/reflect.js',
