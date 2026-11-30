@@ -219,7 +219,7 @@ const PRECACHE_URLS = [
   // Demo Mode's sample class (DEFAULT_COURSES) is read from this file on
   // every start, never from the saved classes, so an offline start needs
   // it. The address is exactly the one shared/data-demo.js _loadSeedScript asks.
-  '/shared/seed-data.js?v=47',
+  '/shared/seed-data.js?v=48',
   '/teacher/comment-realiser.js',
   '/teacher/comment-lint.js',
   '/shared/bank-comment.js',
@@ -350,6 +350,9 @@ const PRECACHE_URLS = [
   '/teacher/student-evidence.js',
   '/teacher/competency-evidence.js',
   '/shared/work-viewer.js',
+  '/shared/writing-work.js',
+  '/shared/work-glance.js',
+  '/teacher/writing-work.css',
   '/shared/work-wall.js',
   '/teacher/student-overrides.js',
   '/teacher/rubric-print-controls.js',

@@ -283,6 +283,7 @@
     "shared/link-nav.js",
     "shared/rubric-checks.js",
     "shared/work-thumbs.js",
+    "shared/writing-work.js",
     "shared/rubric-draft.js",
     "shared/markup-draw.js",
     "shared/questionnaire-templates.js"

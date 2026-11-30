@@ -123,8 +123,8 @@
         .join('') +
       '</div>' +
       _zoomHtml(w, fits, fit) +
-      // Side by Side turns each page by its own Rotate, on its corner.
-      (fit === 'all'
+      // Side by Side turns each page by its own Rotate, on its corner; writing alone has no page to turn.
+      (fit === 'all' || w.photoPages === 0
         ? ''
         : '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
           ROTATE +

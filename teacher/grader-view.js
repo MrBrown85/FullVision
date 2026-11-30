@@ -161,6 +161,7 @@
     Array.prototype.forEach.call(sheets, function (sheet) {
       var surface = sheet.querySelector('.grader-work-surface');
       var img = sheet.querySelector('.grader-work-img');
+      if (sheet.classList.contains('is-writing')) return room && _sizeWriting(sheet, fit, room, sheets.length, z);
       if (!surface) return;
       var turn = w.turns[surface.dataset.fileId] || 0;
       var side = turn % 180 !== 0;
@@ -175,6 +176,18 @@
       surface.style.width = (side ? height : width) + 'px';
       surface.style.height = (side ? width : height) + 'px';
     });
+  }
+
+  /* A sheet of writing (shared/writing-work.js): as wide as a letter page would be for the fit and percent, at
+     least a page tall and as long as the writing, its words scaled with it. It never turns. */
+  function _sizeWriting(sheet, fit, room, n, z) {
+    var width = Math.max(40, Math.floor(_fitWidth(fit, room, LETTER, n) * z));
+    sheet.dataset.turn = '0';
+    sheet.style.width = width + 'px';
+    sheet.style.height = '';
+    sheet.style.minHeight = Math.round(width * LETTER) + 'px';
+    var words = sheet.querySelector('.grader-work-writing');
+    if (words) words.style.fontSize = window.WritingWork.fontPx(width) + 'px';
   }
 
   /* The page under the pane's centre and where on it: { sheet, fx, fy }. */
@@ -310,7 +323,9 @@
     var scroll = dialog && dialog.querySelector('.grader-work-scroll');
     var at = scroll && _anchor(scroll);
     if (!at) return 0;
-    return Math.max(0, Array.prototype.indexOf.call(scroll.querySelectorAll('.grader-work-sheet'), at.sheet));
+    // A photo page's place among the photos: the writing's sheet is not one (Rotate and Mark Up are the photos').
+    var photos = scroll.querySelectorAll('.grader-work-sheet:not(.is-writing)');
+    return Math.max(0, Array.prototype.indexOf.call(photos, at.sheet));
   }
 
   return {

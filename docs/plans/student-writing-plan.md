@@ -1,6 +1,6 @@
 # Students' typed work: Write Your Work
 
-Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. The artboard is "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q); the SQL is `migrations/2026112702_student_writing.sql`. W1 is applied, W2 is on `main`, W3's routes are deployed (Nov 30, from main @ 7fb9858e, checked file by file against the commit), and W4, the student's editor, is built behind the flag. The artboard was not open to W4's build (it is on Colin's other account): W4 follows this plan's words and `docs/design.md`.
+Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. The artboard is "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q); the SQL is `migrations/2026112702_student_writing.sql`. W1 is applied, W2 is on `main`, W3's routes are deployed (Nov 30, from main @ 7fb9858e, checked file by file against the commit), W4, the student's editor, is on `main` behind the flag, and W5, the teacher's reading view, is built behind it (Demo Mode's sample writing is on the KMT & States of Matter Lab). Not in W5: the Dashboard inbox's stacks show writing alone as their plain lined sheet, not its first lines. The artboard was not open to W4's build (it is on Colin's other account): W4 follows this plan's words and `docs/design.md`.
 
 ## Colin's decisions (Nov 27 2026)
 

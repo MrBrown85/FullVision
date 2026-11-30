@@ -475,6 +475,8 @@ declare var PageDashboard: any; // teacher/page-dashboard.js
 declare var BuildFlags: { on(name: string): boolean };
 declare var WorkThumbs: any;
 declare var WorkWall: any;
+declare var WritingWork: any;
+declare var WorkGlance: any;
 declare var PageAssignments: any;
 declare function segSelect(btn: Element): void; // teacher/ui.js
 declare var StudentCards: any;

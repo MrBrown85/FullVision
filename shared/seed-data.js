@@ -4392,6 +4392,130 @@ function _demoDayAfter(day, n) {
   return new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 }
 
+/* ── Sample writing (Write Your Work, W5) ──────────────────────────
+   Three students' typed lab reports on the KMT & States of Matter Lab, sent from the student page's editor
+   (docs/plans/student-writing-plan.md). Seeded only with the build flag studentWriting on, so the sample class is
+   as it was until W9. The whole document rides on the submission as writing.body (Demo Mode only; a signed-in
+   class reads it from get_submission_writing). Each is a document by the writing's rule (shared/writing-rule.js). */
+var DEMO_WRITING = [
+  [
+    'st8',
+    0,
+    '19:12',
+    [
+      { t: 'h1', c: [{ x: 'Heating and Cooling Curves of Water' }] },
+      { t: 'h2', c: [{ x: 'Question' }] },
+      { t: 'p', c: [{ x: 'What happens to the temperature of water while it melts and boils?' }] },
+      { t: 'h2', c: [{ x: 'Observations' }] },
+      {
+        t: 'table',
+        rows: [
+          [
+            { c: [{ x: 'Time (min)', b: true }] },
+            { c: [{ x: 'Temperature (°C)', b: true }] },
+            { c: [{ x: 'What we saw', b: true }] },
+          ],
+          [{ c: [{ x: '0' }] }, { c: [{ x: '-8' }] }, { c: [{ x: 'Solid ice' }] }],
+          [{ c: [{ x: '4' }] }, { c: [{ x: '0' }] }, { c: [{ x: 'Ice melting, water around it' }] }],
+          [{ c: [{ x: '10' }] }, { c: [{ x: '0' }] }, { c: [{ x: 'Still melting' }] }],
+          [{ c: [{ x: '18' }] }, { c: [{ x: '62' }] }, { c: [{ x: 'All liquid' }] }],
+          [{ c: [{ x: '26' }] }, { c: [{ x: '99' }] }, { c: [{ x: 'Boiling, lots of bubbles' }] }],
+        ],
+      },
+      { t: 'h2', c: [{ x: 'Conclusion' }] },
+      {
+        t: 'p',
+        c: [
+          { x: 'The temperature stayed at ' },
+          { x: '0 °C', b: true },
+          {
+            x: ' the whole time the ice was melting, even though the hot plate was on. The energy was going into breaking the attractions between the particles, not into making them move faster. The same thing happened at about ',
+          },
+          { x: '99 °C', b: true },
+          { x: ' when the water boiled.' },
+        ],
+      },
+    ],
+  ],
+  [
+    'st9',
+    1,
+    '07:45',
+    [
+      { t: 'h1', c: [{ x: 'KMT Lab Report' }] },
+      {
+        t: 'p',
+        c: [{ x: 'The kinetic molecular theory says that all matter is made of particles that are always moving.' }],
+      },
+      {
+        t: 'ul',
+        items: [
+          { c: [{ x: 'In a solid the particles vibrate in place.' }] },
+          { c: [{ x: 'In a liquid they slide past each other.' }] },
+          { c: [{ x: 'In a gas they move fast and far apart.' }] },
+        ],
+      },
+      {
+        t: 'p',
+        c: [
+          { x: 'When we heated the ice, the line on our graph went up, then went ' },
+          { x: 'flat', i: true },
+          { x: ' while it melted, then up again. I think the flat part is when the particles are changing state.' },
+        ],
+      },
+    ],
+  ],
+  [
+    'st11',
+    2,
+    '21:30',
+    [
+      { t: 'h1', c: [{ x: 'States of Matter' }] },
+      { t: 'p', c: [{ x: 'We heated ice and measured the temperature every two minutes.' }] },
+      {
+        t: 'ol',
+        items: [
+          { c: [{ x: 'The ice got warmer until it reached 0 °C.' }] },
+          { c: [{ x: 'It stayed at 0 °C until it all melted.' }] },
+          { c: [{ x: 'The water heated up to 100 °C and boiled.' }] },
+        ],
+      },
+      { t: 'p', c: [{ x: 'I was away for the cooling part, so I could not do that graph.' }] },
+    ],
+  ],
+];
+
+/* The sample writing as sent submissions: writing alone, with its length and first lines as the class's list
+   gives them (public._submission_json), and the document itself. */
+function _demoWritingSubmissions(kmt, roster) {
+  if (typeof BuildFlags === 'undefined' || !BuildFlags.on('studentWriting') || !kmt || !kmt.date) return [];
+  if (typeof WritingModel === 'undefined') return [];
+  var day = String(kmt.date).slice(0, 10);
+  return DEMO_WRITING.filter(function (row) {
+    return roster[row[0]];
+  }).map(function (row) {
+    var sentAt = _demoDayAfter(day, row[1]) + 'T' + row[2] + ':00.000Z';
+    var body = { v: 1, blocks: row[3] };
+    var plain = WritingModel.plainText(body);
+    return {
+      id: 'demo-sub-' + row[0] + '-sci8a4',
+      assessment_id: 'sci8a4',
+      enrollment_id: row[0],
+      version: 1,
+      state: 'sent',
+      sent_by: 'student',
+      on_paper: false,
+      is_late: row[1] > 1,
+      note: null,
+      followed_plan: null,
+      created_at: sentAt,
+      sent_at: sentAt,
+      files: [],
+      writing: { chars: WritingModel.cpLength(plain), start: Array.from(plain).slice(0, 280).join(''), body: body },
+    };
+  });
+}
+
 function seedDemoStudentWork() {
   if (typeof saveDemoStudentWork !== 'function' || !COURSES.sci8) return false;
   if (localStorage.getItem('gb-student-work-sci8') != null) return false;
@@ -4424,7 +4548,8 @@ function seedDemoStudentWork() {
     })
     .map(function (one) {
       return _demoSubmission(one.aid, one.day, one.row);
-    });
+    })
+    .concat(_demoWritingSubmissions(kmt, roster));
   var assessments = [{ id: 'sci8a1', students_send: 'photos', after_due: 'keep', accept_until: null }];
   if (kmt && kmt.date) {
     assessments.push({
