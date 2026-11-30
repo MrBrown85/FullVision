@@ -63,7 +63,7 @@ Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 
 
 ## Flaky tests
 
-A test that fails at random is set aside, not chased: add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking), open an issue labelled `flaky-test` naming the spec and the failure, and fix it in its own pull request.
+A test that fails at random is set aside, not chased: add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking), open an issue labelled `flaky-test` naming the spec and the failure, and fix it in its own pull request. A unit test set aside the same way uses `it.skipIf(!process.env.FV_FLAKY)` with `@flaky` in its title; `FV_FLAKY=1 npx vitest run` runs it.
 
 A test that fails twice under load is a lead before it is noise. Run it alone, then trace what the app did: more than one "flake" has turned out to be a real bug (a menu closed by a late redraw; the phone grader naming a passed student).
 

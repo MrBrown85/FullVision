@@ -306,15 +306,45 @@ async function setMode(page, { place, size }) {
   );
 }
 
-// A level fine-tuned, so DEV+ shows: the first criterion at Developing +.
+// A level fine-tuned: the first criterion at Developing +, reading the whole level where it fits, else DEV+.
 async function devPlus(dialog) {
   const crit = dialog.locator('.grdt-crit').first();
-  if ((await crit.locator('.grdl-level.is-on .lvl-code').textContent()) !== 'DEV+') {
-    if (!(await crit.locator('.grdl-level.is-on[data-level="2"]').count()))
-      await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
-    await crit.locator('.grdl-stepper [data-mod="1"]').click();
-  }
-  await expect(crit.locator('.grdl-level.has-code .lvl-code')).toHaveText('DEV+');
+  if (!(await crit.locator('.grdl-level.is-on[data-level="2"]').count()))
+    await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
+  const plus = crit.locator('.grdl-stepper [data-mod="1"]');
+  if ((await plus.getAttribute('aria-pressed')) !== 'true') await plus.click();
+  await expectLabel(crit, 'Developing +', 'DEV+', 'devPlus');
+}
+
+/* The chosen level's label: its whole level when that fits the button beside its − | +,
+   its code only when the whole level would be cut (Colin, Nov 30 2026: "if it can fit the
+   term, it should keep the term"); either way nothing is cut and it ends before the − | +. */
+async function expectLabel(crit, word, code, where) {
+  const label = crit.locator('.grdl-level.is-on .lvl-code');
+  await expect(label, where).toHaveText(
+    new RegExp('^(' + word.replace('+', '\\+') + '|' + code.replace('+', '\\+') + ')$'),
+  );
+  const m = await crit.evaluate((c, word) => {
+    const b = c.querySelector('.grdl-level.is-on');
+    const l = b.querySelector('.lvl-code');
+    const shown = l.textContent;
+    const box = l.getBoundingClientRect();
+    const stepper = c.querySelector('.grdl-stepper').getBoundingClientRect();
+    const out = { shown, right: box.right, stepper: stepper.left, sw: b.scrollWidth, cw: b.clientWidth };
+    // Would the whole level fit at the row's own share? Measured with the word in, then put back.
+    const pick = b.closest('.grdl-pick');
+    const grow = pick.style.flexGrow;
+    pick.style.removeProperty('flex-grow');
+    l.textContent = word;
+    out.wordFits = !(b.scrollWidth > b.clientWidth + 1);
+    l.textContent = shown;
+    pick.style.flexGrow = grow;
+    return out;
+  }, word);
+  expect(m.shown, where + ': the whole level whenever it fits').toBe(m.wordFits ? word : code);
+  expect(m.right, where).toBeLessThanOrEqual(m.stepper + 0.5);
+  // scrollWidth and clientWidth are whole pixels, rounded apart: within one is not cut (GraderFoot's own test).
+  expect(m.sw, where).toBeLessThanOrEqual(m.cw + 1);
 }
 
 for (const font of ['page', 'wide']) {
@@ -353,22 +383,28 @@ for (const font of ['page', 'wide']) {
   });
 }
 
-test('a chosen level fine-tuned reads its code with its sign: DEV+', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 860 });
+test('a chosen level reads the whole level where it fits, its code (DEV+) only where it does not', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
   const at = await demo(page);
   const dialog = await openGrader(page, at.sid);
   const crit = dialog.locator('.grdt-crit').first();
   await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
   const chosen = crit.locator('.grdl-level.is-on');
-  // Chosen, it reads its code beside its − | +, and is named by its whole name.
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV');
+  // The large rubric on a wide screen: the whole level, beside its − | +, named by it.
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
   await expect(chosen).toHaveAccessibleName('Developing');
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV+');
-  // The whole level is its name for a screen reader.
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing +');
   await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
+  // The small rubric on a Dell: too narrow for the whole level, so its code, still named in full.
+  await page.setViewportSize({ width: 1366, height: 657 });
+  await dialog.locator('.grader-handle').click();
+  await expect(dialog).toHaveClass(/is-focus/);
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV+');
+  await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
+  await expectLabel(crit, 'Developing +', 'DEV+', 'small');
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV');
+  await expectLabel(crit, 'Developing', 'DEV', 'small, no sign');
 });
 
 for (const [width, height] of [
@@ -506,15 +542,7 @@ for (const font of ['page', 'wide']) {
           if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
         }
         const where = font + ' ' + width + 'x' + height + ' ' + code;
-        await expect(crit.locator('.grdl-level.is-on .lvl-code'), where).toHaveText(code);
-        const m = await crit.evaluate(c => {
-          const label = c.querySelector('.grdl-level.is-on');
-          const code = label.querySelector('.lvl-code').getBoundingClientRect();
-          const stepper = c.querySelector('.grdl-stepper').getBoundingClientRect();
-          return { right: code.right, stepper: stepper.left, sw: label.scrollWidth, cw: label.clientWidth };
-        });
-        expect(m.right, where).toBeLessThanOrEqual(m.stepper);
-        expect(m.sw, where).toBeLessThanOrEqual(m.cw);
+        await expectLabel(crit, { '-1': 'Developing −', 1: 'Developing +' }[mod] || 'Developing', code, where);
       }
       await page.keyboard.press('Escape');
     }

@@ -58,6 +58,7 @@ const REPORTS = [
   '/teacher/report-one-head.js',
   '/teacher/report-one-opts.js',
   '/teacher/report-print-paper.js',
+  '/teacher/report-print-who.js',
   '/teacher/page-reports.js',
 ];
 

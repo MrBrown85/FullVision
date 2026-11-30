@@ -44,7 +44,7 @@ test('no description: no Assignment Description box, and the sheets print as bef
   await openDemo(page);
   await setDescription(page, '');
   const dialog = await openDialog(page);
-  await expect(dialog.getByRole('checkbox', { name: 'Assignment Description' })).toHaveCount(0);
+  await expect(dialog.getByRole('switch', { name: 'Assignment Description' })).toHaveCount(0);
   await expect(page.locator('#rubric-print-root .rubric-desc')).toHaveCount(0);
 });
 
@@ -52,12 +52,12 @@ test('Assignment Description is off by default and prints above the rubric when 
   await openDemo(page);
   await setDescription(page, 'Plan a fair test.\nUse two trials.');
   const dialog = await openDialog(page, { mode: 'blank' });
-  const box = dialog.getByRole('checkbox', { name: 'Assignment Description' });
+  const box = dialog.getByRole('switch', { name: 'Assignment Description' });
   await expect(box).not.toBeChecked();
   // First in Include, as it prints first.
-  await expect(dialog.locator('fieldset:has(legend:text-is("Include")) input').first()).toHaveAttribute(
-    'data-include',
-    'description',
+  await expect(dialog.locator('.pb-section:has(.pb-section-name:text-is("Include")) input').first()).toHaveAttribute(
+    'data-opt',
+    'inc-description',
   );
   await expect(page.locator('#rubric-print-root .rubric-desc')).toHaveCount(0);
   await box.check();
@@ -71,8 +71,8 @@ test('Assignment Description is off by default and prints above the rubric when 
   });
   expect(order.slice(0, 3)).toEqual(['rubric-head', 'rubric-desc', 'rubric-table']);
   // Completed rubrics offer it too, and remember the choice.
-  await dialog.getByRole('radio', { name: /Completed Rubrics/ }).check({ force: true });
-  await expect(dialog.getByRole('checkbox', { name: 'Assignment Description' })).toBeChecked();
+  await dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Completed' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Assignment Description' })).toBeChecked();
   await expect(page.locator('#rubric-print-root .rubric-sheet .rubric-desc').first()).toContainText(
     'Plan a fair test.',
   );
@@ -90,7 +90,7 @@ for (const wide of [false, true]) {
     );
     const dialog = await openDialog(page);
     for (const layout of ['half', 'quarter']) {
-      await dialog.locator(`input[name="rp-layout"][value="${layout}"]`).check({ force: true });
+      await dialog.locator(`[data-seg="layout"][data-value="${layout}"]`).click();
       await expect(page.locator(`#rubric-print-root .rubric-page.layout-${layout}`)).not.toHaveCount(0);
       const fit = await page.evaluate(() => {
         const sheets = [...document.querySelectorAll('#rubric-print-root .rubric-sheet:not(.is-blank)')];
@@ -103,7 +103,7 @@ for (const wide of [false, true]) {
       expect(fit.sheets).toBeGreaterThan(1);
       expect(fit.withDesc).toBe(fit.sheets);
       expect(fit.over).toBe(0);
-      await expect(dialog.locator('#rp-status')).not.toContainText('cut off');
+      await expect(dialog.locator('#pb-summary')).not.toContainText('cut off');
     }
   });
 }

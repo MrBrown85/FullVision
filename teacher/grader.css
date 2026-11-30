@@ -884,6 +884,33 @@ button.grader-chip {
   cursor: cell;
   touch-action: none;
 }
+/* The Hand (teacher/grader-pan.js): with Mark Up away a mouse drags the work; chosen, or held
+   on Space, any pointer does, a finger too. It follows one to one, nothing glides after. */
+@media (hover: hover) and (pointer: fine) {
+  .grader-work-scroll[data-tool=''] .grader-work-pages:not(.fit-all) .grader-work-surface {
+    cursor: grab;
+  }
+}
+.grader-work-scroll[data-tool='hand'] .grader-work-surface,
+.grader-work-scroll.is-hand .grader-work-surface {
+  cursor: grab;
+  touch-action: none;
+}
+.grader-work-scroll.is-panning,
+.grader-work-scroll.is-panning * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Over: past Fit Width and any zoom in, the pages have room to move out from under the rubric
+   (what it covers, --work-covered, GraderTools.fitBars). */
+@media (min-width: 901px) {
+  .grader-dialog.has-work.is-over .grader-work-pages:not(.fit-page):not(.fit-all) {
+    box-sizing: content-box;
+    width: 100%;
+    padding-right: var(--work-covered, 0px);
+  }
+}
 
 /* Under the pages: the student's note and links; with nothing in, Add Work. */
 .grader-work-note,
@@ -1805,9 +1832,9 @@ button.grader-chip {
   }
 }
 
-/* The chosen level reads as its code with its sign ("DEV", "DEV+"), so the level and its
-   fine-tune show whole beside its − | + (Colin, Nov 30 2026: "it should read DEV+ to save
-   space. teachers know those codes"). The whole name is the button's name and its hover. */
+/* The chosen level reads its whole level with its sign ("Developing +") beside its − | +,
+   and its code ("DEV+") only where that is cut (GraderFoot; Colin, Nov 30 2026: "it should
+   only show the short-form if the size of the space requires it to"). */
 .lvl-code {
   display: none;
 }

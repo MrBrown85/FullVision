@@ -157,6 +157,8 @@
     var over = dialog.classList.contains('is-over') && !!col && getComputedStyle(col).position === 'absolute';
     var visible = over ? col.getBoundingClientRect().left - wr.left : wr.width;
     work.style.setProperty('--work-visible', Math.max(0, Math.round(visible)) + 'px');
+    // What the rubric covers, Over: the pages get that much room to move out from under it.
+    work.style.setProperty('--work-covered', Math.max(0, Math.round(wr.width - visible)) + 'px');
     var room = visible - 24;
     ['.grader-work-bar', '.grader-markup-tray'].forEach(function (sel) {
       var bar = work.querySelector(sel);
@@ -172,11 +174,22 @@
 
   /* ── Mark Up's tools (teacher/markup.js draws their state) ── */
 
-  var TOOL_NAMES = { pen: 'Pen', highlight: 'Highlight', note: 'Note', tick: 'Tick', cross: 'Cross', eraser: 'Eraser' };
+  var TOOL_NAMES = {
+    hand: 'Hand',
+    pen: 'Pen',
+    highlight: 'Highlight',
+    note: 'Note',
+    tick: 'Tick',
+    cross: 'Cross',
+    eraser: 'Eraser',
+  };
+  // The Hand's hover says how to reach it from the keyboard (teacher/grader-pan.js).
+  var TOOL_TIPS = { hand: 'Hand: drag to move the work (H, or hold Space)' };
   var COLOR_NAMES = { red: 'Red', green: 'Green', blue: 'Blue' };
 
   // The board's line icons, drawn in the button's own colour.
   var ICONS = {
+    hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     highlight:
       '<path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
@@ -200,23 +213,27 @@
     );
   }
 
+  // One of Mark Up's tools, its name beside its icon. html-safe: fixed words, icons and tool names
+  function _toolHtml(t) {
+    return (
+      '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
+      t +
+      '" title="' +
+      (TOOL_TIPS[t] || TOOL_NAMES[t]) +
+      '" aria-label="' +
+      TOOL_NAMES[t] +
+      '" aria-pressed="false">' +
+      _icon(t, 14) +
+      '<span class="markup-tool-name">' +
+      TOOL_NAMES[t] +
+      '</span></button>'
+    );
+  }
+
   // html-safe: fixed words, icons and tool names
   function trayHtml(D) {
-    var tools = D.TOOLS.map(function (t) {
-      return (
-        '<button type="button" class="seg-btn markup-tool" data-mk-tool="' +
-        t +
-        '" title="' +
-        TOOL_NAMES[t] +
-        '" aria-label="' +
-        TOOL_NAMES[t] +
-        '" aria-pressed="false">' +
-        _icon(t, 14) +
-        '<span class="markup-tool-name">' +
-        TOOL_NAMES[t] +
-        '</span></button>'
-      );
-    }).join('');
+    // The Hand first: it moves the work instead of marking it (GraderPan).
+    var tools = ['hand'].concat(D.TOOLS).map(_toolHtml).join('');
     var colors = Object.keys(D.COLORS)
       .map(function (c) {
         return (

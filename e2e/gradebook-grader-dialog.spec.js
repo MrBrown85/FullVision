@@ -112,7 +112,7 @@ test('a click anywhere on a chosen rubric level clears it', async ({ page }) => 
   await expect(dialog.locator('.grdl-level.is-on')).toHaveAccessibleName(
     await page.evaluate(() => scoreLevelText(3, 1)),
   );
-  await expect(dialog.locator('.grdl-level.is-on .lvl-code')).toHaveText('PRF+');
+  await expect(dialog.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient +');
   await slowClick(page, dialog.locator('.grdl-level.is-on'));
   await expect(dialog.locator('.grdl-level.is-on')).toHaveCount(0);
   await expect(dialog.locator('.grader-grade')).toHaveText('Not Graded');

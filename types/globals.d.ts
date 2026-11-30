@@ -154,6 +154,7 @@ interface Window {
   ReportLegend: any;
   ReportStudentPage: any;
   ReportPrintPaper: unknown;
+  ReportPrintWho: unknown;
   // The Overview's picture of the grade (teacher/student-overview.js).
   StudentOverview: unknown;
   // Your Competencies on the student Overview, and the ranking the Competencies tab shares (teacher/student-comps.js).
@@ -518,6 +519,12 @@ interface Window {
   };
 }
 declare var PrintLegal: Window['PrintLegal'];
+
+// One Print Box, the frame of every print dialog (teacher/print-box.js).
+interface Window {
+  PrintBox: any;
+}
+declare var PrintBox: Window['PrintBox'];
 
 // The Comment Bank per rubric (shared/rubric-comments.js).
 interface Window {
