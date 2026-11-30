@@ -248,7 +248,9 @@
     } else if (!got || got.state !== 'ready') {
       body = '<p class="sp-lead sp-msg-calm" role="status">Getting your work…</p>';
     } else if (!pages.length) {
-      body = wr || '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
+      // Pages that came but can't be shown still say so; writing alone needs no such line.
+      var none = '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
+      body = wr + (!wr || (Array.isArray(got.pages) && got.pages.length) ? none : '');
     } else {
       body = wr + workPageHtml(view, ui, pages, p);
     }

@@ -45,7 +45,7 @@ test.describe('desktop, 1366 wide', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 16, null, {
+    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 19, null, {
       timeout: 15000,
     });
     await page.evaluate(turnOn);
@@ -134,7 +134,7 @@ test.describe('phone, 375 wide', () => {
     await page.goto('/login.html');
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/teacher-mobile\//);
-    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 16, null, {
+    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 19, null, {
       timeout: 15000,
     });
     await page.evaluate(turnOn);

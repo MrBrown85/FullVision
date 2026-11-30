@@ -122,7 +122,11 @@ window.WritingMarks = (function () {
           return b - a;
         });
       here.forEach(function (x) {
-        e.t.splitText(M.toUtf16(e.t.data, x - e.start));
+        // splitText by hand: the same in every browser, and in the tests' DOM, which has none.
+        var u = M.toUtf16(e.t.data, x - e.start);
+        var rest = e.t.ownerDocument.createTextNode(e.t.data.slice(u));
+        e.t.data = e.t.data.slice(0, u);
+        e.t.parentNode.insertBefore(rest, e.t.nextSibling);
       });
     });
   }

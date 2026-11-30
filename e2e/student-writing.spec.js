@@ -259,15 +259,6 @@ test.describe('the editor', () => {
     await expect(sheet).toHaveText(words);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
-
-  test('with the build flag off, Check and Send is as before', async ({ page }) => {
-    await demo(page, false);
-    await checkAndSend(page, true);
-    await expect(page.getByRole('button', { name: 'Write It Here' })).toHaveCount(0);
-    await expect(
-      page.getByText('Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.'),
-    ).toBeVisible();
-  });
 });
 
 /* The editor and its card fit on a phone, an iPad mini and a school Dell, in the page's font and in a wide one

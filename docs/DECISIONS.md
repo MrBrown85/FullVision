@@ -1891,6 +1891,20 @@ Colin, Nov 27 2026: students need to submit their actual work as rich text, not 
 
 Supersedes, for typed work only, "Grades, photos and sign-in on the student page" 8 (Photos and PDFs only): a Word or Google document can now be pasted into Write It Here; a file upload is still photos or PDFs. Data stays in Canada, the student's side goes through `student-submit`, and no third-party editor service is used.
 
+### How pinned comments work (2026-11-30)
+
+Colin approved the board "Pinned Comments on Student Writing" (https://claude.ai/artifact/PSmAAoLB9FkYLJRAK173Ac) after the council and quad review, revised row: "Build it". Built in W6 to W8 (#2055, #2056, #2057) and turned on in W9.
+
+1. **Select words, or Comment with nothing selected.** A Comment button shows above selected words; Comment on the floating bar with nothing selected pins to the sentence clicked, which suits an iPad.
+2. **The card has a ✕, no Cancel button.** Escape or the ✕ closes it; an empty card goes.
+3. **From the Bank fills the field** to edit before saving, most used first; Add to Bank keeps a typed comment in the rubric's overall comments.
+4. **The comment column shows only while there are comments**; otherwise the sheet keeps its whole fit.
+5. **Writing stays at reading size** (16 px at 100%) and reflows to its sheet, rather than shrinking with the sheet as a photo does.
+6. **Students see comments tinted and numbered:** under each paragraph on a phone, in a column on a Chromebook. While revising, they are listed above the editor with the words each was on, quoted, since the student's edits move the words.
+7. **The phone reads writing and comments**; adding comments on the phone is not built.
+
+Known gap: signed in, To Return counts comments waiting to be given only on work the grader has opened, since no class list carries that state.
+
 ## Pronouns suggested by MyEd's Gender (2026-11-29)
 
 Teachers set pronouns one student at a time, and Generate uses them in every comment. A MyEducation BC class list carries Gender, so the roster import reads it, as a suggestion only (Colin, Nov 27: "build it that way").

@@ -4568,11 +4568,53 @@ function seedDemoStudentWork() {
       group_work: 'group',
     });
   }
-  return saveDemoStudentWork('sci8', {
+  var saved = saveDemoStudentWork('sci8', {
     course: { send_work: false },
     assessments: assessments,
     submissions: submissions,
   });
+  if (saved) _demoWritingComments();
+  return saved;
+}
+
+/* Two of the teacher's comments pinned to Fatima's report (Write Your Work, W6), in the Lab Investigation Rubric's
+   Comment Bank words, given with her returned grade. Kept as shared/data-writing-comments.js keeps Demo Mode's. */
+var DEMO_WRITING_COMMENTS = [
+  // [the passage's first words, its last words, the comment]
+  [
+    'What happens to the temperature of water while it melts and boils?',
+    'melts and boils?',
+    'Your question was testable and you kept the other variables the same.',
+  ],
+  [
+    'The temperature stayed at ',
+    'even though the hot plate was on.',
+    'You stated your result clearly and used the science words correctly.',
+  ],
+];
+function _demoWritingComments() {
+  var row = DEMO_WRITING.filter(function (r) {
+    return r[0] === 'st8';
+  })[0];
+  if (!row || typeof WritingModel === 'undefined') return;
+  var plain = WritingModel.plainText({ v: 1, blocks: row[3] });
+  var list = DEMO_WRITING_COMMENTS.map(function (c, i) {
+    var from = plain.indexOf(c[0]);
+    var to = plain.indexOf(c[1], from) + c[1].length;
+    return {
+      id: 'demo-c' + (i + 1),
+      start: WritingModel.toCodePoints(plain, from),
+      end: WritingModel.toCodePoints(plain, to),
+      text: c[2],
+    };
+  });
+  var store = {};
+  store['demo-sub-st8-sci8a4'] = { rev: 1, comments: list, given: list, given_rev: 1 };
+  try {
+    localStorage.setItem('gb-student-writing-sci8', JSON.stringify(store));
+  } catch (e) {
+    /* a full store: the sample goes without them */
+  }
 }
 
 // One sample submission: row is [student, pages, sent by, days after `day`,

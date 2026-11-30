@@ -371,3 +371,53 @@
   font-style: italic;
   quotes: '“' '”';
 }
+
+/* A table in the writing: its columns sized to their words, so no word breaks in a narrow cell (a 320 px phone at
+   a large text size); a table wider than the screen scrolls on its own. */
+.sp-wr-sheet table {
+  table-layout: auto;
+}
+.sp-wr-sheet td {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.sp-wr-returned-sheet {
+  overflow-x: auto;
+}
+@media (max-width: 400px) {
+  /* The narrowest phones: the sheet and its table cells give the words more of the width. */
+  .sp-wr-sheet {
+    padding: 16px 12px;
+  }
+  .sp-wr-sheet td {
+    padding: 4px 6px;
+  }
+}
+
+/* A sheet too narrow for a table's columns (a small phone at the larger text sizes): each row's cells stack, one
+   under another, so every word fits and nothing scrolls sideways. */
+.sp-wr-sheet {
+  container: wr-sheet / inline-size;
+}
+@container wr-sheet (max-width: 340px) {
+  .sp-wr-sheet table,
+  .sp-wr-sheet tbody,
+  .sp-wr-sheet tr,
+  .sp-wr-sheet td {
+    display: block;
+    width: auto;
+  }
+  .sp-wr-sheet tr {
+    border: 1px solid var(--sp-line);
+    border-bottom: 0;
+  }
+  .sp-wr-sheet tr:last-child {
+    border-bottom: 1px solid var(--sp-line);
+  }
+  .sp-wr-sheet td {
+    border: 0;
+  }
+  .sp-wr-sheet td + td {
+    padding-top: 0;
+  }
+}
