@@ -102,8 +102,3 @@ test('in a wide font, the writing, its table and its comments fit the card', asy
   );
   expect(over).toBe(false);
 });
-
-test('with the build flag off, the card has no writing', async ({ page }) => {
-  await openCard(page, { flag: false });
-  await expect(page.locator('.m-wr')).toHaveCount(0);
-});

@@ -99,15 +99,6 @@ for (const [where, device] of [
   });
 }
 
-test.describe('with the build flag off', () => {
-  test.use(PHONE);
-  test('See Your Work is as before: the photo, no writing', async ({ page }) => {
-    await open(page, false);
-    await expect(page.getByRole('switch', { name: 'Show Marks' })).toBeVisible();
-    await expect(page.locator('.sp-wr-returned')).toHaveCount(0);
-  });
-});
-
 test.describe('revising', () => {
   test.use(PHONE);
   test('the editor lists the teacher’s comments, each with the words it was on', async ({ page }) => {

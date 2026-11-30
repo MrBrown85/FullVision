@@ -27,6 +27,8 @@ async function demo(page) {
     const cid = getActiveCourse();
     // Holds grades until Return, so comments wait for it.
     setStudentPageSwitch(cid, true, 'on_return');
+    // The sample's two comments on Fatima's report taken away: each test starts with none.
+    localStorage.removeItem('gb-student-writing-' + cid);
     const work = getCourseSubmissions(cid);
     work.course.send_work = true;
     saveDemoStudentWork(cid, work);

@@ -28,6 +28,8 @@ async function demo(page, flag = true) {
     const work = getCourseSubmissions(cid);
     work.course.send_work = true;
     saveDemoStudentWork(cid, work);
+    // The sample's comments on Fatima's report taken away: these tests are about the writing's sheet alone.
+    localStorage.removeItem('gb-student-writing-' + cid);
     return cid;
   });
   return { cid, posts, errors };
@@ -138,17 +140,6 @@ test.describe('on a Dell', () => {
     const card = page.locator('.sw-card[data-aid="' + KMT + '"]');
     await expect(card.locator('.wr-thumb-title')).toHaveText('Heating and Cooling Curves of Water');
     await expect(card).not.toHaveClass(/is-empty/);
-  });
-
-  test('with the build flag off, the sample class has no writing', async ({ page }) => {
-    const { cid } = await demo(page, false);
-    expect(
-      await page.evaluate(
-        ({ cid, KMT }) =>
-          getCourseSubmissions(cid).submissions.filter(s => s.assessment_id === KMT && s.writing).length,
-        { cid, KMT },
-      ),
-    ).toBe(0);
   });
 });
 

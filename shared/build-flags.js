@@ -22,8 +22,8 @@
    it.
 
    studentWriting (Write Your Work, docs/plans/student-writing-plan.md) is
-   off until W9: Write It Here and the editor draw only with
-   'fv-build-studentWriting' set to '1'. */
+   on since W9 (Nov 30 2026). The screens still ask for it; a default that is
+   on wins over what a device has, as for the others. */
 (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
@@ -33,7 +33,7 @@
     inboxStacks: true,
     phoneLook: true,
     commentBank: true,
-    studentWriting: false,
+    studentWriting: true,
   };
 
   /** @param {string} name */
