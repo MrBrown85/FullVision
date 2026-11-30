@@ -4663,6 +4663,10 @@ body.af-comp-open #gb-tooltip {
   margin-left: var(--space-3);
   white-space: nowrap;
 }
+/* A chosen level's code ("DEV+"): shown only where the grader asks for it (teacher/grader.css). */
+.rsg-level-code {
+  display: none;
+}
 .rsg-mods {
   flex-shrink: 0;
   margin-right: var(--space-1);

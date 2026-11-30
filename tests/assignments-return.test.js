@@ -403,10 +403,21 @@ describe('with the build switch off the Assignments page is what it was', () => 
   // (teacher/view-as-student.js). It is taken out before comparing, so every other byte is still what it was.
   const VIEW_AS =
     /<button type="button" role="menuitem" class="assess-menu-item" data-action="viewAsStudent"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span>View as Student<\/span><\/button>/g;
+  // Added on purpose (Colin, Nov 30 2026: "where are the little icons in the menu???"): the grader's menus
+  // show a line icon before each item, its words in a name span. Both are taken out before comparing.
+  const MENU_ICON =
+    /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
+  const MENU_NAME =
+    /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
+  // Added on purpose (Colin, Nov 30 2026: "it should read DEV+"): a chosen level holds its code beside its name.
+  const LEVEL_CODE = /<span class="rsg-level-code" aria-hidden="true">[^<]*<\/span>/g;
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
       const html = String(now[name])
+        .replace(LEVEL_CODE, '')
+        .replace(MENU_ICON, '')
+        .replace(MENU_NAME, '$1$2')
         .replace(ADD_WORK, '')
         .replace(NEW_QUIZ, '')
         .replace(VIEW_AS, '')

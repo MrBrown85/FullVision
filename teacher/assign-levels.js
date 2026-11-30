@@ -89,9 +89,7 @@
       .join('<span class="rsg-mod-sep" aria-hidden="true"></span>');
   }
 
-  /* A level button's contents. The chosen level carries its − | + inside
-     it, as an Advanced rubric's chosen tile does; a click on the level
-     around them still clears it. */
+  /* A level button's contents: the chosen one holds its code ("DEV+", the grader shows it) and its − | +. */
   // html-safe: level names and +/- buttons are constants for numeric levels
   function _levelInnerHtml(l, modLevel, mod) {
     if (!modLevel || l !== modLevel) return PROF_LABELS[l];
@@ -99,6 +97,8 @@
     return (
       '<span class="rsg-level-name">' +
       scoreLevelText(l, m) +
+      '</span><span class="rsg-level-code" aria-hidden="true">' +
+      scoreLevelCode(l, m) +
       '</span><span class="rsg-mods" role="group" aria-label="Fine-tune ' +
       PROF_LABELS[l] +
       '">' +

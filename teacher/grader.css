@@ -378,8 +378,12 @@ button.grader-chip {
   color: var(--text-2);
   font-weight: 600;
 }
-.grader-more-menu .grader-menu-item {
-  padding-left: var(--space-3);
+/* A menu item's icon sits in the tick's slot: 14 px line icons, in the item's own colour. */
+.grader-menu-ic svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0 auto;
 }
 .grader-menu-item.grader-work-unsubmit {
   color: var(--score-1-text);
@@ -1705,4 +1709,22 @@ button.grader-chip {
   .grader-rubric-head .grader-status-btn {
     flex: 1;
   }
+}
+
+/* The chosen level reads as its code with its + or − ("DEV+"), so the level and its
+   fine-tune show whole in the rubric's narrow buttons (Colin, Nov 30 2026: "it should read
+   DEV+ to save space. teachers know those codes"). The whole name stays for screen readers
+   and on hover (the button's title). */
+.grader-dialog .rsg-level.has-mods .rsg-level-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.grader-dialog .rsg-level.has-mods .rsg-level-code {
+  display: inline;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
 }

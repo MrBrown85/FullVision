@@ -246,6 +246,18 @@ describe('with the build switch off the dialog is what it was', () => {
     return;
   }
   const before = existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf-8')) : {};
+  // Added on purpose (Colin, Nov 30 2026: "where are the little icons in the menu???"): the grader's menus
+  // show a line icon before each item, its words in a name span. Both are taken out before comparing.
+  const MENU_ICON =
+    /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
+  const MENU_NAME =
+    /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
+  /** @param {Record<string, string>} now */
+  const unmoved = now => {
+    /** @type {Record<string, string>} */ const out = {};
+    Object.keys(now).forEach(name => (out[name] = String(now[name]).replace(MENU_ICON, '').replace(MENU_NAME, '$1$2')));
+    return out;
+  };
 
   it('the snapshot covers every kind of work', () => {
     expect(Object.keys(before).length).toBe(Object.keys(KINDS).length * 2 + 6);
@@ -256,7 +268,7 @@ describe('with the build switch off the dialog is what it was', () => {
     ['a class with neither setting', {}],
     ['a class set to When I Return Them whose student page is off', { return_grades: 'on_return' }],
   ])('byte for byte, in %s', async (_, config) => {
-    const now = await walk(config);
+    const now = unmoved(await walk(config));
     expect(Object.keys(now)).toEqual(Object.keys(before));
     Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
     expect(Object.keys(localStorage._store).filter(k => k.indexOf('grade-returns') >= 0)).toEqual([]);
@@ -267,7 +279,7 @@ describe('with the build switch off the dialog is what it was', () => {
   it('byte for byte for a signed-in teacher, even with both settings on this device', async () => {
     const session = signIn();
     try {
-      const now = await walk({ student_page_enabled: true, return_grades: 'on_return' });
+      const now = unmoved(await walk({ student_page_enabled: true, return_grades: 'on_return' }));
       Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
     } finally {
       session.signOut();
@@ -281,7 +293,7 @@ describe('with the build switch off the dialog is what it was', () => {
   ])('byte for byte for a signed-in teacher, in %s', async (_, config) => {
     const session = signIn();
     try {
-      const now = await walk(config);
+      const now = unmoved(await walk(config));
       expect(Object.keys(now)).toEqual(Object.keys(before));
       Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
       expect(Object.keys(localStorage._store).filter(k => k.indexOf('grade-returns') >= 0)).toEqual([]);
@@ -296,7 +308,7 @@ describe('with the build switch off the dialog is what it was', () => {
     const session = signIn();
     serverSaysStudentPageOn(CID);
     try {
-      const now = await walk({ student_page_enabled: true, return_grades: 'on_return' });
+      const now = unmoved(await walk({ student_page_enabled: true, return_grades: 'on_return' }));
       const changed = Object.keys(before).filter(name => now[name] !== before[name]);
       expect(changed.length).toBeGreaterThan(0);
       expect(changed.map(name => now[name]).join('')).toMatch(/grader-return|grader-draft-mark/);

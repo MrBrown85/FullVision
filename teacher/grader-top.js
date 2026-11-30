@@ -210,12 +210,21 @@
     );
   }
 
+  /* A menu item's icon, in the tick's 16 px slot so icons and ticks line up, as the
+     Assignments page's menus show theirs (Colin, Nov 30 2026: "where are the little icons"). */
+  // html-safe: a fixed icon from LINE_ICONS
+  function _ic(name) {
+    return '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' + LINE_ICONS[name] + '</span>';
+  }
+
   // html-safe: the line of names and the label go through esc
   function _returnAllHtml(cid, waiting) {
     return (
       '<button type="button" class="grader-menu-item grader-return-all" role="menuitem" data-grader="returnAll" title="' +
       esc(GradeState.draftsSentence(cid, waiting)) +
-      '"><span class="grader-menu-tick" aria-hidden="true"></span><span class="grader-menu-name">' +
+      '">' +
+      _ic('send') +
+      '<span class="grader-menu-name">' +
       esc(GradeState.returnNGraded(waiting.length)) +
       '</span></button>'
     );
@@ -233,12 +242,16 @@
         '<button type="button" class="grader-menu-item grader-print" role="menuitem" data-action="printRubrics" data-aid="' +
         a.id +
         '">' +
+        _ic('print') +
+        '<span class="grader-menu-name">' +
         (!hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics') +
-        '</button>';
+        '</span></button>';
     }
     if (g.work && g.work.canUnsubmit)
       html +=
-        '<button type="button" class="grader-menu-item grader-work-unsubmit" role="menuitem" data-grader="work-unsubmit">Unsubmit</button>';
+        '<button type="button" class="grader-menu-item grader-work-unsubmit" role="menuitem" data-grader="work-unsubmit">' +
+        _ic('trash') +
+        '<span class="grader-menu-name">Unsubmit</span></button>';
     return html;
   }
 

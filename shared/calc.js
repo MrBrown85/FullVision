@@ -223,8 +223,7 @@ var _scoreRead = {
     var entry = _pieceScoreEntry(cid, sid, piece, _holdsPoints);
     return entry ? Number(entry.score) : null;
   },
-  /* A Complete/Incomplete mark: 'complete', 'incomplete', or null when
-     unmarked. `piece` as for pointsScore. */
+  /* A Complete/Incomplete mark: 'complete', 'incomplete', or null when unmarked. `piece` as for pointsScore. */
   completionMark: function (cid, sid, piece) {
     var entry = _pieceScoreEntry(cid, sid, piece, null);
     if (!entry || entry.score == null) return null;
@@ -3380,19 +3379,19 @@ function studentGradeBadges(cid, sid, termId) {
   return out;
 }
 
-/* A level as its short code: EXT, PRF, DEV or EMG for the whole level it
-   rounds to (the level its colour and word come from), IE (Insufficient
-   Evidence) with none. A +
-   or − is already in the value, so 2.67 (3−) is PRF and 3.33 (3+) is PRF. */
+/* A level as its short code: EXT, PRF, DEV or EMG for the level it rounds to (2.67, 3−, is PRF), IE with none. */
 function levelCode(value) {
   if (!(value > 0)) return PROF_CODES[0];
   return PROF_CODES[Math.max(1, Math.min(4, roundLevel(value)))];
 }
 
-/* The grades beside a name in the roster: studentGradeBadges with the
-   proficiency as its code ("PRF", titled "Proficient") instead of the level
-   out of 4, and IC until the student has a score. Letter classes show only
-   the letter and %, as before. */
+/* One score's level as its code with its + or −, "DEV+", where the whole name would be cut (Colin, Nov 30 2026). */
+function scoreLevelCode(level, mod) {
+  return level > 0 && PROF_CODES[level] ? PROF_CODES[level] + scoreModSuffix(normalizeScoreMod(level, mod)) : '';
+}
+
+/* The grades beside a name in the roster: studentGradeBadges with the proficiency as its code ("PRF", titled
+   "Proficient") instead of the level out of 4, and IC until the student has a score; letter classes as before. */
 function studentRosterBadges(cid, sid) {
   var badges = studentGradeBadges(cid, sid);
   /** @type {GradeBadge | null} */
@@ -4627,6 +4626,7 @@ window.Calc = {
   reportingBasis,
   viewedReportTerm,
   levelCode,
+  scoreLevelCode,
   studentRosterBadges,
   studentGradeSummary,
   classGradeSummary,

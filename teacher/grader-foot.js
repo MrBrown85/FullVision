@@ -103,6 +103,14 @@
     box.querySelectorAll('.grader-return-btn, .grader-revise-btn').forEach(function (b) {
       b.classList.add('grader-menu-item');
       b.setAttribute('role', 'menuitem');
+      // Its icon, as in the grader's other menus: send to return, the legend's ↺ for revision.
+      // html-safe: a fixed icon from LINE_ICONS
+      b.insertAdjacentHTML(
+        'afterbegin',
+        '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' +
+          LINE_ICONS[b.classList.contains('grader-revise-btn') ? 'undo' : 'send'] +
+          '</span>',
+      );
       menu.appendChild(b);
     });
     split.appendChild(menu);
