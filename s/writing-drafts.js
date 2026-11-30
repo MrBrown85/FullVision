@@ -1,0 +1,102 @@
+// @ts-check
+/* writing-drafts.js — a student's Write Your Work drafts (W4; s/writing.js, s/send-writing.js).
+
+   A draft lives on the server (the writing and writing-save routes, supabase/functions/student-submit/
+   writing-routes.ts), or in Demo Mode in the page's state (S.demoWriting), which every sign-out replaces. This
+   file asks for a draft, saves one against the revision it last had, and keeps, in memory only, what Check and
+   Send's card shows of the writing on this device: the last draft seen, and whether a save of it is still going
+   in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear). */
+window.WritingDrafts = (function () {
+  'use strict';
+  var M = window.WritingModel;
+  var StudentPage = /** @type {any} */ (window).StudentPage;
+  var DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
+  /** @type {Record<string, any>} */ var drafts = {}; // 'student:piece' → { doc, rev, chars, waiting }
+
+  /** @param {any} w (a writing or a send: its student and piece) */
+  function keyOf(w) {
+    return w.student + ':' + w.id;
+  }
+
+  /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. A revision with no draft
+      yet starts from the writing returned (fromSent). @param {any} S @param {any} w */
+  function fetch(S, w) {
+    if (!w.real) {
+      var kept = (S.demoWriting || {})[keyOf(w)];
+      return Promise.resolve(kept ? { doc: kept.doc, rev: kept.rev } : { doc: M.empty(), rev: 0 });
+    }
+    return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (/** @type {any} */ res) {
+      if (!res || res.ok !== true) return null;
+      if (res.draft) return { doc: res.draft.body, rev: res.draft.rev };
+      var sent = Array.isArray(res.sent) && res.sent[0];
+      if (w.revision && sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true };
+      return { doc: M.empty(), rev: 0 };
+    });
+  }
+
+  /** A save against w.rev, to the server or to Demo Mode's drafts: the route's answer. `alive` says whether S
+      is still the page's state (no sign-out since). @param {any} S @param {any} w @param {any} body @param {function} alive */
+  function save(S, w, body, alive) {
+    if (w.real) {
+      return StudentPage.askClass('writing-save', { assessment_id: w.id, body: body, base_rev: w.rev }, w.student);
+    }
+    S.demoWriting = S.demoWriting || {};
+    var kept = S.demoWriting[keyOf(w)];
+    if ((kept ? kept.rev : 0) !== w.rev) {
+      return Promise.resolve({ ok: false, error: 'changed', draft: { body: kept.doc, rev: kept.rev } });
+    }
+    var next = { doc: body, rev: w.rev + 1 };
+    return new Promise(function (done) {
+      window.setTimeout(function () {
+        // Signed out meanwhile: the next student's state is not this one's.
+        if (!alive()) return done({ ok: false, error: 'signed_out' });
+        S.demoWriting[keyOf(w)] = next;
+        done({ ok: true, rev: next.rev, chars: M.charCount(body) });
+      }, DEMO_MS);
+    });
+  }
+
+  /** What Check and Send's card shows: the writing as it stands on this device. @param {any} w */
+  function remember(w) {
+    drafts[keyOf(w)] = { doc: w.doc, rev: w.rev, chars: M.charCount(w.doc), waiting: !!(w.dirty || w.saving) };
+  }
+
+  /** @param {any} send */
+  function draftOf(send) {
+    return send ? drafts[keyOf(send)] || null : null;
+  }
+
+  /** The draft for a send, asked for when Check and Send opens, so its card shows. @param {any} S @param {any} send */
+  function prefetch(S, send) {
+    if (!send) return Promise.resolve(null);
+    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision };
+    return fetch(S, w).then(function (got) {
+      var mine = drafts[keyOf(w)];
+      if (got && got.rev && !(mine && mine.waiting)) {
+        drafts[keyOf(w)] = { doc: got.doc, rev: got.rev, chars: M.charCount(got.doc), waiting: false };
+      }
+      return draftOf(send);
+    });
+  }
+
+  /** Sent: the draft is the server's now (or Demo Mode's sent work). @param {any} S @param {any} send */
+  function sent(S, send) {
+    delete drafts[keyOf(send)];
+    if (S && S.demoWriting) delete S.demoWriting[keyOf(send)];
+  }
+
+  function clear() {
+    drafts = {};
+  }
+
+  return {
+    keyOf: keyOf,
+    fetch: fetch,
+    save: save,
+    remember: remember,
+    draftOf: draftOf,
+    prefetch: prefetch,
+    sent: sent,
+    clear: clear,
+  };
+})();

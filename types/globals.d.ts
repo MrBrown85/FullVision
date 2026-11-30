@@ -698,6 +698,13 @@ interface Window {
   WritingModel: any;
   WritingRule: any;
   WritingHtml: any;
+  // Write Your Work on the student's page (W4): s/writing-edit.js, writing-keys.js, writing-view.js,
+  // writing-drafts.js and send-writing.js.
+  WritingEdit: any;
+  WritingKeys: any;
+  WritingView: any;
+  WritingDrafts: any;
+  SendWriting: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }
