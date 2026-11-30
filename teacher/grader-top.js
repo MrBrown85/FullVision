@@ -275,6 +275,7 @@
     }
     wrap.hidden = !html;
     GraderFoot.arrange(dialog);
+    GraderFoot.shortLevels(dialog);
   }
 
   /* ── Menus ───────────────────────────────────────────────────────── */

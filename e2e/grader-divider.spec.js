@@ -312,3 +312,20 @@ test('long rubric words fit an iPad on its side, both fonts', async ({ browser }
   }
   await context.close();
 });
+
+test('a chosen level fine-tuned reads its code with its sign: DEV+', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 860 });
+  const at = await demo(page);
+  const dialog = await openGrader(page, at.sid);
+  const crit = dialog.locator('.grdt-crit').first();
+  await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
+  const chosen = crit.locator('.grdl-level.is-on');
+  await expect(chosen).toHaveText(/Developing/);
+  await crit.locator('.grdl-pick').hover();
+  await crit.locator('.grdl-stepper [data-mod="1"]').click();
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV+');
+  // The whole level is its name for a screen reader.
+  await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
+  await crit.locator('.grdl-stepper [data-mod="1"]').click();
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
+});

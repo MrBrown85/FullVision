@@ -28,14 +28,36 @@
     if (!b.title) b.title = name;
     // html-safe: fixed short names and the level's fixed name
     b.innerHTML =
-      '<span class="lvl-full">' + esc(name) + '</span><span class="lvl-short" aria-hidden="true">' + short + '</span>';
+      '<span class="lvl-full">' +
+      esc(name) +
+      '</span><span class="lvl-short" aria-hidden="true">' +
+      short +
+      '</span><span class="lvl-code" aria-hidden="true"></span>';
+  }
+
+  /* A chosen level with a + or − reads "DEV+" (scoreLevelCode); its name and
+     hover are the whole level ("Developing +"). */
+  function _codes(dialog) {
+    dialog.querySelectorAll('.grader-panel-col .grdl-pick').forEach(function (pick) {
+      var b = pick.querySelector('button[data-level]');
+      var on = pick.querySelector('.grdl-stepper [data-mod][aria-pressed="true"], .grdl-stepper [data-mod].is-on');
+      if (!b || !b.querySelector('.lvl-code')) return;
+      var level = Number(b.dataset.level);
+      var mod = on ? Number(on.getAttribute('data-mod')) : 0;
+      var code = mod ? scoreLevelCode(level, mod) : '';
+      b.querySelector('.lvl-code').textContent = code;
+      b.classList.toggle('has-code', !!code);
+      if (!mod) return b.setAttribute('aria-label', b.querySelector('.lvl-full').textContent);
+      b.setAttribute('aria-label', scoreLevelText(level, mod));
+      if (!b.title) b.title = scoreLevelText(level, mod);
+    });
   }
 
   /* Short names while narrowed; at full width only when a whole one is cut. */
   function shortLevels(dialog) {
     var levels = dialog.querySelectorAll('.grader-panel-col button[data-level]');
-    if (!dialog.classList.contains('has-work') && !dialog.classList.contains('is-focus')) return;
     levels.forEach(_wrap);
+    _codes(dialog);
     dialog.classList.remove('is-tight');
     // Measured with the whole names showing: a button whose words run past it.
     var cut = Array.prototype.some.call(levels, function (b) {

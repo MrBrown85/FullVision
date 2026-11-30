@@ -248,6 +248,12 @@ describe('with the build switch off the dialog is what it was', () => {
   const before = existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf-8')) : {};
   // Added on purpose (Colin, Nov 30 2026: "where are the little icons in the menu???"): the grader's menus
   // show a line icon before each item, its words in a name span. Both are taken out before comparing.
+  // Added on purpose (Colin, Nov 30 2026: "it should read DEV+"): each level button holds its whole name, its code
+  // and, when fine-tuned, "DEV+" (GraderFoot), named by its whole name. All taken out before comparing.
+  const LEVEL_WRAP =
+    /<span class="lvl-full">([^<]*)<\/span><span class="lvl-short" aria-hidden="true">[^<]*<\/span><span class="lvl-code" aria-hidden="true">[^<]*<\/span>/g;
+  const LEVEL_NAME = /<button (?:title="[^"]*" )?aria-label="[^"]*" (type="button" class="grdl-level)/g;
+  const LEVEL_CODE_ON = /(class="grdl-level[^"]*) has-code"/g;
   const MENU_ICON =
     /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
   const MENU_NAME =
@@ -255,7 +261,15 @@ describe('with the build switch off the dialog is what it was', () => {
   /** @param {Record<string, string>} now */
   const unmoved = now => {
     /** @type {Record<string, string>} */ const out = {};
-    Object.keys(now).forEach(name => (out[name] = String(now[name]).replace(MENU_ICON, '').replace(MENU_NAME, '$1$2')));
+    Object.keys(now).forEach(
+      name =>
+        (out[name] = String(now[name])
+          .replace(LEVEL_NAME, '<button $1')
+          .replace(LEVEL_WRAP, '$1')
+          .replace(LEVEL_CODE_ON, '$1"')
+          .replace(MENU_ICON, '')
+          .replace(MENU_NAME, '$1$2')),
+    );
     return out;
   };
 
