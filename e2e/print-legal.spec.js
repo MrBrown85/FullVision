@@ -115,12 +115,14 @@ test('Print Grades on Legal: the step beside the picture, the question after, an
   await page.evaluate(() => Router.withScripts('gradesPrint', () => GradesPrint.open('sci8')));
   const dialog = page.getByRole('dialog', { name: 'Print Grades' });
   await expect(dialog.locator('.pl-step')).toBeVisible();
-  await expect(dialog.locator('[data-gp="print"]')).toHaveText('Print on Legal');
-  await dialog.locator('[data-gp="print"]').click();
+  await expect(dialog.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages? on Legal$/);
+  await dialog.locator('[data-pb="print"]').click();
   const bar = page.getByRole('region', { name: 'Printed on Legal' });
   await expect(bar).toContainText('Did the pages come out small?');
   await bar.getByRole('button', { name: 'Use Letter Instead' }).click();
-  await expect(dialog.getByRole('button', { name: /^Paper / })).toHaveText('Letter · 8.5 × 11 in');
+  await expect(dialog.getByRole('radiogroup', { name: 'Paper' }).getByRole('radio', { checked: true })).toHaveText(
+    'Letter',
+  );
   await expect(dialog.locator('.pl-step')).toHaveCount(0);
-  await expect(dialog.locator('[data-gp="print"]')).toHaveText('Print');
+  await expect(dialog.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages?$/);
 });

@@ -7,6 +7,8 @@
     "teacher/card-show.js",
     "teacher/comment-bank-habits.js",
     "teacher/print-legal.js",
+    "teacher/print-box.js",
+    "teacher/print-box-bind.js",
     "teacher/sidebar-keep.js",
     "teacher/top-bar.js",
     "teacher/report-one-word-ops.js",

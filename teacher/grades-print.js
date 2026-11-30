@@ -1186,15 +1186,12 @@
 
   /* ── Dialog ────────────────────────────────────────────── */
 
-  /* Two panes: at the left the title, a picture of the first page and the
-     page count, with Cancel and Print; at the right the choices as rows in
-     three groups, Content, Students and Page. A row's value opens a small
-     menu of its choices; on or off choices are switches. Every change
-     redraws the rows and the picture. */
-
-  var CHEVRON =
-    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">' +
-    '<path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  /* One Print Box (teacher/print-box.js): the picture of a page at the
+     left with Previous and Next Page; at the right the choices in four
+     sections, What to Print, Students, Page and Include. Which sheet and
+     the paper are switches; a row's value opens a small menu of its
+     choices; on or off choices are switches. Every change redraws the rows
+     and the picture. */
 
   /* Each value menu: the option it sets and its choices. */
   function _menus(cid, opts) {
@@ -1225,15 +1222,26 @@
         { value: 'first', label: 'First Name' },
         { value: 'number', label: 'Pupil #' },
       ],
-      paper: [
-        { value: 'letter', label: 'Letter · 8.5 × 11 in' },
-        { value: 'legal', label: 'Legal · 8.5 × 14 in' },
-      ],
-      size: [
-        { value: 'normal', label: 'Normal' },
-        { value: 'compact', label: 'Compact' },
-      ],
     };
+  }
+
+  // The switches: which sheet, the paper and the text size.
+  var SHEETS = [
+    { value: 'grades', label: 'Grades' },
+    { value: 'blank', label: 'Blank Gradebook' },
+    { value: 'attendance', label: 'Blank Attendance' },
+  ];
+  var PAPERS = [
+    { value: 'letter', label: 'Letter' },
+    { value: 'legal', label: 'Legal' },
+  ];
+  var TEXT_SIZES = [
+    { value: 'normal', label: 'Normal' },
+    { value: 'compact', label: 'Compact' },
+  ];
+
+  function _sheet(opts) {
+    return opts.attendance ? 'attendance' : opts.blank ? 'blank' : 'grades';
   }
 
   function _menuValue(items, value) {
@@ -1244,68 +1252,8 @@
     );
   }
 
-  /* A row whose value opens a menu. */
   function _menuRow(menus, opts, key, label, off) {
-    var cur = _menuValue(menus[key], opts[key]);
-    return (
-      '<div class="gpd-row' +
-      (off ? ' is-off' : '') +
-      '"><span class="gpd-label" id="gpd-l-' +
-      key +
-      '">' +
-      esc(label) +
-      '</span><button type="button" class="gpd-value" id="gpd-' +
-      key +
-      '" data-menu="' +
-      key +
-      '" aria-haspopup="menu" aria-expanded="false" aria-labelledby="gpd-l-' +
-      key +
-      ' gpd-' +
-      key +
-      '"' +
-      (off ? ' disabled' : '') +
-      '>' +
-      esc(cur.label) +
-      CHEVRON +
-      '</button></div>'
-    );
-  }
-
-  /* A row with a switch. */
-  function _switchRow(key, checked, label, off, sub) {
-    return (
-      '<div class="gpd-row gpd-row-switch' +
-      (sub ? ' gpd-sub' : '') +
-      (off ? ' is-off' : '') +
-      '"><label class="gpd-label" for="gpd-' +
-      key +
-      '">' +
-      esc(label) +
-      '</label><span class="gpd-switch"><input type="checkbox" role="switch" id="gpd-' +
-      key +
-      '" data-opt="' +
-      key +
-      '"' +
-      (checked ? ' checked' : '') +
-      (off ? ' disabled' : '') +
-      '><span class="gpd-switch-ui" aria-hidden="true"></span></span></div>'
-    );
-  }
-
-  function _dateRow(key, label, value) {
-    return (
-      '<div class="gpd-row gpd-sub"><label class="gpd-label" for="gpd-' +
-      key +
-      '">' +
-      esc(label) +
-      '</label><input type="date" class="gpd-date" id="gpd-' +
-      key +
-      '" data-date="' +
-      key +
-      '" value="' +
-      esc(value) +
-      '"></div>'
-    );
+    return PrintBox.menuRow(key, label, _menuValue(menus[key], opts[key]).label, off);
   }
 
   function _pickList(cid, opts) {
@@ -1320,13 +1268,13 @@
       .map(function (a) {
         var d = _assessmentDate(a);
         return (
-          '<label class="gpd-pick-option"><input type="checkbox" data-pick="' +
+          '<label class="pb-pick-option"><input type="checkbox" data-pick="' +
           esc(a.id) +
           '"' +
           (opts.picked.indexOf(a.id) >= 0 ? ' checked' : '') +
           '><span>' +
           esc(a.title || '') +
-          (d ? ' <span class="gpd-help">' + esc(formatShortDate(d)) + '</span>' : '') +
+          (d ? ' <span class="pb-help">' + esc(formatShortDate(d)) + '</span>' : '') +
           '</span></label>'
         );
       })
@@ -1339,18 +1287,8 @@
     }).length;
   }
 
-  function _group(label, rows) {
-    return (
-      '<div class="gpd-group"><div class="gpd-group-label">' +
-      esc(label) +
-      '</div><div class="gpd-list">' +
-      rows +
-      '</div></div>'
-    );
-  }
-
-  /* The right pane: Content, Students and Page. */
-  // html-safe: labels, menu values, dates and assessment titles esc()'d; keys are fixed option names
+  /* The right pane: What to Print, Students, Page and Include. */
+  // html-safe: PrintBox rows esc() their words; dates and assessment titles esc()'d
   function _settingsHtml(cid, opts) {
     var menus = _menus(cid, opts);
     var period = periodFor(cid, opts);
@@ -1359,34 +1297,36 @@
     var days = !!opts.attendance;
     var blank = !!opts.blank || days;
 
-    var content = _menuRow(menus, opts, 'term', 'Term', days);
+    var what = PrintBox.segRow('sheet', 'Sheet', SHEETS, _sheet(opts)) + _menuRow(menus, opts, 'term', 'Term', days);
     if (opts.term === 'custom' && !days) {
-      content += _dateRow('from', 'From', opts.from) + _dateRow('to', 'To', opts.to);
+      what += PrintBox.dateRow('from', 'From', opts.from) + PrintBox.dateRow('to', 'To', opts.to);
     }
     if (period.kind === 'custom' && !days && _undatedCount(cid) > 0) {
-      content += _switchRow('undated', opts.undated, 'Undated Assessments', false, true);
+      what += PrintBox.switchRow('undated', 'Undated Assessments', opts.undated, false, true);
     }
-    content += _menuRow(menus, opts, 'assessments', 'Assessments', days);
+    what += _menuRow(menus, opts, 'assessments', 'Assessments', days);
     if (opts.assessments === 'pick' && !days) {
-      content += '<div class="gpd-pick" role="group" aria-label="Pick Assessments">' + _pickList(cid, opts) + '</div>';
+      what += '<div class="pb-pick" role="group" aria-label="Pick Assessments">' + _pickList(cid, opts) + '</div>';
     }
-    content += _menuRow(menus, opts, 'scoresAs', 'Scores', blank);
-    content += _switchRow('blank', blank, 'Blank Gradebook', days);
-    content += _switchRow('attendance', days, 'Blank Attendance');
+    what += _menuRow(menus, opts, 'scoresAs', 'Scores', blank);
 
     var students = _menuRow(menus, opts, 'students', 'Show As') + _menuRow(menus, opts, 'sortBy', 'Sort By');
-
     var page =
-      _switchRow('finalGrade', opts.finalGrade, 'Final Grade', period.kind === 'custom' || blank) +
-      _switchRow('average', opts.average, 'Class Average Row', blank) +
-      _switchRow('late', opts.late, 'Late Marks', blank) +
-      _menuRow(menus, opts, 'paper', 'Paper') +
-      _menuRow(menus, opts, 'size', 'Text Size');
-
+      PrintBox.segRow('paper', 'Paper', PAPERS, opts.paper) +
+      PrintBox.segRow('size', 'Text Size', TEXT_SIZES, opts.size);
     // On Legal, under the Page rows: which setting to change in the browser's
     // print box, which may open on Letter (teacher/print-legal.js).
     var legal = opts.paper === 'legal' && window.PrintLegal ? PrintLegal.stepHtml() : '';
-    return _group('Content', content) + _group('Students', students) + _group('Page', page) + legal;
+    var include =
+      PrintBox.switchRow('finalGrade', 'Final Grade', opts.finalGrade, period.kind === 'custom' || blank) +
+      PrintBox.switchRow('average', 'Class Average Row', opts.average, blank) +
+      PrintBox.switchRow('late', 'Late Marks', opts.late, blank);
+    return (
+      PrintBox.section('What to Print', what) +
+      PrintBox.section('Students', students) +
+      PrintBox.section('Page', page, legal) +
+      PrintBox.section('Include', include)
+    );
   }
 
   /* Widths of the name dashes on the picture's rows, in turn. */
@@ -1399,9 +1339,9 @@
      marks in the cells unless the scores are blank. Widths follow the
      page's own, in inches. */
   // html-safe: numbers and fixed markup only
-  function _thumbHtml(model) {
+  function _thumbHtml(model, at) {
     var opts = model.opts;
-    var page = model.pages[0];
+    var page = model.pages[at || 0];
     var paper = PAPER[opts.paper] || PAPER.letter;
     var colCount = page.cols.count + page.blankCols;
     var final = !!(page.final && model.final);
@@ -1480,39 +1420,6 @@
     return { pages: first, detail: who + what + c + (c === 1 ? ' column' : ' columns') };
   }
 
-  // html-safe: _thumbHtml plus the page lines, esc()'d
-  function _previewHtml(model) {
-    var lines = previewLines(model);
-    return (
-      _thumbHtml(model) +
-      '<div class="gpd-count" id="gp-status" aria-live="polite"><div class="gpd-count-pages">' +
-      esc(lines.pages) +
-      '</div><div class="gpd-count-detail">' +
-      esc(lines.detail) +
-      '</div></div>'
-    );
-  }
-
-  // html-safe: course name esc()'d; settings from _settingsHtml
-  function _dialogHtml(cid, opts) {
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-    return (
-      '<div class="confirm-card grades-print-card">' +
-      '<div class="gpd-side">' +
-      '<div class="gpd-head"><div class="gpd-title" id="gp-title">Print Grades</div><div class="gpd-class">' +
-      esc(typeof courseDisplayName === 'function' ? courseDisplayName(course) : course.name || '') +
-      '</div></div>' +
-      '<div class="gpd-preview" id="gpd-preview"></div>' +
-      '<div class="gpd-actions"><button type="button" class="confirm-cancel" data-gp="cancel">Cancel</button>' +
-      '<button type="button" class="confirm-ok primary" data-gp="print">Print</button></div>' +
-      '</div>' +
-      '<div class="gpd-settings" id="gpd-settings">' +
-      _settingsHtml(cid, opts) +
-      '</div>' +
-      '</div>'
-    );
-  }
-
   /* "27 students · 18 columns · 3 pages." */
   function statusText(model) {
     if (!model.rows.length) return 'No students to print.';
@@ -1530,33 +1437,43 @@
     );
   }
 
-  /* Redraws the picture and the page count, and turns Print off when there
-     is no one to print. */
+  function _course(cid) {
+    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    return typeof courseDisplayName === 'function' ? courseDisplayName(course) : course.name || '';
+  }
+
+  /* Redraws the picture, Previous and Next Page, the foot's line and
+     Print N Pages, which is off when there is no one to print. */
+  // html-safe: _thumbHtml is numbers and fixed markup; navHtml is numbers
   function _refreshPreview() {
     if (!_state) return;
     var model = buildModel(_state.cid, _state.opts);
-    var preview = document.getElementById('gpd-preview');
-    var legal = _state.opts.paper === 'legal';
-    if (preview) preview.innerHTML = _previewHtml(model);
-    var btn = document.querySelector('#' + OVERLAY_ID + ' [data-gp="print"]');
+    var n = model.rows.length ? model.pages.length : 0;
+    _state.at = Math.max(0, Math.min(_state.at || 0, n - 1));
+    var preview = document.getElementById('pb-preview');
+    if (preview) preview.innerHTML = (n ? _thumbHtml(model, _state.at) : '') + PrintBox.navHtml(_state.at, n);
+    var summary = document.getElementById('pb-summary');
+    if (summary) summary.textContent = previewLines(model).detail;
+    var btn = document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]');
     if (btn) {
-      btn.disabled = !model.rows.length;
-      btn.textContent = legal ? 'Print on Legal' : 'Print';
+      btn.disabled = !n;
+      btn.textContent = PrintBox.printLabel(n, _state.opts.paper === 'legal');
     }
   }
 
   /* Redraws the rows after a change, keeping the scroll and the focus. */
   function _redraw(focusId) {
-    var pane = document.getElementById('gpd-settings');
+    var pane = document.getElementById('pb-settings');
     if (!pane) return;
-    var pick = pane.querySelector('.gpd-pick');
+    var pick = pane.querySelector('.pb-pick');
     var pickTop = pick ? pick.scrollTop : 0;
     var top = pane.scrollTop;
     pane.innerHTML = _settingsHtml(_state.cid, _state.opts);
     pane.scrollTop = top;
-    pick = pane.querySelector('.gpd-pick');
+    pick = pane.querySelector('.pb-pick');
     if (pick) pick.scrollTop = pickTop;
     var el = focusId ? document.getElementById(focusId) : null;
+    if (el && el.matches && el.matches('.seg')) el = el.querySelector('[aria-checked="true"]');
     if (el && !el.disabled && el.focus) el.focus();
   }
 
@@ -1566,89 +1483,58 @@
     _refreshPreview();
   }
 
-  /* ── Value menus ── */
-
-  function _closeMenu(refocus) {
-    var menu = document.getElementById('gpd-menu');
-    if (!menu) return false;
-    var btn = document.getElementById('gpd-' + menu.dataset.for);
-    menu.remove();
-    if (btn) {
-      btn.setAttribute('aria-expanded', 'false');
-      if (refocus) btn.focus();
-    }
-    return true;
-  }
-
-  function _openMenu(overlay, btn) {
-    var key = btn.dataset.menu;
-    _closeMenu(false);
-    var items = _menus(_state.cid, _state.opts)[key];
-    var cur = _menuValue(items, _state.opts[key]);
-    var menu = document.createElement('div');
-    menu.id = 'gpd-menu';
-    menu.className = 'gpd-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-labelledby', 'gpd-l-' + key);
-    menu.dataset.for = key;
-    menu.innerHTML = items
-      .map(function (it) {
-        var on = it === cur;
-        return (
-          '<button type="button" role="menuitemradio" class="gpd-menu-item" tabindex="-1" aria-checked="' +
-          on +
-          '" data-menu-item="' +
-          esc(it.value) +
-          '">' +
-          esc(it.label) +
-          (it.help ? '<span class="gpd-menu-help">' + esc(it.help) + '</span>' : '') +
-          '</button>'
-        );
-      })
-      .join('');
-    overlay.appendChild(menu);
-    btn.setAttribute('aria-expanded', 'true');
-    menu.dataset.top = String(btn.getBoundingClientRect().top);
-    // Under the value, right edges lined up; above it when there is no room below.
-    var r = btn.getBoundingClientRect();
-    var h = menu.offsetHeight;
-    var top = r.bottom + 4;
-    if (top + h > window.innerHeight - 8 && r.top - h - 4 >= 8) top = r.top - h - 4;
-    menu.style.top = Math.round(top) + 'px';
-    menu.style.left = Math.round(Math.max(8, r.right - menu.offsetWidth)) + 'px';
-    var on = menu.querySelector('[aria-checked="true"]') || menu.querySelector('.gpd-menu-item');
-    if (on) on.focus();
-  }
-
-  function _pickMenuItem(item) {
-    var menu = item.closest('.gpd-menu');
-    var key = menu.dataset.for;
-    var o = _state.opts;
-    o[key] = item.dataset.menuItem;
-    _closeMenu(false);
-    _changed('gpd-' + key);
-  }
-
-  /* Arrow keys, Home and End move through an open menu. */
-  function _menuKey(e) {
-    var menu = document.getElementById('gpd-menu');
-    if (!menu) return false;
-    var items = Array.prototype.slice.call(menu.querySelectorAll('.gpd-menu-item'));
-    var i = items.indexOf(document.activeElement);
-    var next = null;
-    if (e.key === 'ArrowDown') next = items[(i + 1) % items.length];
-    else if (e.key === 'ArrowUp') next = items[(i - 1 + items.length) % items.length];
-    else if (e.key === 'Home') next = items[0];
-    else if (e.key === 'End') next = items[items.length - 1];
-    else if (e.key === 'Tab') {
-      _closeMenu(true);
-      return false;
-    }
-    if (!next) return false;
-    e.preventDefault();
-    next.focus();
-    return true;
-  }
+  /* A change in the box: a menu item, a switch, a date or a pick. */
+  var _handlers = {
+    menu: function (key) {
+      return { items: _menus(_state.cid, _state.opts)[key], value: _state.opts[key] };
+    },
+    pick: function (key, value) {
+      _state.opts[key] = value;
+      _changed('pb-' + key);
+    },
+    seg: function (key, value) {
+      var o = _state.opts;
+      if (key === 'sheet') {
+        o.blank = value === 'blank';
+        o.attendance = value === 'attendance';
+      } else o[key] = value;
+      _changed('pb-' + key);
+    },
+    toggle: function (key, checked, el) {
+      _state.opts[key] = checked;
+      _changed(el.id);
+    },
+    change: function (e) {
+      var t = e.target;
+      var o = _state.opts;
+      var overlay = document.getElementById(OVERLAY_ID);
+      if (t.dataset.pick != null) {
+        o.picked = [];
+        overlay.querySelectorAll('input[data-pick]:checked').forEach(function (box) {
+          o.picked.push(box.dataset.pick);
+        });
+      } else if (t.dataset.date) {
+        // The dates change which assessments can be picked.
+        o[t.dataset.date] = t.value || '';
+        var pick = overlay.querySelector('.pb-pick');
+        if (pick) pick.innerHTML = _pickList(_state.cid, o);
+      } else return;
+      _saveOptions(_state.cid, o);
+      _refreshPreview();
+    },
+    page: function (dir) {
+      _state.at += dir;
+      _refreshPreview();
+      var back = document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+      if (back && !back.disabled) back.focus();
+    },
+    cancel: function () {
+      close();
+    },
+    print: function () {
+      _printFromDialog();
+    },
+  };
 
   // What the dialog was opened with, for Use Letter Instead after a print.
   var _given = undefined;
@@ -1656,96 +1542,27 @@
     close();
     _given = given;
     if (window.PrintLegal) PrintLegal.close();
-    _state = { cid: cid, opts: _loadOptions(cid, given), trigger: document.activeElement };
+    _state = { cid: cid, opts: _loadOptions(cid, given), trigger: document.activeElement, at: 0 };
     var overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
     overlay.className = 'confirm-overlay grades-print-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'gp-title');
-    // html-safe: this file's _dialogHtml is escaped; marked at the sink because rubric-print.js has its own _dialogHtml
-    overlay.innerHTML = _dialogHtml(cid, _state.opts);
-    overlay.addEventListener('click', function (e) {
-      var t = e.target;
-      var item = t.closest ? t.closest('[data-menu-item]') : null;
-      if (item) {
-        _pickMenuItem(item);
-        return;
-      }
-      // A click anywhere else closes an open menu first.
-      var menuBtn = t.closest ? t.closest('[data-menu]') : null;
-      var wasOpen = document.getElementById('gpd-menu');
-      var sameBtn = wasOpen && menuBtn && wasOpen.dataset.for === menuBtn.dataset.menu;
-      if (wasOpen && !(t.closest && t.closest('.gpd-menu'))) {
-        _closeMenu(false);
-        if (!menuBtn || sameBtn) return;
-      }
-      if (menuBtn) {
-        _openMenu(overlay, menuBtn);
-        return;
-      }
-      if (t === overlay) {
-        close();
-        return;
-      }
-      var btn = t.closest ? t.closest('[data-gp]') : null;
-      if (!btn) return;
-      if (btn.dataset.gp === 'cancel') close();
-      else if (btn.dataset.gp === 'print') _printFromDialog();
+    // html-safe: PrintBox.cardHtml esc()s its words; _settingsHtml is escaped
+    overlay.innerHTML = PrintBox.cardHtml({
+      titleId: 'gp-title',
+      title: 'Print Grades',
+      sub: _course(cid),
+      preview: '',
+      settings: _settingsHtml(cid, _state.opts),
+      summary: '',
+      print: 'Print',
     });
-    overlay.addEventListener('change', function (e) {
-      var t = e.target;
-      var o = _state.opts;
-      if (t.dataset.pick != null) {
-        o.picked = [];
-        overlay.querySelectorAll('input[data-pick]:checked').forEach(function (box) {
-          o.picked.push(box.dataset.pick);
-        });
-        _saveOptions(cid, o);
-        _refreshPreview();
-      } else if (t.dataset.date) {
-        // The dates change which assessments can be picked.
-        o[t.dataset.date] = t.value || '';
-        var pick = overlay.querySelector('.gpd-pick');
-        if (pick) pick.innerHTML = _pickList(cid, o);
-        _saveOptions(cid, o);
-        _refreshPreview();
-      } else if (t.dataset.opt) {
-        o[t.dataset.opt] = !!t.checked;
-        _changed(t.id);
-      }
-    });
-    overlay.addEventListener('keydown', function (e) {
-      if (_menuKey(e)) return;
-      var t = e.target;
-      if (e.key === 'ArrowDown' && t.dataset && t.dataset.menu) {
-        e.preventDefault();
-        _openMenu(overlay, t);
-      }
-    });
-    // A scroll that moves the row an open menu hangs from closes it. A
-    // scroll that leaves the row where it was does not: the click that
-    // opened the menu may scroll the row into view, and that scroll is
-    // reported after the menu is open.
-    overlay.addEventListener(
-      'scroll',
-      function () {
-        var menu = document.getElementById('gpd-menu');
-        var btn = menu && document.getElementById('gpd-' + menu.dataset.for);
-        if (!menu || !btn) return;
-        if (Math.abs(btn.getBoundingClientRect().top - Number(menu.dataset.top)) > 1) _closeMenu(false);
-      },
-      true,
-    );
-    _state.keyHandler = function (e) {
-      if (e.key !== 'Escape') return;
-      if (_closeMenu(true)) return;
-      close();
-    };
-    document.addEventListener('keydown', _state.keyHandler);
+    _state.unbind = PrintBox.bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
-    var first = overlay.querySelector('[data-menu="term"]');
+    var first = overlay.querySelector('#pb-sheet [aria-checked="true"]');
     if (first && first.focus) first.focus();
   }
 
@@ -1759,9 +1576,9 @@
 
   function close() {
     var overlay = document.getElementById(OVERLAY_ID);
+    if (_state && _state.unbind) _state.unbind();
     if (overlay && overlay.remove) overlay.remove();
     if (_state) {
-      if (_state.keyHandler) document.removeEventListener('keydown', _state.keyHandler);
       var trigger = _state.trigger;
       _state = null;
       try {

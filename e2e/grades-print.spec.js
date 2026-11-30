@@ -36,8 +36,16 @@ async function openDialog(page) {
   return dialog;
 }
 
-/* Sets a row's value through its menu: the row's button, then the choice. */
+/* Sets a row's value: a segmented switch's choice (Sheet, Paper, Text
+   Size), or the row's button then the choice in its menu. */
 async function choose(dialog, row, choice) {
+  const seg = dialog.getByRole('radiogroup', { name: row });
+  if (await seg.count()) {
+    const radio = seg.getByRole('radio', { name: choice });
+    await radio.click();
+    await expect(radio).toHaveAttribute('aria-checked', 'true');
+    return;
+  }
   await dialog.getByRole('button', { name: new RegExp('^' + row + ' ') }).click();
   const menu = dialog.page().getByRole('menu');
   await expect(menu).toBeVisible();
@@ -45,15 +53,23 @@ async function choose(dialog, row, choice) {
   await expect(menu).toHaveCount(0);
 }
 
+// The page count, as Print N Pages says it.
 async function pagesInStatus(dialog) {
-  const text = await dialog.locator('.gpd-count-pages').innerText();
-  const m = text.match(/^(\d+) pages? · /);
+  const text = await dialog.locator('[data-pb="print"]').innerText();
+  const m = text.match(/^Print (\d+) Pages?/);
   return m ? Number(m[1]) : 0;
 }
 
+/* "3 pages · Letter": Print 3 Pages (on Legal: Print 3 Pages on Legal) and
+   the paper's switch; the detail is the foot's line. */
 async function expectCount(dialog, pages, detail) {
-  await expect(dialog.locator('.gpd-count-pages')).toHaveText(pages);
-  await expect(dialog.locator('.gpd-count-detail')).toHaveText(detail);
+  const [, n, paper] = pages.match(/^(\d+) pages? · (\w+)/);
+  const words = (n === '1' ? 'Print 1 Page' : 'Print ' + n + ' Pages') + (paper === 'Legal' ? ' on Legal' : '');
+  await expect(dialog.locator('[data-pb="print"]')).toHaveText(words);
+  await expect(dialog.getByRole('radiogroup', { name: 'Paper' }).getByRole('radio', { checked: true })).toHaveText(
+    paper,
+  );
+  await expect(dialog.locator('#pb-summary')).toHaveText(detail);
 }
 
 /* Print from the dialog with window.print stubbed. The staged pages are
@@ -69,8 +85,8 @@ async function stageFromDialog(page, dialog) {
     window.__holdCleanup = true;
     window.setTimeout = (fn, ms, ...rest) => (window.__holdCleanup && !ms ? 0 : realSetTimeout(fn, ms, ...rest));
   });
-  // "Print", or "Print on Legal" (teacher/print-legal.js).
-  await dialog.locator('[data-gp="print"]').click();
+  // "Print N Pages", or "Print N Pages on Legal" (teacher/print-legal.js).
+  await dialog.locator('[data-pb="print"]').click();
   await expect(page.locator('body.grades-print-active')).toHaveCount(1);
   expect(await page.evaluate(() => window.__printed)).toBe(1);
 }
@@ -105,44 +121,51 @@ test.describe('Print Grades', () => {
     }
   });
 
-  test('the dialog has its rows in three groups, Title Case, with a live page count', async ({ page }) => {
+  test('One Print Box: four sections in order, Title Case, a live page count and Print N Pages', async ({ page }) => {
     await openDemoGradebook(page);
     const dialog = await openDialog(page);
-    const groups = await dialog.locator('.gpd-group-label').evaluateAll(els => els.map(el => el.textContent));
-    expect(groups).toEqual(['Content', 'Students', 'Page']);
-    const labels = await dialog.locator('.gpd-label').allTextContents();
+    const groups = await dialog.locator('.pb-section-name').allTextContents();
+    expect(groups).toEqual(['What to Print', 'Students', 'Page', 'Include']);
+    const labels = await dialog.locator('.pb-label').allTextContents();
     expect(labels).toEqual([
+      'Sheet',
       'Term',
       'Assessments',
       'Scores',
-      'Blank Gradebook',
-      'Blank Attendance',
       'Show As',
       'Sort By',
+      'Paper',
+      'Text Size',
       'Final Grade',
       'Class Average Row',
       'Late Marks',
-      'Paper',
-      'Text Size',
     ]);
-    const values = await dialog.locator('.gpd-value').allTextContents();
-    expect(values).toEqual([
-      'All Time',
-      'All Assessments',
-      'Proficiency',
-      'Pupil # and Name',
-      'Last Name',
-      'Letter · 8.5 × 11 in',
-      'Normal',
-    ]);
+    const values = await dialog.locator('.pb-value').allTextContents();
+    expect(values).toEqual(['All Time', 'All Assessments', 'Proficiency', 'Pupil # and Name', 'Last Name']);
+    const chosen = await dialog.locator('.seg-btn[aria-checked="true"]').allTextContents();
+    expect(chosen).toEqual(['Grades', 'Letter', 'Normal']);
     const small = new Set(['a', 'an', 'and', 'as', 'for', 'in', 'of', 'the', 'to', 'by', 'with', '·', '×', '#']);
-    for (const label of labels.concat(values)) {
+    for (const label of labels.concat(values, groups)) {
       for (const word of label.split(/\s+/)) {
         if (!word || small.has(word) || /^\d/.test(word)) continue;
         expect(word[0], `"${label}"`).toBe(word[0].toUpperCase());
       }
     }
-    await expect(dialog.getByRole('switch')).toHaveCount(5);
+    // Section names are never all caps.
+    expect(
+      await dialog
+        .locator('.pb-section-name')
+        .first()
+        .evaluate(el => getComputedStyle(el).textTransform),
+    ).toBe('none');
+    await expect(dialog.getByRole('switch')).toHaveCount(3);
+    // Previous and Next Page turn the picture; the first page is shown first.
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
+    await expect(dialog.getByRole('button', { name: 'Previous Page' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Next Page' }).click();
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 2 of 3');
+    await dialog.getByRole('button', { name: 'Previous Page' }).click();
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
     await expectCount(dialog, '3 pages · Letter', `${STUDENTS} students · 39 columns`);
     // The page picture shows the first page's columns and the final grade only on the last.
     await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell')).toHaveCount(14);
@@ -230,7 +253,9 @@ test.describe('Print Grades', () => {
     await page.reload();
     await expect(page.locator('.gb-toolbar [data-atb="more"]')).toBeVisible();
     dialog = await openDialog(page);
-    await expect(dialog.getByRole('button', { name: /^Paper / })).toHaveText('Legal · 8.5 × 14 in');
+    await expect(dialog.getByRole('radiogroup', { name: 'Paper' }).getByRole('radio', { checked: true })).toHaveText(
+      'Legal',
+    );
     await choose(dialog, 'Paper', /^Letter/);
   });
 
@@ -288,7 +313,7 @@ test.describe('Print Grades', () => {
     await openDemoGradebook(page);
     const dialog = await openDialog(page);
     await choose(dialog, 'Term', 'All Time');
-    await dialog.getByLabel('Blank Gradebook').check();
+    await choose(dialog, 'Sheet', 'Blank Gradebook');
     await expectCount(dialog, '3 pages · Letter', `${STUDENTS} students · Blank Gradebook · 39 columns`);
     for (const label of ['Final Grade', 'Class Average Row', 'Late Marks']) {
       await expect(dialog.getByLabel(label)).toBeDisabled();
@@ -310,7 +335,7 @@ test.describe('Print Grades', () => {
     await expect(sheet.first().locator('.gp-head')).toContainText('Scores: Blank');
     expect(countPages(await pdfOfStaged(page))).toBe(3);
     const reset = await openDialog(page);
-    await reset.getByLabel('Blank Gradebook').uncheck();
+    await choose(reset, 'Sheet', 'Grades');
     await reset.getByRole('button', { name: 'Cancel' }).click();
   });
 
@@ -318,9 +343,9 @@ test.describe('Print Grades', () => {
     await page.clock.setFixedTime(new Date('2026-10-21T10:00:00'));
     await openDemoGradebook(page);
     const dialog = await openDialog(page);
-    await dialog.getByLabel('Blank Attendance').check();
+    await choose(dialog, 'Sheet', 'Blank Attendance');
     await expectCount(dialog, '1 page · Letter', `${STUDENTS} students · 16 school days`);
-    for (const label of ['Blank Gradebook', 'Final Grade', 'Class Average Row', 'Late Marks']) {
+    for (const label of ['Final Grade', 'Class Average Row', 'Late Marks']) {
       await expect(dialog.getByLabel(label)).toBeDisabled();
     }
     for (const row of ['Term', 'Assessments', 'Scores']) {
@@ -347,7 +372,7 @@ test.describe('Print Grades', () => {
     await expect(sheet.locator('.gp-row:not(.gp-blank-row)')).toHaveCount(STUDENTS);
     expect(countPages(await pdfOfStaged(page))).toBe(1);
     const reset = await openDialog(page);
-    await reset.getByLabel('Blank Attendance').uncheck();
+    await choose(reset, 'Sheet', 'Grades');
     await reset.getByRole('button', { name: 'Cancel' }).click();
   });
 
@@ -377,14 +402,14 @@ test.describe('Print Grades', () => {
 });
 
 test.describe('Print Grades, class with no assessments', () => {
-  test('prints a blank grid and Print is enabled', async ({ page }) => {
+  test('prints a blank grid and Print 1 Page is enabled', async ({ page }) => {
     await mockAuth(page);
     await seedCourse(page);
     await seedStudents(page);
     await gotoApp(page, '/gradebook');
     const dialog = await openDialog(page);
     await expectCount(dialog, '1 page · Letter', '3 students · Blank Grid · 11 columns');
-    await expect(dialog.getByRole('button', { name: 'Print', exact: true })).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: 'Print 1 Page', exact: true })).toBeEnabled();
     await stageFromDialog(page, dialog);
     const sheet = page.locator('#grades-print-root .gp-page');
     await expect(sheet).toHaveCount(1);

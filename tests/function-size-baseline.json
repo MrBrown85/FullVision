@@ -540,7 +540,6 @@
   "teacher/grades-print.js :: _thumbHtml": 64,
   "teacher/grades-print.js :: buildModel": 64,
   "teacher/grades-print.js :: buildModel > withPeriod callback 1": 57,
-  "teacher/grades-print.js :: open": 96,
   "teacher/grades-print.js :: renderPage": 230,
   "teacher/grading-setup-copy.js :: _applyCategories": 58,
   "teacher/grading-setup-copy.js :: planCategories": 100,
