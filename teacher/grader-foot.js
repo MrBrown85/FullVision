@@ -55,7 +55,7 @@
       // Too narrow for the code beside its − | +: the chosen level takes a little more of the row.
       pick.style.removeProperty('flex-grow');
       ['1.4', '1.8', '2.2'].some(function (grow) {
-        if (b.scrollWidth <= b.clientWidth + 1) return true;
+        if (!(b.scrollWidth > b.clientWidth + 1)) return true;
         pick.style.flexGrow = grow;
         return false;
       });
