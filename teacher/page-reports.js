@@ -1130,6 +1130,7 @@ window.PageReports = (function () {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'issue-title');
+    // html-safe: built by ReportPrintBox.cardHtml, which escapes its words; warn and legalStep are escaped markup
     overlay.innerHTML = _printDialogHtml(c);
     _issueState.unbind = PrintBox.bind(overlay, _issueHandlers(overlay));
     document.body.appendChild(overlay);
