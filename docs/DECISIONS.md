@@ -1876,3 +1876,16 @@ Colin, Nov 28 2026: FullVision should look its best on every computer, and he ap
 3. **Two files.** One variable file holds every weight and optical size (120 KB), preloaded on sign-in, the desktop app, the phone app and the student page. The italic file (133 KB) loads only when a page shows italic text. Both are cut down to Latin, Latin-1, Latin Extended-A, Vietnamese, the combining accents (BC First Nations orthographies), and the punctuation, arrows and marks the app uses; `assets/fonts/README.md` has the command. The service worker keeps both, and each file's name carries the version so browsers keep it for a year.
 4. **Print is unchanged.** Printouts keep Helvetica Neue on a Mac and Arial on Windows. Chrome prints a variable font as a Type 3 font, the problem that once made a class set of reports a 466 MB print job (checked Nov 28: Inter variable printed as Type 3, a static Inter as an ordinary embedded font). Printing in Inter would need static files for each weight, loaded before printing; not done.
 5. **Fit tests keep the wide stand-in.** The specs that force Verdana with extra letter spacing still do, because the system fonts show while Inter loads and for letters outside it. A fit that holds only in Inter is not a fit.
+
+## Students' typed work (2026-11-27)
+
+Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. He made six decisions that day; on Nov 30 he approved the board "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and the SQL (`migrations/2026112702_student_writing.sql`). The build plan is `docs/plans/student-writing-plan.md`.
+
+1. **Kept as text in the database**, not turned into page pictures.
+2. **Formatting:** bold, italic, underline, bulleted and numbered lists, two heading sizes, and tables. Links show as text but are not clickable. A paste from Google Docs or Word keeps those and drops the rest (fonts, colours, sizes, pictures). Allow-list on the way in and on the way out.
+3. **Length:** about 20 pages, 60,000 characters; a count shows near the limit.
+4. **Drafts saved on the server** every few seconds, with a quiet "Saved"; they follow the student across devices; nothing stays on a shared device after sign-out; the teacher sees nothing until Send.
+5. **Teachers pin comments to passages**, as in Google Docs; students see them when the work is returned, by Mark Up's rule (Students See Mark Up on, not Missing or Excused). Rubric and overall comment unchanged. A pinned comment counts as grading started, as a mark does.
+6. **Any assignment that takes work** (photos, or photos and files) also accepts writing. No new Student Work setting.
+
+Supersedes, for typed work only, "Grades, photos and sign-in on the student page" 8 (Photos and PDFs only): a Word or Google document can now be pasted into Write It Here; a file upload is still photos or PDFs. Data stays in Canada, the student's side goes through `student-submit`, and no third-party editor service is used.

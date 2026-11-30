@@ -33,6 +33,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             seven arguments, unsend, work) answer the same and leave the same rows with and without the file.
   apply     a second run changes nothing; each guard stops with the catalog unchanged; only what the header
             names changes; the three read-only files; plain ASCII, no backslash.
+  race      two devices saving, Send and Unsend, the teacher's comments and Return, and photos in the same class,
+            all at once: no deadlock, no stuck call, the rows whole.
   undo      PART 0 stops every writing call and leaves photo sends working; the full removal refuses while any
             writing is kept, then leaves the catalog exactly as before the file (every function byte for byte);
             a second run changes nothing; the file again.
@@ -137,6 +139,7 @@ def world(tag, with_file=True, template=None):
           'add column if not exists active boolean')
     d.run("insert into auth.users (id, email) values (:a, 'alpha@example.test'), (:b, 'bravo@example.test')", a=A, b=B)
     d.run("insert into student_submit.card_key (one, key_id) values (true, :k)", k=KEY_ID)
+    d.run("insert into storage.buckets (id, name) values (:b, :b) on conflict do nothing", b=BUCKET)
     T(d, "bootstrap_teacher('alpha@example.test', 'Alpha Teacher')", A)
     T(d, "bootstrap_teacher('bravo@example.test', 'Bravo Teacher')", B)
     def course(name, uid=A):
@@ -377,17 +380,17 @@ def scen_send():
     r = START(w, rev, req=req)
     ok('send: the same request again is answered as sent, nothing new', r['ok'] and r['replayed'] and len(sent_rows(w)) == 1, r)
     wk = WORK(w)[w.a]
-    ok("send: work() shows the writing's length and no draft", wk['sent']['writing'] == 23 and wk['sent']['pages'] == 0 and wk['draft'] is None, wk)
+    ok("send: work() shows the writing's length and no draft", wk['sent']['writing'] == 24 and wk['sent']['pages'] == 0 and wk['draft'] is None, wk)
     r = READ(w)
     ok('send: writing() has the writing sent, no comments yet', r['sent'][0]['body'] == body and r['sent'][0]['comments'] == [] and r['draft'] is None, r)
     sub = rows[0][0]
     g = T(d, 'get_submission_writing(:s)', s=sub)
-    ok("send: the class's teacher reads it", g['body'] == body and g['chars'] == 23 and g['comments'] == [] and g['rev'] == 0, g)
+    ok("send: the class's teacher reads it", g['body'] == body and g['chars'] == 24 and g['comments'] == [] and g['rev'] == 0, g)
     r = err(lambda: T(d, 'get_submission_writing(:s)', B, s=sub))
     ok('send: another teacher is refused (P0002)', r is not None and r[1] == 'P0002', r)
     lst = T(d, 'list_course_submissions(:c)', c=w.c)
     mine = [s for s in lst['submissions'] if s['id'] == sub][0]
-    ok('send: the class list carries the writing\'s length and its start', mine['writing'] == {'chars': 23, 'start': 'My essay\nIt begins here.'} and mine['files'] == [], mine)
+    ok('send: the class list carries the writing\'s length and its start', mine['writing'] == {'chars': 24, 'start': 'My essay\nIt begins here.'} and mine['files'] == [], mine)
     # empty and missing drafts
     r = SAVE(w, doc(), 0, e=w.dev)
     r = START(w, r['rev'], e=w.dev)
@@ -551,10 +554,14 @@ def scen_comments():
     r = START(w, SAVE(w, words('try to replace'), 0)['rev'], intent='replace')
     ok('comments: and no Replace', not r['ok'] and r['error'] == 'grading_started', r)
     ok('comments: not returned, the student sees none', READ(w)['sent'][0]['comments'] == [])
+    T(d, 'upsert_score(:e, :a, 3, null)', e=w.cece, a=w.a)
     T(d, 'return_work(:a, cast(:e as uuid[]), gen_random_uuid())', a=w.a, e=[w.cece])
     ok('comments: returned, the student sees them', READ(w)['sent'][0]['comments'] == [{'start': 4, 'end': 8, 'text': 'Which cell?'}], READ(w))
     T(d, 'save_writing_comments(:s, :c::text::jsonb, 1, gen_random_uuid())', s=sub, c=J(cm + [{'id': 'c2', 'start': 0, 'end': 3, 'text': 'Good.'}]))
     ok('comments: a comment added after Return waits for the next Return', len(READ(w)['sent'][0]['comments']) == 1)
+    d.run("update course set return_grades = 'on_save' where id = :c", c=w.c)
+    ok('comments: switched to return at once, what was waiting is given', len(READ(w)['sent'][0]['comments']) == 2, READ(w))
+    d.run("update course set return_grades = 'on_return' where id = :c", c=w.c)
     d.run('update assessment set students_see_markup = false where id = :a', a=w.a)
     ok('comments: with Students See Mark Up off, none', READ(w)['sent'][0]['comments'] == [])
     d.run('update assessment set students_see_markup = true where id = :a', a=w.a)
@@ -563,7 +570,6 @@ def scen_comments():
     T(d, "set_score_status(:e, :a, null)", e=w.cece, a=w.a)
     # a class that returns at once
     d.run("update course set return_grades = 'on_save' where id = :c", c=w.c)
-    ok('comments: switched to return at once, what was waiting is given', len(READ(w)['sent'][0]['comments']) == 2, READ(w))
     sub2 = send_words(w, 'Another student, another essay.', e=w.dev)
     T(d, 'save_writing_comments(:s, :c::text::jsonb, 0, gen_random_uuid())', s=sub2, c=J([{'id': 'a', 'start': 0, 'end': 7, 'text': 'Who?'}]))
     ok('comments: in a class that returns at once they are given at once', READ(w, e=w.dev)['sent'][0]['comments'] == [{'start': 0, 'end': 7, 'text': 'Who?'}])
@@ -586,6 +592,7 @@ def scen_limits():
     ok("limits: a draft that names another class than its student's is refused (23503)", e3 is not None and e3[1] == '23503', e3)
     e4 = err(lambda: d.run("update submission_writing set body = :b::text::jsonb, plain = '', chars = 0 where submission_id = :s", s=sub, b=J(doc())))
     ok('limits: sent writing of no characters is refused (23514)', e4 is not None and e4[1] == '23514', e4)
+    SAVE(w, words('a draft'), 0)
     e5 = err(lambda: d.run("update writing_draft set body = :b::text::jsonb where enrollment_id = :e", e=w.cece, b=J({'html': '<p>'})))
     ok('limits: a body the rule refuses, written straight, is refused', e5 is not None and e5[1] in ('22023', '23514'), e5)
     e6 = err(lambda: d.run("insert into writing_comments (submission_id, working) values (:s, :w::text::jsonb)", s=sub,
@@ -626,9 +633,107 @@ def scen_released():
        set(wb) - set(wa) == {'draft'} and set(wb['sent']) - set(wa['sent']) == {'writing'} and wb['draft'] is None and wb['sent']['writing'] is None, (wa, wb))
     a.d.close(); b.d.close()
 
+# == race ==
+def scen_race():
+    """Every function that writes the new tables, run against each other on one student and one class: two devices
+    saving, Send and Unsend, the teacher pinning comments and returning, another student sending photos. No deadlock,
+    no call stuck past 20 s, no error but the plain answers, and the rows stay whole."""
+    w = world('race'); d = w.d
+    ROUNDS = 40
+    problems = []; counts = {}
+    def conn():
+        x = Db.__new__(Db); x.name = d.name; x.c = d.other(); x.rows = []; x.in_tx = False
+        x.c.run("set statement_timeout = '20s'")
+        return x
+    def note(kind):
+        counts[kind] = counts.get(kind, 0) + 1
+    def guard(fn, allowed=()):
+        try:
+            return fn()
+        except Exception as e:
+            st = sqlstate(e)
+            if st in allowed: note('refused ' + st); return None
+            problems.append((st, message(e)[:200])); return None
+    def pause(): time.sleep(secrets.randbelow(15) / 1000)
+    def saver(device):
+        x = conn(); rev = 0
+        for i in range(ROUNDS):
+            pause()
+            r = guard(lambda: x.service("student_submit.writing_save(:t, :e, :a, :b::text::jsonb, :r, 'ip')", t=w.tok[w.cece], e=w.cece,
+                                         a=w.a, b=J(words('Device %d, save %d' % (device, i))), r=rev))
+            if r is None: continue
+            if r['ok']: rev = r['rev']; note('saved')
+            elif r['error'] == 'changed': rev = (r['draft'] or {}).get('rev') or 0; note('changed')
+            else: note('save ' + r['error'])
+        x.c.close()
+    def sender():
+        x = conn()
+        for i in range(ROUNDS):
+            pause(); x.run('delete from student_submit.send_log')
+            dr = x.all('select rev from writing_draft where enrollment_id = :e and assessment_id = :a', e=w.cece, a=w.a)
+            if dr:
+                r = guard(lambda: x.service("student_submit.writing_start(:t, :e, :a, 'new', '[]'::jsonb, :r, null, null, :q, 'ip')",
+                                             t=w.tok[w.cece], e=w.cece, a=w.a, r=dr[0][0], q=nid()))
+                if r is not None: note('send ' + ('ok' if r['ok'] else r['error']))
+            time.sleep(0.03)
+            r = guard(lambda: x.service("student_submit.unsend(:t, :e, :a, 'ip')", t=w.tok[w.cece], e=w.cece, a=w.a))
+            if r is not None: note('unsend ' + ('ok' if r.get('ok') else str(r.get('error'))))
+            if r is not None and not r.get('ok') and r.get('error') == 'grading_started':
+                # the teacher's comment started grading: clear them so the student can take it back again
+                guard(lambda: x.run("update writing_comments set working = null, working_rev = working_rev + 1"))
+        x.c.close()
+    def teacher():
+        x = conn()
+        for i in range(ROUNDS):
+            pause()
+            sub = x.all("select s.id from submission s join submission_writing sw on sw.submission_id = s.id "
+                        "where s.enrollment_id = :e and s.assessment_id = :a and s.state = 'sent' order by s.version desc limit 1", e=w.cece, a=w.a)
+            if sub:
+                g = guard(lambda: x.teacher('get_submission_writing(:s)', s=sub[0][0]), ('P0002',))
+                if g:
+                    r = guard(lambda: x.teacher('save_writing_comments(:s, :c::text::jsonb, :r, gen_random_uuid())', s=sub[0][0],
+                                                 c=J([{'id': 'r%d' % i, 'start': 0, 'end': 1, 'text': 'Look again.'}]), r=g['rev']), ('P0002',))
+                    if r is not None: note('comments ' + r['result'])
+            if i % 5 == 4:
+                guard(lambda: x.teacher('return_work(:a, cast(:e as uuid[]), gen_random_uuid())', a=w.a, e=[w.cece, w.dev]))
+                note('return')
+        x.c.close()
+    def photos():
+        x = conn()
+        for i in range(ROUNDS // 2):
+            pause()
+            r = guard(lambda: x.service("student_submit.send_start(:t, :e, :a, :p::text::jsonb, null, null, :q, 'ip')", t=w.tok[w.dev],
+                                         e=w.dev, a=w.lab, p=J([{'width': 1500, 'height': 2000}]), q=nid()))
+            if r and r.get('ok'):
+                for f in r['files']:
+                    for pth in (f['path'], f['thumb_path']):
+                        x.run("insert into storage.objects (bucket_id, name, metadata) values (:b, :n, jsonb_build_object('size', 300000, 'mimetype', 'image/jpeg'))",
+                              b=BUCKET, n=pth)
+                f = guard(lambda: x.service("student_submit.send_finish(:t, :e, :s, :f::text::jsonb, 'ip')", t=w.tok[w.dev], e=w.dev,
+                                             s=r['submission_id'], f=J([{'file_id': f['file_id'], 'sha256': HASH} for f in r['files']])))
+                note('photos ' + ('ok' if f and f.get('ok') else 'no'))
+            guard(lambda: x.service("student_submit.unsend(:t, :e, :a, 'ip')", t=w.tok[w.dev], e=w.dev, a=w.lab))
+        x.c.close()
+    ts = [threading.Thread(target=f) for f in (lambda: saver(1), lambda: saver(2), sender, teacher, photos)]
+    t0 = time.time()
+    for t in ts: t.start()
+    for t in ts: t.join()
+    ok('race: no deadlock, no call stuck, no error but the plain answers (%.1f s, %s)' % (time.time() - t0, json.dumps(counts, sort_keys=True)),
+       problems == [], problems[:10])
+    ok('race: the drafts, sends and comments all happened', all(counts.get(k, 0) > 0 for k in ('saved', 'send ok', 'unsend ok', 'comments saved', 'photos ok')), counts)
+    bad = d.all("select s.id from submission s where s.state = 'sent' "
+                "and not exists (select 1 from submission_file f where f.submission_id = s.id) "
+                "and not exists (select 1 from submission_writing sw where sw.submission_id = s.id)")
+    ok('race: no sent work with neither photos nor writing', bad == [], bad)
+    two = d.all("select enrollment_id, assessment_id, version, count(*) from submission where state = 'sent' "
+                "group by 1, 2, 3 having count(*) > 1")
+    ok('race: never two sent at one version', two == [], two)
+    d.close()
+
 # == apply ==
 EXPECTED = re.compile(r'writing|_send_begin|revision_start|send_finish|revision_finish|unsend|delete_submission|finish_work_upload|'
                       r'_markup_give|_markup_on_release|_grading_started|_submission_json|student_submit\.work\(|write_log_kind_check|'
+                      r'_work_check_send_files|^internal triggers (assessment|enrollment|submission) |'
                       r'^depends |pg_depend|^comments on |^tables-with-dropped')
 
 def scen_apply():
@@ -767,7 +872,7 @@ def runs(d, s):
     return {'truetrue': 'teacher', 'falsetrue': 'student', 'falsefalse': 'owner'}.get(t, t)
 
 SCENARIOS = {'rule': scen_rule, 'draft': scen_draft, 'send': scen_send, 'pages': scen_pages, 'remove': scen_remove,
-             'revision': scen_revision, 'comments': scen_comments, 'limits': scen_limits, 'released': scen_released,
+             'revision': scen_revision, 'comments': scen_comments, 'limits': scen_limits, 'released': scen_released, 'race': scen_race,
              'apply': scen_apply, 'undo': scen_undo}
 
 if __name__ == '__main__':
@@ -781,3 +886,5 @@ if __name__ == '__main__':
             import traceback
             ok('%s: ran to the end' % name, False, traceback.format_exc()[-1500:])
     finish()
+
+

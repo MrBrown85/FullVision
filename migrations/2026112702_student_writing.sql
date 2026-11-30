@@ -271,8 +271,8 @@ begin
          where to_regclass(t) is not null) not in (0, 3) then
         raise exception 'some of writing_draft, submission_writing and writing_comments are there and some are not. Nothing was changed.';
     end if;
-    if (select pg_get_constraintdef(oid) from pg_constraint
-         where conrelid = 'student_submit.write_log'::regclass and conname = 'write_log_kind_check')
+    if coalesce((select pg_get_constraintdef(oid) from pg_constraint
+                  where conrelid = 'student_submit.write_log'::regclass and conname = 'write_log_kind_check'), 'absent')
        not in ('CHECK ((kind = ANY (ARRAY[''reflect''::text, ''seen''::text, ''finish''::text, ''answer''::text, ''bulletin''::text, ''quiz''::text])))',
                'CHECK ((kind = ANY (ARRAY[''reflect''::text, ''seen''::text, ''finish''::text, ''answer''::text, ''bulletin''::text, ''quiz''::text, ''writing''::text])))') then
         raise exception 'student_submit.write_log_kind_check is not the one 2026111806 left. Nothing was changed.';

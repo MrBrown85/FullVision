@@ -63,15 +63,20 @@ $locks$;
 
 do $refuse$
 declare
-    _f   record;
-    _md5 text;
+    _f        record;
+    _md5      text;
+    _drafts   bigint;
+    _sent     bigint;
+    _comments bigint;
 begin
-    if to_regclass('public.writing_draft') is not null
-       and (exists (select 1 from public.writing_draft) or exists (select 1 from public.submission_writing)
-            or exists (select 1 from public.writing_comments)) then
-        raise exception 'Students'' writing is kept (% drafts, % sent, % with comments): removing it would delete their work. Use PART 0. Nothing was changed.',
-            (select count(*) from public.writing_draft), (select count(*) from public.submission_writing),
-            (select count(*) from public.writing_comments);
+    -- Counted through execute: on a second run the tables are gone, and a statement naming them would not plan.
+    if to_regclass('public.writing_draft') is not null then
+        execute 'select (select count(*) from public.writing_draft), (select count(*) from public.submission_writing),
+                        (select count(*) from public.writing_comments)' into _drafts, _sent, _comments;
+        if _drafts + _sent + _comments > 0 then
+            raise exception 'Students'' writing is kept (% drafts, % sent, % with comments): removing it would delete their work. Use PART 0. Nothing was changed.',
+                _drafts, _sent, _comments;
+        end if;
     end if;
     for _f in select * from (values
         -- FINGERPRINTS-BEGIN undo-patched

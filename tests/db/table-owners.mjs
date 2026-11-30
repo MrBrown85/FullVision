@@ -87,6 +87,7 @@ export const OWNERS = {
   'public.submission': 'rls_test.of_course(t.course_id)',
   'public.submission_file': 'rls_test.of_submission(t.submission_id)',
   'public.submission_file_removal': 'rls_test.of_course(t.course_id)',
+  'public.submission_writing': 'rls_test.of_submission(t.submission_id)',
   'public.support_report': 't.teacher_id',
   'public.tag': 'rls_test.of_section(t.section_id)',
   'public.tag_score': 'rls_test.of_enrollment(t.enrollment_id)',
@@ -99,6 +100,8 @@ export const OWNERS = {
   'public.term_rating_growth_area': 'rls_test.of_term_rating(t.term_rating_id)',
   'public.term_rating_observation': 'rls_test.of_term_rating(t.term_rating_id)',
   'public.term_rating_strength': 'rls_test.of_term_rating(t.term_rating_id)',
+  'public.writing_comments': 'rls_test.of_submission(t.submission_id)',
+  'public.writing_draft': 'rls_test.of_course(t.course_id)',
   'student_submit.attempt': 'rls_test.of_course(t.course_id)',
   'student_submit.device_session': 'rls_test.of_device_session(t.id)',
   'student_submit.device_session_enrollment': 'rls_test.of_enrollment(t.enrollment_id)',
@@ -125,4 +128,8 @@ export const NO_TEACHER = {
 /* Tables that a file in migrations/ adds and live does not have yet. Each is tested only when it is
    there (FV_DB_TEST_APPLY naming that file); until then it is expected to be missing. Take the line
    out once the file is applied and migrations/baseline/ is refreshed. */
-export const NOT_YET_APPLIED = {};
+export const NOT_YET_APPLIED = {
+  'public.submission_writing': '2026112702_student_writing.sql',
+  'public.writing_comments': '2026112702_student_writing.sql',
+  'public.writing_draft': '2026112702_student_writing.sql',
+};
