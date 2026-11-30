@@ -198,7 +198,7 @@ test('what prints is the same at 50% as at Whole Class: the sheets, and the prin
   });
   const printOnce = async () => {
     await page.getByRole('button', { name: 'Print Reports' }).click();
-    await page.locator('#issue-overlay [data-issue="go"]').click();
+    await page.locator('#issue-overlay [data-pb="print"]').click();
     await expect(page.locator('#issue-overlay')).toHaveCount(0);
   };
   await pick(page, 'Whole Class');
@@ -256,9 +256,9 @@ test('Print Reports at 75% prints what it prints at Whole Class @flaky', async (
   }, sheetsNow.toString());
   const printReports = async () => {
     await page.getByRole('button', { name: 'Print Reports' }).click();
-    await expect(page.locator('#issue-overlay [data-issue="go"]')).toBeVisible();
+    await expect(page.locator('#issue-overlay [data-pb="print"]')).toBeVisible();
     await page.emulateMedia({ media: 'print' });
-    await page.evaluate(() => document.querySelector('#issue-overlay [data-issue="go"]').click());
+    await page.evaluate(() => document.querySelector('#issue-overlay [data-pb="print"]').click());
     await expect.poll(() => page.evaluate(() => window.__atPrint.length), { timeout: 30000 }).toBeGreaterThan(0);
     const got = await page.evaluate(() => window.__atPrint.splice(0));
     await page.emulateMedia({ media: 'screen' });

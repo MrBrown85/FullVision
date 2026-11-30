@@ -450,20 +450,24 @@ test.describe('A Page Studio form, read as parts', () => {
     await page.getByRole('button', { name: 'Print Reports' }).click();
     const dialog = page.locator('#issue-overlay');
     // Opened from One Student it offers that student first.
-    await expect(dialog).toContainText('Print 1 Report');
-    await dialog.locator('input[name="issue-who"][value="all"]').check();
-    await expect(dialog).toContainText('Print 27 Reports');
+    await expect(dialog.locator('#pb-who')).toHaveText(/^This Student · /);
+    await dialog.getByRole('button', { name: /^Which Students / }).click();
+    await dialog
+      .page()
+      .getByRole('menuitemradio', { name: /^All Students/ })
+      .click();
+    await expect(dialog.locator('#pb-who')).toHaveText('All Students · 27');
     await expect(dialog).toContainText('27 students · 1 sheet each');
-    await expect(dialog.locator('#issue-paper-say')).toHaveText('Letter paper (8.5 × 11 in).');
+    await expect(dialog.locator('#pb-paper [aria-checked="true"]')).toHaveText('Letter');
     await expect(dialog).toContainText('2-sided, flip on long edge');
     // Demo Mode has no attendance entered: said once, never blocking.
     await expect(dialog.locator('.issue-warn')).toContainText(
       'No attendance is entered for this report. Their reports print without it.',
     );
-    await expect(dialog.locator('[data-issue="attendance"]')).toHaveText('Enter it now');
+    await expect(dialog.locator('[data-issue="attendance"]')).toHaveText('Enter It Now');
     await expect(dialog).not.toContainText(/Issue/);
-    await expect(dialog.locator('[data-issue="go"]')).toHaveText('Print');
-    await dialog.locator('[data-issue="go"]').click();
+    await expect(dialog.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages$/);
+    await dialog.locator('[data-pb="print"]').click();
     await expect(dialog).toHaveCount(0);
     const copies = page.locator('#report-copy');
     await expect(copies).toBeVisible();
@@ -478,8 +482,16 @@ test.describe('A Page Studio form, read as parts', () => {
   test('Print This Copy in One Student view prints every student in the copy', async ({ page }) => {
     await openStudio(page);
     await page.getByRole('button', { name: 'Print Reports' }).click();
-    await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
-    await page.locator('#issue-overlay [data-issue="go"]').click();
+    await page
+      .locator('#issue-overlay')
+      .getByRole('button', { name: /^Which Students / })
+      .click();
+    await page
+      .locator('#issue-overlay')
+      .page()
+      .getByRole('menuitemradio', { name: /^All Students/ })
+      .click();
+    await page.locator('#issue-overlay [data-pb="print"]').click();
     await expect(page.locator('#issue-overlay')).toHaveCount(0);
     await page.locator('#report-copy').selectOption({ index: 1 });
     await expect(page.locator('.report-sheet')).toHaveCount(2);
@@ -520,7 +532,7 @@ test.describe('A Page Studio form, read as parts', () => {
     await page.getByRole('button', { name: 'Print Reports' }).click();
     const dialog = page.locator('#issue-overlay');
     await expect(dialog.locator('.issue-warn')).toContainText(
-      /^Before you print.*\w+ \w+ has no attendance entered\. Their reports print without it\./,
+      /^Before You Print.*\w+ \w+ has no attendance entered\. Their reports print without it\./,
     );
     await dialog.locator('[data-issue="attendance"]').click();
     await expect(dialog).toHaveCount(0);
@@ -534,13 +546,13 @@ test.describe('A Page Studio form, read as parts', () => {
     await expect(jas.first()).toHaveText('Jas Gill');
     await page.getByRole('button', { name: 'Print Reports' }).click();
     const dialog = page.locator('#issue-overlay');
-    await expect(dialog.getByRole('group', { name: 'Name' })).toBeVisible();
+    await expect(dialog.getByRole('radiogroup', { name: 'Name' })).toBeVisible();
     await expect(dialog.getByRole('radio', { name: /Preferred Name/ })).toBeChecked();
     await dialog.getByRole('radio', { name: 'First Name', exact: true }).check();
     await expect(jas.first()).toHaveText('Jasper Gill');
     // Cancel and Escape change nothing: the class keeps the name it had
     // (step 4 group 2 #6).
-    await dialog.locator('[data-issue="cancel"]').click();
+    await dialog.locator('[data-pb="cancel"]').click();
     await expect(dialog).toHaveCount(0);
     await expect(jas.first()).toHaveText('Jas Gill');
     await page.getByRole('button', { name: 'Print Reports' }).click();
@@ -969,8 +981,12 @@ test.describe('The Quick Report’s choices, read as parts', () => {
   test('the print dialog counts every student by their sheets with Feedback Pages on', async ({ page }) => {
     await openFeedback(page);
     await page.getByRole('button', { name: 'Print Reports' }).click();
-    const dialog = page.locator('.issue-card');
-    await dialog.locator('input[name="issue-who"][value="all"]').check();
+    const dialog = page.locator('#issue-overlay');
+    await dialog.getByRole('button', { name: /^Which Students / }).click();
+    await dialog
+      .page()
+      .getByRole('menuitemradio', { name: /^All Students/ })
+      .click();
     // Every student's own sheet count, as the class is laid out.
     await page.locator('.studio-view [data-view="all"]').evaluate(el => el.click());
     await expect(page.locator('.sheet-student')).toHaveCount(STUDENTS);

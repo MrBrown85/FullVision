@@ -251,6 +251,12 @@
         (!hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics') +
         '</span></button>';
     }
+    // Each level's words under its button (RubricWords): ticked while they show.
+    if (hasRubric && rubricStyle(hasRubric) === 'standard' && !(window.RubricScale && RubricScale.has(hasRubric)))
+      html +=
+        '<button type="button" class="grader-menu-item grader-words-item" role="menuitemcheckbox" aria-checked="false" data-rw="grader">' +
+        _ic('rubric') +
+        '<span class="grader-menu-name">Level Words</span><span class="grader-menu-check" aria-hidden="true"></span></button>';
     // The rubric over the work, keeping its whole width, or beside it (GraderDivider): ticked while over.
     if (g.workShell) {
       var over = !!g.work && g.work.place === 'over';

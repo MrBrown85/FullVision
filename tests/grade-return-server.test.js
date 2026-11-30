@@ -374,6 +374,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
       'shared/data-reflect.js': 1,
       'shared/seed-data.js': 1,
       'teacher/cm-pts-save.js': 1, // Points and Proficiency's Save and its Undo
+      'teacher/cm-pct-edit.js': 1, // Show the % As, written by Save with Course Percentage (Colin, Nov 29 2026)
       'teacher/cm-wizard.js': 1,
       'teacher/cm-edit-actions.js': 7,
       'teacher/cm-class-actions.js': 1,

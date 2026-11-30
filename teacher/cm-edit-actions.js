@@ -171,7 +171,7 @@
     offline:
       'Categories need a connection to save. Your changes are kept on this computer. Save again when you are online.',
     offlineOrder: 'Categories need a connection to save. Nothing was saved. Try again when you are online.',
-    kept: 'Your unsaved category changes were kept on this computer. Save Categories to send them.',
+    kept: 'Your unsaved category changes were kept on this computer. Press Edit, then Save, to send them.',
     // After Discard My Changes: a save whose answer never came had landed.
     landed: 'Your earlier save went through after all. These are the saved categories.',
     // Online, but other changes from this computer had not gone yet.
@@ -385,6 +385,7 @@
     }
     st.notice = null;
     st.typed = null;
+    if (discard) CmPctEdit.resnap(cid);
     renderClassManager();
     // A save's answer never came: the opened list may not be the server's
     // any more. The form shows what the server holds, read now, or once it
@@ -568,7 +569,7 @@
     return html;
   }
 
-  // Update the total and the Save button without re-rendering, so typing
+  // Update the total and both Save buttons without re-rendering, so typing
   // keeps focus.
   function _cmCatRefreshFooter(cid) {
     var sumEl = document.getElementById('cm-cat-sum-' + cid);
@@ -576,8 +577,7 @@
       sumEl.className = _cmCatSumClass(cid);
       sumEl.innerHTML = _cmCatSumHtml(cid);
     }
-    var saveEl = document.getElementById('cm-cat-save-' + cid);
-    if (saveEl) /** @type {any} */ (saveEl).disabled = !_cmCatCanSave(cid);
+    CmPctEdit.refreshSave(cid);
   }
 
   /* On every draw, any tab: cached categories are read now and the server's
@@ -598,73 +598,6 @@
     }
   }
 
-  function _cmRenderCategoriesField(cid) {
-    if (!cid) return '';
-    var st = _cmCatState(cid);
-    _cmCatPrepare(cid, st);
-    var rows = st.rows || [];
-    var html =
-      '<div class="cm-field cm-cat-field">' +
-      '<label class="cm-label">Categories</label>' +
-      _cmCatNoticeHtml(st) +
-      '<div class="cm-cat-list">';
-    if (rows.length === 0) {
-      html +=
-        '<div class="cm-hint" style="padding:6px 0">No categories yet. Letter grades use total points earned out of total points possible. Add categories to weight groups of assessments.</div>';
-    }
-    rows.forEach(function (row, idx) {
-      if (st.moving && st.moving.idx === idx) {
-        html += _cmRenderCatMove(cid, row, idx);
-        return;
-      }
-      html +=
-        '<div class="cm-cat-row"' +
-        (row.id ? ' draggable="true" data-cat-drag="' + row.id + '"' : '') +
-        '>' +
-        '<span class="cm-cat-handle" aria-hidden="true">\u22EE\u22EE</span>' +
-        '<input class="cm-input cm-cat-name" value="' +
-        esc(row.name) +
-        '" placeholder="Category name" data-action-input="cmCatNameLive" data-idx="' +
-        idx +
-        '">' +
-        '<input class="cm-input cm-cat-weight" type="number" min="0" max="100" step="1" value="' +
-        (row.weight != null ? row.weight : '') +
-        '" data-action-input="cmCatWeightLive" data-idx="' +
-        idx +
-        '" aria-label="Weight percent">' +
-        '<span class="cm-cat-pct">%</span>' +
-        _cmCatModeSelect(row, idx) +
-        '<button class="cm-delete-mini" data-action="cmCatDelete" data-idx="' +
-        idx +
-        '" title="Delete category" aria-label="Delete category">\u2715</button>' +
-        '</div>';
-    });
-    html +=
-      '</div>' +
-      (rows.length
-        ? '<div class="cm-hint cm-cat-mode-hint">Total Points adds up every assessment’s points, so a rubric with more criteria counts more. Average of Percentages makes each assessment count the same. Factor still counts an assessment more than once.</div>'
-        : '') +
-      _cmRenderUncategorized(cid) +
-      '<div class="cm-cat-footer">' +
-      '<button class="cm-add-link" data-action="cmCatAdd">+ Add Category</button>' +
-      '<button class="cm-add-link" data-action="cmCatCopyFrom">Copy From Another Class</button>' +
-      '<div class="' +
-      _cmCatSumClass(cid) +
-      '" id="cm-cat-sum-' +
-      cid +
-      '">' +
-      _cmCatSumHtml(cid) +
-      '</div>' +
-      '<button class="btn btn-primary cm-cat-save" id="cm-cat-save-' +
-      cid +
-      '" data-action="cmCatSave"' +
-      (_cmCatCanSave(cid) ? '' : ' disabled') +
-      '>Save Categories</button>' +
-      '</div>' +
-      '</div>';
-    return html;
-  }
-
   function cmCatAdd() {
     if (!state.cmSelectedCourse) return;
     var st = _cmCatState(state.cmSelectedCourse);
@@ -681,27 +614,6 @@
     row.name = value || '';
     _cmCatEdited(state.cmSelectedCourse);
     _cmCatRefreshFooter(state.cmSelectedCourse);
-  }
-
-  /* A category's Calculation: Total Points or Average of Percentages
-     (category.calc_mode, docs/DECISIONS.md "Category calculation"). */
-  var CM_CAT_MODES = [
-    ['points', 'Total Points'],
-    ['percent', 'Average of Percentages'],
-  ];
-  function _cmCatModeSelect(row, idx) {
-    var mode = categoryCalcMode(row);
-    return (
-      '<select class="cm-input cm-cat-mode" data-action-change="cmCatMode" data-idx="' +
-      idx +
-      '" aria-label="' +
-      esc((row.name || 'Category') + ' calculation') +
-      '">' +
-      CM_CAT_MODES.map(function (m) {
-        return '<option value="' + m[0] + '"' + (mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>';
-      }).join('') +
-      '</select>'
-    );
   }
 
   function cmCatMode(idx, value) {
@@ -726,13 +638,23 @@
     CmGradingBars.syncWeightBar(state.cmSelectedCourse);
   }
 
-  function _cmAssessmentCategoryId(a) {
-    return (a && (a.categoryId || a.category_id)) || '';
+  // An assessment's category, with a move made while editing that Save has not sent yet.
+  function _cmAssessmentCategoryId(cid, a) {
+    var moved = _cmCatState(cid).moves;
+    return (a && ((moved && moved[a.id]) || a.categoryId || a.category_id)) || '';
+  }
+  // Moves wait for Save (CmPctEdit), which sends them before the list.
+  function _cmCatMoveLater(cid, list, categoryId) {
+    var st = _cmCatState(cid);
+    st.moves = st.moves || {};
+    list.forEach(function (a) {
+      st.moves[a.id] = categoryId;
+    });
   }
 
   function _cmAssessmentsInCategory(cid, categoryId) {
     return getAssessments(cid).filter(function (a) {
-      return _cmAssessmentCategoryId(a) === categoryId;
+      return _cmAssessmentCategoryId(cid, a) === categoryId;
     });
   }
 
@@ -748,78 +670,8 @@
       });
     if (ids.length === 0) return [];
     return getAssessments(cid).filter(function (a) {
-      return ids.indexOf(_cmAssessmentCategoryId(a)) < 0;
+      return ids.indexOf(_cmAssessmentCategoryId(cid, a)) < 0;
     });
-  }
-
-  function _cmCategoryOptions(cid, exceptId) {
-    return _cmCatState(cid)
-      .rows.filter(function (r) {
-        return r.id && r.id !== exceptId;
-      })
-      .map(function (r) {
-        return '<option value="' + r.id + '">' + esc(r.name || 'Unnamed') + '</option>';
-      })
-      .join('');
-  }
-
-  function _cmRenderCatMove(cid, row, idx) {
-    var n = _cmAssessmentsInCategory(cid, row.id).length;
-    return (
-      '<div class="cm-cat-row cm-cat-move">' +
-      '<span class="cm-hint">Move ' +
-      n +
-      (n === 1 ? ' assessment' : ' assessments') +
-      ' in ' +
-      esc(row.name || 'this category') +
-      ' to</span>' +
-      '<select class="cm-input" id="cm-cat-move-target" aria-label="Move to category">' +
-      _cmCategoryOptions(cid, row.id) +
-      '</select>' +
-      '<button class="btn btn-ghost" data-action="cmCatMoveCancel">Cancel</button>' +
-      '<button class="btn btn-primary" data-action="cmCatMoveDelete" data-idx="' +
-      idx +
-      '">Move and delete</button>' +
-      '</div>'
-    );
-  }
-
-  function _cmRenderUncategorized(cid) {
-    var n = _cmUncategorizedAssessments(cid).length;
-    if (n === 0) return '';
-    return (
-      '<div class="cm-cat-row cm-cat-move">' +
-      '<span class="cm-hint">' +
-      n +
-      (n === 1 ? ' assessment has' : ' assessments have') +
-      ' no category, so ' +
-      (n === 1 ? 'it doesn\u2019t' : 'they don\u2019t') +
-      ' count toward the letter grade. Move to</span>' +
-      // Nothing is chosen for the teacher (docs/DECISIONS.md, "A category on
-      // every assessment"). This row appears where Save Categories was, so a
-      // second click on Save would otherwise move the work to the first one.
-      '<select class="cm-input" id="cm-cat-uncat-target" aria-label="Move to category">' +
-      '<option value="" selected>Choose a Category</option>' +
-      _cmCategoryOptions(cid, null) +
-      '</select>' +
-      '<button class="btn btn-primary" data-action="cmCatAssignUncategorized">Move</button>' +
-      '</div>'
-    );
-  }
-
-  // Give assessments a category and wait until the server has the change.
-  function _cmMoveAssessments(cid, moving, categoryId) {
-    var ids = moving.map(function (a) {
-      return a.id;
-    });
-    var arr = getAssessments(cid).map(function (a) {
-      if (ids.indexOf(a.id) < 0) return a;
-      return Object.assign({}, a, { categoryId: categoryId, category_id: categoryId });
-    });
-    saveAssessments(cid, arr);
-    if (typeof clearProfCache === 'function') clearProfCache();
-    var pending = typeof _assessmentSaveQueue !== 'undefined' && _assessmentSaveQueue[cid];
-    return Promise.resolve(pending);
   }
 
   // The row leaves the list; Save deletes it on the server.
@@ -869,7 +721,7 @@
       renderClassManager();
       return;
     }
-    _cmMoveAssessments(cid, _cmAssessmentsInCategory(cid, row.id), target);
+    _cmCatMoveLater(cid, _cmAssessmentsInCategory(cid, row.id), target);
     _cmDeleteCategoryRow(cid, row);
   }
 
@@ -882,51 +734,8 @@
       if (sel && typeof sel.focus === 'function') sel.focus();
       return;
     }
-    _cmMoveAssessments(cid, _cmUncategorizedAssessments(cid), target);
+    _cmCatMoveLater(cid, _cmUncategorizedAssessments(cid), target);
     renderClassManager();
-  }
-
-  // Send the whole list in one call. Work moved out of a deleted category
-  // must reach the server first, or the delete is refused.
-  function cmCatSave() {
-    if (!state.cmSelectedCourse) return Promise.resolve();
-    var cid = state.cmSelectedCourse;
-    var st = _cmCatState(cid);
-    if (!_cmCatCanSave(cid)) {
-      if (typeof showSyncToast === 'function' && !_cmCatSumOk(cid))
-        showSyncToast('Category weights must total 100% to save.', 'info');
-      return Promise.resolve();
-    }
-    var rows = st.rows.slice();
-    rows.forEach(function (r, i) {
-      r.name = (r.name || '').trim();
-      r.display_order = i;
-    });
-    // A changed Calculation moves the course % of every term, so with a
-    // term already ended the teacher confirms first.
-    var savedModes = {};
-    (getCategories(cid) || []).forEach(function (c) {
-      savedModes[c.id] = categoryCalcMode(c);
-    });
-    var modeChanged = rows.some(function (r) {
-      return r.id && savedModes[r.id] && savedModes[r.id] !== categoryCalcMode(r);
-    });
-    var ended = modeChanged ? _cmEndedTerm(cid) : null;
-    if (ended) {
-      showConfirm(
-        'Change the Course %?',
-        'This changes the course % for every term, including ' +
-          (ended.label || 'Term ' + ended.ordinal) +
-          ', which has already ended. Report cards printed before today won’t match.',
-        'Change',
-        'primary',
-        function () {
-          _cmCatSaveRows(cid, rows);
-        },
-      );
-      return Promise.resolve();
-    }
-    return _cmCatSaveRows(cid, rows);
   }
 
   function _cmCatSaveRows(cid, rows) {
@@ -1027,11 +836,12 @@
     window.Router.withScripts('gradingSetupCopy', function () {
       if (!state.cmSelectedCourse || !(/** @type {any} */ (window).GradingSetupCopy)) return;
       var cid = state.cmSelectedCourse;
-      if (_cmCatState(cid).dirty || (_cmTermState[cid] && _cmTermState[cid].dirty) || CmPtsEdit.editing(cid)) {
+      if (_cmCatState(cid).dirty || (_cmTermState[cid] && _cmTermState[cid].dirty) || CmPtsEdit.changed(cid)) {
         if (typeof showSyncToast === 'function')
           showSyncToast('Save or undo your changes to categories, terms and markers first.', 'info');
         return;
       }
+      if (CmPtsEdit.editing(cid)) CmPtsEdit.handleAction('cmPtsCancel', null); // nothing changed: the edit closes
       /** @type {any} */ (window).GradingSetupCopy.openDialog(
         cid,
         Object.assign({}, opts, {
@@ -1062,14 +872,14 @@
     st.rows.forEach(function (r, i) {
       r.display_order = i;
     });
-    // With other changes not yet saved (a row deleted or added here, a
-    // weight typed), the new order goes up with Save Categories, which
-    // numbers the whole list. reorder_categories numbers only the rows it
-    // is sent: sent without a row deleted on screen, it would leave that
-    // row tied with another on the server, in an order this form cannot
-    // know, and the next save would take it for a change made elsewhere.
+    // With other changes not yet saved (a row deleted or added, a weight typed), the new order goes up
+    // with Save, which numbers the whole list: reorder_categories numbers only the rows it is sent, and
+    // would leave a row deleted on screen tied with another on the server, which the next save would
+    // take for a change made elsewhere. While editing (the only time a row can be dragged) nothing is
+    // sent before Save.
     var unsaved =
       st.dirty ||
+      CmPtsEdit.editing(cid) ||
       st.rows.some(function (r) {
         return !r.id;
       });
@@ -1432,6 +1242,17 @@
     _cmCatPrepare: _cmCatPrepare,
     _cmCatReorder: _cmCatReorder,
     _cmCatState: _cmCatState,
+    // For CmPctEdit and CmPctView (Course Percentage while editing, and drawn)
+    _cmCatCanSave: _cmCatCanSave,
+    _cmCatSumOk: _cmCatSumOk,
+    _cmCatSumClass: _cmCatSumClass,
+    _cmCatSumHtml: _cmCatSumHtml,
+    _cmCatNoticeHtml: _cmCatNoticeHtml,
+    _cmCatRowsFrom: _cmCatRowsFrom,
+    _cmCatKeep: _cmCatKeep,
+    _cmCatSaveRows: _cmCatSaveRows,
+    _cmAssessmentsInCategory: _cmAssessmentsInCategory,
+    _cmUncategorizedAssessments: _cmUncategorizedAssessments,
     _cmCatTypedLine: _cmCatTypedLine,
     _cmDefaultCalcMethod: _cmDefaultCalcMethod,
     _cmDefaultGradingScale: _cmDefaultGradingScale,
@@ -1439,7 +1260,6 @@
     _cmDefaultLevelOrder: _cmDefaultLevelOrder,
     _cmGradeChangeMessage: _cmGradeChangeMessage,
     _cmGradingSystemDescription: _cmGradingSystemDescription,
-    _cmRenderCategoriesField: _cmRenderCategoriesField,
     _cmRenderLevelOrderField: _cmRenderLevelOrderField,
     _initCmCatDrag: _initCmCatDrag,
     cmCatAdd: cmCatAdd,
@@ -1450,7 +1270,9 @@
     cmCatMoveDelete: cmCatMoveDelete,
     cmCatNameLive: cmCatNameLive,
     cmCatNoticeDone: cmCatNoticeDone,
-    cmCatSave: cmCatSave,
+    cmCatSave: function () {
+      return CmPctEdit.saveCategoryList(state.cmSelectedCourse);
+    },
     cmCatWeightLive: cmCatWeightLive,
     cmOpenSetupCopy: cmOpenSetupCopy,
     cmSaveDecay: cmSaveDecay,

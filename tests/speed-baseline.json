@@ -51,7 +51,7 @@
     "copied": 1791403,
     "saved": 55,
     "drawn": 652153,
-    "elements": 5370,
+    "elements": 5371,
     "lookups": 9760,
     "class": 0
   },
@@ -59,7 +59,7 @@
     "copied": 466181,
     "saved": 464668,
     "drawn": 4064,
-    "elements": 4970,
+    "elements": 4971,
     "lookups": 285,
     "class": 0
   },
@@ -67,7 +67,7 @@
     "copied": 935333,
     "saved": 929336,
     "drawn": 3564,
-    "elements": 5374,
+    "elements": 5375,
     "lookups": 260,
     "class": 0
   },
@@ -75,23 +75,23 @@
     "copied": 466181,
     "saved": 464668,
     "drawn": 4066,
-    "elements": 5099,
+    "elements": 5100,
     "lookups": 626,
     "class": 0
   },
   "Grader: open on a student": {
     "copied": 1864531,
     "saved": 55,
-    "drawn": 666050,
-    "elements": 5515,
+    "drawn": 676674,
+    "elements": 5655,
     "lookups": 10393,
     "class": 0
   },
   "Grader: next student": {
     "copied": 73128,
     "saved": 0,
-    "drawn": 9690,
-    "elements": 5515,
+    "drawn": 10275,
+    "elements": 5655,
     "lookups": 632,
     "class": 0
   },
@@ -99,7 +99,7 @@
     "copied": 1791348,
     "saved": 0,
     "drawn": 0,
-    "elements": 5370,
+    "elements": 5371,
     "lookups": 9759,
     "class": 0
   },
@@ -107,7 +107,7 @@
     "copied": 1791348,
     "saved": 0,
     "drawn": 51024,
-    "elements": 5556,
+    "elements": 5557,
     "lookups": 9819,
     "class": 0
   },

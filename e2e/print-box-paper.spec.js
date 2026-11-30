@@ -56,11 +56,15 @@ async function openBox(page) {
   const box = page.locator('#issue-overlay');
   await expect(box).toBeVisible({ timeout: 30_000 });
   // Opened from One Student it offers that student first: these print the class.
-  await box.locator('input[name="issue-who"][value="all"]').check();
+  await box.getByRole('button', { name: /^Which Students / }).click();
+  await box
+    .page()
+    .getByRole('menuitemradio', { name: /^All Students/ })
+    .click();
   return box;
 }
 
-const boxPaper = box => box.locator('#issue-paper [aria-checked="true"]');
+const boxPaper = box => box.locator('#pb-paper [aria-checked="true"]');
 const toolbarPaper = page => page.locator('#report-paper [aria-checked="true"]');
 
 /* Presses a paper in the box and reads it in the same moment: before the
@@ -68,12 +72,11 @@ const toolbarPaper = page => page.locator('#report-paper [aria-checked="true"]')
    of Print then does nothing. */
 async function switchInBox(page, paper) {
   return page.evaluate(p => {
-    document.querySelector('#issue-paper [data-paper="' + p + '"]').click();
-    const go = document.querySelector('#issue-overlay [data-issue="go"]');
+    document.querySelector('#pb-paper [data-value="' + p + '"]').click();
+    const go = document.querySelector('#issue-overlay [data-pb="print"]');
     const out = {
-      sheets: document.getElementById('issue-sheets').textContent,
+      sheets: document.getElementById('pb-summary').textContent,
       disabled: go.disabled,
-      say: document.getElementById('issue-paper-say').textContent,
     };
     go.click();
     return out;
@@ -82,7 +85,7 @@ async function switchInBox(page, paper) {
 
 async function printFromBox(page, box) {
   const before = await page.evaluate(() => window.__printed.length);
-  await box.locator('[data-issue="go"]').click();
+  await box.locator('[data-pb="print"]').click();
   await expect(box).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.__printed.length), { timeout: 30_000 }).toBe(before + 1);
   return page.evaluate(() => window.__printed[window.__printed.length - 1]);
@@ -93,11 +96,10 @@ test('a class left on Legal opens the box on Legal and says so, untouched', asyn
   await expect(toolbarPaper(page)).toHaveText('Legal');
   const box = await openBox(page);
   await expect(boxPaper(box)).toHaveText('Legal');
-  await expect(box.locator('#issue-paper-say')).toHaveText(LEGAL);
   await expect(box).toContainText('2-sided, flip on long edge');
-  // The paper is named once, by the switch and its sentence.
-  await expect(box.locator('.issue-kv')).not.toContainText(/Legal ·|Legal, 2-sided/);
-  await expect(box.locator('[data-issue="go"]')).toBeEnabled();
+  // The paper is named once, by its switch; the foot names the copier setting.
+  await expect(box.locator('#pb-summary')).not.toContainText('Legal');
+  await expect(box.locator('[data-pb="print"]')).toBeEnabled();
   const printed = await printFromBox(page, box);
   expect(printed).toEqual({ size: 'legal', papers: ['legal'], students: STUDENTS });
 });
@@ -105,16 +107,15 @@ test('a class left on Legal opens the box on Legal and says so, untouched', asyn
 test('switching to Letter in the box counts again, the toolbar follows, and it prints on Letter', async ({ page }) => {
   await openReports(page, 'legal');
   let box = await openBox(page);
-  const sheetsBefore = await box.locator('#issue-sheets').textContent();
+  const sheetsBefore = await box.locator('#pb-summary').textContent();
   const at = await switchInBox(page, 'letter');
-  expect(at).toEqual({ sheets: 'Counting Sheets…', disabled: true, say: LETTER });
+  expect(at).toEqual({ sheets: 'Counting Sheets…', disabled: true });
   // Print pressed while counting did nothing.
   await expect(box).toBeVisible();
   expect(await page.evaluate(() => window.__printed.length)).toBe(0);
-  await expect(box.locator('#issue-sheets')).not.toHaveText('Counting Sheets…', { timeout: 30_000 });
-  await expect(box.locator('#issue-sheets')).toHaveText(/^27 students · /);
-  await expect(box.locator('[data-issue="go"]')).toBeEnabled();
-  await expect(box.locator('#issue-paper-say')).toHaveText(LETTER);
+  await expect(box.locator('#pb-summary')).not.toHaveText('Counting Sheets…', { timeout: 30_000 });
+  await expect(box.locator('#pb-summary')).toHaveText(/^27 students · /);
+  await expect(box.locator('[data-pb="print"]')).toBeEnabled();
   await expect(boxPaper(box)).toHaveText('Letter');
   await expect(toolbarPaper(page)).toHaveText('Letter');
   expect(await page.evaluate(() => getViewPref('gb-report-paper-sci8'))).toBeNull();
@@ -135,21 +136,18 @@ test('switching to Letter in the box counts again, the toolbar follows, and it p
   await expect(toolbarPaper(page)).toHaveText('Letter');
   box = await openBox(page);
   await expect(boxPaper(box)).toHaveText('Letter');
-  await expect(box.locator('#issue-paper-say')).toHaveText(LETTER);
 });
 
 test('the switch works from the keyboard, and Legal prints on Legal', async ({ page }) => {
   await openReports(page, null);
   const box = await openBox(page);
   await expect(boxPaper(box)).toHaveText('Letter');
-  await expect(box.locator('#issue-paper-say')).toHaveText(LETTER);
-  await box.locator('#issue-paper [data-paper="letter"]').focus();
-  await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => document.activeElement.dataset.paper)).toBe('legal');
-  await page.keyboard.press('Space');
-  await expect(box.locator('#issue-paper-say')).toHaveText(LEGAL);
-  await expect(box.locator('#issue-sheets')).toHaveText(/^27 students · /, { timeout: 30_000 });
-  await expect(box.locator('[data-issue="go"]')).toBeEnabled();
+  await box.locator('#pb-paper [data-value="letter"]').focus();
+  // A switch is a radio group: the arrow keys move the choice, Tab leaves it.
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => document.activeElement.dataset.value)).toBe('legal');
+  await expect(box.locator('#pb-summary')).toHaveText(/^27 students · /, { timeout: 30_000 });
+  await expect(box.locator('[data-pb="print"]')).toBeEnabled();
   await expect(toolbarPaper(page)).toHaveText('Legal');
   expect(await page.evaluate(() => getViewPref('gb-report-paper-sci8'))).toBe('legal');
   for (let i = 0; i < 10; i++) {

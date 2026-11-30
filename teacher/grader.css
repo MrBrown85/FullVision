@@ -1846,3 +1846,20 @@ button.grader-chip {
   display: inline;
   letter-spacing: 0.02em;
 }
+
+/* Each level's words under its button (RubricWords, Colin, Nov 30 2026: "when it's pulled wide,
+   it should show the descriptions. there should be an option to view them"): as on the
+   Assignments page, joined under the level bar, the chosen level's reading dark. They show while
+   the rubric is at least 560 px wide; ⋯ › Level Words shows them at any width, or hides them. */
+.grader-dialog .grdr-crit .rsg-words {
+  margin-top: calc(-1 * var(--space-2));
+  border-radius: 0 0 var(--radius-md, 9px) var(--radius-md, 9px);
+}
+@container rubric (max-width: 559px) {
+  .grader-dialog:not(.words-always) .grdr-crit .rsg-words {
+    display: none;
+  }
+}
+.grader-dialog.words-hidden .grdr-crit .rsg-words {
+  display: none;
+}

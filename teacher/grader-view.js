@@ -238,7 +238,14 @@
     var scroll = dialog && dialog.querySelector('.grader-work-scroll');
     if (!scroll || !w) return;
     var o = opts || {};
-    var at = o.glide || o.hold ? _anchor(scroll) : null;
+    // A zoom pressed before the last one's hold has landed keeps that one's point. Read again,
+    // the centre would land wherever the scroll had got to, which trails the growing page on a
+    // slow machine: three quick presses drifted 7% on a CI runner (run 46331500522). Only the
+    // pane's centre is kept so: a pinch or Ctrl-wheel step is held about the fingers or the
+    // pointer, read again each step as they move (GraderPan).
+    var held = o.glide && !scroll._zoomAt && scroll._holdAt;
+    var at = held && held.centre && held.sheet.isConnected ? held : o.glide || o.hold ? _anchor(scroll) : null;
+    if (at && at !== held) at.centre = !scroll._zoomAt;
     var gliding = !!o.glide && glide(scroll, 'zoom-glide');
     // A glide under way keeps its transitions. Otherwise the sizes land at once: no transition
     // (Reduce Motion's 0.01 ms included) keeps the old size on screen when the place is read back.
@@ -256,6 +263,7 @@
     // One hold at a time: a zoom pressed during a glide stops the last glide's hold, which
     // would pull toward its own point (a runner drawing a few frames a second drifted 5%).
     var id = (scroll._holdId = (scroll._holdId || 0) + 1);
+    scroll._holdAt = at;
     var end = Date.now() + GLIDE;
     var frame = function () {
       if (scroll._holdId !== id) return;
@@ -265,7 +273,9 @@
     frame();
     // And once more when the glide has landed, whatever the frame rate.
     setTimeout(function () {
-      if (scroll._holdId === id) _hold(scroll, at);
+      if (scroll._holdId !== id) return;
+      _hold(scroll, at);
+      scroll._holdAt = null;
     }, GLIDE + 20);
   }
 

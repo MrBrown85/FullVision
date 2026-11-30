@@ -38,11 +38,11 @@
       '</span><span class="lvl-code" aria-hidden="true"></span>';
   }
 
-  /* The chosen level reads its whole level with its sign, "Developing +"
-     (scoreLevelText), beside its − | +; only when the button is too narrow
-     for that does it read its code, "DEV+" (scoreLevelCode), taking a little
-     more of the row if even the code is cut (Colin, Nov 30 2026: "if it can
-     fit the term, it should keep the term"). Its name and hover are the whole level. */
+  /* The chosen level reads its level alone, "Developing", the − or + shown pressed beside it,
+     as the Assignments page's rows do (Colin, Nov 30 2026: "leave it just as the proficiency, and
+     allow the user to see that a minus or plus is highlighted"). Only when the button is too
+     narrow for the name does it read its code, "DEV" (scoreLevelCode), taking a little more of
+     the row if even that is cut. Its name for a screen reader and its hover are the whole level. */
   function _codes(dialog) {
     dialog.querySelectorAll('.grader-panel-col .grdl-pick').forEach(function (pick) {
       var b = pick.querySelector('button[data-level]');
@@ -51,13 +51,14 @@
       if (!label) return;
       var level = Number(b.dataset.level);
       var mod = on ? Number(on.getAttribute('data-mod')) : 0;
-      var code = scoreLevelCode(level, mod);
-      var word = scoreLevelText(level, mod) || b.querySelector('.lvl-full').textContent;
-      label.textContent = word;
+      var code = scoreLevelCode(level, 0);
+      var name = b.querySelector('.lvl-full').textContent;
+      var whole = scoreLevelText(level, mod) || name;
+      label.textContent = name;
       label.dataset.form = 'word';
       b.classList.toggle('has-code', !!code);
-      b.setAttribute('aria-label', word);
-      if (mod && !b.title) b.title = word;
+      b.setAttribute('aria-label', whole);
+      if (mod && !b.title) b.title = whole;
       pick.style.removeProperty('flex-grow');
       if (!code || !(b.scrollWidth > b.clientWidth + 1)) return;
       label.textContent = code;
@@ -81,6 +82,7 @@
       return b.scrollWidth > b.clientWidth + 1;
     });
     dialog.classList.toggle('is-tight', cut);
+    if (window.RubricWords) RubricWords.graderApply(dialog);
   }
 
   /* The column and the fonts: the names measured again as they change. */

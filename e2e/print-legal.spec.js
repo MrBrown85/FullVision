@@ -43,7 +43,7 @@ async function printReports(page) {
   return box;
 }
 async function pressPrint(page, box) {
-  await box.locator('[data-issue="go"]').click();
+  await box.locator('[data-pb="print"]').click();
   const without = page.getByRole('button', { name: 'Print Without Them' });
   await expect.poll(async () => (await page.evaluate(() => window.__printed)) || (await without.count())).toBeTruthy();
   if (await without.count()) await without.click();
@@ -61,7 +61,7 @@ test('Print Reports on Legal: the step in the box, then “Did the pages come ou
   await expect(box.locator('.pl-step .pl-text')).toHaveText(
     'In Chrome’s print box: More settings › Paper size › Legal.',
   );
-  await expect(box.locator('[data-issue="go"]')).toHaveText('Print on Legal');
+  await expect(box.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages? on Legal$/);
 
   await pressPrint(page, box);
   const bar = page.getByRole('region', { name: 'Printed on Legal' });
@@ -75,9 +75,9 @@ test('Print Reports on Legal: the step in the box, then “Did the pages come ou
   await expect(bar).toHaveCount(0);
   const again = page.locator('#issue-overlay');
   await expect(again).toBeVisible();
-  await expect(again.locator('#issue-paper [data-paper="letter"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(again.locator('#pb-paper [data-value="letter"]')).toHaveAttribute('aria-checked', 'true');
   await expect(again.locator('.pl-step')).toHaveCount(0);
-  await expect(again.locator('[data-issue="go"]')).toHaveText('Print');
+  await expect(again.locator('[data-pb="print"]')).toHaveText(/^Print \d+ Pages?$/);
   expect(await page.evaluate(() => getViewPref('gb-report-paper-sci8'))).toBeNull();
   expect(errors).toEqual([]);
 });

@@ -146,6 +146,8 @@ interface Window {
   CmImportPronouns: unknown;
   CmPtsRuler: unknown;
   CmPtsEdit: unknown;
+  CmPctEdit: unknown;
+  CmPctView: unknown;
   CmPtsSave: unknown;
   CmPtsPointer: unknown;
   ReportOneZoom: unknown;
@@ -155,7 +157,7 @@ interface Window {
   ReportLegend: any;
   ReportStudentPage: any;
   ReportPrintPaper: unknown;
-  ReportPrintWho: unknown;
+  ReportPrintBox: unknown;
   // The Overview's picture of the grade (teacher/student-overview.js).
   StudentOverview: unknown;
   // Your Competencies on the student Overview, and the ranking the Competencies tab shares (teacher/student-comps.js).
@@ -578,6 +580,8 @@ declare var CmPtsModel: any;
 declare var CmImportPronouns: any;
 declare var CmPtsRuler: any;
 declare var CmPtsEdit: any;
+declare var CmPctEdit: any;
+declare var CmPctView: any;
 declare var CmPtsSave: any;
 declare var CmPtsPointer: any;
 declare var FVBackupRestore: any;
@@ -687,3 +691,13 @@ declare var ReportWcHabits: any;
 declare var CommentBankHabits: any;
 declare var ReportQnMotion: any;
 declare var COMMENT_BANK: { sentences: any[]; [key: string]: any };
+
+// Write Your Work: a student's typed work as data (shared/writing-model.js, writing-rule.js,
+// writing-html.js, writing-paste-lines.js, writing-paste.js).
+interface Window {
+  WritingModel: any;
+  WritingRule: any;
+  WritingHtml: any;
+  WritingPasteLines: any;
+  WritingPaste: any;
+}

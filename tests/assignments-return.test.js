@@ -411,6 +411,11 @@ describe('with the build switch off the Assignments page is what it was', () => 
     /<span class="lvl-full">([^<]*)<\/span><span class="lvl-short" aria-hidden="true">[^<]*<\/span><span(?: data-form="[a-z]+")? class="lvl-code" aria-hidden="true"(?: data-form="[a-z]+")?>[^<]*<\/span>/g;
   const LEVEL_NAME = /<button (?:title="[^"]*" )?aria-label="[^"]*" (type="button" class="grdl-level)/g;
   const LEVEL_CODE_ON = /(class="grdl-level[^"]*) has-code"/g;
+  // Changed on purpose (Colin, Nov 30 2026: "leave it just as the proficiency, and allow the user to see that a minus or
+  // plus is highlighted"): the chosen level reads its name alone, its − or + pressed beside it. Its sign is put back
+  // from the pressed button before comparing, so every other byte is still what it was.
+  const LEVEL_SIGN =
+    /(<span class="rsg-level-name">)([A-Za-z]+)(<\/span>)(?=<span class="rsg-mods"[^>]*>(?:(?!rsg-level-name)[\s\S]){0,1500}?class="rsg-mod[^"]* active"[^>]*data-mod="(-?1)")/g;
   const MENU_ICON =
     /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
   const MENU_NAME =
@@ -419,6 +424,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
     const stripped = {};
     Object.keys(now).forEach(name => {
       const html = String(now[name])
+        .replace(LEVEL_SIGN, (m, a, name, b, mod) => a + name + (mod === '1' ? ' +' : ' \u2212') + b)
         .replace(LEVEL_NAME, '<button $1')
         .replace(LEVEL_WRAP, '$1')
         .replace(LEVEL_CODE_ON, '$1"')

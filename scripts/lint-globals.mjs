@@ -54,7 +54,7 @@ const LAZY = {
     'teacher/report-one-head.js',
     'teacher/report-one-opts.js',
     'teacher/report-print-paper.js',
-    'teacher/report-print-who.js',
+    'teacher/report-print-box.js',
     'teacher/report-toolbar.js',
     'teacher/page-reports.js',
     // Assignments' rubric scripts, loaded before Assignments first draws (teacher/router.js _onDemand).

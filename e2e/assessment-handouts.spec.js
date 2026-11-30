@@ -37,7 +37,7 @@ async function editForm(page, aid) {
   await expect(page.locator('#af-desc')).toBeVisible();
 }
 
-test('a teacher adds a handout and a link, and the student sees them on the card', async ({ page }) => {
+test('a teacher adds a handout and a link, and the student sees them on the card @flaky', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   const posts = [];

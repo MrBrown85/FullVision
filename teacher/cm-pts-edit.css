@@ -475,3 +475,41 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--active) 30%, transparent);
   }
 }
+
+/* Course Percentage, locked with Points and Proficiency until Edit (teacher/cm-pct-view.js). At rest
+   each category is a line of text: its name, its weight and its Calculation in columns, so the
+   weights line up; the bar is a picture, with nothing to drag. */
+.cm-pct-body .cm-cat-row.is-rest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 220px);
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+.cm-pct-body .cm-cat-row.is-rest:hover {
+  background: none;
+}
+.cm-pct-body .cm-cat-name-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 500;
+}
+.cm-pct-body .cm-cat-weight-text {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.cm-pct-body .cm-cat-mode-text {
+  color: var(--text-2);
+}
+.cm-pct-body .cm-cat-move.is-rest {
+  display: block;
+}
+.cm-weight-bar.is-locked {
+  cursor: default;
+}
+/* Show the % As stands apart from the categories above it, at rest and while editing. */
+.cm-pct-body .cm-cat-field + .cm-field {
+  margin-top: var(--space-4);
+}

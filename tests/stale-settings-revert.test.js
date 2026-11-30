@@ -1363,7 +1363,7 @@ describe('categories: the server’s list is read before the whole list is saved
   const OFFLINE =
     'Categories need a connection to save. Your changes are kept on this computer. Save again when you are online.';
   const OFFLINE_ORDER = 'Categories need a connection to save. Nothing was saved. Try again when you are online.';
-  const KEPT = 'Your unsaved category changes were kept on this computer. Save Categories to send them.';
+  const KEPT = 'Your unsaved category changes were kept on this computer. Press Edit, then Save, to send them.';
   const SRC = 'e0000000-0000-4000-8000-0000000000b3';
   const kept = () => JSON.parse(localStorage.getItem('gb-category-draft-' + CID));
   const schoolAddsProjects = () =>
@@ -1390,8 +1390,11 @@ describe('categories: the server’s list is read before the whole list is saved
     return main.innerHTML;
   };
 
-  it('Save Categories on a list that changed: nothing is saved, one line says so, and the current ones show', async () => {
+  it('Save on a list that changed: nothing is saved, one line says so, and the current ones show', async () => {
     await openApp();
+    // Course Percentage opens with Points and Proficiency's Edit (Colin, Nov 29 2026).
+    act('cmSetTab', { tab: 'grading' });
+    act('cmPtsEdit');
     schoolAddsProjects();
     server.sent.length = 0;
     input('cmCatNameLive', { idx: '1' }, 'Quizzes');
