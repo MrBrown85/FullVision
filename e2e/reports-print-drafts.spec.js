@@ -93,6 +93,8 @@ const drafts = page => page.locator('#drafts-print-overlay');
 async function printReports(page) {
   await page.getByRole('button', { name: 'Print Reports' }).click();
   await expect(page.locator('#issue-overlay')).toBeVisible();
+  // Opened from One Student it offers that student first: the class, as the drafts are two students'.
+  await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
   await page.locator('#issue-overlay [data-issue="go"]').click();
 }
 

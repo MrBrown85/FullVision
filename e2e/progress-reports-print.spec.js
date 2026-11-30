@@ -449,6 +449,9 @@ test.describe('A Page Studio form, read as parts', () => {
     await openStudio(page);
     await page.getByRole('button', { name: 'Print Reports' }).click();
     const dialog = page.locator('#issue-overlay');
+    // Opened from One Student it offers that student first.
+    await expect(dialog).toContainText('Print 1 Report');
+    await dialog.locator('input[name="issue-who"][value="all"]').check();
     await expect(dialog).toContainText('Print 27 Reports');
     await expect(dialog).toContainText('27 students · 1 sheet each');
     await expect(dialog.locator('#issue-paper-say')).toHaveText('Letter paper (8.5 × 11 in).');
@@ -475,6 +478,7 @@ test.describe('A Page Studio form, read as parts', () => {
   test('Print This Copy in One Student view prints every student in the copy', async ({ page }) => {
     await openStudio(page);
     await page.getByRole('button', { name: 'Print Reports' }).click();
+    await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
     await page.locator('#issue-overlay [data-issue="go"]').click();
     await expect(page.locator('#issue-overlay')).toHaveCount(0);
     await page.locator('#report-copy').selectOption({ index: 1 });
@@ -966,6 +970,7 @@ test.describe('The Quick Report’s choices, read as parts', () => {
     await openFeedback(page);
     await page.getByRole('button', { name: 'Print Reports' }).click();
     const dialog = page.locator('.issue-card');
+    await dialog.locator('input[name="issue-who"][value="all"]').check();
     // Every student's own sheet count, as the class is laid out.
     await page.locator('.studio-view [data-view="all"]').evaluate(el => el.click());
     await expect(page.locator('.sheet-student')).toHaveCount(STUDENTS);
