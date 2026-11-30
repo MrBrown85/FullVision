@@ -1142,6 +1142,20 @@ Planned from the canvas "Term Questionnaire Mockup" (https://claude.ai/artifact/
 
 Colin: "Year total, no 'this term'." Attendance is entered as totals to date, and this term's share is the total less the last earlier report’s (`getTermAttendance` in shared/data.js; Colin, 2026-10-24). When there is an earlier report (a reporting term before this one, or with no terms set, Report 2 or later) but its attendance is blank, this term's share is unknown; the total is no longer called "this term" (the Nov 3 bug sweep found Generate writing "This term, she has been absent for 14 classes" from a year total of 14). In that case Generate states the year total, using only the attendance sentences that don't say "this term" (h63 and h69 say "so far"; h74 and h75 give no time), and a teacher's own attendance sentence that says "this term" is not offered. The printed Attendance block prints the totals under "Year to Date" instead of "This Term" (the fix agent's call to match; Colin can reverse it). When the earlier report has its totals, or there is no earlier report, nothing changes.
 
+## One Print Box (2026-11-29)
+
+Context: the print dialogs had grown apart. Print Reports had no preview and offered only the whole class, even with one student on the canvas; Print Rubrics and Print Scores had the preview on the right, picture tiles and a grey line under each choice; Print Grades had the preview on the left and all-caps group names; Sticker Sheets was a full screen. Colin: "The print menu is not at FullVision design or UX standards." The council and four teachers reviewed them on the board "Print Dialogs: One Style", and Colin approved it ("build it").
+
+Decision: every print dialog is drawn in One Print Box (`teacher/print-box.js`, its behaviour `teacher/print-box-bind.js`, `teacher/print-box.css`).
+
+1. **One layout.** The title and what is printed across the top; the page's preview at the left with Previous and Next Page; the settings at the right; across the foot a line saying what comes out, Cancel, and a Print button that names the pages (Print 7 Pages; on Legal, Print 7 Pages on Legal). 960 by 720 at most, so it fits a school Dell at 1366 × 657 without scrolling. Preview left and Print last at the bottom right, as in Chrome, Edge and macOS.
+2. **Four sections, always in this order:** What to Print, Students, Page, Include. A section shows only when it has a choice. Names are Title Case words, never all caps.
+3. **Three controls.** A menu row for a list, a segmented switch for two or three short choices, an on/off switch for each Include. No explaining line under a choice: the preview does the explaining. The Legal step and Print at 100% stay, because they prevent mistakes.
+4. **Which Students starts on what the teacher was looking at:** one student on the canvas, This Student, named; otherwise the class.
+5. **Student Cards and DIBELS' Print Class Sheet stay as they are:** there is nothing to choose, and a card's code is never shown on a screen (Student cards, 9).
+
+Print Grades moved first; Print Rubrics and Print Scores, Print Reports and Sticker Sheets follow, one pull request each.
+
 ## Printed class grade sheet (2026-10-20)
 
 Context: Colin asked for a class grading spreadsheet that prints like MasterGrade did: student names down the left, assignment titles and dates across the top, a class header, narrow margins, and options when Print Grades opens. The layout follows what MasterGrade, Easy Grade Pro, Gradekeeper, MyEd's Blank Grading Sheet and paper class record books share. `teacher/grades-print.js`.

@@ -519,6 +519,12 @@ interface Window {
 }
 declare var PrintLegal: Window['PrintLegal'];
 
+// One Print Box, the frame of every print dialog (teacher/print-box.js).
+interface Window {
+  PrintBox: any;
+}
+declare var PrintBox: Window['PrintBox'];
+
 // The Comment Bank per rubric (shared/rubric-comments.js).
 interface Window {
   RubricComments: {

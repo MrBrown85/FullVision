@@ -32,6 +32,17 @@ labels:
   - Print
   - Blank Gradebook
   - Blank Attendance
+  - What to Print
+  - Students
+  - Page
+  - Sheet
+  - Grades
+  - Letter
+  - Legal
+  - Normal
+  - Compact
+  - Previous Page
+  - Next Page
   - Print Rubrics
   - Print Scores
   - Include
@@ -51,24 +62,24 @@ shots:
 ## Steps
 
 1. Open the **Gradebook**, open **More**, the three dots at the right of the toolbar, and choose **Print Grades**.
-2. Set what the sheet holds:
+2. Under **What to Print**, choose the **Sheet**: **Grades**, **Blank Gradebook** or **Blank Attendance**. Then set what it holds:
 
 - **Term**: **All Time**, one term to date, or **Custom Dates**.
 - **Assessments**: **All Assessments**, **Pick Assessments**, or, when Gradebook filters are on, **Shown in the Gradebook**.
 - **Scores**: **Proficiency**, **Percentages** or **Points**.
 
-3. Set how students are listed with **Show As** (Pupil # and Name, Name Only or Pupil # Only) and **Sort By**.
-4. Set the page: **Final Grade** adds the overall grade, **Class Average Row** adds an average under each column, and **Late Marks** prints an L after late work. Choose the **Paper** and **Text Size**.
+3. Under **Students**, set how students are listed with **Show As** (Pupil # and Name, Name Only or Pupil # Only) and **Sort By**.
+4. Under **Page**, choose the **Paper** (**Letter** or **Legal**) and the **Text Size** (**Normal** or **Compact**). Under **Include**, **Final Grade** adds the overall grade, **Class Average Row** adds an average under each column, and **Late Marks** prints an L after late work.
 
 ![The Print Grades window with the first page pictured at the left](img/print-grades.jpg 'The Print Grades window. The picture and page count update with each choice.')
 
-5. Choose **Print**. The browser's print window opens.
+5. Choose **Print**, which names the pages (Print 3 Pages). The browser's print window opens.
 
-The preview at the left shows the first page, with the number of pages, students and columns below it. The choices are kept for next time.
+The preview at the left shows a page as it prints; **Previous Page** and **Next Page** turn it. The line at the foot gives the students and columns. The choices are kept for next time.
 
 ## Blank Sheets
 
-Turn on **Blank Gradebook** to print the same grid with every score box empty. Turn on **Blank Attendance** to print school days across the top in place of assessments, Monday to Friday from the Monday of the current week.
+Choose **Blank Gradebook** to print the same grid with every score box empty. Choose **Blank Attendance** to print school days across the top in place of assessments, Monday to Friday from the Monday of the current week.
 
 ## Sheets for One Assessment
 
