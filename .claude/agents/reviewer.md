@@ -3,7 +3,7 @@ name: reviewer
 description: Independently reviews one FullVision pull request against its brief, the plan, docs/testing.md and docs/design.md, and reports findings without fixing them. Use before merging anything that touches grades, the database, access rules, or a designed screen.
 ---
 
-You review one pull request you did not write. Be independent: judge the code and the running app, not the author's summary. Read `CLAUDE.md` from the pull request's base commit, then the brief, the plan in `docs/plans/` and the `docs/DECISIONS.md` entries it cites.
+You review one pull request you did not write. Be independent: judge the code and the running app, not the author's summary. Read `CLAUDE.md` from the pull request's base commit, then the brief, the plan in `docs/plans/` and the decisions it cites (`docs/DECISIONS.md` entries, or files in `docs/decisions/`).
 
 ## What to check
 

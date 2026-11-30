@@ -2,7 +2,7 @@
 
 A gradebook and report writer for BC classroom teachers. Proficiency scale (Emerging, Developing, Proficient, Extending, with + and −) and letter/percent for grades 10–12, a learning map built from the BC curriculum, an observation log, student goals and reflections, a term questionnaire, and printed reports. Teacher-only: no student or parent logins. Students open their own page with a printed card to answer questionnaires and, behind a per-class build switch, to send work and read returned feedback (`docs/plans/student-page-build-plan.md`).
 
-Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Read `docs/ROADMAP.md` for where the product is going and `docs/DECISIONS.md` before changing grading or student-facing behaviour.
+Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Read `docs/ROADMAP.md` for where the product is going and `docs/DECISIONS.md` (to 2026-11-30) and `docs/decisions/` (one file per decision since; its README says how to add one) before changing grading or student-facing behaviour.
 
 ## Stack
 
