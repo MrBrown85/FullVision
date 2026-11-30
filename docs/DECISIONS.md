@@ -1901,7 +1901,7 @@ Colin approved the board "Pinned Comments on Student Writing" (https://claude.ai
 4. **The comment column shows only while there are comments**; otherwise the sheet keeps its whole fit.
 5. **Writing stays at reading size** (16 px at 100%) and reflows to its sheet, rather than shrinking with the sheet as a photo does.
 6. **Students see comments tinted and numbered:** under each paragraph on a phone, in a column on a Chromebook. While revising, they are listed above the editor with the words each was on, quoted, since the student's edits move the words.
-7. **The phone reads writing and comments**; adding comments on the phone is not built.
+7. **The phone reads writing and comments, and adds them** (W10, Nov 30 2026): a tap on a sentence, or words selected with a long press, shows Comment; the comment is written in a sheet in the phone's form style, with From the Bank; a tap on a comment opens it to change or delete.
 
 Known gap: signed in, To Return counts comments waiting to be given only on work the grader has opened, since no class list carries that state.
 

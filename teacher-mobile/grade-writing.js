@@ -71,6 +71,8 @@ window.MGradeWriting = (function () {
         card.className = 'm-wr-c';
         card.setAttribute('role', 'note');
         card.setAttribute('aria-label', 'Comment ' + (i + 1));
+        // A tap on it opens it to edit (teacher-mobile/grade-writing-comments.js).
+        card.setAttribute('data-id', c.id);
         // html-safe: cardHtml escapes the comment's words; the number is ours
         card.innerHTML = cardHtml(i + 1, c.text);
         var block = m && m.closest('p, h1, h2, table, ul, ol');
@@ -97,5 +99,12 @@ window.MGradeWriting = (function () {
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  return { html: html, fillAll: fillAll };
+  /** A card's writing drawn again, after its comments changed. @param {any} box */
+  function redraw(box) {
+    if (!box || !box.isConnected) return;
+    box.removeAttribute('data-drawn');
+    fill(box);
+  }
+
+  return { html: html, fillAll: fillAll, redraw: redraw };
 })();

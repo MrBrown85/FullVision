@@ -279,7 +279,8 @@
     "shared/questionnaire-templates.js",
     "shared/writing-work.js",
     "s/writing-returned.js",
-    "teacher-mobile/grade-writing.js"
+    "teacher-mobile/grade-writing.js",
+    "teacher-mobile/grade-writing-comments.js"
   ],
   "notYetChecked": [
     "s/app.js",

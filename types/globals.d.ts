@@ -717,6 +717,7 @@ interface Window {
   WritingReturned: any;
   // The phone's grading card (W8): teacher-mobile/grade-writing.js.
   MGradeWriting: any;
+  MGradeWritingComments: any;
   WritingPasteLines: any;
   WritingPaste: any;
 }

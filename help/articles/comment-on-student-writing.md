@@ -20,6 +20,7 @@ labels:
   - Send Work
   - Comment
   - From the Bank
+  - Delete Comment
   - Add to Bank
   - See the Work
   - Work Wall
@@ -51,13 +52,15 @@ The draft is saved on the server a moment after typing stops, so it follows the 
 
 ## Read the Writing
 
-The writing is the first page of the grader's work pane, a white sheet that follows **Fit Width**, **Whole Page** and the zoom like a photo; any photos sent with it follow below. The **Work Wall**, **See the Work** on the Assignments page and the student's page in the app show its first lines where a photo's thumbnail would be. The phone's grading card shows the writing and its comments to read.
+The writing is the first page of the grader's work pane, a white sheet that follows **Fit Width**, **Whole Page** and the zoom like a photo; any photos sent with it follow below. The **Work Wall**, **See the Work** on the Assignments page and the student's page in the app show its first lines where a photo's thumbnail would be. On the phone's grading card the writing shows with its comments under their paragraphs.
 
 ## Pin a Comment
 
 1. Select the words in the writing, then choose **Comment** just above them. With nothing selected, choose **Comment** on the bar over the work, then choose a sentence.
 2. Type the comment, or choose **From the Bank** to start from one of the rubric's bank comments, then press Enter or choose **Comment**. Escape closes the card without saving.
 3. Choose a comment, or its words, to light both up. The lit comment can be edited or deleted, and a comment that is not in the bank yet can be kept there with **Add to Bank**.
+
+On the phone, tap a sentence, or select words with a long press, then choose **Comment**; the comment is written in a sheet, with **From the Bank** there too. Tap a comment, or its words, to change it or choose **Delete Comment**.
 
 Comments appear in a column beside the writing, each level with its words, and the column shows only while there are comments. A comment counts as grading started, as Mark Up does: the student can no longer unsend or replace the work.
 

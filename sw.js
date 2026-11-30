@@ -499,6 +499,7 @@ const PRECACHE_URLS = [
   '/teacher-mobile/sweep.js',
   '/teacher-mobile/grade-photos.js',
   '/teacher-mobile/grade-writing.js',
+  '/teacher-mobile/grade-writing-comments.js',
   '/teacher-mobile/grade-writing.css',
   '/teacher-mobile/add-work.js',
   '/teacher-mobile/split-scan.css',
