@@ -61,11 +61,8 @@
   markPrinted = _inReportScores(markPrinted);
   _markState = _inReportScores(_markState);
 
-  /* In rubric-print-controls.js (moved 2026-11-27). */
-  var _check = RubricPrintControls._check;
-  var _pageDrawing = RubricPrintControls._pageDrawing;
-  var _radio = RubricPrintControls._radio;
-  var _tile = RubricPrintControls._tile;
+  /* The box's rows that are Print Rubrics' own (rubric-print-controls.js). */
+  var C = RubricPrintControls;
 
   var ROOT_ID = 'rubric-print-root';
   var STYLE_ID = 'rubric-print-page';
@@ -380,11 +377,6 @@
     return include.description && data.description
       ? '<div class="rubric-desc">' + esc(data.description) + '</div>'
       : '';
-  }
-  // Its box in Include: first, as it prints first, and only when there is one.
-  function _descriptionCheck(cid, aid, opts) {
-    if (!_description(aid ? _assessment(cid, aid) : null)) return '';
-    return _check('description', opts.include.description, 'Assignment Description');
   }
 
   function _student(cid, sid) {
@@ -1272,170 +1264,163 @@
     });
   }
 
+  var NAMES = [
+    { value: 'preferred', label: 'Preferred Name' },
+    { value: 'first', label: 'First Name' },
+  ];
+
+  /* One Print Box (teacher/print-box.js): Print Rubrics, or Print Scores
+     for points and Complete/Incomplete work. */
+  // html-safe: PrintBox esc()s its words; _settingsHtml is escaped
   function _dialogHtml() {
+    var cid = _state.cid;
+    var aid = _state.aid;
+    var sub;
+    if (_state.scoreOnly) {
+      var a = _assessment(cid, aid);
+      sub =
+        ((a && a.title) || 'Untitled') +
+        ' · ' +
+        (isCompletionScored(a) ? 'Complete or Incomplete' : 'Out of ' + formatPoints(Number(a.maxPoints) || 0));
+    } else {
+      var rubric = _jobRubric(cid, aid, _state.opts);
+      var n = rubric ? (rubric.criteria || []).length : 0;
+      sub = rubric ? rubric.name + ' · ' + (n === 1 ? '1 Criterion' : n + ' Criteria') : '';
+    }
+    return PrintBox.cardHtml({
+      titleId: 'rp-title',
+      title: _state.scoreOnly ? 'Print Scores' : 'Print Rubrics',
+      sub: sub,
+      preview: '',
+      settings: _settingsHtml(),
+      summary: '',
+      print: 'Print',
+    });
+  }
+
+  /* What to Print, Students, Page and Include. */
+  // html-safe: PrintBox and C rows esc() their words
+  function _settingsHtml() {
     var cid = _state.cid;
     var aid = _state.aid;
     var opts = _state.opts;
     var blank = opts.mode === 'blank';
-    var rubric = _jobRubric(cid, aid, opts);
-    var students = _rosterOrder(cid);
-    if (_state.scoreOnly) return _scoreDialogHtml(cid, aid, opts, students);
-    var html = '<div class="confirm-card rubric-print-card">';
-    html += '<div class="confirm-title" id="rp-title">Print Rubrics</div>';
-    html +=
-      '<div class="confirm-message">' +
-      esc(rubric ? rubric.name : '') +
-      (rubric
-        ? ' · ' + esc((rubric.criteria || []).length === 1 ? '1 Criterion' : rubric.criteria.length + ' Criteria')
-        : '') +
-      '</div>';
-    html += '<div class="rp-body"><div class="rp-groups">';
-
-    html += '<fieldset class="rp-group"><legend>What to Print</legend><div class="rp-tiles">';
-    html += _tile(
-      'rp-mode',
-      'completed',
-      !blank,
-      'Completed Rubrics',
-      _state.uses.length ? 'One per student, with their scores' : 'No assessment uses this rubric yet',
-      '',
-      !_state.uses.length,
-    );
-    html += _tile('rp-mode', 'blank', blank, 'Blank Rubric', 'No names or scores, for handing out');
-    html += '</div></fieldset>';
-
+    var what = '';
+    if (!_state.scoreOnly) {
+      what += PrintBox.segRow(
+        'mode',
+        'Rubrics',
+        [
+          { value: 'completed', label: 'Completed', disabled: !_state.uses.length },
+          { value: 'blank', label: 'Blank' },
+        ],
+        opts.mode,
+      );
+    }
     if (!blank && _state.uses.length > 1) {
-      html +=
-        '<label class="rp-group rp-field"><span class="rp-legend">Assessment</span><select class="rp-select" id="rp-assessment">' +
-        _state.uses
-          .map(function (a) {
-            return (
-              '<option value="' +
-              esc(a.id) +
-              '"' +
-              (a.id === aid ? ' selected' : '') +
-              '>' +
-              esc(a.title || 'Untitled') +
-              (a.date ? ' · ' + esc(formatDate(a.date)) : '') +
-              '</option>'
-            );
-          })
-          .join('') +
-        '</select></label>';
+      what += PrintBox.menuRow('assessment', 'Assessment', _useLabel(_assessment(cid, aid)));
     }
-
-    if (blank) {
-      html +=
-        '<label class="rp-group rp-field"><span class="rp-legend">Copies</span><input type="number" class="rp-copies" id="rp-copies" min="1" max="' +
-        MAX_COPIES +
-        '" step="1" value="' +
-        _copies(opts.copies) +
-        '"></label>';
-    } else {
-      html += _studentsGroupHtml(cid, aid, opts, students);
-    }
-
-    html += '<fieldset class="rp-group"><legend>Rubrics per Page</legend><div class="rp-tiles is-three">';
-    LAYOUT_ORDER.forEach(function (key) {
-      var layout = LAYOUTS[key];
-      html += _tile('rp-layout', key, opts.layout === key, layout.tile, layout.tileHelp, _pageDrawing(layout));
-    });
-    html += '</div></fieldset>';
-
-    if (!blank) html += _nameGroupHtml(opts);
-
-    var includes = _descriptionCheck(cid, aid, opts);
-    if (!blank) {
-      includes += _check('overall', opts.include.overall, 'Overall Level');
-      includes += _check('feedback', opts.include.feedback, 'Feedback Comment');
-      // A General Rubric has no row comments; a Tag Rubric's are on its competencies.
-      if (rubric && !rubric.kind)
-        includes += _check(
-          'criterionComments',
-          opts.include.criterionComments,
-          _isSinglePoint(rubric) ? 'Work On and Went Beyond' : 'Criterion Comments',
-        );
-      else if (rubric && rubric.kind === 'tags')
-        includes += _check('criterionComments', opts.include.criterionComments, 'Competency Comments');
-    }
-    if (_hasCodes(cid, rubric)) includes += _check('codes', opts.include.codes, 'Competency Codes');
-    if (_isAdvancedRubric(rubric)) includes += _check('checks', opts.include.checks, 'Checkboxes');
-    if (rubric) includes += _check('nextSteps', opts.include.nextSteps, 'Next Steps Reflection');
-    if (includes) html += '<fieldset class="rp-group"><legend>Include</legend>' + includes + '</fieldset>';
-    html += '</div>';
-    html += _sideAndActionsHtml();
-    return html;
+    if (blank) what += C.copiesRow(_copies(opts.copies), MAX_COPIES);
+    var who = blank ? '' : _studentsGroupHtml(cid, aid, opts, _rosterOrder(cid));
+    var summary = !blank && !_state.scoreOnly ? _printedSummaryText(cid, aid) : null;
+    var page = PrintBox.segRow(
+      'layout',
+      'Per Page',
+      LAYOUT_ORDER.map(function (k) {
+        return { value: k, label: String(LAYOUTS[k].cols * LAYOUTS[k].rows) };
+      }),
+      opts.layout,
+    );
+    return (
+      PrintBox.section('What to Print', what) +
+      PrintBox.section('Students', who, summary ? C.printedHtml(summary) : '') +
+      PrintBox.section('Page', page) +
+      PrintBox.section('Include', _includeRows(cid, aid, opts, blank))
+    );
   }
 
-  /* Who to print: all scored, everyone, or the students ticked. */
+  function _useLabel(a) {
+    return ((a && a.title) || 'Untitled') + (a && a.date ? ' · ' + formatDate(a.date) : '');
+  }
+
+  /* Include: a switch for each part the sheet can carry. */
+  function _includeRows(cid, aid, opts, blank) {
+    var inc = function (key, label) {
+      return PrintBox.switchRow('inc-' + key, label, !!opts.include[key]);
+    };
+    var rows = _description(aid ? _assessment(cid, aid) : null) ? inc('description', 'Assignment Description') : '';
+    if (_state.scoreOnly) {
+      var complete = isCompletionScored(_assessment(cid, aid));
+      return rows + inc('overall', complete ? 'Mark' : 'Score') + inc('feedback', 'Feedback Comment');
+    }
+    var rubric = _jobRubric(cid, aid, opts);
+    if (!blank) {
+      rows += inc('overall', 'Overall Level') + inc('feedback', 'Feedback Comment');
+      // A General Rubric has no row comments; a Tag Rubric's are on its competencies.
+      if (rubric && !rubric.kind)
+        rows += inc('criterionComments', _isSinglePoint(rubric) ? 'Work On and Went Beyond' : 'Criterion Comments');
+      else if (rubric && rubric.kind === 'tags') rows += inc('criterionComments', 'Competency Comments');
+    }
+    if (_hasCodes(cid, rubric)) rows += inc('codes', 'Competency Codes');
+    if (_isAdvancedRubric(rubric)) rows += inc('checks', 'Checkboxes');
+    if (rubric) rows += inc('nextSteps', 'Next Steps Reflection');
+    return rows;
+  }
+
+  /* Opened on one student (the grader), This Student is the pick of them. */
+  function _whoValue(opts) {
+    var one = _state.sid && opts.students === 'pick' && opts.picked.length === 1 && opts.picked[0] === _state.sid;
+    return one ? 'one' : opts.students;
+  }
+
+  /* Which Students, its list under Pick Students, and Name. The choices
+     and their counts are kept for the menu (_state.whoItems). */
   function _studentsGroupHtml(cid, aid, opts, students) {
-    var html = '';
-    var scoredCount = students.filter(function (s) {
-      return isStudentScored(cid, aid, s.id);
-    }).length;
-    // Once any of this work's rubrics are printed, the window offers what is
-    // left to print and what has changed since, and says which is which.
+    // Once any of this work's rubrics are printed, the menu offers what is
+    // left to print and what has changed since.
     var printed = hasPrints(cid, aid);
     var states = {};
     var counts = { unprinted: 0, changed: 0 };
-    if (printed) {
-      students.forEach(function (s) {
-        states[s.id] = printState(cid, aid, s.id);
-        if (counts[states[s.id].kind] !== undefined) counts[states[s.id].kind]++;
-      });
-    }
-    html += '<fieldset class="rp-group"><legend>Students</legend>';
-    if (printed) {
-      html += _radio(
-        'rp-students',
-        'unprinted',
-        opts.students === 'unprinted',
-        'Not Yet Printed',
-        '(' + counts.unprinted + ')',
-      );
-      html += _radio(
-        'rp-students',
-        'changed',
-        opts.students === 'changed',
-        'Changed Since Printed',
-        '(' + counts.changed + ')',
-      );
-    }
-    html += _radio('rp-students', 'scored', opts.students === 'scored', 'All Scored Students', '(' + scoredCount + ')');
-    html += _radio('rp-students', 'all', opts.students === 'all', 'All Students', '(' + students.length + ')');
-    html += _radio('rp-students', 'pick', opts.students === 'pick', 'Pick Students');
-    // Always shown: ticking a name switches to Pick Students.
-    html += '<div class="rp-pick">';
     students.forEach(function (s) {
-      var state = states[s.id];
-      var tag = '';
-      if (!isStudentScored(cid, aid, s.id)) tag = '<span class="rp-help">not scored</span>';
-      else if (state && state.kind === 'printed')
-        tag = '<span class="rp-help">printed ' + esc(_printDate(state.at)) + '</span>';
-      else if (state && state.kind === 'changed')
-        tag = '<span class="rp-tag is-changed">changed since ' + esc(_printDate(state.at)) + '</span>';
-      else if (state && state.kind === 'unprinted') tag = '<span class="rp-tag is-new">not printed</span>';
-      var canUnmark = state && (state.kind === 'printed' || state.kind === 'changed');
-      html +=
-        '<div class="rp-pick-row' +
-        (canUnmark ? ' can-unmark' : '') +
-        '"><label class="rp-option rp-pick-option"><input type="checkbox" data-pick="' +
-        esc(s.id) +
-        '"' +
-        (opts.picked.indexOf(s.id) >= 0 ? ' checked' : '') +
-        '><span>' +
-        esc(displayNameWithLast(s)) +
-        (tag ? ' ' + tag : '') +
-        '</span></label>' +
-        (canUnmark
-          ? '<button type="button" class="rp-unmark" data-rp="unmark" data-sid="' +
-            esc(s.id) +
-            '">Mark Not Printed</button>'
-          : '') +
-        '</div>';
+      states[s.id] = printed ? printState(cid, aid, s.id) : null;
+      if (states[s.id] && counts[states[s.id].kind] !== undefined) counts[states[s.id].kind]++;
     });
-    html += '</div></fieldset>';
-    return html;
+    var scored = students.filter(function (s) {
+      return isStudentScored(cid, aid, s.id);
+    }).length;
+    var items = [];
+    var one = _state.sid && _student(cid, _state.sid);
+    if (one) items.push({ value: 'one', label: 'This Student · ' + displayNameWithLast(one) });
+    if (printed) {
+      items.push({ value: 'unprinted', label: 'Not Yet Printed · ' + counts.unprinted });
+      items.push({ value: 'changed', label: 'Changed Since Printed · ' + counts.changed });
+    }
+    items.push({ value: 'scored', label: 'All Scored Students · ' + scored });
+    items.push({ value: 'all', label: 'All Students · ' + students.length });
+    items.push({ value: 'pick', label: 'Pick Students' });
+    _state.whoItems = items;
+    var who = _whoValue(opts);
+    var shown = who === 'pick' ? 'Pick Students · ' + opts.picked.length : '';
+    items.forEach(function (it) {
+      if (!shown && it.value === who) shown = it.label;
+    });
+    var html = PrintBox.menuRow('students', 'Which Students', shown || items[0].label);
+    if (who === 'pick') {
+      html += C.pickHtml(
+        students.map(function (s) {
+          var state = states[s.id];
+          return {
+            sid: s.id,
+            name: displayNameWithLast(s),
+            on: opts.picked.indexOf(s.id) >= 0,
+            scored: isStudentScored(cid, aid, s.id),
+            kind: state ? state.kind : '',
+            at: state && state.at ? _printDate(state.at) : '',
+          };
+        }),
+      );
+    }
+    return html + PrintBox.segRow('nameStyle', 'Name', NAMES, opts.nameStyle === 'first' ? 'first' : 'preferred');
   }
 
   /* The Already Printed box under the status: how many of this work's
@@ -1471,62 +1456,8 @@
     return { first: first, second: second };
   }
 
-  function _nameGroupHtml(opts) {
-    var html = '<fieldset class="rp-group"><legend>Name</legend>';
-    html += _radio('rp-name', 'preferred', opts.nameStyle !== 'first', 'Preferred Name', '(first name if none)');
-    html += _radio('rp-name', 'first', opts.nameStyle === 'first', 'First Name');
-    html += '<div class="rp-help">The last name always follows.</div>';
-    return html + '</fieldset>';
-  }
-
-  function _sideAndActionsHtml() {
-    var html =
-      '<div class="rp-side"><div class="rp-legend">Preview</div>' +
-      '<div class="rp-preview" id="rp-preview" aria-hidden="true"></div>' +
-      '<div class="rp-preview-count" id="rp-preview-count"></div>' +
-      '<div class="rp-status" id="rp-status" aria-live="polite"></div>' +
-      '<div class="rp-status rp-printed" id="rp-printed" hidden></div></div>';
-    html += '</div>';
-    html +=
-      '<div class="confirm-actions"><button type="button" class="confirm-cancel" data-rp="cancel">Cancel</button>';
-    html += '<button type="button" class="confirm-ok primary" data-rp="print">Print</button></div>';
-    return html + '</div>';
-  }
-
-  /* The window for points and Complete/Incomplete work: students, sheets
-     per page, name and what to include. No blank copies: a score sheet
-     without a score is empty. */
-  function _scoreDialogHtml(cid, aid, opts, students) {
-    var assessment = _assessment(cid, aid);
-    var complete = isCompletionScored(assessment);
-    var html = '<div class="confirm-card rubric-print-card">';
-    html += '<div class="confirm-title" id="rp-title">Print Scores</div>';
-    html +=
-      '<div class="confirm-message">' +
-      esc((assessment && assessment.title) || 'Untitled') +
-      ' · ' +
-      (complete ? 'Complete or Incomplete' : 'Out of ' + esc(formatPoints(Number(assessment.maxPoints) || 0))) +
-      '</div>';
-    html += '<div class="rp-body"><div class="rp-groups">';
-    html += _studentsGroupHtml(cid, aid, opts, students);
-    html += '<fieldset class="rp-group"><legend>Sheets per Page</legend><div class="rp-tiles is-three">';
-    LAYOUT_ORDER.forEach(function (key) {
-      var layout = LAYOUTS[key];
-      html += _tile('rp-layout', key, opts.layout === key, layout.tile, layout.tileHelp, _pageDrawing(layout));
-    });
-    html += '</div></fieldset>';
-    html += _nameGroupHtml(opts);
-    html +=
-      '<fieldset class="rp-group"><legend>Include</legend>' +
-      _descriptionCheck(cid, aid, opts) +
-      _check('overall', opts.include.overall, complete ? 'Mark' : 'Score') +
-      _check('feedback', opts.include.feedback, 'Feedback Comment') +
-      '</fieldset>';
-    html += '</div>';
-    html += _sideAndActionsHtml();
-    return html;
-  }
-
+  /* The foot's line: how many sheets, the text's size, and a warning
+     when a sheet will not fit. */
   function _statusText(out, blank, scoreOnly) {
     if (!out.sheets) return blank ? 'Nothing to print.' : 'No students selected.';
     var noun = scoreOnly ? 'score sheet' : 'rubric';
@@ -1537,39 +1468,38 @@
       : out.sheets === 1
         ? '1 ' + noun
         : out.sheets + ' ' + noun + 's';
-    var pages = out.pages === 1 ? '1 page' : out.pages + ' pages';
-    var text = sheets + ' on ' + pages + '. Black and white, ready for the photocopier.';
-    if (out.scale < 1) text += ' Text is reduced to ' + Math.round(out.scale * 100) + '% to fit.';
     if (out.overflowing) {
-      text +=
-        ' ' +
+      return (
         (out.overflowing === 1 ? '1 sheet does not fit' : out.overflowing + ' sheets do not fit') +
-        ' at this size and will be cut off. Try a larger layout or leave something out.';
+        ' and will be cut off. Try a larger layout or leave something out.'
+      );
     }
-    return text;
+    return sheets + (out.scale < 1 ? ' · Text at ' + Math.round(out.scale * 100) + '% to fit' : '');
   }
 
-  /* Page 1 of the staged job, scaled into the preview box. */
+  /* The page shown of the staged job, scaled into the preview, with
+     Previous and Next Page under it. */
   function _drawPreview(out) {
-    var box = document.getElementById('rp-preview');
-    var count = document.getElementById('rp-preview-count');
+    var box = document.getElementById('pb-preview');
     if (!box) return;
-    box.innerHTML = '';
-    var page = document.querySelector('#' + ROOT_ID + ' .rubric-page');
-    if (count) count.textContent = out.pages ? 'Page 1 of ' + out.pages : '';
+    var pages = document.querySelectorAll('#' + ROOT_ID + ' .rubric-page');
+    _state.at = Math.max(0, Math.min(_state.at || 0, pages.length - 1));
+    var roomH = Math.max(160, (box.clientHeight || 420) - 96);
+    // html-safe: numbers and fixed markup (navHtml); the page is a clone of staged markup
+    box.innerHTML =
+      '<div class="rp-preview" id="rp-preview" aria-hidden="true"></div>' + PrintBox.navHtml(_state.at, out.pages);
+    var page = pages[_state.at];
     if (!page) return;
     var w = page.offsetWidth;
     var h = page.offsetHeight;
     if (!w || !h) return;
     // The whole sheet of paper, with the print margins round the sheets,
     // so the preview shows the page as the print preview does.
-    var layout = LAYOUTS[_state && _state.opts.layout] || LAYOUTS.full;
+    var layout = LAYOUTS[_state.opts.layout] || LAYOUTS.full;
     var m = (w / layout.pageWidth) * layout.margin;
     var paperW = w + 2 * m;
     var paperH = h + 2 * m;
-    var room = box.clientWidth - 24;
-    var roomH = 240;
-    var scale = Math.min(room / paperW, roomH / paperH);
+    var scale = Math.min((box.clientWidth - 48) / paperW, roomH / paperH);
     var frame = document.createElement('div');
     frame.className = 'rp-preview-frame';
     frame.style.width = Math.round(paperW * scale) + 'px';
@@ -1583,98 +1513,129 @@
     clone.style.transform = 'scale(' + scale + ')';
     clone.style.transformOrigin = '0 0';
     frame.appendChild(clone);
-    box.appendChild(frame);
+    document.getElementById('rp-preview').appendChild(frame);
   }
 
   function _refreshStatus() {
     if (!_state) return;
     var blank = _state.opts.mode === 'blank';
     var out = stage(_state.cid, _state.aid, _state.opts);
-    var status = document.getElementById('rp-status');
+    var status = document.getElementById('pb-summary');
     if (status) {
       status.textContent = _statusText(out, blank, !!_state.scoreOnly);
       status.classList.toggle('is-warning', out.overflowing > 0);
     }
     _drawPreview(out);
-    var printedBox = document.getElementById('rp-printed');
-    if (printedBox) {
-      var summary = !blank && !_state.scoreOnly ? _printedSummaryText(_state.cid, _state.aid) : null;
-      printedBox.hidden = !summary;
-      // html-safe: both lines go through esc(); the heading is a constant
-      printedBox.innerHTML = summary
-        ? '<span class="rp-printed-title">Already Printed</span><span>' +
-          esc(summary.first) +
-          '</span>' +
-          (summary.second ? '<span>' + esc(summary.second) + '</span>' : '')
-        : '';
-    }
-    var printBtn = document.querySelector('#' + OVERLAY_ID + ' [data-rp="print"]');
+    var printBtn = document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]');
     if (printBtn) {
       printBtn.disabled = !out.sheets;
-      printBtn.textContent = !out.pages ? 'Print' : out.pages === 1 ? 'Print 1 Page' : 'Print ' + out.pages + ' Pages';
+      printBtn.textContent = PrintBox.printLabel(out.pages);
     }
   }
 
-  function _readOptionsFromDialog(overlay) {
-    var opts = _state.opts;
-    var studentsRadio = overlay.querySelector('input[name="rp-students"]:checked');
-    if (studentsRadio) opts.students = studentsRadio.value;
-    var nameRadio = overlay.querySelector('input[name="rp-name"]:checked');
-    if (nameRadio) opts.nameStyle = nameRadio.value;
-    var layoutRadio = overlay.querySelector('input[name="rp-layout"]:checked');
-    if (layoutRadio && LAYOUTS[layoutRadio.value]) opts.layout = layoutRadio.value;
-    var copies = overlay.querySelector('#rp-copies');
-    if (copies) opts.copies = _copies(copies.value);
-    overlay.querySelectorAll('input[data-include]').forEach(function (box) {
-      opts.include[box.dataset.include] = !!box.checked;
-    });
-    if (opts.mode !== 'blank') {
-      opts.picked = [];
-      overlay.querySelectorAll('input[data-pick]:checked').forEach(function (box) {
-        opts.picked.push(box.dataset.pick);
-      });
-    }
-  }
-
-  /* A name ticked or unticked. From All or All Scored it starts a new pick
-     of just that student; under Pick Students it adds or removes one. The
-     layout follows how many are picked (layoutForCount). */
-  function _onPick(overlay, box) {
-    var pickRadio = overlay.querySelector('input[name="rp-students"][value="pick"]');
-    if (pickRadio && !pickRadio.checked) {
-      overlay.querySelectorAll('input[data-pick]').forEach(function (b) {
-        b.checked = b === box;
-      });
-      pickRadio.checked = true;
-    }
-    var n = overlay.querySelectorAll('input[data-pick]:checked').length;
-    if (!n) return;
-    var layoutRadio = overlay.querySelector('input[name="rp-layout"][value="' + layoutForCount(n) + '"]');
-    if (layoutRadio) layoutRadio.checked = true;
-  }
-
-  /* Redraw the dialog after a choice that changes which groups it shows
-     (what to print, the assessment), keeping focus on that control. */
-  function _redraw(overlay, focusSelector) {
-    // Swap the card's contents, not the card, so its opening animation
-    // doesn't play again.
-    var card = overlay.querySelector('.rubric-print-card');
-    var next = document.createElement('div');
-    // html-safe: this file's _dialogHtml escapes rubric, assessment and student names; options are constants. The two copies below re-serialise that parsed markup
-    next.innerHTML = _dialogHtml();
-    if (card && next.firstChild) card.innerHTML = next.firstChild.innerHTML;
-    else overlay.innerHTML = next.innerHTML; // html-safe: re-serialised markup from _dialogHtml above
+  /* Redraws the settings after a choice, keeping the scroll and the focus. */
+  function _redraw(focusId) {
+    var pane = document.getElementById('pb-settings');
+    if (!pane) return;
+    var top = pane.scrollTop;
+    // html-safe: _settingsHtml is escaped
+    pane.innerHTML = _settingsHtml();
+    pane.scrollTop = top;
+    _saveOptions(_state.opts, _state.userLayout);
     _refreshStatus();
-    var el = focusSelector && overlay.querySelector(focusSelector);
-    if (el && el.focus) el.focus();
+    var el = focusId ? document.getElementById(focusId) : null;
+    if (el && el.matches && el.matches('.seg')) el = el.querySelector('[aria-checked="true"]');
+    if (el && !el.disabled && el.focus) el.focus();
   }
 
-  function _syncTiles(overlay) {
-    overlay.querySelectorAll('.rp-tile').forEach(function (tile) {
-      var input = tile.querySelector('input');
-      tile.classList.toggle('is-on', !!(input && input.checked));
-    });
-  }
+  /* A change in the box: a menu item, a switch, a pick, the copies. */
+  var _handlers = {
+    menu: function (key) {
+      if (key === 'assessment') {
+        return {
+          items: _state.uses.map(function (a) {
+            return { value: a.id, label: _useLabel(a) };
+          }),
+          value: _state.aid,
+        };
+      }
+      return { items: _state.whoItems || [], value: _whoValue(_state.opts) };
+    },
+    pick: function (key, value) {
+      var o = _state.opts;
+      if (key === 'assessment') {
+        _state.aid = value;
+        o.picked = [];
+        if (o.students === 'pick') o.students = 'all';
+        var tracked = o.students === 'unprinted' || o.students === 'changed';
+        if (tracked && !hasPrints(_state.cid, _state.aid)) o.students = 'all';
+      } else if (value === 'one') {
+        o.students = 'pick';
+        o.picked = [_state.sid];
+        o.layout = layoutForCount(1);
+      } else if (value === 'pick') {
+        o.students = 'pick';
+        o.picked = [];
+      } else {
+        // Back to a whole group: no picks, and the layout last chosen.
+        o.students = value;
+        o.picked = [];
+        o.layout = _state.userLayout;
+      }
+      _redraw('pb-' + key);
+    },
+    seg: function (key, value) {
+      var o = _state.opts;
+      if (key === 'mode') o.mode = value;
+      else if (key === 'layout') o.layout = _state.userLayout = value;
+      else if (key === 'nameStyle') o.nameStyle = value;
+      _redraw('pb-' + key);
+    },
+    toggle: function (key, checked) {
+      _state.opts.include[key.replace(/^inc-/, '')] = checked;
+      _saveOptions(_state.opts, _state.userLayout);
+      _refreshStatus();
+    },
+    change: function (e) {
+      var t = e.target;
+      var o = _state.opts;
+      if (t.dataset.pick === undefined) return;
+      // A name ticked or unticked; the layout follows how many (layoutForCount).
+      o.picked = [];
+      document.querySelectorAll('#' + OVERLAY_ID + ' input[data-pick]:checked').forEach(function (box) {
+        o.picked.push(box.dataset.pick);
+      });
+      if (o.picked.length) o.layout = layoutForCount(o.picked.length);
+      var keep = document.getElementById('pb-settings');
+      var top = keep ? keep.scrollTop : 0;
+      var list = keep && keep.querySelector('.pb-pick');
+      var listTop = list ? list.scrollTop : 0;
+      _redraw(null);
+      list = document.querySelector('#pb-settings .pb-pick');
+      if (list) list.scrollTop = listTop;
+      if (keep) document.getElementById('pb-settings').scrollTop = top;
+      var again = document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + t.dataset.pick + '"]');
+      if (again) again.focus();
+    },
+    click: function (e) {
+      var b = e.target.closest ? e.target.closest('[data-rp="unmark"]') : null;
+      if (!b) return false;
+      _unmarkFromDialog(b.dataset.sid);
+      return true;
+    },
+    page: function (dir) {
+      _state.at += dir;
+      _refreshStatus();
+      var back = document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+      if (back && !back.disabled) back.focus();
+    },
+    cancel: function () {
+      close();
+    },
+    print: function () {
+      _printFromDialog();
+    },
+  };
 
   /* Open the window.
      From an assessment card: open(cid, aid, { studentId }) starts on its
@@ -1755,6 +1716,8 @@
       opts: opts,
       userLayout: userLayout,
       trigger: document.activeElement,
+      sid: hasStudent ? sid : null,
+      at: 0,
     };
     var overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
@@ -1762,78 +1725,35 @@
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'rp-title');
-    // html-safe: this file's _dialogHtml escapes rubric, assessment and student names; options are constants
+    // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) {
-        close();
-        return;
-      }
-      var btn = e.target.closest ? e.target.closest('[data-rp]') : null;
-      if (!btn) return;
-      if (btn.dataset.rp === 'cancel') close();
-      else if (btn.dataset.rp === 'print') _printFromDialog();
-      else if (btn.dataset.rp === 'unmark') _unmarkFromDialog(overlay, btn.dataset.sid);
-    });
-    overlay.addEventListener('change', function (e) {
-      var t = e.target;
-      if (t && t.name === 'rp-mode') {
-        _readOptionsFromDialog(overlay);
-        _state.opts.mode = t.value;
-        return _redraw(overlay, 'input[name="rp-mode"]:checked');
-      }
-      if (t && t.id === 'rp-assessment') {
-        _state.aid = t.value;
-        _state.opts.picked = [];
-        if (_state.opts.students === 'pick') _state.opts.students = 'all';
-        var tracked = _state.opts.students === 'unprinted' || _state.opts.students === 'changed';
-        if (tracked && !hasPrints(_state.cid, _state.aid)) _state.opts.students = 'all';
-        return _redraw(overlay, '#rp-assessment');
-      }
-      if (t && t.dataset && t.dataset.pick !== undefined) _onPick(overlay, t);
-      else if (t && t.name === 'rp-students' && t.value !== 'pick') {
-        // Back to every student: no picks, and the layout last chosen.
-        overlay.querySelectorAll('input[data-pick]').forEach(function (b) {
-          b.checked = false;
-        });
-        var saved = overlay.querySelector('input[name="rp-layout"][value="' + _state.userLayout + '"]');
-        if (saved) saved.checked = true;
-      }
-      _readOptionsFromDialog(overlay);
-      if (t && t.name === 'rp-layout') _state.userLayout = _state.opts.layout;
-      _syncTiles(overlay);
-      _saveOptions(_state.opts, _state.userLayout);
-      _refreshStatus();
-    });
+    _state.unbind = PrintBox.bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (e.target && e.target.id === 'rp-copies') {
-        _readOptionsFromDialog(overlay);
+        _state.opts.copies = _copies(e.target.value);
         _refreshStatus();
       }
     });
-    _state.keyHandler = function (e) {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', _state.keyHandler);
     document.body.appendChild(overlay);
+    _refreshStatus();
     // The graded student may be far down the list: show their tick.
     var picked = overlay.querySelector('input[data-pick]:checked');
     if (picked && picked.scrollIntoView) picked.scrollIntoView({ block: 'nearest' });
-    _refreshStatus();
-    var first = overlay.querySelector('input[name="rp-layout"]:checked') || overlay.querySelector('input');
+    var first = overlay.querySelector('#pb-mode [aria-checked="true"]') || overlay.querySelector('#pb-students');
     if (first && first.focus) first.focus();
   }
 
   /* Mark Not Printed on a name in the list (a student who was away when
      the sheets went back): their rubric counts as not printed again. */
-  function _unmarkFromDialog(overlay, sid) {
+  function _unmarkFromDialog(sid) {
     if (!_state || !sid) return;
-    _readOptionsFromDialog(overlay);
     unmarkPrinted(_state.cid, _state.aid, sid);
     // Nothing printed any more: the two print choices go with it.
     var tracked = _state.opts.students === 'unprinted' || _state.opts.students === 'changed';
     if (tracked && !hasPrints(_state.cid, _state.aid)) _state.opts.students = 'all';
-    _redraw(overlay, 'input[data-pick="' + sid + '"]');
+    _redraw(null);
+    var tick = document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + sid + '"]');
+    if (tick) tick.focus();
   }
 
   /* The students this print could hold once their grades are returned:
@@ -1927,9 +1847,9 @@
     // A question over this dialog goes with it.
     if (window.DraftsBeforePrint) DraftsBeforePrint.close();
     var overlay = document.getElementById(OVERLAY_ID);
+    if (_state && _state.unbind) _state.unbind();
     if (overlay && overlay.remove) overlay.remove();
     if (_state) {
-      if (_state.keyHandler) document.removeEventListener('keydown', _state.keyHandler);
       var trigger = _state.trigger;
       _state = null;
       try {

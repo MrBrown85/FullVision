@@ -96,7 +96,7 @@
   flex: 0 0 auto;
   min-width: 220px;
   max-width: 360px;
-  padding: 6px;
+  padding: var(--space-2);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -116,7 +116,7 @@
   min-width: 0;
   width: 100%;
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   white-space: nowrap;
 }
 .gbf-name {
@@ -171,7 +171,7 @@
 .gbf-foot {
   display: flex;
   justify-content: flex-end;
-  padding: 6px;
+  padding: var(--space-2);
   border-top: 1px solid var(--divider-medium);
 }
 .gbf-panel .gbf-clear {
@@ -295,7 +295,7 @@
 .gb-assess-meta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   justify-content: center;
 }
 .gb-assess-date {
@@ -308,7 +308,7 @@
   font-family: var(--font-base);
   font-size: var(--text-2xs);
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius);
   line-height: 1.4;
 }
@@ -328,7 +328,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   font-weight: 600;
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: 8px;
   background: rgba(99, 102, 241, 0.1);
   color: var(--active);
@@ -428,7 +428,7 @@
 /* ── Assessment group discrimination ── */
 .gb-group-start {
   border-left: 3px solid var(--border-2);
-  padding-left: 6px;
+  padding-left: var(--space-2);
 }
 .gb-group-alt {
   background-color: rgba(0, 0, 0, 0.025);
@@ -543,7 +543,7 @@ th.gb-group-alt {
 /* Average cell */
 .gb-avg-cell {
   text-align: center;
-  padding: 8px 5px;
+  padding: var(--space-2) var(--space-1);
   border-bottom: 0.5px solid var(--divider-medium);
   background: var(--surface);
 }
@@ -566,7 +566,7 @@ th.gb-group-alt {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
-  padding: 10px 14px;
+  padding: var(--space-3);
   white-space: nowrap;
   min-width: 200px;
   pointer-events: none;
@@ -575,7 +575,7 @@ th.gb-group-alt {
   background: var(--text);
   color: var(--surface);
   border: none;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   white-space: normal;
   max-width: 260px;
@@ -597,7 +597,7 @@ th.gb-group-alt {
   font-weight: 600;
 }
 .gb-tip-head {
-  margin: 10px 0 2px;
+  margin: var(--space-3) 0 var(--space-1);
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--text-2);
@@ -606,7 +606,7 @@ th.gb-group-alt {
   margin-top: 0;
 }
 .gb-tip-name {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   font-size: var(--text-base);
   font-weight: 700;
   color: var(--text);
@@ -621,7 +621,7 @@ th.gb-group-alt {
 #gb-tooltip.gb-tip-student {
   width: 296px;
   box-sizing: border-box;
-  padding: 12px 14px;
+  padding: var(--space-3);
   white-space: normal;
   font-size: var(--text-base);
 }
@@ -657,8 +657,8 @@ th.gb-group-alt {
 }
 .gb-card-cats {
   display: flex;
-  gap: 6px;
-  margin: 12px 0 6px;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
 }
 .gb-card-seg {
   min-width: 0;
@@ -725,7 +725,7 @@ th.gb-group-alt {
   justify-content: space-between;
   gap: 12px;
   margin-top: 4px;
-  padding-top: 6px;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--divider-medium);
   font-weight: 600;
 }
@@ -745,7 +745,7 @@ th.gb-group-alt {
 #gb-tooltip.gb-tip-avg {
   width: 300px;
   box-sizing: border-box;
-  padding: 14px 16px;
+  padding: var(--space-4);
   white-space: normal;
   border-radius: var(--radius);
 }
@@ -767,7 +767,7 @@ th.gb-group-alt {
 }
 .gb-tip-avg .gb-tip-head {
   margin-top: 12px;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .gb-tip-bar {
   display: flex;
@@ -779,7 +779,7 @@ th.gb-group-alt {
 .gb-tip-levels {
   display: flex;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 .gb-tip-levels > div {
   flex: 1 1 0;
@@ -824,14 +824,14 @@ th.gb-group-alt {
 .gb-tip-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
 }
 .gb-tip-chips .cr-chip,
 .cr-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 .cr-chip .gb-late {
@@ -842,7 +842,7 @@ th.gb-group-alt {
   display: flex;
   justify-content: space-between;
   margin-top: 12px;
-  padding-top: 10px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--divider-subtle);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -992,8 +992,11 @@ th.gb-group-alt {
   display: grid;
   /* minmax(0, …): the score area is as wide as the box and scrolls inside
      it, instead of growing to fit every column and pushing the page sideways. */
-  grid-template-columns: 200px minmax(0, 1fr);
+  /* The names column fits its longest name, or the width the teacher
+     dragged it to (gradebook-name-width.js). */
+  grid-template-columns: var(--gb-name-w, 200px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
+  position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -1087,7 +1090,7 @@ th.gb-group-alt {
   line-height: 1.15;
 }
 .gb-grid-colhead .gb-scores-assess-meta {
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 /* The title and a ⋯ that shows the title opens the column's menu. */
 .gb-colhead-name-row {
@@ -1183,7 +1186,7 @@ th.gb-group-alt {
   font-weight: 700;
   line-height: 1;
   padding: 1px 4px;
-  margin-left: 3px;
+  margin-left: var(--space-1);
   border-radius: 3px;
   background: var(--overlay-hover);
   color: var(--text-3);
@@ -1260,7 +1263,7 @@ th.gb-group-alt {
    Rubrics by Competency picker fit whole. */
 @media (min-width: 1200px) {
   .gb-grid.gb-grid-comp {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: var(--gb-name-w, 240px) minmax(0, 1fr);
   }
 }
 /* Sort toggle sits in the empty top of the corner, above Student / Overall. */
@@ -1320,7 +1323,7 @@ th.gb-group-alt {
 }
 .gb-grid-assess-group {
   flex-shrink: 0;
-  padding: 8px 6px 4px;
+  padding: var(--space-2) var(--space-2) var(--space-1);
   text-align: center;
   border-right: 1px solid var(--border);
   position: relative;
@@ -1575,7 +1578,7 @@ th.gb-group-alt {
   line-height: 1.1;
 }
 .gb-cell-both small {
-  font-size: 10.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 /* The cell being edited (click, Tab, Enter or score mode): the app's active
@@ -1623,8 +1626,8 @@ th.gb-group-alt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
-  padding: 10px 12px 0;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3) 0;
   font-family: var(--font-base);
   font-size: 12px;
   color: var(--text);
@@ -1632,7 +1635,7 @@ th.gb-group-alt {
 .gb-key-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 /* Graded Separately: Late's small letter, in dark grey. */
 .gb-late.gb-separate {
@@ -1659,11 +1662,11 @@ th.gb-group-alt {
   line-height: 1.35;
 }
 .gb-code-tip-sub {
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-weight: 600;
 }
 .gb-code-tip-icans {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   padding-left: 16px;
 }
 .gb-code-tip-icans li {
@@ -1720,7 +1723,7 @@ th.gb-group-alt {
 .gb-ctx-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   padding: 8px 16px;
   cursor: pointer;
   color: var(--text);
@@ -1757,7 +1760,7 @@ th.gb-group-alt {
 }
 .gb-ctx-hint {
   margin-left: auto;
-  padding-left: 6px;
+  padding-left: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-3);
@@ -1818,7 +1821,7 @@ th.gb-group-alt {
   margin-bottom: 12px;
 }
 .gb-add-field {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-3);
 }
 .gb-add-field label {
   display: block;
@@ -1830,7 +1833,7 @@ th.gb-group-alt {
 .gb-add-field input,
 .gb-add-field select {
   width: 100%;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   font-family: var(--font-base);
@@ -1847,7 +1850,7 @@ th.gb-group-alt {
 }
 .gb-add-row {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .gb-add-row .gb-add-field {
   flex: 1;
@@ -1867,7 +1870,7 @@ th.gb-group-alt {
   align-items: center;
   gap: 4px;
   font-size: var(--text-xs);
-  padding: 2px 6px;
+  padding: 2px var(--space-2);
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
@@ -1889,7 +1892,7 @@ th.gb-group-alt {
 .gb-add-cancel {
   font-family: var(--font-base);
   font-size: var(--text-sm);
-  padding: 6px 14px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   background: var(--surface);
@@ -1900,7 +1903,7 @@ th.gb-group-alt {
   font-family: var(--font-base);
   font-size: var(--text-sm);
   font-weight: 600;
-  padding: 6px 14px;
+  padding: var(--space-2) var(--space-4);
   border: none;
   border-radius: var(--radius-xs);
   background: var(--active-fill);
@@ -1914,7 +1917,7 @@ th.gb-group-alt {
 /* Not submitted / Excused in place of a score */
 .gb-status {
   display: inline-block;
-  padding: 1px 5px;
+  padding: 1px var(--space-1);
   border-radius: 4px;
   font-size: var(--text-xs);
   font-weight: 700;
@@ -1933,17 +1936,17 @@ th.gb-group-alt {
    the tile's corner so the tile keeps its size. */
 .gb-late {
   display: inline-block;
-  min-width: 13px;
-  height: 13px;
+  min-width: 16px;
+  height: 16px;
   margin-left: 2px;
-  padding: 0 2px;
+  padding: 0 var(--space-1);
   border-radius: 4px;
   background: var(--score-2-text);
   color: #fff;
   font-family: var(--font-base);
-  font-size: 9px;
+  font-size: var(--text-xs);
   font-weight: 700;
-  line-height: 13px;
+  line-height: 16px;
   text-align: center;
   vertical-align: 2px;
 }
@@ -1967,18 +1970,18 @@ th.gb-group-alt {
    bottom-right corner, so "100%" and its L still fit the 48px column. */
 .gb-scores-val .gb-late {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  min-width: 11px;
-  height: 11px;
+  right: 1px;
+  bottom: 1px;
+  min-width: 14px;
+  height: 14px;
   margin: 0;
-  padding: 0 1px;
-  border-radius: 3px;
-  font-size: 8px;
-  line-height: 11px;
+  padding: 0 2px;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  line-height: 14px;
 }
 .gb-scores-val .gb-late + .gb-late {
-  right: 15px;
+  right: 17px;
 }
 
 /* Warning indicator for out-of-range scores */
@@ -2111,7 +2114,7 @@ th.gb-group-alt {
   max-width: calc(100% + 8px);
   margin: 4px -4px 0;
   min-height: 22px;
-  padding: 3px 6px;
+  padding: var(--space-1) var(--space-2);
   border: none;
   border-radius: 11px;
   background: var(--active-fill);
@@ -2150,7 +2153,7 @@ th.gb-group-alt {
   vertical-align: middle;
 }
 .gb-key-item .gb-question {
-  margin: 0 5px 0 0;
+  margin: 0 var(--space-1) 0 0;
 }
 /* A cell's corner marks: the camera top right, the question dot top left,
    Revising bottom left, Late bottom right (above). Out of the cell's flow, so no mark makes a column
@@ -2201,4 +2204,56 @@ th.gb-group-alt {
 .gb-scores-cell:has(.gb-scores-input) > .gb-question,
 .gb-scores-cell:has(.gb-scores-input) > .gb-revising {
   display: none;
+}
+
+/* A short window (a 1366 × 768 laptop's browser is about 640 px tall; 125%
+   display scaling leaves less): the rows, the key and the slanted header give
+   back height so more students show. Rows stay in step: the names, the
+   scores and the Class Average change together. The header's own cap is in
+   gradebook-chrome.js (_headMax). */
+@media (max-height: 700px) {
+  .gb-grid-rowhead,
+  .gb-grid-rowheads .gb-scores-stats-head,
+  .gb-scores-stats td.gb-scores-avg,
+  .gb-scores-row {
+    height: 32px;
+  }
+  .gb-scores-cell {
+    padding: var(--space-1);
+  }
+  /* Late's L sits in the cell's bottom-right corner; the score rides near
+     the top so the two never touch. */
+  .gb-scores-cell:has(.gb-late) {
+    vertical-align: top;
+    padding-top: 2px;
+  }
+  .gb-grid-rowhead-comp,
+  .gb-grid-rowhead-stats,
+  .gb-grid-comp .gb-table tbody tr {
+    height: 40px;
+  }
+  .gb-key {
+    gap: var(--space-1) var(--space-3);
+    padding-top: var(--space-1);
+  }
+}
+
+/* The names column's right edge: drag to widen, double-click to fit
+   (gradebook-name-width.js). A strip over the column's border, the whole
+   height of the grid, that shows the drag colour on hover or focus. */
+.gb-name-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--gb-name-w, 200px) - 5px);
+  width: 8px;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+}
+.gb-name-resize-handle:hover,
+.gb-name-resize-handle:active,
+.gb-name-resize-handle:focus-visible {
+  background: rgba(0, 122, 255, 0.3);
+  outline: none;
 }

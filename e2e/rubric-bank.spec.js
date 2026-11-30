@@ -376,20 +376,23 @@ test.describe('Rubric Bank, Print Rubrics window', () => {
     await expect(bank).toHaveCount(0);
     const dialog = page.getByRole('dialog', { name: 'Print Rubrics' });
     await expect(dialog).toContainText('Lab Report Rubric · 1 Criterion');
-    await expect(dialog.getByRole('radio', { name: /Completed Rubrics/ })).toBeChecked();
-    await expect(dialog.getByRole('radio', { name: /All Scored Students/ })).toBeVisible();
-    await dialog.getByRole('radio', { name: /All Students/ }).check();
-    await dialog.locator('.rp-tile', { hasText: '1 per Page' }).click();
+    await expect(
+      dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Completed' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await dialog.getByRole('button', { name: /^Which Students / }).click();
+    await expect(page.getByRole('menuitemradio', { name: /^All Scored Students/ })).toBeVisible();
+    await page.getByRole('menuitemradio', { name: /^All Students/ }).click();
+    await dialog.locator('[data-seg="layout"][data-value="full"]').click();
     await expect(dialog.getByRole('button', { name: 'Print 3 Pages' })).toBeEnabled();
     await expect(dialog.locator('#rp-preview .rubric-page')).toHaveCount(1);
-    await expect(dialog.locator('#rp-preview-count')).toHaveText('Page 1 of 3');
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
 
-    await dialog.locator('.rp-tile', { hasText: 'Blank Rubric' }).click();
-    await expect(dialog.getByRole('radio', { name: /All Students/ })).toHaveCount(0);
+    await dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Blank' }).click();
+    await expect(dialog.getByRole('button', { name: /^Which Students / })).toHaveCount(0);
     await expect(dialog.getByRole('spinbutton', { name: 'Copies' })).toHaveValue('3');
-    await expect(dialog.getByRole('checkbox', { name: 'Overall Level' })).toHaveCount(0);
-    await expect(dialog.getByRole('checkbox', { name: 'Competency Codes' })).toBeVisible();
-    await dialog.locator('.rp-tile', { hasText: '4 per Page' }).click();
+    await expect(dialog.getByRole('switch', { name: 'Overall Level' })).toHaveCount(0);
+    await expect(dialog.getByRole('switch', { name: 'Competency Codes' })).toBeVisible();
+    await dialog.locator('[data-seg="layout"][data-value="quarter"]').click();
     await expect(dialog.getByRole('button', { name: 'Print 1 Page' })).toBeEnabled();
     await expect(dialog.locator('#rp-preview .rubric-name-line')).toHaveCount(3);
   });
@@ -399,12 +402,16 @@ test.describe('Rubric Bank, Print Rubrics window', () => {
     await bank.locator('.rb-row', { hasText: 'Presentation Rubric' }).click();
     await bank.getByRole('button', { name: 'Print', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Print Rubrics' });
-    await expect(dialog.getByRole('radio', { name: /Completed Rubrics/ })).toBeDisabled();
-    await expect(dialog.getByRole('radio', { name: /Blank Rubric/ })).toBeChecked();
+    await expect(
+      dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Completed' }),
+    ).toBeDisabled();
+    await expect(
+      dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Blank' }),
+    ).toHaveAttribute('aria-checked', 'true');
     await dialog.getByRole('spinbutton', { name: 'Copies' }).fill('5');
-    await dialog.locator('.rp-tile', { hasText: '2 per Page' }).click();
+    await dialog.locator('[data-seg="layout"][data-value="half"]').click();
     await expect(dialog.getByRole('button', { name: 'Print 3 Pages' })).toBeEnabled();
-    await expect(dialog.locator('#rp-status')).toContainText('5 blank rubrics on 3 pages');
+    await expect(dialog.locator('#pb-summary')).toContainText('5 blank rubrics');
   });
 
   test('the assessment card opens the same window on that assessment', async ({ page }) => {
@@ -418,8 +425,12 @@ test.describe('Rubric Bank, Print Rubrics window', () => {
     await card.locator('.assess-header').hover();
     await (await cardMenuItem(card, 'printRubrics')).click();
     const dialog = page.getByRole('dialog', { name: 'Print Rubrics' });
-    await expect(dialog.getByRole('radio', { name: /Completed Rubrics/ })).toBeChecked();
-    await expect(dialog.getByRole('radio', { name: /Blank Rubric/ })).toBeEnabled();
+    await expect(
+      dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Completed' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      dialog.getByRole('radiogroup', { name: 'Rubrics' }).getByRole('radio', { name: 'Blank' }),
+    ).toBeEnabled();
   });
 });
 
@@ -518,7 +529,7 @@ test.describe('Rubric Bank, Advanced Rubrics', () => {
     const bank = await openBank(page);
     await bank.getByRole('button', { name: 'Print', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Print Rubrics' });
-    await expect(dialog.getByRole('checkbox', { name: 'Checkboxes' })).toBeChecked();
+    await expect(dialog.getByRole('switch', { name: 'Checkboxes' })).toBeChecked();
     await expect(dialog.locator('#rp-preview .rubric-check')).toHaveCount(3);
   });
 });

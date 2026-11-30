@@ -67,15 +67,18 @@ test('rubric tiles score, fine-tune and take feedback', async ({ page }) => {
   await expect(hyp.locator('.grdl-level.is-on')).toHaveCount(0);
 
   await hyp.locator('[data-action="graderLevel"][data-level="3"]').click();
-  await expect(hyp.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  // The chosen level shows its code beside its − | + and is named the whole level (Colin, Nov 30 2026).
+  await expect(hyp.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
+  await expect(hyp.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await hyp.locator('[data-action="graderMod"][data-mod="1"]').click();
-  // The + shows on its own button; the label stays the level's name (mockup).
+  // The + shows pressed on its own button, and the code carries it: PRF+, named Proficient +.
   await expect(hyp.locator('[data-action="graderMod"][data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(hyp.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  await expect(hyp.locator('.grdl-level.is-on')).toHaveAccessibleName(await page.evaluate(() => scoreLevelText(3, 1)));
+  await expect(hyp.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient +');
 
   await hyp.focus();
   await page.keyboard.press('4');
-  await expect(hyp.locator('.grdl-level.is-on')).toHaveText(/Extending/);
+  await expect(hyp.locator('.grdl-level.is-on')).toHaveAccessibleName(/^Extending/);
 
   await hyp.locator('[data-action="graderNote"]').first().click();
   await hyp.locator('.grdt-note').fill('Clear question.');

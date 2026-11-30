@@ -114,7 +114,8 @@ describe('Send Work off: the pane follows the work', () => {
     const overlay = openGrader(nothingIn, CID, PIECE, ANA);
     expect($(overlay, '.grader-dialog').classList.contains('has-work')).toBe(false);
     expect($(overlay, '.grader-work')).toBeNull();
-    expect($(overlay, '.grader-work-line')).toBeNull();
+    // The top bar's chips for what came in are drawn only beside the work.
+    expect($(overlay, '.grader-work-line').children.length).toBe(0);
   });
 
   it('work in: the pages show beside the scoring, and nobody is To Grade or Not In', () => {
@@ -150,15 +151,22 @@ describe('the pages beside the scoring', () => {
   it('the line, every page at once, the note and the pictures', async () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
     expect($(overlay, '.grader-dialog').classList.contains('has-work')).toBe(true);
-    expect(text($(overlay, '.grader-work-what'))).toMatch(/^Submitted Oct 30, \d{1,2}:\d\d (am|pm) · 2 photos$/);
+    // A chip on the top bar (the board "The Grader With Mark Up Built In", Nov 29 2026), the whole line on hover.
+    expect(text($(overlay, '.grader-toolbar .grader-work-what'))).toBe('Handed In Oct 30');
+    expect($(overlay, '.grader-work-what').getAttribute('title')).toMatch(
+      /^Submitted Oct 30, \d{1,2}:\d\d (am|pm) · 2 photos$/,
+    );
     // The scoring sits in its own column, beside the pane.
     expect($(overlay, '.grader-panel-col .grader-body')).not.toBeNull();
-    // Both pages at once, side by side (All Pages), each named on its corner: no pager.
-    expect(Array.from(overlay.querySelectorAll('.grader-work-at')).map(text)).toEqual(['Page 1 of 2', 'Page 2 of 2']);
+    // Every page, one under the next at Fit Width (the board opens so), each a sheet named for a screen reader: no pager.
+    expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.getAttribute('aria-label'))).toEqual([
+      'Page 1 of 2',
+      'Page 2 of 2',
+    ]);
     expect($(overlay, '[data-grader="work-page"]')).toBeNull();
-    expect($(overlay, '.grader-work-pages').className).toBe('grader-work-pages fit-all cols-2 rows-1');
-    // How the pages show sits in the student's row, not over the pages.
-    expect($(overlay, '.grader-student-row .grader-work-view [data-grader="work-fit"][data-fit="all"]')).not.toBeNull();
+    expect($(overlay, '.grader-work-pages').className).toBe('grader-work-pages fit-width');
+    // How the pages show sits on the bar floating over the pages.
+    expect($(overlay, '.grader-work .grader-work-bar [data-grader="work-fit"][data-fit="all"]')).not.toBeNull();
     expect(text($(overlay, '.grader-work-note-title'))).toBe('Ana’s Note, Sent With the Work');
     expect(text($(overlay, '.grader-work-note p'))).toBe('I spent the most time on the letter.');
     const imgs = () => Array.from(overlay.querySelectorAll('.grader-work-img'));
@@ -170,28 +178,61 @@ describe('the pages beside the scoring', () => {
     ]);
   });
 
-  it('Side by Side, Full Width, a click on a page and Rotate change the view only', () => {
+  it('Fit Width, Whole Page, Side by Side, the zoom, a click on a page and Rotate change the view only', () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
     const before = JSON.stringify(getCourseSubmissions(CID));
     const pages = () => Array.from(overlay.querySelectorAll('.grader-work-page'));
+    const fit = () => $(overlay, '.grader-work-pages').className;
     expect(Array.from(overlay.querySelectorAll('[data-grader="work-fit"]')).map(text)).toEqual([
+      'Fit Width',
+      'Whole Page',
       'Side by Side',
-      'Full Width',
     ]);
-    expect(pages().every(p => p.classList.contains('fit-all'))).toBe(true);
+    // Fit Width as the board opens, until the teacher's choice is kept.
+    expect(fit()).toBe('grader-work-pages fit-width');
+    $(overlay, '[data-grader="work-fit"][data-fit="all"]').click();
+    expect(fit()).toBe('grader-work-pages fit-all');
+    const drawn = pages()[0];
     $(overlay, '[data-grader="work-fit"][data-fit="width"]').click();
-    expect(pages().every(p => p.classList.contains('fit-width'))).toBe(true);
+    expect(fit()).toBe('grader-work-pages fit-width');
+    // The pages are resized where they are, not drawn again.
+    expect(pages()[0]).toBe(drawn);
     // The choice is kept for the next dialog on this device.
     expect(localStorage.getItem('fv-grader-work-fit')).toBe('width');
-    $(overlay, '[data-grader="work-fit"][data-fit="all"]').click();
+    $(overlay, '[data-grader="work-fit"][data-fit="page"]').click();
+    expect(fit()).toBe('grader-work-pages fit-page');
+    expect(localStorage.getItem('fv-grader-work-fit')).toBe('page');
+    // − 100% +: the percent of the fit, in steps, kept on this device; a fit chosen is 100% again.
+    const zoomIn = () => $(overlay, '[data-grader="work-zoom"][data-step="1"]');
+    expect(text($(overlay, '.grader-zoom-now'))).toBe('100%');
+    zoomIn().click();
+    zoomIn().click();
+    expect(text($(overlay, '.grader-zoom-now'))).toBe('150%');
+    expect(localStorage.getItem('fv-grader-work-zoom')).toBe('150');
+    $(overlay, '[data-grader="work-zoom"][data-step="-1"]').click();
+    expect(text($(overlay, '.grader-zoom-now'))).toBe('125%');
+    $(overlay, '.grader-zoom-menu [data-zoom="300"]').click();
+    expect(text($(overlay, '.grader-zoom-now'))).toBe('300%');
+    expect(zoomIn().disabled).toBe(true);
+    $(overlay, '.grader-zoom-menu [data-zoom="all"]').click();
+    expect(text($(overlay, '.grader-zoom-now'))).toBe('100%');
+    expect(fit()).toBe('grader-work-pages fit-all');
     expect(localStorage.getItem('fv-grader-work-fit')).toBe('all');
+    expect(localStorage.getItem('fv-grader-work-zoom')).toBe(null);
     // Side by Side: a click on a page shows every page full width.
     pages()[1].click();
-    expect(pages().every(p => p.classList.contains('fit-width'))).toBe(true);
+    expect(fit()).toBe('grader-work-pages fit-width');
     expect(localStorage.getItem('fv-grader-work-fit')).toBe('all');
-    // Rotate turns its own page only.
-    $(overlay, '[data-grader="work-rotate"][data-at="1"]').click();
-    expect(pages().map(p => p.classList.contains('turn-90'))).toEqual([false, true]);
+    // Fit Width: the bar's Rotate turns the page at the pane's centre (said here: linkedom lays nothing out).
+    expect($(overlay, '.grader-work-bar .grader-work-rotate')).not.toBeNull();
+    vi.spyOn(GraderView, 'pageAtCentre').mockReturnValue(1);
+    $(overlay, '.grader-work-bar .grader-work-rotate').click();
+    expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.dataset.turn)).toEqual(['0', '90']);
+    // Side by Side: no Rotate on the bar; each page has its own, and page 2's turns page 2 only.
+    $(overlay, '[data-grader="work-fit"][data-fit="all"]').click();
+    expect($(overlay, '.grader-work-bar .grader-work-rotate')).toBeNull();
+    $(overlay, '.grader-work-turn[data-at="1"]').click();
+    expect(Array.from(overlay.querySelectorAll('.grader-work-sheet')).map(s => s.dataset.turn)).toEqual(['0', '180']);
     expect(JSON.stringify(getCourseSubmissions(CID))).toBe(before);
   });
 
@@ -221,17 +262,26 @@ describe('the pages beside the scoring', () => {
   it('Same photo as names the other student, and opens them', () => {
     const overlay = openGrader(seed, CID, PIECE, BO);
     const same = $(overlay, '.grader-work-same');
-    expect(text(same)).toBe('Same photo as Cy C.');
+    expect(text(same)).toBe('Same Photo as Cy C.');
     same.click();
     expect(text($(overlay, '.grader-student'))).toBe('Cy Cole');
-    expect(text($(overlay, '.grader-work-same'))).toBe('Same photo as Bo B.');
-    expect(text($(overlay, '.grader-work-what'))).toMatch(/· 2 photos$/);
+    expect(text($(overlay, '.grader-work-same'))).toBe('Same Photo as Bo B.');
+    expect($(overlay, '.grader-work-what').getAttribute('title')).toMatch(/· 2 photos$/);
   });
 
-  it('the strip lists the students whose work waits', () => {
+  // The strip of initials moved into Show's menu (the board, with the review): the students whose work waits,
+  // by name, under the choices; a name opens that student.
+  it('Show’s menu lists the students whose work waits, by name, and a name opens them', () => {
     const overlay = openGrader(seed, CID, PIECE, ANA);
-    const who = Array.from(overlay.querySelectorAll('.grader-work-who')).map(b => b.getAttribute('aria-label'));
-    expect(who).toEqual(['Ana Avila', 'Bo Bell', 'Cy Cole']);
+    expect(text($(overlay, '.grader-show [data-show="tograde"]'))).toBe('To Grade 3');
+    expect(text($(overlay, '.grader-show-menu .grader-menu-head'))).toBe('Students to Grade');
+    const who = () => Array.from(overlay.querySelectorAll('.grader-show-menu .grader-work-who'));
+    expect(who().map(text)).toEqual(['Ana Avila', 'Bo Bell', 'Cy Cole']);
+    expect(who()[0].getAttribute('aria-current')).toBe('true');
+    who()[2].click();
+    expect(text($(overlay, '.grader-student'))).toBe('Cy Cole');
+    expect(who()[2].getAttribute('aria-current')).toBe('true');
+    expect($(overlay, '.grader-show-btn').getAttribute('aria-label')).toBe('Show: All, ' + getStudents(CID).length);
   });
 });
 
@@ -241,8 +291,14 @@ describe('Focus on Work', () => {
     $(overlay, '[data-grader="work-focus"]').click();
     const dialog = $(overlay, '.grader-dialog');
     expect(dialog.classList.contains('is-focus')).toBe(true);
-    expect($(overlay, '[data-grader="work-focus"]').getAttribute('aria-pressed')).toBe('true');
-    expect($(overlay, '.grader-work-page').classList.contains('fit-width')).toBe(true);
+    // The handle is the rubric's edge: a separator, named Rubric Width, that says its size.
+    const handle = $(overlay, '[data-grader="work-focus"]');
+    expect(handle.getAttribute('role')).toBe('separator');
+    expect(handle.getAttribute('aria-label')).toBe('Rubric Width');
+    expect(handle.getAttribute('aria-valuetext')).toMatch(/^Small, /);
+    expect($(overlay, '.grader-work-pages').classList.contains('fit-width')).toBe(true);
+    // Narrowed is kept on this device, as the board says.
+    expect(localStorage.getItem('fv-grader-narrow')).toBe('1');
     const prf = Array.from(overlay.querySelectorAll('.grader-panel-col button')).find(
       b => b.getAttribute('aria-label') === 'Proficient',
     );
@@ -261,9 +317,14 @@ describe('Nothing in: Add Work and Grade From Paper', () => {
   it('says what is owed and offers Choose Files and Set Dee To', () => {
     const overlay = openGrader(seed, CID, PIECE, DEE);
     const days = Math.round((Date.parse(courseToday(CID)) - Date.parse('2026-10-30')) / 86400000);
-    expect(text($(overlay, '.grader-work-what'))).toBe(
+    expect(text($(overlay, '.grader-work-what'))).toBe('Not In');
+    expect($(overlay, '.grader-work-what').getAttribute('title')).toBe(
       days > 0 ? 'Not In · ' + days + (days === 1 ? ' day late' : ' days late') : 'Not In · Due Oct 30',
     );
+    // Late shows as a chip only when it is late.
+    const late = $(overlay, '.grader-chip.is-late');
+    if (days > 0) expect(text(late)).toBe(days + (days === 1 ? ' Day Late' : ' Days Late'));
+    else expect(late).toBeNull();
     const pane = $(overlay, '.grader-addwork');
     expect(Array.from(pane.querySelectorAll('h3')).map(text)).toEqual(['Add Work for Dee', 'Grade From Paper']);
     expect(text($(pane, '.grader-addwork-hint'))).toBe('Photos or PDFs. Photos are made smaller before they upload.');
@@ -285,7 +346,7 @@ describe('Nothing in: Add Work and Grade From Paper', () => {
     );
     await settle();
     expect(getStudentSubmission(CID, DEE, PIECE).on_paper).toBe(true);
-    expect(text($(overlay, '.grader-work-what'))).toBe('Handed in on paper');
+    expect(text($(overlay, '.grader-work-what'))).toBe('Handed In on Paper');
     expect(GraderWork.workStateOf(CID, PIECE, DEE)).toBe('toreturn');
   });
 
@@ -543,5 +604,25 @@ describe('Focus on Work on each way of scoring', () => {
     const col = text($(overlay, '.grader-panel-col'));
     expect(col).toMatch(/Complete/);
     expect(col).toMatch(/Incomplete/);
+  });
+});
+
+describe('the chips take the day where the class is', () => {
+  // 5:30 pm in Vancouver on the due day is already the next day in UTC.
+  it('work sent at 5:30 pm on the due day is Handed In that day, and not Late', () => {
+    const overlay = openGrader(
+      () => {
+        seed();
+        const work = getCourseSubmissions(CID);
+        work.submissions.find(s => s.enrollment_id === ANA).sent_at = '2026-10-31T00:30:00Z';
+        saveDemoStudentWork(CID, work);
+      },
+      CID,
+      PIECE,
+      ANA,
+    );
+    expect(courseDayOf(CID, '2026-10-31T00:30:00Z')).toBe('2026-10-30');
+    expect(text($(overlay, '.grader-work-what'))).toBe('Handed In Oct 30');
+    expect($(overlay, '.grader-chip.is-late')).toBeNull();
   });
 });

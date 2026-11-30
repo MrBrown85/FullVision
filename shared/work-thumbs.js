@@ -1,3 +1,4 @@
+// @ts-check
 /* ── work-thumbs.js — pictures of student work, through one helper (S14-T1) ──
    Every address for a page of student work comes from data.js's
    openStudentWorkPage(cid, file, which), which answers { url, release } or

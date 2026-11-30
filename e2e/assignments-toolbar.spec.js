@@ -280,6 +280,9 @@ test.describe('Show', () => {
 
 test.describe('menus', () => {
   test('⋯ in the Grade view: Expand All, Bulk Edit, Rubrics; Collapse All once a card is open', async ({ page }) => {
+    // Expand All opens every card in the sample class (40). On GitHub's runner that alone takes about 14 s,
+    // and the test ran at 30.1 s of its 30 s (main, Nov 29 2026).
+    test.setTimeout(60_000);
     await openDemo(page);
     const more = page.locator('[data-atb="more"]');
     await expect(more).toHaveAccessibleName('More');

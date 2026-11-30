@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/device.js — which app a teacher lands in: phone or desktop.
  *
  * Phones get the phone app (teacher-mobile/); iPads, laptops and desktops
@@ -41,4 +42,19 @@ function isTablet() {
 
 if (typeof document !== 'undefined' && document.documentElement && isTablet()) {
   document.documentElement.classList.add('fv-tablet');
+}
+
+/* A Windows computer gets html.fv-windows: Windows draws a 17 px grey bar
+ * in every box that scrolls (a Mac hides its bars), so teacher/styles.css
+ * draws thin ones in the app's colours there, and only there (the older
+ * Dell audit, Nov 28 2026). */
+function isWindows() {
+  if (typeof navigator === 'undefined') return false;
+  var uad = /** @type {any} */ (navigator).userAgentData;
+  var plat = (uad && uad.platform) || navigator.platform || '';
+  return /Win/.test(String(plat)) || /Windows/.test(navigator.userAgent || '');
+}
+
+if (typeof document !== 'undefined' && document.documentElement && isWindows()) {
+  document.documentElement.classList.add('fv-windows');
 }

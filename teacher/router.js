@@ -41,7 +41,7 @@ window.Router = (function () {
         '/teacher/report-qn-browse-cases.js',
         '/teacher/report-qn-voice-observations.js',
         '/teacher/report-qn-motion.js',
-        ...'parts look boxes-more boxes draw comment class card host env act'
+        ...'parts look boxes-more boxes habits draw comment class card host env act'
           .split(' ')
           .map(n => '/teacher/report-wc-' + n + '.js'),
         '/teacher/report-wc.js',
@@ -55,7 +55,7 @@ window.Router = (function () {
         '/teacher/report-one-page.js',
         '/teacher/report-one-comment.js',
         ...['word-ops', 'words', 'copy', 'undo', 'zoom', 'head', 'opts'].map(n => '/teacher/report-one-' + n + '.js'),
-        '/teacher/report-print-paper.js',
+        ...['paper', 'who'].map(n => '/teacher/report-print-' + n + '.js'),
         '/teacher/report-toolbar.js',
         '/teacher/page-reports.js',
       ],

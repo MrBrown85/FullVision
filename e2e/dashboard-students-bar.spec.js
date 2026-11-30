@@ -20,8 +20,9 @@ async function openDemo(page, width = 1440, height = 900) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await expect(page.locator('.dash-students-head')).toBeVisible();
-  await expect(page.locator('.dash-card[data-sid]').first()).toBeVisible();
+  // The first draw waits on the sample class's load; a busy CI runner has taken over 5 s (Nov 29: three runs).
+  await expect(page.locator('.dash-students-head')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.dash-card[data-sid]').first()).toBeVisible({ timeout: 15000 });
 }
 
 const head = page => page.locator('.dash-students-head');

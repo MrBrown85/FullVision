@@ -39,8 +39,8 @@
   --obs-note-text: #7a5900;
   --obs-note-edge: #a88600;
 
-  /* Font stack */
-  --font-base: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  /* Font stacks. --font-base (Inter, then the system's own) is set in
+     shared/fonts.css, which every page links before this file. */
   --font-mono: 'SF Mono', ui-monospace, 'Menlo', monospace;
 
   /* Apple System Colors */
@@ -158,9 +158,23 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
 
+  /* ── Spacing ─────────────────────────────────────────────── */
+  /* Every padding, margin and gap on a screen is one of these steps, so
+     gaps match from page to page (Colin, Nov 29 2026: "a professionally
+     designed looking app"; docs/design.md, "Spacing"). --space-N is N x 4 px.
+     Hairlines (1-2 px) and print sheets are outside the scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
   /* ── Animation ───────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-micro: 0.15s;
   --duration-fast: 0.25s;
   --duration-normal: 0.35s;
@@ -1783,7 +1797,7 @@ body.offline-active #app-dock {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   color: var(--text);
   outline: none;
 }
@@ -3564,7 +3578,92 @@ body.offline-active #app-dock {
   }
 }
 
+/* ── Scrollbars on Windows ─────────────────────────────────── */
+/* Windows draws a 17 px grey bar with arrows in every box that scrolls (the
+   student list, the main column, the Gradebook grid, the Observations feed,
+   Write Comments); a Mac hides its bars until you scroll. On Windows only
+   (html.fv-windows, shared/device.js) the bars are thin, round and in the
+   app's own grey, on a clear track, so a scrolling box reads as a scrolling
+   box without a slab of chrome beside it (the older Dell audit, Nov 28
+   2026). The standard properties serve Edge and Chrome 121 on and Firefox;
+   the -webkit- ones an older Edge. :where() keeps these at no weight, so a
+   box that hides its bar or draws its own (the top bar's tabs, the
+   roster's sideways bar, a rubric's preview) keeps its own rule; the
+   ::-webkit-scrollbar rules weigh no more than one such rule's own. */
+html.fv-windows {
+  --scrollbar-thumb: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.48);
+}
+:where(html.fv-windows),
+:where(html.fv-windows *:not(.cm-rs-scroll):not(.af-start-preview)) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+:where(html.fv-windows) ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-track,
+:where(html.fv-windows) ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+:where(html.fv-windows) ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* ── Standard-resolution screens ───────────────────────────── */
+/* A school Dell's panel is dim and low in contrast: white cards on the
+   #f5f5f7 page and the 4–14% hairlines that edge them melt into one grey,
+   so the screen reads as one flat sheet (the older Dell audit, Nov 28
+   2026). On a screen under 2x (a Windows laptop at 100, 125 or 150%, or a
+   plain external monitor), in light mode, the page is a shade darker and
+   the hairlines and small shadows firmer, so each card stands off the page
+   as it does on a Retina Mac. A Retina screen, dark mode and print keep
+   their own values. --text-2 is a step darker to match, so grey labels on
+   the darker tracks still pass 4.5:1 (the phone's segmented control 4.8:1;
+   --link on the page 4.8:1). */
+@media screen and (max-resolution: 1.99dppx) and (prefers-color-scheme: light) {
+  :root {
+    --bg: #eeeff2;
+    --bg-secondary: #e5e6eb;
+    --text-2: #5c5c61;
+    --overlay-hover: rgba(0, 0, 0, 0.06);
+    --divider-subtle: rgba(0, 0, 0, 0.09);
+    --divider-medium: rgba(0, 0, 0, 0.12);
+    --divider-strong: rgba(0, 0, 0, 0.15);
+    --divider-heavy: rgba(0, 0, 0, 0.18);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.06);
+  }
+  /* The phone app keeps the Retina values: phones are 2x and over, and its
+     blue-tinted buttons are tuned to the lighter page. */
+  body.mobile-mode {
+    --bg: #f5f5f7;
+    --bg-secondary: #ececf0;
+    --text-2: #636366;
+    --overlay-hover: rgba(0, 0, 0, 0.04);
+    --divider-subtle: rgba(0, 0, 0, 0.06);
+    --divider-medium: rgba(0, 0, 0, 0.09);
+    --divider-strong: rgba(0, 0, 0, 0.12);
+    --divider-heavy: rgba(0, 0, 0, 0.14);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  }
+}
+
 /* ── Dark Mode ─────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  html.fv-windows {
+    --scrollbar-thumb: rgba(255, 255, 255, 0.3);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.48);
+  }
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1c1e;

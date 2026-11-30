@@ -42,7 +42,6 @@
     _refreshGraderChrome,
     _reportNotePreview,
     _saveReportNote,
-    _workFitSaved,
     closeGrader;
   function configure(h) {
     if ('AC' in h) AC = h.AC;
@@ -81,7 +80,6 @@
     if ('_refreshGraderChrome' in h) _refreshGraderChrome = h._refreshGraderChrome;
     if ('_reportNotePreview' in h) _reportNotePreview = h._reportNotePreview;
     if ('_saveReportNote' in h) _saveReportNote = h._saveReportNote;
-    if ('_workFitSaved' in h) _workFitSaved = h._workFitSaved;
     if ('closeGrader' in h) closeGrader = h.closeGrader;
   }
 
@@ -143,11 +141,9 @@
       page: page,
       // Show: To Grade, To Return, Returned, Not In or All (S1-F2, S6-F3).
       show: opts.show && _SHOW_LABELS[opts.show] ? opts.show : 'all',
-      // The student's work beside the scoring (S6-F1): its page, the fit,
-      // each page's turn, and Focus on Work.
-      work: { page: 0, fit: _workFitSaved(), turns: {}, focus: false, pics: {} },
-      // A reflection's answer being written, by reflection (S10-F3), the
-      // one being sent, and a line about it.
+      // The work (S6-F1): its page, fit, zoom, turns and the rubric narrowed (GraderView).
+      work: GraderView.fresh(),
+      // A reflection's answer being written (S10-F3), the one being sent, and a line about it.
       reflectDrafts: {},
       reflectBusy: null,
       reflectMsg: null,
@@ -160,11 +156,13 @@
       if (e.target === overlay) closeGrader();
     });
     overlay.addEventListener('click', function (e) {
+      // A menu's button (Show, ⋯, the zoom) is only the menu's (GraderTop).
+      if (GraderTop.onClick(e)) return;
       // Grade From Paper's Set Logan To menu (S6-F2): a grid row's fill options.
       var fill = /** @type {any} */ (e.target).closest('.grader-setto-menu [data-action="graderSetTo"]');
       if (fill) return _graderWorkAction('work-setto', fill);
-      // Side by Side: a click on a page shows it full width, scrolled to it.
-      var tile = /** @type {any} */ (e.target).closest('.grader-work-pages.fit-all .grader-work-page');
+      // Side by Side: a page clicked shows full width, scrolled to (not while marking).
+      var tile = !MarkUp.isOpen() && /** @type {any} */ (e.target).closest('.fit-all .grader-work-page');
       if (tile) return _graderWorkEnlarge(tile);
       var btn = /** @type {any} */ (e.target).closest('[data-grader]');
       if (!btn) return;
@@ -221,7 +219,7 @@
     _addDocListener('blur', _handleBlur, true);
     _addDocListener('keydown', _handleKeydown);
     _addDocListener('keydown', _graderKeydown);
-    ['click', 'change', 'keyup', 'focusout'].forEach(function (type) {
+    ['click', 'change', 'keyup', 'focusout', 'fv:markup-saved'].forEach(function (type) {
       _addDocListener(type, _graderAfterEvent);
     });
     ['click', 'change', 'focusout', 'fv:rubric-prints-changed'].forEach(function (type) {

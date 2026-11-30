@@ -340,7 +340,9 @@ describe('the grader: grading both versions', () => {
 
   it('the revision’s line, New and First, the card, and "Was Developing + on the Oct 30 version"', () => {
     const overlay = openOnRevision();
-    const what = overlay.querySelector('.grader-work-what').textContent;
+    // The chip on the top bar; its whole line on hover.
+    expect(overlay.querySelector('.grader-work-what').textContent).toBe('Revised Nov 9');
+    const what = overlay.querySelector('.grader-work-what').getAttribute('title');
     expect(what.startsWith('Revised Nov 9, ')).toBe(true);
     expect(what.endsWith(' · 1 new page')).toBe(true);
     expect([...overlay.querySelectorAll('[data-grader="work-version"]')].map(b => b.textContent)).toEqual([

@@ -63,7 +63,7 @@ Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 
 
 ## Flaky tests
 
-A test that fails at random is set aside, not chased: add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking), open an issue labelled `flaky-test` naming the spec and the failure, and fix it in its own pull request.
+A test that fails at random is set aside, not chased: add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking), open an issue labelled `flaky-test` naming the spec and the failure, and fix it in its own pull request. A unit test set aside the same way uses `it.skipIf(!process.env.FV_FLAKY)` with `@flaky` in its title; `FV_FLAKY=1 npx vitest run` runs it.
 
 A test that fails twice under load is a lead before it is noise. Run it alone, then trace what the app did: more than one "flake" has turned out to be a real bug (a menu closed by a late redraw; the phone grader naming a passed student).
 
@@ -88,3 +88,14 @@ Rehearse it locally first (`docs/migrations.md`) and push it once, with the live
 - **Deleted tests:** a commit that deletes a test file needs a line starting `Tests removed:` saying why.
 
 If the guard itself fails it lets the call through, so a bug in it never stops work. Its cases are in `tests/hooks-guard.test.js`; change both together.
+
+### Type checking as you go
+
+Colin, Nov 29 2026: "For everything we do from now on, there must be type checking … Type checking as we go." The type check CI runs (`npm run typecheck`, then `npm run typecheck:ratchet`) also runs at two earlier moments, through `scripts/hooks/typecheck.mjs`:
+
+- **After every edit** a Claude session makes to a file the check reads (app code under `shared/`, `teacher/`, `teacher-mobile/` and `s/`, `types/*.d.ts`, `tsconfig.json`, the ratchet list), as a PostToolUse hook in `.claude/settings.json`. Errors go back to the session as the edit's result; fix them before moving on.
+- **Before every commit** that stages such a file, whoever or whatever makes it, through `.githooks/pre-commit`. A failing check stops the commit. `npm install` turns it on (`prepare` sets `core.hooksPath`); run `git config core.hooksPath .githooks` in a checkout made before then.
+
+The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers only the files on the ratchet's checked list: a file still on `notYetChecked` is not type-checked, so an error made in one is not caught until the file moves over.
+
+Like the guard, a failure inside the script itself lets the edit or commit through. Its cases are in `tests/hooks-typecheck.test.js`.

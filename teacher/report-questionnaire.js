@@ -253,40 +253,16 @@ window.ReportQuestionnaire = (function () {
     var n = String(text || '').length;
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (n === 1 ? ' character' : ' characters');
   }
-  /* The sentences of a comment over 20 words, a quoted title counting as
-     one (the realiser's rule; a teacher's edit can pass it). */
-  var _long = { text: null, list: [] }; // the last text's: a key asks two or three times
-  function longSentences(text) {
-    if (text !== _long.text) _long = { text: text, list: sentencesOf(text).filter(CommentRealiser.tooLong) };
-    return _long.list.slice();
-  }
-  /* After the count: that a sentence is over 20 words (the count turns
-     orange). Only information: nothing is blocked, and there is no length
-     limit (Colin, 2026-11-02: "don't restrict users"; 2026-11-26: the
-     character limit box is gone). */
-  function _countTail(text) {
-    var n = longSentences(text).length;
-    if (n === 1) return ' · one sentence is over 20 words';
-    if (n > 1) return ' · ' + CommentBank.numberWords(n) + ' sentences are over 20 words';
-    return '';
-  }
-  function _countFlag(text) {
-    return longSentences(text).length > 0;
-  }
   function _syncCount() {
     var el = _box();
     var out = document.getElementById('tq-count');
     if (el && out) out.textContent = _countText(el.value);
-    var tail = document.getElementById('tq-count-tail');
-    if (el && tail) tail.textContent = _countTail(el.value);
-    var btn = document.getElementById('tq-count-pill');
-    if (el && btn) btn.classList.toggle('over', _countFlag(el.value));
     syncApprove();
   }
 
   /* The count under the comment. */
   function _countHtml(cid, text) {
-    return `<span class="qn-count-wrap"><span class="qn-count${_countFlag(text) ? ' over' : ''}" id="tq-count-pill"><span class="qn-count-text" id="tq-count">${esc(_countText(text))}</span><span id="tq-count-tail">${esc(_countTail(text))}</span></span></span>`;
+    return `<span class="qn-count-wrap"><span class="qn-count" id="tq-count-pill"><span class="qn-count-text" id="tq-count">${esc(_countText(text))}</span></span></span>`;
   }
 
   /* Copy: the comment as plain text, ready to paste (⌘⇧C too). */
@@ -595,6 +571,7 @@ window.ReportQuestionnaire = (function () {
     var meta = CommentBank.draftMeta(rows, f, { approvedAt: at, prev: prev });
     meta.teacher_text = teacherText(rows);
     if (prev && Array.isArray(prev.grade_kept)) meta.grade_kept = prev.grade_kept.slice();
+    if (prev && prev.habit_choice) meta.habit_choice = prev.habit_choice;
     return meta;
   }
 
@@ -701,7 +678,7 @@ window.ReportQuestionnaire = (function () {
       var todo = who(c) ? stale.changes.filter(who) : [c];
       var next = text;
       todo.forEach(function (x) {
-        var swapped = _swapSentence(next, x.before, x.after);
+        var swapped = ReportWcParts.swapSentence(next, x.before, x.after);
         if (swapped === next) return;
         next = swapped;
         var at = rows.findIndex(function (y) {
@@ -990,7 +967,7 @@ window.ReportQuestionnaire = (function () {
     var after = d.habits.after;
     var next;
     if (text.trim() === last.text.trim()) next = d.text;
-    else if (before && text.indexOf(before) >= 0) next = _swapSentence(text, before, after);
+    else if (before && text.indexOf(before) >= 0) next = ReportWcParts.swapSentence(text, before, after);
     else return;
     _lastDraft[key] = d;
     _adoptDraft(key, d);
@@ -1005,15 +982,6 @@ window.ReportQuestionnaire = (function () {
     _alignNow();
     _syncMarks();
     _syncRequired();
-  }
-
-  /* One sentence of the comment in place of another; with none, the old one
-     and a space beside it taken out. */
-  function _swapSentence(text, before, after) {
-    if (after) return text.replace(before, after);
-    if (text.indexOf(before + ' ') >= 0) return text.replace(before + ' ', '');
-    if (text.indexOf(' ' + before) >= 0) return text.replace(' ' + before, '');
-    return text.replace(before, '');
   }
 
   /* The grader on one piece, this student only. Closing it reads the
@@ -1575,7 +1543,8 @@ window.ReportQuestionnaire = (function () {
      focus. */
   function _picksFor(cid, student, f, termId) {
     var rating = getStudentTermRating(cid, student.id, termId || getTermId()) || {};
-    return { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
+    var meta = rating.draftMeta || {};
+    return { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId, habitChoice: meta.habit_choice };
   }
   function _bankContext(cid, student, f) {
     return CommentBank.context(f, _picksFor(cid, student, f));
@@ -1658,7 +1627,7 @@ window.ReportQuestionnaire = (function () {
     if (!d.text) return;
     _lastDraft[key] = d;
     _lastSeed[key] = d.seed;
-    _adoptDraft(key, d);
+    _adoptDraft(key, d, true);
     if (!_ordered[key])
       _original[key] = d.sentences
         .map(function (x) {
@@ -2129,8 +2098,7 @@ window.ReportQuestionnaire = (function () {
      on screen: 'deadline' until an IE's deadline is picked, 'claims' while
      a sentence no longer matches the gradebook. The button is never off:
      pressing it with a blocker goes to the box that needs the teacher
-     (_pointAtBlocker). The length never blocks: the count says when the
-     comment is past the class's limit or a sentence is over 20 words. */
+     (_pointAtBlocker). The length never blocks. */
   function approveBlockers(st) {
     if (!st) return [];
     var f = _facts(st);
@@ -2816,11 +2784,12 @@ window.ReportQuestionnaire = (function () {
   }
   /* A draft adopted as the rows: the teacher's typed sentences go back at
      their place (keepTyped). */
-  function _adoptDraft(key, d) {
+  function _adoptDraft(key, d, habits) {
     var old = _rows[key] || [];
-    var rows = keepTyped(old, rowsFromDraft(d, old));
-    _rows[key] = rows;
-    return rows;
+    _rows[key] = keepTyped(old, rowsFromDraft(d, old));
+    // Generate keeps the habits the teacher switched on and leaves out those switched off.
+    if (habits) ReportWcHabits.reconcile(_current());
+    return _rows[key];
   }
   /* A row for a sentence the teacher typed. */
   function typedRow(text, n) {
@@ -3681,21 +3650,20 @@ window.ReportQuestionnaire = (function () {
   function _undoToast(st, message, snap) {
     if (typeof showUndoToast !== 'function' || !snap) return;
     if (typeof document === 'undefined' || typeof document.createElement !== 'function') return;
-    showUndoToast(
-      message,
-      function () {
-        if (getTermId() !== snap.termId) return;
-        _rows[snap.key] = snap.rows;
-        if (snap.last) _lastDraft[snap.key] = snap.last;
-        else delete _lastDraft[snap.key];
-        if (snap.seed != null) _lastSeed[snap.key] = snap.seed;
-        else delete _lastSeed[snap.key];
-        _writeRows(st, snap.text);
-        if (_browse) _syncBrowse();
-      },
-      null,
-      6000,
-    );
+    showUndoToast(message, _restore.bind(null, st, snap), null, 6000);
+  }
+  /* The comment put back as a snapshot had it. */
+  function _restore(st, snap) {
+    if (getTermId() !== snap.termId) return;
+    _rows[snap.key] = snap.rows.map(function (x) {
+      return Object.assign({}, x);
+    });
+    if (snap.last) _lastDraft[snap.key] = snap.last;
+    else delete _lastDraft[snap.key];
+    if (snap.seed != null) _lastSeed[snap.key] = snap.seed;
+    else delete _lastSeed[snap.key];
+    _writeRows(st, snap.text);
+    if (_browse) _syncBrowse();
   }
 
   function _writeRows(st, given) {
@@ -6963,6 +6931,7 @@ window.ReportQuestionnaire = (function () {
     writeRows: _writeRows,
     snapshot: _snapshot,
     undoToast: _undoToast,
+    restore: _restore,
     repick: _repick,
     bankById: _bankById,
     applyEdit: _applyEdit,
@@ -7132,7 +7101,6 @@ window.ReportQuestionnaire = (function () {
     closeLines: closeLines,
     approveBlockers: approveBlockers,
     syncApprove: syncApprove,
-    longSentences: longSentences,
     nearTwin: nearTwin,
     tqShowBoth: tqShowBoth,
     tqCloseBoth: tqCloseBoth,

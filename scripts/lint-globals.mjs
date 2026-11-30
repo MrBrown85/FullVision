@@ -28,6 +28,7 @@ const LAZY = {
     'teacher/report-wc-look.js',
     'teacher/report-wc-boxes-more.js',
     'teacher/report-wc-boxes.js',
+    'teacher/report-wc-habits.js',
     'teacher/report-wc-draw.js',
     'teacher/report-wc-comment.js',
     'teacher/report-wc-class.js',
@@ -53,6 +54,7 @@ const LAZY = {
     'teacher/report-one-head.js',
     'teacher/report-one-opts.js',
     'teacher/report-print-paper.js',
+    'teacher/report-print-who.js',
     'teacher/report-toolbar.js',
     'teacher/page-reports.js',
     // Assignments' rubric scripts, loaded before Assignments first draws (teacher/router.js _onDemand).

@@ -15,6 +15,8 @@
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="FullVision" />
     <meta name="theme-color" content="#007AFF" />
+    <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/shared/fonts.css" />
     <link rel="stylesheet" href="/teacher/styles.css?v=3" />
     <link rel="stylesheet" href="/shared/loading-screen.css" />
     <link rel="stylesheet" href="/teacher/dashboard.css" />
@@ -25,6 +27,7 @@
     <link rel="stylesheet" href="/teacher/dash-inbox-rollcall.css" />
     <link rel="stylesheet" href="/teacher/dash-inbox-targets.css" />
     <link rel="stylesheet" href="/teacher/assignments.css" />
+    <link rel="stylesheet" href="/teacher/grader.css" />
     <link rel="stylesheet" href="/teacher/student.css" />
     <link rel="stylesheet" href="/teacher/work-wall.css" />
     <link rel="stylesheet" href="/teacher/add-work-class.css" />
@@ -52,7 +55,9 @@
     <link rel="stylesheet" href="/shared/handout-out.css" />
     <link rel="stylesheet" href="/s/bulletins.css" />
     <link rel="stylesheet" href="/s/quiz.css" />
+    <link rel="stylesheet" href="/s/send.css" />
     <link rel="stylesheet" href="/teacher/grades-print.css" />
+    <link rel="stylesheet" href="/teacher/print-box.css" />
     <link rel="stylesheet" href="/teacher/print-legal.css" />
     <!-- Last, so it wins: an iPad held upright only (html.fv-tablet, set by shared/device.js). -->
     <link rel="stylesheet" href="/teacher/tablet.css" />
@@ -182,6 +187,8 @@
     <script src="/teacher/report-scores.js"></script>
     <script src="/teacher/drafts-before-print.js"></script>
     <script src="/teacher/print-legal.js"></script>
+    <script src="/teacher/print-box.js"></script>
+    <script src="/teacher/print-box-bind.js"></script>
     <script src="/teacher/report-blocks.js"></script>
     <script src="/teacher/report-response.js"></script>
     <script src="/teacher/report-legend.js"></script>
@@ -189,6 +196,7 @@
     <script src="/teacher/comment-realiser.js"></script>
     <script src="/teacher/comment-lint.js"></script>
     <script src="/shared/bank-comment.js"></script>
+    <script src="/teacher/comment-bank-habits.js"></script>
     <script src="/teacher/comment-bank.js"></script>
     <script src="/teacher/comment-personal.js"></script>
     <!-- vendor/qrcode.js loads the first time slips or cards are printed:
@@ -214,6 +222,10 @@
     <script src="/shared/data-scan-labels.js"></script>
     <script src="/shared/scan-label-read.js"></script>
     <script src="/teacher/scan-labels.js"></script>
+    <!-- Send My Work inside Preview as Student: the student page's own send screens, held in memory -->
+    <script src="/teacher/preview-send.js"></script>
+    <script src="/s/send-note.js"></script>
+    <script src="/s/send.js"></script>
     <script src="/teacher/preview-student.js"></script>
     <script src="/teacher/view-as-student.js"></script>
     <script src="/teacher/cm-student-page.js"></script>
@@ -225,6 +237,7 @@
     <script src="/teacher/cm-std-help.js"></script>
     <script src="/teacher/cm-keep-draw.js"></script>
     <script src="/teacher/cm-keep-menu.js"></script>
+    <script src="/teacher/cm-terms-start.js"></script>
     <script src="/teacher/cm-terms.js"></script>
     <script src="/teacher/cm-grading-bars.js"></script>
     <script src="/teacher/cm-pts-model.js"></script>
@@ -248,10 +261,16 @@
     <script src="/teacher/cm-withdrawn.js"></script>
     <script src="/teacher/cm-competency-cards.js"></script>
     <script src="/teacher/dash-class-manager.js"></script>
+    <script src="/teacher/dash-inbox-questions.js"></script>
+    <!-- The middle row fits the screen: the arithmetic, the page it is written to, Coming Up -->
+    <script src="/teacher/dash-row-fit.js"></script>
+    <script src="/teacher/dash-row-size.js"></script>
+    <script src="/teacher/dash-coming-up.js"></script>
     <script src="/teacher/dash-overview.js"></script>
     <script src="/teacher/dash-competencies.js"></script>
     <script src="/teacher/dash-recent.js"></script>
     <script src="/teacher/bulletins-format.js"></script>
+    <script src="/teacher/dash-bulletins-strip.js"></script>
     <script src="/teacher/dash-bulletins.js"></script>
     <script src="/teacher/dash-inbox-model.js"></script>
     <script src="/teacher/dash-inbox.js"></script>
@@ -342,6 +361,12 @@
     <script src="/teacher/assign-levels.js"></script>
     <script src="/teacher/assign-rubric-grading.js"></script>
     <script src="/teacher/assign-comment-popover.js"></script>
+    <script src="/teacher/grader-top.js"></script>
+    <script src="/teacher/grader-view.js"></script>
+    <script src="/teacher/grader-tools.js"></script>
+    <script src="/teacher/grader-foot.js"></script>
+    <script src="/teacher/grader-divider.js"></script>
+    <script src="/teacher/grader-pan.js"></script>
     <script src="/teacher/assign-grader-keys.js"></script>
     <script src="/teacher/assign-grader-dialog.js"></script>
     <script src="/teacher/assign-grader-parts.js"></script>
@@ -362,6 +387,7 @@
     <script src="/teacher/gradebook-toolbar.js"></script>
     <script src="/teacher/page-gradebook.js"></script>
     <script src="/teacher/gradebook-chrome.js"></script>
+    <script src="/teacher/gradebook-name-width.js"></script>
     <script src="/teacher/gradebook-student-menu.js"></script>
     <script src="/teacher/gradebook-csv.js"></script>
     <script src="/teacher/obs-roster.js"></script>

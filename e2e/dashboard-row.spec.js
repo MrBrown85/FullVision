@@ -57,7 +57,7 @@ async function row(page) {
 for (const [w, h, rowH] of [
   [1280, 800, 529],
   [1440, 900, 629],
-  [1280, 720, 510],
+  [1280, 720, 515], // a window under 760 px tall: the top bar is two short lines a card (64 px), so the row starts higher
 ]) {
   test(`${w} x ${h}: the row is ${rowH} px and the Students heading starts below the first view`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
@@ -245,7 +245,9 @@ test('Curricular and Core switch by click and by arrow key, and the choice survi
   expect(await page.evaluate(() => localStorage.getItem('fv-dash-comp-page:sci8'))).toBe('core');
 });
 
-test('with Bulletins built the Inbox takes at most 60% of the column and Bulletins the rest', async ({ page }) => {
+test('with Bulletins built the Inbox is as tall as its content and Bulletins keeps at least 164 px', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openDashboard(page);
   // A stand-in for the tile (the real one is tried in dashboard-bulletins-tile.spec.js): define it, then draw again.
@@ -259,8 +261,8 @@ test('with Bulletins built the Inbox takes at most 60% of the column and Bulleti
   const inbox = await box(page, '.dash-row-inbox');
   const bull = await box(page, '.dash-row-bulletins');
   const col = await box(page, '.dash-row-left');
-  expect(inbox.height).toBeLessThanOrEqual((col.height - 12) * 0.6 + 1);
-  expect(bull.height).toBeGreaterThanOrEqual((col.height - 12) * 0.4 - 1);
+  // The Inbox is as tall as its content; Bulletins keeps at least 164 px (board "Dashboard Row, Revised After Review").
+  expect(bull.height).toBeGreaterThanOrEqual(163);
   expect(Math.abs(inbox.height + 12 + bull.height - col.height)).toBeLessThanOrEqual(1);
   expect(Math.round(bull.top - inbox.bottom)).toBe(12);
 });
@@ -313,20 +315,19 @@ for (const [w, h] of [
 }
 
 /* With Questions From Students waiting (the front page's Demo Mode has one),
-   that card sits above the top bar, so the row starts lower and its tiles run
-   past the first view; the cards may sit below the fold (Colin). The page
+   it is a line in the Inbox (Nov 27; the card above the top bar is gone where
+   the Inbox is), and the Inbox may have 70% of the left column. The page
    scrolls cleanly to the row's foot and nothing in the row is cut off. */
-test('with a question waiting the row starts lower, the page scrolls to its foot, and nothing is cut off', async ({
+test('with a question waiting it is a line in the Inbox, the page scrolls to the row’s foot, and nothing is cut off', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login.html?demo=1&student=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('#dash-inbox').waitFor();
-  await expect(page.locator('.dash-questions')).toBeVisible();
+  await expect(page.locator('.dash-questions')).toHaveCount(0);
+  await expect(page.locator('#dash-inbox .dash-inbox-q')).toBeVisible();
   const before = await box(page, '.dash-row');
-  expect(before.top).toBeGreaterThan(278);
-  expect(Math.round(before.height)).toBe(510);
   await page.locator('.dash-row').evaluate(el => el.scrollIntoView({ block: 'end' }));
   await page.waitForTimeout(200);
   const m = await page.evaluate(() => {
@@ -347,12 +348,13 @@ test('with a question waiting the row starts lower, the page scrolls to its foot
     };
   });
   // The whole row can be brought into view: the Inbox and the Bulletins tile under it share the left column
-  // (the Inbox as tall as its stacks, 299 px at most; Bulletins the rest, 12 apart), and Competencies is the row's full height.
+  // (the Inbox as tall as its stacks and its question, 70% at most; Bulletins the rest, 12 apart), and Competencies is the row's full height.
+  const H = Math.round(before.height);
   expect(m.rowBottom).toBeLessThanOrEqual(m.winH + 0.5);
   expect(m.rowTop).toBeGreaterThanOrEqual(0);
-  expect(m.tiles[0]).toBeLessThanOrEqual(300);
-  expect(m.tiles[0] + 12 + m.tiles[1]).toBe(510);
-  expect(m.tiles[2]).toBe(510);
+  expect(m.tiles[0]).toBeLessThanOrEqual((H - 12) * 0.7 + 1);
+  expect(m.tiles[0] + 12 + m.tiles[1]).toBe(H);
+  expect(m.tiles[2]).toBe(H);
   expect(m.sideways).toEqual([0, 0]);
   // The Students heading follows the row, 12 px under it.
   const heading = await box(page, '.dash-students-head');

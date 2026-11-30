@@ -125,7 +125,7 @@ test.describe('the question goes with the page it was asked on', () => {
     await card.waitFor();
     if (!(await card.evaluate(el => el.classList.contains('open')))) await card.locator('.assess-title').click();
     await (await cardMenuItem(card, 'printRubrics')).click();
-    await page.getByRole('dialog', { name: 'Print Rubrics' }).locator('[data-rp="print"]').click();
+    await page.getByRole('dialog', { name: 'Print Rubrics' }).locator('[data-pb="print"]').click();
     await expect(question(page)).toBeVisible();
     await page.goBack();
     await page.waitForSelector('#gb-data');
@@ -220,7 +220,7 @@ test.describe('a Return that does not return every draft it named', () => {
     await (await cardMenuItem(card, 'printRubrics')).click();
     const dialog = page.getByRole('dialog', { name: 'Print Rubrics' });
     await failTheRule(page);
-    await dialog.locator('[data-rp="print"]').click();
+    await dialog.locator('[data-pb="print"]').click();
     await question(page).getByRole('button', { name: 'Return It, Then Print' }).click();
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.drafts-print-failed')).toHaveText(FAILED);

@@ -240,50 +240,11 @@ window.ReportWcBoxes = (function () {
     };
   }
 
-  function habitsBox(env, mine) {
-    var taken = {};
-    var keys = CommentBank.HABITS.map(function (h) {
-      return h.key;
-    });
-    // A sentence sits under the last habit it names.
-    var lastOf = function (row) {
-      var at = -1;
-      keys.forEach(function (k, i) {
-        if (P.has(row, 'habit:' + k)) at = i;
-      });
-      return at;
-    };
-    var facts = CommentBank.HABITS.map(function (h, i) {
-      var lines = takeLines(env, mine, taken, '', function (r) {
-        return lastOf(r) === i;
-      });
-      var v = env.habitValue(h.key);
-      var f = fact({
-        id: 'habit:' + h.key,
-        name: h.name,
-        tip: /** @type {any} */ (h).desc || /** @type {any} */ (h).hint,
-        slider: h.key,
-        val: v ? CommentBank.SCALE[v - 1] : 'Not Rated',
-      });
-      f.lines = lines;
-      return f;
-    });
-    var left = mine.filter(function (x) {
-      return !taken[x.ri];
-    });
-    var more = !mine.length || left.length ? null : candidate(env, 'habits', '', env.ctx);
-    var foot = [];
-    // Under the six ratings, not beside the first, so the six bars line up.
-    if (!mine.length) foot.push(btn('+ Say This About Work Habits', 'wcSay', { box: 'habits', fact: '' }));
-    else if (more) foot.push(btn('+ Say More About Work Habits', 'wcSay', { box: 'habits', fact: '' }));
-    return { facts: facts, head: env.habitsText, foot: foot, top: left.map(env.line) };
-  }
-
   var BUILD = {
     grade: gradeBox,
     best: bestBox,
     strength: strengthBox,
-    habits: habitsBox,
+    habits: (env, mine) => ReportWcHabits.box(env, mine),
     att: M.att,
     voice: M.voice,
     obs: M.obs,
@@ -350,6 +311,7 @@ window.ReportWcBoxes = (function () {
       });
       var openNow = env.openOf(b.key) || !!q || !!requiredHere || attention;
       var model = BUILD[b.key](Object.assign({}, env, { open: true }), mine);
+      var float = M.arrange(b.key, model);
       var facts = model.facts.filter(function (f) {
         return hit(f, q);
       });
@@ -357,6 +319,7 @@ window.ReportWcBoxes = (function () {
       var top = (model.top || []).filter(function (l) {
         return !q || String(l.text).toLowerCase().indexOf(q) >= 0;
       });
+      M.markMovable(facts, top, float);
       var label = b.key === 'voice' ? env.first + '’s Voice' : b.label;
       var show = b.key === 'yours' ? mine.length > 0 : !q || facts.length > 0 || top.length > 0;
       var part = BROWSE_PART[b.key];
@@ -370,6 +333,7 @@ window.ReportWcBoxes = (function () {
         only: model.only || '',
         said: mine.length,
         open: openNow,
+        float: float,
         facts: facts,
         top: top,
         foot: model.foot || [],
@@ -386,6 +350,7 @@ window.ReportWcBoxes = (function () {
   return {
     build: build,
     candidate: candidate,
+    poolFor: _poolFor,
     ctxFor: ctxFor,
     fact: fact,
     btn: btn,

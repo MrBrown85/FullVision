@@ -104,90 +104,52 @@ async function openPreview(page, base) {
   await pause(page, 1500);
 }
 
-// A made-up class scan for Split the Scan: one Chemical Reactions Lab page
-// per student, in class-list order, each with the student's name written at
-// the top, printed to a PDF the way a photocopier sends one.
-const SCAN_NAMES = [
-  'Cece A.',
-  'Noor A.',
-  'Hannah B.',
-  'Sam B.',
-  'Liam C.',
-  'Mateo C.',
-  'Ethan D.',
-  'Caleb F.',
-  'Jas G.',
-  'Fatima H.',
-  'Tessa I.',
-  'Anisa J.',
-  'Priya K.',
-  'Jordan K.',
-  'Ines L.',
-  'Marcus L.',
-  'Leo M.',
-  'Amara O.',
-  'Sofia P.',
-  'Tyler R.',
-  'Aiden S.',
-  'Olivia T.',
-  'Darius T.',
-  'Raj V.',
-  'Maya W.',
-  'Mei W.',
-  'Liv Z.',
-];
-async function classScan(page) {
-  const rows = [
-    ['Baking soda + vinegar', 'fizzing, bubbles, cold'],
-    ['Steel wool + vinegar', 'turned brown after a day'],
-    ['Milk + lemon juice', 'lumps formed'],
-    ['Candle burning', 'wax melted, smoke'],
-  ];
-  const said = [
-    'New stuff forms, so it is chemical. Melting wax is physical.',
-    'Gas and a colour change mean a new substance.',
-    'The bubbles were a gas we did not start with.',
-    'Rust is a new substance. It can not go back.',
-  ];
-  const sheet = (name, i) =>
-    '<section style="page-break-after:always;width:8.5in;height:11in;box-sizing:border-box;padding:.7in .8in;' +
-    'background:#fdfcf7 repeating-linear-gradient(#fdfcf7 0 31px,#c9d6e8 31px 32px);font-family:Caveat,cursive;color:#1f3a7a;' +
-    'transform:rotate(' +
-    ((i % 3) - 1) * 0.4 +
-    'deg)">' +
-    '<div style="font-size:26px">Name: <b style="font-size:36px">' +
-    name +
-    '</b></div>' +
-    '<div style="font-size:38px"><b>Chemical Reactions Lab</b></div>' +
-    '<div style="font-size:26px;margin-top:6px">Purpose: tell a chemical change from a physical change.</div>' +
-    '<table style="font-size:25px;margin-top:26px;width:100%">' +
-    rows
-      .map(
-        (r, k) =>
-          '<tr><td style="padding:6px 0;width:50%">' +
-          r[0] +
-          '</td><td>' +
-          (k === (i + 1) % 4 ? r[1].split(',')[0] : r[1]) +
-          '</td></tr>',
-      )
-      .join('') +
-    '</table><div style="font-size:30px;margin-top:30px;text-decoration:underline">Chemical or physical?</div>' +
-    '<div style="font-size:25px;line-height:32px;margin-top:6px">' +
-    said[i % 4] +
-    '</div></section>';
-  const printer = await page.context().newPage();
-  await printer.setContent(
-    '<!doctype html><html><head><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">' +
-      '<style>@page{size:8.5in 11in;margin:0}body{margin:0}</style></head><body>' +
-      SCAN_NAMES.map(sheet).join('') +
-      '</body></html>',
-    { waitUntil: 'networkidle' },
-  );
-  await printer.evaluate(() => document.fonts.ready);
-  const out = join(TMP, 'class-scan.pdf');
-  await printer.pdf({ path: out, width: '8.5in', height: '11in', printBackground: true });
-  await printer.close();
-  return out;
+// Class Settings › Reflect for the sample class, with its reflections.
+async function openReflect(page, base) {
+  await page.goto(base + '/dashboard?manage=questionnaires');
+  await page.getByRole('button', { name: 'New Reflection' }).waitFor({ timeout: 15000 });
+  await pause(page, 1200);
+}
+
+// Write Comments on Cece: her six work habits rated, the comment generated
+// from her whole record, then every part closed.
+async function writeComments(page, base) {
+  await page.goto(base + '/reports?tab=questionnaire');
+  await page.locator('.qn-hs[role=slider]').first().waitFor({ timeout: 15000 });
+  await pause(page, 1200);
+  const habits = [4, 3, 4, 3, 3, 4];
+  for (let i = 0; i < habits.length; i++) {
+    const slider = page.locator('.qn-hs[role=slider]').nth(i);
+    await slider.focus();
+    await page.keyboard.press('End');
+    for (let k = habits[i]; k < 4; k++) await page.keyboard.press('ArrowLeft');
+    await pause(page, 300);
+  }
+  await page
+    .getByRole('button', { name: /^Generate/ })
+    .first()
+    .click();
+  // Its Undo toast, gone before the picture.
+  await page.locator('#undo-toast').waitFor({ state: 'detached', timeout: 15000 });
+  for (const head of await page.locator('.wc-head[aria-expanded=true]').all()) {
+    await head.click();
+    await pause(page, 400);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.move(0, 0);
+  await pause(page, 800);
+}
+
+// The parts and the comment, from the student's name down, with 16 px of
+// page round them: the same 4:3 frame for every part.
+async function writeCommentsFrame(page) {
+  return page.evaluate(() => {
+    const parts = document.querySelector('.wc-boxes').getBoundingClientRect();
+    const comment = document.querySelector('.wc-comment').getBoundingClientRect();
+    const left = parts.left - 16;
+    const width = comment.right + 16 - left;
+    return [left, comment.top - 16, width, Math.round((width * 3) / 4)];
+  });
 }
 
 const SHOTS = [
@@ -207,13 +169,22 @@ const SHOTS = [
       await tickRubric(page);
       await pause(page, 600);
       // The rubric half of the grader: ticks and the suggested level, from
-      // the first criterion down to the pinned Overall Comment.
+      // the first criterion to the foot of the last one that shows whole
+      // above the pinned Overall Comment, so no criterion is cut off.
       return {
         clip: await page.evaluate(() => {
-          const crit = document.querySelector('.grader-panel-col .grdt-crit[data-critid]').getBoundingClientRect();
+          const crits = [...document.querySelectorAll('.grader-panel-col .grdt-crit[data-critid]')].map(c =>
+            c.getBoundingClientRect(),
+          );
           const foot = document.querySelector('.grader-panel-col .grdt-overall').getBoundingClientRect();
+          const whole = crits.filter(r => r.bottom <= foot.top);
+          const first = crits[0];
+          const last = whole[whole.length - 1] || first;
+          // Half the gap between criteria above and below, so neither the
+          // panel's header nor the next criterion shows at the edge.
           const pad = 12;
-          return [crit.left - pad, crit.top - pad, crit.width + 2 * pad, foot.top - crit.top];
+          const edge = 6;
+          return [first.left - pad, first.top - edge, first.width + 2 * pad, last.bottom - first.top + 2 * edge];
         }),
       };
     },
@@ -261,30 +232,118 @@ const SHOTS = [
     },
   },
   {
-    file: 'add-work.jpg',
+    file: 'write-comments.jpg',
     async run(page, base) {
-      await studentPageOn(page, base);
-      const scan = await classScan(page);
-      await page.goto(base + '/assignments');
-      await pause(page, 1500);
-      await page.evaluate(() => {
-        const head = [...document.querySelectorAll('.assess-header[data-aid]')].find(e =>
-          /Chemical Reactions Lab/.test(e.textContent),
-        );
-        document.querySelector('[data-action=openAddWorkClass][data-aid="' + head.dataset.aid + '"]').click();
-      });
-      await pause(page, 1500);
-      const [chooser] = await Promise.all([
-        page.waitForEvent('filechooser'),
-        page.getByRole('button', { name: /Split a Scan/ }).click(),
-      ]);
-      await chooser.setFiles(scan);
-      await page.getByRole('button', { name: 'Class List Order' }).waitFor({ timeout: 30000 });
-      await pause(page, 4000);
-      await page.getByRole('button', { name: 'Class List Order' }).click();
-      await page.mouse.move(0, 0);
-      await pause(page, 1500);
+      // Write Comments on Cece with every part closed: all that feeds her
+      // comment, each part saying how many of its sentences are in it.
+      await writeComments(page, base);
       return { clip: [0, 0, W, H] };
+    },
+  },
+  // Write Comments, one part open: the part's evidence and sentences, and
+  // those sentences marked in the comment beside it, in the same frame.
+  // A 1440 window makes the frame narrower, so the words read larger on the
+  // front page; Strength keeps 1728, where each skill's row is one line.
+  ...[
+    ['wc-strength.jpg', 'Strength', 1728, 1250],
+    ['wc-habits.jpg', 'Work Habits', 1440, 1000],
+    ['wc-voice.jpg', 'Cece’s Voice', 1440, 1000],
+  ].map(([file, part, width, height]) => ({
+    file,
+    width,
+    height,
+    async run(page, base) {
+      await writeComments(page, base);
+      await page.locator('.wc-head', { hasText: part }).first().click();
+      await pause(page, 900);
+      await page.mouse.move(0, 0);
+      return { clip: await writeCommentsFrame(page) };
+    },
+  })),
+  {
+    file: 'reflect-build.jpg',
+    async run(page, base) {
+      // The Unit 2 Exit Reflection in its builder, question 3 open to edit:
+      // its kind, options and switches among the questions as students see them.
+      await openReflect(page, base);
+      await page.getByRole('button', { name: 'Show Questions' }).click();
+      await pause(page, 600);
+      await page.getByRole('button', { name: 'Edit Questions' }).click();
+      await pause(page, 1200);
+      await page.locator('.rb-build').getByRole('button', { name: 'Edit question 3' }).click();
+      await pause(page, 900);
+      await page.mouse.move(0, 0);
+      // From the builder's top bar to the foot of the open question.
+      return {
+        clip: await page.evaluate(() => {
+          const build = document.querySelector('.rb-build');
+          const open = build.querySelector('.rb-q-on');
+          // The builder's top bar 24 px below the top of the column that
+          // scrolls (the page's main column, not the window), then the frame.
+          const head = build.querySelector('.rb-top');
+          let col = build.parentElement;
+          while (col && col.scrollHeight <= col.clientHeight) col = col.parentElement;
+          col.scrollTop += head.getBoundingClientRect().top - col.getBoundingClientRect().top - 24;
+          const b = build.getBoundingClientRect();
+          const top = head.getBoundingClientRect().top - 20;
+          const bottom = open.getBoundingClientRect().bottom + 20;
+          return [b.left - 20, top, b.width + 40, bottom - top];
+        }),
+      };
+    },
+  },
+  {
+    file: 'reflect-answers.jpg',
+    async run(page, base) {
+      // See Answers on the same reflection: who has not answered, the
+      // written answers and the class's choices at a glance.
+      await openReflect(page, base);
+      await page.getByRole('button', { name: 'See Answers' }).last().click();
+      await pause(page, 1500);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
+      return {
+        clip: await page.evaluate(() => {
+          const ra = document.querySelector('.ra').getBoundingClientRect();
+          const helped = [...document.querySelectorAll('.ra-card')].find(c => c.textContent.includes('Which helped'));
+          const bottom = helped.getBoundingClientRect().bottom + 20;
+          return [ra.left - 20, ra.top - 20, ra.width + 40, bottom - ra.top + 20];
+        }),
+      };
+    },
+  },
+  {
+    file: 'student-reflect.jpg',
+    width: 390,
+    height: 844,
+    async run(page, base) {
+      // The student's side: Cece's card, her Reflect tab, and the Unit 2
+      // Exit Reflection with three answers given. Nothing is sent.
+      await page.goto(base + '/s/#demo-card');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByLabel('Student Number').fill('1234567');
+      await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+      await pause(page, 1500);
+      await page.locator('.sp-tabs-bottom').getByRole('button', { name: 'Reflect' }).click();
+      await pause(page, 800);
+      await page
+        .locator('.sp-forms-phone .sp-form-card', { hasText: 'Unit 2 Exit Reflection' })
+        .getByRole('button', { name: 'Start' })
+        .click();
+      await pause(page, 1200);
+      await page
+        .locator('.sp-main textarea')
+        .first()
+        .fill('Why the numbers in front change but the small numbers never do.');
+      // The visible buttons by their words (the rating's carry longer names).
+      const tap = words => page.locator('.sp-main button:visible', { hasText: words }).first().click();
+      await tap(/^4$/);
+      await tap(/^Labs$/);
+      await page.locator('.sp-main textarea').first().blur();
+      await pause(page, 600);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(0, 0);
+      return { clip: [0, 0, 390, 844] };
     },
   },
   {
@@ -364,15 +423,81 @@ const SHOTS = [
     },
   },
   {
-    file: 'phone-app.jpg',
+    file: 'student-card.jpg',
+    async run(page) {
+      // One printed Student Card, drawn by the app's own card (cardHtml)
+      // at its printed size, with Demo Mode's sample code. The QR opens the
+      // student page's demo, as a Demo Mode card does.
+      await page.evaluate(() => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/teacher/qr-slips.css';
+        document.head.appendChild(link);
+        /** @type {any} */ (window).Router.withScripts('qrcode', () => {});
+      });
+      await page.waitForFunction(() => typeof (/** @type {any} */ (window).qrcode) === 'function', null, {
+        timeout: 15000,
+      });
+      await pause(page, 600);
+      await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        const url = 'https://fullvision.ca/s/#demo-card';
+        const item = { name: 'Cece Adeyemi', seq: 1, url, code: 'P3R8-WDK4' };
+        const card = document.createElement('div');
+        card.id = 'splash-card';
+        card.className = 'qs-slip';
+        card.style.cssText =
+          'position:fixed;top:40px;left:40px;z-index:99999;width:4in;height:2.625in;background:#fff;color:#000;border:0;';
+        card.innerHTML = w.StudentCards.cardHtml(item, 'Science 8 · Block A', w.QrSlips.qrSvg(url));
+        document.body.appendChild(card);
+      });
+      await pause(page, 400);
+      return page.locator('#splash-card');
+    },
+  },
+  {
+    file: 'student-assignments.jpg',
+    async run(page, base) {
+      // The Light Refraction Lab waiting, with Send My Work.
+      await openPreview(page, base);
+      await page.locator('.ps-screen').getByText('Assignments', { exact: true }).last().click();
+      await pause(page, 1500);
+      return page.locator('.ps-screen');
+    },
+  },
+  {
+    file: 'student-bulletins.jpg',
+    async run(page, base) {
+      await openPreview(page, base);
+      await page.locator('.ps-screen').getByText('Bulletins', { exact: true }).last().click();
+      await pause(page, 1500);
+      return page.locator('.ps-screen');
+    },
+  },
+  {
+    file: 'teacher-students.jpg',
     width: 390,
     height: 844,
     async run(page, base) {
       if (!/teacher-mobile/.test(page.url())) await page.goto(base + '/teacher-mobile/');
+      await pause(page, 2000);
+      return { clip: [0, 0, 390, 844] };
+    },
+  },
+  {
+    file: 'teacher-grade.jpg',
+    width: 390,
+    height: 844,
+    async run(page, base) {
+      // The phone's grader on the first sent piece, scored Proficient.
+      if (!/teacher-mobile/.test(page.url())) await page.goto(base + '/teacher-mobile/');
       await pause(page, 1500);
-      // Observe: the day's notes, not the competency table.
-      await page.getByText('Observe', { exact: true }).last().click();
-      await pause(page, 1200);
+      await page.locator('.m-tab-item[data-tab=grade]').click();
+      await pause(page, 1000);
+      await page.locator('.m-tg-pill').first().click();
+      await pause(page, 1800);
+      await page.locator('.m-level-btn[aria-label="3, Proficient"]:visible').first().click();
+      await pause(page, 1500);
       return { clip: [0, 0, 390, 844] };
     },
   },
@@ -427,7 +552,7 @@ try {
         path: png,
         animations: 'disabled',
         caret: 'hide',
-        style: '.tb-demo-pill { display: none !important; }',
+        style: '.tb-demo-pill { display: none !important; } .m-tabbar-demo { visibility: hidden !important; }',
       };
       if (target && typeof target.screenshot === 'function') {
         await target.first().screenshot(opts);

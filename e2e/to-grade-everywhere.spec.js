@@ -105,7 +105,7 @@ test('the dashboard, the gradebook and Assignments give the same number', async 
   await page.locator('.assess-grade-work-btn[data-aid="' + LAB + '"]').click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
   await expect(dialog).toHaveClass(/has-work/);
-  await expect(dialog.locator('.grader-show [data-show="tograde"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('.grader-show [data-show="tograde"]')).toHaveAttribute('aria-checked', 'true');
   await dialog.locator('[data-grader="close"]').click();
   await expect(page.locator('#grader-overlay')).toHaveCount(0);
   await page.locator('.atb-show [data-show="all"]').click();

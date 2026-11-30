@@ -289,8 +289,8 @@
         name +
         '</h3>' +
         chips +
-        (advice && advice.suggested
-          ? // A level picked by hand stays; the hover says so (nothing moves).
+        (advice && advice.suggested && !pageState._grader
+          ? // Not in the grader dialog (Colin, Nov 29 2026). A level picked by hand stays; the hover says so.
             '<span class="grdr-suggested l' +
             (six ? advice.tone : advice.suggested) +
             '"' +

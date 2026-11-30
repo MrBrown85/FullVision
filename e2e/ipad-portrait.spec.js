@@ -319,7 +319,7 @@ test('the grader on an iPad: full screen, the title clear of the tabs, the rubri
   // Full screen once it has finished opening.
   await expect.poll(async () => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 820, height: 1180 });
   const title = await page.locator('.grader-title').boundingBox();
-  const tabs = await page.locator('.grader-show-seg').boundingBox();
+  const tabs = await page.locator('.grader-show-btn').boundingBox();
   expect(title.y + title.height).toBeLessThanOrEqual(tabs.y);
   const rubric = await page.locator('.grader-panel-col').boundingBox();
   expect(rubric.y).toBeLessThan(1180);

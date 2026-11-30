@@ -42,7 +42,9 @@ describe('Next Report', () => {
     const html = DashNextReport.html('c1', students);
     expect(html).toContain('<span class="dash-glance-label">Next Report</span>');
     expect(html).toContain('1<span class="dash-glance-word">of 3 ready</span>');
-    expect(html).toContain('<b>Term 2</b> · ends Fri, Jan 29');
+    expect(html).toContain(
+      '<b class="dash-glance-term">Term 2</b><span class="dash-glance-sep"> · </span>ends <span class="dash-glance-wd">Fri, </span>Jan 29',
+    );
     expect(html).toMatch(/width:33\.3+%/);
     expect(html).toMatch(
       /^<a class="dash-glance-cell dash-glance-next" role="link" tabindex="0" data-href="\/reports\?course=c1&amp;tab=questionnaire"/,
@@ -54,7 +56,9 @@ describe('Next Report', () => {
     ratings = {};
     today = '2026-11-27';
     setUp();
-    expect(DashNextReport.html('c1', students)).toContain('<b>Term 1</b> · ended Tue, Jun 30');
+    expect(DashNextReport.html('c1', students)).toContain(
+      '<b class="dash-glance-term">Term 1</b><span class="dash-glance-sep"> · </span>ended <span class="dash-glance-wd">Tue, </span>Jun 30',
+    );
   });
 
   it("uses the school's report name when the class is on its dates", () => {
@@ -63,7 +67,9 @@ describe('Next Report', () => {
     today = '2026-11-27';
     setUp();
     globalThis.reportingTermReportNames = () => ['Nov Report Card'];
-    expect(DashNextReport.html('c1', students)).toContain('<b>Nov Report Card</b> · ends Fri, Dec 11');
+    expect(DashNextReport.html('c1', students)).toContain(
+      '<b class="dash-glance-term">Nov Report Card</b><span class="dash-glance-sep"> · </span>ends <span class="dash-glance-wd">Fri, </span>Dec 11',
+    );
   });
 
   it('with no report dates set says so, and still opens Write Comments', () => {

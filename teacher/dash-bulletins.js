@@ -25,7 +25,6 @@
   'use strict';
 
   var MAX_ROWS = 5;
-  var EMPTY_LINE = "Bulletins reach every student's phone, on the first tab of their page.";
   var PAGE_OFF_LINE = 'Students cannot see Bulletins until the Student Page is turned on.';
   var JUST_NOW_MS = 60000;
   /** The pin the artboard draws before Reminder; fixed markup, no words. */
@@ -270,9 +269,12 @@
         esc(_link(cid)) +
         '">Open Bulletins →</a></span>'
       : '';
+    // Nothing posted, or the Student Page off: one 56 px strip, and the rest of the column is the Inbox's.
+    if (m.mode === 'empty' || m.mode === 'pageoff') return DashBulletinsStrip.html(cid, m, PAGE_OFF_LINE);
     var cls = sub ? _className(cid) : '';
     var h =
-      '<section class="dash-bulletins-tile" aria-labelledby="dash-bulletins-title"><div class="dash-bulletins-head"><h2 class="dash-bulletins-title" id="dash-bulletins-title">Bulletins</h2>' +
+      '<section class="dash-bulletins-tile" data-bul="notes" aria-labelledby="dash-bulletins-title"><div class="dash-bulletins-head"><h2 class="dash-bulletins-title" id="dash-bulletins-title">Bulletins</h2>' +
+      '<span class="dash-bulletins-more" hidden></span>' +
       (sub
         ? '<span class="dash-bulletins-sub' +
           // The notes show this line only when it has something to act on.
@@ -294,15 +296,6 @@
           'Write a Bulletin</button></li>'
         : '';
       h += '<ol class="dash-bulletins-rows">' + m.rows.map(_rowHtml).join('') + blank + '</ol>';
-    } else if (m.mode === 'empty') {
-      h += '<div class="dash-bulletins-none"><b>Nothing Posted Yet</b><span>' + esc(EMPTY_LINE) + '</span></div>';
-    } else if (m.mode === 'pageoff') {
-      h +=
-        '<div class="dash-bulletins-none"><span>' +
-        esc(PAGE_OFF_LINE) +
-        ' <a role="link" tabindex="0" data-href="' +
-        esc('/dashboard?course=' + encodeURIComponent(cid) + '&manage=student-page') +
-        '">Class Settings →</a></span></div>';
     }
     return h + '</section>';
   }

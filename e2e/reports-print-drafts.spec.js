@@ -93,6 +93,8 @@ const drafts = page => page.locator('#drafts-print-overlay');
 async function printReports(page) {
   await page.getByRole('button', { name: 'Print Reports' }).click();
   await expect(page.locator('#issue-overlay')).toBeVisible();
+  // Opened from One Student it offers that student first: the class, as the drafts are two students'.
+  await page.locator('#issue-overlay').locator('input[name="issue-who"][value="all"]').check();
   await page.locator('#issue-overlay [data-issue="go"]').click();
 }
 
@@ -178,7 +180,7 @@ test.describe('Print Rubrics with a draft, from each door', () => {
 
   async function printThere(page) {
     await expect(rubricPrint(page)).toBeVisible();
-    await rubricPrint(page).locator('[data-rp="print"]').click();
+    await rubricPrint(page).locator('[data-pb="print"]').click();
   }
 
   test('the Assignments card: asks, Cancel goes back, Print Without It leaves the draft', async ({ page }) => {

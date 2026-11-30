@@ -205,7 +205,7 @@ window.DashOverview = (function () {
     if (!window.GraderWork || !GraderWork.workOnInClass(cid)) return '';
     var c = classWorkCounts(cid, studentIds);
     // A question waiting (S10-F4) rides in the same cell: "· 1 Question".
-    var asked = questionsIn(cid).length;
+    var asked = DashInboxQuestions.questionsIn(cid).length;
     var parts = [];
     if (!c.tograde && !c.toreturn && !asked) {
       parts.push('All Caught Up');
@@ -261,20 +261,6 @@ window.DashOverview = (function () {
      grader clears all three. A question is the student's own words, shown
      as theirs, exactly. '' (no card) when none is waiting, and in every
      class whose student page or Reflect on Feedback is off. */
-  function questionsIn(cid) {
-    if (typeof getReflectOnFeedback !== 'function' || !getReflectOnFeedback(cid)) return [];
-    return getQuestionsWaiting(cid);
-  }
-
-  // The question waiting: a follow-up after an answer, or the first one.
-  function _waitingWords(r) {
-    var follow = !!(r.follow_up && !r.follow_up_answer);
-    return {
-      text: follow ? r.follow_up : r.question,
-      at: follow ? r.sense_now_at || r.sent_at : r.sent_at,
-    };
-  }
-
   // The classes to look in: the one shown first, then the others not archived.
   function questionsCardHtml(activeCid) {
     var cids = Object.keys(typeof COURSES === 'object' && COURSES ? COURSES : {}).filter(function (c) {
@@ -291,10 +277,10 @@ window.DashOverview = (function () {
       (getAssignedAssessments(cid) || []).forEach(function (a) {
         if (a && a.id) pieces[a.id] = a;
       });
-      questionsIn(cid).forEach(function (r) {
+      DashInboxQuestions.questionsIn(cid).forEach(function (r) {
         var st = students[r.enrollment_id];
         var a = pieces[r.assessment_id];
-        var w = _waitingWords(r);
+        var w = DashInboxQuestions.waitingWords(r);
         if (!st || !a || !w.text) return;
         rows.push({ cid: cid, st: st, a: a, text: w.text, at: String(w.at || '') });
       });
@@ -388,31 +374,19 @@ window.DashOverview = (function () {
   }
 
   /* ── The middle row (docs/plans/dashboard-inbox-plan.md) ──
-     One row: a left column at two thirds and one Competencies tile at one
-     third. The row is as tall as the window leaves it, never under 510 px,
-     so the Students heading starts below the first view. */
-  var ROW_MIN = 510;
-  var ROW_GAP = 12;
-  // The height last measured, so a redraw starts from it and nothing jumps.
-  var _rowH = null;
-
-  /* The row's height: the window's height less where the row starts (on the
-     page at scroll 0) and less one gap, never under ROW_MIN. */
+     One row: a left column and one Competencies tile. The row fills what the
+     window leaves below where it starts, never under 420 px, so the
+     Students bar is always below the fold; DashRowFit has the rules and DashRowSize
+     writes them to the page. */
+  /** The tallest the row may be: the window less where the row starts and one gap, never under 420.
+   * @param {number} winH @param {number} rowTop */
   function rowHeight(winH, rowTop) {
-    return Math.max(ROW_MIN, Math.round(winH - rowTop - ROW_GAP));
+    return DashRowFit.screenHeight(winH, rowTop);
   }
 
-  /* Measures the row on screen, sets its height variable and keeps it for the
-     next draw. Where the row starts is read from the row itself, so the
-     photo-expiry line above the top bar is counted. */
+  /* Fits the row on screen (DashRowSize.apply) and keeps its height for the next draw. */
   function sizeRow() {
-    var row = document.querySelector('.dash-row');
-    if (!row) return null;
-    var main = document.getElementById('main');
-    var top = row.getBoundingClientRect().top + (main ? main.scrollTop : 0) + (window.scrollY || 0);
-    _rowH = rowHeight(window.innerHeight, top);
-    row.style.setProperty('--dash-row-h', _rowH + 'px');
-    return _rowH;
+    return DashRowSize.apply();
   }
 
   /* The left column: the Inbox slot (the Inbox where the class takes work,
@@ -441,9 +415,12 @@ window.DashOverview = (function () {
   }
 
   function rowHtml(opts) {
+    var h = DashRowSize.last();
     return (
-      '<div class="dash-row"' +
-      (_rowH ? ' style="--dash-row-h:' + _rowH + 'px"' : '') +
+      '<div class="dash-row' +
+      (DashRowSize.assessedThisTerm(opts.cid) ? '' : ' is-comp-narrow') +
+      '"' +
+      (h ? ' style="--dash-row-h:' + h + 'px"' : '') +
       '>' +
       leftColumnHtml(opts) +
       '<div class="dash-row-comp">' +

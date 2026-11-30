@@ -11,7 +11,15 @@
  *    and teacher/page-assignments.js:
  *      UPDATE_GRADER_SNAPSHOT=1 npx vitest run tests/grader-dialog-return.test.js
  *    Run that only on code from before a change the dialog is meant to
- *    keep out; never to make a failing comparison pass.
+ *    keep out; never to make a failing comparison pass. Written again on
+ *    Nov 29 2026 for the grader's approved new frame (the board "The
+ *    Grader With Mark Up Built In"), which every class sees: the grading
+ *    inside .grader-body was checked to be byte for byte what it was, the
+ *    Overall Comment now sits in the column's foot, and a group's members
+ *    card after the criteria. Written again the same day when the cards
+ *    lost their Suggested line (Colin): checked to differ by that alone;
+ *    and again after the review: the rubric's name (whole and short),
+ *    Show's name with its count and Previous/Next Student, nothing else.
  * 2. With the switch on and When I Return Them: the Draft mark and "Saved.
  *    Not returned yet." after a save, Return, "Returned" with its date, and
  *    the one line about what the student still sees when a returned grade
@@ -238,6 +246,32 @@ describe('with the build switch off the dialog is what it was', () => {
     return;
   }
   const before = existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf-8')) : {};
+  // Added on purpose (Colin, Nov 30 2026: "where are the little icons in the menu???"): the grader's menus
+  // show a line icon before each item, its words in a name span. Both are taken out before comparing.
+  // Added on purpose (Colin, Nov 30 2026: "it should read DEV+"): each level button holds its whole name, its code
+  // and, when fine-tuned, "DEV+" (GraderFoot), named by its whole name. All taken out before comparing.
+  const LEVEL_WRAP =
+    /<span class="lvl-full">([^<]*)<\/span><span class="lvl-short" aria-hidden="true">[^<]*<\/span><span(?: data-form="[a-z]+")? class="lvl-code" aria-hidden="true"(?: data-form="[a-z]+")?>[^<]*<\/span>/g;
+  const LEVEL_NAME = /<button (?:title="[^"]*" )?aria-label="[^"]*" (type="button" class="grdl-level)/g;
+  const LEVEL_CODE_ON = /(class="grdl-level[^"]*) has-code"/g;
+  const MENU_ICON =
+    /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
+  const MENU_NAME =
+    /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
+  /** @param {Record<string, string>} now */
+  const unmoved = now => {
+    /** @type {Record<string, string>} */ const out = {};
+    Object.keys(now).forEach(
+      name =>
+        (out[name] = String(now[name])
+          .replace(LEVEL_NAME, '<button $1')
+          .replace(LEVEL_WRAP, '$1')
+          .replace(LEVEL_CODE_ON, '$1"')
+          .replace(MENU_ICON, '')
+          .replace(MENU_NAME, '$1$2')),
+    );
+    return out;
+  };
 
   it('the snapshot covers every kind of work', () => {
     expect(Object.keys(before).length).toBe(Object.keys(KINDS).length * 2 + 6);
@@ -248,7 +282,7 @@ describe('with the build switch off the dialog is what it was', () => {
     ['a class with neither setting', {}],
     ['a class set to When I Return Them whose student page is off', { return_grades: 'on_return' }],
   ])('byte for byte, in %s', async (_, config) => {
-    const now = await walk(config);
+    const now = unmoved(await walk(config));
     expect(Object.keys(now)).toEqual(Object.keys(before));
     Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
     expect(Object.keys(localStorage._store).filter(k => k.indexOf('grade-returns') >= 0)).toEqual([]);
@@ -259,7 +293,7 @@ describe('with the build switch off the dialog is what it was', () => {
   it('byte for byte for a signed-in teacher, even with both settings on this device', async () => {
     const session = signIn();
     try {
-      const now = await walk({ student_page_enabled: true, return_grades: 'on_return' });
+      const now = unmoved(await walk({ student_page_enabled: true, return_grades: 'on_return' }));
       Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
     } finally {
       session.signOut();
@@ -273,7 +307,7 @@ describe('with the build switch off the dialog is what it was', () => {
   ])('byte for byte for a signed-in teacher, in %s', async (_, config) => {
     const session = signIn();
     try {
-      const now = await walk(config);
+      const now = unmoved(await walk(config));
       expect(Object.keys(now)).toEqual(Object.keys(before));
       Object.keys(before).forEach(name => expect(now[name] === before[name], name).toBe(true));
       expect(Object.keys(localStorage._store).filter(k => k.indexOf('grade-returns') >= 0)).toEqual([]);
@@ -288,7 +322,7 @@ describe('with the build switch off the dialog is what it was', () => {
     const session = signIn();
     serverSaysStudentPageOn(CID);
     try {
-      const now = await walk({ student_page_enabled: true, return_grades: 'on_return' });
+      const now = unmoved(await walk({ student_page_enabled: true, return_grades: 'on_return' }));
       const changed = Object.keys(before).filter(name => now[name] !== before[name]);
       expect(changed.length).toBeGreaterThan(0);
       expect(changed.map(name => now[name]).join('')).toMatch(/grader-return|grader-draft-mark/);
@@ -328,8 +362,10 @@ describe.skipIf(UPDATE)('with the build switch on and When I Return Them', () =>
     expect(text('[data-grader="return"]')).toBe('Return');
     expect(at('[data-grader="return"]').disabled).toBe(false);
     expect(at('.grader-draft-still')).toBe(null);
-    // Where the grade is finished (the review council, Nov 13): in the footer, after the grade, which does not scroll.
-    expect(row().parentNode.className).toBe('grader-foot');
+    // Where the grade is finished (the review council, Nov 13): in the rubric column's foot, after the
+    // grade, which does not scroll (the board "The Grader With Mark Up Built In", Nov 29 2026).
+    expect(row().parentNode.className).toBe('grader-foot-line');
+    expect(row().closest('.grader-foot').parentNode.className).toBe('grader-panel-col');
     expect(row().previousElementSibling.className).toBe('grader-grade tone-l3');
     expect(text('[data-grader="return-next"]')).toBe('Return & Next ›');
     expect(at('.grader-scroll .grader-return')).toBe(null);

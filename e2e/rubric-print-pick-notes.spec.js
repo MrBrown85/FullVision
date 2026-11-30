@@ -31,6 +31,9 @@ for (const [width, height] of [[1024, 768]]) {
     await card.waitFor();
     if (!(await card.evaluate(el => el.classList.contains('open')))) await card.locator('.assess-title').click();
     await (await cardMenuItem(card, 'printRubrics')).click();
+    // The list is under Pick Students.
+    await page.getByRole('button', { name: /^Which Students / }).click();
+    await page.getByRole('menuitemradio', { name: 'Pick Students' }).click();
     await expect(page.locator('.rp-pick .rp-tag.is-changed').first()).toBeVisible();
 
     const spills = await page.locator('.rp-pick .rp-pick-row').evaluateAll(rows =>
@@ -38,7 +41,7 @@ for (const [width, height] of [[1024, 768]]) {
         .map(row => {
           var label = row.querySelector('.rp-pick-option > span');
           var right = row.getBoundingClientRect().right;
-          var parts = [label].concat(Array.from(label.querySelectorAll('.rp-tag, .rp-help')));
+          var parts = [label].concat(Array.from(label.querySelectorAll('.rp-tag, .pb-help')));
           var worst = Math.max.apply(
             null,
             parts.map(el => el.getBoundingClientRect().right),

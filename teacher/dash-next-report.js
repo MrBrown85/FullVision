@@ -57,8 +57,21 @@ window.DashNextReport = (function () {
     var t = nextTerm(cid);
     var total = students.length;
     var done = t ? ready(cid, students, t.ordinal) : 0;
-    var when = t && t.ends ? (t.ended ? ' · ended ' : ' · ends ') + day(t.ends) : '';
-    var sub = t ? '<b>' + esc(t.label) + '</b>' + esc(when) : 'No report dates set';
+    var d = t && t.ends ? day(t.ends) : '';
+    var comma = d.indexOf(', ');
+    // The weekday is its own span, so a short window's card can leave it out and keep the date.
+    var dayHtml =
+      comma > 0
+        ? '<span class="dash-glance-wd">' + esc(d.slice(0, comma + 2)) + '</span>' + esc(d.slice(comma + 2))
+        : esc(d);
+    var when = d && t ? (t.ended ? 'ended ' : 'ends ') : '';
+    // The report's name and the separator go on a short window's one-line card, so the date fits.
+    var sub = t
+      ? '<b class="dash-glance-term">' +
+        esc(t.label) +
+        '</b>' +
+        (when ? '<span class="dash-glance-sep"> · </span>' + esc(when) + dayHtml : '')
+      : 'No report dates set';
     var pct = total ? (done / total) * 100 : 0;
     return (
       '<a class="dash-glance-cell dash-glance-next" role="link" tabindex="0" data-href="' +

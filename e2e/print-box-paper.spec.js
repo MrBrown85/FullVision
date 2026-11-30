@@ -55,6 +55,8 @@ async function openBox(page) {
   await page.getByRole('button', { name: 'Print Reports' }).click();
   const box = page.locator('#issue-overlay');
   await expect(box).toBeVisible({ timeout: 30_000 });
+  // Opened from One Student it offers that student first: these print the class.
+  await box.locator('input[name="issue-who"][value="all"]').check();
   return box;
 }
 

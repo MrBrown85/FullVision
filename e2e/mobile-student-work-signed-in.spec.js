@@ -525,6 +525,8 @@ test.describe('on the desktop', () => {
     const dialog = page.locator('#grader-overlay .grader-dialog');
     await expect(dialog).toBeVisible();
     await dialog.locator('[data-action="graderTagLevel"][data-tag="' + TAG + '"][data-level="3"]').click();
+    // With a draft waiting, Return for Revision is in Return & Next's ▾.
+    await dialog.locator('.grader-split-more').click();
     await dialog.locator('[data-grader="revision-open"]').click();
     const sheet = page.locator('#grader-overlay .grader-sheet');
     await sheet.locator('.grader-sheet-fix').fill('Label the graph.');

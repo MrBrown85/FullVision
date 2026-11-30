@@ -66,7 +66,7 @@ window.ReportWcDraw = (function () {
     var cls = 'wc-line' + (l.added ? ' added' : '') + (l.claim ? ' flag' : '');
     return `<div class="${cls}" data-row="${l.ri}" data-rk="${esc(l.rk)}" data-wc-part="${esc(l.box)}">
       <div class="wc-line-main">
-        <span class="wc-grip" role="button" tabindex="0" data-wc-grip="${l.ri}" aria-label="Move this sentence. Drag it, or use the arrow keys." title="Drag to move">${GRIP}</span>
+        ${l.move ? `<span class="wc-grip" role="button" tabindex="0" data-wc-grip="${l.ri}" aria-label="Move this sentence. Drag it, or use the arrow keys." title="Drag to move">${GRIP}</span>` : ''}
         ${edit}${badge}${keep}${bank}${ways}
         <button type="button" class="wc-btn wc-x" data-action="tqSentences" data-do="remove" data-row="${l.ri}" aria-label="Remove From Comment" title="Remove From Comment">✕</button>
       </div>
@@ -97,7 +97,14 @@ window.ReportWcDraw = (function () {
       out += `<span class="wc-bar" aria-hidden="true"><span style="width:${Math.max(0, Math.min(1, Number(f.bar))) * 100}%"></span></span>`;
     if (f.slider) out += sliderHtml(f);
     if (f.val) out += `<span class="wc-val">${esc(f.val)}</span>`;
+    if (f.sw) out += switchHtml(f);
     return out;
+  }
+  /* A habit's switch, In the Comment: on when a sentence names it. A habit the teacher's own
+     sentence names stays on and cannot be switched; one with no rating cannot be added. */
+  function switchHtml(f) {
+    var sw = f.sw;
+    return `<span class="gpd-switch wc-sw"><input type="checkbox" role="switch" aria-label="In the Comment" data-action="tqSentences" data-do="wcHabit" data-habit="${esc(f.id.replace(/^habit:/, ''))}"${sw.on ? ' checked' : ''}${sw.locked || sw.disabled ? ' disabled' : ''}><span class="gpd-switch-ui" aria-hidden="true"></span></span>`;
   }
   function extraHtml(f) {
     return f.extra.map(function (b) {
@@ -116,7 +123,8 @@ window.ReportWcDraw = (function () {
   }
   function sayButton(f) {
     if (f.writeBox)
-      return `<span class="wc-chip">No Sentence Yet</span><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWrite" data-box="${esc(f.writeBox)}" title="Write your own sentence for ${esc(f.name)}.">+ Write One</button>`;
+      // One piece, so on a narrow part the pair keeps together at the right.
+      return `<span class="wc-say"><span class="wc-chip">No Sentence Yet</span><button type="button" class="wc-btn" data-action="tqSentences" data-do="wcWrite" data-box="${esc(f.writeBox)}" title="Write your own sentence for ${esc(f.name)}.">+ Write One</button></span>`;
     if (!f.sayData) return '';
     var data = Object.keys(f.sayData)
       .map(function (k) {
@@ -133,9 +141,10 @@ window.ReportWcDraw = (function () {
       .join('');
   }
   function factHtml(f, box) {
+    if (f.loose) return `<div class="wc-fact-wrap" data-fact="${esc(f.id)}">${line(f.loose)}</div>`;
     if (f.html === 'obs') return `<div class="wc-fact-wrap">${host.obsHtml()}</div>`;
     return `<div class="wc-fact-wrap" data-fact="${esc(f.id)}">
-      <div class="wc-fact">${factRow(f, box)}</div>
+      <div class="wc-fact"${f.cover && f.cover.length ? ` data-rks="${esc(f.cover.join(' '))}"` : ''}>${factRow(f, box)}</div>
       ${f.lines.map(line).join('')}${subsHtml(f)}
     </div>`;
   }
@@ -167,18 +176,21 @@ window.ReportWcDraw = (function () {
       foot.push(
         `<button type="button" class="wc-link" data-action="tqSentences" data-do="wcBrowse" data-part="${esc(b.browse.part)}">${esc(b.browse.label)}</button>`,
       );
-    return `<section class="wc-box open" data-bk="${b.key}" data-part="${b.key}" aria-label="${esc(b.label)}" style="--tint:${b.tint}">
+    return `<section class="wc-box open" data-bk="${b.key}" data-part="${b.key}"${b.float ? ' data-float="1"' : ''} aria-label="${esc(b.label)}" style="--tint:${b.tint}">
       ${head}
       <div class="wc-body">
         ${b.required || ''}${b.top.map(line).join('')}${b.facts
-          .map(function (f) {
-            return factHtml(f, b);
+          .map(function (f, i) {
+            return (i === 0 && b.float && f.lines.length ? GROUP : '') + factHtml(f, b);
           })
           .join('')}${write}
         ${foot.length ? `<div class="wc-foot">${foot.join('')}</div>` : ''}
       </div>
     </section>`;
   }
+
+  /* In a box of skills, the rows that hold a sentence come first; this names them. */
+  var GROUP = '<h3 class="wc-group">In the Comment</h3>';
 
   function boxes(list, ui) {
     return list

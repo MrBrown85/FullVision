@@ -27,7 +27,6 @@ window.PageAssignments = (function () {
   var _graderWorkShellHtml = AssignGraderWork._graderWorkShellHtml;
   var _graderWorkStudentChanged = AssignGraderWork._graderWorkStudentChanged;
   var _refreshGraderWorkLine = AssignGraderWork._refreshGraderWorkLine;
-  var _workFitSaved = AssignGraderWork._workFitSaved;
   var _workLineText = AssignGraderWork._workLineText;
   var _workShortName = AssignGraderWork._workShortName;
   var _workStudent = AssignGraderWork._workStudent;
@@ -101,10 +100,8 @@ window.PageAssignments = (function () {
   var _drawGraderPanel = AssignGraderParts._drawGraderPanel;
   var _drawGraderToolbar = AssignGraderParts._drawGraderToolbar;
   var _graderCaughtReturn = AssignGraderParts._graderCaughtReturn;
-  var _graderFootHtml = AssignGraderParts._graderFootHtml;
   var _graderGroupAction = AssignGraderParts._graderGroupAction;
   var _graderGroupView = AssignGraderParts._graderGroupView;
-  var _graderHeadHtml = AssignGraderParts._graderHeadHtml;
   var _graderHideCaughtUp = AssignGraderParts._graderHideCaughtUp;
   var _graderPanelHtml = AssignGraderParts._graderPanelHtml;
   var _graderPart = AssignGraderParts._graderPart;
@@ -114,7 +111,6 @@ window.PageAssignments = (function () {
   var _graderStatusButtons = AssignGraderParts._graderStatusButtons;
   var _graderStepGroup = AssignGraderParts._graderStepGroup;
   var _graderSteps = AssignGraderParts._graderSteps;
-  var _graderToolbarHtml = AssignGraderParts._graderToolbarHtml;
   var _graderUnits = AssignGraderParts._graderUnits;
   var _gradingScope = AssignGraderParts._gradingScope;
   var _inlineGraderHtml = AssignGraderParts._inlineGraderHtml;
@@ -921,7 +917,6 @@ window.PageAssignments = (function () {
     _refreshGraderChrome: _refreshGraderChrome,
     _reportNotePreview: _reportNotePreview,
     _saveReportNote: _saveReportNote,
-    _workFitSaved: _workFitSaved,
     closeGrader: closeGrader,
     _focusGraderPoints: _focusGraderPoints,
     _graderKeydown: _graderKeydown,
@@ -959,7 +954,6 @@ window.PageAssignments = (function () {
     _returnDrafts: _returnDrafts,
     _returnsAfterEvent: _returnsAfterEvent,
     _stopShown: _stopShown,
-    _workFitSaved: _workFitSaved,
     _workStudent: _workStudent,
     closeGrader: closeGrader,
     _countsAsText: _countsAsText,
@@ -1031,12 +1025,9 @@ window.PageAssignments = (function () {
     _revisionIn: _revisionIn,
     _revisionWhen: _revisionWhen,
     _formWorkDemo: _formWorkDemo,
-    _graderFootHtml: _graderFootHtml,
     _graderGroupView: _graderGroupView,
-    _graderHeadHtml: _graderHeadHtml,
     _graderPanelHtml: _graderPanelHtml,
     _graderToTop: _graderToTop,
-    _graderToolbarHtml: _graderToolbarHtml,
     _graderUnits: _graderUnits,
     _rowFillOptionsHtml: _rowFillOptionsHtml,
     _setEveryonePlan: _setEveryonePlan,

@@ -33,7 +33,7 @@ labels:
   - Student’s Name
   - Cut Line
   - Return By
-  - Comment Lines
+  - Comments Box Height
   - Organize By
   - One List
   - Category
@@ -71,6 +71,7 @@ labels:
   - Everyone
   - Print Reports
   - Which Students
+  - This Student
   - Name
   - Print
   - Live
@@ -98,7 +99,7 @@ shots:
 
 ![Print Reports with the Report Card setup on Cece Adeyemi's front page](img/print-report-cards.jpg 'The Report Card setup. The line above the pages counts the sheets each student needs.')
 
-4. The pages beside the panel show what prints. A part that reaches the foot of a page carries on at the top of the next under its heading, "(continued)". The **Parent / Guardian Response** prints at the bottom of the last page. To print it straight after the part above it instead, open its options and set **Place** to **After Part Above**; then it moves up and down the list like any other part. Its options also add the **Student’s Name** beside its heading, a dashed **Cut Line** over it, a **Return By** date in its instructions, and set its **Comment Lines**.
+4. The pages beside the panel show what prints. A part that reaches the foot of a page carries on at the top of the next under its heading, "(continued)". The **Parent / Guardian Response** prints at the bottom of the last page. To print it straight after the part above it instead, open its options and set **Place** to **After Part Above**; then it moves up and down the list like any other part. Its options also add the **Student’s Name** beside its heading, a dashed **Cut Line** over it, a **Return By** date in its instructions, and set its **Comments Box Height**, from 1 for a short box to 8 for a tall one.
 
    In a class whose Student Page is on, a report can show students how to open their page. In the **Letterhead**'s options, **Student Page Code** puts a QR code for the page beside the student's details. Or add the **Student Page** part: the code, the three steps to sign in, and the last day the student's card works. The code opens the page; the student still signs in with their own card, so no card's code is ever printed on a report.
 
@@ -114,6 +115,6 @@ shots:
 7. The options of the two student reflections and the **Parent / Guardian Response** open **Edit Questions** or **Edit Wording**. The new wording is for this class only. **Reset to Original Wording** puts the original back.
 8. **Changes Apply To** sets who a change is for: **Class**, or the student on the page. A part switched on or off, or a row left off, for one student is kept for that student only.
 9. Choose **Letter** or **Legal**. **One Student** shows one student's pages; **Everyone** shows the whole class.
-10. Choose **Print Reports**. The dialog lists the setup, the sheets and the copier settings. Set **Which Students** and **Name**, then choose **Print** to open the browser's print dialog.
+10. Choose **Print Reports**. The dialog lists the setup, the sheets and the copier settings. Set **Which Students** and **Name**, then choose **Print** to open the browser's print dialog. From **One Student**, **Which Students** starts on **This Student**, the student on the page; the whole class is the next choice.
 
 Each print is saved as a copy. A list beside the report period then offers **Live** and each printed copy. A printed copy shows the reports as they went home, and **Print This Copy** prints it again.

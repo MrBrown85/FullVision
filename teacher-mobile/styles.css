@@ -7,7 +7,7 @@
 body.mobile-mode {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  font-family: var(--font-base);
   font-size: 17px;
   line-height: 1.41;
   color: var(--text);
@@ -35,6 +35,8 @@ body.mobile-mode {
 html.m-root {
   overflow: hidden;
   overscroll-behavior: none;
+  /* No double-tap zoom (teachers zoomed by accident, Colin Nov 27 2026); pinch-to-zoom stays. */
+  touch-action: manipulation;
   background: var(--surface);
 }
 
@@ -1993,7 +1995,7 @@ body.fv-switching-course::after {
   transition: none !important;
 }
 .m-card-spring {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
 }
 .m-card-exit-left {
   z-index: 4;

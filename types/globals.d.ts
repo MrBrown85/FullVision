@@ -154,6 +154,7 @@ interface Window {
   ReportLegend: any;
   ReportStudentPage: any;
   ReportPrintPaper: unknown;
+  ReportPrintWho: unknown;
   // The Overview's picture of the grade (teacher/student-overview.js).
   StudentOverview: unknown;
   // Your Competencies on the student Overview, and the ranking the Competencies tab shares (teacher/student-comps.js).
@@ -456,6 +457,11 @@ declare var DashClassManager: any;
 declare var DashOverview: any; // teacher/dash-overview.js
 declare var DashTileRedraw: any; // teacher/dash-tile-redraw.js
 declare var DashNextReport: any; // teacher/dash-next-report.js
+declare var DashInboxQuestions: any; // teacher/dash-inbox-questions.js
+declare var DashBulletinsStrip: any; // teacher/dash-bulletins-strip.js
+declare var DashRowFit: any; // teacher/dash-row-fit.js
+declare var DashRowSize: any; // teacher/dash-row-size.js
+declare var DashComingUp: any; // teacher/dash-coming-up.js
 declare var DashInsights: any; // teacher/dash-insights.js
 declare var DashInboxModel: any; // teacher/dash-inbox-model.js
 declare var DashInboxDrop: any; // teacher/dash-inbox-drop.js
@@ -514,6 +520,12 @@ interface Window {
 }
 declare var PrintLegal: Window['PrintLegal'];
 
+// One Print Box, the frame of every print dialog (teacher/print-box.js).
+interface Window {
+  PrintBox: any;
+}
+declare var PrintBox: Window['PrintBox'];
+
 // The Comment Bank per rubric (shared/rubric-comments.js).
 interface Window {
   RubricComments: {
@@ -569,6 +581,7 @@ declare var CmPtsPointer: any;
 declare var FVBackupRestore: any;
 declare var openColorPop: any;
 declare var CmTerms: any;
+declare var CmTermsStart: any;
 declare var CompetencyWording: any;
 declare var RubricDraft: any;
 declare var RubricPrint: any;
@@ -632,6 +645,18 @@ declare var MarkUp: any;
 interface Window {
   MarkUp?: any;
 }
+declare var GraderTop: any;
+declare var GraderView: any;
+declare var GraderTools: any;
+declare var GraderFoot: any;
+declare var GraderDivider: any;
+interface Window {
+  GraderTop?: any;
+  GraderView?: any;
+  GraderTools?: any;
+  GraderFoot?: any;
+  GraderDivider?: any;
+}
 declare var CardMenu: any;
 declare var CommentLint: any;
 declare var ReportScores: any;
@@ -656,5 +681,7 @@ declare var ReportWcHost: any;
 declare var ReportWcEnv: any;
 declare var ReportWcAct: any;
 declare var ReportWcLook: any;
+declare var ReportWcHabits: any;
+declare var CommentBankHabits: any;
 declare var ReportQnMotion: any;
 declare var COMMENT_BANK: { sentences: any[]; [key: string]: any };

@@ -25,6 +25,8 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <script src="shared/sentry-init.js"></script>
+    <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/shared/fonts.css" />
     <style>
       /* The front page, on the look of the FullVision deck: deep navy, slow
          colour in the background, screenshots that glow and drift, and words
@@ -48,15 +50,22 @@
           0 40px 90px -24px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.12),
           0 0 90px -20px rgba(74, 163, 255, 0.4);
       }
+      /* The slide-in pictures start off to the side. Clip, not hidden, on both
+         html and body: iOS Safari ignores overflow on body alone and lets the
+         page pan sideways, and hidden would stop the top bar sticking. No
+         rubber-band overscroll, so the top bar stays put. */
       html {
         background: var(--bg);
         scroll-behavior: smooth;
+        overflow-x: clip;
+        overscroll-behavior: none;
       }
       body {
         margin: 0;
         background: var(--bg);
         color-scheme: dark;
-        overflow-x: hidden;
+        overflow-x: clip;
+        overscroll-behavior: none;
       }
       a {
         color: var(--sky);
@@ -66,8 +75,7 @@
       }
       .fv {
         position: relative;
-        font-family:
-          -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        font-family: var(--font-base);
         color: var(--ink);
         -webkit-font-smoothing: antialiased;
       }
@@ -173,6 +181,7 @@
         text-decoration: none;
         font-size: 15px;
         padding: 12px 2px;
+        white-space: nowrap;
       }
       .navlink:hover {
         color: #ffffff;
@@ -384,33 +393,6 @@
         background: var(--c, var(--sky));
         box-shadow: 0 0 0 0 var(--c, var(--sky));
       }
-      .scale {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .pill {
-        padding: 7px 14px;
-        border-radius: 999px;
-        font-size: 14px;
-        font-weight: 800;
-      }
-      .pill.e {
-        background: rgba(255, 107, 107, 0.15);
-        color: #ff9a9a;
-      }
-      .pill.d {
-        background: rgba(245, 184, 67, 0.15);
-        color: #ffcd6a;
-      }
-      .pill.p {
-        background: rgba(52, 199, 123, 0.17);
-        color: #6ae3a8;
-      }
-      .pill.x {
-        background: rgba(76, 141, 255, 0.18);
-        color: #9dbfff;
-      }
       .minis {
         display: flex;
         flex-wrap: wrap;
@@ -419,16 +401,14 @@
         margin: 0;
         padding: 4px 0 0;
       }
-      .minis li,
-      .ticks li {
+      .minis li {
         position: relative;
         padding-left: 24px;
         font-size: 15px;
         line-height: 1.5;
         color: var(--ink-2);
       }
-      .minis li::before,
-      .ticks li::before {
+      .minis li::before {
         content: '';
         position: absolute;
         left: 2px;
@@ -438,35 +418,6 @@
         border-left: 2px solid var(--prf);
         border-bottom: 2px solid var(--prf);
         transform: rotate(-45deg);
-      }
-      .ticks {
-        list-style: none;
-        margin: 0;
-        padding: 4px 0 0;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .ticks li {
-        font-size: 16px;
-        padding-left: 38px;
-      }
-      .ticks li::before {
-        left: 0;
-        top: -1px;
-        width: 26px;
-        height: 26px;
-        box-sizing: border-box;
-        border: 0;
-        border-radius: 8px;
-        transform: none;
-        background:
-          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%2334c77b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-            center / 16px no-repeat,
-          rgba(52, 199, 123, 0.15);
-      }
-      .ticks b {
-        color: #ffffff;
       }
       /* Feature rows */
       .feat {
@@ -483,21 +434,6 @@
       }
       .feat.narrow {
         grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      }
-      .feat.phone-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      }
-      .phone-row .feat-text {
-        max-width: 480px;
-        justify-self: end;
-      }
-      .phone-row .phone-col {
-        justify-self: start;
-      }
-      .phone-col {
-        max-width: 300px;
-        justify-self: center;
-        width: 100%;
       }
       .feat + .feat {
         margin-top: 112px;
@@ -516,63 +452,200 @@
         bottom: 0;
         width: 30%;
       }
-      /* Student work */
-      .work {
-        display: grid;
-        grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
-        gap: 48px;
-        align-items: center;
-      }
-      .steps {
-        position: relative;
+      /* Three phones in a row, each with its caption */
+      .apps {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 32px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        counter-reset: step;
+        grid-template-rows: auto auto;
+        column-gap: 56px;
+        max-width: 960px;
+        width: 100%;
+        margin: 0 auto;
       }
-      .steps li {
-        counter-increment: step;
+      .apps figure {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        row-gap: 32px;
+        justify-items: center;
+        margin: 0;
+      }
+      .apps .phone {
+        max-width: 270px;
+      }
+      .apps figcaption {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        font-size: 16px;
-        line-height: 1.55;
+        gap: 4px;
+        max-width: 270px;
+        text-align: center;
+        font-size: 15px;
+        line-height: 1.5;
         color: var(--ink-2);
-        padding: 24px;
-        border-radius: 22px;
-        background: var(--card);
-        border: 1px solid var(--line);
       }
-      .steps li::before {
-        content: counter(step);
+      .apps figcaption b {
+        color: #ffffff;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+      }
+      /* Galleries: one piece of work seen from each side, the views layered
+         as a stack so they read as one story. The chosen view swings to the
+         front; the others wait behind it, smaller and dimmed, and a tap on
+         one brings it forward. The whole stack leans toward the pointer.
+         Tabs, swipe and the arrow keys move between views. */
+      .gal {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-width: 0;
+        perspective: 1800px;
+      }
+      .gal-tabs {
+        position: relative;
+        z-index: 30;
+        align-self: flex-start;
+        display: inline-flex;
+        max-width: 100%;
+        padding: 5px;
+        gap: 2px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--line);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+      }
+      .gal-ink {
+        position: absolute;
+        top: 5px;
+        bottom: 5px;
+        left: 0;
+        width: 0;
+        border-radius: 12px;
+        background: linear-gradient(120deg, #2f8cff, #22b573);
+        box-shadow: 0 10px 28px -10px rgba(74, 163, 255, 0.9);
+      }
+      .gal-tab {
+        position: relative;
+        z-index: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        background: var(--blue);
-        box-shadow: 0 0 0 8px rgba(0, 113, 227, 0.18);
+        gap: 8px;
+        height: 40px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.25s ease;
+      }
+      .gal-tab:hover,
+      .gal-tab[aria-selected='true'] {
         color: #ffffff;
-        font-weight: 850;
-        font-size: 19px;
-        margin-bottom: 10px;
       }
-      .steps li:nth-child(2)::before {
-        background: #1f9d63;
-        box-shadow: 0 0 0 8px rgba(52, 199, 123, 0.18);
+      .gal-tab:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 2px;
       }
-      .steps li:nth-child(3)::before {
-        background: var(--gold);
-        box-shadow: 0 0 0 8px rgba(245, 184, 67, 0.18);
+      .gal-tab svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
       }
-      .steps b {
-        color: #ffffff;
-        font-size: 19px;
-        letter-spacing: -0.01em;
+      .gal-stage {
+        position: relative;
+        width: 100%;
+        transform-style: preserve-3d;
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .gal-item {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        overflow: hidden;
+        background: #ffffff;
+        cursor: pointer;
+        backface-visibility: hidden;
+      }
+      .gal-item img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        pointer-events: none;
+      }
+      .gal-item.is-laptop {
+        border-radius: 14px;
+        box-shadow: var(--glow);
+      }
+      .gal-item.is-phone {
+        border-radius: 34px;
+        box-shadow:
+          0 40px 80px -20px rgba(0, 0, 0, 0.8),
+          0 0 0 9px #1a2130,
+          0 0 0 10px rgba(255, 255, 255, 0.14),
+          0 0 80px -10px rgba(52, 199, 123, 0.35);
+      }
+      .gal-item.is-card {
+        border-radius: 10px;
+        box-shadow:
+          0 34px 70px -20px rgba(0, 0, 0, 0.85),
+          0 0 0 1px rgba(255, 255, 255, 0.5);
+      }
+      .gal-item.is-on {
+        cursor: default;
+      }
+      /* The views behind are dimmed by a veil, not hidden. */
+      .gal-item::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: #070d1a;
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .gal-item.is-far::before {
+        opacity: 0.7;
+      }
+      .gal-item.is-on::before {
+        opacity: 0;
+      }
+      .gal-item:not(.is-on):hover::before {
+        opacity: 0.28;
+      }
+      /* Motion, once the gallery has its first size. */
+      .gal.ready .gal-ink {
+        transition:
+          transform 0.55s cubic-bezier(0.25, 0.1, 0.25, 1),
+          width 0.55s cubic-bezier(0.25, 0.1, 0.25, 1);
+      }
+      .gal.ready .gal-stage {
+        transition: height 0.75s cubic-bezier(0.22, 1, 0.2, 1);
+      }
+      .gal.ready .gal-item {
+        transition:
+          transform 0.9s cubic-bezier(0.22, 1, 0.2, 1),
+          opacity 0.5s ease;
+      }
+      .gal.ready .gal-item::before {
+        transition: opacity 0.5s ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gal.ready .gal-ink,
+        .gal.ready .gal-stage,
+        .gal.ready .gal-item,
+        .gal.ready .gal-item::before {
+          transition: none;
+        }
       }
       /* Printed sheets, on a lit desk */
       .sheet-wrap {
@@ -589,68 +662,13 @@
         border-radius: 8px 8px 0 0;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       }
-      /* Two ways to do the same job, side by side in the text column */
-      .choices {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding-top: 4px;
-      }
-      .choice {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 16px 18px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .choice b {
-        font-size: 16px;
-        letter-spacing: -0.01em;
-      }
-      .choice span {
-        font-size: 15px;
-        line-height: 1.5;
-        color: var(--ink-2);
-      }
-      /* Two choices side by side across a full-width section */
-      .choices.two {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-      }
-      /* New: a small marker beside an eyebrow */
-      .new {
-        display: inline-block;
-        margin-left: 10px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        color: #0b1a2a;
-        background: linear-gradient(120deg, #f1b434, #d69a2d);
-      }
-      .choice .new {
-        font-size: 11px;
-        line-height: 1.4;
-        color: #0b1a2a;
-        text-transform: uppercase;
-        vertical-align: 2px;
-      }
       /* Type: headings break into even lines, and no paragraph ends on one
          stranded word. A long lede stops at a readable measure. */
       .h1,
-      .h2,
-      .card h3,
-      .choice b {
+      .h2 {
         text-wrap: balance;
       }
-      .lede,
-      .ticks li,
-      .steps li,
-      .card p,
-      .choice span {
+      .lede {
         text-wrap: pretty;
       }
       .lede {
@@ -664,48 +682,6 @@
           radial-gradient(ellipse at 85% 100%, rgba(0, 113, 227, 0.25), transparent 55%), rgba(0, 0, 0, 0.25);
         border-top: 1px solid rgba(255, 255, 255, 0.06);
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .cards {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 26px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        transition:
-          transform 0.25s ease,
-          border-color 0.25s ease;
-      }
-      .card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(90, 174, 255, 0.45);
-      }
-      .card h3 {
-        margin: 0;
-        font-size: 18px;
-      }
-      .card h3::before {
-        content: '';
-        display: inline-block;
-        width: 9px;
-        height: 9px;
-        margin-right: 10px;
-        border-radius: 50%;
-        background: var(--prf);
-        box-shadow: 0 0 12px var(--prf);
-        vertical-align: 2px;
-      }
-      .card p {
-        margin: 0;
-        font-size: 15px;
-        line-height: 1.6;
-        color: var(--ink-2);
       }
       /* Questions */
       .faq {
@@ -867,7 +843,7 @@
           }
         }
         .mark span {
-          animation: fv-grow 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+          animation: fv-grow 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) both;
         }
         .mark span:nth-child(1) {
           animation-delay: 0.25s;
@@ -914,7 +890,7 @@
           }
         }
         .hero-text > * {
-          animation: fv-rise 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+          animation: fv-rise 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) both;
         }
         .hero-text > :nth-child(2) {
           animation-delay: 0.08s;
@@ -935,10 +911,10 @@
           animation: fv-swing 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
         }
         .collage .phone-wrap {
-          animation: fv-drop 1s cubic-bezier(0.2, 1.3, 0.4, 1) 0.7s both;
+          animation: fv-drop 1s cubic-bezier(0.25, 0.1, 0.25, 1) 0.7s both;
         }
         .collage .tag {
-          animation: fv-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+          animation: fv-pop 0.6s cubic-bezier(0.25, 0.1, 0.25, 1) both;
         }
         .collage .tag:nth-of-type(1) {
           animation-delay: 1.2s;
@@ -985,10 +961,6 @@
             opacity: 0;
             transform: scale(0.4);
           }
-          70% {
-            opacity: 1;
-            transform: scale(1.08);
-          }
           100% {
             opacity: 1;
             transform: none;
@@ -999,7 +971,7 @@
           transform: translateY(48px);
           transition:
             opacity 0.9s ease,
-            transform 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+            transform 0.9s cubic-bezier(0.25, 0.1, 0.25, 1);
           transition-delay: var(--d, 0s);
         }
         .fv-js .reveal.from-right {
@@ -1020,30 +992,26 @@
           transition: transform 0.3s ease-out;
         }
       }
+      /* The section links need about 1200 px beside the brand and the two
+         buttons; in a narrower window they go, and nothing wraps. */
+      @media (max-width: 1199px) {
+        .navlinks {
+          display: none;
+        }
+      }
       @media (max-width: 1020px) {
         .hero-grid,
         .feat,
         .feat.flip,
-        .feat.narrow,
-        .feat.phone-row,
-        .work {
+        .feat.narrow {
           grid-template-columns: minmax(0, 1fr);
           gap: 44px;
         }
         .feat.flip .feat-text {
           order: 0;
         }
-        .phone-row .feat-text {
-          justify-self: start;
-        }
-        .cards {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .navlinks {
-          display: none;
-        }
-        .work .phone-col {
-          max-width: 260px;
+        .apps {
+          column-gap: 32px;
         }
         .h1 {
           font-size: 58px;
@@ -1052,6 +1020,18 @@
       @media (max-width: 680px) {
         .wrap {
           padding: 0 16px;
+        }
+        .gal-tabs {
+          align-self: stretch;
+          display: flex;
+        }
+        .gal-tab {
+          flex: 1;
+          padding: 0 6px;
+          font-size: 14px;
+        }
+        .gal-tab svg {
+          display: none;
         }
         .band,
         .schools {
@@ -1069,11 +1049,20 @@
         .lede {
           font-size: 17px;
         }
-        .cards,
-        .steps,
-        .choices.two,
         .faq {
           grid-template-columns: minmax(0, 1fr);
+        }
+        .apps {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: none;
+          row-gap: 56px;
+        }
+        .apps figure {
+          grid-row: auto;
+          grid-template-rows: auto auto;
+        }
+        .apps .phone {
+          max-width: 240px;
         }
         .navcta-demo {
           display: none;
@@ -1121,7 +1110,10 @@
           <nav class="navlinks" aria-label="Main">
             <a class="navlink" href="#grading">Assessment</a>
             <a class="navlink" href="#student-work">Student Work</a>
+            <a class="navlink" href="#reflect">Reflect</a>
+            <a class="navlink" href="#comments">Comments</a>
             <a class="navlink" href="#reports">Reports</a>
+            <a class="navlink" href="#apps">Apps</a>
             <a class="navlink" href="#schools">Privacy</a>
             <a class="navlink" href="#questions">Questions</a>
           </nav>
@@ -1141,8 +1133,7 @@
               <p class="eyebrow">The Gradebook for Communicating Student Learning in BC</p>
               <h1 class="h1">Assess, Give Feedback, <em>Write Reports</em></h1>
               <p class="lede">
-                Assess on the Provincial Proficiency Scale, keep your classroom observations, and write report comments
-                from what you have recorded. Students see their feedback, and your bulletins, on their own page.
+                Assess on the Provincial Proficiency Scale and write report comments from what you have recorded.
               </p>
               <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px">
                 <a class="btn btn-solid" href="/login.html?demo=1&amp;student=1" data-link="demo">Try Demo Mode</a>
@@ -1177,128 +1168,406 @@
         <section id="grading" class="band band-white">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">Assessment</p>
               <h2 class="h2">Assess With a Rubric, <em>One Criterion at a Time</em></h2>
               <p class="lede">
-                Tick the descriptors the student met and FullVision suggests a level for that criterion. You set the
-                final level.
+                Grade by proficiency, percentage, or both. Tick the descriptors the student met, and FullVision suggests
+                a level that you can change.
               </p>
-              <div class="scale" aria-label="The Proficiency Scale">
-                <span class="pill e">Emerging</span><span class="pill d">Developing</span
-                ><span class="pill p">Proficient</span><span class="pill x">Extending</span>
-              </div>
-              <ul class="ticks">
-                <li>The Proficiency Scale with + and −, points, or letter grades for 10 to 12</li>
-                <li>Pair and group work, assessed together or one by one</li>
-                <li>A comment on any criterion, and one for the whole piece</li>
-                <li>Print Rubrics hands back a completed sheet for every student, ready for the photocopier</li>
-              </ul>
             </div>
-            <img
-              class="shot reveal from-right tilt"
-              loading="lazy"
-              src="/assets/splash/rubric.jpg"
-              alt="Rubric criteria with the boxes a teacher ticked and Suggested: Proficient beside each."
-            />
+            <div class="gal reveal from-right" data-gal>
+              <div class="gal-tabs" role="tablist" aria-label="Views of an assessed lab">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="5" width="16" height="11" rx="1.5"></rect>
+                    <path d="M2 19h20"></path></svg
+                  >Your Laptop</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Your Phone</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student’s Phone
+                </button>
+              </div>
+              <div class="gal-stage tilt">
+                <div class="gal-item is-laptop is-on" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/rubric.jpg"
+                    width="1800"
+                    height="1413"
+                    alt="Rubric criteria with the boxes a teacher ticked and Suggested: Proficient beside each."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/teacher-grade.jpg"
+                    width="831"
+                    height="1800"
+                    alt="The teacher app grading a Light Refraction Lab on the page, with Proficient picked and Return and Next."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-feedback.jpg"
+                    width="900"
+                    height="1800"
+                    alt="A returned piece on a student’s phone: Proficient − overall and on each rubric row, with Reflect on Feedback."
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
         <section id="student-work" class="band">
           <div class="wrap stack" style="gap: 48px">
             <div class="stack reveal" style="max-width: 780px">
-              <p class="eyebrow">Student Work</p>
               <h2 class="h2">Students Hand In Work and Read Your Feedback, <em>With No Accounts</em></h2>
               <p class="lede">
-                Each student gets a printed card with a code. It opens their own page in a browser: no email, no
-                password, nothing to install.
+                Each student opens their own page with a printed card instead of an email and password.
               </p>
             </div>
-            <ol class="steps">
-              <li class="reveal">
-                <b>Students Send Their Work</b>Students photograph their page, or upload a PDF, from their own page.
-              </li>
-              <li class="reveal" style="--d: 0.12s">
-                <b>You Assess It</b>Tick, circle and leave notes on the page, then score the rubric beside it.
-              </li>
-              <li class="reveal" style="--d: 0.24s">
-                <b>Students Read Your Feedback</b>Students read your notes, say whether the feedback made sense, and ask
-                you a question.
-              </li>
-            </ol>
-            <div class="work">
-              <img
-                class="shot reveal zoom tilt"
-                loading="lazy"
-                src="/assets/splash/markup.jpg"
-                alt="Assessing a student’s lab on the page: green ticks, a circled angle and a note asking why light bends."
-              />
-              <div class="phone-col reveal from-right" style="--d: 0.15s">
-                <img
-                  class="phone float"
-                  loading="lazy"
-                  src="/assets/splash/student-feedback.jpg"
-                  alt="A returned piece on a student’s phone: Proficient − overall and on each rubric row, with Reflect on Feedback."
-                />
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
+              <div class="gal-tabs" role="tablist" aria-label="One piece of work, from each side">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="2.5" y="5.5" width="19" height="13" rx="2"></rect>
+                    <rect x="5.5" y="9" width="5" height="5" rx="0.5"></rect>
+                    <path d="M13.5 10h5M13.5 13.5h3.5"></path></svg
+                  >Sign In</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Send</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="4" y="5" width="16" height="11" rx="1.5"></rect>
+                    <path d="M2 19h20"></path></svg
+                  >Assess</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Results
+                </button>
               </div>
-            </div>
-            <div class="choices two reveal">
-              <div class="choice">
-                <b>Bulletins<span class="new">New</span></b>
-                <span
-                  >Announcements and reminders are the first tab on each student’s page. Post from your laptop or your
-                  phone, and see who has seen each one.</span
-                >
-              </div>
-              <div class="choice">
-                <b>Reflect<span class="new">New</span></b>
-                <span
-                  >Self-assessments and goals appear in each student’s Reflect tab, with no slips to print. Their words
-                  are there when you write their report.</span
-                >
+              <div class="gal-stage tilt">
+                <div class="gal-item is-card is-on" data-kind="card">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-card.jpg"
+                    width="1800"
+                    height="1181"
+                    alt="Cece Adeyemi’s printed Student Card: a QR code to scan with a phone camera, and a code to type."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-assignments.jpg"
+                    width="899"
+                    height="1800"
+                    alt="A student’s Assignments tab: the Light Refraction Lab with Send My Work."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/grader.jpg"
+                    width="1800"
+                    height="1151"
+                    alt="Assessing a student’s handwritten lab beside the rubric. FullVision suggests Proficient from the boxes ticked."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-learning.jpg"
+                    width="900"
+                    height="1800"
+                    alt="A student’s My Learning page: Proficient for the year so far, and each piece of work with its result."
+                  />
+                </div>
               </div>
             </div>
           </div>
         </section>
-        <section id="paper" class="band band-white">
-          <div class="wrap feat">
-            <div class="feat-text stack reveal">
-              <p class="eyebrow">Paper Work<span class="new">New</span></p>
-              <h2 class="h2">Scan the Class’s Pile. <em>Each Student Gets Their Own Pages.</em></h2>
+        <section id="reflect" class="band band-white">
+          <div class="wrap stack" style="gap: 48px">
+            <div class="stack reveal" style="max-width: 780px">
+              <h2 class="h2">Ask How It Went, <em>and Hear From Every Student</em></h2>
               <p class="lede">
-                Scan a stack of paper on the school photocopier and open the PDF in Add Work for the Class. FullVision
-                splits it into each student’s pages and files them under the assessment.
+                Build a reflection from written answers, ratings, choices and rankings. Students answer on their phone,
+                and you see who hasn’t answered and the whole class at a glance.
               </p>
-              <ul class="ticks">
-                <li>A pile in class-list order names itself; or type two letters of a name</li>
-                <li>Blank backs are left out, and a page fed in upside down turns with one click</li>
-                <li>
-                  <b>Nothing reads the handwriting.</b> The scan is split on your computer, and only each student’s
-                  pages upload.
-                </li>
-              </ul>
             </div>
-            <img
-              class="shot reveal from-right tilt"
-              loading="lazy"
-              src="/assets/splash/add-work.jpg"
-              alt="Split the Scan: a 27-page scan of a Chemical Reactions Lab, cut into one piece per student, each named in class-list order."
-            />
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
+              <div class="gal-tabs" role="tablist" aria-label="A reflection, from each side">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z"></path>
+                    <path d="M13.5 6.5l4 4"></path></svg
+                  >Build</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg
+                  >Answers</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect>
+                    <path d="M11 18.5h2"></path></svg
+                  >Student’s Phone
+                </button>
+              </div>
+              <div class="gal-stage tilt">
+                <div class="gal-item is-laptop is-on" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/reflect-build.jpg"
+                    width="1800"
+                    height="1591"
+                    alt="The Unit 2 Exit Reflection in its builder: a written question, a five-level rating, and a choice question open to edit, with its options, Multiple Answers and Required switches, and Preview as a Student."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/reflect-answers.jpg"
+                    width="1800"
+                    height="1309"
+                    alt="See Answers for the reflection: 19 of 27 answered, the eight who have not by name, students’ written answers, and bars for the class’s ratings and choices."
+                  />
+                </div>
+                <div class="gal-item is-phone" data-kind="phone">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/student-reflect.jpg"
+                    width="831"
+                    height="1800"
+                    alt="The same reflection on a student’s phone: a written answer, 4 on the rating and Labs chosen, 3 of 6 answered, and Send to My Teacher."
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
-        <section id="reports" class="band">
+        <section id="comments" class="band">
+          <div class="wrap stack" style="gap: 48px">
+            <div class="stack reveal" style="max-width: 780px">
+              <h2 class="h2">See the Whole Student <em>While You Write</em></h2>
+              <p class="lede">
+                Grades, best work, work habits and the student’s own words sit beside the comment. FullVision drafts it
+                from that record and shows where each sentence came from. Edit it, then copy it into MyEducation BC.
+              </p>
+            </div>
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
+              <div class="gal-tabs" role="tablist" aria-label="Parts of Write Comments">
+                <span class="gal-ink" aria-hidden="true"></span
+                ><button type="button" class="gal-tab" role="tab" aria-selected="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="3" width="14" height="18" rx="2"></rect>
+                    <path d="M9 8h6M9 12h6M9 16h4"></path></svg
+                  >Comment</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3.5" y="3.5" width="17" height="17" rx="3"></rect>
+                    <path d="M8 12.5l2.5 2.5L16 9.5"></path></svg
+                  >Strength</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="8.5"></circle>
+                    <path d="M12 7.5V12l3 2"></path></svg
+                  >Habits</button
+                ><button type="button" class="gal-tab" role="tab" aria-selected="false" tabindex="-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-9l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"
+                    ></path></svg
+                  >Voice
+                </button>
+              </div>
+              <div class="gal-stage tilt">
+                <div class="gal-item is-laptop is-on" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/write-comments.jpg"
+                    width="1800"
+                    height="1163"
+                    alt="Write Comments for Cece: every part of her record down the left (Grade, Best Piece, Strength, Work Habits, Attendance, her own words, Observations, Missing Work, Next Step), each saying how many of its sentences are in the drafted Teacher Comment beside it."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/wc-strength.jpg"
+                    width="1800"
+                    height="1350"
+                    alt="The Strength part open: her skills from her assessed work, each with its level, how many pieces it rests on and whether it is up since the last report. The sentence about her best skill is marked in the comment."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/wc-habits.jpg"
+                    width="1800"
+                    height="1348"
+                    alt="The Work Habits part open: six habits rated from Consistently to Usually, the sentences they add, and those sentences marked in the comment."
+                  />
+                </div>
+                <div class="gal-item is-laptop" data-kind="laptop">
+                  <img
+                    loading="lazy"
+                    draggable="false"
+                    src="/assets/splash/wc-voice.jpg"
+                    width="1800"
+                    height="1348"
+                    alt="Cece’s Voice open: her goal, what she is good at, what is hard right now and how she learns best, in her own words from a check-in, each with Quote This. One answer is marked Private, for the teacher only."
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="reports" class="band band-white">
           <div class="wrap feat flip">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">Reports</p>
-              <h2 class="h2">Write Report Comments <em>From Your Own Records</em></h2>
-              <p class="lede">
-                While you write a comment, the student’s grades, your observations and their self-assessment are on the
-                same screen. Every report fills in from your gradebook, and you choose what prints.
-              </p>
-              <ul class="ticks">
-                <li>A Comment Bank of written sentences, filled in from each student’s grades and work habits</li>
-                <li>Generate drafts a comment, using a sentence only when the student’s record supports it</li>
-                <li>Start from Grades, Report Card, Interim Update or Conference Pack, then switch parts on or off</li>
-                <li>Black and white, on Letter or Legal</li>
-              </ul>
+              <h2 class="h2">Print Reports <em>From Your Own Records</em></h2>
+              <p class="lede">Every report fills in from your gradebook, and you choose what prints.</p>
             </div>
             <div class="sheet-wrap reveal from-left">
               <img
@@ -1309,15 +1578,11 @@
             </div>
           </div>
         </section>
-        <section id="curriculum" class="band band-white">
+        <section id="curriculum" class="band">
           <div class="wrap feat">
             <div class="feat-text stack reveal">
-              <p class="eyebrow">BC Curriculum</p>
               <h2 class="h2">The Curriculum in the <em>Ministry’s Own Words</em></h2>
-              <p class="lede">
-                Pick a course when you make a class. Its competencies arrive word for word, with an I Can statement for
-                each one, <b><span data-count="5029">5,029</span> in all</b>.
-              </p>
+              <p class="lede">Pick a course and its competencies arrive word for word, each with an I Can statement.</p>
             </div>
             <img
               class="shot reveal from-right tilt"
@@ -1327,51 +1592,59 @@
             />
           </div>
         </section>
-        <section id="phone" class="band">
-          <div class="wrap feat phone-row">
-            <div class="feat-text stack reveal">
-              <p class="eyebrow">On Your Phone</p>
-              <h2 class="h2">Record Observations <em>on Your Phone</em></h2>
+        <section id="apps" class="band band-white">
+          <div class="wrap stack" style="gap: 56px">
+            <div class="stack reveal" style="max-width: 780px">
+              <h2 class="h2">An App for You, <em>and One for Your Students</em></h2>
               <p class="lede">
-                Record a Strength, Growth or Concern during class, in the lab or on a field trip. Each note is saved to
-                the student’s profile and is there when you write their report. Post a bulletin from the same app.
+                Grade and observe from your phone, while students use their own app with their printed card.
               </p>
             </div>
-            <div class="phone-col reveal from-right">
-              <img
-                class="phone float"
-                loading="lazy"
-                src="/assets/splash/phone-app.jpg"
-                alt="Observations on a phone: notes tagged Strength, Growth and Note."
-              />
+            <div class="apps">
+              <figure class="reveal">
+                <img
+                  class="phone float"
+                  loading="lazy"
+                  src="/assets/splash/teacher-grade.jpg"
+                  alt="The teacher app grading a Light Refraction Lab on the page, with Proficient picked and Return and Next."
+                />
+                <figcaption>
+                  <b>Grade on Your Phone</b>
+                </figcaption>
+              </figure>
+              <figure class="reveal" style="--d: 0.12s">
+                <img
+                  class="phone float b"
+                  loading="lazy"
+                  src="/assets/splash/teacher-students.jpg"
+                  alt="The teacher app on one student: Proficient, an Observe button, work to grade and recent results."
+                />
+                <figcaption>
+                  <b>Observe in Class</b>
+                </figcaption>
+              </figure>
+              <figure class="reveal" style="--d: 0.24s">
+                <img
+                  class="phone float"
+                  loading="lazy"
+                  src="/assets/splash/student-bulletins.jpg"
+                  alt="The student app’s Bulletins tab: a pinned reminder, a returned lab and a photo of the board."
+                />
+                <figcaption>
+                  <b>Your Students’ App</b>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>
         <section id="schools" class="schools">
           <div class="wrap stack" style="gap: 48px">
             <div class="stack reveal" style="max-width: 720px">
-              <p class="eyebrow">Policy and Privacy</p>
-              <h2 class="h2">Built Around <em>BC’s Reporting Policy</em></h2>
+              <h2 class="h2">BC’s Reporting Policy <em>and Student Privacy</em></h2>
               <p class="lede">
-                How FullVision follows the provincial reporting policy and looks after student information.
+                FullVision follows the K–12 Reporting Policy, keeps student records in Canada, and sends nothing to an
+                AI service.
               </p>
-            </div>
-            <div class="cards">
-              <div class="card reveal">
-                <h3>The K–12 Reporting Policy</h3>
-                <p>
-                  The Proficiency Scale, descriptive feedback, Core Competency self-assessment and goals, and Learning
-                  Updates through the year.
-                </p>
-              </div>
-              <div class="card reveal" style="--d: 0.08s">
-                <h3>Student Records Stay in Canada</h3>
-                <p>Stored in Canada and seen only by the teacher who owns the class.</p>
-              </div>
-              <div class="card reveal" style="--d: 0.16s">
-                <h3>No AI Writing About Students</h3>
-                <p>Nothing is sent to an AI service. Every comment is the teacher’s own words.</p>
-              </div>
             </div>
             <a href="/privacy.html" style="font-size: 17px; font-weight: 700; text-decoration: none"
               >Read the Privacy Policy →</a
@@ -1461,25 +1734,13 @@
     </div>
     <script>
       // Motion that needs a script, none of it for a visitor who asks for less:
-      // blocks rise in as they scroll into view, numbers count up, and the
+      // blocks rise in as they scroll into view, and the
       // screenshots lean a little toward the pointer. Blocks are hidden only
       // once this runs (html.fv-js), so a page without scripts shows everything.
       (function () {
         if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         if (!('IntersectionObserver' in window)) return;
         document.documentElement.classList.add('fv-js');
-        function countUp(el) {
-          var to = +el.getAttribute('data-count');
-          var t0 = null;
-          function step(t) {
-            if (!t0) t0 = t;
-            var p = Math.min((t - t0) / 1400, 1);
-            var n = Math.round(to * (1 - Math.pow(1 - p, 4)));
-            el.textContent = n.toLocaleString('en-CA');
-            if (p < 1) requestAnimationFrame(step);
-          }
-          requestAnimationFrame(step);
-        }
         var seen = new IntersectionObserver(
           function (entries) {
             entries.forEach(function (e) {
@@ -1488,7 +1749,6 @@
               setTimeout(function () {
                 e.target.classList.add('settled');
               }, 1300);
-              e.target.querySelectorAll('[data-count]').forEach(countUp);
               seen.unobserve(e.target);
             });
           },
@@ -1520,6 +1780,159 @@
           },
           { passive: true },
         );
+      })();
+    </script>
+    <script>
+      // Galleries: every view is on the stage at once, the chosen one in
+      // front at its full size and the others behind it to either side,
+      // smaller and dimmed. Tabs, a tap on a view behind, swipe and the
+      // arrow keys bring a view forward. The stage is as tall as the tallest
+      // view, so nothing below it moves.
+      (function () {
+        document.querySelectorAll('[data-gal]').forEach(function (gal) {
+          var tabs = [].slice.call(gal.querySelectorAll('.gal-tab'));
+          var items = [].slice.call(gal.querySelectorAll('.gal-item'));
+          var stage = gal.querySelector('.gal-stage');
+          var ink = gal.querySelector('.gal-ink');
+          var cur = 0;
+          var swiped = false;
+          // A view's size at the front: a laptop screen wide, a phone at
+          // most 290 px, a card about half the stage.
+          function front(item, W, narrow) {
+            var kind = item.getAttribute('data-kind');
+            var img = item.querySelector('img');
+            var w =
+              kind === 'laptop'
+                ? narrow
+                  ? W * 0.94
+                  : Math.min(W * 0.8, 820)
+                : kind === 'phone'
+                  ? narrow
+                    ? Math.min(W * 0.62, 250)
+                    : Math.min(Math.max(W * 0.36, 220), 290)
+                  : narrow
+                    ? W * 0.9
+                    : Math.min(W * 0.55, 460);
+            return { w: w, h: (w * +img.getAttribute('height')) / +img.getAttribute('width') };
+          }
+          function layout() {
+            var W = stage.clientWidth;
+            var narrow = W < 520;
+            var tall = 0;
+            var sizes = items.map(function (it) {
+              var f = front(it, W, narrow);
+              tall = Math.max(tall, f.h);
+              return f;
+            });
+            stage.style.height = Math.ceil(tall + (narrow ? 28 : 48)) + 'px';
+            // A view behind stands out past the edge of the one in front of
+            // it by about half its width, and stays within 40 px of the stage.
+            var SCALE = [1, 0.74, 0.58, 0.5];
+            var offsets = items.map(function (_, i) {
+              var r = i - cur;
+              var a = Math.abs(r);
+              if (!a) return 0;
+              var side = r < 0 ? -1 : 1;
+              var x = 0;
+              var prevHalf = sizes[cur].w / 2;
+              for (var k = 1; k <= Math.min(a, 3); k++) {
+                var w = sizes[cur + side * k].w * SCALE[k];
+                x += prevHalf - w * 0.05;
+                prevHalf = w / 2;
+              }
+              var room = W / 2 + 40 - sizes[i].w * SCALE[Math.min(a, 3)] * 0.5;
+              return side * Math.max(0, Math.min(x, room));
+            });
+            items.forEach(function (it, i) {
+              var r = i - cur;
+              var a = Math.abs(r);
+              var side = r < 0 ? -1 : 1;
+              var scale = SCALE[Math.min(a, 3)];
+              var x = offsets[i];
+              var lean = it.getAttribute('data-kind') === 'card' ? -3 : 0;
+              it.style.width = sizes[i].w + 'px';
+              it.style.height = sizes[i].h + 'px';
+              it.style.transform =
+                'translate(-50%, -50%) translate3d(' +
+                x +
+                'px, ' +
+                -a * 14 +
+                'px, ' +
+                -a * 140 +
+                'px) rotateY(' +
+                (a ? -side * 14 : 0) +
+                'deg) rotate(' +
+                lean +
+                'deg) scale(' +
+                scale +
+                ')';
+              it.style.zIndex = String(20 - a);
+              it.style.opacity = a >= 3 ? '0' : '1';
+              it.style.pointerEvents = a >= 3 ? 'none' : '';
+              it.classList.toggle('is-on', a === 0);
+              it.classList.toggle('is-far', a >= 2);
+            });
+            var t = tabs[cur];
+            ink.style.width = t.offsetWidth + 'px';
+            ink.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+          }
+          function show(i, focus) {
+            i = (i + tabs.length) % tabs.length;
+            if (i === cur) return;
+            cur = i;
+            tabs.forEach(function (t, j) {
+              t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+              t.tabIndex = j === i ? 0 : -1;
+            });
+            layout();
+            if (focus) tabs[i].focus();
+          }
+          tabs.forEach(function (t, i) {
+            t.addEventListener('click', function () {
+              show(i);
+            });
+            t.addEventListener('keydown', function (e) {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                show(cur + (e.key === 'ArrowRight' ? 1 : -1), true);
+              }
+            });
+          });
+          items.forEach(function (it, i) {
+            it.addEventListener('click', function () {
+              if (swiped) {
+                swiped = false;
+                return;
+              }
+              show(i);
+            });
+          });
+          var x0 = null;
+          stage.addEventListener('pointerdown', function (e) {
+            x0 = e.clientX;
+            swiped = false;
+          });
+          stage.addEventListener('pointerup', function (e) {
+            if (x0 === null) return;
+            var dx = e.clientX - x0;
+            x0 = null;
+            if (Math.abs(dx) > 40) {
+              swiped = true;
+              show(cur + (dx < 0 ? 1 : -1));
+            }
+          });
+          stage.addEventListener('pointercancel', function () {
+            x0 = null;
+          });
+          layout();
+          // Motion only after the first layout is drawn, so the page does
+          // not open with the stack shuffling into place.
+          setTimeout(function () {
+            gal.classList.add('ready');
+          }, 60);
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+          window.addEventListener('resize', layout);
+        });
       })();
     </script>
     <script>
