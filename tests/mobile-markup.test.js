@@ -6,6 +6,7 @@
  */
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
+import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -464,7 +465,10 @@ describe('the phone loads Mark Up', () => {
     expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
       '<script src="../teacher-mobile/markup.js"></script>',
     );
-    expect(readFileSync('sw.js', 'utf-8')).toContain("'/teacher-mobile/markup.js'");
+    // The offline copy as the build makes it (scripts/sw-precache.mjs).
+    expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
+      '/teacher-mobile/markup.js',
+    );
     expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain("load('teacher-mobile/markup.js')");
     expect(readFileSync('teacher-mobile/shell.js', 'utf-8')).toContain("action === 'm-markup-open'");
   });

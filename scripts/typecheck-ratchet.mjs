@@ -1,16 +1,16 @@
 // scripts/typecheck-ratchet.mjs: type checking only gets wider (incremental type checks).
 //
-// A file is type-checked only when its first line is `// @ts-check` AND it is
-// in tsconfig.json "files". This guard keeps two lists in
-// scripts/typecheck-ratchet.json:
-//   checked         every file checked today. It may not lose its comment,
-//                   leave tsconfig.json, or disappear without leaving the list.
-//   notYetChecked   every other .js file under shared/, teacher/,
-//                   teacher-mobile/ and s/. This list may only shrink.
-// A new .js file under those folders must start with `// @ts-check`, be in
-// tsconfig.json, and be on the checked list.
+// tsconfig.json reads every .js file under shared/, teacher/, teacher-mobile/
+// and s/ (folder globs, no file list), and TypeScript checks the ones whose
+// first line is `// @ts-check`. So a new file needs no list: it starts with
+// `// @ts-check` and is checked. This guard holds the rest:
+//   - every file starts with `// @ts-check`, except those on notYetChecked in
+//     scripts/typecheck-ratchet.json. A checked file never loses its line.
+//   - notYetChecked only shrinks: an entry must exist, and an entry that now
+//     starts with `// @ts-check` comes off the list.
+//   - tsconfig.json reads the folders and leaves out exactly the exempt files.
 //
-// Exempt (on neither list): curriculum and comment banks, the demo class and
+// Exempt (never checked): curriculum and comment banks, the demo class and
 // minified files. They are data, so types add nothing. Same list as
 // tests/file-size.test.js.
 //
@@ -26,36 +26,26 @@ export const EXEMPT = [
   /^shared\/seed-data\.js$/,
   /\.min\.js$/,
 ];
+// tsconfig.json's "include" and "exclude", the same folders and exempt files as above.
+export const TSCONFIG_INCLUDE = ['types/globals.d.ts', ...DIRS.map(d => d + '/**/*.js')];
+export const TSCONFIG_EXCLUDE = ['shared/bank-*.js', 'shared/comment-bank.js', 'shared/seed-data.js', '**/*.min.js'];
 
 const hasTsCheck = firstLine => firstLine.replace(/^﻿/, '').trim() === '// @ts-check';
 
-// checked, notYetChecked: arrays of paths. files: [{ path, firstLine }] for every
-// .js file on disk under DIRS. tsconfigFiles: the "files" array of tsconfig.json.
+// notYetChecked: array of paths. files: [{ path, firstLine }] for every .js file
+// on disk under DIRS. tsconfig: tsconfig.json, parsed.
 // Returns an array of plain-language problems; empty means clean.
-export function findProblems({ checked, notYetChecked, files, tsconfigFiles }) {
+export function findProblems({ notYetChecked, files, tsconfig }) {
   const problems = [];
   const onDisk = new Map(files.filter(f => !EXEMPT.some(re => re.test(f.path))).map(f => [f.path, f.firstLine]));
-  const inTsconfig = new Set(tsconfigFiles);
-  const checkedSet = new Set(checked);
   const notYetSet = new Set(notYetChecked);
+  const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b);
 
-  for (const file of checked) {
-    if (!onDisk.has(file)) {
-      problems.push(
-        `${file} is on the checked list but no longer exists. If it was deleted or renamed on purpose, remove it from the list in scripts/typecheck-ratchet.json in the same change.`,
-      );
-      continue;
-    }
-    if (!hasTsCheck(onDisk.get(file))) {
-      problems.push(
-        `${file} lost its // @ts-check line. Put // @ts-check back on the first line; checked files stay checked.`,
-      );
-    }
-    if (!inTsconfig.has(file)) {
-      problems.push(
-        `${file} is no longer in the "files" list of tsconfig.json. Add it back; checked files stay checked.`,
-      );
-    }
+  if (!same(tsconfig.include, TSCONFIG_INCLUDE) || !same(tsconfig.exclude, TSCONFIG_EXCLUDE) || tsconfig.files) {
+    problems.push(
+      `tsconfig.json must read the folders, not a list of files: "include" ${JSON.stringify(TSCONFIG_INCLUDE)}, ` +
+        `"exclude" ${JSON.stringify(TSCONFIG_EXCLUDE)}, and no "files". A file is checked when it starts with // @ts-check.`,
+    );
   }
 
   for (const file of notYetChecked) {
@@ -63,31 +53,16 @@ export function findProblems({ checked, notYetChecked, files, tsconfigFiles }) {
       problems.push(
         `${file} is on the not-yet-checked list but no longer exists. Remove it from the list in scripts/typecheck-ratchet.json.`,
       );
-    } else if (hasTsCheck(onDisk.get(file)) && inTsconfig.has(file)) {
-      problems.push(
-        `${file} is now type-checked. Move it from "notYetChecked" to "checked" in scripts/typecheck-ratchet.json.`,
-      );
+    } else if (hasTsCheck(onDisk.get(file))) {
+      problems.push(`${file} is now type-checked. Take it off "notYetChecked" in scripts/typecheck-ratchet.json.`);
     }
   }
 
   for (const [file, firstLine] of onDisk) {
-    if (checkedSet.has(file)) continue;
-    const tagged = hasTsCheck(firstLine);
-    if (tagged && !inTsconfig.has(file)) {
-      problems.push(
-        `${file} starts with // @ts-check but is not in the "files" list of tsconfig.json, so nothing is checked. Add it to "files" in tsconfig.json.`,
-      );
-    }
-    if (notYetSet.has(file)) continue;
-    if (!tagged) {
-      problems.push(
-        `${file} is a new file without // @ts-check. Start the file with // @ts-check, add it to the "files" list in tsconfig.json, and add it to "checked" in scripts/typecheck-ratchet.json.`,
-      );
-    } else if (inTsconfig.has(file)) {
-      problems.push(
-        `${file} is type-checked but is not on the checked list. Add it to "checked" in scripts/typecheck-ratchet.json.`,
-      );
-    }
+    if (notYetSet.has(file) || hasTsCheck(firstLine)) continue;
+    problems.push(
+      `${file} does not start with // @ts-check. Put // @ts-check on its first line: every file is type-checked except the ones on "notYetChecked", and that list only shrinks.`,
+    );
   }
   return problems;
 }
@@ -108,12 +83,7 @@ export function run(root) {
   const tsconfig = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.json'), 'utf-8'));
   const files = [];
   for (const dir of DIRS) walk(root, dir, files);
-  return findProblems({
-    checked: lists.checked,
-    notYetChecked: lists.notYetChecked,
-    files,
-    tsconfigFiles: tsconfig.files || [],
-  });
+  return findProblems({ notYetChecked: lists.notYetChecked, files, tsconfig });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
