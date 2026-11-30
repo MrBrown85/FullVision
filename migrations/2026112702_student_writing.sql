@@ -1,4 +1,4 @@
--- Write Your Work: students' typed work (2026-11-27). NOT APPLIED. Needs Colin's OK before it is applied.
+-- Write Your Work: students' typed work (2026-11-27). APPLIED 2026-11-30 (05:34 UTC) on the owner's OK; post-check ok on every row.
 -- A student types or pastes their work on the student page's Send Work, as formatted text, and sends it as the
 -- work itself, with or without photos. A draft is kept on the server as they type, follows them to another
 -- device and is never shown to the teacher. The teacher pins comments to passages; the student sees them
