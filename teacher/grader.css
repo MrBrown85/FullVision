@@ -1301,47 +1301,30 @@ button.grader-chip {
   font-size: var(--text-base);
   font-weight: 600;
 }
-/* The four levels share the row equally, the chosen one too: its − | +
-   sits inside its thumb, over the name's end while pointed at or focused;
-   a fine-tune taken reads as the level's code with its sign (below). */
+/* The four levels share the row equally. The chosen one reads its code
+   with its sign (DEV, DEV+, PRF−) in the room its − | + leaves beside it,
+   so neither covers the other; where even that is too narrow (a 400 px
+   rubric, a wide font), the chosen level takes a little more of the row
+   (GraderFoot). */
 .grader-dialog .grdl-pick {
-  position: relative;
+  display: flex;
+  align-items: center;
   flex: 1 1 0;
   min-width: 0;
 }
 .grader-dialog .grdl-pick > .grdl-level.is-on {
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0 var(--space-1);
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .grader-dialog .grdl-pick .grdl-stepper {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  bottom: 2px;
-  padding: 0 2px;
-  border-radius: 6px;
-  background: inherit;
-  opacity: 0;
-  pointer-events: none;
+  flex: none;
+  padding-right: 2px;
 }
-.grader-dialog .grdl-pick.l1 .grdl-stepper {
-  background: var(--score-1);
-}
-.grader-dialog .grdl-pick.l2 .grdl-stepper {
-  background: var(--score-2);
-}
-.grader-dialog .grdl-pick.l3 .grdl-stepper {
-  background: var(--score-3);
-}
-.grader-dialog .grdl-pick.l4 .grdl-stepper {
-  background: var(--score-4);
-}
-.grader-dialog .grdl-pick:hover .grdl-stepper,
-.grader-dialog .grdl-pick:focus-within .grdl-stepper {
-  opacity: 1;
-  pointer-events: auto;
+.grader-dialog .grdl-pick .grdl-stepper button {
+  width: 22px;
 }
 /* Beside the work, every row puts its label over its control, so nothing
    is squeezed into a side column or runs past the edge. Without the work
@@ -1812,8 +1795,8 @@ button.grader-chip {
   }
 }
 
-/* The chosen level with a + or − reads as its code with its sign ("DEV+"), so the level and its
-   fine-tune show whole in the rubric's buttons (Colin, Nov 30 2026: "it should read DEV+ to save
+/* The chosen level reads as its code with its sign ("DEV", "DEV+"), so the level and its
+   fine-tune show whole beside its − | + (Colin, Nov 30 2026: "it should read DEV+ to save
    space. teachers know those codes"). The whole name is the button's name and its hover. */
 .lvl-code {
   display: none;

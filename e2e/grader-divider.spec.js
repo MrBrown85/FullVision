@@ -301,9 +301,9 @@ async function setMode(page, { place, size }) {
 // A level fine-tuned, so DEV+ shows: the first criterion at Developing +.
 async function devPlus(dialog) {
   const crit = dialog.locator('.grdt-crit').first();
-  if (!(await crit.locator('.grdl-level.has-code').count())) {
-    await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
-    await crit.locator('.grdl-pick').hover();
+  if ((await crit.locator('.grdl-level.is-on .lvl-code').textContent()) !== 'DEV+') {
+    if (!(await crit.locator('.grdl-level.is-on[data-level="2"]').count()))
+      await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
     await crit.locator('.grdl-stepper [data-mod="1"]').click();
   }
   await expect(crit.locator('.grdl-level.has-code .lvl-code')).toHaveText('DEV+');
@@ -352,14 +352,15 @@ test('a chosen level fine-tuned reads its code with its sign: DEV+', async ({ pa
   const crit = dialog.locator('.grdt-crit').first();
   await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
   const chosen = crit.locator('.grdl-level.is-on');
-  await expect(chosen).toHaveText(/Developing/);
-  await crit.locator('.grdl-pick').hover();
+  // Chosen, it reads its code beside its − | +, and is named by its whole name.
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV');
+  await expect(chosen).toHaveAccessibleName('Developing');
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
   await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV+');
   // The whole level is its name for a screen reader.
   await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV');
 });
 
 for (const [width, height] of [
@@ -465,3 +466,49 @@ test('a tap after a touch drag swaps the sizes; an upright iPad keeps no width f
   ).toEqual([null, null]);
   await context.close();
 });
+
+/* The chosen level's code shows whole beside its − | +, never under it: at 1280, 1366 and 1440, both fonts,
+   with −, nothing and +. */
+for (const font of ['page', 'wide']) {
+  test(`the chosen level's code stands clear of its − | + (${font} font)`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1440, height: 860 });
+    const at = await demo(page);
+    for (const [width, height] of [
+      [1280, 720],
+      [1366, 657],
+      [1440, 860],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const dialog = await openGrader(page, at.sid);
+      await useFont(page, font);
+      await page.evaluate(() => window.PageAssignments.render());
+      const crit = dialog.locator('.grdt-crit').first();
+      if (!(await crit.locator('.grdl-level.is-on[data-level="2"]').count()))
+        await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
+      for (const [mod, code] of [
+        ['-1', 'DEV−'],
+        [null, 'DEV'],
+        ['1', 'DEV+'],
+      ]) {
+        const pressed = crit.locator('.grdl-stepper [aria-pressed="true"]');
+        if (mod === null && (await pressed.count())) await pressed.click();
+        if (mod) {
+          const b = crit.locator('.grdl-stepper [data-mod="' + mod + '"]');
+          if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
+        }
+        const where = font + ' ' + width + 'x' + height + ' ' + code;
+        await expect(crit.locator('.grdl-level.is-on .lvl-code'), where).toHaveText(code);
+        const m = await crit.evaluate(c => {
+          const label = c.querySelector('.grdl-level.is-on');
+          const code = label.querySelector('.lvl-code').getBoundingClientRect();
+          const stepper = c.querySelector('.grdl-stepper').getBoundingClientRect();
+          return { right: code.right, stepper: stepper.left, sw: label.scrollWidth, cw: label.clientWidth };
+        });
+        expect(m.right, where).toBeLessThanOrEqual(m.stepper);
+        expect(m.sw, where).toBeLessThanOrEqual(m.cw);
+      }
+      await page.keyboard.press('Escape');
+    }
+  });
+}

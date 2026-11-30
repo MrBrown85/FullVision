@@ -35,8 +35,8 @@
       '</span><span class="lvl-code" aria-hidden="true"></span>';
   }
 
-  /* A chosen level with a + or − reads "DEV+" (scoreLevelCode); its name and
-     hover are the whole level ("Developing +"). */
+  /* The chosen level reads its code with its sign, "DEV" or "DEV+" (scoreLevelCode),
+     beside its − | +; its name and hover are the whole level ("Developing +"). */
   function _codes(dialog) {
     dialog.querySelectorAll('.grader-panel-col .grdl-pick').forEach(function (pick) {
       var b = pick.querySelector('button[data-level]');
@@ -44,12 +44,14 @@
       if (!b || !b.querySelector('.lvl-code')) return;
       var level = Number(b.dataset.level);
       var mod = on ? Number(on.getAttribute('data-mod')) : 0;
-      var code = mod ? scoreLevelCode(level, mod) : '';
+      var code = scoreLevelCode(level, mod);
       b.querySelector('.lvl-code').textContent = code;
       b.classList.toggle('has-code', !!code);
-      if (!mod) return b.setAttribute('aria-label', b.querySelector('.lvl-full').textContent);
-      b.setAttribute('aria-label', scoreLevelText(level, mod));
-      if (!b.title) b.title = scoreLevelText(level, mod);
+      b.setAttribute('aria-label', mod ? scoreLevelText(level, mod) : b.querySelector('.lvl-full').textContent);
+      if (mod && !b.title) b.title = scoreLevelText(level, mod);
+      // Too narrow for the code beside its − | +: the chosen level takes a little more of the row.
+      pick.style.removeProperty('flex-grow');
+      for (var g = 1.4; g < 2.5 && b.scrollWidth > b.clientWidth + 1; g += 0.4) pick.style.flexGrow = String(g);
     });
   }
 
