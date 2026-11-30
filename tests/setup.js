@@ -383,6 +383,7 @@ load('teacher/cm-pts-save.js');
 load('teacher/cm-pts-pointer.js');
 load('teacher/cm-students.js');
 load('teacher/cm-roster-import.js');
+load('teacher/cm-import-pronouns.js');
 load('teacher/cm-guardians.js');
 load('teacher/cm-other-classes.js');
 load('teacher/cm-grading.js');

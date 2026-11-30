@@ -16,9 +16,8 @@ var CmRosterFile = (function () {
      student number, a date, a name), and the guess is marked. A column that
      looks like designations is only suggested: designations are never
      imported unless the teacher chooses them. A file with no header the
-     importer knows is read in the old fixed order: First, Last, Preferred,
-     Pronouns, Student Number, Date of Birth, Email; or Name, Preferred,
-     Pronouns with fewer than four columns. */
+     importer knows is read in the old fixed order (rosterImportTable). A
+     Gender column only suggests pronouns (cm-import-pronouns.js). */
   var ROSTER_IMPORT_FIELDS = [
     ['', 'Ignore'],
     ['lastName', 'Last Name'],
@@ -33,6 +32,7 @@ var CmRosterFile = (function () {
     ['parentEmail2', 'Parent Email 2'],
     ['designations', 'Designations'],
     ['ell', 'ELL'],
+    ['gender', 'Gender'],
   ];
   /* The column menu: each choice says what it takes, so there are no rules
      to read up front. */
@@ -53,6 +53,7 @@ var CmRosterFile = (function () {
         ['dateOfBirth', '2012-05-15, May 15 2012, or 5/15/2012.'],
         ['pronouns', 'As written, like she/her.'],
         ['email', 'Their school address.'],
+        ['gender', 'M, F or X. Suggests pronouns to check; not kept.'],
       ],
     ],
     [
@@ -101,6 +102,7 @@ var CmRosterFile = (function () {
     parentEmail2: ['parent email 2', 'guardian email 2', 'parent 2 email', 'guardian 2 email', 'second parent email'],
     designations: ['designation', 'designations', 'special ed', 'special education', 'special ed category'],
     ell: ['ell', 'esl', 'ell status', 'esl status', 'english language learner'],
+    gender: ['gender', 'sex'],
   };
   /* Columns a class list often has that FullVision doesn't keep. They are
      left out on purpose, so a file with them still goes straight through. */
@@ -110,8 +112,6 @@ var CmRosterFile = (function () {
     'gr',
     'homeroom',
     'hr',
-    'gender',
-    'sex',
     'yog',
     'year of graduation',
     'block',

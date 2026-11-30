@@ -63,7 +63,7 @@ test('A new class: a MyEd class list goes straight in, then Undo takes it back o
   await expect(review).toContainText(
     "This is a class list from MyEducation BC. Every column was read, so there's nothing to match.",
   );
-  await expect(review).toContainText('Left out: Grade, Homeroom and Gender.');
+  await expect(review).toContainText('Left out: Grade and Homeroom.');
   await expect(review.locator('.cm-import-field-btn')).toHaveCount(0);
   await review.getByRole('button', { name: 'Add 3 Students' }).click();
 
@@ -75,6 +75,40 @@ test('A new class: a MyEd class list goes straight in, then Undo takes it back o
   await expect(page.getByRole('heading', { name: 'Import Undone' })).toBeVisible();
   await expect(page.locator('.cm-rs-row')).toHaveCount(0);
   expect(await page.evaluate(id => getStudents(id).length + getWithdrawnStudents(id).length, cid)).toBe(0);
+});
+
+test('Gender suggests pronouns beside each name; the teacher changes one before adding', async ({ page }) => {
+  await enterDemo(page);
+  const cid = await page.evaluate(() => createCourse({ name: 'Science 8 Block E' }).id);
+  await openStudents(page, cid);
+  const empty = page.getByRole('region', { name: 'Add Your Students' });
+  await chooseFile(
+    page,
+    empty.getByRole('button', { name: 'Choose File' }),
+    'FullVision field set.csv',
+    'Legal last name,Legal first name,Usual Name,Pupil #,Date of birth (mm/dd/yyyy),Gender,Primary email\n' +
+      'Bains,Arjun,AJ,1203400,04/10/2012,M,arjun.b@learn.example.ca\n' +
+      'Castillo,Maya,,1203407,02/03/2012,F,maya.c@learn.example.ca\n' +
+      'Dhillon,Sam,,1203414,07/06/2012,X,sam.d@learn.example.ca\n',
+  );
+  const review = page.locator('.cm-import-review');
+  await expect(review.getByRole('heading', { name: 'Ready to Add 3 Students' })).toBeVisible();
+  await expect(review.locator('.cm-import-list-row.is-head')).toContainText('Pronouns From Gender');
+  await expect(review.getByRole('combobox', { name: 'Pronouns for Arjun Bains' })).toHaveValue('he/him');
+  await expect(review.getByRole('combobox', { name: 'Pronouns for Sam Dhillon' })).toHaveValue('they/them');
+  await review.getByRole('combobox', { name: 'Pronouns for Maya Castillo' }).selectOption('they/them');
+  await expect(review.getByRole('combobox', { name: 'Pronouns for Maya Castillo' })).toHaveValue('they/them');
+  await review.getByRole('button', { name: 'Add 3 Students' }).click();
+  await expect(page.getByRole('region', { name: '3 Students Added to Science 8 Block E' })).toBeVisible();
+  const saved = await page.evaluate(
+    id => getStudents(id).map(s => [s.firstName, s.pronouns, s.dateOfBirth, 'gender' in s]),
+    cid,
+  );
+  expect(saved).toEqual([
+    ['Arjun', 'he/him', '2012-04-10', false],
+    ['Maya', 'they/them', '2012-02-03', false],
+    ['Sam', 'they/them', '2012-07-06', false],
+  ]);
 });
 
 test('A file of your own: columns checked over your rows, problems on their rows', async ({ page }) => {

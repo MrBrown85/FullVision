@@ -15,7 +15,7 @@ keywords:
   - download
   - field set
   - Pupil #
-checked: 2026-11-27
+checked: 2026-11-29
 pages:
   - /dashboard
 demo: /dashboard
@@ -27,6 +27,7 @@ labels:
   - Add Your Students
   - What This File Will Change
   - Save Changes
+  - Pronouns From Gender
 next:
   - add-your-students
   - set-up-grading
@@ -62,8 +63,9 @@ The field set is kept in MyEd, so this step is done once, not once a class.
 
 1. Open **Class Settings**, select the class, then open the **Students** tab.
 2. In a new class, choose **Choose File** under **Add Your Students**, or drop the file there. In a class that has students, choose **Import Roster** first. Select the file from the Downloads folder. There is no need to open it in Excel first.
-3. MyEd column names, such as Legal last name, Usual Name and Pupil #, are read as they are, so a MyEd class list goes straight to Ready to Add with nothing to match. Grade, Homeroom and Gender are left out.
-4. Check the list, then choose the button that adds the students. In a class that has students, check **What This File Will Change**, then choose **Save Changes**.
+3. MyEd column names, such as Legal last name, Usual Name and Pupil #, are read as they are, so a MyEd class list goes straight to Ready to Add with nothing to match. Grade and Homeroom are left out.
+4. Gender suggests pronouns: M he/him, F she/her, X they/them. They show under **Pronouns From Gender** beside each name. Gender is a legal record, not a student's pronouns, so check each one and change any that are wrong before adding. A suggestion never replaces pronouns already in FullVision, and Gender itself is not kept.
+5. Check the list, then choose the button that adds the students. In a class that has students, check **What This File Will Change**, then choose **Save Changes**.
 
 Repeat Steps 2 and 3 for each class.
 
