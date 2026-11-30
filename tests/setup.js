@@ -405,6 +405,7 @@ load('teacher/cm-competency-cards.js');
 load('teacher/dash-class-manager.js');
 load('teacher/dash-inbox-questions.js');
 load('teacher/dash-row-fit.js');
+load('teacher/dash-notes-need.js');
 load('teacher/dash-row-size.js');
 load('teacher/dash-coming-up.js');
 load('teacher/dash-overview.js');

@@ -321,6 +321,7 @@ const PRECACHE_URLS = [
   '/teacher/cm-competency-cards.js',
   '/teacher/dash-class-manager.js',
   '/teacher/dash-row-fit.js',
+  '/teacher/dash-notes-need.js',
   '/teacher/dash-row-size.js',
   '/teacher/dash-coming-up.js',
   '/teacher/dash-overview.js',

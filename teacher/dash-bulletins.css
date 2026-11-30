@@ -819,7 +819,8 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
 }
 /* Notes that fill the row: DashRowSize (the fit) sets the columns (inline), --dbn-h (a note's height),
    --dbn-lines and --dbn-font, and hides the notes the columns have no room for. A note is at
-   least 240 px across, 16 px apart, 12 px under the title, as tall as the tile leaves up to 168 px. */
+   least 240 px across, 16 px apart, 12 px under the title, as tall as the tile leaves up to 168 px, and taller, up to
+   all the tile's height, when a message needs it: the notes in a row share one height. */
 .dash-bulletins-tile.is-notes.is-fit .dash-bulletins-head {
   height: 24px;
   margin-bottom: 12px !important;

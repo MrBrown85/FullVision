@@ -257,7 +257,6 @@ window.DashRowSize = (function () {
     var notes = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ol.querySelectorAll('.dash-bulletins-row')));
     var shown = Math.min(notes.length, cols);
     var noteH = F.g4(Math.min(bulH - 76, F.K.NOTE_MAX));
-    var lines = Math.max(1, Math.trunc((noteH - 24 - 16 - 16) / 20));
     // With room to spare the blank note is one more column: every note and Write a Bulletin
     // share the row in equal parts, up to 420 px each, so the blank is never a wide empty box.
     var room0 = notes.length < cols;
@@ -278,10 +277,12 @@ window.DashRowSize = (function () {
       room ? 'repeat(' + (shown + 1) + ', ' + w + 'px)' : 'repeat(' + shown + ', minmax(0, 1fr))',
       'important',
     );
+    ol.style.setProperty('--dbn-font', _windows() ? '15px' : '14px');
+    noteH = DashNotesNeed.grow(ol, notes, shown, noteH, F.g4(bulH - 76)); // a long message grows into spare room
+    var lines = Math.max(1, Math.trunc((noteH - 24 - 16 - 16) / 20));
     ol.style.setProperty('--dbn-h', Math.max(noteH, 0) + 'px');
     ol.style.setProperty('--dbn-lines', String(lines));
     ol.style.setProperty('--dbn-lines-rem', String(Math.max(1, lines - 1)));
-    ol.style.setProperty('--dbn-font', _windows() ? '15px' : '14px');
     var more = tile.querySelector('.dash-bulletins-more');
     if (more) {
       more.textContent = notes.length > cols ? '+ ' + (notes.length - cols) + ' More' : '';

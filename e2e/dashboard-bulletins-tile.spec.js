@@ -485,6 +485,96 @@ test('a note is as tall as its words need: on a tall tile it is not a strip of e
   expect(c.blankInside).toBe(true);
 });
 
+/* Colin, Nov 30: a long note was cut at five lines ("Have a…") with empty tile under it. A note now grows to show
+   all its words, up to the room the tile has; the notes in a row share the tallest one's height. */
+const LONG =
+  'One two three four five six seven eight nine ten. Eleven twelve thirteen fourteen fifteen sixteen seventeen. ' +
+  'Eighteen nineteen twenty twenty-one twenty-two twenty-three. Twenty-four twenty-five twenty-six twenty-seven ' +
+  'twenty-eight twenty-nine thirty. Thirty-one thirty-two thirty-three thirty-four thirty-five thirty-six.';
+
+/** Whether each shown note's words are all on the paper, and whether all are inside the tile. */
+async function wordsShown(page) {
+  return page.evaluate(() => {
+    const tile = document.querySelector('.dash-bulletins-tile').getBoundingClientRect();
+    const shown = [...document.querySelectorAll('.dash-bulletins-row')].filter(
+      r => getComputedStyle(r).display !== 'none',
+    );
+    return {
+      whole: shown.map(r => {
+        const w = r.querySelector('.dash-bulletins-words');
+        return w.scrollHeight <= w.clientHeight + 1;
+      }),
+      heights: shown.map(r => r.offsetHeight),
+      // Drawn rectangles: a tilted note's corner may reach 2 px past its box.
+      inside: shown.every(r => r.getBoundingClientRect().bottom <= tile.bottom + 2),
+    };
+  });
+}
+
+/** Two bulletins, a long one and a short reminder, in a window `w` x `h`. */
+async function longAndShort(page, w, h) {
+  await page.setViewportSize({ width: w, height: h });
+  await open(page);
+  await page.evaluate(long => {
+    const real = window.getBulletins;
+    window.getBulletins = cid =>
+      real(cid)
+        .slice(0, 2)
+        .map((b, i) =>
+          Object.assign(
+            {},
+            b,
+            i === 0
+              ? { kind: 'announcement', files: [], body: long }
+              : { kind: 'reminder', files: [], body: 'Bring your notebook.' },
+          ),
+        );
+    PageDashboard.render();
+  }, LONG);
+  await expect(page.locator('.dash-bulletins-tile')).toHaveClass(/is-notes/);
+}
+
+for (const wide of [false, true]) {
+  test(`a long note on a tall tile shows all its words, and the short one beside it matches its height${wide ? ' in a wide font' : ''}`, async ({
+    page,
+  }) => {
+    // About the window in Colin's screenshot: the Inbox at its largest, so Bulletins has spare height.
+    await longAndShort(page, 2000, 1300);
+    if (wide) {
+      await page.addStyleTag({ content: WIDE });
+      await page.evaluate(() => PageDashboard.render());
+    }
+    await expect.poll(async () => (await wordsShown(page)).whole).toEqual([true, true]);
+    const s = await wordsShown(page);
+    expect(s.heights[0]).toBeGreaterThan(168);
+    expect(s.heights[1]).toBe(s.heights[0]);
+    expect(s.inside).toBe(true);
+  });
+}
+
+test('a long note on a short tile is cut to what fits, and stays inside the tile', async ({ page }) => {
+  await longAndShort(page, 1280, 800);
+  // The fit runs after the render has drawn.
+  await expect.poll(async () => (await wordsShown(page)).inside).toBe(true);
+  expect((await wordsShown(page)).whole[0]).toBe(false);
+});
+
+test('two short notes on a tall tile stay their usual height', async ({ page }) => {
+  await page.setViewportSize({ width: 2000, height: 1300 });
+  await open(page);
+  await page.evaluate(() => {
+    const real = window.getBulletins;
+    window.getBulletins = cid =>
+      real(cid)
+        .slice(0, 2)
+        .map(b => Object.assign({}, b, { kind: 'announcement', files: [], body: 'Bring your lab notebook.' }));
+    PageDashboard.render();
+  });
+  await expect(page.locator('.dash-bulletins-tile')).toHaveClass(/is-notes/);
+  const s = await wordsShown(page);
+  expect(Math.max(...s.heights)).toBeLessThanOrEqual(168);
+});
+
 test('a bulletin that is a photo and no words shows the photo on its note', async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1050 });
   await open(page);
