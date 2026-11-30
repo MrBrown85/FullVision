@@ -62,52 +62,52 @@ const held = page =>
       .map(e => e.getAttribute('data-fact')),
   );
 
-const probe = (page, tag) =>
-  page
-    .evaluate(t => {
-      const sc = document.querySelector('.wc-left');
-      const l = document.querySelector('.wc-left'),
-        r = document.querySelector('.wc-right');
-      const rows = [...document.querySelectorAll('.wc-box[data-part="strength"] .wc-body > *')].map(
-        e =>
-          (e.getAttribute('data-fact') || e.className).slice(0, 18) +
-          ':' +
-          Math.round(e.getBoundingClientRect().top) +
-          '/' +
-          Math.round(e.getBoundingClientRect().height),
-      );
-      const boxes = [...document.querySelectorAll('.wc-box')].map(
-        b => b.getAttribute('data-part') + (b.querySelector('[aria-expanded="true"]') ? '+' : '-'),
-      );
-      return (
-        t +
-        ' ' +
-        JSON.stringify({
-          sc: sc && getComputedStyle(sc).overflowY,
-          top: sc && sc.scrollTop,
-          max: sc && sc.scrollHeight - sc.clientHeight,
-          ch: sc && sc.clientHeight,
-          left: l && Math.round(l.getBoundingClientRect().height),
-          right: r && Math.round(r.getBoundingClientRect().height),
-          doc: document.scrollingElement.scrollTop,
-          draws: window.__draws,
-          boxes,
-          rows,
-        })
-      );
-    }, tag)
-    .then(x => console.log('PROBE', x));
-
 for (const font of FONTS)
   for (const slow of [1, 5]) {
     test.describe(`${font} font, CPU x${slow}`, () => {
       test.beforeEach(async ({ page }) => {
         await open(page);
         await useFont(page, font);
+        await page.evaluate(() => {
+          const t0 = performance.now();
+          const log = (window.__log = []);
+          const T = () => Math.round(performance.now() - t0);
+          const sc = document.querySelector('.wc-left');
+          sc.addEventListener('scroll', () => log.push(T() + ' scroll ' + Math.round(sc.scrollTop)));
+          document.addEventListener(
+            'focusin',
+            e =>
+              log.push(T() + ' focus ' + (e.target.getAttribute('data-do') || e.target.className || e.target.tagName)),
+            true,
+          );
+          document.addEventListener('pointerdown', e => log.push(T() + ' down y=' + Math.round(e.clientY)), true);
+          document.addEventListener(
+            'click',
+            e =>
+              log.push(
+                T() +
+                  ' click y=' +
+                  Math.round(e.clientY) +
+                  ' ' +
+                  (e.target.getAttribute && e.target.getAttribute('data-do')),
+              ),
+            true,
+          );
+          new MutationObserver(() => log.push(T() + ' draw top=' + Math.round(sc.scrollTop))).observe(
+            document.querySelector('#wc-boxes'),
+            { childList: true },
+          );
+          window.__mark = s => log.push(T() + ' TEST ' + s);
+        });
         if (slow > 1) {
           const cdp = await page.context().newCDPSession(page);
           await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
         }
+      });
+
+      test.afterEach(async ({ page }, info) => {
+        if (true)
+          console.log('PROBE ' + info.title.slice(-30) + '\n' + (await page.evaluate(() => window.__log.join('\n'))));
       });
 
       test('Strength: Say This on a lower row names the group and the page keeps its place; x reverses it (probe) @flaky', async ({
@@ -137,26 +137,15 @@ for (const font of FONTS)
             p = p.parentElement;
           return p ? p.scrollTop : 0;
         });
-        if (!scrolled) await probe(page, 'NOSCROLL id=' + id + ' says=' + n);
+        await page.evaluate(s => window.__mark('scrolled=' + s), scrolled);
         expect(scrolled).toBeGreaterThan(0);
 
-        await page.evaluate(() => {
-          window.__draws = [];
-          const t0 = performance.now();
-          new MutationObserver(() => window.__draws.push(Math.round(performance.now() - t0))).observe(
-            document.querySelector('#wc-boxes'),
-            { childList: true },
-          );
-        });
-        await probe(page, 'before id=' + id + ' next=' + next + ' says=' + n + ' scrolled=' + scrolled);
         const before = await topOf(page, next);
+        await page.evaluate(b => window.__mark('before=' + b), before);
         await say.click();
         await expect(box(page, 'strength').locator('.wc-group')).toHaveCount(1);
         await expect(box(page, 'strength').locator('.wc-group')).toHaveText('In the Comment');
         await settle(page);
-        await probe(page, 'after');
-        await page.waitForTimeout(800);
-        await probe(page, 'after800');
         // The row is now in the group, under the heading, and the next row stayed put.
         expect(await held(page)).toEqual([id]);
         expect(
