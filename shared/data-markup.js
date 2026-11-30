@@ -265,9 +265,13 @@ function saveMarkup(cid, fileId, marks, baseRev, key) {
    not been given (list_assessment_markup's waiting): what To Return should
    count beside drafts. */
 function studentMarkupWaiting(cid, sid, aid) {
-  return getAssessmentMarkup(cid, aid).some(function (r) {
-    return r.enrollment_id === sid && r.waiting;
-  });
+  // Comments pinned to writing wait the same way (shared/data-writing-comments.js).
+  return (
+    writingCommentsWaiting(cid, sid, aid) ||
+    getAssessmentMarkup(cid, aid).some(function (r) {
+      return r.enrollment_id === sid && r.waiting;
+    })
+  );
 }
 
 /* True when a page of the student's OWN work on `aid` (one submission
@@ -277,12 +281,16 @@ function studentMarkupWaiting(cid, sid, aid) {
    a group-mate's pages do not count for this student. Signed in there are
    no marks here (getAssessmentMarkup reads none). */
 function _teacherMarksOnWork(cid, sid, aid, submissionId) {
-  return getAssessmentMarkup(cid, aid).some(function (r) {
-    if (r.enrollment_id !== sid || !r.marks || !Array.isArray(r.marks.marks) || !r.marks.marks.length) return false;
-    if (!submissionId) return true;
-    var page = _markupPage(cid, r.file_id);
-    return !!page && page.submission.id === submissionId;
-  });
+  // A comment pinned to the writing counts as a mark (shared/data-writing-comments.js).
+  return (
+    writingCommented(cid, sid, aid, submissionId) ||
+    getAssessmentMarkup(cid, aid).some(function (r) {
+      if (r.enrollment_id !== sid || !r.marks || !Array.isArray(r.marks.marks) || !r.marks.marks.length) return false;
+      if (!submissionId) return true;
+      var page = _markupPage(cid, r.file_id);
+      return !!page && page.submission.id === submissionId;
+    })
+  );
 }
 
 /* Return, with the marks (return_work): returnGrades unchanged, then each
@@ -307,7 +315,8 @@ function returnWork(cid, aid, studentIds) {
   var rows = getAssessmentMarkup(cid, aid).filter(function (r) {
     return listed[r.enrollment_id] && r.waiting;
   });
-  if (!rows.length) return out;
+  // Comments on writing are given with the marks (shared/data-writing-comments.js).
+  if (!rows.length) return giveWritingComments(cid, aid, ids, out);
   var draft = _studentFeedbackDraft(cid);
   var now = new Date().toISOString();
   rows.forEach(function (r) {
@@ -319,55 +328,7 @@ function returnWork(cid, aid, studentIds) {
     if (out.marks_enrollment_ids.indexOf(r.enrollment_id) < 0) out.marks_enrollment_ids.push(r.enrollment_id);
   });
   _studentFeedbackWrite(cid, draft);
-  return out;
-}
-
-/* The given marks on one student's pages of `aid`, or [] when the student
-   sees none: the piece is set not to show them (Students See Your Mark
-   Up off) or Missing or Excused is on it. null for a piece not in the class. */
-function _studentMarkupFiles(cid, sid, aid) {
-  if (!_assessmentById(cid, aid)) return null;
-  if (getAssessmentStudentWork(cid, aid).students_see_markup === false) return [];
-  var status = getAssignmentStatus(cid, sid, aid);
-  if (status === 'NS' || status === 'EXC') return [];
-  var kept = _markupKeptMap(cid);
-  var out = [];
-  if (!_markupAny(kept)) return out;
-  _workSentIn(cid, 'pair', aid, sid).forEach(function (s) {
-    _workPagesInOrder(s).forEach(function (f) {
-      var k = f && kept[f.id];
-      if (k && k.given) out.push({ file_id: f.id, marks: _studentWorkCopy(k.given), given_at: k.given_at || null });
-    });
-  });
-  return out;
-}
-
-/* What the student sees on their pages of `aid` (the student's
-   markup(...)): { ok: true, files: [{ file_id, marks, given_at }] }, the
-   given copy only. { ok: false, error: 'not_found' } for a piece not in
-   the class. A class that keeps no student-page rows: { ok: true, files: [] }. */
-function getStudentMarkup(cid, sid, aid) {
-  if (!_fbReads(cid)) return { ok: true, files: [] };
-  var files = _studentMarkupFiles(cid, sid, aid);
-  return files ? { ok: true, files: files } : { ok: false, error: 'not_found' };
-}
-
-/* "3 notes on your work": feedback(...).marks for one student and piece,
-   { pages, notes } over the given marks the student sees, or null when
-   there are none (not yet returned with marks, hidden). */
-function getStudentMarkCounts(cid, sid, aid) {
-  if (!_fbReads(cid)) return null;
-  var files = (_studentMarkupFiles(cid, sid, aid) || []).filter(function (f) {
-    return f.marks && Array.isArray(f.marks.marks) && f.marks.marks.length > 0;
-  });
-  if (!files.length) return null;
-  var notes = 0;
-  files.forEach(function (f) {
-    f.marks.marks.forEach(function (m) {
-      if (m && m.type === 'note') notes++;
-    });
-  });
-  return { pages: files.length, notes: notes };
+  return giveWritingComments(cid, aid, ids, out);
 }
 
 /* Demo Mode's sample marks (seed-data.js): { file_id: { v: 1, marks } },

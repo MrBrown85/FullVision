@@ -121,3 +121,13 @@ Pictures in writing, comments from the student back to the teacher, suggestions 
 - **contenteditable differs by browser**, mostly in lists, tables and paste. The model owns the document; the DOM is redrawn from it after every structural change, so a browser's own markup never reaches the server.
 - **Offsets drift** if the browser and database count differently. One fixture set checked on both sides.
 - **Autosave and the outbox.** Draft saves are not queued in the offline outbox (a stale queued draft would overwrite newer work); they retry in place and show Not Saved.
+
+## Handoff (Nov 30 2026)
+
+Handed to another account mid-W6. W1 to W5 are on `main` (W3's edge function deployed from main @ 7fb9858e), all behind `studentWriting`; none of it is released (the last release is #2050).
+
+**W6 is finished** (the pull request from `claude/writing-comments-w6`). One gap stays open by choice: signed in, To Return counts waiting comments only for submissions the grader has opened, since no class list carries writing's waiting state; and `save_writing_comments` is not coalesced in the outbox (each save is its own entry, with the rev it will make).
+
+**The approved design** is the artboard "Pinned Comments on Student Writing" (https://claude.ai/artifact/PSmAAoLB9FkYLJRAK173Ac, on the old account: Colin shares it). Colin approved its revised row: Comment with nothing selected pins to the sentence clicked; a ✕ on the card, no Cancel; From the Bank fills the field to edit, most used first; Add to Bank keeps a typed comment in the rubric's overall comments; the comment column shows only while there are comments; the writing's words stay at reading size and reflow. For W7: on a phone each comment sits under its paragraph; on a Chromebook in a column, the returned screen 960 px wide.
+
+**After W6:** W7, W8 and W9 as above. W9 needs a real iPhone and iPad check: WebKit fails at sign-in on the old Mac for every student spec, so the editor has not run in WebKit.

@@ -1,0 +1,275 @@
+// @ts-check
+/* writing-comments-view.js — what the grader draws for comments on a student's writing (Write Your Work, W6;
+   teacher/writing-comments.js keeps the state and saves). The column of cards beside the sheet, each level with its
+   words; the card being written; the Comment button by a selection; the sentence lit while Comment is on; the
+   Bank's menu. Every word is escaped. */
+window.WritingCommentsView = (function () {
+  'use strict';
+  var BUBBLE =
+    '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>';
+  var PENCIL =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  var TRASH =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  var BANK =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4zM12 7v6M9 10h6"/></svg>';
+  var X =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  /** @param {string} s */
+  function esc(s) {
+    return window.WritingHtml.esc(s);
+  }
+  /** @param {any} on */
+  function pagesOf(on) {
+    return on.box.closest('.grader-work-pages');
+  }
+
+  /** @param {any} c @param {number} n @param {boolean} lit */
+  function savedHtml(c, n, lit) {
+    var add = lit && !window.WritingComments.inBank(c.text);
+    return (
+      '<div class="wc-card' +
+      (lit ? ' is-lit' : '') +
+      '" data-id="' +
+      esc(c.id) +
+      '"><div class="wc-card-top"><span class="wc-card-num">' +
+      n +
+      '</span><span class="wc-gap"></span>' +
+      (lit
+        ? (add
+            ? '<button type="button" class="wc-icon" data-wc="addbank" data-id="' +
+              esc(c.id) +
+              '" aria-label="Add to Bank" title="Add to Bank">' +
+              BANK +
+              '</button>'
+            : '') +
+          '<button type="button" class="wc-icon" data-wc="edit" data-id="' +
+          esc(c.id) +
+          '" aria-label="Edit Comment ' +
+          n +
+          '" title="Edit">' +
+          PENCIL +
+          '</button>' +
+          '<button type="button" class="wc-icon" data-wc="delete" data-id="' +
+          esc(c.id) +
+          '" aria-label="Delete Comment ' +
+          n +
+          '" title="Delete">' +
+          TRASH +
+          '</button>'
+        : '') +
+      '</div><p class="wc-card-text">' +
+      esc(c.text) +
+      '</p></div>'
+    );
+  }
+
+  /** @param {any} e @param {number} n @param {any[]} bank */
+  function editingHtml(e, n, bank) {
+    return (
+      '<div class="wc-card is-lit is-editing" data-editing="' +
+      esc(e.id) +
+      '"><div class="wc-card-top"><span class="wc-card-num">' +
+      n +
+      '</span><button type="button" class="wc-icon wc-close" data-wc="close" aria-label="Close" title="Close (Esc)">' +
+      X +
+      '</button></div><textarea class="wc-field" rows="3" maxlength="1000" aria-label="Comment ' +
+      n +
+      '" placeholder="Add a comment">' +
+      esc(e.text) +
+      '</textarea>' +
+      (bank.length
+        ? '<div class="wc-bank-menu" role="menu" aria-label="From the Bank" hidden>' +
+          bank
+            .map(function (b) {
+              return (
+                '<button type="button" class="wc-bank-item" role="menuitem" data-wc="bank-item" data-text="' +
+                esc(b.text) +
+                '"><span class="wc-bank-label">' +
+                esc(b.label) +
+                '</span>' +
+                esc(b.text) +
+                '</button>'
+              );
+            })
+            .join('') +
+          '</div>'
+        : '') +
+      '<div class="wc-row">' +
+      (bank.length
+        ? '<button type="button" class="wc-bank-btn" data-wc="bank" aria-expanded="false">From the Bank</button>'
+        : '') +
+      '<span class="wc-gap"></span><button type="button" class="wc-save" data-wc="save">Comment</button></div></div>'
+    );
+  }
+
+  /** The column: one card per comment, in order, the one being written as a field. @param {any} on @param {any} s @param {any[]} shown @param {any[]} bank */
+  function drawColumn(on, s, shown, bank) {
+    var pages = pagesOf(on);
+    if (!pages) return;
+    var col = pages.querySelector('.wc-col');
+    if (!shown.length) {
+      if (col) col.remove();
+      return;
+    }
+    if (!col) {
+      col = document.createElement('div');
+      col.className = 'wc-col';
+      col.setAttribute('aria-label', 'Comments');
+      pages.appendChild(col);
+    }
+    // html-safe: every comment's words and the bank's go through esc; numbers and ids are ours (esc'd too)
+    col.innerHTML = shown
+      .map(function (c, i) {
+        return s.editing && c.id === s.editing.id
+          ? editingHtml(s.editing, i + 1, bank)
+          : savedHtml(c, i + 1, c.id === s.lit);
+      })
+      .join('');
+  }
+
+  /** Each card level with its words' first line, pushed down only so none covers the one above it. @param {any} on */
+  function place(on) {
+    var pages = pagesOf(on);
+    var col = pages && pages.querySelector('.wc-col');
+    var sheet = on.box.closest('.grader-work-sheet');
+    if (!col || !sheet) return;
+    col.style.left = sheet.offsetLeft + sheet.offsetWidth + window.WritingComments.GAP + 'px';
+    var top0 = pages.getBoundingClientRect().top;
+    var y = 0;
+    Array.prototype.forEach.call(col.children, function (/** @type {any} */ card) {
+      var id = card.getAttribute('data-id') || card.getAttribute('data-editing') || '';
+      var m = window.WritingMarks.firstMark(on.box, id);
+      var top = Math.max(y, m ? m.getBoundingClientRect().top - top0 - 10 : y);
+      card.style.top = Math.round(top) + 'px';
+      y = top + card.offsetHeight + 8;
+    });
+  }
+
+  /** @param {any} on */
+  function focusField(on) {
+    requestAnimationFrame(function () {
+      var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
+      if (!f) return;
+      f.focus({ preventScroll: true });
+      f.setSelectionRange(f.value.length, f.value.length);
+      var card = f.closest('.wc-card');
+      if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  /** @param {any} on */
+  function fieldText(on) {
+    var f = pagesOf(on) && pagesOf(on).querySelector('.wc-field');
+    return f ? f.value : '';
+  }
+
+  /** @param {any} on */
+  function toggleBank(on) {
+    var pages = pagesOf(on);
+    var menu = pages && pages.querySelector('.wc-bank-menu');
+    var btn = pages && pages.querySelector('.wc-bank-btn');
+    if (!menu || !btn) return;
+    menu.hidden = !menu.hidden;
+    btn.setAttribute('aria-expanded', String(!menu.hidden));
+    // Above the card, unless that runs under the floating bar or off the pane's top: then below it.
+    menu.classList.remove('is-below');
+    var scroll = on.box.closest('.grader-work-scroll');
+    var bar = scroll && scroll.parentNode && scroll.parentNode.querySelector('.grader-work-bar');
+    var roof =
+      bar && !bar.hidden ? bar.getBoundingClientRect().bottom : scroll ? scroll.getBoundingClientRect().top : 0;
+    if (!menu.hidden && menu.getBoundingClientRect().top < roof + 8) menu.classList.add('is-below');
+    if (!menu.hidden && menu.scrollIntoView) menu.scrollIntoView({ block: 'nearest' });
+    var first = !menu.hidden && menu.querySelector('.wc-bank-item');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  /** A bank comment into the field, to edit before Comment. @param {any} on @param {string} text */
+  function fillFromBank(on, text) {
+    var pages = pagesOf(on);
+    var f = pages && pages.querySelector('.wc-field');
+    if (!f) return;
+    f.value = text;
+    toggleBank(on);
+    f.focus({ preventScroll: true });
+    f.setSelectionRange(text.length, text.length);
+  }
+
+  /** The Comment button just above the end of the selection's first line; null takes it away. @param {any} on @param {any} range */
+  function floatAt(on, range) {
+    var pages = on && pagesOf(on);
+    if (!pages) return;
+    var f = pages.querySelector('.wc-float');
+    if (!range) {
+      if (f) f.remove();
+      return;
+    }
+    if (!f) {
+      f = document.createElement('div');
+      f.className = 'wc-float';
+      // html-safe: fixed words and an icon
+      f.innerHTML =
+        '<button type="button" class="rsg-crit-comment" data-wc="float" aria-label="Comment on These Words" title="Comment">' +
+        BUBBLE +
+        'Comment</button>';
+      pages.appendChild(f);
+    }
+    var rects = range.getClientRects();
+    if (!rects.length) return;
+    var pb = pages.getBoundingClientRect();
+    var right = Array.prototype.reduce.call(
+      rects,
+      function (/** @type {number} */ r, /** @type {any} */ x) {
+        return Math.abs(x.top - rects[0].top) < 4 ? Math.max(r, x.right) : r;
+      },
+      0,
+    );
+    f.style.left = Math.max(0, Math.round(right - pb.left - f.offsetWidth)) + 'px';
+    f.style.top = Math.round(rects[0].top - pb.top - f.offsetHeight - 8) + 'px';
+  }
+
+  /** The sentence under the pointer lit while Comment is on: boxes over its lines; null takes them away. @param {any} on @param {any} at */
+  function hover(on, at) {
+    var pages = on && pagesOf(on);
+    if (!pages) return;
+    pages.querySelectorAll('.wc-hover').forEach(function (/** @type {any} */ el) {
+      el.remove();
+    });
+    if (!at) return;
+    var pb = pages.getBoundingClientRect();
+    var rects = window.WritingMarks.rangeOf(on.box, at.start, at.end).getClientRects();
+    Array.prototype.forEach.call(rects, function (/** @type {any} */ r) {
+      var el = document.createElement('div');
+      el.className = 'wc-hover';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.left = r.left - pb.left + 'px';
+      el.style.top = r.top - pb.top + 'px';
+      el.style.width = r.width + 'px';
+      el.style.height = r.height + 'px';
+      pages.appendChild(el);
+    });
+  }
+
+  /** Comment on the floating bar (teacher/grader-tools.js draws it when the work has writing). */
+  function commentButtonHtml() {
+    return (
+      '<span class="grader-bar-sep" aria-hidden="true"></span><button type="button" class="grader-markup-btn" data-wc="pick" aria-pressed="false" aria-label="Comment" title="Comment">' +
+      BUBBLE +
+      '<span class="grader-markup-name">Comment</span></button>'
+    );
+  }
+
+  return {
+    commentButtonHtml: commentButtonHtml,
+    drawColumn: drawColumn,
+    place: place,
+    focusField: focusField,
+    fieldText: fieldText,
+    toggleBank: toggleBank,
+    fillFromBank: fillFromBank,
+    floatAt: floatAt,
+    hover: hover,
+    BUBBLE: BUBBLE,
+  };
+})();

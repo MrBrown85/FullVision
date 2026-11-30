@@ -129,6 +129,8 @@
         : '<button type="button" class="grader-bar-btn grader-work-rotate" data-grader="work-rotate" aria-label="Rotate" title="Rotate">' +
           ROTATE +
           '</button>') +
+      // Comment on the writing (teacher/writing-comments.js), as Mark Up is on photos.
+      (w.hasWriting && window.WritingCommentsView ? window.WritingCommentsView.commentButtonHtml() : '') +
       (markUp
         ? '<span class="grader-bar-sep" aria-hidden="true"></span>' +
           '<button type="button" class="grader-markup-btn' +
