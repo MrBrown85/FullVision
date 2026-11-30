@@ -1,6 +1,6 @@
 # Decisions
 
-Settled product decisions. Add a dated entry when one is made; don't reopen one without a new entry that supersedes it.
+Settled product decisions made up to 2026-11-30. This file is no longer added to: from 2026-12-01 each new decision is its own file in [`decisions/`](decisions/README.md), so two pull requests never add to the same place. Don't reopen a decision here without a new file there that supersedes it.
 
 ## The Dashboard row fits the screen (2026-11-28)
 

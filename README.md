@@ -41,7 +41,7 @@ Core capabilities include:
 - `main` is the source-of-truth branch.
 - The Supabase-backed v2 read/write architecture is the live application model.
 - Desktop and mobile both run against the shared runtime under `shared/`. The student page reads some of it too.
-- The open-work list is [docs/ROADMAP.md](docs/ROADMAP.md); decisions and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md).
+- The open-work list is [docs/ROADMAP.md](docs/ROADMAP.md); decisions and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md) (to 2026-11-30) and [docs/decisions/](docs/decisions/README.md) (one file each since).
 - Rules for working in the repo are in [CLAUDE.md](CLAUDE.md).
 - [codex.md](codex.md) and [docs/backend-design/HANDOFF.md](docs/backend-design/HANDOFF.md) are history from the v2 rebuild and are no longer maintained.
 
@@ -204,7 +204,7 @@ Use the docs in this order if you need to understand the current repository quic
 2. [CLAUDE.md](CLAUDE.md)
 3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 4. [docs/ROADMAP.md](docs/ROADMAP.md)
-5. [docs/DECISIONS.md](docs/DECISIONS.md)
+5. [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/decisions/](docs/decisions/README.md)
 
 Additional references:
 
