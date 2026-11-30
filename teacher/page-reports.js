@@ -976,12 +976,25 @@ window.PageReports = (function () {
     btn.textContent = viewingIssue ? 'Print This Copy' : 'Print Reports';
   }
 
+  /* This Student printed: the Students picker goes back to what it held. */
+  var _selectionAfterPrint = null;
+  function _putBackSelection() {
+    if (!_selectionAfterPrint) return false;
+    selectedStudentIds = _selectionAfterPrint.ids;
+    _selectionAfterPrint = null;
+    populateStudentSelect();
+    return true;
+  }
+
   /* Printing takes every selected student, whatever the canvas shows: the
      canvas switches to Everyone for the print and back afterwards. */
   function _printNow() {
     ensureClassFresh(activeCourse).then(function (fresh) {
       if (!_mounted) return;
-      if (!(fresh || window.confirm("Couldn't confirm this class is up to date. Print the saved copy anyway?"))) return;
+      if (!(fresh || window.confirm("Couldn't confirm this class is up to date. Print the saved copy anyway?"))) {
+        if (_putBackSelection()) renderReports();
+        return;
+      }
       var wasOne = studioView === 'one' || _restoreOneAfterPrint;
       _restoreOneAfterPrint = false;
       if (studioView === 'one') {
@@ -998,10 +1011,11 @@ window.PageReports = (function () {
           asked = true;
           _afterPrintPaper(paper);
         }
+        var putBack = _putBackSelection();
         if (wasOne) {
           studioView = 'one';
           renderReports();
-        }
+        } else if (putBack) renderReports();
       };
       window.addEventListener('afterprint', restore);
       window.print();
@@ -1040,7 +1054,6 @@ window.PageReports = (function () {
   // html-safe: term, course, form name, issue label and student names esc()'d; counts are numbers; the rest is fixed markup
   function _printDialogHtml(c) {
     var course = COURSES[activeCourse] || {};
-    var n = c.ids.length;
     var subtitle = [
       c.ctx.termLabel,
       course.name,
@@ -1051,11 +1064,12 @@ window.PageReports = (function () {
       .join(' \u00B7 ');
     // While the box re-counts for a new paper (_issuePaper), the counts say so.
     var wait = _issueState && _issueState.counting;
-    var sheets = c.ids.map(function (sid) {
+    var picked = ReportPrintWho.ids(_issueState, c, ReportPrintWho.who(_issueState, c));
+    var sheets = picked.map(function (sid) {
       return c.summary.perStudent[sid].sheets;
     });
     var html = '<div class="confirm-card issue-card">';
-    html += '<div class="confirm-title" id="issue-title">Print ' + n + (n === 1 ? ' Report' : ' Reports') + '</div>';
+    html += '<div class="confirm-title" id="issue-title">' + ReportPrintWho.title(picked.length) + '</div>';
     html += '<div class="confirm-message">' + subtitle + '</div>';
     html += '<div class="issue-kv">';
     html += '<span class="issue-k">Setup</span><span>' + esc(_oneSetupName()) + ' \u00B7 Black</span>';
@@ -1065,35 +1079,7 @@ window.PageReports = (function () {
     var legal = (wait || reportPaper) === 'legal';
     // The print box may open on Letter whatever the page asks (teacher/print-legal.js).
     if (legal && typeof PrintLegal !== 'undefined') html += PrintLegal.stepHtml();
-    html += '<fieldset class="issue-group"><legend>Which Students</legend>';
-    html +=
-      '<label class="issue-option"><input type="radio" name="issue-who" value="all" checked><span>All ' +
-      n +
-      '</span></label>';
-    if (c.last) {
-      html +=
-        '<label class="issue-option"><input type="radio" name="issue-who" value="changed"' +
-        (c.changed.length && !wait ? '' : ' disabled') +
-        '><span>Changed since the last print <span class="issue-help">(' +
-        esc(ReportIssues.label(c.last).replace(/^Printed /, '')) +
-        ' \u00B7 ' +
-        (wait ? ReportPrintPaper.COUNTING : c.changed.length + (c.changed.length === 1 ? ' student' : ' students')) +
-        ')</span></span></label>';
-    }
-    html += '</fieldset>';
-    // The Letterhead's Name option, here too so it can be set at print time.
-    var nameStyle = (_oneModel().options.header || {}).name;
-    html += '<fieldset class="issue-group"><legend>Name</legend>';
-    html +=
-      '<label class="issue-option"><input type="radio" name="issue-name" value="preferred"' +
-      (nameStyle !== 'first' ? ' checked' : '') +
-      '><span>Preferred Name <span class="issue-help">(first name if none)</span></span></label>';
-    html +=
-      '<label class="issue-option"><input type="radio" name="issue-name" value="first"' +
-      (nameStyle === 'first' ? ' checked' : '') +
-      '><span>First Name</span></label>';
-    html += '<div class="issue-help">The last name always follows.</div>';
-    html += '</fieldset>';
+    html += ReportPrintWho.groupsHtml(_issueState, c, wait, (_oneModel().options.header || {}).name);
     var warn = [];
     if (c.summary.noComment.length) {
       warn.push(
@@ -1142,6 +1128,8 @@ window.PageReports = (function () {
   function openIssueDialog() {
     closeIssueDialog();
     if (typeof PrintLegal !== 'undefined') PrintLegal.close();
+    // The student on the canvas before it switches to Everyone: This Student (report-print-who.js).
+    var shown = studioView === 'one' ? _previewStudent() : null;
     // Laid out from the data now, as on every print path: what prints and is saved.
     if (studioView === 'one') {
       studioView = 'all';
@@ -1154,6 +1142,8 @@ window.PageReports = (function () {
     // and Escape put back what the class had (step 4 group 2 #6).
     _issueState = {
       counts: c,
+      oneSid: shown ? shown.id : null,
+      who: shown ? 'one' : 'all',
       trigger: document.activeElement,
       nameChanged: false,
       oneBefore: reportConfig.one ? JSON.parse(JSON.stringify(reportConfig.one)) : null,
@@ -1188,17 +1178,7 @@ window.PageReports = (function () {
         }
       }
     });
-    // Name: change the Letterhead option, redraw the reports, and print
-    // what is now on screen.
-    overlay.addEventListener('change', function (e) {
-      var t = e.target;
-      if (!t || t.name !== 'issue-name') return;
-      _setOne(ReportOne.setOption(_oneModel(), 'header', 'name', t.value === 'first' ? 'first' : 'preferred'));
-      if (_issueState) {
-        _issueState.nameChanged = true;
-        _issueState.counts = _issueCounts();
-      }
-    });
+    overlay.addEventListener('change', _issueChange);
     _issueState.keyHandler = function (e) {
       if (e.key === 'Escape') closeIssueDialog();
       // Tab and Shift-Tab stay inside the dialog, which is modal (step 4
@@ -1209,6 +1189,21 @@ window.PageReports = (function () {
     document.body.appendChild(overlay);
     var first = overlay.querySelector('input');
     if (first && first.focus) first.focus();
+  }
+
+  /* Which Students: the title and Sheets follow. Name: change the
+     Letterhead option, redraw the reports, and print what is now on screen. */
+  function _issueChange(e) {
+    var t = e.target;
+    if (!t || !_issueState) return;
+    if (t.name === 'issue-who') {
+      _issueState.who = t.value;
+      ReportPrintWho.sync(e.currentTarget, _issueState);
+    } else if (t.name === 'issue-name') {
+      _setOne(ReportOne.setOption(_oneModel(), 'header', 'name', t.value === 'first' ? 'first' : 'preferred'));
+      _issueState.nameChanged = true;
+      _issueState.counts = _issueCounts();
+    }
   }
 
   /* Paper in the box: the toolbar's setPaper. Counting Sheets… with Print off until the pages
@@ -1327,7 +1322,7 @@ window.PageReports = (function () {
     // Never counts or pages laid out for the other paper (_issuePaper).
     if (!c || _issueState.counting || c.paper !== reportPaper) return;
     var who = (overlay.querySelector('input[name="issue-who"]:checked') || {}).value || 'all';
-    var found = _draftsInPrint(who === 'changed' ? c.changed : c.ids);
+    var found = _draftsInPrint(ReportPrintWho.ids(_issueState, c, who));
     if (!found) return _issueAndPrint(c, who);
     // The question belongs to this Print dialog, for this class and this report.
     var owner = {
@@ -1368,10 +1363,12 @@ window.PageReports = (function () {
 
   function _issueAndPrint(c, who) {
     var doPrint = true;
+    // Read before the dialog closes: This Student is the dialog's.
+    var ids = ReportPrintWho.ids(_issueState, c, who);
     closeIssueDialog(true);
-    var ids = who === 'changed' ? c.changed : c.ids;
-    if (who === 'changed') {
-      // Show and print only what changed; the copy keeps every student issued.
+    if (who !== 'all') {
+      // Show and print only these; This Student puts the picker back after (_putBackSelection).
+      if (who === 'one') _selectionAfterPrint = { ids: selectedStudentIds && selectedStudentIds.slice() };
       selectedStudentIds = ids.slice();
       populateStudentSelect();
       renderReportPreview();

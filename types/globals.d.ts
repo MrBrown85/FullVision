@@ -154,6 +154,7 @@ interface Window {
   ReportLegend: any;
   ReportStudentPage: any;
   ReportPrintPaper: unknown;
+  ReportPrintWho: unknown;
   // The Overview's picture of the grade (teacher/student-overview.js).
   StudentOverview: unknown;
   // Your Competencies on the student Overview, and the ranking the Competencies tab shares (teacher/student-comps.js).
