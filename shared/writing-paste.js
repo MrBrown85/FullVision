@@ -1,0 +1,152 @@
+// @ts-check
+/* writing-paste.js — HTML into a student's writing (Write Your Work, W2).
+ *
+ * fromDOM(node) reads any markup into a document: what the editor shows
+ * (writing-html.js), a paste from Google Docs or Word, a web page. Only
+ * what Colin's decision 2 allows comes through: bold, italic, underline,
+ * two heading sizes, bulleted and numbered lists, tables, and a link's
+ * address (kept as text). Fonts, colours, sizes, pictures, scripts and
+ * everything else are dropped, so the allow-list holds on the way in; the
+ * result goes through WritingRule.normalize before it is kept.
+ *
+ * How the sources mark things up:
+ *   Google Docs  wraps the whole paste in <b style="font-weight:normal">;
+ *                bold, italic and underline are spans with font-weight:700,
+ *                font-style:italic, text-decoration:underline; a list
+ *                item's level is aria-level.
+ *   Word         lists are paragraphs with mso-list:lN levelN in their
+ *                style and the bullet or number in a mso-list:Ignore span;
+ *                MsoTitle and MsoSubtitle paragraphs are headings.
+ * fromText(text) is a plain paste: one paragraph a line.
+ */
+window.WritingPaste = (function () {
+  'use strict';
+
+  var Rule = window.WritingRule;
+  var Lines = window.WritingPasteLines;
+  var SKIP =
+    /^(script|style|head|title|meta|link|img|svg|video|audio|iframe|object|embed|template|noscript|button|input|select|textarea|canvas|math)$/;
+  var BLOCK =
+    /^(p|div|h[1-6]|blockquote|pre|section|article|header|footer|figure|figcaption|address|center|dd|dt|main|aside|nav)$/;
+
+  var tagOf = Lines.tagOf;
+
+  /** @param {any} el */
+  function styleOf(el) {
+    return String((el.getAttribute && el.getAttribute('style')) || '').toLowerCase();
+  }
+
+  /** The marks inside el: its tag, then its style (Docs' outer bold is font-weight:normal). @param {any} el @param {any} marks */
+  function marksOf(el, marks) {
+    var m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a };
+    var tag = tagOf(el);
+    var st = styleOf(el);
+    if (tag === 'b' || tag === 'strong') m.b = true;
+    if (tag === 'i' || tag === 'em') m.i = true;
+    if (tag === 'u' || tag === 'ins') m.u = true;
+    var w = /font-weight\s*:\s*([a-z0-9]+)/.exec(st);
+    if (w) m.b = w[1] === 'bold' || w[1] === 'bolder' || Number(w[1]) >= 600;
+    var fs = /font-style\s*:\s*([a-z]+)/.exec(st);
+    if (fs) m.i = fs[1] === 'italic' || fs[1] === 'oblique';
+    if (/text-decoration(-line)?\s*:[^;]*underline/.test(st)) m.u = true;
+    var href = tag === 'a' ? el.getAttribute('href') : el.getAttribute && el.getAttribute('data-wm-link');
+    if (href) m.a = String(href).trim();
+    return m;
+  }
+
+  /** What kind of line a block element starts. @param {any} el */
+  function blockKind(el) {
+    var tag = tagOf(el);
+    var cls = String((el.getAttribute && el.getAttribute('class')) || '');
+    if (tag === 'h1' || /\bMsoTitle\b/.test(cls)) return 'h1';
+    if (/^h[2-6]$/.test(tag) || /\bMsoSubtitle\b/.test(cls)) return 'h2';
+    return 'p';
+  }
+
+  /** A Word list paragraph: {t, lvl}, or null. @param {any} el */
+  function wordListItem(el) {
+    var st = styleOf(el);
+    var m = /mso-list\s*:\s*l\d+\s+level(\d+)/.exec(st);
+    if (!m) return null;
+    var marker = '';
+    (function find(n) {
+      Lines.kids(n).forEach(function (c) {
+        if (!marker && c.nodeType === 1) {
+          if (/mso-list\s*:\s*ignore/.test(styleOf(c))) marker = String(c.textContent || '').trim();
+          else find(c);
+        }
+      });
+    })(el);
+    var t = /^(\d+|[a-z]|[ivxlc]+)[.)]/i.test(marker) ? 'ol' : 'ul';
+    return { t: t, lvl: Math.max(0, Number(m[1]) - 1) };
+  }
+
+  /** @param {any} node @param {any} marks @param {any} b the line builder (WritingPasteLines) */
+  function walk(node, marks, b) {
+    Lines.kids(node).forEach(function (n) {
+      if (n.nodeType === 3) b.text(n.nodeValue || '', marks);
+      else if (n.nodeType === 1) element(n, marks, b);
+    });
+  }
+
+  /** @param {any} el @param {any} marks @param {any} b */
+  function element(el, marks, b) {
+    var tag = tagOf(el);
+    var st = styleOf(el);
+    if (SKIP.test(tag) || /display\s*:\s*none|mso-list\s*:\s*ignore/.test(st)) return;
+    if (tag === 'br') return b.br();
+    if (tag === 'table')
+      return b.table(el, function (cell, cb) {
+        walk(cell, marks, cb);
+      });
+    if (tag === 'ul' || tag === 'ol')
+      return b.list(tag, function () {
+        walk(el, marks, b);
+      });
+    if (tag === 'li') {
+      var aria = Number(el.getAttribute('aria-level'));
+      return b.listItem(aria >= 1 ? aria - 1 : null, function () {
+        walk(el, marks, b);
+      });
+    }
+    var word = BLOCK.test(tag) ? wordListItem(el) : null;
+    if (word)
+      return b.wordItem(word, function () {
+        walk(el, marksOf(el, marks), b);
+      });
+    if (BLOCK.test(tag))
+      return b.block(blockKind(el), tag === 'pre', function () {
+        walk(el, marksOf(el, marks), b);
+      });
+    walk(el, marksOf(el, marks), b);
+  }
+
+  /** Any markup as a document the rule accepts; paste: empty lines at its ends dropped. @param {any} root @param {{paste?: boolean}} [opts] */
+  function fromDOM(root, opts) {
+    var b = Lines.builder();
+    walk(root, {}, b);
+    return Rule.normalize(b.done(!!(opts && opts.paste)));
+  }
+
+  /** An HTML string, parsed with parser (DOMParser in the browser). @param {string} html @param {any} [parser] */
+  function fromHTML(html, parser) {
+    var src = String(html);
+    // A fragment gets a body around it, as a browser's parser gives it; a whole page (Word's) keeps its own.
+    if (!/<body[\s>]/i.test(src)) src = '<!doctype html><html><head></head><body>' + src + '</body></html>';
+    var doc = (parser || new DOMParser()).parseFromString(src, 'text/html');
+    return fromDOM(doc.body || doc, { paste: true });
+  }
+
+  /** A plain-text paste: one paragraph a line. @param {string} text */
+  function fromText(text) {
+    var blocks = String(text)
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map(function (s) {
+        return { t: 'p', c: [{ x: s.replace(/\t/g, ' ') }] };
+      });
+    return Rule.normalize({ v: 1, blocks: blocks });
+  }
+
+  return { fromDOM: fromDOM, fromHTML: fromHTML, fromText: fromText };
+})();
