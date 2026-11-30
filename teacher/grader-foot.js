@@ -37,9 +37,9 @@
     if (!dialog.classList.contains('has-work') && !dialog.classList.contains('is-focus')) return;
     levels.forEach(_wrap);
     dialog.classList.remove('is-tight');
+    // Measured with the whole names showing: a button whose words run past it.
     var cut = Array.prototype.some.call(levels, function (b) {
-      var full = b.querySelector('.lvl-full');
-      return !!full && full.scrollWidth > full.clientWidth + 1;
+      return b.scrollWidth > b.clientWidth + 1;
     });
     dialog.classList.toggle('is-tight', cut);
   }

@@ -58,6 +58,8 @@ async function openGrader(page, sid, aid = LAB) {
   await cell.click();
   const dialog = page.locator('#grader-overlay .grader-dialog');
   await expect(dialog).toHaveClass(/has-work/);
+  // The dialog settles in from 98% as it opens: measure once it has.
+  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
   return dialog;
 }
 
@@ -129,6 +131,8 @@ test('Over floats the rubric over the work, which keeps its width; the tools sta
   await expect(dialog.locator('[data-place="beside"]')).toHaveAttribute('aria-pressed', 'true');
   await dialog.locator('[data-place="over"]').click();
   await expect(dialog).toHaveClass(/is-over/);
+  // The work, given its whole width back, refits once (the pane's resize), then holds.
+  await page.waitForTimeout(300);
   const split = await dialog.locator('.grader-split').boundingBox();
   const work = await dialog.locator('.grader-work').boundingBox();
   expect(Math.abs(work.width - split.width)).toBeLessThan(1);
