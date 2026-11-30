@@ -825,7 +825,7 @@ window.StudentView = (function () {
     if (work && typeof work === 'object' && work.ok !== false) {
       list(work.assessments).forEach(function (entry) {
         var sent = entry && entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
-        if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages));
+        if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages) + (sent.writing > 0 ? 1 : 0));
       });
     }
     if (feedback && typeof feedback === 'object' && feedback.ok === true) {

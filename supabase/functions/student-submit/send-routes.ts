@@ -355,6 +355,8 @@ function work(r: Json): Json {
               'can_change',
               // PR 1095, ruling 107: whether a send would be taken now.
               'can_send',
+              // 2026112702 (Write Your Work): the writing sent with it, its length, or null.
+              'writing',
             ])
           : null,
         sending: isObject(x.sending)

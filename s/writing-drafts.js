@@ -23,15 +23,39 @@ window.WritingDrafts = (function () {
   function fetch(S, w) {
     if (!w.real) {
       var kept = (S.demoWriting || {})[keyOf(w)];
-      return Promise.resolve(kept ? { doc: kept.doc, rev: kept.rev } : { doc: M.empty(), rev: 0 });
+      var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
+      var mine = kept
+        ? { doc: kept.doc, rev: kept.rev }
+        : sample
+          ? { doc: sample.body, rev: 0, fromSent: true }
+          : { doc: M.empty(), rev: 0 };
+      return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
     return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (/** @type {any} */ res) {
       if (!res || res.ok !== true) return null;
-      if (res.draft) return { doc: res.draft.body, rev: res.draft.rev };
       var sent = Array.isArray(res.sent) && res.sent[0];
-      if (w.revision && sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true };
-      return { doc: M.empty(), rev: 0 };
+      // Revising: the comments given on the writing returned, beside the editor (W7).
+      var comments = w.revision ? quoted(sent) : [];
+      if (res.draft) return { doc: res.draft.body, rev: res.draft.rev, comments: comments };
+      if (w.revision && sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true, comments: comments };
+      return { doc: M.empty(), rev: 0, comments: comments };
     });
+  }
+
+  /** The comments given on writing sent, each with the words it was pinned to: [{ n, quote, text }]. The words
+      are quoted, not tinted, because the student's edits move them. @param {any} sent */
+  function quoted(sent) {
+    if (!sent || !sent.body || !Array.isArray(sent.comments)) return [];
+    var plain = Array.from(M.plainText(sent.body));
+    return sent.comments
+      .slice()
+      .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
+        return a.start - b.start;
+      })
+      .map(function (/** @type {any} */ c, /** @type {number} */ i) {
+        var q = plain.slice(c.start, c.end).join('').replace(/\s+/g, ' ').trim();
+        return { n: i + 1, quote: q.length > 120 ? q.slice(0, 119) + '…' : q, text: String(c.text || '') };
+      });
   }
 
   /** A save against w.rev, to the server or to Demo Mode's drafts: the route's answer. `alive` says whether S

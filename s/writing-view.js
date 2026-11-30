@@ -100,6 +100,28 @@ window.WritingView = (function () {
     );
   }
 
+  /** Revising: the teacher's comments on the writing returned, each with the words it was on. @param {any} w */
+  function commentsHtml(w) {
+    var list = (w.revision && w.comments) || [];
+    if (!list.length) return '';
+    return (
+      '<section class="sp-wr-tc" aria-labelledby="sp-wr-tc-title"><h2 class="sp-wr-tc-title" id="sp-wr-tc-title">Your Teacher’s Comments</h2><ol class="sp-wr-tc-list">' +
+      list
+        .map(function (/** @type {any} */ c) {
+          return (
+            '<li class="sp-wr-c"><span class="sp-wr-c-num" aria-hidden="true">' +
+            c.n +
+            '</span><span class="sp-wr-c-text">' +
+            (c.quote ? '<q class="sp-wr-tc-quote">' + esc(c.quote) + '</q>' : '') +
+            esc(c.text) +
+            '</span></li>'
+          );
+        })
+        .join('') +
+      '</ol></section>'
+    );
+  }
+
   /** @param {any} w */
   function countWords(w) {
     var n = M.charCount(w.doc);
@@ -122,6 +144,7 @@ window.WritingView = (function () {
       '</span></header>' +
       toolsHtml() +
       askHtml(w) +
+      commentsHtml(w) +
       '<p class="sp-wr-msg" role="alert">' +
       esc(w.message) +
       '</p>' +

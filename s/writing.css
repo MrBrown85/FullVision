@@ -270,3 +270,104 @@
     padding: 40px 48px;
   }
 }
+
+/* Returned writing with the teacher's comments, on See Your Work (s/writing-returned.js; W7). The comments' words
+   are tinted and numbered as in the grader (teacher/writing-marks.js). */
+.sp-wr-returned {
+  position: relative;
+  margin-bottom: 16px;
+}
+.sp-wr-returned.is-wide {
+  padding-right: 276px;
+}
+.sp-wr-returned-sheet {
+  min-height: 0;
+  cursor: default;
+}
+.sp-wr-returned .wc-mark {
+  background: rgba(255, 149, 0, 0.2);
+  border-radius: 2px;
+  color: inherit;
+  padding: 0;
+}
+.sp-wr-returned .wc-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2em;
+  height: 1.2em;
+  margin-left: 2px;
+  padding: 0 0.28em;
+  border-radius: 999px;
+  background: #ffe3b8;
+  color: #7a4100;
+  font-size: 0.64em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.45em;
+}
+.sp-wr-c {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7eb;
+  color: #1c1c1e;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.sp-wr-c-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffe3b8;
+  color: #7a4100;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sp-wr-c-text {
+  overflow-wrap: anywhere;
+}
+.sp-wr-c-col {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 260px;
+}
+.sp-wr-c-col .sp-wr-c {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Revising: the teacher's comments above the page, each with the words it was on (W7). */
+.sp-wr-tc-title {
+  margin: 4px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sp-text);
+}
+.sp-wr-tc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-wr-tc-quote {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--sp-text-2);
+  font-style: italic;
+  quotes: '“' '”';
+}
