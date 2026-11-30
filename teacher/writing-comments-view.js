@@ -173,6 +173,14 @@ window.WritingCommentsView = (function () {
     if (!menu || !btn) return;
     menu.hidden = !menu.hidden;
     btn.setAttribute('aria-expanded', String(!menu.hidden));
+    // Above the card, unless that runs under the floating bar or off the pane's top: then below it.
+    menu.classList.remove('is-below');
+    var scroll = on.box.closest('.grader-work-scroll');
+    var bar = scroll && scroll.parentNode && scroll.parentNode.querySelector('.grader-work-bar');
+    var roof =
+      bar && !bar.hidden ? bar.getBoundingClientRect().bottom : scroll ? scroll.getBoundingClientRect().top : 0;
+    if (!menu.hidden && menu.getBoundingClientRect().top < roof + 8) menu.classList.add('is-below');
+    if (!menu.hidden && menu.scrollIntoView) menu.scrollIntoView({ block: 'nearest' });
     var first = !menu.hidden && menu.querySelector('.wc-bank-item');
     if (first) first.focus({ preventScroll: true });
   }
@@ -244,7 +252,7 @@ window.WritingCommentsView = (function () {
   }
 
   /** Comment on the floating bar (teacher/grader-tools.js draws it when the work has writing). */
-  function barHtml() {
+  function commentButtonHtml() {
     return (
       '<span class="grader-bar-sep" aria-hidden="true"></span><button type="button" class="grader-markup-btn" data-wc="pick" aria-pressed="false" aria-label="Comment" title="Comment">' +
       BUBBLE +
@@ -253,7 +261,7 @@ window.WritingCommentsView = (function () {
   }
 
   return {
-    barHtml: barHtml,
+    commentButtonHtml: commentButtonHtml,
     drawColumn: drawColumn,
     place: place,
     focusField: focusField,

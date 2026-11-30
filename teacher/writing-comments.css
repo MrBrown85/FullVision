@@ -224,6 +224,10 @@
     0 0 0 1px var(--divider-strong),
     var(--shadow-md);
 }
+.wc-bank-menu.is-below {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
 .wc-bank-item {
   display: block;
   width: 100%;
