@@ -180,7 +180,7 @@ test.describe('Print Rubrics with a draft, from each door', () => {
 
   async function printThere(page) {
     await expect(rubricPrint(page)).toBeVisible();
-    await rubricPrint(page).locator('[data-rp="print"]').click();
+    await rubricPrint(page).locator('[data-pb="print"]').click();
   }
 
   test('the Assignments card: asks, Cancel goes back, Print Without It leaves the draft', async ({ page }) => {

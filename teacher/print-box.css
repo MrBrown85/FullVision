@@ -237,6 +237,16 @@
   opacity: 0.85;
 }
 
+.pb-number {
+  width: 64px;
+  font-family: var(--font-base);
+  font-size: var(--text-sm);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+  background: var(--surface);
+}
 .pb-date {
   font-family: var(--font-base);
   font-size: var(--text-sm);
@@ -290,6 +300,10 @@
   white-space: nowrap;
   font-size: var(--text-base);
   font-weight: 500;
+}
+.pb-summary.is-warning {
+  color: var(--score-1-text, #991b1b);
+  white-space: normal;
 }
 .pb-cancel,
 .pb-print {

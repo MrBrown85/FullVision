@@ -108,7 +108,7 @@ window.PrintBox = (function () {
   }
 
   /** A row with a segmented switch: two or three short choices.
-      @param {string} key @param {string} label @param {{ value: string, label: string }[]} items
+      @param {string} key @param {string} label @param {{ value: string, label: string, disabled?: boolean }[]} items
       @param {string} value @param {boolean} [off] */
   // html-safe: labels and values esc()'d; key is a fixed option name
   function segRow(key, label, items, value, off) {
@@ -127,7 +127,7 @@ window.PrintBox = (function () {
           ' tabindex="' +
           (on ? '0' : '-1') +
           '"' +
-          (off ? ' disabled' : '') +
+          (off || it.disabled ? ' disabled' : '') +
           '>' +
           esc(it.label) +
           '</button>'
