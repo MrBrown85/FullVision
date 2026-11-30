@@ -342,8 +342,25 @@
     );
   }
 
+  /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
+  function toolbarKey(e) {
+    var t = /** @type {any} */ (e.target);
+    var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
+    if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
+      return false;
+    var all = Array.prototype.filter.call(bar.querySelectorAll('button'), function (b) {
+      return !b.disabled && !b.closest('.grader-menu') && b.offsetParent !== null;
+    });
+    var i = all.indexOf(t);
+    var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + (e.key === 'ArrowRight' ? 1 : -1);
+    if (all[to]) all[to].focus();
+    e.preventDefault();
+    return true;
+  }
+
   return {
     fitBars: fitBars,
+    toolbarKey: toolbarKey,
     toolsHtml: toolsHtml,
     typing: typing,
     linksHtml: linksHtml,

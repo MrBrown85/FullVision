@@ -7,9 +7,9 @@
    - The handle on the rubric's edge drags it to any width from 400 px to 70%
      of the grader, with a mouse, a pen or a finger; a click without a drag
      still swaps the large and small sizes (and lets a dragged width go).
-   - Beside | Over in the rubric's head: Beside, the rubric sits beside the
-     work, which is resized and refits; Over, it floats over the right of
-     the work, which keeps its whole width underneath.
+   - ⋯ › Rubric Over the Work: off, the rubric sits beside the work, which
+     is resized and refits; on, it floats over the right of the work, which
+     keeps its whole width underneath.
    - The width and the choice are kept on this device. An iPad held on its
      side opens Over; held upright the work stays above the scoring
      (teacher/tablet.css), where neither applies. */
@@ -82,7 +82,7 @@
   }
 
   /* The dialog drawn as the work state says: the place, its width, the
-     segmented control's pressed choice and the handle's values. */
+     ⋯ menu's Rubric Over the Work and the handle's values. */
   function apply(dialog, w) {
     if (!dialog || !w) return;
     var before = dialog._placeDrawn;
@@ -92,16 +92,28 @@
     dialog.classList.toggle('is-over', w.place === 'over');
     if (px) dialog.style.setProperty('--rubric-w', _cssWidth(w.place, px));
     else dialog.style.removeProperty('--rubric-w');
-    dialog.querySelectorAll('[data-place]').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-place') === w.place));
+    dialog.querySelectorAll('[data-place-toggle]').forEach(function (b) {
+      b.setAttribute('aria-checked', String(w.place === 'over'));
     });
     _bind(dialog, w);
     _values(dialog, w);
     var work = dialog.querySelector('.grader-work');
     if (window.GraderTools && work) GraderTools.fitBars(work);
+    _watchCol(dialog, work);
     // A new place or width: the pages fit the room they now have (Over with Whole Page or Side by Side).
     dialog._placeDrawn = w.place + '|' + px;
     if (before && before !== dialog._placeDrawn && window.GraderView) GraderView.layout(dialog, w, { hold: true });
+  }
+
+  /* Over, the rubric's own width (gliding to a size, or opening) is what
+     the bars fit beside: they fit again as it changes. */
+  function _watchCol(dialog, work) {
+    var col = dialog.querySelector('.grader-panel-col');
+    if (!col || !work || col._fitWatched || typeof ResizeObserver !== 'function') return;
+    col._fitWatched = true;
+    new ResizeObserver(function () {
+      if (dialog.classList.contains('is-over') && work.isConnected) GraderTools.fitBars(work);
+    }).observe(col);
   }
 
   // The handle is a separator with its width: the size it is, and its limits.
@@ -257,15 +269,16 @@
     });
   }
 
-  // Beside | Over.
+  // ⋯ › Rubric Over the Work: over, or beside again; each place keeps its own width, and the change glides.
   function _bindPlace(dialog, work) {
     dialog.addEventListener('click', function (e) {
       var t = /** @type {any} */ (e.target);
-      var b = t && t.closest ? t.closest('[data-place]') : null;
+      var b = t && t.closest ? t.closest('[data-place-toggle]') : null;
       if (!b || !dialog.contains(b)) return;
       var w = work();
-      w.place = b.getAttribute('data-place') === 'over' ? 'over' : 'beside';
+      w.place = w.place === 'over' ? 'beside' : 'over';
       _write(PLACE_KEY, w.place);
+      if (window.GraderView) GraderView.glide(dialog, 'rubric-glide');
       apply(dialog, w);
     });
   }

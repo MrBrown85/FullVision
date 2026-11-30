@@ -131,9 +131,17 @@ test('Over floats the rubric over the work, which keeps its width; the tools sta
   await page.setViewportSize({ width: 1440, height: 860 });
   const at = await demo(page);
   const dialog = await openGrader(page, at.sid);
-  await expect(dialog.locator('[data-place="beside"]')).toHaveAttribute('aria-pressed', 'true');
-  await dialog.locator('[data-place="over"]').click();
+  // ⋯ › Rubric Over the Work (Colin, Nov 30 2026: out of the rubric's head, into the menu).
+  const item = dialog.locator('.grader-more-menu [data-place-toggle]');
+  await expect(item).toHaveAttribute('aria-checked', 'false');
+  await expect(
+    dialog.locator('.grader-rubric-head [data-place], .grader-rubric-head .seg:not(.grader-status)'),
+  ).toHaveCount(0);
+  await dialog.locator('.grader-more-btn').click();
+  await expect(item).toHaveAccessibleName('Rubric Over the Work');
+  await item.click();
   await expect(dialog).toHaveClass(/is-over/);
+  await expect(item).toHaveAttribute('aria-checked', 'true');
   // The work, given its whole width back, refits once (the pane's resize), then holds.
   await page.waitForTimeout(300);
   const split = await dialog.locator('.grader-split').boundingBox();
@@ -512,3 +520,45 @@ for (const font of ['page', 'wide']) {
     }
   });
 }
+
+test('⋯ › Rubric Over the Work switches the layout by keyboard, glides, and keeps a width for each place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 860 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const at = await demo(page);
+  const dialog = await openGrader(page, at.sid);
+  // Beside, dragged to 500.
+  const drag = async to => {
+    const h = await handleAt(dialog);
+    const now = await colWidth(dialog);
+    await page.mouse.move(h.x, h.y);
+    await page.mouse.down();
+    await page.mouse.move(h.x - (to - now), h.y, { steps: 3 });
+    await page.mouse.up();
+  };
+  await drag(500);
+  expect(Math.round(await colWidth(dialog))).toBe(500);
+  // By keyboard: ⋯, the arrows to the item, Enter.
+  await dialog.locator('.grader-more-btn').focus();
+  await page.keyboard.press('Enter');
+  const item = dialog.locator('.grader-more-menu [data-place-toggle]');
+  for (let i = 0; i < 4 && !(await item.evaluate(el => el === document.activeElement)); i++)
+    await page.keyboard.press('ArrowDown');
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveClass(/is-over/);
+  // It glides, as the handle's swap does.
+  await expect(dialog).toHaveClass(/rubric-glide/);
+  await expect(dialog).not.toHaveClass(/rubric-glide/);
+  // Over has its own width: drag it to 700; Beside keeps its 500.
+  await drag(700);
+  expect(Math.round(await colWidth(dialog))).toBe(700);
+  await dialog.locator('.grader-more-btn').click();
+  await item.click();
+  await expect(dialog).not.toHaveClass(/is-over/);
+  await expect.poll(async () => Math.round(await colWidth(dialog))).toBe(500);
+  expect(
+    await page.evaluate(() => [1, 2].map(i => localStorage.getItem('fv-grader-rubric-w-' + ['', 'beside', 'over'][i]))),
+  ).toEqual(['500', '700']);
+});

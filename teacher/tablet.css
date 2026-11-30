@@ -113,8 +113,8 @@
     border-radius: 0;
     box-shadow: inset 0 1px 0 var(--divider-strong);
   }
-  /* Upright, the work is above the rubric: Beside | Over and the drag have nothing to do. */
-  html.fv-tablet .grader-place-seg {
+  /* Upright, the work is above the rubric: Over and the drag have nothing to do. */
+  html.fv-tablet .grader-place-item {
     display: none;
   }
   html.fv-tablet .grader-dialog.has-work.is-over .grader-split {

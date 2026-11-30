@@ -79,13 +79,6 @@
     );
   }
 
-  /* Beside | Over: the rubric beside the work, or floating over its right side (GraderDivider). */
-  var PLACE_SEG =
-    '<div class="seg grader-place-seg" role="group" aria-label="Rubric">' +
-    '<button type="button" class="seg-btn" data-place="beside" aria-pressed="true" title="The rubric beside the work">Beside</button>' +
-    '<button type="button" class="seg-btn" data-place="over" aria-pressed="false" title="The rubric over the work, which keeps its width">Over</button>' +
-    '</div>';
-
   /* The rubric column: its name and Missing | Excused | Late on the grey,
      the scoring, which scrolls, and the foot, which does not. */
   // html-safe: the panel's fixed markup (AssignGraderParts._graderPanelHtml) and fixed markup
@@ -99,7 +92,6 @@
           '</div>'
         : '') +
       '<div class="grader-rubric-head"><h2 class="grader-rubric-name"></h2>' +
-      (work ? PLACE_SEG : '') +
       '<div class="grader-status" role="group" aria-label="Status"></div></div>' +
       '<div class="grader-scroll">' +
       panelHtml +
@@ -222,6 +214,9 @@
   /* A menu item's icon, in the tick's 16 px slot so icons and ticks line up, as the
      Assignments page's menus show theirs (Colin, Nov 30 2026: "where are the little icons"). */
   // html-safe: a fixed icon from LINE_ICONS
+  // The work with a panel over its right side, in the app's line-icon style.
+  var PANEL_ICON =
+    '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><rect x="8.5" y="4.5" width="4" height="7" rx="1"/></svg>';
   function _ic(name) {
     return '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' + LINE_ICONS[name] + '</span>';
   }
@@ -255,6 +250,18 @@
         '<span class="grader-menu-name">' +
         (!hasRubric && isPointsScored(a) ? 'Print Scores' : 'Print Rubrics') +
         '</span></button>';
+    }
+    // The rubric over the work, keeping its whole width, or beside it (GraderDivider): ticked while over.
+    if (g.workShell) {
+      var over = !!g.work && g.work.place === 'over';
+      html +=
+        '<button type="button" class="grader-menu-item grader-place-item" role="menuitemcheckbox" aria-checked="' +
+        over +
+        '" data-place-toggle>' +
+        '<span class="grader-menu-tick grader-menu-ic" aria-hidden="true">' +
+        PANEL_ICON +
+        '</span><span class="grader-menu-name">Rubric Over the Work</span>' +
+        '<span class="grader-menu-check" aria-hidden="true"></span></button>';
     }
     if (g.work && g.work.canUnsubmit)
       html +=
@@ -336,7 +343,7 @@
   /* Keys while a menu is open: ↑ ↓ Home End move, Escape shuts it and
      gives its button the keys, Tab shuts it. True when the key was used. */
   function onKey(e) {
-    if (!_open) return _toolbarKey(e);
+    if (!_open) return GraderTools.toolbarKey(e);
     if (e.key === 'Escape') {
       e.preventDefault();
       closeMenu(true);
@@ -356,22 +363,6 @@
     else return false;
     e.preventDefault();
     if (next) next.focus();
-    return true;
-  }
-
-  /* ← → (and Home, End) move along a tool bar, as a toolbar's keys do. */
-  function _toolbarKey(e) {
-    var t = /** @type {any} */ (e.target);
-    var bar = t && t.closest && t.tagName === 'BUTTON' ? t.closest('[role="toolbar"]') : null;
-    if (!bar || e.metaKey || e.ctrlKey || e.altKey || ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0)
-      return false;
-    var all = Array.prototype.filter.call(bar.querySelectorAll('button'), function (b) {
-      return !b.disabled && !b.closest('.grader-menu') && b.offsetParent !== null;
-    });
-    var i = all.indexOf(t);
-    var to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : i + (e.key === 'ArrowRight' ? 1 : -1);
-    if (all[to]) all[to].focus();
-    e.preventDefault();
     return true;
   }
 
