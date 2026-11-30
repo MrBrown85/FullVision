@@ -126,68 +126,84 @@ test('draw, erase and write on a page in place; Return gives the student what is
 });
 
 /* Zoomed in, the teacher marks where they are looking: the zoom glides, the
-   point at the pane's centre stays put, and a tick lands under the pointer. */
-/* Set aside as flaky: issue #2024. */
-test('zoom in, then Mark Up lands where the teacher is looking @flaky', async ({ page }) => {
-  await openDemo(page);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const dialog = await openGrader(page, JORDAN);
-  const sheet = dialog.locator('.grader-work-sheet').first();
-  await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
-  const scroll = dialog.locator('.grader-work-scroll');
-  // The pane's centre in screen pixels, at whatever scale the dialog's pop-in has it.
-  const centre = () =>
-    scroll.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      const k = r.width / el.offsetWidth;
-      const s = el.querySelector('.grader-work-sheet').getBoundingClientRect();
-      return {
-        fx: (r.left + (el.clientLeft + el.clientWidth / 2) * k - s.left) / s.width,
-        fy: (r.top + (el.clientTop + el.clientHeight / 2) * k - s.top) / s.height,
-      };
-    });
-  // The pop-in has finished (a slow runner was still at 98% scale here: CI run 46324784926).
-  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
-  const was = await centre();
-  // The width the page is laid out at (the dialog's pop-in scales what a bounding box reads).
-  const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
-  const width = await laid();
-  // It glides: the page's width transition starts with the click, read in the same task (a slow runner
-  // can draw past the 180 ms glide before a later check: CI run 46333287375).
-  expect(
-    await dialog.evaluate(el => {
-      el.querySelector('[data-grader="work-zoom"][data-step="1"]').click();
-      return el
-        .querySelector('.grader-work-sheet')
-        .getAnimations()
-        .map(a => a.transitionProperty);
-    }),
-  ).toContain('width');
-  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
-  await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
-  await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');
-  await expect(scroll).not.toHaveClass(/zoom-glide/);
-  expect(Math.abs((await laid()) - width * 1.75)).toBeLessThan(2);
-  const now = await centre();
-  expect(Math.abs(now.fx - was.fx)).toBeLessThan(0.03);
-  expect(Math.abs(now.fy - was.fy)).toBeLessThan(0.03);
-  // Mark Up after zooming: nothing moves, and a tick lands under the pointer.
-  const at = await sheet.boundingBox();
-  await dialog.locator('[data-grader="work-markup"]').click();
-  expect(await sheet.boundingBox()).toEqual(at);
-  await dialog.locator('[data-mk-tool="tick"]').click();
-  const ticks = sheet.locator('.markup-tick');
-  const had = await ticks.count();
-  // Near the centre, on the page itself (not on a note's words).
-  const r = await scroll.boundingBox();
-  const spot = { x: r.x + r.width / 2, y: r.y + r.height / 2 + 120 };
-  expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y).className, spot)).toBe('grader-work-img');
-  await page.mouse.click(spot.x, spot.y);
-  await expect(ticks).toHaveCount(had + 1);
-  const tb = await ticks.last().boundingBox();
-  expect(Math.abs(tb.x + tb.width / 2 - spot.x)).toBeLessThan(24);
-  expect(Math.abs(tb.y + tb.height / 2 - spot.y)).toBeLessThan(24);
-});
+   point at the pane's centre stays put, and a tick lands under the pointer.
+   Also with the CPU slowed five times, as GitHub's runners are: there three
+   quick presses drifted the centre 7% (issue #2024, CI run 46331500522). */
+for (const slow of [1, 5]) {
+  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})`, async ({ page }) => {
+    if (slow > 1) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    }
+    await openDemo(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const dialog = await openGrader(page, JORDAN);
+    const sheet = dialog.locator('.grader-work-sheet').first();
+    await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+    const scroll = dialog.locator('.grader-work-scroll');
+    // The pane's centre in screen pixels, at whatever scale the dialog's pop-in has it.
+    const centre = () =>
+      scroll.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const k = r.width / el.offsetWidth;
+        const s = el.querySelector('.grader-work-sheet').getBoundingClientRect();
+        return {
+          fx: (r.left + (el.clientLeft + el.clientWidth / 2) * k - s.left) / s.width,
+          fy: (r.top + (el.clientTop + el.clientHeight / 2) * k - s.top) / s.height,
+        };
+      });
+    // The pop-in has finished (a slow runner was still at 98% scale here: CI run 46324784926).
+    await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+    const was = await centre();
+    // The width the page is laid out at (the dialog's pop-in scales what a bounding box reads).
+    const laid = () => sheet.evaluate(el => parseFloat(el.style.width));
+    const width = await laid();
+    // It glides: the page's width transition starts with the click, read in the same task (a slow runner
+    // can draw past the 180 ms glide before a later check: CI run 46333287375).
+    // Then two more presses 60 ms apart, each inside the last one's glide, as a teacher pressing quickly.
+    expect(
+      await dialog.evaluate(async el => {
+        const plus = () => el.querySelector('[data-grader="work-zoom"][data-step="1"]'); // a press draws the bar again
+        plus().click();
+        const glides = el
+          .querySelector('.grader-work-sheet')
+          .getAnimations()
+          .map(a => a.transitionProperty);
+        for (let i = 0; i < 2; i++) {
+          await new Promise(done => setTimeout(done, 60));
+          plus().click();
+        }
+        return glides;
+      }),
+    ).toContain('width');
+    await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');
+    await expect(scroll).not.toHaveClass(/zoom-glide/);
+    expect(Math.abs((await laid()) - width * 1.75)).toBeLessThan(2);
+    // The last hold lands just after the glide; then the point under the centre is the one it began on.
+    await expect
+      .poll(async () => {
+        const now = await centre();
+        return Math.max(Math.abs(now.fx - was.fx), Math.abs(now.fy - was.fy));
+      })
+      .toBeLessThan(0.03);
+    // Mark Up after zooming: nothing moves, and a tick lands under the pointer.
+    const at = await sheet.boundingBox();
+    await dialog.locator('[data-grader="work-markup"]').click();
+    expect(await sheet.boundingBox()).toEqual(at);
+    await dialog.locator('[data-mk-tool="tick"]').click();
+    const ticks = sheet.locator('.markup-tick');
+    const had = await ticks.count();
+    // Near the centre, on the page itself (not on a note's words).
+    const r = await scroll.boundingBox();
+    const spot = { x: r.x + r.width / 2, y: r.y + r.height / 2 + 120 };
+    expect(await page.evaluate(p => document.elementFromPoint(p.x, p.y).className, spot)).toBe('grader-work-img');
+    await page.mouse.click(spot.x, spot.y);
+    await expect(ticks).toHaveCount(had + 1);
+    const tb = await ticks.last().boundingBox();
+    expect(Math.abs(tb.x + tb.width / 2 - spot.x)).toBeLessThan(24);
+    expect(Math.abs(tb.y + tb.height / 2 - spot.y)).toBeLessThan(24);
+  });
+}
 
 /* The zoom's menu opens over Mark Up's tools: a fit chosen from it changes the fit, not the tool. */
 test('the zoom menu opens over the Mark Up tools', async ({ page }) => {
