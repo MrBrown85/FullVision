@@ -409,13 +409,10 @@ describe('with the build switch off the Assignments page is what it was', () => 
     /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
   const MENU_NAME =
     /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
-  // Added on purpose (Colin, Nov 30 2026: "it should read DEV+"): a chosen level holds its code beside its name.
-  const LEVEL_CODE = /<span class="rsg-level-code" aria-hidden="true">[^<]*<\/span>/g;
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
       const html = String(now[name])
-        .replace(LEVEL_CODE, '')
         .replace(MENU_ICON, '')
         .replace(MENU_NAME, '$1$2')
         .replace(ADD_WORK, '')

@@ -1272,8 +1272,8 @@ button.grader-chip {
   font-weight: 600;
 }
 /* The four levels share the row equally, the chosen one too: its − | +
-   sits inside its thumb, over the name's end while pointed at or focused,
-   and a fine-tune taken shows as + or − after the name. */
+   sits inside its thumb, over the name's end while pointed at or focused;
+   a fine-tune taken reads as the level's code with its sign (below). */
 .grader-dialog .grdl-pick {
   position: relative;
   flex: 1 1 0;
@@ -1312,12 +1312,6 @@ button.grader-chip {
 .grader-dialog .grdl-pick:focus-within .grdl-stepper {
   opacity: 1;
   pointer-events: auto;
-}
-.grader-dialog .grdl-pick:has([data-mod='1'][aria-pressed='true']) > .grdl-level::after {
-  content: '+';
-}
-.grader-dialog .grdl-pick:has([data-mod='-1'][aria-pressed='true']) > .grdl-level::after {
-  content: '−';
 }
 /* Beside the work, every row puts its label over its control, so nothing
    is squeezed into a side column or runs past the edge. Without the work
@@ -1782,20 +1776,17 @@ button.grader-chip {
   }
 }
 
-/* The chosen level reads as its code with its + or − ("DEV+"), so the level and its
-   fine-tune show whole in the rubric's narrow buttons (Colin, Nov 30 2026: "it should read
-   DEV+ to save space. teachers know those codes"). The whole name stays for screen readers
-   and on hover (the button's title). */
-.grader-dialog .rsg-level.has-mods .rsg-level-name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The chosen level with a + or − reads as its code with its sign ("DEV+"), so the level and its
+   fine-tune show whole in the rubric's buttons (Colin, Nov 30 2026: "it should read DEV+ to save
+   space. teachers know those codes"). The whole name is the button's name and its hover. */
+.lvl-code {
+  display: none;
 }
-.grader-dialog .rsg-level.has-mods .rsg-level-code {
+.grader-dialog .grdl-level.has-code .lvl-full,
+.grader-dialog .grdl-level.has-code .lvl-short {
+  display: none;
+}
+.grader-dialog .grdl-level.has-code .lvl-code {
   display: inline;
-  white-space: nowrap;
   letter-spacing: 0.02em;
 }
