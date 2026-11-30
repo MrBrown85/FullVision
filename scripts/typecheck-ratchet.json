@@ -271,7 +271,8 @@
     "shared/work-thumbs.js",
     "shared/rubric-draft.js",
     "shared/markup-draw.js",
-    "shared/questionnaire-templates.js"
+    "shared/questionnaire-templates.js",
+    "shared/writing-work.js"
   ],
   "notYetChecked": [
     "s/app.js",
@@ -377,6 +378,7 @@
     "teacher/student-overrides.js",
     "shared/student-voice.js",
     "teacher/ui.js",
-    "shared/work-wall.js"
+    "shared/work-wall.js",
+    "shared/work-glance.js"
   ]
 }
