@@ -251,7 +251,7 @@ describe('with the build switch off the dialog is what it was', () => {
   // Added on purpose (Colin, Nov 30 2026: "it should read DEV+"): each level button holds its whole name, its code
   // and, when fine-tuned, "DEV+" (GraderFoot), named by its whole name. All taken out before comparing.
   const LEVEL_WRAP =
-    /<span class="lvl-full">([^<]*)<\/span><span class="lvl-short" aria-hidden="true">[^<]*<\/span><span class="lvl-code" aria-hidden="true">[^<]*<\/span>/g;
+    /<span class="lvl-full">([^<]*)<\/span><span class="lvl-short" aria-hidden="true">[^<]*<\/span><span(?: data-form="[a-z]+")? class="lvl-code" aria-hidden="true"(?: data-form="[a-z]+")?>[^<]*<\/span>/g;
   const LEVEL_NAME = /<button (?:title="[^"]*" )?aria-label="[^"]*" (type="button" class="grdl-level)/g;
   const LEVEL_CODE_ON = /(class="grdl-level[^"]*) has-code"/g;
   const MENU_ICON =

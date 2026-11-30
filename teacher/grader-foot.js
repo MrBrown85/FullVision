@@ -38,22 +38,30 @@
       '</span><span class="lvl-code" aria-hidden="true"></span>';
   }
 
-  /* The chosen level reads its code with its sign, "DEV" or "DEV+" (scoreLevelCode),
-     beside its − | +; its name and hover are the whole level ("Developing +"). */
+  /* The chosen level reads its whole level with its sign, "Developing +"
+     (scoreLevelText), beside its − | +; only when the button is too narrow
+     for that does it read its code, "DEV+" (scoreLevelCode), taking a little
+     more of the row if even the code is cut (Colin, Nov 30 2026: "if it can
+     fit the term, it should keep the term"). Its name and hover are the whole level. */
   function _codes(dialog) {
     dialog.querySelectorAll('.grader-panel-col .grdl-pick').forEach(function (pick) {
       var b = pick.querySelector('button[data-level]');
       var on = pick.querySelector('.grdl-stepper [data-mod][aria-pressed="true"], .grdl-stepper [data-mod].is-on');
-      if (!b || !b.querySelector('.lvl-code')) return;
+      var label = b && b.querySelector('.lvl-code');
+      if (!label) return;
       var level = Number(b.dataset.level);
       var mod = on ? Number(on.getAttribute('data-mod')) : 0;
       var code = scoreLevelCode(level, mod);
-      b.querySelector('.lvl-code').textContent = code;
+      var word = scoreLevelText(level, mod) || b.querySelector('.lvl-full').textContent;
+      label.textContent = word;
+      label.dataset.form = 'word';
       b.classList.toggle('has-code', !!code);
-      b.setAttribute('aria-label', mod ? scoreLevelText(level, mod) : b.querySelector('.lvl-full').textContent);
-      if (mod && !b.title) b.title = scoreLevelText(level, mod);
-      // Too narrow for the code beside its − | +: the chosen level takes a little more of the row.
+      b.setAttribute('aria-label', word);
+      if (mod && !b.title) b.title = word;
       pick.style.removeProperty('flex-grow');
+      if (!code || !(b.scrollWidth > b.clientWidth + 1)) return;
+      label.textContent = code;
+      label.dataset.form = 'code';
       ['1.4', '1.8', '2.2'].some(function (grow) {
         if (!(b.scrollWidth > b.clientWidth + 1)) return true;
         pick.style.flexGrow = grow;

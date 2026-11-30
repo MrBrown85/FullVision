@@ -67,14 +67,14 @@ test('Advanced Rubric tiles tick, suggest and keep a hand-picked level', async (
   await crit.locator('input[data-checkid="k3b"]').check();
   // The ticks still set the level they suggest; the card shows no Suggested line (Colin, Nov 29 2026).
   await expect(crit.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
-  await expect(crit.locator('.grdl-level.is-on .lvl-code')).toHaveText('PRF');
+  await expect(crit.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await expect(crit.locator('.grdr-suggested')).toHaveCount(0);
   await expect(chip).toContainText('2');
 
   // A level picked by hand stays.
   await crit.locator('[data-action="graderLevel"][data-level="4"]').click();
   await expect(crit.locator('.grdl-level.is-on')).toHaveAccessibleName('Extending');
-  await expect(crit.locator('.grdl-level.is-on .lvl-code')).toHaveText('EXT');
+  await expect(crit.locator('.grdl-level.is-on .lvl-code')).toHaveText('Extending');
   await expect(crit.locator('.grdr-suggested')).toHaveCount(0);
   await expect(crit.locator('.rsg-checklist-col.is-chosen')).toContainText('Reminds others');
 });

@@ -1805,9 +1805,9 @@ button.grader-chip {
   }
 }
 
-/* The chosen level reads as its code with its sign ("DEV", "DEV+"), so the level and its
-   fine-tune show whole beside its − | + (Colin, Nov 30 2026: "it should read DEV+ to save
-   space. teachers know those codes"). The whole name is the button's name and its hover. */
+/* The chosen level reads its whole level with its sign ("Developing +") beside its − | +,
+   and its code ("DEV+") only where that is cut (GraderFoot; Colin, Nov 30 2026: "it should
+   only show the short-form if the size of the space requires it to"). */
 .lvl-code {
   display: none;
 }
