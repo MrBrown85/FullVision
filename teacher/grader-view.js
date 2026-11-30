@@ -66,7 +66,7 @@
       zoom: _zoomSaved(),
       turns: {},
       focus: _read(NARROW_KEY) === '1',
-      // The rubric's dragged width and Beside | Over (GraderDivider).
+      // The rubric's dragged width and whether it is over the work (GraderDivider).
       widths: GraderDivider.widthsSaved(),
       place: GraderDivider.placeSaved(),
       pics: {},

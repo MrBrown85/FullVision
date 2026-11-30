@@ -1513,17 +1513,29 @@ button.grader-chip {
   line-height: 20px;
   font-weight: 600;
 }
+/* One line at rest, as tall as an input; with text, the whole of it up to
+   72 px, then it scrolls (GraderFoot.fitComment sets the height). */
 .grader-foot .grdt-note,
 .grader-foot .grdt-note:focus,
 .grader-foot .grdt-note.has-text {
-  height: 72px;
-  padding: var(--space-3);
+  height: var(--control-h);
+  min-height: var(--control-h);
+  max-height: 72px;
+  padding: calc((var(--control-h) - 20px) / 2) var(--space-3);
   border: none;
   border-radius: var(--radius);
   background: var(--divider-subtle);
   font-size: var(--text-base);
   line-height: 20px;
   overflow-y: auto;
+  transition: box-shadow var(--duration-micro) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grader-foot .grdt-note {
+    transition:
+      height 180ms var(--ease-out),
+      box-shadow var(--duration-micro) var(--ease-out);
+  }
 }
 .grader-foot .grdt-note:focus {
   box-shadow: 0 0 0 2px var(--active);

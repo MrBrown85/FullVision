@@ -1,7 +1,7 @@
 /**
  * The grader's rubric edge (Colin, Nov 30 2026): drag it to any width from
  * 400 px to 70% of the grader, with a mouse or a finger; a click still swaps
- * the large and small sizes; Beside | Over puts the rubric beside the work or
+ * the large and small sizes; ⋯ › Rubric Over the Work puts the rubric beside the work or
  * floating over it, the work keeping its whole width. The drag follows the
  * pointer one to one and stays where it is let go ("no bounce for anything");
  * nothing in the grader eases past its end. And a stress test: long criteria

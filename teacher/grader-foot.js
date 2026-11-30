@@ -10,7 +10,10 @@
      cut (a wide font), measured again as the column changes size and once
      the fonts have loaded (Colin, Nov 30 2026: small is the old full size);
    - the rubric's name, whole, on hover too;
-   - the handle's fixed name, pressed while narrowed. */
+   - the handle's fixed name, pressed while narrowed;
+   - the Overall Comment one line at rest, as tall as an input; with text it
+     shows the whole of it, up to 72 px, and then scrolls (Colin, Nov 30
+     2026: the rubric's scroll area has the height back). */
 /** @type {any} */ (window).GraderFoot = (function () {
   'use strict';
 
@@ -74,10 +77,70 @@
     if (!col || col._footWatched) return;
     col._footWatched = true;
     var again = function () {
-      if (dialog.isConnected) shortLevels(dialog);
+      if (!dialog.isConnected) return;
+      shortLevels(dialog);
+      fitComment(dialog, true);
     };
     if (typeof ResizeObserver === 'function') new ResizeObserver(again).observe(col);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+  }
+
+  /* The Overall Comment's height: one line (the input's height, from CSS)
+     when empty, else its text's, to the max where it scrolls. Typing and a
+     column that rewraps it set it at once, so a new line never jumps the
+     text; a change of focus, or a comment set from the Bank, glides (CSS:
+     180 ms, nothing under reduced motion). */
+  function fitComment(dialog, instant) {
+    var ta = dialog && dialog.querySelector('.grader-foot-comment textarea');
+    if (!ta || !ta.offsetWidth) return;
+    _bindComment(ta.closest('.grader-foot-comment'), dialog);
+    var cs = getComputedStyle(ta);
+    var one = parseFloat(cs.minHeight) || 0;
+    var max = parseFloat(cs.maxHeight) || one;
+    var want = ta.value ? Math.min(max, Math.max(one, _textHeight(ta, cs))) : one;
+    if (Math.abs(want - ta.offsetHeight) < 1) return;
+    if (instant) ta.style.transition = 'none';
+    ta.style.height = want + 'px';
+    if (instant) {
+      void ta.offsetHeight;
+      ta.style.transition = '';
+    }
+  }
+  var _measure = /** @type {HTMLTextAreaElement | null} */ (null);
+  // Its text's height, from a copy off the page with the same width, font and padding.
+  function _textHeight(ta, cs) {
+    var m = (_measure = _measure || document.createElement('textarea'));
+    if (!m.isConnected) {
+      m.setAttribute('aria-hidden', 'true');
+      m.tabIndex = -1;
+      m.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden;height:0;min-height:0;overflow:hidden';
+      document.body.appendChild(m);
+    }
+    ['boxSizing', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+      .concat(['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'overflowWrap', 'whiteSpace'])
+      .forEach(function (k) {
+        m.style[k] = cs[k];
+      });
+    m.style.width = ta.offsetWidth + 'px';
+    m.value = ta.value;
+    return m.scrollHeight + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  }
+  // The Overall Comment in the foot, at its height.
+  function placeComment(slot, overall) {
+    if (overall) slot.appendChild(overall);
+    fitComment(slot.closest('.grader-dialog'), true);
+  }
+  function _bindComment(slot, dialog) {
+    if (!slot || slot._fitBound) return;
+    slot._fitBound = true;
+    slot.addEventListener('input', function (e) {
+      fitComment(dialog, e.isTrusted);
+    });
+    ['focusin', 'focusout'].forEach(function (type) {
+      slot.addEventListener(type, function () {
+        fitComment(dialog, false);
+      });
+    });
   }
 
   /* The rubric's name: its whole name, and "Rubric" for the narrowed column. */
@@ -91,7 +154,7 @@
   }
 
   /* The handle's name is what it does; pressed while the rubric is small.
-     Its width and Beside | Over are GraderDivider's. */
+     Its width and Rubric Over the Work are GraderDivider's. */
   function syncHandle(dialog, w) {
     GraderDivider.apply(dialog, w);
     watch(dialog);
@@ -145,5 +208,7 @@
     setRubricName: setRubricName,
     syncHandle: syncHandle,
     arrange: arrange,
+    fitComment: fitComment,
+    placeComment: placeComment,
   };
 })();

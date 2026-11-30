@@ -202,7 +202,8 @@ test('Return and the Draft line are in view without scrolling on a rubric piece 
   await expect(dialog.locator('.grader-return [data-grader="return-next"]')).toBeInViewport({ ratio: 1 });
   await expect(dialog.locator('.grader-draft-mark')).toBeInViewport({ ratio: 1 });
   await expect(dialog.locator('.grader-draft-still')).toHaveText(/still sees the grade you returned/);
-  expect(await dialog.locator('.grader-foot').evaluate(f => f.getBoundingClientRect().height)).toBeLessThanOrEqual(176);
+  // The Overall Comment is one line at rest (Colin, Nov 30 2026): the foot is 40 px shorter than with its 72 px box.
+  expect(await dialog.locator('.grader-foot').evaluate(f => f.getBoundingClientRect().height)).toBeLessThanOrEqual(136);
   // It is not inside the part that scrolls.
   await expect(dialog.locator('.grader-scroll .grader-return')).toHaveCount(0);
   // Return & Next leads the foot; the plain Return is in its ▾ (the board's one-row foot).
