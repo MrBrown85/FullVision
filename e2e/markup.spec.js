@@ -131,12 +131,14 @@ test('draw, erase and write on a page in place; Return gives the student what is
    quick presses drifted the centre 7% (issue #2024, CI run 46331500522). */
 for (const slow of [1, 5]) {
   test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})`, async ({ page }) => {
+    // Slowed once the page is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s (CI run 46371672416).
+    test.setTimeout(slow > 1 ? 90000 : 30000);
+    await openDemo(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     if (slow > 1) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
     }
-    await openDemo(page);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const dialog = await openGrader(page, JORDAN);
     const sheet = dialog.locator('.grader-work-sheet').first();
     await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
