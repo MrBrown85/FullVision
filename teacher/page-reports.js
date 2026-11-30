@@ -1051,8 +1051,7 @@ window.PageReports = (function () {
     return { ids: ids, paper: reportPaper, hashes: hashes, last: last, changed: changed, ctx: ctx, summary: s };
   }
 
-  /* One Print Box (report-print-box.js). While the box re-counts for a
-     new paper (_issuePaper), the paper shown is the one being counted. */
+  // One Print Box (report-print-box.js). While it re-counts for a new paper (_issuePaper), that paper shows.
   function _printDialogHtml(c) {
     var course = COURSES[activeCourse] || {};
     var wait = _issueState && _issueState.counting;
