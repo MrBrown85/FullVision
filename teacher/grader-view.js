@@ -168,10 +168,21 @@
   }
 
   /* The page under the pane's centre and where on it: { sheet, fx, fy }. */
-  function _anchor(scroll) {
+  /* The pane's centre on screen. The dialog's pop-in scales it (98% at first), so the
+     pane's own width is turned into screen pixels before it is halved. */
+  function _mid(scroll) {
     var r = scroll.getBoundingClientRect();
-    var cx = r.left + scroll.clientWidth / 2;
-    var cy = r.top + scroll.clientHeight / 2;
+    var k = scroll.offsetWidth ? r.width / scroll.offsetWidth : 1;
+    return {
+      x: r.left + (scroll.clientLeft + scroll.clientWidth / 2) * k,
+      y: r.top + (scroll.clientTop + scroll.clientHeight / 2) * k,
+      k: k,
+    };
+  }
+  function _anchor(scroll) {
+    var m = _mid(scroll);
+    var cx = m.x;
+    var cy = m.y;
     /** @type {any} */ var best = null;
     var dist = Infinity;
     Array.prototype.forEach.call(scroll.querySelectorAll('.grader-work-sheet'), function (sheet) {
@@ -186,10 +197,11 @@
   }
   function _hold(scroll, at) {
     if (!at || !at.sheet.isConnected) return;
-    var r = scroll.getBoundingClientRect();
+    var m = _mid(scroll);
     var b = at.sheet.getBoundingClientRect();
-    scroll.scrollLeft += b.left + at.fx * b.width - (r.left + scroll.clientWidth / 2);
-    scroll.scrollTop += b.top + at.fy * b.height - (r.top + scroll.clientHeight / 2);
+    // Screen pixels back into the pane's own scroll pixels.
+    scroll.scrollLeft += (b.left + at.fx * b.width - m.x) / m.k;
+    scroll.scrollTop += (b.top + at.fy * b.height - m.y) / m.k;
   }
 
   function _calm() {
@@ -229,12 +241,20 @@
     }
     if (!at) return;
     if (typeof requestAnimationFrame !== 'function') return _hold(scroll, at);
+    // One hold at a time: a zoom pressed during a glide stops the last glide's hold, which
+    // would pull toward its own point (a runner drawing a few frames a second drifted 5%).
+    var id = (scroll._holdId = (scroll._holdId || 0) + 1);
     var end = Date.now() + GLIDE;
     var frame = function () {
+      if (scroll._holdId !== id) return;
       _hold(scroll, at);
       if (Date.now() < end) requestAnimationFrame(frame);
     };
     frame();
+    // And once more when the glide has landed, whatever the frame rate.
+    setTimeout(function () {
+      if (scroll._holdId === id) _hold(scroll, at);
+    }, GLIDE + 20);
   }
 
   /* The pane's own size follows the window and the rubric column: the
