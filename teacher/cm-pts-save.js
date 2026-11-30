@@ -31,6 +31,23 @@ window.CmPtsSave = (function () {
     if (document.getElementById('undo-toast')) dismissUndoToast();
   }
 
+  /* Course Percentage's half first (its own question when a Calculation changes an ended term's %),
+     then the markers; with only Course Percentage changed, the edit closes once it is saved. Nothing
+     of either is written if the categories cannot be saved (offline, changed on another device). */
+  function both(cid) {
+    // Only the markers changed: written at once, as always.
+    if (!CmPctEdit.changed(cid)) return commit(cid, E.draft(cid));
+    CmPctEdit.ask(cid, function () {
+      CmPctEdit.commit(cid, function () {
+        var d = E.draft(cid);
+        if (d && E.dirty(cid)) return commit(cid, d);
+        E.clearNotice();
+        E.drop();
+        E.focusOn(CmPctEdit.focusSel('edit'));
+        E.host().render();
+      });
+    });
+  }
   function commit(cid, scale) {
     // What was stored before; a class that never saved a scale has none.
     var was = getCourseConfig(cid).gradingScale;
@@ -115,9 +132,11 @@ window.CmPtsSave = (function () {
     // A scale from another device since Edit: nothing is written over it.
     if (E.reconcile(cid)) return E.host().render();
     d = E.draft(cid);
-    if (!d || !E.dirty(cid)) return;
+    // Save answers both cards: the markers, and Course Percentage (CmPctEdit), either alone or both.
+    if (!d || !E.changed(cid)) return;
+    if (!E.dirty(cid)) return both(cid);
     var fx = M.gradeEffects(cid, getGradingScale(cid), d);
-    if (!fx.pctMoves) return commit(cid, d);
+    if (!fx.pctMoves) return both(cid);
     showConfirm(
       'Change the Course %?',
       askMessage(cid, fx),
@@ -126,7 +145,7 @@ window.CmPtsSave = (function () {
       function () {
         // The question was open a while: look again before writing.
         if (E.reconcile(cid)) return E.host().render();
-        if (E.editing(cid) && E.dirty(cid)) commit(cid, E.draft(cid));
+        if (E.editing(cid) && E.changed(cid)) both(cid);
       },
       'Cancel',
     );

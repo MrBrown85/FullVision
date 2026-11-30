@@ -21,7 +21,7 @@ async function heldClick(page, locator) {
   await page.mouse.up();
 }
 
-test('one click on Save Categories saves, though a refresh was waiting on the weight', async ({ page }) => {
+test('one click on Save saves the categories, though a refresh was waiting on the weight', async ({ page }) => {
   await demo(page);
   await page.locator('button', { hasText: 'Class Settings' }).first().click();
   await page
@@ -29,6 +29,8 @@ test('one click on Save Categories saves, though a refresh was waiting on the we
     .first()
     .click();
   const before = await page.evaluate(() => getCategories('sci8').length);
+  // Course Percentage is locked until Edit, with Points and Proficiency (Colin, Nov 29 2026).
+  await page.locator('#cm-pct-edit-btn').click();
   const first = page.locator('.cm-cat-weight').first();
   const w = Number(await first.inputValue());
   await page.locator('[data-action="cmCatAdd"]').click();
@@ -36,7 +38,7 @@ test('one click on Save Categories saves, though a refresh was waiting on the we
   await first.fill(String(w - 10));
   await page.locator('.cm-cat-weight').last().fill('10');
   await page.evaluate(() => _invalidateAndRerender());
-  await heldClick(page, page.locator('[data-action="cmCatSave"]'));
+  await heldClick(page, page.locator('#cm-pct-save'));
   await expect.poll(() => page.evaluate(() => getCategories('sci8').length)).toBe(before + 1);
 });
 

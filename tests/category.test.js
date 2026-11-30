@@ -247,29 +247,45 @@ describe('category-integrity', () => {
     const giveAllWeightTo = idx =>
       DashClassManager.handleInput({ dataset: { actionInput: 'cmCatWeightLive', idx: String(idx) }, value: '100' });
 
-    it('moves a category’s work before deleting it', async () => {
+    // Course Percentage opens with Points and Proficiency's Edit, and nothing is written before Save
+    // (Colin, Nov 29 2026: "one edit button opens them both up").
+    // On the Grading tab, where the edit is: a draft for a tab not on screen is dropped.
+    const edit = () => {
+      DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
+      DashClassManager.handleAction('cmPtsEdit', { dataset: {} });
+      expect(CmPtsEdit.editing(CID)).toBe(true);
+    };
+    const save = async () => {
+      DashClassManager.handleAction('cmPtsSave', { dataset: {} });
+      await new Promise(r => setTimeout(r, 20));
+    };
+
+    it('moves a category’s work before deleting it, when Save is pressed', async () => {
+      edit();
       DashClassManager.handleAction('cmCatDelete', { dataset: { idx: '0' } });
       // Nothing is moved until the teacher picks where the work goes.
       expect(categoryOf('x1')).toBe('k1');
 
       DashClassManager.handleAction('cmCatMoveDelete', { dataset: { idx: '0' } });
-      expect(categoryOf('x1')).toBe('k2');
-      expect(categoryOf('x2')).toBe('k2');
+      // Picked, the move waits for Save with the rest of the edit.
+      expect(categoryOf('x1')).toBe('k1');
+      expect(saved).toEqual([]);
 
       giveAllWeightTo(0);
-      DashClassManager.handleAction('cmCatSave', { dataset: {} });
-      await new Promise(r => setTimeout(r, 20));
+      await save();
 
+      expect(categoryOf('x1')).toBe('k2');
+      expect(categoryOf('x2')).toBe('k2');
       expect(saved).toEqual([['k2']]);
       expect(getCategories(CID).map(c => c.id)).toEqual(['k2']);
     });
 
     it('deletes an unused category without asking where its work goes', async () => {
       _cache.assessments[CID] = _cache.assessments[CID].filter(a => a.categoryId !== 'k1');
+      edit();
       DashClassManager.handleAction('cmCatDelete', { dataset: { idx: '0' } });
       giveAllWeightTo(0);
-      DashClassManager.handleAction('cmCatSave', { dataset: {} });
-      await new Promise(r => setTimeout(r, 20));
+      await save();
       expect(saved).toEqual([['k2']]);
     });
 
@@ -281,6 +297,7 @@ describe('category-integrity', () => {
       var mocked = document.getElementById;
       document.getElementById = id => (id === 'main' ? main : mocked(id));
       DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
+      edit();
       var select = main.innerHTML.match(/<select[^>]*id="cm-cat-uncat-target"[^>]*>(.*?)<\/select>/);
       expect(select).not.toBeNull();
       expect(select[1]).toMatch(/^<option value="" selected>Choose a Category<\/option>/);
@@ -290,8 +307,11 @@ describe('category-integrity', () => {
       expect(categoryOf('x3')).toBeUndefined();
     });
 
-    it('gives work with no category the one the teacher picks', () => {
+    it('gives work with no category the one the teacher picks, when Save is pressed', async () => {
+      edit();
       DashClassManager.handleAction('cmCatAssignUncategorized', { dataset: {} });
+      expect(categoryOf('x3')).toBeUndefined();
+      await save();
       expect(categoryOf('x3')).toBe('k2');
       expect(categoryOf('x1')).toBe('k1');
     });

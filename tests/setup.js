@@ -379,6 +379,8 @@ load('teacher/cm-grading-bars.js');
 load('teacher/cm-pts-model.js');
 load('teacher/cm-pts-ruler.js');
 load('teacher/cm-pts-edit.js');
+load('teacher/cm-pct-view.js');
+load('teacher/cm-pct-edit.js');
 load('teacher/cm-pts-save.js');
 load('teacher/cm-pts-pointer.js');
 load('teacher/cm-students.js');

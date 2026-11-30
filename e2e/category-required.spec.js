@@ -189,6 +189,8 @@ test('adding categories leaves older work with no category until the teacher pic
     .locator('button', { hasText: /^Grading/ })
     .first()
     .click();
+  // Course Percentage is locked until Edit, with Points and Proficiency (Colin, Nov 29 2026).
+  await page.locator('#cm-pct-edit-btn').click();
   for (const [name, weight] of [
     ['Assignments', 50],
     ['Quizzes', 30],
@@ -198,22 +200,29 @@ test('adding categories leaves older work with no category until the teacher pic
     await page.locator('.cm-cat-name').last().fill(name);
     await page.locator('.cm-cat-weight').last().fill(String(weight));
   }
-  const save = page.locator('[data-action="cmCatSave"]');
-  const at = await save.boundingBox();
-  await save.click();
-  const target = page.locator('#cm-cat-uncat-target');
-  await expect(target).toHaveValue('');
-  await expect(target.locator('option').first()).toHaveText('Choose a Category');
+  await page.locator('#cm-pct-save').click();
+  await expect(page.locator('#cm-pct-edit-btn')).toBeVisible();
 
   const uncategorized = () => page.evaluate(() => getAssessments('sci8').filter(a => !a.categoryId).length);
   const before = await uncategorized();
   expect(before).toBeGreaterThan(0);
-  // A second click where Save was lands on Move, which now waits for a choice.
-  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  // At rest the work with no category is said, and nothing can be picked.
+  await expect(page.locator('#cm-cat-uncat-target')).toHaveCount(0);
+  await expect(page.locator('.cm-cat-move.is-rest')).toBeVisible();
+
+  await page.locator('#cm-pct-edit-btn').click();
+  const target = page.locator('#cm-cat-uncat-target');
+  await expect(target).toHaveValue('');
+  await expect(target.locator('option').first()).toHaveText('Choose a Category');
+  // Move with nothing chosen waits for a choice.
+  await page.locator('[data-action="cmCatAssignUncategorized"]').click();
   expect(await uncategorized()).toBe(before);
   await expect(target).toBeFocused();
 
   await target.selectOption({ label: 'Quizzes' });
   await page.locator('[data-action="cmCatAssignUncategorized"]').click();
-  expect(await uncategorized()).toBe(0);
+  // The move waits for Save, with the rest of the edit.
+  expect(await uncategorized()).toBe(before);
+  await page.locator('#cm-pct-save').click();
+  await expect.poll(uncategorized).toBe(0);
 });

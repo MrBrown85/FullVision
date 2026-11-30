@@ -38,13 +38,14 @@ async function overlaps(page, selector) {
 
 test('BC Letter Bands markers don’t overlap, in the draft or once saved', async ({ page }) => {
   await openGrading(page);
-  await page.locator('[data-action="cmPtsEdit"]').click();
+  // Points and Proficiency's own buttons: Course Percentage shares the edit and has a pair too.
+  await page.locator('#cm-pts-edit-btn').click();
   await page.locator('[data-action="cmPointsScaleBc"]').click();
   await expect(page.locator('#cm-pts-ruler')).toHaveClass(/is-two-rows/);
   // The ghosts of the saved markers are not live markers and may sit under them.
   expect(await overlaps(page, '.cm-pts-marker:not(.cm-pts-ghost) .cm-pts-pill')).toEqual([]);
 
-  await page.locator('[data-action="cmPtsSave"]').click();
+  await page.locator('#cm-pts-save').click();
   await confirmIfAsked(page);
   await expect(page.locator('.cm-pts-scroll')).toHaveClass(/is-rest/);
   await expect(page.locator('#cm-pts-ruler')).toHaveClass(/is-two-rows/);

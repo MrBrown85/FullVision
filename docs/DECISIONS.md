@@ -1899,3 +1899,13 @@ Teachers set pronouns one student at a time, and Generate uses them in every com
 2. **A suggestion, never a final answer.** Gender is the student's legal record, not their pronouns; a wrong one would misgender a student in a comment sent home and could tell a family something the student hasn't. On a first import the list shows **Pronouns From Gender** beside each name as a choice (he/him, she/her, they/them, None) to change before adding.
 3. **Never over pronouns already on file**, on a first import or any later one. A Pronouns column in the file wins over Gender. On a class with students, a suggestion shows in Details Updated as Pronouns From Gender only for a student with no pronouns.
 4. **Gender is not kept.** Only the pronouns are saved. The code is `teacher/cm-import-pronouns.js`.
+
+## Course Percentage locks with Points and Proficiency (2026-11-29)
+
+Colin, on Class Settings › Grading: "yikes. course percentage should have the same safeties as points and proficiency. I can just grab the slider willy nilly and mess my entire class up and forget where it was. the save button seems useless there. users shouldn't be able to just grab the percentage points. it should have an edit function just like the other one- maybe even linked. one edit button opens them both up."
+
+1. **Locked until Edit.** At rest Course Percentage is text: the weight bar is a picture with no line to drag, each category is a line (its name, its weight, its Calculation), and Show the % As is its words. Nothing on the card can be typed in, dragged or picked.
+2. **One Edit opens both cards.** Points and Proficiency's Edit and Course Percentage's Edit are the same edit (`CmPtsEdit`, with `CmPctEdit` keeping Course Percentage's share). While editing, both headers have Cancel and Save.
+3. **Nothing is written before Save.** Weights, names, order, Calculation, added and deleted categories, the work moved out of a deleted category or given one, and Show the % As all wait for Save. Cancel puts back exactly what Edit found. Leaving the tab, the class or Class Settings with changes asks first.
+4. **Save writes both.** Course Percentage goes first: the moved work, then the whole category list in one online moment (`saveCategoriesNow`), then Show the % As. Then the markers. If the categories can't be saved (offline, or changed on another device), nothing else is written and the edit stays open. Only the markers changed: they are written at once, as before. A changed Calculation that moves an ended term's % asks first, as a marker change does.
+5. **Save Categories is gone**; Save took it over.

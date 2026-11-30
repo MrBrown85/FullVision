@@ -374,10 +374,23 @@ test.describe('Use in Other Classes', () => {
     expect(clipped.length).toBeGreaterThan(0);
     expect(clipped.every(c => c === false)).toBe(true);
     await clickAction(page, 'cmPtsCancel');
-    // The header's two buttons fit beside the label, and the hint does not run under them.
-    const head = await page.locator('.cm-pts-head').boundingBox();
-    const actions = await page.locator('.cm-pts-head-actions').boundingBox();
-    expect(actions.x + actions.width).toBeLessThanOrEqual(head.x + head.width + 0.5);
+    // Each header's buttons fit beside its label: Points and Proficiency's, and Course Percentage's,
+    // which opens with the same Edit (Colin, Nov 29 2026); at rest and while editing.
+    const headsFit = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.cm-pts-head')].map(h => {
+          const r = h.getBoundingClientRect();
+          const a = h.querySelector('.cm-pts-head-actions');
+          const b = a ? a.getBoundingClientRect() : r;
+          return (
+            b.right <= r.right + 0.5 && [...h.querySelectorAll('button')].every(x => x.scrollWidth <= x.clientWidth + 1)
+          );
+        }),
+      );
+    expect(await headsFit()).toEqual([true, true]);
+    await clickAction(page, 'cmPtsEdit');
+    expect(await headsFit()).toEqual([true, true]);
+    await clickAction(page, 'cmPtsCancel');
     await clickAction(page, 'cmPtsUse');
     const card = page.locator('.gsc-dialog .copy-dialog-card');
     await expect(card).toBeVisible();
