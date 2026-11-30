@@ -106,8 +106,24 @@
   html.fv-tablet .grader-dialog.has-work.is-focus .grader-split {
     grid-template-rows: minmax(0, 64fr) minmax(0, 36fr);
   }
-  html.fv-tablet .grader-dialog.has-work .grader-panel-col {
+  html.fv-tablet .grader-dialog.has-work .grader-panel-col,
+  html.fv-tablet .grader-dialog.has-work.is-over .grader-panel-col {
+    position: static;
+    width: auto;
+    border-radius: 0;
     box-shadow: inset 0 1px 0 var(--divider-strong);
+  }
+  /* Upright, the work is above the rubric: Over and the drag have nothing to do. */
+  html.fv-tablet .grader-place-item {
+    display: none;
+  }
+  html.fv-tablet .grader-dialog.has-work.is-over .grader-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html.fv-tablet .grader-dialog.has-work.is-over .grader-work-bar,
+  html.fv-tablet .grader-dialog.has-work.is-over .grader-markup-tray {
+    left: 50%;
+    max-width: calc(100% - var(--space-6));
   }
   html.fv-tablet .grader-handle {
     display: flex;

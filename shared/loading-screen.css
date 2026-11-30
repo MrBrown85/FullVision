@@ -36,10 +36,9 @@
   width: 64px;
   height: 64px;
   overflow: visible;
-  animation: app-loading-hop 1.2s ease-in-out infinite;
-  transform-origin: 50% 100%;
 }
-/* The four bars rise and settle one after another, like the logo growing. */
+/* The four bars dip and rise one after another, never past their full height
+   (no bounce: docs/design.md, Motion). The logo itself stays still. */
 .app-loading-bar {
   transform-box: fill-box;
   transform-origin: 50% 100%;
@@ -59,7 +58,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--overlay-pressed, rgba(0, 0, 0, 0.08));
-  animation: app-loading-shadow 1.2s ease-in-out infinite;
 }
 .app-loading-title {
   font-family: var(--font-base);
@@ -79,43 +77,13 @@
 .app-loading-text.is-swapping {
   opacity: 0;
 }
-/* A small hop with a squash on landing. */
-@keyframes app-loading-hop {
-  0%,
-  100% {
-    transform: translateY(0) scale(1.06, 0.94);
-  }
-  15% {
-    transform: translateY(0) scale(1, 1);
-  }
-  50% {
-    transform: translateY(-14px) scale(0.97, 1.03);
-  }
-  85% {
-    transform: translateY(0) scale(1, 1);
-  }
-}
 @keyframes app-loading-grow {
   0%,
   100% {
     transform: scaleY(1);
   }
-  40% {
-    transform: scaleY(0.45);
-  }
-  70% {
-    transform: scaleY(1.12);
-  }
-}
-@keyframes app-loading-shadow {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
   50% {
-    transform: scaleX(0.6);
-    opacity: 0.5;
+    transform: scaleY(0.55);
   }
 }
 @media print {
@@ -124,9 +92,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-loading-logo,
-  .app-loading-bar,
-  .app-loading-shadow {
+  .app-loading-bar {
     animation: none;
   }
 }

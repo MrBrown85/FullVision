@@ -48,11 +48,16 @@
 }
 /* With the student's work, it fills the window. */
 .grader-dialog.has-work {
+  /* Large: room for a rubric's own wording and its checklists, growing with the window
+     (560 on a 1366 Dell, 760 from about 1810). Small, the handle's other size, is 464
+     (Colin, Nov 30 2026: "the full sized view needs to be able to hold the wording"). */
+  /* Clamped so the work keeps the 540 px its bar needs (a Dell at 125%, 1093 px). */
+  --rubric-w: min(clamp(560px, 42vw, 760px), calc(100% - 540px));
   width: 100%;
   height: 100%;
 }
-.grader-dialog.is-focus {
-  --rubric-w: 320px;
+.grader-dialog.has-work.is-focus {
+  --rubric-w: min(464px, calc(100% - 540px));
 }
 
 /* ── The top bar ───────────────────────────────────────────── */
@@ -378,8 +383,12 @@ button.grader-chip {
   color: var(--text-2);
   font-weight: 600;
 }
-.grader-more-menu .grader-menu-item {
-  padding-left: var(--space-3);
+/* A menu item's icon sits in the tick's slot: 14 px line icons, in the item's own colour. */
+.grader-menu-ic svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0 auto;
 }
 .grader-menu-item.grader-work-unsubmit {
   color: var(--score-1-text);
@@ -421,6 +430,66 @@ button.grader-chip {
   .grader-dialog.rubric-glide .grader-split {
     transition: grid-template-columns 180ms var(--ease-out);
   }
+  .grader-dialog.rubric-glide.is-over .grader-panel-col {
+    transition: width 180ms var(--ease-out);
+  }
+}
+/* While the edge is dragged it follows the pointer one to one: nothing
+   eases, and no text is selected on the way. */
+.grader-dialog.is-dragging,
+.grader-dialog.is-dragging * {
+  transition: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: col-resize !important;
+}
+
+/* Over: the rubric floats over the right of the work, which keeps its whole
+   width underneath; a card standing off the page, its shadow on the work. */
+@media (min-width: 901px) {
+  .grader-dialog.has-work.is-over .grader-split {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grader-dialog.has-work.is-over .grader-panel-col {
+    position: absolute;
+    z-index: 5;
+    top: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: var(--rubric-w);
+    border-radius: var(--radius-xl);
+    box-shadow:
+      inset 0 0 0 1px var(--divider-strong),
+      var(--shadow-lg);
+  }
+  .grader-dialog.has-work.is-over .grader-rubric-head {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .grader-dialog.has-work.is-over .grader-foot {
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  }
+  /* Whole Page and Side by Side centre the pages in the work still in view;
+     Fit Width keeps the whole width under the rubric. */
+  .grader-dialog.has-work.is-over .grader-work-scroll:has(.fit-page, .fit-all) {
+    padding-right: calc(100% - var(--work-visible, 100%) + var(--space-6));
+  }
+}
+/* ⋯ › Rubric Over the Work: ticked at its end while on. */
+.grader-menu-check {
+  flex: none;
+  width: var(--space-4);
+  margin-left: auto;
+  text-align: center;
+  font-weight: 700;
+  color: var(--link);
+}
+.grader-menu-item[aria-checked='true'] .grader-menu-check::before {
+  content: '✓';
+}
+/* Its icon keeps the tick's slot: the tick is the one at its end. */
+.grader-menu-item[aria-checked='true'] .grader-menu-ic::before {
+  content: none;
 }
 
 /* ── The work pane ─────────────────────────────────────────── */
@@ -438,11 +507,13 @@ button.grader-chip {
   /* The first bar over the tools, so its zoom menu opens over them. */
   z-index: 4;
   top: var(--space-3);
-  left: 50%;
+  /* Centred on the work in view (all of it Beside; what the rubric leaves Over), and sized to it
+     (GraderTools.fitBars sets --work-visible and picks the bar's form). */
+  left: calc(var(--work-visible, 100%) / 2);
   transform: translateX(-50%);
   box-sizing: border-box;
   height: 40px;
-  max-width: calc(100% - var(--space-6));
+  max-width: calc(var(--work-visible, 100%) - var(--space-6));
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -576,7 +647,7 @@ button.grader-chip {
   pointer-events: none;
 }
 .grader-work.is-marking .grader-markup-tray {
-  transform: translate(-50%, 48px);
+  transform: translate(-50%, calc(var(--bar-h, 40px) + var(--space-2)));
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -600,6 +671,35 @@ button.grader-chip {
 }
 .markup-tools .markup-tool svg {
   flex: none;
+}
+/* With little room the bars take icons, then lose their last words, then
+   run on two rows (GraderTools.fitBars). */
+.grader-work-bar.is-compact .grader-fit-name,
+.grader-work-bar.is-compact .grader-markup-name,
+.grader-markup-tray.is-tiny .markup-sees-text {
+  display: none;
+}
+.grader-work-bar .grader-fit-ic {
+  display: none;
+  flex: none;
+}
+.grader-work-bar.is-compact .grader-fit-ic {
+  display: block;
+}
+.grader-work-bar.is-compact .grader-fit-seg .seg-btn {
+  width: 28px;
+  padding: 0;
+}
+.grader-work-bar.is-tiny .grader-bar-sep,
+.grader-markup-tray.is-tiny .grader-bar-sep {
+  display: none;
+}
+.grader-work-bar.is-wrap,
+.grader-markup-tray.is-wrap {
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--space-1);
 }
 .grader-markup-tray.is-compact .markup-tool {
   width: 28px;
@@ -664,7 +764,7 @@ button.grader-chip {
   /* The upright scrollbar's room is kept whether or not it shows, so Fit
      Width does not change as the pages grow past the pane. */
   scrollbar-gutter: stable;
-  padding: 64px var(--space-6) var(--space-6);
+  padding: calc(var(--bar-h, 40px) + var(--space-6)) var(--space-6) var(--space-6);
   outline: none;
 }
 .grader-work-bar[hidden] ~ .grader-work-scroll {
@@ -1090,11 +1190,10 @@ button.grader-chip {
 .grader-rubric-head {
   flex-wrap: wrap;
 }
-/* The whole name, cut only when it is longer than the column: in a wide
-   font Missing · Excused · Late goes under it first. */
+/* The name gives way first: it ends in … before the controls beside it wrap. */
 .grader-rubric-name {
-  flex: 1 1 auto;
-  min-width: min(100%, max-content);
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1106,15 +1205,6 @@ button.grader-chip {
 }
 .grader-rubric-short {
   display: none;
-}
-.grader-dialog.is-focus .grader-rubric-name {
-  min-width: 0;
-}
-.grader-dialog.is-focus .grader-rubric-full {
-  display: none;
-}
-.grader-dialog.is-focus .grader-rubric-short {
-  display: inline;
 }
 .grader-rubric-head .grader-status {
   margin-left: auto;
@@ -1209,53 +1299,30 @@ button.grader-chip {
   font-size: var(--text-base);
   font-weight: 600;
 }
-/* The four levels share the row equally, the chosen one too: its − | +
-   sits inside its thumb, over the name's end while pointed at or focused,
-   and a fine-tune taken shows as + or − after the name. */
+/* The four levels share the row equally. The chosen one reads its code
+   with its sign (DEV, DEV+, PRF−) in the room its − | + leaves beside it,
+   so neither covers the other; where even that is too narrow (a 400 px
+   rubric, a wide font), the chosen level takes a little more of the row
+   (GraderFoot). */
 .grader-dialog .grdl-pick {
-  position: relative;
+  display: flex;
+  align-items: center;
   flex: 1 1 0;
   min-width: 0;
 }
 .grader-dialog .grdl-pick > .grdl-level.is-on {
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0 var(--space-1);
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .grader-dialog .grdl-pick .grdl-stepper {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  bottom: 2px;
-  padding: 0 2px;
-  border-radius: 6px;
-  background: inherit;
-  opacity: 0;
-  pointer-events: none;
+  flex: none;
+  padding-right: 2px;
 }
-.grader-dialog .grdl-pick.l1 .grdl-stepper {
-  background: var(--score-1);
-}
-.grader-dialog .grdl-pick.l2 .grdl-stepper {
-  background: var(--score-2);
-}
-.grader-dialog .grdl-pick.l3 .grdl-stepper {
-  background: var(--score-3);
-}
-.grader-dialog .grdl-pick.l4 .grdl-stepper {
-  background: var(--score-4);
-}
-.grader-dialog .grdl-pick:hover .grdl-stepper,
-.grader-dialog .grdl-pick:focus-within .grdl-stepper {
-  opacity: 1;
-  pointer-events: auto;
-}
-.grader-dialog .grdl-pick:has([data-mod='1'][aria-pressed='true']) > .grdl-level::after {
-  content: '+';
-}
-.grader-dialog .grdl-pick:has([data-mod='-1'][aria-pressed='true']) > .grdl-level::after {
-  content: '−';
+.grader-dialog .grdl-pick .grdl-stepper button {
+  width: 22px;
 }
 /* Beside the work, every row puts its label over its control, so nothing
    is squeezed into a side column or runs past the edge. Without the work
@@ -1369,47 +1436,50 @@ button.grader-chip {
   font-size: var(--text-sm);
   line-height: 16px;
 }
+/* A narrow rubric (under 640 px, wherever the window): the checklists turn
+   to full-width rows grouped under their level, its name a quiet label over
+   them, each box in its level's colour (a container query on the column). */
+.grader-panel-col {
+  container: rubric / inline-size;
+}
+@container rubric (max-width: 639px) {
+  .grader-dialog .grdr-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .grader-dialog .grdr-checklist .rsg-checklist-col:empty {
+    display: none;
+  }
+  .grader-dialog .grdr-checklist .rsg-checklist-col::before {
+    content: attr(data-level-name);
+    font-size: var(--text-xs);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .grader-dialog .grdr-checklist .rsg-check {
+    line-height: 18px;
+  }
+  .grader-dialog .grdr-checklist .rsg-check input {
+    margin-top: 1px;
+  }
+}
 .grader-dialog .grdr-checklist .rsg-check input {
   width: 16px;
   height: 16px;
   margin: 0;
 }
 
-/* Narrowed: EMG · DEV · PRF · EXT, Comment as its icon, the checklists
-   folded away (open the rubric to see them). */
+/* EMG · DEV · PRF · EXT only where a whole name would be cut (a wide font in the small rubric). */
 .lvl-short {
   display: none;
 }
-.grader-dialog.is-focus .lvl-full,
 .grader-dialog.is-tight .lvl-full {
   display: none;
 }
-.grader-dialog.is-focus .lvl-short,
 .grader-dialog.is-tight .lvl-short {
   display: inline;
-}
-.grader-dialog.is-focus .grader-body .grdt-crit,
-.grader-dialog.is-focus .grader-body .grdt-crit.grdr-crit {
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
-.grader-dialog.is-focus .grdr-head .grdt-crit-name {
-  font-size: var(--text-base);
-}
-.grader-dialog.is-focus .grdl-level {
-  height: 32px;
-  font-size: var(--text-sm);
-  letter-spacing: var(--tracking-wide);
-}
-.grader-dialog.is-focus .grdr-head .rsg-crit-comment {
-  width: var(--chip-h);
-  justify-content: center;
-  padding: 0;
-  font-size: 0;
-}
-.grader-dialog.is-focus .grdr-checklist,
-.grader-dialog.is-focus .grader-panel-col .grader-report-note {
-  display: none;
 }
 
 /* ── The foot: the Overall Comment, the grade and Return ───── */
@@ -1447,23 +1517,32 @@ button.grader-chip {
   line-height: 20px;
   font-weight: 600;
 }
+/* One line at rest, as tall as an input; with text, the whole of it up to
+   72 px, then it scrolls (GraderFoot.fitComment sets the height). */
 .grader-foot .grdt-note,
 .grader-foot .grdt-note:focus,
 .grader-foot .grdt-note.has-text {
-  height: 72px;
-  padding: var(--space-3);
+  height: var(--control-h);
+  min-height: var(--control-h);
+  max-height: 72px;
+  padding: calc((var(--control-h) - 20px) / 2) var(--space-3);
   border: none;
   border-radius: var(--radius);
   background: var(--divider-subtle);
   font-size: var(--text-base);
   line-height: 20px;
   overflow-y: auto;
+  transition: box-shadow var(--duration-micro) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grader-foot .grdt-note {
+    transition:
+      height 180ms var(--ease-out),
+      box-shadow var(--duration-micro) var(--ease-out);
+  }
 }
 .grader-foot .grdt-note:focus {
   box-shadow: 0 0 0 2px var(--active);
-}
-.grader-dialog.is-focus .grader-foot .grdt-note {
-  height: 56px;
 }
 .grader-foot-line {
   min-height: var(--control-h);
@@ -1631,10 +1710,28 @@ button.grader-chip {
   box-shadow:
     inset 0 0 0 1px var(--divider-strong),
     var(--shadow-sm);
-  cursor: pointer;
+  cursor: col-resize;
+  touch-action: none;
 }
 .grader-handle:hover {
   color: var(--text);
+}
+.grader-handle:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--active) 35%, transparent),
+    inset 0 0 0 1px var(--divider-strong);
+}
+/* A finger's target: 44 px across, the handle drawn as before. */
+.grader-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 -12px;
+}
+@media (pointer: coarse) {
+  .grader-handle::before {
+    inset: -4px -12px;
+  }
 }
 .grader-handle .grader-handle-widen,
 .grader-dialog.is-focus .grader-handle .grader-handle-narrow {
@@ -1667,7 +1764,8 @@ button.grader-chip {
   .grader-dialog.has-work .grader-panel-col {
     box-shadow: inset 0 1px 0 var(--divider-strong);
   }
-  .grader-handle {
+  .grader-handle,
+  .grader-place-item {
     display: none;
   }
   .grader-toolbar {
@@ -1705,4 +1803,19 @@ button.grader-chip {
   .grader-rubric-head .grader-status-btn {
     flex: 1;
   }
+}
+
+/* The chosen level reads as its code with its sign ("DEV", "DEV+"), so the level and its
+   fine-tune show whole beside its − | + (Colin, Nov 30 2026: "it should read DEV+ to save
+   space. teachers know those codes"). The whole name is the button's name and its hover. */
+.lvl-code {
+  display: none;
+}
+.grader-dialog .grdl-level.has-code .lvl-full,
+.grader-dialog .grdl-level.has-code .lvl-short {
+  display: none;
+}
+.grader-dialog .grdl-level.has-code .lvl-code {
+  display: inline;
+  letter-spacing: 0.02em;
 }
