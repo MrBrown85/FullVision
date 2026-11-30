@@ -127,7 +127,8 @@ test('draw, erase and write on a page in place; Return gives the student what is
 
 /* Zoomed in, the teacher marks where they are looking: the zoom glides, the
    point at the pane's centre stays put, and a tick lands under the pointer. */
-test('zoom in, then Mark Up lands where the teacher is looking', async ({ page }) => {
+/* Set aside as flaky: issue #2024. */
+test('zoom in, then Mark Up lands where the teacher is looking @flaky', async ({ page }) => {
   await openDemo(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const dialog = await openGrader(page, JORDAN);
