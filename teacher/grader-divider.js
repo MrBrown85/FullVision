@@ -16,11 +16,13 @@
 /** @type {any} */ (window).GraderDivider = (function () {
   'use strict';
 
-  var WIDTH_KEY = 'fv-grader-rubric-w';
+  var WIDTH_KEY = 'fv-grader-rubric-w-'; // + beside or over: a width for each
   var PLACE_KEY = 'fv-grader-rubric-place';
   var MIN = 400;
   var MAX_SHARE = 0.7;
-  var SLOP = 4; // px a press may move and still be a click
+  var WORK_BESIDE = 540; // the work never narrower than its bar needs, Beside
+  var WORK_OVER = 360; // Over, at least this much of the work stays in view
+  var SMALL = 464;
 
   function _read(key) {
     try {
@@ -38,10 +40,14 @@
     }
   }
 
-  /* The width dragged to, or null for the large or small size. */
-  function widthSaved() {
-    var n = Math.round(Number(_read(WIDTH_KEY)));
-    return n >= MIN ? n : null;
+  /* The widths dragged to, Beside and Over, or null for the large or small size. */
+  function widthsSaved() {
+    var out = {};
+    ['beside', 'over'].forEach(function (p) {
+      var n = Math.round(Number(_read(WIDTH_KEY + p)));
+      out[p] = n >= MIN ? n : null;
+    });
+    return out;
   }
   /* Beside or Over: the kept choice; else Over on an iPad on its side. */
   function placeSaved() {
@@ -51,55 +57,118 @@
     return tablet && window.innerWidth >= 1100 ? 'over' : 'beside';
   }
 
-  /* The dialog drawn as the work state says: the place, the width, and the
-     segmented control's pressed choice. */
+  // The widest the rubric may be: Beside, 70% and the work's room; Over, the work's room in view.
+  function _max(dialog, place) {
+    var d = dialog.getBoundingClientRect().width;
+    return place === 'over' ? d - WORK_OVER - 16 : Math.min(d * MAX_SHARE, d - WORK_BESIDE);
+  }
+  function _clamp(dialog, place, px) {
+    var max = _max(dialog, place);
+    return Math.round(Math.max(Math.min(MIN, max), Math.min(max, px)));
+  }
+  function _now(dialog) {
+    var col = dialog.querySelector('.grader-panel-col');
+    return col ? Math.round(col.getBoundingClientRect().width) : MIN;
+  }
+  // The work laid out top to bottom (an iPad upright, a narrow window): no edge to drag.
+  function _stacked(dialog) {
+    var split = dialog.querySelector('.grader-split');
+    return !!split && getComputedStyle(split).gridTemplateRows.trim().split(/\s+/).length > 1;
+  }
+  function _cssWidth(place, px) {
+    return place === 'over'
+      ? 'min(' + px + 'px, calc(100% - ' + (WORK_OVER + 16) + 'px))'
+      : 'min(' + px + 'px, ' + MAX_SHARE * 100 + '%, calc(100% - ' + WORK_BESIDE + 'px))';
+  }
+
+  /* The dialog drawn as the work state says: the place, its width, the
+     segmented control's pressed choice and the handle's values. */
   function apply(dialog, w) {
     if (!dialog || !w) return;
+    var before = dialog._placeDrawn;
     dialog._graderWork = w;
+    if (!w.widths) w.widths = { beside: null, over: null };
+    var px = w.widths[w.place];
     dialog.classList.toggle('is-over', w.place === 'over');
-    if (w.rubricW) dialog.style.setProperty('--rubric-w', 'min(' + w.rubricW + 'px, 70%)');
+    if (px) dialog.style.setProperty('--rubric-w', _cssWidth(w.place, px));
     else dialog.style.removeProperty('--rubric-w');
     dialog.querySelectorAll('[data-place]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-place') === w.place));
     });
     _bind(dialog, w);
+    _values(dialog, w);
+    var work = dialog.querySelector('.grader-work');
+    if (window.GraderTools && work) GraderTools.fitBars(work);
+    // A new place or width: the pages fit the room they now have (Over with Whole Page or Side by Side).
+    dialog._placeDrawn = w.place + '|' + px;
+    if (before && before !== dialog._placeDrawn && window.GraderView) GraderView.layout(dialog, w, { hold: true });
+  }
+
+  // The handle is a separator with its width: the size it is, and its limits.
+  function _values(dialog, w) {
+    var h = dialog.querySelector('.grader-handle');
+    if (!h || !dialog.isConnected) return;
+    var now = _now(dialog);
+    h.setAttribute('aria-valuemin', String(MIN));
+    h.setAttribute('aria-valuemax', String(Math.round(_max(dialog, w.place))));
+    h.setAttribute('aria-valuenow', String(now));
+    var size = w.widths[w.place] ? 'Dragged' : w.focus ? 'Small' : 'Large';
+    h.setAttribute('aria-valuetext', size + ', ' + now + ' pixels');
   }
 
   function _bind(dialog, w0) {
     var handle = dialog.querySelector('.grader-handle');
-    if (!handle || handle._divider) return;
-    handle._divider = true;
     var work = function () {
       return _work(dialog) || w0;
     };
+    if (!dialog._placeBound) {
+      dialog._placeBound = true;
+      _bindPlace(dialog, work);
+    }
+    if (!handle || handle._divider) return;
+    handle._divider = true;
     _bindDrag(dialog, handle, work);
-    _bindClick(handle, work);
+    _bindClick(dialog, handle, work);
     _bindKeys(dialog, handle, work);
-    _bindPlace(dialog, work);
   }
 
-  function _max(dialog) {
-    return Math.max(MIN, dialog.getBoundingClientRect().width * MAX_SHARE);
-  }
-  function _now(dialog) {
-    var col = dialog.querySelector('.grader-panel-col');
-    return col ? col.getBoundingClientRect().width : MIN;
-  }
-  // A width kept: on the work state, on this device, and drawn.
+  // A width kept for the place: on the work state, on this device, and drawn.
   function _keep(dialog, w, px) {
-    w.rubricW = Math.round(Math.min(_max(dialog), Math.max(MIN, px)));
-    _write(WIDTH_KEY, w.rubricW);
+    w.widths[w.place] = _clamp(dialog, w.place, px);
+    _write(WIDTH_KEY + w.place, w.widths[w.place]);
     apply(dialog, w);
   }
 
   /* Pointer on the handle: a drag follows it one to one, with nothing
      eased; let go, the rubric stays where it was let go (or at the nearest
-     limit). A press that hardly moves is the handle's click. */
+     limit). A press that hardly moves (8 px for a finger) is the handle's
+     click. Escape puts the width back. */
   function _bindDrag(dialog, handle, work) {
     /** @type {any} */ var drag = null;
+    var stop = function (keep) {
+      var d = drag;
+      drag = null;
+      document.removeEventListener('keydown', onKey, true);
+      dialog.classList.remove('is-dragging');
+      if (!d || !d.moved) return;
+      handle._dragged = true;
+      // A click that follows the release is the drag's, not the handle's; a touch may have none.
+      setTimeout(function () {
+        handle._dragged = false;
+      }, 0);
+      if (keep) _keep(dialog, work(), d.w);
+      else apply(dialog, work());
+    };
+    var onKey = function (e) {
+      if (e.key !== 'Escape' || !drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      stop(false);
+    };
     handle.addEventListener('pointerdown', function (e) {
-      if (e.button != null && e.button !== 0) return;
-      drag = { x: e.clientX, from: _now(dialog), moved: false, w: 0 };
+      if ((e.button != null && e.button !== 0) || _stacked(dialog)) return;
+      drag = { x: e.clientX, from: _now(dialog), moved: false, w: 0, slop: e.pointerType === 'touch' ? 8 : 4 };
+      document.addEventListener('keydown', onKey, true);
       try {
         handle.setPointerCapture(e.pointerId);
       } catch (err) {
@@ -108,27 +177,27 @@
     });
     handle.addEventListener('pointermove', function (e) {
       if (!drag) return;
+      if (e.pointerType === 'mouse' && e.buttons === 0) return stop(true);
       var dx = e.clientX - drag.x;
-      if (!drag.moved && Math.abs(dx) < SLOP) return;
+      if (!drag.moved && Math.abs(dx) < drag.slop) return;
       drag.moved = true;
       dialog.classList.add('is-dragging');
-      drag.w = Math.round(Math.min(_max(dialog), Math.max(MIN, drag.from - dx)));
+      drag.w = _clamp(dialog, work().place, drag.from - dx);
       dialog.style.setProperty('--rubric-w', drag.w + 'px');
+      var w = dialog.querySelector('.grader-work');
+      if (w) GraderTools.fitBars(w);
     });
-    var end = function () {
-      var d = drag;
-      drag = null;
-      dialog.classList.remove('is-dragging');
-      if (!d || !d.moved) return;
-      handle._dragged = true;
-      _keep(dialog, work(), d.w);
-    };
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+      handle.addEventListener(type, function () {
+        if (drag) stop(true);
+      });
+    });
   }
 
-  // A drag is not a click; a click lets a dragged width go before the sizes swap.
-  function _bindClick(handle, work) {
+  /* A drag is not a click. A click after a drag goes to the other size from
+     the width it has (wider than small: small; else large) and lets the
+     dragged width go; otherwise it swaps the sizes (the grader's work-focus). */
+  function _bindClick(dialog, handle, work) {
     handle.addEventListener(
       'click',
       function (e) {
@@ -138,16 +207,26 @@
           e.preventDefault();
           return;
         }
-        work().rubricW = null;
-        _write(WIDTH_KEY, null);
+        var w = work();
+        if (w.widths[w.place]) {
+          w.focus = !(_now(dialog) > SMALL);
+          w.widths[w.place] = null;
+          _write(WIDTH_KEY + w.place, null);
+        }
       },
       true,
     );
   }
 
-  // ← → on the handle widen and narrow the rubric by 16 px.
+  // ← → widen and narrow the rubric by 16 px; Enter or Space swap the sizes.
   function _bindKeys(dialog, handle, work) {
     handle.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        handle.click();
+        return;
+      }
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       e.stopPropagation();
@@ -168,13 +247,13 @@
     });
   }
 
-  // The work state the grader holds for this dialog (set by the grader as it draws).
+  // The work state the grader holds for this dialog (set as it draws).
   function _work(dialog) {
     return dialog._graderWork || null;
   }
 
   return {
-    widthSaved: widthSaved,
+    widthsSaved: widthsSaved,
     placeSaved: placeSaved,
     apply: apply,
     MIN: MIN,

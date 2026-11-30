@@ -93,9 +93,10 @@
     return (
       '<div class="grader-panel-col">' +
       (work
-        ? '<button type="button" class="grader-handle" data-grader="work-focus" aria-pressed="false" aria-label="Narrow the Rubric" title="Narrow the Rubric">' +
+        ? // The rubric's edge: a separator to drag or step with ← →, and a click (Enter, Space) for large or small.
+          '<div class="grader-handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Rubric Width" title="Rubric Width" data-grader="work-focus">' +
           HANDLE +
-          '</button>'
+          '</div>'
         : '') +
       '<div class="grader-rubric-head"><h2 class="grader-rubric-name"></h2>' +
       (work ? PLACE_SEG : '') +

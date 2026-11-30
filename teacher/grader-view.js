@@ -67,7 +67,7 @@
       turns: {},
       focus: _read(NARROW_KEY) === '1',
       // The rubric's dragged width and Beside | Over (GraderDivider).
-      rubricW: GraderDivider.widthSaved(),
+      widths: GraderDivider.widthsSaved(),
       place: GraderDivider.placeSaved(),
       pics: {},
     };
@@ -288,6 +288,7 @@
       if (now === last || !g.work) return;
       last = now;
       layout(dialog, g.work, { hold: true });
+      GraderTools.fitBars(dialog.querySelector('.grader-work'));
       if (window.MarkUp) MarkUp.refit();
     }).observe(scroll);
   }

@@ -51,12 +51,13 @@
   /* Large: room for a rubric's own wording and its checklists, growing with the window
      (560 on a 1366 Dell, 760 from about 1810). Small, the handle's other size, is 464
      (Colin, Nov 30 2026: "the full sized view needs to be able to hold the wording"). */
-  --rubric-w: clamp(560px, 42vw, 760px);
+  /* Clamped so the work keeps the 540 px its bar needs (a Dell at 125%, 1093 px). */
+  --rubric-w: min(clamp(560px, 42vw, 760px), calc(100% - 540px));
   width: 100%;
   height: 100%;
 }
 .grader-dialog.has-work.is-focus {
-  --rubric-w: 464px;
+  --rubric-w: min(464px, calc(100% - 540px));
 }
 
 /* ── The top bar ───────────────────────────────────────────── */
@@ -468,11 +469,10 @@ button.grader-chip {
   .grader-dialog.has-work.is-over .grader-foot {
     border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   }
-  /* The floating bars stay centred on the part of the work still in view. */
-  .grader-dialog.has-work.is-over .grader-work-bar,
-  .grader-dialog.has-work.is-over .grader-markup-tray {
-    left: calc((100% - var(--rubric-w) - var(--space-2)) / 2);
-    max-width: calc(100% - var(--rubric-w) - var(--space-8));
+  /* Whole Page and Side by Side centre the pages in the work still in view;
+     Fit Width keeps the whole width under the rubric. */
+  .grader-dialog.has-work.is-over .grader-work-scroll:has(.fit-page, .fit-all) {
+    padding-right: calc(100% - var(--work-visible, 100%) + var(--space-6));
   }
 }
 /* Beside | Over in the rubric's head. */
@@ -509,11 +509,13 @@ button.grader-chip {
   /* The first bar over the tools, so its zoom menu opens over them. */
   z-index: 4;
   top: var(--space-3);
-  left: 50%;
+  /* Centred on the work in view (all of it Beside; what the rubric leaves Over), and sized to it
+     (GraderTools.fitBars sets --work-visible and picks the bar's form). */
+  left: calc(var(--work-visible, 100%) / 2);
   transform: translateX(-50%);
   box-sizing: border-box;
   height: 40px;
-  max-width: calc(100% - var(--space-6));
+  max-width: calc(var(--work-visible, 100%) - var(--space-6));
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -647,7 +649,7 @@ button.grader-chip {
   pointer-events: none;
 }
 .grader-work.is-marking .grader-markup-tray {
-  transform: translate(-50%, 48px);
+  transform: translate(-50%, calc(var(--bar-h, 40px) + var(--space-2)));
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -671,6 +673,35 @@ button.grader-chip {
 }
 .markup-tools .markup-tool svg {
   flex: none;
+}
+/* With little room the bars take icons, then lose their last words, then
+   run on two rows (GraderTools.fitBars). */
+.grader-work-bar.is-compact .grader-fit-name,
+.grader-work-bar.is-compact .grader-markup-name,
+.grader-markup-tray.is-tiny .markup-sees-text {
+  display: none;
+}
+.grader-work-bar .grader-fit-ic {
+  display: none;
+  flex: none;
+}
+.grader-work-bar.is-compact .grader-fit-ic {
+  display: block;
+}
+.grader-work-bar.is-compact .grader-fit-seg .seg-btn {
+  width: 28px;
+  padding: 0;
+}
+.grader-work-bar.is-tiny .grader-bar-sep,
+.grader-markup-tray.is-tiny .grader-bar-sep {
+  display: none;
+}
+.grader-work-bar.is-wrap,
+.grader-markup-tray.is-wrap {
+  height: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: var(--space-1);
 }
 .grader-markup-tray.is-compact .markup-tool {
   width: 28px;
@@ -735,7 +766,7 @@ button.grader-chip {
   /* The upright scrollbar's room is kept whether or not it shows, so Fit
      Width does not change as the pages grow past the pane. */
   scrollbar-gutter: stable;
-  padding: 64px var(--space-6) var(--space-6);
+  padding: calc(var(--bar-h, 40px) + var(--space-6)) var(--space-6) var(--space-6);
   outline: none;
 }
 .grader-work-bar[hidden] ~ .grader-work-scroll {
@@ -1161,11 +1192,10 @@ button.grader-chip {
 .grader-rubric-head {
   flex-wrap: wrap;
 }
-/* The whole name, cut only when it is longer than the column: in a wide
-   font Missing · Excused · Late goes under it first. */
+/* The name gives way first: it ends in … before the controls beside it wrap. */
 .grader-rubric-name {
-  flex: 1 1 auto;
-  min-width: min(100%, max-content);
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1692,6 +1722,12 @@ button.grader-chip {
 }
 .grader-handle:hover {
   color: var(--text);
+}
+.grader-handle:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--active) 35%, transparent),
+    inset 0 0 0 1px var(--divider-strong);
 }
 /* A finger's target: 44 px across, the handle drawn as before. */
 .grader-handle::before {

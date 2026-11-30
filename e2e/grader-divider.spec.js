@@ -98,7 +98,7 @@ for (const rate of [1, 4]) {
     expect(Math.abs((await colWidth(dialog)) - kept)).toBeLessThan(1.5);
     // Beside: the work gave up the room.
     expect(Math.abs((await work()) - (workBefore - 200))).toBeLessThan(2);
-    expect(await page.evaluate(() => localStorage.getItem('fv-grader-rubric-w'))).toBe(String(Math.round(kept)));
+    expect(await page.evaluate(() => localStorage.getItem('fv-grader-rubric-w-beside'))).toBe(String(Math.round(kept)));
     // Past the limits it stops at them: 400 px, and 70% of the grader.
     const h2 = await handleAt(dialog);
     await page.mouse.move(h2.x, h2.y);
@@ -117,7 +117,7 @@ for (const rate of [1, 4]) {
     await dialog.locator('.grader-handle').click();
     await expect(dialog).toHaveClass(/is-focus/);
     await expect.poll(() => colWidth(dialog)).toBe(464);
-    expect(await page.evaluate(() => localStorage.getItem('fv-grader-rubric-w'))).toBe(null);
+    expect(await page.evaluate(() => localStorage.getItem('fv-grader-rubric-w-beside'))).toBe(null);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 }
@@ -267,7 +267,8 @@ for (const font of ['page', 'wide']) {
             await page.evaluate(
               ({ place, size }) => {
                 localStorage.setItem('fv-grader-rubric-place', place);
-                localStorage.removeItem('fv-grader-rubric-w');
+                localStorage.removeItem('fv-grader-rubric-w-beside');
+                localStorage.removeItem('fv-grader-rubric-w-over');
                 if (size === 'small') localStorage.setItem('fv-grader-narrow', '1');
                 else localStorage.removeItem('fv-grader-narrow');
               },
