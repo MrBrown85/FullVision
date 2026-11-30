@@ -107,6 +107,6 @@ test('in a class with no student page: added work shows on the Work Wall and in 
   await page.goto('/dashboard?manage=student-page');
   await expect(page.locator('.sc-card')).toHaveCount(0);
   await page.locator('.sp-stickers').getByRole('button', { name: 'Print Sticker Sheets' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sticker Sheets for Scanning' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Print Sticker Sheets' })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -212,17 +212,19 @@ window.PrintBox = (function () {
   // html-safe: numbers and a fixed word
   function navHtml(at, of, word) {
     var w = word === 'Sheet' ? 'Sheet' : 'Page';
+    var prev = w === 'Sheet' ? 'Previous Sheet' : 'Previous Page';
+    var next = w === 'Sheet' ? 'Next Sheet' : 'Next Page';
     return (
-      '<div class="pb-nav"><button type="button" class="pb-arrow" data-pb="prev" aria-label="Previous ' +
-      w +
+      '<div class="pb-nav"><button type="button" class="pb-arrow" data-pb="prev" aria-label="' +
+      prev +
       '"' +
       (at > 0 ? '' : ' disabled') +
       '>' +
       ARROW_L +
       '</button><span class="pb-at" aria-live="polite">' +
       (of ? w + ' ' + (at + 1) + ' of ' + of : 'Nothing to Print') +
-      '</span><button type="button" class="pb-arrow" data-pb="next" aria-label="Next ' +
-      w +
+      '</span><button type="button" class="pb-arrow" data-pb="next" aria-label="' +
+      next +
       '"' +
       (at < of - 1 ? '' : ' disabled') +
       '>' +

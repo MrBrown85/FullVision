@@ -9,17 +9,19 @@
    of each paper; when a scanned pile is split, a sticker names that piece.
    The code says nothing about the student and signs nobody in.
 
-   ScanLabels.open(cid) puts the screen over Class Settings. It asks for the
-   class's codes (issueScanLabels: a live code for every student who has
-   none), then offers:
+   ScanLabels.open(cid) opens Print Sticker Sheets in One Print Box
+   (teacher/print-box.js) over Class Settings. It asks for the class's
+   codes (issueScanLabels: a live code for every student who has none),
+   then offers:
 
-   - Print On: Sticker Sheets (Avery 5167: 4 across, 20 down, 1.75 by 0.5
-     inches) or Plain Paper (the same page with light cut lines).
-   - Sheets For: Every Student, or Choose Students.
-   - A preview of one student's sheet, with arrows.
-   - New Code (Lost a Sheet?): asks first, in plain words, that the old
-     stickers stop working, then reissueScanLabel and the new sheet.
-   - Print N Sheets: one sheet per student, a page break between students,
+   - Students: Which Students, All Students or Pick Students.
+   - Page: Print On, Sticker Sheets (Avery 5167: 4 across, 20 down, 1.75
+     by 0.5 inches) or Plain Paper (the same page with light cut lines).
+   - The preview: one student's sheet, with Previous and Next Sheet.
+   - New Code for a student under it: asks first, in plain words, that the
+     old stickers stop working, then reissueScanLabel and the new sheet.
+     What the code holds is in Help (print-sticker-sheets).
+   - Print N Pages: one sheet per student, a page break between students,
      through the browser's print dialog as the student cards print
      (setPrintMode, printThen in teacher/ui.js; vendor/qrcode.js through
      Router.withScripts).
@@ -181,160 +183,114 @@ var ScanLabels = (function () {
     return { st: list[s.at], at: s.at, of: list.length };
   }
 
+  // The two sections the box shows once the codes are in.
+  // html-safe: names and ids through esc(); PrintBox esc()s its words
+  function _settingsHtml(s) {
+    var choose = s.sheetsFor === 'choose';
+    var who = PrintBox.menuRow(
+      'who',
+      'Which Students',
+      choose ? 'Pick Students · ' + _printing(s).length : 'All Students · ' + s.students.length,
+    );
+    if (choose) {
+      who +=
+        '<div class="pb-pick sl-pick" role="group" aria-label="Pick Students">' +
+        s.students
+          .map(function (st) {
+            return (
+              '<label class="pb-pick-option"><input type="checkbox" data-sl-change="pick" value="' +
+              esc(st.id) +
+              '"' +
+              (s.chosen[st.id] ? ' checked' : '') +
+              (s.codes[st.id] ? '' : ' disabled') +
+              '><span>' +
+              esc(_full(st)) +
+              '</span></label>'
+            );
+          })
+          .join('') +
+        '</div>';
+    }
+    var on = PrintBox.segRow('on', 'Print On', PRINT_ON, s.printOn);
+    return (
+      PrintBox.section('Students', who) +
+      PrintBox.section('Page', on, '<p class="sl-hint">Print at 100%, not Fit to Page, so the stickers line up.</p>')
+    );
+  }
+
+  var PRINT_ON = [
+    { value: 'stickers', label: 'Sticker Sheets' },
+    { value: 'plain', label: 'Plain Paper' },
+  ];
+
+  // The sheet shown, Previous and Next Sheet, and New Code for the student on it.
   // html-safe: every value through esc(); the sheet from sheetHtml
+  function _previewHtml(s) {
+    var shown = _shown(s);
+    if (!shown) return '<div class="sl-note">No students to make sheets for.</div>';
+    var name = _full(shown.st);
+    return (
+      '<div class="sl-paper" role="img" aria-label="' +
+      esc('Sticker sheet for ' + name) +
+      '"><div class="sl-paper-scale">' +
+      sheetHtml(stickerName(shown.st), shortClass(_course(s.cid)), s.codes[shown.st.id], s.printOn === 'plain') +
+      '</div></div>' +
+      PrintBox.navHtml(shown.at, shown.of, 'Sheet') +
+      '<div class="sl-lost"><button type="button" class="btn btn-secondary" data-sl="newcode" data-sid="' +
+      esc(shown.st.id) +
+      '"' +
+      (s.busy ? ' disabled' : '') +
+      '>' +
+      esc('New Code for ' + _first(shown.st)) +
+      '</button>' +
+      (s.renewed === shown.st.id
+        ? '<button type="button" class="btn btn-primary" data-sl="printone" data-sid="' +
+          esc(shown.st.id) +
+          '">' +
+          esc('Print ' + _first(shown.st) + '’s Sheet') +
+          '</button>'
+        : '') +
+      '</div>'
+    );
+  }
+
+  /* One Print Box (teacher/print-box.js): Students and Page at the right,
+     the sheet at the left, and Print N Pages. While the codes load, or when
+     they cannot, the settings say so. */
+  // html-safe: every value through esc(); PrintBox esc()s its words
   function _html(s) {
     var course = _course(s.cid);
     var n = _printing(s).length;
-    var count = s.students.length;
-    var sub = [
-      course && typeof courseDisplayName === 'function' ? courseDisplayName(course) : (course && course.name) || '',
-      count === 1 ? '1 student' : count + ' students',
-      'one sheet per student lasts the term',
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    var shown = _shown(s);
-    var ready = !s.busy && !s.refused;
-    var bar =
-      '<div class="sl-bar">' +
-      '<div class="sl-titles"><h1 class="sl-title" id="sl-title">Sticker Sheets for Scanning</h1>' +
-      '<div class="sl-sub">' +
-      esc(sub) +
-      '</div></div><div class="sl-gap"></div>' +
-      '<button type="button" class="btn btn-secondary" data-sl="close">Cancel</button>' +
-      '<button type="button" class="btn btn-primary" data-sl="print"' +
-      (ready && n ? '' : ' disabled') +
-      '>' +
-      esc(n === 1 ? 'Print 1 Sheet' : 'Print ' + n + ' Sheets') +
-      '</button></div>';
-
     var note = s.msg ? '<div class="sl-note" role="status">' + esc(s.msg) + '</div>' : '';
-    if (s.refused || (!s.loaded && !s.busy)) {
-      return (
-        bar +
-        '<div class="sl-body"><div class="sl-note" role="status">' +
-        esc(s.refused || 'Sticker sheets are not available right now. Try again in a moment.') +
-        '</div><button type="button" class="btn btn-secondary" data-sl="retry">Try Again</button></div>'
-      );
-    }
-    if (!s.loaded) return bar + '<div class="sl-body"><div class="sl-note" role="status">Getting codes…</div></div>';
-
-    var choice = function (group, value, title, hint, on) {
-      return (
-        '<label class="sl-choice' +
-        (on ? ' is-on' : '') +
-        '"><input type="radio" name="sl-' +
-        group +
-        '" data-sl-change="' +
-        group +
-        '" value="' +
-        value +
-        '"' +
-        (on ? ' checked' : '') +
-        '><span class="sl-choice-words"><span class="sl-choice-title">' +
-        esc(title) +
-        '</span>' +
-        (hint ? '<span class="sl-choice-hint">' + esc(hint) + '</span>' : '') +
-        '</span></label>'
-      );
-    };
-    var chooseList =
-      s.sheetsFor === 'choose'
-        ? '<div class="sl-pick">' +
-          s.students
-            .map(function (st) {
-              return (
-                '<label class="sl-pick-row"><input type="checkbox" data-sl-change="pick" value="' +
-                esc(st.id) +
-                '"' +
-                (s.chosen[st.id] ? ' checked' : '') +
-                (s.codes[st.id] ? '' : ' disabled') +
-                '><span>' +
-                esc(_full(st)) +
-                '</span></label>'
-              );
-            })
-            .join('') +
-          '</div>'
-        : '';
-    var side =
-      '<div class="sl-side">' +
-      '<section class="sl-group"><h2 class="sl-h">Print On</h2>' +
-      choice(
-        'on',
-        'stickers',
-        'Sticker Sheets',
-        '80 small stickers per student, Avery 5167 size',
-        s.printOn === 'stickers',
-      ) +
-      choice(
-        'on',
-        'plain',
-        'Plain Paper',
-        'The same page; students cut a strip and tape it on',
-        s.printOn === 'plain',
-      ) +
-      '<p class="sl-hint">Print at 100%, not Fit to Page, so the stickers line up with the labels.</p>' +
-      '</section>' +
-      '<section class="sl-group"><h2 class="sl-h">Sheets For</h2>' +
-      choice('for', 'all', 'Every Student (' + count + ')', '', s.sheetsFor === 'all') +
-      choice('for', 'choose', 'Choose Students', '', s.sheetsFor === 'choose') +
-      chooseList +
-      '</section>' +
-      '<section class="sl-group"><h2 class="sl-h">What the Code Holds</h2>' +
-      '<p class="sl-p">A random code that only means something in this class, this term. It is not the student’s card code and can’t be used to sign in.</p>' +
-      '<p class="sl-p">The name is printed for you and the student to read. FullVision reads only the code, on this computer.</p>' +
-      '</section>' +
-      '<section class="sl-group"><h2 class="sl-h">No Assignment on the Sticker</h2>' +
-      '<p class="sl-p">One sheet works for every assignment this term. You choose the assignment when you drop the scan.</p>' +
-      '</section>' +
-      '</div>';
-
+    var settings;
     var preview = '';
-    if (shown) {
-      var name = _full(shown.st);
-      preview =
-        '<div class="sl-preview">' +
-        '<div class="sl-nav">' +
-        '<button type="button" class="sl-arrow" data-sl="prev" aria-label="Previous Sheet"' +
-        (shown.at > 0 ? '' : ' disabled') +
-        '>‹</button>' +
-        '<div class="sl-nav-words" aria-live="polite">' +
-        esc('Sheet ' + (shown.at + 1) + ' of ' + shown.of + ' · ' + name) +
-        '</div>' +
-        '<button type="button" class="sl-arrow" data-sl="next" aria-label="Next Sheet"' +
-        (shown.at < shown.of - 1 ? '' : ' disabled') +
-        '>›</button></div>' +
-        '<div class="sl-paper" role="img" aria-label="' +
-        esc('Sticker sheet for ' + name) +
-        '"><div class="sl-paper-scale">' +
-        sheetHtml(stickerName(shown.st), shortClass(_course(s.cid)), s.codes[shown.st.id], s.printOn === 'plain') +
-        '</div></div>' +
-        '<div class="sl-lost"><div class="sl-lost-words"><div class="sl-lost-title">Lost a Sheet?</div>' +
-        '<div class="sl-hint">' +
-        esc('Give ' + _first(shown.st) + ' a new code and print their sheet. Their old stickers stop working.') +
-        '</div></div>' +
-        '<button type="button" class="btn btn-secondary" data-sl="newcode" data-sid="' +
-        esc(shown.st.id) +
-        '"' +
-        (s.busy ? ' disabled' : '') +
-        '>' +
-        esc('New Code for ' + _first(shown.st)) +
-        '</button>' +
-        (s.renewed === shown.st.id
-          ? '<button type="button" class="btn btn-primary" data-sl="printone" data-sid="' +
-            esc(shown.st.id) +
-            '">' +
-            esc('Print ' + _first(shown.st) + '’s Sheet') +
-            '</button>'
-          : '') +
-        '</div>' +
-        '<p class="sl-hint">80 stickers covers several papers a week for a whole term, with spares. Test one scan on your school’s copier before printing the class set.</p>' +
-        '</div>';
+    if (s.refused || (!s.loaded && !s.busy)) {
+      settings =
+        '<div class="sl-note" role="status">' +
+        esc(s.refused || 'Sticker sheets are not available right now. Try again in a moment.') +
+        '</div><div><button type="button" class="btn btn-secondary" data-sl="retry">Try Again</button></div>';
+    } else if (!s.loaded) {
+      settings = '<div class="sl-note" role="status">Getting codes…</div>';
     } else {
-      preview = '<div class="sl-preview"><div class="sl-note">No students to make sheets for.</div></div>';
+      settings = note + _settingsHtml(s);
+      preview = _previewHtml(s);
     }
-    return bar + note + '<div class="sl-body">' + side + preview + '</div>';
+    return PrintBox.cardHtml({
+      titleId: 'sl-title',
+      title: 'Print Sticker Sheets',
+      sub:
+        course && typeof courseDisplayName === 'function' ? courseDisplayName(course) : (course && course.name) || '',
+      preview: preview,
+      settings: settings,
+      summary: !s.loaded
+        ? ''
+        : !n
+          ? 'No students picked'
+          : n === 1
+            ? '1 sheet · 80 stickers'
+            : n + ' sheets · 80 stickers each',
+      print: PrintBox.printLabel(n),
+    });
   }
 
   function _draw() {
@@ -344,6 +300,8 @@ var ScanLabels = (function () {
     var key = focused && s.overlay.contains(focused) ? _keyOf(focused) : '';
     // html-safe: _html escapes every value
     s.page.innerHTML = _html(s);
+    var go = /** @type {HTMLButtonElement | null} */ (s.page.querySelector('[data-pb="print"]'));
+    if (go) go.disabled = !!(s.busy || s.refused || !_printing(s).length);
     if (key) {
       var again = /** @type {HTMLElement | null} */ (s.page.querySelector(key));
       if (again) again.focus();
@@ -353,6 +311,9 @@ var ScanLabels = (function () {
   function _keyOf(el) {
     var d = /** @type {HTMLElement} */ (el).dataset || {};
     if (d.sl) return '[data-sl="' + d.sl + '"]';
+    if (d.pb) return '[data-pb="' + d.pb + '"]';
+    if (d.menu) return '#pb-' + d.menu;
+    if (d.seg) return '[data-seg="' + d.seg + '"][data-value="' + d.value + '"]';
     if (d.slChange) {
       var v = /** @type {HTMLInputElement} */ (el).value;
       return '[data-sl-change="' + d.slChange + '"][value="' + (window.CSS && CSS.escape ? CSS.escape(v) : v) + '"]';
@@ -458,15 +419,11 @@ var ScanLabels = (function () {
     var s = _s;
     /** @type {any} */
     var t = e.target && /** @type {Element} */ (e.target).closest('[data-sl]');
-    if (!s || !t || t.disabled) return;
+    if (!s || !t) return false;
+    if (t.disabled) return true;
     var what = t.dataset.sl;
-    if (what === 'close') close();
-    else if (what === 'retry') _load(s);
-    else if (what === 'prev' || what === 'next') {
-      s.at += what === 'next' ? 1 : -1;
-      _draw();
-    } else if (what === 'newcode') _askNewCode(s, t.dataset.sid || '');
-    else if (what === 'print') _print(s, _printing(s));
+    if (what === 'retry') _load(s);
+    else if (what === 'newcode') _askNewCode(s, t.dataset.sid || '');
     else if (what === 'printone') {
       _print(
         s,
@@ -475,6 +432,7 @@ var ScanLabels = (function () {
         }),
       );
     }
+    return true;
   }
 
   /** @param {Event} e */
@@ -483,9 +441,7 @@ var ScanLabels = (function () {
     var t = /** @type {HTMLInputElement} */ (e.target);
     if (!s || !t || !t.dataset) return;
     var what = t.dataset.slChange;
-    if (what === 'on') s.printOn = t.value === 'plain' ? 'plain' : 'stickers';
-    else if (what === 'for') s.sheetsFor = t.value === 'choose' ? 'choose' : 'all';
-    else if (what === 'pick') {
+    if (what === 'pick') {
       if (t.checked) s.chosen[t.value] = true;
       else delete s.chosen[t.value];
       // The preview follows the student just ticked.
@@ -500,14 +456,48 @@ var ScanLabels = (function () {
     _draw();
   }
 
-  /** @param {KeyboardEvent} e */
-  function _keydown(e) {
-    if (!_s || e.key !== 'Escape') return;
-    // A question over the screen closes first.
-    if (document.querySelector('.confirm-overlay')) return;
-    e.preventDefault();
-    close();
-  }
+  /* What each choice in the box does (One Print Box, print-box-bind.js). */
+  var _handlers = {
+    menu: function () {
+      var s = /** @type {any} */ (_s);
+      return {
+        items: [
+          { value: 'all', label: 'All Students · ' + s.students.length },
+          { value: 'choose', label: 'Pick Students' },
+        ],
+        value: s.sheetsFor,
+      };
+    },
+    /** @param {string} key @param {string} value */
+    pick: function (key, value) {
+      if (!_s) return;
+      _s.sheetsFor = value === 'choose' ? 'choose' : 'all';
+      _draw();
+    },
+    /** @param {string} key @param {string} value */
+    seg: function (key, value) {
+      if (!_s) return;
+      _s.printOn = value === 'plain' ? 'plain' : 'stickers';
+      _draw();
+    },
+    toggle: function () {},
+    change: _change,
+    click: _click,
+    /** @param {number} dir */
+    page: function (dir) {
+      if (!_s) return;
+      _s.at += dir;
+      _draw();
+    },
+    // A question over the box (New Code) closes first.
+    cancel: function () {
+      if (document.querySelector('.confirm-overlay:not(#scan-labels-overlay)')) return;
+      close();
+    },
+    print: function () {
+      if (_s) _print(_s, _printing(_s));
+    },
+  };
 
   /** @param {string} cid */
   function open(cid) {
@@ -515,18 +505,15 @@ var ScanLabels = (function () {
     close(true);
     var overlay = document.createElement('div');
     overlay.id = 'scan-labels-overlay';
-    overlay.className = 'sl-overlay';
+    overlay.className = 'confirm-overlay sl-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'sl-title');
-    var pageEl = document.createElement('div');
-    pageEl.className = 'sl-page';
-    overlay.appendChild(pageEl);
     document.body.appendChild(overlay);
     var s = {
       cid: cid,
       overlay: overlay,
-      page: pageEl,
+      page: overlay,
       opener: document.activeElement,
       students: _roster(cid),
       codes: /** @type {Record<string, string>} */ ({}),
@@ -539,11 +526,10 @@ var ScanLabels = (function () {
       chosen: /** @type {Record<string, boolean>} */ ({}),
       at: 0,
       renewed: '',
+      unbind: /** @type {null | (() => void)} */ (null),
     };
     _s = s;
-    overlay.addEventListener('click', _click);
-    overlay.addEventListener('change', _change);
-    document.addEventListener('keydown', _keydown, true);
+    s.unbind = PrintBox.bind(overlay, _handlers);
     // The QR maker loads with the screen (router.js _onDemand), as a card sheet's does.
     var router = /** @type {any} */ (window).Router;
     var ready =
@@ -553,7 +539,7 @@ var ScanLabels = (function () {
             router.withScripts('qrcode', done);
           });
     _draw();
-    var cancel = /** @type {HTMLElement | null} */ (pageEl.querySelector('[data-sl="close"]'));
+    var cancel = /** @type {HTMLElement | null} */ (overlay.querySelector('[data-pb="cancel"]'));
     if (cancel) cancel.focus();
     ready.then(function () {
       if (_s === s) _load(s);
@@ -565,7 +551,7 @@ var ScanLabels = (function () {
     var s = _s;
     if (!s) return;
     _s = null;
-    document.removeEventListener('keydown', _keydown, true);
+    if (s.unbind) s.unbind();
     s.overlay.remove();
     if (quiet) return;
     if (s.opener && s.opener.isConnected && typeof s.opener.focus === 'function') s.opener.focus();

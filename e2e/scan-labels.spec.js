@@ -65,11 +65,11 @@ test('Sticker Sheets: 80 stickers, a sticker reads back as the student, and New 
   await page.goto('/dashboard?manage=student-page');
 
   await page.locator('.sc-card').getByRole('button', { name: 'Print Sticker Sheets' }).click();
-  const screen = page.getByRole('dialog', { name: 'Sticker Sheets for Scanning' });
+  const screen = page.getByRole('dialog', { name: 'Print Sticker Sheets' });
   await expect(screen).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'Print ' + at.count + ' Sheets' })).toBeEnabled();
-  await expect(screen.locator('.sl-nav-words')).toContainText('Sheet 1 of ' + at.count);
-  await expect(screen).toContainText('It is not the student’s card code and can’t be used to sign in.');
+  await expect(screen.getByRole('button', { name: 'Print ' + at.count + ' Pages' })).toBeEnabled();
+  await expect(screen.locator('.pb-at')).toHaveText('Sheet 1 of ' + at.count);
+  // What the code holds is in Help now (help/articles/print-sticker-sheets.md), not in the box.
 
   // One student's sheet: 80 stickers, each with the student's first name.
   await expect(screen.locator('.sl-paper .sl-cell')).toHaveCount(80);
@@ -92,7 +92,7 @@ test('Sticker Sheets: 80 stickers, a sticker reads back as the student, and New 
       window.__sheets = Array.from(root.querySelectorAll('.sl-sheet')).map(s => s.querySelectorAll('.sl-cell').length);
     };
   });
-  await screen.getByRole('button', { name: 'Print ' + at.count + ' Sheets' }).click();
+  await screen.getByRole('button', { name: 'Print ' + at.count + ' Pages' }).click();
   await page.waitForFunction(() => !!window.__sheets);
   expect(await page.evaluate(() => window.__sheets)).toEqual(Array(at.count).fill(80));
 
