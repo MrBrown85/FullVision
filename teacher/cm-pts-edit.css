@@ -98,9 +98,9 @@
   box-sizing: border-box;
   text-align: center;
 }
-/* A pull gives up to 8px, then springs back. */
+/* A pull gives up to 8px, then eases back (no bounce: Colin, Nov 30 2026). */
 .cm-pts-scroll.is-rest .cm-pts-pill {
-  transition: transform 0.26s cubic-bezier(0.3, 1.7, 0.5, 1);
+  transition: transform 0.26s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 .cm-pts-scroll.is-rest .cm-pts-pill.is-pulling {
   transition: none;
