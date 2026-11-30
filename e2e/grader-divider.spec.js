@@ -546,10 +546,17 @@ test('⋯ › Rubric Over the Work switches the layout by keyboard, glides, and 
   for (let i = 0; i < 4 && !(await item.evaluate(el => el === document.activeElement)); i++)
     await page.keyboard.press('ArrowDown');
   await expect(item).toBeFocused();
+  // It glides, as the handle's swap does. GitHub's runners can add and drop the glide class
+  // between two polls, so a watcher records it from before the key goes down.
+  await dialog.evaluate(d => {
+    window.__glided = false;
+    new MutationObserver(() => {
+      if (d.classList.contains('rubric-glide')) window.__glided = true;
+    }).observe(d, { attributes: true, attributeFilter: ['class'] });
+  });
   await page.keyboard.press('Enter');
   await expect(dialog).toHaveClass(/is-over/);
-  // It glides, as the handle's swap does.
-  await expect(dialog).toHaveClass(/rubric-glide/);
+  await expect.poll(() => page.evaluate(() => window.__glided)).toBe(true);
   await expect(dialog).not.toHaveClass(/rubric-glide/);
   // Over has its own width: drag it to 700; Beside keeps its 500.
   await drag(700);

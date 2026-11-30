@@ -69,6 +69,8 @@ for (const [width, height] of [
     test(`the Overall Comment is one line at rest and grows to its text, ${width}x${height}, ${font} font`, async ({
       page,
     }) => {
+      // About 25 typed chunks, each measured: GitHub's runners need more than the default 30 s.
+      test.setTimeout(90000);
       await page.setViewportSize({ width, height });
       const dialog = await openGrader(page);
       await useFont(page, font);
@@ -95,7 +97,8 @@ for (const [width, height] of [
       const words = 'The hypothesis is clear and the trials are fair, but the table needs units. '.repeat(4);
       const seen = [];
       for (const chunk of words.match(/.{1,12}/g)) {
-        await note.pressSequentially(chunk);
+        // Typed as one input per chunk, as a fast typist or a paste gives it.
+        await page.keyboard.insertText(chunk);
         const m = await dialog.evaluate(d => {
           const t = d.querySelector('.grader-foot-comment textarea');
           return { h: t.getBoundingClientRect().height, top: t.scrollTop, full: t.scrollHeight <= t.clientHeight + 1 };
