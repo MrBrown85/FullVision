@@ -1,0 +1,108 @@
+/* A student's writing and the teacher's comments on the phone's grading card (teacher-mobile/grade-writing.js;
+   Write Your Work, W8). The writing as a white sheet; each commented passage tinted and numbered; each comment
+   under its paragraph. */
+.m-wr {
+  margin: 0 0 var(--space-3);
+}
+.m-wr-sheet {
+  padding: var(--space-5) var(--space-4);
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  color: #1c1c1e;
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.m-wr-sheet > :first-child {
+  margin-top: 0;
+}
+.m-wr-sheet p {
+  margin: 0 0 0.6em;
+}
+.m-wr-sheet h1 {
+  margin: 0.6em 0 0.4em;
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.m-wr-sheet h2 {
+  margin: 0.8em 0 0.4em;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.m-wr-sheet ul,
+.m-wr-sheet ol {
+  margin: 0 0 0.6em;
+  padding-left: 1.4em;
+}
+.m-wr-sheet table {
+  width: 100%;
+  margin: 0 0 0.8em;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.m-wr-sheet td {
+  padding: 0.3em 0.45em;
+  border: 1px solid #c7c7cc;
+  vertical-align: top;
+}
+.m-wr-sheet .wm-link {
+  text-decoration: underline;
+  text-decoration-color: #c7c7cc;
+}
+.m-wr-wait {
+  margin: 0;
+  color: var(--text-2);
+}
+.m-wr-sheet .wc-mark {
+  background: rgba(255, 149, 0, 0.2);
+  border-radius: 2px;
+  color: inherit;
+  padding: 0;
+}
+.m-wr-sheet .wc-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2em;
+  height: 1.2em;
+  margin-left: 2px;
+  padding: 0 0.28em;
+  border-radius: 999px;
+  background: #ffe3b8;
+  color: #7a4100;
+  font-size: 0.64em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.45em;
+}
+.m-wr-c {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: #fff7eb;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.m-wr-c-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffe3b8;
+  color: #7a4100;
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-wr-c-text {
+  overflow-wrap: anywhere;
+}

@@ -59,6 +59,7 @@
     "shared/data-markup-student.js",
     "shared/data-writing-comments.js",
     "teacher/writing-marks.js",
+    "teacher-mobile/grade-writing.js",
     "teacher/writing-comments-view.js",
     "teacher/writing-comments.js",
     "shared/data-reflect.js",

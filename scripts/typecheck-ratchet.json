@@ -278,7 +278,8 @@
     "shared/markup-draw.js",
     "shared/questionnaire-templates.js",
     "shared/writing-work.js",
-    "s/writing-returned.js"
+    "s/writing-returned.js",
+    "teacher-mobile/grade-writing.js"
   ],
   "notYetChecked": [
     "s/app.js",
