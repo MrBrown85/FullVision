@@ -109,6 +109,7 @@
     "teacher/cm-grading.js",
     "teacher/cm-other-classes.js",
     "teacher/cm-guardians.js",
+    "teacher/cm-roster-dates.js",
     "teacher/cm-roster-import.js",
     "teacher/cm-students.js",
     "teacher/dash-competencies.js",

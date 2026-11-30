@@ -367,6 +367,7 @@ load('shared/student-voice.js');
 load('teacher/learner-profile.js');
 load('shared/loading-screen.js');
 load('shared/backup-restore.js');
+load('teacher/cm-roster-dates.js');
 load('teacher/cm-roster-file.js');
 load('teacher/cm-block-picker.js');
 load('teacher/cm-std-help.js');
