@@ -1,5 +1,7 @@
 # Offline Sync — Architecture
 
+> **History, not the current design (2026-11-30).** This is the April 2026 plan for the outbox. Much of it changed: every write now goes through the outbox, online or not; there is no unsynced badge, sync panel or conflict popup (only the sync dot, CLAUDE.md rule 5); a class is shared across devices and refreshed when another one changes it; every write RPC except the old one-cell score writes takes an idempotency key (CLAUDE.md rule 7). The current design is `docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior and other devices") and the header of `shared/offline-queue.js`.
+
 Per final decision on **Q33 = B** (full offline with write queue and sync), this document captures the architecture for offline support.
 
 **Status (Phase 4.10, 2026-04-19):** queue model + sync lifecycle below are implemented in [`shared/offline-queue.js`](https://github.com/MrBrown85/FullVision/blob/rebuild-v2/shared/offline-queue.js) on the main repo's `rebuild-v2` branch. Exposed as `window.v2Queue.{enqueue, flush, stats, deadLetter, dismissDeadLetter, clear, callOrEnqueue}`. Read-side caching (service worker + IndexedDB delta-refresh) and the dead-letter UI remain future work.

@@ -359,7 +359,7 @@ Lines 100, 1362-1364, 2136 and 14594-14598, and `tests/write-path-audit.test.js:
 2. Two tabs on the same class. Tab A uses Set Everyone To on a column. Tab B, which saved something in the last two seconds and so has not yet reloaded the class, enters a mark. The guard blocks it, because it would otherwise overwrite tab A's fill. That mark is gone after tab B reloads.
    **The fix.** A blocked mark is kept and saved once the saved copy is fresh. It is never dropped. Tests come first, a test that fails today for each case and one that proves an accidental empty save is still refused. An independent reviewer then tries to break it.
    **Needs Colin.** It changes how marks are saved; his Nov 12 ruling lets it merge once the reviewer cannot break it (section 6, decision 9).
-   **Status.** Done and released (PR 1250). Its pin is PR 1246 and the corrected report is PR 1247.
+   **Status.** Case 1 done and released (PR 1250): marks of work and students that are gone no longer count toward the guard. Case 2 is not fixed: the tab that is behind is still blocked and its mark is not saved (`tests/score-guard-keeps-mark.test.js`, case b); it waits with the stale-tab fix. Its pin is PR 1246 and the corrected report is PR 1247.
 
 #### S19-B4. Send an undone cell once
 
@@ -381,7 +381,7 @@ Its last caller went in `87ed0faa` (S0-F1e), which is titled "Needs Colin's revi
 #### S19-B7. Bring the docs up to date
 
 `docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior") and `docs/backend-design/offline-sync.md`, which is almost all stale.
-**Status.** Later. Nothing blocks it now: S19-B3 is done and S19-B4 and B5 are closed.
+**Status.** Done (2026-11-30): the three sections rewritten from the code; `offline-sync.md` kept as the April design under a banner.
 
 #### S19-B8. Retire the April-era data shapes
 
