@@ -1930,3 +1930,11 @@ Colin, on Class Settings › Grading: "yikes. course percentage should have the 
 
 1. **Not built** (Colin, Nov 30: close B4). The second send writes the same value: one extra server call per undo, nothing lost. A record in the path every tap takes is more risk than that call is worth.
 2. **The send stays public.** S19-B5 (rename it `_sendScoreDiff`) and the design's step 7 close with it, because the grader's Undo still calls it.
+
+## A long bulletin shows whole when the tile has room (2026-11-30)
+
+Colin, on the Dashboard at about 2000 × 1300: "this white space between the cards and the bottom should be filled by the cards, no? especially that the card text is cut off?" A note stopped at 168 px (five lines) and cut its message with "…", while the tile, given the Inbox's spare height, had about 200 px empty under it.
+
+1. **A note grows to show its whole message**, past 168 px, up to all the room the tile has. The notes in a row share the tallest one's height, as before. A message too long even for that still ends in "…".
+2. **Short notes do not grow.** With no long message the notes stay at their usual height, as "each note is as tall as its words need" said; space under short notes is left as space.
+3. **The row's split is unchanged.** Bulletins' natural height in "The Dashboard row fits the screen" still counts notes at 168 px; only the room a tile already has is used. A note with a photo is not measured. No grade is affected.

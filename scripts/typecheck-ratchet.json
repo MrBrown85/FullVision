@@ -68,6 +68,7 @@
     "teacher/dash-inbox-questions.js",
     "teacher/dash-bulletins-strip.js",
     "teacher/dash-row-fit.js",
+    "teacher/dash-notes-need.js",
     "teacher/dash-row-size.js",
     "teacher/dash-coming-up.js",
     "teacher/cm-grading-bars.js",

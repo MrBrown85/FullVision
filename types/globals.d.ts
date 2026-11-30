@@ -463,6 +463,7 @@ declare var DashNextReport: any; // teacher/dash-next-report.js
 declare var DashInboxQuestions: any; // teacher/dash-inbox-questions.js
 declare var DashBulletinsStrip: any; // teacher/dash-bulletins-strip.js
 declare var DashRowFit: any; // teacher/dash-row-fit.js
+declare var DashNotesNeed: any; // teacher/dash-notes-need.js
 declare var DashRowSize: any; // teacher/dash-row-size.js
 declare var DashComingUp: any; // teacher/dash-coming-up.js
 declare var DashInsights: any; // teacher/dash-insights.js
