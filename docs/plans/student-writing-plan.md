@@ -1,6 +1,6 @@
 # Students' typed work: Write Your Work
 
-Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. Nothing is built or applied. Before any build: Colin's OK on the artboard ("Write Your Work", https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q) and on the SQL (`migrations/2026112702_student_writing.sql`).
+Colin, Nov 27 2026: students need to submit their actual work as rich text, not just a note. Paused Nov 27 at the week's usage limit; resumed Nov 30. The artboard is "Write Your Work" (https://claude.ai/artifact/UbxkmVAmAL1GbVZ6rFPg6Q); the SQL is `migrations/2026112702_student_writing.sql`. W1 is applied, W2 is on `main`, and W3 is built; the routes reach students only once the edge function is deployed, on Colin's OK.
 
 ## Colin's decisions (Nov 27 2026)
 
@@ -68,7 +68,7 @@ A new file, `supabase/functions/student-submit/writing-routes.ts`, kept to the s
    pages: [{width, height}], draft_rev, note, followed_plan, request_id}
 ```
 
-`writing-send` answers as `send-start` does (submission id, one-time upload links for any pages); a send with pages finishes through the existing `send-finish` or `revise-finish`. A body over 600,000 bytes is refused before the database (`too_long`); a body the rule refuses comes back from the database as 22023 and is answered `bad_writing` and logged as a bug, since the browser builds the JSON to the rule. `work` already carries the new fields once the migration is in.
+`writing-send` answers as `send-start` does (submission id, one-time upload links for any pages); a send with pages finishes through the existing `send-finish` or `revise-finish`. A body over 600,000 bytes is refused before the database (`too_long`); a body the rule refuses comes back from the database as 22023 and is answered `bad_writing` and logged as a bug, since the browser builds the JSON to the rule. `work` already carries the new fields once the migration is in. Every other route is held to 120,000 characters of request; `writing-save` alone takes up to 640,000. The route rebuilds the writing by the database's rule both ways, so a body it lets through and the database refuses (22023) is a bug on one side.
 
 ## The screens
 
