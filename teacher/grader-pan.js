@@ -9,37 +9,53 @@
      moves the work instead of marking it. H chooses it while the tools are
      down; holding Space is the Hand for as long as it is held.
    - With Mark Up put away, a mouse drag on the work moves it too (a click
-     on a Side by Side page still opens it). A finger scrolls as it always has.
+     on a Side by Side page still opens it). A finger or an Apple Pencil
+     scrolls as it always has.
+   - On an iPad, as in GoodNotes, Notability and Procreate: once an Apple
+     Pencil has touched the work, the Pencil marks and a finger is the Hand,
+     whatever tool is chosen. Without a Pencil a finger marks, as before.
+   - Two fingers, while the tools are down, move the work together and pinch
+     it larger or smaller, a step of − or + at a time about the point between
+     them; a stroke the first finger began is dropped (MarkUp's pointercancel).
    - The work follows the pointer one to one and stops where it is let go:
-     nothing glides on after (no bounce).
+     nothing glides on after (no bounce). A pinch's step glides as − and + do.
    - Over, the pages have room to move out from under the rubric
      (--work-covered, GraderTools.fitBars; teacher/grader.css).
 
-   It listens on the document before Mark Up does, so a drag it takes never
-   reaches the pen. window.GraderPan: held(). */
+   It listens on the document before Mark Up does, so a press it takes never
+   reaches the pen. window.GraderPan: held(), pencil(). */
 /** @type {any} */ (window).GraderPan = (function () {
   'use strict';
 
   var SLOP = 4; // px a press moves before it is a drag, not a click
+  var PINCH = 1.25; // the fingers' spread, grown or shrunk by this, is one step of + or −
+  var STEP_WAIT = 260; // a step's glide (GraderView's 240) before the fingers move the work again
   var _space = false;
+  var _pencil = false; // an Apple Pencil has marked here: a finger is then the Hand
   /** @type {any} */ var _drag = null;
+  /** @type {any} */ var _two = null; // two fingers down: { scroll, mid, dist, left, top, wait }
+  /** @type {any} */ var _touches = {}; // the fingers on the work while the tools are down: id → { x, y }
 
   function _scrollOf(t) {
     return t && t.closest ? t.closest('#grader-overlay .grader-dialog.has-work .grader-work-scroll') : null;
   }
 
-  // The Hand is the tool for this press: chosen, held on Space, or Mark Up away with a mouse or pen.
+  // The Hand is the tool for this press: chosen, held on Space, a finger once a Pencil has
+  // marked, or Mark Up away with a mouse (a finger or a Pencil scrolls the pane itself then).
   function _hands(scroll, e) {
     var tool = scroll.dataset.tool || '';
-    if (_space || tool === 'hand') return true;
-    return !tool && e.pointerType !== 'touch';
+    if (!tool) return e.pointerType === 'mouse';
+    return _space || tool === 'hand' || (_pencil && e.pointerType === 'touch');
   }
 
   function _onDown(e) {
     var t = e.target;
     var scroll = _scrollOf(t);
     if (!scroll || (e.button != null && e.button !== 0) || !t.closest('.grader-work-pages')) return;
-    if (t.closest('button, a, input, textarea, select, .markup-note-edit') || !_hands(scroll, e)) return;
+    if (t.closest('button, a, input, textarea, select, .markup-note-edit')) return;
+    if (e.pointerType === 'pen' && scroll.dataset.tool) _pencil = true;
+    if (e.pointerType === 'touch' && scroll.dataset.tool && _finger(scroll, e)) return;
+    if (!_hands(scroll, e)) return;
     // With Mark Up's tools down the press is taken here, before Mark Up's own listener on the
     // pane, so the pen never starts. With them away a click still focuses the pane, and opens a page.
     if (scroll.dataset.tool || _space) {
@@ -57,7 +73,84 @@
     };
   }
 
+  /* A finger on the work while the tools are down. The second one starts the two-finger move
+     and pinch: the first finger's stroke, or its move, is dropped. True when it was taken. */
+  function _finger(scroll, e) {
+    _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(_touches);
+    if (ids.length < 2) return false;
+    e.stopPropagation();
+    e.preventDefault();
+    if (ids.length > 2 || _two) return true;
+    if (_drag) _endDrag();
+    var first = Number(ids[0]);
+    scroll.dispatchEvent(new PointerEvent('pointercancel', { pointerId: first, pointerType: 'touch', bubbles: true }));
+    _two = { scroll: scroll, wait: 0 };
+    _base(_two);
+    return true;
+  }
+
+  // Where the two fingers are now: their middle and how far apart.
+  function _spread() {
+    var p = Object.keys(_touches)
+      .slice(0, 2)
+      .map(function (id) {
+        return _touches[id];
+      });
+    return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) };
+  }
+
+  // The two-finger move starts again from here: the fingers' place and the pane's scroll.
+  function _base(two) {
+    var s = _spread();
+    two.mid = s;
+    two.dist = s.d || 1;
+    two.left = two.scroll.scrollLeft;
+    two.top = two.scroll.scrollTop;
+  }
+
+  // Each finger's move is kept, and both are read once a frame: one finger's move landing before
+  // the other's would otherwise look, for that moment, like a pinch.
+  function _onTwoMove(e) {
+    var two = _two;
+    _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
+    e.stopPropagation();
+    e.preventDefault();
+    if (two.frame) return;
+    two.frame = requestAnimationFrame(function () {
+      two.frame = 0;
+      if (_two === two && Object.keys(_touches).length >= 2) _twoFrame(two);
+    });
+  }
+
+  function _twoFrame(two) {
+    if (Date.now() < two.wait) return _base(two);
+    var s = _spread();
+    two.scroll.scrollLeft = two.left - (s.x - two.mid.x);
+    two.scroll.scrollTop = two.top - (s.y - two.mid.y);
+    var r = s.d / two.dist;
+    if (r < PINCH && r > 1 / PINCH) return;
+    _step(two.scroll, r > 1 ? 1 : -1, s);
+    two.wait = Date.now() + STEP_WAIT;
+    _base(two);
+  }
+
+  // One step of + or −, held about the point between the fingers for its glide.
+  function _step(scroll, dir, at) {
+    var dialog = scroll.closest('.grader-dialog');
+    var btn = dialog && dialog.querySelector('[data-grader="work-zoom"][data-step="' + dir + '"]');
+    if (!btn || btn.disabled) return;
+    scroll._zoomAt = { x: at.x, y: at.y };
+    btn.click();
+    clearTimeout(scroll._zoomAtTimer);
+    scroll._zoomAtTimer = setTimeout(function () {
+      scroll._zoomAt = null;
+    }, STEP_WAIT + 40);
+  }
+
   function _onMove(e) {
+    if (_touches[e.pointerId] && _two) return _onTwoMove(e);
+    if (_touches[e.pointerId]) _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
     var d = _drag;
     if (!d || e.pointerId !== d.id) return;
     var dx = e.clientX - d.x;
@@ -77,11 +170,29 @@
     d.scroll.scrollTop = d.top - dy;
   }
 
-  function _onUp(e) {
+  function _endDrag() {
     var d = _drag;
-    if (!d || (e.pointerId != null && e.pointerId !== d.id)) return;
     _drag = null;
     d.scroll.classList.remove('is-panning');
+    return d;
+  }
+
+  function _onUp(e) {
+    if (_touches[e.pointerId]) {
+      // A finger lifting: the frame still waiting is taken first, while both are down.
+      if (_two && _two.frame) {
+        cancelAnimationFrame(_two.frame);
+        _two.frame = 0;
+        if (Object.keys(_touches).length >= 2) _twoFrame(_two);
+      }
+      delete _touches[e.pointerId];
+      // The last finger up ends the two-finger move; one finger left meanwhile does nothing.
+      if (_two && !Object.keys(_touches).length) _two = null;
+      if (_two) return;
+    }
+    var d = _drag;
+    if (!d || (e.pointerId != null && e.pointerId !== d.id)) return;
+    _endDrag();
     // A drag is not a click: Side by Side's page does not open as the work is let go.
     if (!d.moved) return;
     document.addEventListener('click', _swallow, true);
@@ -140,7 +251,15 @@
   document.addEventListener('pointerdown', _onDown, true);
   document.addEventListener('pointermove', _onMove, true);
   document.addEventListener('pointerup', _onUp, true);
-  document.addEventListener('pointercancel', _onUp, true);
+  document.addEventListener(
+    'pointercancel',
+    function (e) {
+      // Our own cancel, sent to Mark Up for the first finger, is not the end of the gesture.
+      if (!e.isTrusted) return;
+      _onUp(e);
+    },
+    true,
+  );
   // A finger is held by the element it pressed until the pane takes it; only the pane losing it ends the drag.
   document.addEventListener(
     'lostpointercapture',
@@ -158,6 +277,9 @@
   return {
     held: function () {
       return _space;
+    },
+    pencil: function () {
+      return _pencil;
     },
   };
 })();

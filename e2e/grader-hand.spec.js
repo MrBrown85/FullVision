@@ -215,3 +215,133 @@ test('an iPad with Over on: a finger with the Hand moves the work and draws noth
   expect(await marks(dialog)).toBe(0);
   await context.close();
 });
+
+/* The iPad, as GoodNotes and Notability work (Colin, Nov 30 2026: "yes, add both"): once an Apple
+   Pencil has marked, the Pencil marks and a finger moves the work; two fingers move it together and
+   pinch it a step of − or + about the point between them, and a stroke the first finger began is dropped. */
+async function ipad(browser, rate = 1) {
+  const context = await browser.newContext({
+    viewport: { width: 1180, height: 820 },
+    hasTouch: true,
+    userAgent: IPAD_UA,
+  });
+  await context.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }));
+  const page = await context.newPage();
+  const ids = await demo(page);
+  const dialog = await openGrader(page, ids.sid);
+  await zoomIn(dialog);
+  await dialog.locator('[data-grader="work-markup"]').click();
+  await expect(dialog.locator('[data-mk-tool="pen"]')).toHaveAttribute('aria-pressed', 'true');
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  const fingers = (type, points) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : points });
+  const finger = async (p, dx, dy) => {
+    await fingers('touchStart', [{ x: p.x, y: p.y }]);
+    for (const f of [0.1, 0.4, 1]) await fingers('touchMove', [{ x: p.x + dx * f, y: p.y + dy * f }]);
+    await fingers('touchEnd');
+  };
+  const pencil = async (p, dx, dy) => {
+    const send = (type, x, y) =>
+      cdp.send('Input.dispatchMouseEvent', {
+        type,
+        x,
+        y,
+        button: 'left',
+        buttons: type === 'mouseReleased' ? 0 : 1,
+        clickCount: 1,
+        pointerType: 'pen',
+      });
+    await send('mousePressed', p.x, p.y);
+    for (const f of [0.2, 0.6, 1]) await send('mouseMoved', p.x + dx * f, p.y + dy * f);
+    await send('mouseReleased', p.x + dx, p.y + dy);
+  };
+  return { context, page, dialog, fingers, finger, pencil };
+}
+
+test('an iPad: before a Pencil a finger marks; once a Pencil has marked, a finger moves the work', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'touches and the Pencil are sent through Chromium (CDP)');
+  const { context, dialog, finger, pencil } = await ipad(browser);
+  // No Pencil yet: a finger with the Pen draws, as before.
+  let before = await at(dialog);
+  await finger(await pageMid(dialog), 60, 30);
+  await expect.poll(() => marks(dialog)).toBe(1);
+  expect(await at(dialog)).toEqual(before);
+  // The Pencil draws.
+  await pencil(await pageMid(dialog), 40, 60);
+  await expect.poll(() => marks(dialog)).toBe(2);
+  // Now a finger moves the work, one to one, and draws nothing.
+  before = await at(dialog);
+  await finger(await pageMid(dialog), -80, -50);
+  const after = await at(dialog);
+  expect(Math.abs(after.x - before.x - 80)).toBeLessThan(3);
+  expect(Math.abs(after.y - before.y - 50)).toBeLessThan(3);
+  expect(await marks(dialog)).toBe(2);
+  await context.close();
+});
+
+for (const rate of [1, 4]) {
+  test(`an iPad: two fingers move the work and drop the first finger’s stroke; a pinch is a step of + or − (CPU ${rate}x)`, async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'touches are sent through Chromium (CDP)');
+    const { context, page, dialog, fingers } = await ipad(browser, rate);
+    const p = await pageMid(dialog);
+    const a = { x: p.x - 40, y: p.y };
+    const b = { x: p.x + 40, y: p.y };
+    // The first finger starts a stroke, the second lands: the two move the work together.
+    const zoomed = (await dialog.locator('.grader-zoom-btn').textContent()).trim();
+    const before = await at(dialog);
+    await fingers('touchStart', [a]);
+    await fingers('touchMove', [{ x: a.x - 10, y: a.y - 5 }]);
+    await fingers('touchStart', [{ x: a.x - 10, y: a.y - 5 }, b]);
+    for (const f of [0.25, 0.5, 1])
+      await fingers('touchMove', [
+        { x: a.x - 10 - 60 * f, y: a.y - 5 - 40 * f },
+        { x: b.x - 60 * f, y: b.y - 40 * f },
+      ]);
+    await fingers('touchEnd');
+    const after = await at(dialog);
+    // One to one: the point between the fingers moved 60 across and 40 up, and so did the work.
+    expect(Math.abs(after.x - before.x - 60)).toBeLessThan(3);
+    expect(Math.abs(after.y - before.y - 40)).toBeLessThan(3);
+    // Moving together is not a pinch, even with one finger's move landing before the other's.
+    expect((await dialog.locator('.grader-zoom-btn').textContent()).trim()).toBe(zoomed);
+    // No stroke is kept from the first finger.
+    expect(await marks(dialog)).toBe(0);
+
+    // A pinch out: one step of +, about the point between the fingers.
+    const zoom = dialog.locator('.grader-zoom-btn');
+    const was = (await zoom.textContent()).trim();
+    const q = await pageMid(dialog);
+    const sheetAt = () =>
+      dialog.evaluate((d, q) => {
+        const r = d.querySelector('.grader-work-sheet').getBoundingClientRect();
+        return { fx: (q.x - r.left) / r.width, fy: (q.y - r.top) / r.height };
+      }, q);
+    const point = await sheetAt();
+    await fingers('touchStart', [
+      { x: q.x - 30, y: q.y },
+      { x: q.x + 30, y: q.y },
+    ]);
+    for (const s of [36, 44, 52])
+      await fingers('touchMove', [
+        { x: q.x - s, y: q.y },
+        { x: q.x + s, y: q.y },
+      ]);
+    await fingers('touchEnd');
+    await expect.poll(async () => (await zoom.textContent()).trim()).not.toBe(was);
+    await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(an => an.finished)));
+    await page.waitForTimeout(400);
+    const now = await sheetAt();
+    // The point that was between the fingers is still there, within a few hundredths of the page.
+    expect(Math.abs(now.fx - point.fx)).toBeLessThan(0.03);
+    expect(Math.abs(now.fy - point.fy)).toBeLessThan(0.03);
+    expect(await marks(dialog)).toBe(0);
+    await context.close();
+  });
+}

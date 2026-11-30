@@ -1,24 +1,17 @@
 // @ts-check
 /* markup.js — Mark Up on the desktop (S9-F1), in the grader's work pane.
  *
- * The board "The Grader With Mark Up Built In" (Colin, Nov 29 2026): Mark Up
- * ▾ on the work pane's floating bar slides a second bar down under it, with
- * Pen, Highlight, Note, Tick, Cross and the Eraser, red, green or blue, Undo
- * and Redo, and who sees the marks. The teacher draws on the pages right
- * where they are, at the zoom and scroll they were reading at; nothing
- * jumps, and the rubric, comments and Return stay usable. A second press,
- * Escape or M puts the tools away. Each note's words sit on the page beside
- * its numbered pin.
+ * The board "The Grader With Mark Up Built In" (Colin, Nov 29 2026): Mark Up ▾ slides a second bar
+ * down under the work's bar: the Hand (teacher/grader-pan.js), Pen, Highlight, Note, Tick, Cross and
+ * the Eraser, red, green or blue, Undo, Redo, and who sees the marks. The teacher draws on the pages
+ * where they are, at the zoom and scroll they were reading at; the rubric, comments and Return stay
+ * usable. A second press, Escape or M puts the tools away. A note's words sit beside its numbered pin.
  *
- * Marks are data over the photo, which never changes. Each change saves the
- * page's whole set as the working copy (saveMarkup); Return gives it
- * (returnWork, through Grader.returnGrades), so a mark erased before Return
- * never reaches the student. Drawing is shared/markup-draw.js's.
- *
- * Behind the build switch and Send Work; signed in, the marks are on the
- * server (save_markup through the outbox) and read again as the tools come
- * down. window.MarkUp: sync(dialog, ctx), toggle(), open(), close(),
- * isOpen(), onKey(e), drawSurface(surface, cid, fileId).
+ * Marks are data over the photo, which never changes. Each change saves the page's whole set as the
+ * working copy (saveMarkup); Return gives it (returnWork, through Grader.returnGrades), so a mark erased
+ * before Return never reaches the student. Drawing is shared/markup-draw.js's. Behind the build switch
+ * and Send Work; signed in, the marks are on the server (save_markup through the outbox).
+ * window.MarkUp: sync(dialog, ctx), toggle(), open(), close(), isOpen(), onKey(e), drawSurface(…).
  */
 /** @type {any} */ (window).MarkUp = (function () {
   'use strict';
@@ -46,10 +39,9 @@
 
   /* ── The pane tells Mark Up what it shows ───────────────────── */
 
-  /* After each draw of the work pane: the piece and student on screen, or
-     null where marks can't be made (no pages, the first version, the class
-     not keeping the student page's rows). Another student keeps the tools
-     down with fresh pages; nowhere to mark puts them away. */
+  /* After each draw of the work pane: the piece and student on screen, or null where marks can't be
+     made (no pages, the first version, the class not keeping the student page's rows). Another
+     student keeps the tools down with fresh pages; nowhere to mark puts them away. */
   function sync(dialog, ctx) {
     _dialog = dialog;
     var was = _ctx;
@@ -105,8 +97,7 @@
     var s = (_s = _state(_ctx));
     _drawTray();
     _drawSurfaces();
-    // A signed-in class: the piece's marks as the server has them now (another
-    // device may have marked a page). Used only if nothing was drawn meanwhile.
+    // Signed in: the marks as the server has them now (another device may have marked), if none drawn meanwhile.
     if (typeof studentWorkLive === 'function' && studentWorkLive(s.cid) && typeof loadAssessmentMarkup === 'function') {
       loadAssessmentMarkup(s.cid, s.aid).then(function (read) {
         if (!read || _s !== s || s.edited) return;
@@ -468,6 +459,15 @@
     else drawSurface(d.surface, s.cid, d.fileId);
   }
 
+  // A pointer the browser takes back, or a second finger landing (GraderPan): the stroke is dropped.
+  function _onCancel() {
+    var s = _s;
+    var d = s && s.drag;
+    if (!d) return;
+    s.drag = null;
+    drawSurface(d.surface, s.cid, d.fileId);
+  }
+
   /* The pane and the tray are drawn once a dialog: their listeners too. */
   function _bind(dialog) {
     var work = dialog && dialog.querySelector('.grader-work');
@@ -477,7 +477,7 @@
     scroll.addEventListener('pointerdown', _onDown);
     scroll.addEventListener('pointermove', _onMove);
     scroll.addEventListener('pointerup', _onUp);
-    scroll.addEventListener('pointercancel', _onUp);
+    scroll.addEventListener('pointercancel', _onCancel);
     work.addEventListener('click', _onClick);
   }
 
