@@ -91,17 +91,28 @@
       r.classList.toggle('selected', picked.indexOf(_sidOf(r)) >= 0);
     });
   }
+  /* One listener on the page, not one on each row, and stop() takes it off.
+     The list's rows are the same elements from page to page (sidebar-keep.js),
+     so a listener on a row outlived the Observations page and cancelled every
+     click on that name afterwards: on the Dashboard, a click on a student did
+     nothing until the page was reloaded. */
+  /** @type {((sid: string, shift: boolean) => string[] | null) | null} */
+  var _onPick = null;
+  /** @param {MouseEvent} e */
+  function _onRowClick(e) {
+    var onPick = _onPick;
+    var t = /** @type {any} */ (e.target);
+    var row = onPick && t && t.closest ? t.closest('#gb-roster-list .student-row') : null;
+    if (!onPick || !row) return;
+    e.preventDefault();
+    var sid = _sidOf(row);
+    var picked = sid ? onPick(sid, e.shiftKey) : null;
+    if (picked) mark(picked);
+  }
+  /** @param {(sid: string, shift: boolean) => string[] | null} onPick */
   function wireRows(onPick) {
-    requestAnimationFrame(function () {
-      document.querySelectorAll('#gb-roster-list .student-row').forEach(function (a) {
-        a.addEventListener('click', function (e) {
-          e.preventDefault();
-          var sid = _sidOf(a);
-          var picked = sid ? onPick(sid, /** @type {MouseEvent} */ (e).shiftKey) : null;
-          if (picked) mark(picked);
-        });
-      });
-    });
+    _onPick = onPick;
+    document.addEventListener('click', _onRowClick);
   }
 
   // Another class: everyone shows again.
@@ -112,6 +123,8 @@
   // Leaving the page: the roster gets its grades back.
   function stop() {
     _notObservedOnly = false;
+    _onPick = null;
+    document.removeEventListener('click', _onRowClick);
     if (typeof W.setSidebarAnnotator === 'function') W.setSidebarAnnotator(null);
     document.body.classList.remove('obs-roster');
   }
