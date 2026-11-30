@@ -281,6 +281,9 @@ async function expectPrintGrades(page) {
 }
 
 async function expectCopySetup(page, button) {
+  // Copy From Another Class is in Course Percentage's edit (locked until Edit: Colin, Nov 29 2026).
+  if (button === 'Copy From Another Class' && !(await page.getByRole('button', { name: button }).count()))
+    await page.locator('#cm-pct-edit-btn').click();
   await page.getByRole('button', { name: button }).click();
   const dialog = page.locator('.copy-dialog');
   await expect(dialog).toBeVisible();
