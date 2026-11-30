@@ -32,6 +32,11 @@ sed -i.bak "s/const CACHE_NAME = '[^']*';/const CACHE_NAME = 'fullvision-${CACHE
 rm -f dist/sw.js.bak
 grep -q "const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';" dist/sw.js
 
+# The precache list gets every file the pages load by a tag (scripts/sw-precache.mjs),
+# so sw.js names only what no page does.
+node scripts/sw-precache.mjs dist
+grep -q '"/shared/data.js"' dist/sw.js
+
 # Each precached file's fingerprint, so the new worker copies unchanged files
 # from the previous cache instead of downloading them (scripts/sw-fingerprints.mjs).
 node scripts/sw-fingerprints.mjs dist

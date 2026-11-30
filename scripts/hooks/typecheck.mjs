@@ -85,7 +85,7 @@ export function afterEdit(input, { root, fallbackRoot, run = check } = {}) {
   if (!problems) return '';
   return (
     `Type check failed after editing ${rel} (npm run typecheck and npm run typecheck:ratchet, as CI runs them).\n` +
-    'Fix these before moving on. If the change is half done (a new file not yet in tsconfig.json, say), ' +
+    'Fix these before moving on. If the change is half done (a new file without its // @ts-check line, say), ' +
     'finish it; the check runs again after your next edit.\n\n' +
     problems
   );

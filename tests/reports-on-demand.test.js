@@ -14,15 +14,16 @@ import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { pageGlobals } from '../scripts/lint-globals.mjs';
+import { fullUrls } from '../scripts/sw-precache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
 const routerSource = readFileSync(resolve(root, 'teacher/router.js'), 'utf-8');
 
+// The list as the built site has it: sw.js's own entries and every file the pages load by a tag
+// (scripts/sw-precache.mjs, run by scripts/build.sh).
 function precacheUrls() {
-  const match = swSource.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
-  expect(match).not.toBeNull();
-  return new Function('return ' + match[1])();
+  return fullUrls(swSource, page => readFileSync(resolve(root, page), 'utf-8'));
 }
 
 // The router's _onDemand table.
