@@ -65,7 +65,9 @@ test('the grade editor shows Work On | the standard | Went Beyond', async ({ pag
   const card = page.locator('#grader-overlay .grsp-crit[data-critid="crit-hyp"]');
   await expect(card.locator('.grsp-words')).toHaveText('States a testable hypothesis.');
   await card.locator('.grdl-level[data-level="3"]').click();
-  await expect(card.locator('.grdl-level.is-on')).toHaveText('Proficient');
+  // The chosen level shows its code beside its − | + and is named the whole level (Colin, Nov 30 2026).
+  await expect(card.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
+  await expect(card.locator('.grdl-level.is-on .lvl-code')).toHaveText('PRF');
 
   // Work On and Went Beyond run the card's height, not one-line boxes.
   const [note, crit] = await page.evaluate(() => {
