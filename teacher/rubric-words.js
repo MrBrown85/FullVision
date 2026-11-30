@@ -12,22 +12,30 @@ window.RubricWords = (function () {
   'use strict';
 
   var KEY = 'rsg-words';
+  var WIDE = 560; // px of rubric column in the grader from which its words show without asking
 
-  function shown() {
+  // 'show', 'hide', or '' when the teacher has not chosen.
+  function _state() {
     try {
-      return localStorage.getItem(KEY) === 'show';
+      return localStorage.getItem(KEY) || '';
     } catch (e) {
-      return false;
+      return '';
     }
   }
-
-  function toggle() {
-    var on = !shown();
+  function _save(v) {
     try {
-      localStorage.setItem(KEY, on ? 'show' : 'hide');
+      localStorage.setItem(KEY, v);
     } catch (e) {
       /* storage blocked: this page only */
     }
+  }
+
+  function shown() {
+    return _state() === 'show';
+  }
+
+  function toggle() {
+    _save(shown() ? 'hide' : 'show');
     if (window.PageAssignments && PageAssignments.render) PageAssignments.render();
   }
 
@@ -44,7 +52,12 @@ window.RubricWords = (function () {
 
   // html-safe: each level's words go through esc
   function panelHtml(crit, order, chosen) {
-    if (!shown() || !hasWords(crit, order)) return '';
+    if (!shown()) return '';
+    return _panel(crit, order, chosen);
+  }
+  // html-safe: as panelHtml
+  function _panel(crit, order, chosen) {
+    if (!hasWords(crit, order)) return '';
     return (
       '<div class="rsg-words">' +
       order
@@ -62,18 +75,56 @@ window.RubricWords = (function () {
     );
   }
 
+  /* The grader (Colin, Nov 30 2026: "i can't see the words from the descriptions like i can on
+     the assignments page? ... when it's pulled wide, it should show the descriptions. there
+     should be an option to view them"). Its rubric always holds the words; they show while the
+     column is at least WIDE px, unless the teacher hid them, and at any width once the teacher
+     chose to show them (teacher/grader.css). ⋯ › Level Words is the same choice as the
+     Assignments page's Show Level Words: one setting on this device. */
+  // html-safe: as panelHtml
+  function graderHtml(crit, order, chosen) {
+    return _panel(crit, order, chosen);
+  }
+
+  // Shown now in this dialog: chosen, or not hidden and the column wide enough.
+  function _showing(dialog) {
+    var st = _state();
+    if (st) return st === 'show';
+    var col = dialog.querySelector('.grader-panel-col');
+    return !!col && col.clientWidth >= WIDE;
+  }
+
+  // After each draw, and as the column changes width: the dialog's class and the menu's tick.
+  function graderApply(dialog) {
+    if (!dialog) return;
+    var st = _state();
+    dialog.classList.toggle('words-always', st === 'show');
+    dialog.classList.toggle('words-hidden', st === 'hide');
+    var on = String(_showing(dialog));
+    dialog.querySelectorAll('[data-rw="grader"]').forEach(function (b) {
+      b.setAttribute('aria-checked', on);
+    });
+  }
+
+  function _graderToggle(b) {
+    var dialog = b.closest('.grader-dialog');
+    _save(dialog && _showing(dialog) ? 'hide' : 'show');
+    graderApply(dialog);
+  }
+
   if (document.addEventListener)
     document.addEventListener(
       'click',
       function (e) {
         var t = /** @type {any} */ (e.target);
-        var b = t && t.closest && t.closest('[data-rw="toggle"]');
+        var b = t && t.closest && t.closest('[data-rw="toggle"], [data-rw="grader"]');
         if (!b) return;
         e.stopPropagation();
-        toggle();
+        if (b.getAttribute('data-rw') === 'grader') _graderToggle(b);
+        else toggle();
       },
       true,
     );
 
-  return { panelHtml: panelHtml, shown: shown, toggle: toggle };
+  return { panelHtml: panelHtml, shown: shown, toggle: toggle, graderHtml: graderHtml, graderApply: graderApply };
 })();

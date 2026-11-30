@@ -58,8 +58,9 @@ test('rubric tiles score, fine-tune and take feedback', async ({ page }) => {
 
   const dialog = page.locator('#grader-overlay .grader-dialog');
   const hyp = dialog.locator('.grdt-crit[data-critid="crit-hyp"]');
-  // Descriptors stay off the scoring grid: the wording is the level's hover.
-  await expect(hyp).not.toContainText('Clear and testable');
+  // Each level's words sit under its button (Colin, Nov 30 2026: "when it's pulled wide, it should show the
+  // descriptions"; e2e/grader-level-words.spec.js), and each is the level's hover too.
+  await expect(hyp.locator('.rsg-words')).toContainText('Clear and testable');
   await expect(hyp.locator('[data-action="graderLevel"][data-level="3"]')).toHaveAttribute(
     'title',
     /^Proficient: Clear and testable/,
@@ -71,10 +72,10 @@ test('rubric tiles score, fine-tune and take feedback', async ({ page }) => {
   await expect(hyp.locator('.grdl-level.is-on')).toHaveAccessibleName('Proficient');
   await expect(hyp.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await hyp.locator('[data-action="graderMod"][data-mod="1"]').click();
-  // The + shows pressed on its own button, and the code carries it: PRF+, named Proficient +.
+  // The + shows pressed on its own button; the level reads Proficient alone, named Proficient +.
   await expect(hyp.locator('[data-action="graderMod"][data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(hyp.locator('.grdl-level.is-on')).toHaveAccessibleName(await page.evaluate(() => scoreLevelText(3, 1)));
-  await expect(hyp.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient +');
+  await expect(hyp.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
 
   await hyp.focus();
   await page.keyboard.press('4');

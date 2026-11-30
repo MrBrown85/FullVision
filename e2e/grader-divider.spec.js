@@ -306,19 +306,20 @@ async function setMode(page, { place, size }) {
   );
 }
 
-// A level fine-tuned: the first criterion at Developing +, reading the whole level where it fits, else DEV+.
+// A level fine-tuned: the first criterion at Developing +, reading Developing where it fits, else DEV; the + pressed.
 async function devPlus(dialog) {
   const crit = dialog.locator('.grdt-crit').first();
   if (!(await crit.locator('.grdl-level.is-on[data-level="2"]').count()))
     await crit.locator('[data-action="graderLevel"][data-level="2"]').click();
   const plus = crit.locator('.grdl-stepper [data-mod="1"]');
   if ((await plus.getAttribute('aria-pressed')) !== 'true') await plus.click();
-  await expectLabel(crit, 'Developing +', 'DEV+', 'devPlus');
+  await expectLabel(crit, 'Developing', 'DEV', 'devPlus');
 }
 
-/* The chosen level's label: its whole level when that fits the button beside its − | +,
-   its code only when the whole level would be cut (Colin, Nov 30 2026: "if it can fit the
-   term, it should keep the term"); either way nothing is cut and it ends before the − | +. */
+/* The chosen level's label: its name alone, the − or + pressed beside it, as on the Assignments
+   page, when that fits the button; its code only when the name would be cut (Colin, Nov 30 2026:
+   "leave it just as the proficiency, and allow the user to see that a minus or plus is
+   highlighted"); either way nothing is cut and it ends before the − | +. */
 async function expectLabel(crit, word, code, where) {
   const label = crit.locator('.grdl-level.is-on .lvl-code');
   await expect(label, where).toHaveText(
@@ -383,7 +384,9 @@ for (const font of ['page', 'wide']) {
   });
 }
 
-test('a chosen level reads the whole level where it fits, its code (DEV+) only where it does not', async ({ page }) => {
+test('a chosen level reads its name where it fits, its code (DEV) only where it does not; the + shows pressed', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1920, height: 1000 });
   const at = await demo(page);
   const dialog = await openGrader(page, at.sid);
@@ -394,15 +397,17 @@ test('a chosen level reads the whole level where it fits, its code (DEV+) only w
   await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
   await expect(chosen).toHaveAccessibleName('Developing');
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing +');
+  // Developing alone, as on the Assignments page: the + shows pressed beside it.
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('Developing');
+  await expect(crit.locator('.grdl-stepper [data-mod="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
   // The small rubric on a Dell: too narrow for the whole level, so its code, still named in full.
   await page.setViewportSize({ width: 1366, height: 657 });
   await dialog.locator('.grader-handle').click();
   await expect(dialog).toHaveClass(/is-focus/);
-  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV+');
+  await expect.poll(() => chosen.evaluate(el => el.innerText.trim())).toBe('DEV');
   await expect(chosen).toHaveAccessibleName(/^Developing\s*\+$/);
-  await expectLabel(crit, 'Developing +', 'DEV+', 'small');
+  await expectLabel(crit, 'Developing', 'DEV', 'small');
   await crit.locator('.grdl-stepper [data-mod="1"]').click();
   await expectLabel(crit, 'Developing', 'DEV', 'small, no sign');
 });
@@ -542,7 +547,7 @@ for (const font of ['page', 'wide']) {
           if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
         }
         const where = font + ' ' + width + 'x' + height + ' ' + code;
-        await expectLabel(crit, { '-1': 'Developing −', 1: 'Developing +' }[mod] || 'Developing', code, where);
+        await expectLabel(crit, 'Developing', 'DEV', where);
       }
       await page.keyboard.press('Escape');
     }
