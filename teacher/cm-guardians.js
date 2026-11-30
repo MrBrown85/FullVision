@@ -173,6 +173,7 @@
     var cid = state.cmSelectedCourse;
     if (!cid) return;
     var read = plan.table ? rosterRowsFromTable(plan.table, plan.fixes) : plan.parsed;
+    CmImportPronouns.suggest(read.rows, plan.fixes);
     var roster = getStudents(cid);
     var byNum = {};
     var byName = {};
@@ -219,42 +220,16 @@
     renderClassManager();
   }
 
-  /* What a matched row would change, as [{ label, from, to }]: a field the
-     file fills and the roster has differently, a designation the student
-     doesn't have yet, a parent email not on file. Blank cells change
-     nothing. */
-  var IMPORT_FIELD_LABELS = {
-    preferred: 'Preferred Name',
-    pronouns: 'Pronouns',
-    studentNumber: 'Student Number',
-    dateOfBirth: 'Date of Birth',
-    email: 'Student Email',
-  };
+  /* What a matched row would change, and the fields it can: cm-import-pronouns.js. */
+  var IMPORT_FIELD_LABELS = CmImportPronouns.LABELS;
   function _cmImportChanges(cid, st, p) {
-    var out = [];
-    Object.keys(IMPORT_FIELD_LABELS).forEach(function (k) {
-      if (p[k] && String(p[k]) !== String(st[k] || ''))
-        out.push({ label: IMPORT_FIELD_LABELS[k], from: st[k] || '', to: String(p[k]) });
-    });
-    var have = st.designations || [];
-    var newCodes = (p.designations || []).filter(function (c) {
-      return have.indexOf(c) < 0;
-    });
-    if (newCodes.length) out.push({ label: 'Designations', from: '', to: '+ ' + newCodes.join(', '), add: true });
-    var known = _cmGuardiansFor(cid, st.id).map(function (g) {
-      return (g.email || '').toLowerCase();
-    });
-    var newParents = (p.parentEmails || []).filter(function (e) {
-      return known.indexOf(e.toLowerCase()) < 0;
-    });
-    if (newParents.length)
-      out.push({
-        label: newParents.length === 1 ? 'Parent Email' : 'Parent Emails',
-        from: '',
-        to: '+ ' + newParents.join(', '),
-        add: true,
-      });
-    return out;
+    return CmImportPronouns.changes(
+      st,
+      p,
+      _cmGuardiansFor(cid, st.id).map(function (g) {
+        return g.email;
+      }),
+    );
   }
 
   var _CM_FIELD_LABEL = {};
@@ -323,7 +298,7 @@
       if (order === 'ask') return '';
       return 'Year first, or written out.';
     }
-    if (t.how[i] !== 'guess') return '';
+    if (t.how[i] !== 'guess') return f === 'gender' ? 'Suggests pronouns: M he/him, F she/her, X they/them.' : '';
     if (f === 'studentNumber') {
       var lens = {};
       vals.forEach(function (v) {
@@ -701,7 +676,7 @@
       ' aria-label="All students in the file">' +
       cols
         .map(function (c) {
-          return '<span>' + esc(c[1]) + '</span>';
+          return '<span>' + esc(CmImportPronouns.heading(c, plan)) + '</span>';
         })
         .join('') +
       '</div>' +
@@ -721,7 +696,7 @@
                   '<span' +
                   (c[0] === 'lastName' || c[0] === 'firstName' ? ' class="is-name"' : '') +
                   '>' +
-                  esc(a.row[c[0]] || '') +
+                  CmImportPronouns.cell(a.row, c[0], esc) +
                   '</span>'
                 );
               })
@@ -1088,7 +1063,7 @@
      next row's box. */
   function cmImportFix(line, field, value) {
     var plan = state.cmPendingImport;
-    if (!plan || !plan.table || ['dateOfBirth', 'studentNumber', 'name'].indexOf(field) < 0) return;
+    if (!plan || !plan.table || ['dateOfBirth', 'studentNumber', 'name', 'pronouns'].indexOf(field) < 0) return;
     line = Number(line);
     var fix = (plan.fixes[line] = plan.fixes[line] || {});
     var v = String(value || '').trim();
@@ -1146,7 +1121,7 @@
       });
       if (!st) return;
       Object.keys(IMPORT_FIELD_LABELS).forEach(function (k) {
-        if (u.row[k]) st[k] = u.row[k];
+        if (CmImportPronouns.takes(st, u.row, k)) st[k] = u.row[k];
       });
       (u.row.designations || []).forEach(function (c) {
         st.designations = st.designations || [];

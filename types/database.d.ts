@@ -3384,6 +3384,41 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_writing: {
+        Row: {
+          body: NonNullable<Json>
+          chars: number
+          created_at: string
+          draft_rev: number | null
+          plain: string
+          submission_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          chars: number
+          created_at?: string
+          draft_rev?: number | null
+          plain: string
+          submission_id: string
+        }
+        Update: {
+          body?: NonNullable<Json>
+          chars?: number
+          created_at?: string
+          draft_rev?: number | null
+          plain?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_writing_submission_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_report: {
         Row: {
           app_version: string | null
@@ -3857,6 +3892,97 @@ export type Database = {
           },
         ]
       }
+      writing_comments: {
+        Row: {
+          created_at: string
+          given: Json | null
+          given_at: string | null
+          given_rev: number | null
+          submission_id: string
+          working: Json | null
+          working_at: string | null
+          working_rev: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          given?: Json | null
+          given_at?: string | null
+          given_rev?: number | null
+          submission_id: string
+          working?: Json | null
+          working_at?: string | null
+          working_rev?: number
+        }
+        Update: {
+          created_at?: string
+          given?: Json | null
+          given_at?: string | null
+          given_rev?: number | null
+          submission_id?: string
+          working?: Json | null
+          working_at?: string | null
+          working_rev?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "writing_comments_writing_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission_writing"
+            referencedColumns: ["submission_id"]
+          },
+        ]
+      }
+      writing_draft: {
+        Row: {
+          assessment_id: string
+          body: NonNullable<Json>
+          chars: number
+          course_id: string
+          created_at: string
+          enrollment_id: string
+          plain: string
+          rev: number
+          saved_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          body: NonNullable<Json>
+          chars: number
+          course_id: string
+          created_at?: string
+          enrollment_id: string
+          plain: string
+          rev?: number
+          saved_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          body?: NonNullable<Json>
+          chars?: number
+          course_id?: string
+          created_at?: string
+          enrollment_id?: string
+          plain?: string
+          rev?: number
+          saved_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "writing_draft_assessment_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "writing_draft_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -4094,6 +4220,10 @@ export type Database = {
       _work_bucket: { Args: Record<PropertyKey, never>; Returns: string }
       _work_check_files: { Args: { p_files: Json }; Returns: undefined }
       _work_check_pages: { Args: { p_pages: Json }; Returns: undefined }
+      _work_check_send_files: {
+        Args: { p_files: Json; p_submission_id: string }
+        Returns: undefined
+      }
       _work_class_full: {
         Args: { p_course_id: string; p_pages: Json }
         Returns: Json
@@ -4125,6 +4255,32 @@ export type Database = {
         Returns: number
       }
       _work_upload_json: { Args: { p_submission_id: string }; Returns: Json }
+      _writing_attach: {
+        Args: { p_draft_rev: number; p_submission_id: string }
+        Returns: undefined
+      }
+      _writing_back_to_draft: {
+        Args: { p_submission_id: string }
+        Returns: undefined
+      }
+      _writing_comment_list: {
+        Args: { p_chars: number; p_comments: Json }
+        Returns: Json
+      }
+      _writing_draft_done: {
+        Args: { p_submission_id: string }
+        Returns: undefined
+      }
+      _writing_plain: { Args: { p_body: Json }; Returns: string }
+      _writing_runs: { Args: { p_runs: Json }; Returns: string }
+      _writing_take: {
+        Args: {
+          p_assessment_id: string
+          p_draft_rev: number
+          p_enrollment_id: string
+        }
+        Returns: Json
+      }
       add_assessment_link: {
         Args: {
           p_assessment_id: string
@@ -4498,6 +4654,10 @@ export type Database = {
       }
       get_report_issue: { Args: { p_issue_id: string }; Returns: Json }
       get_student_profile: { Args: { p_enrollment_id: string }; Returns: Json }
+      get_submission_writing: {
+        Args: { p_submission_id: string }
+        Returns: Json
+      }
       get_term_rating: {
         Args: { p_enrollment_id: string; p_term: number }
         Returns: Json
@@ -4871,6 +5031,15 @@ export type Database = {
       save_term_rating: {
         Args: { p_enrollment_id: string; p_payload: Json; p_term: number }
         Returns: string
+      }
+      save_writing_comments: {
+        Args: {
+          p_base_rev?: number
+          p_comments: Json
+          p_idempotency_key?: string
+          p_submission_id: string
+        }
+        Returns: Json
       }
       set_assessment_student_work: {
         Args: {

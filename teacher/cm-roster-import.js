@@ -80,6 +80,7 @@
       '<ol class="cm-import-steps">' +
       '<li>In MyEd, open <strong>Gradebook</strong> and choose this class.</li>' +
       '<li>Choose <strong>Roster</strong> on the left.</li>' +
+      '<li>For birthdays, student numbers and emails, choose your <strong>FullVision</strong> field set above the list. Show Me With Pictures makes it, once.</li>' +
       '<li>Select the printer icon, then <strong>CSV</strong>. It goes to your Downloads folder.</li>' +
       '</ol>' +
       '<a href="/help/get-a-class-list-from-myeducation-bc" data-action="openHelpArticle" data-slug="get-a-class-list-from-myeducation-bc">Show Me With Pictures</a>' +

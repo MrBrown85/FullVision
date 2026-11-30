@@ -1552,6 +1552,19 @@ table public.submission_file_removal (rls on)
   CREATE UNIQUE INDEX submission_file_removal_path_key ON public.submission_file_removal USING btree (bucket, path)
   CREATE UNIQUE INDEX submission_file_removal_pkey ON public.submission_file_removal USING btree (id)
   CREATE INDEX submission_file_removal_todo ON public.submission_file_removal USING btree (queued_at) WHERE (NOT done)
+table public.submission_writing (rls on)
+  submission_id uuid not null
+  body jsonb not null
+  plain text not null
+  chars integer not null
+  draft_rev integer
+  created_at timestamp with time zone not null default now()
+  constraint submission_writing_chars_check CHECK (((chars >= 1) AND (chars <= 60000) AND (chars = length(plain))))
+  constraint submission_writing_pkey PRIMARY KEY (submission_id)
+  constraint submission_writing_rule CHECK (((plain COLLATE "C") = (public._writing_plain(body) COLLATE "C")))
+  constraint submission_writing_size_check CHECK ((octet_length((body)::text) <= 600000))
+  constraint submission_writing_submission_fkey FOREIGN KEY (submission_id) REFERENCES public.submission(id) ON DELETE CASCADE
+  CREATE UNIQUE INDEX submission_writing_pkey ON public.submission_writing USING btree (submission_id)
 table public.support_report (rls on)
   id uuid not null default gen_random_uuid()
   teacher_id uuid not null default auth.uid()
@@ -1759,6 +1772,40 @@ table public.term_rating_strength (rls on)
   CREATE TRIGGER course_sync_cursor_term_rating_strength_student_records AFTER INSERT OR DELETE OR UPDATE ON public.term_rating_strength FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('student-records', 'term_rating')
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF term_rating_id, tag_id ON public.term_rating_strength FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('term_rating_id:term_rating', 'tag_id:tag')
   policy term_rating_strength_via_tr for all to public using (public.fv_owns_term_rating(term_rating_id)) with check (public.fv_owns_term_rating(term_rating_id))
+table public.writing_comments (rls on)
+  submission_id uuid not null
+  working jsonb
+  working_rev integer not null default 0
+  working_at timestamp with time zone
+  given jsonb
+  given_rev integer
+  given_at timestamp with time zone
+  created_at timestamp with time zone not null default now()
+  constraint writing_comments_given_has_rev CHECK (((given_rev IS NULL) = (given_at IS NULL)))
+  constraint writing_comments_given_list CHECK (((given IS NULL) OR ((jsonb_typeof(given) = 'object'::text) AND (jsonb_typeof((given -> 'comments'::text)) = 'array'::text) AND (jsonb_array_length((given -> 'comments'::text)) <= 300) AND (octet_length((given)::text) <= 2000000))))
+  constraint writing_comments_pkey PRIMARY KEY (submission_id)
+  constraint writing_comments_working_list CHECK (((working IS NULL) OR ((jsonb_typeof(working) = 'object'::text) AND (jsonb_typeof((working -> 'comments'::text)) = 'array'::text) AND (jsonb_array_length((working -> 'comments'::text)) <= 300) AND (octet_length((working)::text) <= 2000000))))
+  constraint writing_comments_writing_fkey FOREIGN KEY (submission_id) REFERENCES public.submission_writing(submission_id) ON DELETE CASCADE
+  CREATE UNIQUE INDEX writing_comments_pkey ON public.writing_comments USING btree (submission_id)
+table public.writing_draft (rls on)
+  enrollment_id uuid not null
+  assessment_id uuid not null
+  course_id uuid not null
+  body jsonb not null
+  plain text not null
+  chars integer not null
+  rev integer not null default 1
+  saved_at timestamp with time zone not null default now()
+  created_at timestamp with time zone not null default now()
+  constraint writing_draft_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
+  constraint writing_draft_chars_check CHECK (((chars >= 0) AND (chars <= 60000) AND (chars = length(plain))))
+  constraint writing_draft_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
+  constraint writing_draft_pkey PRIMARY KEY (enrollment_id, assessment_id)
+  constraint writing_draft_rev_check CHECK ((rev >= 1))
+  constraint writing_draft_rule CHECK (((plain COLLATE "C") = (public._writing_plain(body) COLLATE "C")))
+  constraint writing_draft_size_check CHECK ((octet_length((body)::text) <= 600000))
+  CREATE INDEX writing_draft_assessment_idx ON public.writing_draft USING btree (assessment_id, course_id)
+  CREATE UNIQUE INDEX writing_draft_pkey ON public.writing_draft USING btree (enrollment_id, assessment_id)
 table student_submit.attempt (rls on)
   id bigint not null
   at timestamp with time zone not null default now()
@@ -1817,7 +1864,7 @@ table student_submit.write_log (rls on)
   card_id uuid not null
   kind text not null
   at timestamp with time zone not null default now()
-  constraint write_log_kind_check CHECK ((kind = ANY (ARRAY['reflect'::text, 'seen'::text, 'finish'::text, 'answer'::text, 'bulletin'::text, 'quiz'::text])))
+  constraint write_log_kind_check CHECK ((kind = ANY (ARRAY['reflect'::text, 'seen'::text, 'finish'::text, 'answer'::text, 'bulletin'::text, 'quiz'::text, 'writing'::text])))
   constraint write_log_pkey PRIMARY KEY (id)
   CREATE INDEX write_log_at ON student_submit.write_log USING btree (at)
   CREATE INDEX write_log_card_kind_at ON student_submit.write_log USING btree (card_id, kind, at)
@@ -1904,6 +1951,7 @@ function public._work_begin(p_course_id uuid, p_assessment_id uuid, p_enrollment
 function public._work_bucket() returns text
 function public._work_check_files(p_files jsonb) returns void
 function public._work_check_pages(p_pages jsonb) returns void
+function public._work_check_send_files(p_submission_id uuid, p_files jsonb) returns void security definer
 function public._work_class_full(p_course_id uuid, p_pages jsonb) returns jsonb security definer
 function public._work_class_max_bytes() returns bigint
 function public._work_class_max_pages() returns integer
@@ -1916,6 +1964,13 @@ function public._work_max_bytes() returns bigint
 function public._work_object(p_path text) returns TABLE(bytes bigint, mimetype text) security definer
 function public._work_settle_files(p_submission_id uuid, p_files jsonb) returns integer security definer
 function public._work_upload_json(p_submission_id uuid) returns jsonb security definer
+function public._writing_attach(p_submission_id uuid, p_draft_rev integer) returns void security definer
+function public._writing_back_to_draft(p_submission_id uuid) returns void security definer
+function public._writing_comment_list(p_comments jsonb, p_chars integer) returns jsonb
+function public._writing_draft_done(p_submission_id uuid) returns void security definer
+function public._writing_plain(p_body jsonb) returns text
+function public._writing_runs(p_runs jsonb) returns text
+function public._writing_take(p_enrollment_id uuid, p_assessment_id uuid, p_draft_rev integer) returns jsonb security definer
 function public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text, p_idempotency_key uuid) returns jsonb security definer
 function public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) returns jsonb
 function public.add_rubric_overall_comment(p_rubric_id uuid, p_text text, p_idempotency_key uuid) returns jsonb
@@ -2000,6 +2055,7 @@ function public.get_observations(p_course_id uuid, p_filters jsonb, p_page integ
 function public.get_report(p_enrollment_id uuid, p_term integer) returns jsonb
 function public.get_report_issue(p_issue_id uuid) returns jsonb
 function public.get_student_profile(p_enrollment_id uuid) returns jsonb
+function public.get_submission_writing(p_submission_id uuid) returns jsonb security definer
 function public.get_term_rating(p_enrollment_id uuid, p_term integer) returns jsonb
 function public.get_withdrawn_student_records(p_enrollment_id uuid) returns jsonb
 procedure public.grade_return_repair_nightly()
@@ -2082,6 +2138,7 @@ function public.save_score_report_note(p_enrollment_id uuid, p_assessment_id uui
 function public.save_teacher_preferences(p_patch jsonb) returns void
 function public.save_term_attendance(p_enrollment_id uuid, p_term integer, p_absences integer, p_lates integer) returns uuid
 function public.save_term_rating(p_enrollment_id uuid, p_term integer, p_payload jsonb) returns uuid
+function public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
 function public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotency_key uuid) returns jsonb security definer
 function public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
@@ -2149,7 +2206,7 @@ function student_submit._quiz_new_order(p_assessment_id uuid) returns jsonb secu
 function student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) returns jsonb security definer
 function student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid) returns jsonb security definer
 function student_submit._returned_grade(p_enrollment_id uuid, p_assessment_id uuid) returns jsonb security definer
-function student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid) returns jsonb security definer
+function student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_draft_rev integer) returns jsonb security definer
 function student_submit._send_session(p_session_token text, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._session_class(p_session_token text, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._session_classes(p_session_id uuid) returns jsonb security definer
@@ -2186,7 +2243,7 @@ function student_submit.removal_done(p_ids bigint[]) returns jsonb security defi
 function student_submit.replace(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.reply(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_reply jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.revision_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_files jsonb, p_ip_hash text) returns jsonb security definer
-function student_submit.revision_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_request_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.revision_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_request_id uuid, p_ip_hash text, p_draft_rev integer) returns jsonb security definer
 function student_submit.revision_unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.seen(p_session_token text, p_enrollment_id uuid, p_assessment_ids uuid[], p_ip_hash text) returns jsonb security definer
 function student_submit.send_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_files jsonb, p_ip_hash text) returns jsonb security definer
@@ -2195,4 +2252,7 @@ function student_submit.send_start(p_session_token text, p_enrollment_id uuid, p
 function student_submit.unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.verify_card(p_code_hmac text, p_key_id text, p_birthday text, p_student_number text, p_password_hmac text, p_session_token text, p_ip_hash text, p_add boolean, p_new_session_hash text) returns jsonb security definer
 function student_submit.work(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.writing(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.writing_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_body jsonb, p_base_rev integer, p_ip_hash text) returns jsonb security definer
+function student_submit.writing_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_pages jsonb, p_draft_rev integer, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) returns jsonb security definer
 event trigger ensure_rls on ddl_command_end when tag in (CREATE TABLE, CREATE TABLE AS, SELECT INTO) runs public.rls_auto_enable()
