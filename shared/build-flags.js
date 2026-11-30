@@ -19,7 +19,11 @@
 
    commentBank (the Comment Bank per rubric, docs/plans/comment-bank-plan.md)
    is on since Nov 25 2026; the rubric editor and the grader still ask for
-   it. */
+   it.
+
+   studentWriting (Write Your Work, docs/plans/student-writing-plan.md) is
+   off until W9: Write It Here and the editor draw only with
+   'fv-build-studentWriting' set to '1'. */
 (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
@@ -29,6 +33,7 @@
     inboxStacks: true,
     phoneLook: true,
     commentBank: true,
+    studentWriting: false,
   };
 
   /** @param {string} name */
