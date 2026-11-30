@@ -1873,6 +1873,13 @@ begin
        and given_rev is distinct from working_rev
        and not (given is null and jsonb_array_length(coalesce(working->'marks', '[]'::jsonb)) = 0);
     get diagnostics _n = row_count;
+    -- 2026112702: comments pinned to the student's writing for the piece are given with the marks.
+    update writing_comments c
+       set given = c.working, given_rev = c.working_rev, given_at = clock_timestamp()
+      from submission s
+     where s.id = c.submission_id and s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+       and c.given_rev is distinct from c.working_rev
+       and not (c.given is null and jsonb_array_length(coalesce(c.working->'comments', '[]'::jsonb)) = 0);
     return _n;
 end;
 $function$;
@@ -1891,6 +1898,14 @@ begin
                join enrollment e on e.id = m.enrollment_id and e.course_id = new.id
                join grade_return g on g.enrollment_id = m.enrollment_id and g.assessment_id = m.assessment_id
               where m.course_id = new.id and m.given_rev is distinct from m.working_rev
+                and g.returned_at is not null and not g.is_draft
+             -- 2026112702: and the pieces with comments on writing waiting
+             union
+             select s.enrollment_id, s.assessment_id
+               from writing_comments c
+               join submission s on s.id = c.submission_id and s.course_id = new.id
+               join grade_return g on g.enrollment_id = s.enrollment_id and g.assessment_id = s.assessment_id
+              where c.given_rev is distinct from c.working_rev
                 and g.returned_at is not null and not g.is_draft) p;
     return null;
 end;
@@ -2543,6 +2558,9 @@ AS $function$
                'sent_by', s.sent_by, 'on_paper', s.on_paper, 'is_late', s.is_late,
                'note', s.note, 'followed_plan', s.followed_plan,
                'created_at', s.created_at, 'sent_at', s.sent_at,
+               -- 2026112702: the writing sent with it: its length and its first 280 characters
+               'writing', (select jsonb_build_object('chars', sw.chars, 'start', left(sw.plain, 280))
+                             from submission_writing sw where sw.submission_id = s.id),
                'files', coalesce((
                    select jsonb_agg(jsonb_build_object(
                               'id', f.id, 'page', f.page, 'path', f.path, 'thumb_path', f.thumb_path,
@@ -2843,6 +2861,21 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._work_check_send_files(p_submission_id uuid, p_files jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A finish's files: no files is a finish only for a send that carries writing; otherwise _work_check_files.
+begin
+    if p_files = '[]'::jsonb and exists (select 1 from submission_writing w where w.submission_id = p_submission_id) then
+        return;
+    end if;
+    perform public._work_check_files(p_files);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._work_class_full(p_course_id uuid, p_pages jsonb)
  RETURNS jsonb
  LANGUAGE sql
@@ -3022,6 +3055,238 @@ AS $function$
                               order by f.page, f.id), '[]'::jsonb)
       from submission_file f
      where f.submission_id = p_submission_id;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_attach(p_submission_id uuid, p_draft_rev integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The draft _writing_take checked, copied to the send it made.
+begin
+    insert into submission_writing (submission_id, body, plain, chars, draft_rev)
+    select s.id, d.body, d.plain, d.chars, d.rev
+      from submission s
+      join writing_draft d on d.enrollment_id = s.enrollment_id and d.assessment_id = s.assessment_id
+     where s.id = p_submission_id and d.rev = p_draft_rev;
+    if not found then
+        raise exception 'the draft to send is not there' using errcode = 'P0002';
+    end if;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_back_to_draft(p_submission_id uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- Sent work about to be removed (Unsend, the teacher's Delete or Replace Them): its writing becomes the
+    -- student's draft again, as rev 1. A draft the student already has is newer and is kept.
+    insert into writing_draft (enrollment_id, assessment_id, course_id, body, plain, chars, rev)
+    select s.enrollment_id, s.assessment_id, s.course_id, w.body, w.plain, w.chars, 1
+      from submission s
+      join submission_writing w on w.submission_id = s.id
+     where s.id = p_submission_id and s.state = 'sent'
+    on conflict (enrollment_id, assessment_id) do nothing;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_comment_list(p_comments jsonb, p_chars integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- The teacher's pinned comments on one piece of writing, as they are to be stored: a list of at most 300
+-- {id, start, end, text}; id 1 to 64 characters, once each; start and end whole numbers with
+-- 0 <= start < end <= p_chars (the writing's plain text, in characters); text trimmed of spaces, tabs and
+-- line breaks at its ends, then 1 to 1000 characters. Sorted by start, then end, then id. Stops with 22023.
+declare
+    _c    jsonb;
+    _s    int;
+    _e    int;
+    _t    text;
+    _ids  text[] := '{}';
+    _out  jsonb := '[]'::jsonb;
+    _trim text := chr(32) || chr(9) || chr(10) || chr(13);
+begin
+    if jsonb_typeof(p_comments) is distinct from 'array' or jsonb_array_length(p_comments) > 300 then
+        raise exception 'comments must be a list of at most 300' using errcode = '22023';
+    end if;
+    for _c in select t.x from jsonb_array_elements(p_comments) with ordinality as t(x, n) order by t.n loop
+        if jsonb_typeof(_c) is distinct from 'object'
+           or exists (select 1 from jsonb_object_keys(_c) k where k collate "C" not in ('id', 'start', 'end', 'text'))
+           or jsonb_typeof(_c->'id') is distinct from 'string' or length(_c->>'id') not between 1 and 64
+           or jsonb_typeof(_c->'text') is distinct from 'string'
+           or jsonb_typeof(_c->'start') is distinct from 'number' or not ((_c->>'start') collate "C" ~ '^[0-9]{1,6}$')
+           or jsonb_typeof(_c->'end') is distinct from 'number' or not ((_c->>'end') collate "C" ~ '^[0-9]{1,6}$') then
+            raise exception 'a comment is {id, start, end, text}' using errcode = '22023';
+        end if;
+        _s := (_c->>'start')::int;
+        _e := (_c->>'end')::int;
+        if _s >= _e or _e > coalesce(p_chars, 0) then
+            raise exception 'a comment''s start and end must be within the writing, start before end' using errcode = '22023';
+        end if;
+        _t := btrim(_c->>'text', _trim);
+        if length(_t) not between 1 and 1000 then
+            raise exception 'a comment must be 1 to 1000 characters' using errcode = '22023';
+        end if;
+        if (_c->>'id') collate "C" = any (_ids) then
+            raise exception 'a comment''s id is used twice' using errcode = '22023';
+        end if;
+        _ids := _ids || (_c->>'id');
+        _out := _out || jsonb_build_array(jsonb_build_object('id', _c->>'id', 'start', _s, 'end', _e, 'text', _t));
+    end loop;
+    return coalesce((select jsonb_agg(t.x order by (t.x->>'start')::int, (t.x->>'end')::int, (t.x->>'id') collate "C")
+                       from jsonb_array_elements(_out) as t(x)), '[]'::jsonb);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_draft_done(p_submission_id uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- Handed in: the draft it was sent from goes, unless the student has changed it since.
+    delete from writing_draft d
+     using submission s, submission_writing w
+     where s.id = p_submission_id and w.submission_id = s.id
+       and d.enrollment_id = s.enrollment_id and d.assessment_id = s.assessment_id
+       and d.rev = w.draft_rev and d.body = w.body;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_plain(p_body jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- The writing's rule (the header's), and its plain text: what the 60,000 counts and what a pinned comment's
+-- start and end count in. Stops with 22023 and a plain message on anything else.
+declare
+    _b     jsonb;
+    _x     jsonb;
+    _t     text;
+    _width int;
+    _lines text[] := '{}';
+begin
+    if jsonb_typeof(p_body) is distinct from 'object'
+       or exists (select 1 from jsonb_object_keys(p_body) k where k collate "C" not in ('v', 'blocks'))
+       or p_body->'v' is distinct from '1'::jsonb
+       or jsonb_typeof(p_body->'blocks') is distinct from 'array'
+       or jsonb_array_length(p_body->'blocks') > 5000 then
+        raise exception 'writing must be {v: 1, blocks: a list of at most 5000}' using errcode = '22023';
+    end if;
+    for _b in select t.x from jsonb_array_elements(p_body->'blocks') with ordinality as t(x, n) order by t.n loop
+        _t := case when jsonb_typeof(_b) = 'object' and jsonb_typeof(_b->'t') = 'string' then _b->>'t' end;
+        if _t collate "C" in ('p', 'h1', 'h2') then
+            if exists (select 1 from jsonb_object_keys(_b) k where k collate "C" not in ('t', 'c')) then
+                raise exception 'a paragraph or heading is {t, c}' using errcode = '22023';
+            end if;
+            _lines := _lines || public._writing_runs(_b->'c');
+        elsif _t collate "C" in ('ul', 'ol') then
+            if exists (select 1 from jsonb_object_keys(_b) k where k collate "C" not in ('t', 'items'))
+               or jsonb_typeof(_b->'items') is distinct from 'array'
+               or jsonb_array_length(_b->'items') not between 1 and 1000 then
+                raise exception 'a list is {t, items} with 1 to 1000 items' using errcode = '22023';
+            end if;
+            for _x in select t.x from jsonb_array_elements(_b->'items') with ordinality as t(x, n) order by t.n loop
+                if jsonb_typeof(_x) is distinct from 'object'
+                   or exists (select 1 from jsonb_object_keys(_x) k where k collate "C" not in ('c', 'lvl'))
+                   or (_x ? 'lvl' and (jsonb_typeof(_x->'lvl') <> 'number' or (_x->>'lvl') collate "C" not in ('0', '1', '2', '3'))) then
+                    raise exception 'a list item is {c, lvl} with lvl 0 to 3' using errcode = '22023';
+                end if;
+                _lines := _lines || public._writing_runs(_x->'c');
+            end loop;
+        elsif _t collate "C" = 'table' then
+            if exists (select 1 from jsonb_object_keys(_b) k where k collate "C" not in ('t', 'rows'))
+               or jsonb_typeof(_b->'rows') is distinct from 'array'
+               or jsonb_array_length(_b->'rows') not between 1 and 100 then
+                raise exception 'a table is {t, rows} with 1 to 100 rows' using errcode = '22023';
+            end if;
+            _width := null;
+            for _x in select t.x from jsonb_array_elements(_b->'rows') with ordinality as t(x, n) order by t.n loop
+                if jsonb_typeof(_x) is distinct from 'array' or jsonb_array_length(_x) not between 1 and 20
+                   or jsonb_array_length(_x) <> coalesce(_width, jsonb_array_length(_x)) then
+                    raise exception 'a table row is a list of 1 to 20 cells, as many as the first row' using errcode = '22023';
+                end if;
+                _width := jsonb_array_length(_x);
+                if exists (select 1 from jsonb_array_elements(_x) c
+                            where jsonb_typeof(c) <> 'object'
+                               or exists (select 1 from jsonb_object_keys(c) k where k collate "C" <> 'c')) then
+                    raise exception 'a table cell is {c}' using errcode = '22023';
+                end if;
+                _lines := _lines || (select string_agg(public._writing_runs(t.c->'c'), chr(9) order by t.n)
+                                       from jsonb_array_elements(_x) with ordinality as t(c, n));
+            end loop;
+        else
+            raise exception 'a block is a paragraph (p), a heading (h1, h2), a list (ul, ol) or a table' using errcode = '22023';
+        end if;
+    end loop;
+    return array_to_string(_lines, chr(10));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_runs(p_runs jsonb)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- One line's runs, checked, as plain text (the header's rule). Stops with 22023 on anything else.
+begin
+    if jsonb_typeof(p_runs) is distinct from 'array' or jsonb_array_length(p_runs) > 2000 then
+        raise exception 'a line''s runs must be a list of at most 2000' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_array_elements(p_runs) r
+                where jsonb_typeof(r) <> 'object'
+                   or jsonb_typeof(r->'x') is distinct from 'string'
+                   or exists (select 1 from jsonb_object_keys(r) k where k collate "C" not in ('x', 'b', 'i', 'u', 'a'))
+                   or (r ? 'b' and r->'b' <> 'true'::jsonb)
+                   or (r ? 'i' and r->'i' <> 'true'::jsonb)
+                   or (r ? 'u' and r->'u' <> 'true'::jsonb)
+                   or (r ? 'a' and jsonb_typeof(r->'a') <> 'string')) then
+        raise exception 'a run must be {x, b, i, u, a} with x a text and b, i and u true' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_array_elements(p_runs) r
+                where length(r->>'x') not between 1 and 60000
+                   or (r->>'x') collate "C" ~ '[[:cntrl:]]') then
+        raise exception 'a run''s text must be 1 to 60000 characters with no tab, line break or other control character' using errcode = '22023';
+    end if;
+    if exists (select 1 from jsonb_array_elements(p_runs) r
+                where r ? 'a'
+                  and (length(r->>'a') not between 1 and 2000
+                       or not ((r->>'a') collate "C" ~ '^(https?://|mailto:)[^[:space:][:cntrl:]]+$'))) then
+        raise exception 'a link''s address must start http://, https:// or mailto:, with no space, at most 2000 characters' using errcode = '22023';
+    end if;
+    return coalesce((select string_agg(t.r->>'x', '' order by t.n) from jsonb_array_elements(p_runs) with ordinality as t(r, n)), '');
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._writing_take(p_enrollment_id uuid, p_assessment_id uuid, p_draft_rev integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A send with writing: the student's draft for the piece, at the revision the phone saved last, and not
+-- empty. Locked until the send commits, so a save waits for it. Null when it may go; else the answer.
+declare
+    _d writing_draft%rowtype;
+begin
+    select * into _d from writing_draft d
+     where d.enrollment_id = p_enrollment_id and d.assessment_id = p_assessment_id
+       for update;
+    if _d.rev is distinct from p_draft_rev then
+        return jsonb_build_object('ok', false, 'error', 'draft_changed', 'rev', _d.rev);
+    end if;
+    if _d.chars = 0 then
+        return jsonb_build_object('ok', false, 'error', 'no_writing');
+    end if;
+    return null;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text DEFAULT NULL::text, p_idempotency_key uuid DEFAULT NULL::uuid)
@@ -4304,6 +4569,10 @@ begin
     if _cached is not null then return _cached; end if;
     select count(*) into _pages from submission_file f join submission s on s.id = f.submission_id
      where s.id = p_submission_id and s.course_id = _course and (s.state = 'sent' or s.sent_by = 'teacher');
+    -- 2026112702: a student's writing goes back to the student's draft (a newer draft is kept).
+    if _course is not null then
+        perform public._writing_back_to_draft(p_submission_id);
+    end if;
     perform set_config('fv.work_removal_reason', 'teacher', true);
     delete from submission s
      where s.id = p_submission_id and s.course_id = _course and (s.state = 'sent' or s.sent_by = 'teacher');
@@ -4919,6 +5188,8 @@ begin
             -- Let go of what it replaces first: an unfinished upload goes
             -- with its target, and this one is about to take its place.
             update submission set intent = 'new', target_id = null where id = _sub.id;
+            -- 2026112702: a student's writing goes back to the student's draft (a newer draft is kept).
+            perform public._writing_back_to_draft(_target.id);
             perform set_config('fv.work_removal_reason', 'replace', true);
             delete from submission where id = _target.id;
             perform set_config('fv.work_removal_reason', '', true);
@@ -6951,6 +7222,39 @@ begin
         ),
         'competency_tree', _tree
     );
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_submission_writing(p_submission_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The writing handed in with a submission of the teacher's class, with the teacher's working comments.
+-- P0002 for anything else: never there, a draft, unfinished, deleted, another teacher's.
+declare
+    _r jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    select jsonb_build_object(
+               'submission_id', s.id, 'assessment_id', s.assessment_id, 'enrollment_id', s.enrollment_id,
+               'version', s.version, 'sent_at', s.sent_at, 'body', w.body, 'chars', w.chars,
+               'comments', coalesce(c.working->'comments', '[]'::jsonb), 'rev', coalesce(c.working_rev, 0),
+               'given_rev', c.given_rev,
+               'waiting', c.given_rev is distinct from c.working_rev
+                          and not (c.given is null and jsonb_array_length(coalesce(c.working->'comments', '[]'::jsonb)) = 0)
+                          and a.students_see_markup)
+      into _r
+      from submission s
+      join submission_writing w on w.submission_id = s.id
+      join assessment a on a.id = s.assessment_id
+      left join writing_comments c on c.submission_id = s.id
+     where s.id = p_submission_id and s.state = 'sent' and fv_owns_course(s.course_id);
+    if _r is null then
+        raise exception 'writing not found' using errcode = 'P0002';
+    end if;
+    return _r;
 end;
 $function$;
 
@@ -10799,6 +11103,67 @@ begin
     return _tr_id;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.save_writing_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer DEFAULT NULL::integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The teacher's comments pinned to a submission's writing, the whole list replaced, as save_markup replaces
+-- a page's marks: a stale p_base_rev is "changed" with nothing saved; a used key replays; in a class that
+-- returns at once they are given now, as marks are.
+declare
+    _cached jsonb;
+    _course uuid;
+    _s      submission%rowtype;
+    _chars  int;
+    _list   jsonb;
+    _c      writing_comments%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if p_base_rev is not null and p_base_rev < 0 then
+        raise exception 'base_rev must be 0 or more' using errcode = '22023';
+    end if;
+    select s.course_id into _course from submission s where s.id = p_submission_id and fv_owns_course(s.course_id);
+    if _course is not null then
+        perform _grade_return_lock_first(_course);
+    end if;
+    -- Asked under the lock (when there is a class to lock).
+    _cached := fv_idem_check(p_idempotency_key, 'save_writing_comments');
+    if _cached is not null then return _cached; end if;
+    -- Only writing handed in, in a class the teacher owns. Read again under the lock: it may have been
+    -- unsent while this call waited.
+    select s.* into _s from submission s
+     where s.id = p_submission_id and s.course_id = _course and s.state = 'sent';
+    select w.chars into _chars from submission_writing w where w.submission_id = _s.id;
+    if _s.id is null or _chars is null then
+        raise exception 'writing not found' using errcode = 'P0002';
+    end if;
+    _list := public._writing_comment_list(p_comments, _chars);
+    select * into _c from writing_comments where submission_id = p_submission_id for update;
+    if p_base_rev is not null and coalesce(_c.working_rev, 0) <> p_base_rev then
+        -- Not remembered: the screen reads what is there and decides.
+        return jsonb_build_object('result', 'changed', 'submission_id', p_submission_id, 'rev', coalesce(_c.working_rev, 0),
+                                  'comments', coalesce(_c.working->'comments', '[]'::jsonb));
+    end if;
+    insert into writing_comments (submission_id, working, working_rev, working_at)
+    values (p_submission_id, jsonb_build_object('comments', _list), 1, clock_timestamp())
+    on conflict (submission_id) do update
+       set working = excluded.working, working_rev = writing_comments.working_rev + 1, working_at = excluded.working_at;
+    if not _grade_return_holds(_s.enrollment_id) then
+        perform _markup_give(_s.enrollment_id, _s.assessment_id);
+    end if;
+    select jsonb_build_object('result', 'saved', 'submission_id', p_submission_id, 'rev', c.working_rev, 'given_rev', c.given_rev,
+                              'waiting', c.given_rev is distinct from c.working_rev
+                                         and not (c.given is null and jsonb_array_length(coalesce(c.working->'comments', '[]'::jsonb)) = 0)
+                                         and a.students_see_markup)
+      into _cached
+      from writing_comments c join assessment a on a.id = _s.assessment_id where c.submission_id = p_submission_id;
+    perform fv_idem_store(p_idempotency_key, 'save_writing_comments', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.set_assessment_student_work(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -13172,7 +13537,12 @@ AS $function$
         -- Mark Up kept after Keep Photos Until took its photos (2026111140)
         or exists (select 1 from markup_kept k
                     where k.enrollment_id = p_enrollment_id and k.assessment_id = p_assessment_id
-                      and jsonb_array_length(coalesce(k.working->'marks', '[]'::jsonb)) > 0);
+                      and jsonb_array_length(coalesce(k.working->'marks', '[]'::jsonb)) > 0)
+        -- 2026112702: the teacher's comments pinned to this student's writing for the piece
+        or exists (select 1 from writing_comments c
+                    join submission s on s.id = c.submission_id
+                    where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                      and jsonb_array_length(coalesce(c.working->'comments', '[]'::jsonb)) > 0);
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid)
@@ -13351,7 +13721,7 @@ AS $function$
            and not exists (select 1 from assessment a where a.id = p_assessment_id and a.score_mode = 'dibels');
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid)
+CREATE OR REPLACE FUNCTION student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_draft_rev integer DEFAULT NULL::integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -13371,6 +13741,7 @@ declare
     _theirs  int;
     _full    jsonb;
     _id      uuid;
+    _took    jsonb;
 begin
     -- The request's shape, before anything is read. A wrong shape is the
     -- caller's bug, not something a student did: the call fails.
@@ -13380,7 +13751,10 @@ begin
     if p_assessment_id is null then
         raise exception 'an assessment is needed' using errcode = '22023';
     end if;
-    perform public._work_check_pages(p_pages);
+    -- 2026112702: a send with writing (p_draft_rev) may have no pages; pages it has keep the rule.
+    if p_draft_rev is null or p_pages is distinct from '[]'::jsonb then
+        perform public._work_check_pages(p_pages);
+    end if;
     if char_length(coalesce(p_note, '')) > 1000 then
         raise exception 'the note is over 1000 characters' using errcode = '22023';
     end if;
@@ -13487,6 +13861,14 @@ begin
         end if;
     end if;
 
+    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
+    if p_draft_rev is not null then
+        _took := public._writing_take(p_enrollment_id, _a.id, p_draft_rev);
+        if _took is not null then
+            return _took;
+        end if;
+    end if;
+
     -- Twenty sends an hour for one card (Colin, Nov 9). Counted when links
     -- are handed out, so unsending does not give a send back.
     delete from send_log where at < now() - interval '1 day';
@@ -13513,6 +13895,9 @@ begin
     _id := public._work_begin(_course.id, _a.id, p_enrollment_id, 'student', p_intent,
                               case when p_intent = 'replace' then _sent.id end,
                               p_pages, p_note, p_followed_plan, (_w->>'late')::boolean, _card, p_request_id);
+    if p_draft_rev is not null then
+        perform public._writing_attach(_id, p_draft_rev);
+    end if;
     return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _id, 'state', 'sending',
                               'bucket', public._work_bucket(), 'late', (_w->>'late')::boolean,
                               'finish_by', now() + public._work_hold(),
@@ -15410,7 +15795,8 @@ begin
     if p_submission_id is null then
         raise exception 'a submission is needed' using errcode = '22023';
     end if;
-    perform public._work_check_files(p_files);
+    -- 2026112702: no files is a finish only for a send that carries writing.
+    perform public._work_check_send_files(p_submission_id, p_files);
     _in := _send_session(p_session_token, p_enrollment_id);
     if _in ? 'error' then
         return jsonb_build_object('ok', false, 'error', _in->>'error');
@@ -15512,6 +15898,8 @@ begin
            is_late = _r.revise_by is not null and (now() at time zone public._fv_timezone(_course.timezone))::date > _r.revise_by
      where id = _sub.id
     returning * into _sub;
+    -- 2026112702: the draft it was sent from is done (a newer draft is kept).
+    perform public._writing_draft_done(_sub.id);
     -- Grading of the revision starts when the grade next changes; it is
     -- returned by the next Return that gives a grade (returned_at as it is
     -- now, read under the class's lock: a Return that held the class while
@@ -15530,7 +15918,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit.revision_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_request_id uuid, p_ip_hash text)
+CREATE OR REPLACE FUNCTION student_submit.revision_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_request_id uuid, p_ip_hash text, p_draft_rev integer DEFAULT NULL::integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -15550,6 +15938,7 @@ declare
     _oldest  timestamptz;
     _late    boolean;
     _id      uuid;
+    _took    jsonb;
 begin
     if p_request_id is null then
         raise exception 'a request id is needed' using errcode = '22023';
@@ -15557,7 +15946,10 @@ begin
     if p_assessment_id is null then
         raise exception 'an assessment is needed' using errcode = '22023';
     end if;
-    perform public._work_check_pages(p_pages);
+    -- 2026112702: a revision with writing (p_draft_rev) may have no pages; pages it has keep the rule.
+    if p_draft_rev is null or p_pages is distinct from '[]'::jsonb then
+        perform public._work_check_pages(p_pages);
+    end if;
     if char_length(coalesce(p_note, '')) > 1000 then
         raise exception 'the note is over 1000 characters' using errcode = '22023';
     end if;
@@ -15620,6 +16012,14 @@ begin
                            where s.assessment_id = _a.id and s.enrollment_id = p_enrollment_id and s.state = 'sent') + 1,
                          _r.first_version + 1);
 
+    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
+    if p_draft_rev is not null then
+        _took := public._writing_take(p_enrollment_id, _a.id, p_draft_rev);
+        if _took is not null then
+            return _took;
+        end if;
+    end if;
+
     -- Twenty sends an hour for one card, counted as Batch B counts them.
     delete from send_log where at < now() - interval '1 day';
     select count(*), min(at) into _n, _oldest from send_log where card_id = _card and at > now() - interval '1 hour';
@@ -15642,6 +16042,9 @@ begin
     _id := public._work_begin(_course.id, _a.id, p_enrollment_id, 'student', 'new', null,
                               p_pages, p_note, null, _late, _card, p_request_id);
     update submission set version = _version where id = _id;
+    if p_draft_rev is not null then
+        perform public._writing_attach(_id, p_draft_rev);
+    end if;
     return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _id, 'state', 'sending', 'version', _version,
                               'bucket', public._work_bucket(), 'late', _late,
                               'finish_by', now() + public._work_hold(),
@@ -15707,6 +16110,8 @@ begin
         return jsonb_build_object('ok', false, 'error', 'cannot_change');
     end if;
     select count(*) into _pages from submission_file f where f.submission_id = _old;
+    -- 2026112702: the student's writing goes back to their draft (a newer draft is kept).
+    perform public._writing_back_to_draft(_old);
     perform set_config('fv.work_removal_reason', 'unsend', true);
     delete from submission where id = _old;
     perform set_config('fv.work_removal_reason', '', true);
@@ -15765,7 +16170,8 @@ begin
     if p_submission_id is null then
         raise exception 'a submission is needed' using errcode = '22023';
     end if;
-    perform public._work_check_files(p_files);
+    -- 2026112702: no files is a finish only for a send that carries writing.
+    perform public._work_check_send_files(p_submission_id, p_files);
     _in := _send_session(p_session_token, p_enrollment_id);
     if _in ? 'error' then
         return jsonb_build_object('ok', false, 'error', _in->>'error');
@@ -15939,6 +16345,8 @@ begin
            is_late = (_w->>'late')::boolean or (_w->>'open')::boolean is false, sent_at = now(), updated_at = now()
      where id = _sub.id
     returning * into _sub;
+    -- 2026112702: the draft it was sent from is done (a newer draft is kept).
+    perform public._writing_draft_done(_sub.id);
     return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _sub.id, 'sent_at', _sub.sent_at,
                               'late', _sub.is_late,
                               'pages', (select count(*) from submission_file f where f.submission_id = _sub.id));
@@ -16067,6 +16475,8 @@ begin
     select count(*) filter (where f.added_by = 'student'), count(*) filter (where f.added_by = 'teacher')
       into _pages, _kept
       from submission_file f where f.submission_id = _sent.id;
+    -- 2026112702: the student's writing goes back to their draft (a newer draft is kept).
+    perform public._writing_back_to_draft(_sent.id);
     perform set_config('fv.work_removal_reason', 'unsend', true);
     if _kept = 0 then
         -- An Add as More Pages the teacher has started on this work and not
@@ -16081,6 +16491,7 @@ begin
         -- to remove: the student's own pages go, the teacher's close up to
         -- pages 1, 2, 3, and the work stays as the teacher's, without the
         -- student's note.
+        delete from submission_writing where submission_id = _sent.id;
         delete from submission_file where submission_id = _sent.id and added_by = 'student';
         update submission_file f
            set page = x.rn
@@ -16231,10 +16642,15 @@ begin
                        'open', _course.send_work and a.students_send <> 'nothing' and (w.j->>'open')::boolean,
                        'closes_on', w.j->'closes_on',
                        'late_now', w.j->'late',
+                       -- 2026112702: the student's draft for the piece, or null
+                       'draft', (select jsonb_build_object('rev', d.rev, 'chars', d.chars, 'saved_at', d.saved_at)
+                                   from writing_draft d where d.enrollment_id = p_enrollment_id and d.assessment_id = a.id),
                        'sent', case when s.id is null then null else jsonb_build_object(
                                    'submission_id', s.id, 'sent_at', s.sent_at, 'sent_by', s.sent_by,
                                    'on_paper', s.on_paper, 'is_late', s.is_late, 'note', s.note,
                                    'pages', (select count(*) from submission_file f where f.submission_id = s.id),
+                                   -- 2026112702: the writing sent with it, its length, or null
+                                   'writing', (select sw.chars from submission_writing sw where sw.submission_id = s.id),
                                    'grading', g.started,
                                    -- Unsend and Replace: the student's own send, not yet being graded, still open
                                    'can_change', s.sent_by = 'student' and not g.started and _course.send_work
@@ -16265,5 +16681,191 @@ begin
              where a.course_id = _course.id
                and (w.j->>'listed')::boolean
                and (a.students_send <> 'nothing' or s.id is not null)), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.writing(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's writing for one piece: the draft, the writing sent (each version, newest first) and, once
+-- returned, the comments the teacher gave on it, by Mark Up's rule (student_submit.markup). Reads only.
+declare
+    _in     jsonb := _session_class(p_session_token, p_enrollment_id);
+    _course course%rowtype;
+    _a      assessment%rowtype;
+    _shown  boolean;
+begin
+    if p_assessment_id is null then
+        raise exception 'an assessment is needed' using errcode = '22023';
+    end if;
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    select * into _course from course where id = (_in->>'course_id')::uuid;
+    select * into _a from assessment
+     where id = p_assessment_id and course_id = _course.id
+       and student_submit._listed(assessment, (now() at time zone public._fv_timezone(_course.timezone))::date);
+    if _a.id is null then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    _shown := _a.students_see_markup
+              and not exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = _a.id
+                                                     and s.status in ('NS', 'EXC'));
+    return jsonb_build_object(
+        'ok', true,
+        'draft', (select jsonb_build_object('body', d.body, 'rev', d.rev, 'chars', d.chars, 'saved_at', d.saved_at)
+                    from writing_draft d where d.enrollment_id = p_enrollment_id and d.assessment_id = _a.id),
+        'sent', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                       'submission_id', s.id, 'version', s.version, 'sent_at', s.sent_at, 'body', w.body, 'chars', w.chars,
+                       'comments', case when _shown then coalesce((
+                           select jsonb_agg(jsonb_build_object('start', t.x->'start', 'end', t.x->'end', 'text', t.x->'text') order by t.n)
+                             from jsonb_array_elements(c.given->'comments') with ordinality as t(x, n)), '[]'::jsonb)
+                           else '[]'::jsonb end)
+                     order by s.version desc)
+              from submission s
+              join submission_writing w on w.submission_id = s.id
+              left join writing_comments c on c.submission_id = s.id
+             where s.assessment_id = _a.id and s.enrollment_id = p_enrollment_id and s.state = 'sent'), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.writing_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_body jsonb, p_base_rev integer, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Saves the student's draft for a piece that takes work, if p_base_rev is the draft's rev (0: no draft yet).
+-- A repeat of the save that made rev p_base_rev + 1 is answered as saved, with nothing changed; any other
+-- difference is "changed", with the draft as it is, and nothing saved. A null body deletes the draft. Over
+-- 60,000 characters or 600,000 bytes is "too_long". 900 saves an hour a card. No class lock is taken.
+declare
+    _in     jsonb;
+    _course course%rowtype;
+    _a      assessment%rowtype;
+    _plain  text;
+    _d      writing_draft%rowtype;
+    _no     jsonb;
+begin
+    if p_assessment_id is null then
+        raise exception 'an assessment is needed' using errcode = '22023';
+    end if;
+    if p_base_rev is null or p_base_rev < 0 then
+        raise exception 'base_rev must be 0 or more' using errcode = '22023';
+    end if;
+    if p_body is not null then
+        _plain := public._writing_plain(p_body);
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    select * into _course from course where id = (_in->>'course_id')::uuid;
+    if not _course.send_work then
+        return jsonb_build_object('ok', false, 'error', 'send_off');
+    end if;
+    select * into _a from assessment where id = p_assessment_id and course_id = _course.id;
+    if _a.id is null or not (_work_window(_a.id)->>'listed')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    if _a.students_send = 'nothing' then
+        return jsonb_build_object('ok', false, 'error', 'not_taking_work');
+    end if;
+    if p_body is not null and (length(_plain) > 60000 or octet_length(p_body::text) > 600000) then
+        return jsonb_build_object('ok', false, 'error', 'too_long', 'chars', length(_plain), 'max', 60000);
+    end if;
+    _no := _write_limit((_in->>'card_id')::uuid, 'writing', 900);
+    if _no is not null then
+        return _no;
+    end if;
+
+    select * into _d from writing_draft d
+     where d.enrollment_id = p_enrollment_id and d.assessment_id = _a.id
+       for update;
+    if _d.rev is null then
+        if p_base_rev <> 0 then
+            return jsonb_build_object('ok', false, 'error', 'changed', 'draft', null);
+        end if;
+        if p_body is null then
+            return jsonb_build_object('ok', true, 'replayed', false, 'rev', 0, 'deleted', true);
+        end if;
+        insert into writing_draft (enrollment_id, assessment_id, course_id, body, plain, chars, rev)
+        values (p_enrollment_id, _a.id, _course.id, p_body, _plain, length(_plain), 1)
+        on conflict (enrollment_id, assessment_id) do nothing
+        returning * into _d;
+        if _d.rev is null then
+            -- A first save from another device came first: answered as against that one.
+            select * into _d from writing_draft d
+             where d.enrollment_id = p_enrollment_id and d.assessment_id = _a.id
+               for update;
+            if _d.rev = 1 and _d.body = p_body then
+                return jsonb_build_object('ok', true, 'replayed', true, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at);
+            end if;
+            return jsonb_build_object('ok', false, 'error', 'changed',
+                                      'draft', jsonb_build_object('body', _d.body, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at));
+        end if;
+        return jsonb_build_object('ok', true, 'replayed', false, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at);
+    end if;
+    if _d.rev <> p_base_rev then
+        if _d.rev = p_base_rev + 1 and p_body is not null and _d.body = p_body then
+            return jsonb_build_object('ok', true, 'replayed', true, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at);
+        end if;
+        return jsonb_build_object('ok', false, 'error', 'changed',
+                                  'draft', jsonb_build_object('body', _d.body, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at));
+    end if;
+    if p_body is null then
+        delete from writing_draft d where d.enrollment_id = p_enrollment_id and d.assessment_id = _a.id;
+        return jsonb_build_object('ok', true, 'replayed', false, 'rev', 0, 'deleted', true);
+    end if;
+    update writing_draft d
+       set body = p_body, plain = _plain, chars = length(_plain), rev = d.rev + 1, saved_at = now()
+     where d.enrollment_id = p_enrollment_id and d.assessment_id = _a.id
+    returning * into _d;
+    return jsonb_build_object('ok', true, 'replayed', false, 'rev', _d.rev, 'chars', _d.chars, 'saved_at', _d.saved_at);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.writing_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_pages jsonb, p_draft_rev integer, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A send with writing, through the functions photos go through: new and replace through _send_begin,
+-- revision through revision_start, each given p_draft_rev. With no pages there is nothing to upload, so it
+-- is handed in now by the same finish (send_finish or revision_finish) photos go through, in this call.
+declare
+    _r jsonb;
+    _f jsonb;
+begin
+    if p_intent is null or p_intent not in ('new', 'replace', 'revision') then
+        raise exception 'intent must be new, replace or revision' using errcode = '22023';
+    end if;
+    if p_draft_rev is null or p_draft_rev < 1 then
+        raise exception 'a draft revision is needed' using errcode = '22023';
+    end if;
+    if p_intent = 'revision' then
+        _r := student_submit.revision_start(p_session_token, p_enrollment_id, p_assessment_id, p_pages, p_note,
+                                            p_request_id, p_ip_hash, p_draft_rev);
+    else
+        _r := student_submit._send_begin(p_intent, p_session_token, p_enrollment_id, p_assessment_id, p_pages, p_note,
+                                         p_followed_plan, p_request_id, p_draft_rev);
+    end if;
+    if not coalesce((_r->>'ok')::boolean, false) or p_pages is distinct from '[]'::jsonb then
+        return _r;
+    end if;
+    if p_intent = 'revision' then
+        _f := student_submit.revision_finish(p_session_token, p_enrollment_id, (_r->>'submission_id')::uuid, '[]'::jsonb, p_ip_hash);
+    else
+        _f := student_submit.send_finish(p_session_token, p_enrollment_id, (_r->>'submission_id')::uuid, '[]'::jsonb, p_ip_hash);
+    end if;
+    if coalesce((_f->>'ok')::boolean, false) then
+        return _f || jsonb_build_object('state', 'sent', 'files', '[]'::jsonb);
+    end if;
+    return _f;
 end;
 $function$;
