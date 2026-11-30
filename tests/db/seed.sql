@@ -173,6 +173,22 @@ begin
     insert into public.grade_return_repair_log (course_id, sqlstate, message) values (c, '00000', p_mark || ' Log');
     insert into public.photo_check_log (course_id, kind, n, detail) values (c, 'expired', 1, jsonb_build_object('m', p_mark));
     insert into public.photo_keep_check (course_id, checked_through, judged_choice) values (c, current_date, 'end_of_year');
+    -- A student's draft, writing sent with the first submission, and a comment pinned to it, once 2026112702
+    -- is applied (until then the tables are missing). Each body keeps the writing's rule: one paragraph.
+    if to_regclass('public.writing_draft') is not null then
+        execute 'insert into public.writing_draft (enrollment_id, assessment_id, course_id, body, plain, chars)
+                 values ($1, $2, $3, jsonb_build_object(''v'', 1, ''blocks'', jsonb_build_array(jsonb_build_object(''t'', ''p'',
+                         ''c'', jsonb_build_array(jsonb_build_object(''x'', $4::text))))), $4, length($4))'
+           using e1, a_prof, c, p_mark || ' Draft writing';
+        execute 'insert into public.submission_writing (submission_id, body, plain, chars)
+                 values ($1, jsonb_build_object(''v'', 1, ''blocks'', jsonb_build_array(jsonb_build_object(''t'', ''p'',
+                         ''c'', jsonb_build_array(jsonb_build_object(''x'', $2::text))))), $2, length($2))'
+           using sub, p_mark || ' Sent writing';
+        execute 'insert into public.writing_comments (submission_id, working, working_rev, working_at)
+                 values ($1, jsonb_build_object(''comments'', jsonb_build_array(jsonb_build_object(''id'', ''c1'', ''start'', 0,
+                         ''end'', 5, ''text'', $2::text))), 1, now())'
+           using sub, p_mark || ' Comment';
+    end if;
     -- When the class was last opened, once 2026111704 is applied (until then the table is missing).
     if to_regclass('public.course_opened') is not null then
         execute 'insert into public.course_opened (course_id) values ($1) on conflict do nothing' using c;
