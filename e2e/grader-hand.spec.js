@@ -345,3 +345,104 @@ for (const rate of [1, 4]) {
     await context.close();
   });
 }
+
+/* A computer, as One Report works (Colin, Nov 30 2026: "Yes, build it"): a trackpad pinch (sent as the
+   wheel with Ctrl) or Ctrl or ⌘ with the wheel zooms the work a step about the pointer, not the page;
+   Safari's trackpad pinch comes as gesture events. A plain wheel still scrolls. */
+async function wheelAt(page, p, deltaY, ctrl = true) {
+  await page.evaluate(
+    ({ x, y, deltaY, ctrl }) => {
+      const el = document.elementFromPoint(x, y);
+      const e = new WheelEvent('wheel', {
+        deltaY,
+        clientX: x,
+        clientY: y,
+        ctrlKey: ctrl,
+        bubbles: true,
+        cancelable: true,
+      });
+      el.dispatchEvent(e);
+      window.__prevented = e.defaultPrevented;
+    },
+    { x: p.x, y: p.y, deltaY, ctrl },
+  );
+}
+
+const zoomText = async dialog => (await dialog.locator('.grader-zoom-btn').textContent()).trim();
+
+async function settled(page, dialog) {
+  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await page.waitForTimeout(350);
+}
+
+async function pointOn(dialog, p) {
+  return dialog.evaluate((d, p) => {
+    const r = d.querySelector('.grader-work-sheet').getBoundingClientRect();
+    return { fx: (p.x - r.left) / r.width, fy: (p.y - r.top) / r.height };
+  }, p);
+}
+
+test('a computer: Ctrl with the wheel, or a trackpad pinch, zooms the work a step about the pointer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 657 });
+  const ids = await demo(page);
+  const dialog = await openGrader(page, ids.sid);
+  await expect.poll(() => zoomText(dialog)).toMatch(/^100%/);
+  // A mouse notch with Ctrl: one step in, the point under the pointer held, the page's own zoom left alone.
+  let p = await pageMid(dialog);
+  let was = await pointOn(dialog, p);
+  await wheelAt(page, p, -100);
+  expect(await page.evaluate(() => window.__prevented)).toBe(true);
+  await expect.poll(() => zoomText(dialog)).toMatch(/^125%/);
+  await settled(page, dialog);
+  let now = await pointOn(dialog, p);
+  expect(Math.abs(now.fx - was.fx)).toBeLessThan(0.03);
+  expect(Math.abs(now.fy - was.fy)).toBeLessThan(0.03);
+  // A trackpad pinch out: many small deltas make one step, not one each.
+  p = await pageMid(dialog);
+  for (let i = 0; i < 14; i++) await wheelAt(page, p, -4);
+  await expect.poll(() => zoomText(dialog)).toMatch(/^150%/);
+  await settled(page, dialog);
+  expect(await zoomText(dialog)).toMatch(/^150%/);
+  // A notch the other way, as a real wheel with Ctrl held (the browser's own input): one step out.
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up('Control');
+  await expect.poll(() => zoomText(dialog)).toMatch(/^125%/);
+  await settled(page, dialog);
+  // A plain wheel scrolls, as always, and does not zoom.
+  await wheelAt(page, p, 120, false);
+  expect(await page.evaluate(() => window.__prevented)).toBe(false);
+  expect(await zoomText(dialog)).toMatch(/^125%/);
+  // Over the rubric, Ctrl with the wheel is the browser's own.
+  const col = await dialog.locator('.grader-panel-col').boundingBox();
+  await wheelAt(page, { x: col.x + col.width / 2, y: col.y + 120 }, -100);
+  expect(await page.evaluate(() => window.__prevented)).toBe(false);
+  expect(await zoomText(dialog)).toMatch(/^125%/);
+});
+
+test('a computer: Safari’s trackpad pinch zooms the work a step about the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 657 });
+  const ids = await demo(page);
+  const dialog = await openGrader(page, ids.sid);
+  await expect.poll(() => zoomText(dialog)).toMatch(/^100%/);
+  const p = await pageMid(dialog);
+  const gesture = (type, scale) =>
+    page.evaluate(
+      ({ type, scale, p }) => {
+        const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(e, { scale, clientX: p.x, clientY: p.y });
+        document.elementFromPoint(p.x, p.y).dispatchEvent(e);
+        return e.defaultPrevented;
+      },
+      { type, scale, p },
+    );
+  expect(await gesture('gesturestart', 1)).toBe(true);
+  expect(await gesture('gesturechange', 1.1)).toBe(true);
+  expect(await zoomText(dialog)).toMatch(/^100%/);
+  await gesture('gesturechange', 1.3);
+  await expect.poll(() => zoomText(dialog)).toMatch(/^125%/);
+  await gesture('gestureend', 1.3);
+});

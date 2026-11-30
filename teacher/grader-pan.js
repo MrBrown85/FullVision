@@ -17,6 +17,9 @@
    - Two fingers, while the tools are down, move the work together and pinch
      it larger or smaller, a step of − or + at a time about the point between
      them; a stroke the first finger began is dropped (MarkUp's pointercancel).
+   - On a computer (Colin, Nov 30: "Yes, build it"), as in One Report: a trackpad pinch, or
+     Ctrl or ⌘ with the scroll wheel, zooms the work a step of − or + about the pointer, not the
+     whole page; Safari sends a trackpad pinch as gesture events.
    - The work follows the pointer one to one and stops where it is let go:
      nothing glides on after (no bounce). A pinch's step glides as − and + do.
    - Over, the pages have room to move out from under the rubric
@@ -148,6 +151,46 @@
     }, STEP_WAIT + 40);
   }
 
+  /* ── Desktop: a trackpad pinch, or Ctrl or ⌘ with the wheel ── */
+
+  var WHEEL_STEP = 50; // px of wheel, gathered, for a step: a mouse notch is about 100, a pinch comes in 2 to 10
+  var _wheel = { sum: 0, at: 0 };
+  function _onWheel(e) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    var scroll = _scrollOf(e.target);
+    if (!scroll) return;
+    // The browser's own page zoom stays as it is.
+    e.preventDefault();
+    var now = Date.now();
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    // A pause, a turn the other way, or a step's glide still under way starts the count again.
+    if (now - _wheel.at > 300 || dy * _wheel.sum < 0 || now < (scroll._stepWait || 0)) _wheel.sum = 0;
+    _wheel.at = now;
+    if (now < (scroll._stepWait || 0)) return;
+    _wheel.sum += dy;
+    if (Math.abs(_wheel.sum) < WHEEL_STEP) return;
+    _step(scroll, _wheel.sum < 0 ? 1 : -1, { x: e.clientX, y: e.clientY });
+    _wheel.sum = 0;
+    scroll._stepWait = now + STEP_WAIT;
+  }
+
+  // Safari on a Mac: a trackpad pinch is a gesture, its scale from where it began. (An iPad's
+  // fingers are pointers, handled above; its pinch with Mark Up away is Safari's own.)
+  /** @type {any} */ var _gesture = null;
+  function _onGesture(e) {
+    var scroll = _scrollOf(e.target);
+    if (!scroll || (navigator.maxTouchPoints || 0) > 0) return;
+    e.preventDefault();
+    var scale = typeof e.scale === 'number' && e.scale > 0 ? e.scale : 1;
+    if (e.type === 'gesturestart' || !_gesture) _gesture = { base: scale };
+    if (e.type === 'gestureend') return void (_gesture = null);
+    var r = scale / _gesture.base;
+    if (Date.now() < (scroll._stepWait || 0) || (r < PINCH && r > 1 / PINCH)) return;
+    _step(scroll, r > 1 ? 1 : -1, { x: e.clientX || 0, y: e.clientY || 0 });
+    _gesture.base = scale;
+    scroll._stepWait = Date.now() + STEP_WAIT;
+  }
+
   function _onMove(e) {
     if (_touches[e.pointerId] && _two) return _onTwoMove(e);
     if (_touches[e.pointerId]) _touches[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -268,6 +311,10 @@
     },
     true,
   );
+  document.addEventListener('wheel', _onWheel, { capture: true, passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
+    document.addEventListener(type, _onGesture, true);
+  });
   document.addEventListener('keydown', _onKeyDown, true);
   document.addEventListener('keyup', _onKeyUp, true);
   window.addEventListener('blur', function () {
