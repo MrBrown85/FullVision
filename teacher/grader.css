@@ -487,6 +487,10 @@ button.grader-chip {
 .grader-menu-item[aria-checked='true'] .grader-menu-check::before {
   content: '✓';
 }
+/* Its icon keeps the tick's slot: the tick is the one at its end. */
+.grader-menu-item[aria-checked='true'] .grader-menu-ic::before {
+  content: none;
+}
 
 /* ── The work pane ─────────────────────────────────────────── */
 .grader-work {

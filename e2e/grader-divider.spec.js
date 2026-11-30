@@ -555,6 +555,12 @@ test('⋯ › Rubric Over the Work switches the layout by keyboard, glides, and 
   await drag(700);
   expect(Math.round(await colWidth(dialog))).toBe(700);
   await dialog.locator('.grader-more-btn').click();
+  // On, it shows one tick, at its end; its icon keeps its place at the start.
+  const marks = await item.evaluate(el =>
+    [...el.querySelectorAll('span')].map(s => getComputedStyle(s, '::before').content).filter(c => c.includes('✓')),
+  );
+  expect(marks).toEqual(['"✓"']);
+  await expect(item.locator('.grader-menu-ic svg')).toBeVisible();
   await item.click();
   await expect(dialog).not.toHaveClass(/is-over/);
   await expect.poll(async () => Math.round(await colWidth(dialog))).toBe(500);
