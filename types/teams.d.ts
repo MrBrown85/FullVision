@@ -86,9 +86,10 @@ interface Window {
     LETTERS: string;
     cleanCode(text: string): string;
     initials(name: string): string;
+    me(): string;
     demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
-  TeamDataLive?: TeamDataApi;
+  TeamDataLive?: TeamDataApi & { fromServer(team: any): TeamState; ROUTES: Record<string, number> };
   // Demo Mode's made-up world on the student page (s/team-data-demo.js).
   TeamDataDemo: TeamDataApi & { reset(preset: string | null): void; setClock(fn: () => number): void; world(): any };
   // Groups students make, for the teacher (shared/data-teams.js) and its live half (shared/data-teams-live.js).

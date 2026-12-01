@@ -2289,7 +2289,7 @@
   /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
-  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {
+  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, window.TeamDataLive?.ROUTES, {
     work: 1,
     'send-start': 1,
     replace: 1,

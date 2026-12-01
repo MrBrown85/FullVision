@@ -266,6 +266,7 @@ load('teacher/team-asking.js');
 load('teacher/team-change-move.js');
 load('teacher/team-change.js');
 load('teacher/team-hooks.js');
+load('shared/data-teams-live.js');
 load('shared/data-reflect.js');
 load('shared/data-bulletins.js');
 load('shared/bulletins-refusals.js');
