@@ -26,6 +26,8 @@ window.GraderAudioEvents = (function () {
     else if (name === 'part-play') bannerPlay(s, arg);
     else if (name === 'rate') setRate(s, arg);
     else if (name === 'skip' || name === 'boost') toggle(s, name);
+    else if (name === 'version') version(s, arg);
+    else if (name === 'changed') playChanged(s);
     else if (name === 'loop') loop(s);
     else if (name === 'loop-off') clearLoop(s);
     else if (name === 'keys') toggleKeys(s);
@@ -43,6 +45,25 @@ window.GraderAudioEvents = (function () {
     window.GraderAudioPlay.paintResumed(s);
     s.player.seek(ms);
     if (play) s.player.play();
+  }
+
+  /** First Time or Sent Again: the pane is drawn again for the one chosen, and its player made. @param {any} s @param {string} v */
+  function version(s, v) {
+    var pane = s.root.closest('.grader-work-scroll');
+    if (!pane || !s.again || s.again.version === v) return;
+    G.setVersion(s.again.base, v);
+    window.GraderAudioPlay.dispose();
+    // html-safe: GraderAudio.paneHtml escapes every word
+    pane.innerHTML = G.paneHtml(s.cid, s.a, s.st);
+    G.mount(pane, s.cid, s.a, s.st);
+    var again = pane.querySelector('[data-gra="version"][aria-pressed="true"]');
+    if (again) /** @type {HTMLElement} */ (again).focus({ preventScroll: true });
+  }
+
+  /** Play What Changed: from the first part done again or added. @param {any} s */
+  function playChanged(s) {
+    var at = s.again ? s.again.states.findIndex((/** @type {string} */ st) => st !== 'same') : -1;
+    if (at >= 0) goPart(s, s.parts[at].id);
   }
 
   /** @param {any} s @param {string} id */
@@ -155,7 +176,7 @@ window.GraderAudioEvents = (function () {
     var btn = /** @type {HTMLElement | null} */ (t.closest('[data-gra]'));
     if (btn) {
       var d = btn.dataset;
-      act(d.gra || '', d.part || d.comment || d.crit || d.rate);
+      act(d.gra || '', d.part || d.comment || d.crit || d.rate || d.version);
       return;
     }
     var wave = t.closest('[data-aw]');

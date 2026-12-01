@@ -275,6 +275,13 @@
 }
 
 /* Comments: a time pin, the criterion's chip, the words. */
+.gra-card.is-first .gra-comment-btn {
+  display: none;
+}
+.gra-ask-btn {
+  flex: none;
+  white-space: nowrap;
+}
 .gra-comments {
   display: flex;
   flex-direction: column;

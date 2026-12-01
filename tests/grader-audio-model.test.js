@@ -175,3 +175,36 @@ describe('the bars and the quiet', () => {
     expect(M.silencesOf(part, 2500)).toEqual([]);
   });
 });
+
+describe('a recording sent again', () => {
+  const len = p => p.ms;
+  const first = [
+    { id: 'a', ms: 220000 },
+    { id: 'b', ms: 245000 },
+    { id: 'c', ms: 72000 },
+  ];
+  const now = [
+    { id: 'a', ms: 220000 },
+    { id: 'b2', ms: 232000 },
+    { id: 'c', ms: 72000 },
+  ];
+  it('says which parts are the same, redone or added', () => {
+    expect(M.compare(first, now)).toEqual(['same', 'redone', 'same']);
+    expect(M.compare(first, now.concat([{ id: 'd', ms: 1000 }]))).toEqual(['same', 'redone', 'same', 'added']);
+  });
+  it('adds up what changed', () => {
+    expect(M.changedMs(now, M.compare(first, now), len)).toBe(232000);
+  });
+  it('keeps an earlier comment’s place in a part that is the same', () => {
+    expect(M.whereNow({ at: 134000 }, first, now, len)).toEqual({ at: 134000, part: 0, state: 'same' });
+    // Part 3 is the same but sits after a shorter part 2 now.
+    expect(M.whereNow({ at: 220000 + 245000 + 5000 }, first, now, len)).toEqual({
+      at: 220000 + 232000 + 5000,
+      part: 2,
+      state: 'same',
+    });
+  });
+  it('takes a comment in a part done again to that part’s start', () => {
+    expect(M.whereNow({ at: 300000 }, first, now, len)).toEqual({ at: 220000, part: 1, state: 'redone' });
+  });
+});

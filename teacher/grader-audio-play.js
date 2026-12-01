@@ -65,6 +65,7 @@ window.GraderAudioPlay = (function () {
       st: st,
       rec: rec,
       parts: rec.parts,
+      fullParts: rec.fullParts || rec.parts,
       members: rec.members,
       segs: segs,
       total: RM.total(rec.parts),
@@ -77,6 +78,7 @@ window.GraderAudioPlay = (function () {
       shown: {},
     };
     G.loadPrefs();
+    if (rec.again) window.GraderAudioAgain.prepare(s);
     s.player = makePlayer(s);
     var at = Number(G.read('fv-rec-at-' + key));
     if (at > 1500 && at < s.total - 1500) {
@@ -103,7 +105,7 @@ window.GraderAudioPlay = (function () {
       s = null;
     }
     if (!s) {
-      var rec = G.recOf(cid, a.id, st.id);
+      var rec = G.viewOf(cid, a.id, st.id);
       if (!rec || !rec.parts.length) return false;
       s = open(cid, a, st, rec, key);
       G.setState(s);
@@ -152,6 +154,7 @@ window.GraderAudioPlay = (function () {
     if (t) t.textContent = RM.fmt(s.total);
     paintResumed(s);
     window.GraderAudioComments.decorate(s);
+    window.GraderAudioAgain.decorate(s);
   }
 
   /** @param {any} s @param {string} sel @param {string} text */

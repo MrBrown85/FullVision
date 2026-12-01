@@ -57,6 +57,50 @@ window.GraderAudioComments = (function () {
     window.AudioWave.paint(s.root, { pins: pins, boundaries: bounds });
   }
 
+  /** One comment's row; an earlier one says where it now falls. @param {any} s @param {any} c */
+  function rowHtml(s, c) {
+    var earlier = s.again && s.earlier && s.earlier.indexOf(c.id) >= 0;
+    return H.commentHtml({
+      id: c.id,
+      time: RM.fmt(c.at),
+      crit: critName(s, c.crit),
+      text: c.text || '',
+      mark: M.isMark(c),
+      ro: !!s.readOnly,
+      state: earlier ? window.GraderAudioAgain.stateOf(s, c) : '',
+    });
+  }
+
+  /** A heading and its rows. @param {string} title @param {string} rows */
+  function section(title, rows) {
+    return '<h3 class="gra-h">' + esc(title) + '</h3>' + rows;
+  }
+
+  /** The list: one under "Comments on the Recording", or for a recording sent again the earlier ones then the new. @param {any} s */
+  function listHtml(s) {
+    var list = s.comments;
+    if (!list.length)
+      return section(
+        'Comments on the Recording',
+        '<p class="gra-empty">Press C while it plays to comment at that moment.</p>',
+      );
+    if (!s.again)
+      return section('Comments on the Recording', list.map((/** @type {any} */ c) => rowHtml(s, c)).join(''));
+    var isEarlier = (/** @type {any} */ c) => s.earlier.indexOf(c.id) >= 0;
+    var old = list
+      .filter(isEarlier)
+      .map((/** @type {any} */ c) => rowHtml(s, c))
+      .join('');
+    var fresh = list
+      .filter((/** @type {any} */ c) => !isEarlier(c))
+      .map((/** @type {any} */ c) => rowHtml(s, c))
+      .join('');
+    return (
+      (old ? section('Your Comments From ' + (s.again.firstDay || 'the First Time'), old) : '') +
+      (fresh || !old ? section('Comments on the Recording', fresh) : '')
+    );
+  }
+
   /** @param {any} s */
   function paintList(s) {
     var box = s.root.querySelector('[data-gra-list]');
@@ -65,26 +109,15 @@ window.GraderAudioComments = (function () {
     // Typing in a field: the list is left alone until a comment comes or goes.
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
-    // html-safe: GraderAudioHtml.commentHtml escapes every word
-    box.innerHTML = s.comments.length
-      ? s.comments
-          .map((/** @type {any} */ c) =>
-            H.commentHtml({
-              id: c.id,
-              time: RM.fmt(c.at),
-              crit: critName(s, c.crit),
-              text: c.text || '',
-              mark: M.isMark(c),
-            }),
-          )
-          .join('')
-      : '<p class="gra-empty">Press C while it plays to comment at that moment.</p>';
+    // html-safe: GraderAudioHtml.commentHtml escapes every word; the headings go through esc
+    box.innerHTML = listHtml(s);
   }
 
   /* ── Adding ───────────────────────────────────────────────── */
 
   /** C or Comment at: the picker opens at the moment now. @param {any} s */
   function begin(s) {
+    if (s.readOnly) return;
     s.pickerAt = s.player.time();
     if (!s.crits.length) return add(s, null);
     var picker = s.root.querySelector('[data-gra-picker]');
@@ -128,6 +161,7 @@ window.GraderAudioComments = (function () {
 
   /** @param {any} s @param {string} id @param {string} text */
   function typed(s, id, text) {
+    if (s.readOnly) return;
     s.comments = M.edit(s.comments, id, { text: text });
     schedule(s);
   }

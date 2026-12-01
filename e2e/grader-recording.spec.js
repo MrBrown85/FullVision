@@ -276,6 +276,58 @@ test('when it ends the focus goes to the first criterion without a level', async
   await expect(dialog.locator('.grdt-crit').first()).toBeFocused();
 });
 
+test('a recording sent again: the two times, what changed, and where earlier comments fall (board 54)', async ({
+  page,
+}) => {
+  await openDemo(page);
+  // Two versions of Priya's work: Part 1 was there the first time, Part 2 was redone after it.
+  await page.evaluate(() => {
+    window.getSubmissionVersions = () => [
+      { version: 1, sent_at: '2026-12-03T22:02:00.000Z' },
+      { version: 2, sent_at: '2026-12-09T22:02:00.000Z' },
+    ];
+    // The data gives the first time's parts: Part 2 there was another take, a little longer.
+    const of = RecordingData.of;
+    RecordingData.of = (c, a, s) => {
+      const r = of(c, a, s);
+      if (r && s === 'st9')
+        r.first = { parts: [r.parts[0], { ...r.parts[1], id: 'old-take-2', ms: 12000, keep: [[0, 12000]] }] };
+      return r;
+    };
+    window.Router.navigate('/gradebook');
+  });
+  await page.waitForSelector('#dock-mount nav');
+  const cell = page.locator('.gb-scores-cell[data-sid="st9"][data-aid="' + PIECE + '"]');
+  await cell.scrollIntoViewIfNeeded();
+  await cell.click();
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect(dialog.locator('.gra-versions')).toBeVisible();
+  await expect(dialog.locator('[data-gra="version"][data-version="now"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('[data-gra="version"]').first()).toContainText('First Time');
+  const parts = dialog.locator('.gra-part');
+  await expect(parts.nth(0)).toHaveClass(/is-same/);
+  await expect(parts.nth(1)).toHaveClass(/is-redone/);
+  await expect(parts.nth(1)).toContainText('Redone');
+  await expect(dialog.locator('.gra-changed-btn')).toContainText('Play What Changed · 0:10');
+  // The earlier comments, and where each now falls.
+  await expect(dialog.locator('.gra-h').first()).toContainText('Your Comments From');
+  await expect(dialog.locator('.gra-state').first()).toHaveText('In Part 1, Same');
+  await expect(dialog.locator('.gra-state').nth(1)).toHaveText('In Part 2, Redone');
+  await expect(dialog.locator('.gra-outlined')).toHaveCount(0); // no earlier levels kept in this sample
+  await shot(page, '54-sent-again');
+  await dialog.locator('.gra-changed-btn').click();
+  await expect.poll(() => clock(dialog)).toBeGreaterThanOrEqual(11000);
+  // First Time: the first recording as it was, read-only, with no Comment button.
+  await dialog.locator('[data-gra="version"][data-version="first"]').click();
+  await expect(dialog.locator('.gra-part')).toHaveCount(2);
+  await expect(dialog.locator('.gra-part.is-redone')).toHaveCount(0);
+  await expect(dialog.locator('[data-gra-comment-label]')).toBeHidden();
+  await expect(dialog.locator('.gra-row textarea').first()).toHaveAttribute('readonly', '');
+  await shot(page, '54-first-time');
+  await dialog.locator('[data-gra="version"][data-version="now"]').click();
+  await expect(dialog.locator('.gra-part')).toHaveCount(2);
+});
+
 test('a link: Open in a New Tab, comments at a typed time, and Ask for the File', async ({ page }) => {
   await openDemo(page);
   const dialog = await openGrader(page, 'st4');

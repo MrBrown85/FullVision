@@ -104,8 +104,8 @@ window.GraderAudio = (function () {
     });
   }
 
-  /** @param {any} rec */
-  function stripRows(rec) {
+  /** @param {any} rec @param {string[]} [states] how each part stands against the first time (a recording sent again) */
+  function stripRows(rec, states) {
     var RM = window.RecordingModel;
     var rows = M.strip(rec.parts, rec.members, RM.partMs, RM.label);
     return rows.map(function (r, i) {
@@ -113,6 +113,7 @@ window.GraderAudio = (function () {
       var named = !!(p.name && p.name.trim());
       var wide = r.share >= 0.12;
       var who = r.share >= 0.2 ? r.who : r.who.split(' ')[0];
+      if (states && states[i] === 'same') who += r.share >= 0.2 ? ' · Same as Before' : ' · Same';
       return {
         id: r.id,
         n: r.n,
@@ -121,25 +122,33 @@ window.GraderAudio = (function () {
         who: who,
         soft: RM.colour(rec.members, p.by, null).soft,
         flex: r.share,
+        state: states ? states[i] : '',
+        note: states && states[i] !== 'same' ? (states[i] === 'added' ? 'Added' : 'Redone') : '',
       };
     });
   }
 
   /** The pane for a recording: the card, as markup that does not change while it plays. @param {string} cid @param {any} a @param {any} st */
   function paneHtml(cid, a, st) {
-    var rec = recOf(cid, a.id, st.id);
+    /** @type {any} */ var rec = viewOf(cid, a.id, st.id);
     if (!rec) return '';
     if (!rec.parts.length) return window.GraderAudioLink.paneHtml(cid, a, st, rec);
     var RM = window.RecordingModel;
-    var rows = stripRows(rec).map(function (r) {
+    var again = rec.again;
+    var states = again && again.version === 'now' ? again.states : undefined;
+    var rows = stripRows(rec, states).map(function (r) {
       return Object.assign({}, r, { label: r.label || 'Part ' + r.n });
     });
-    var key = [cid, a.id, st.id].join('|');
-    var added = newParts(key, rec);
+    var base = [cid, a.id, st.id].join('|');
+    var added = again ? null : newParts(base, rec);
     return (
       '<div class="gra" data-key="' +
-      esc(key) +
-      '"><div class="gra-card">' +
+      esc(rec.viewKey) +
+      '">' +
+      (again ? window.GraderAudioAgain.barHtml(again) : '') +
+      '<div class="gra-card' +
+      (again && again.version === 'first' ? ' is-first' : '') +
+      '">' +
       (added ? H.bannerHtml(added.words, added.id) : '') +
       H.talkHtml(peopleOf(rec)) +
       H.stripHtml(rows) +
@@ -150,9 +159,35 @@ window.GraderAudio = (function () {
       ) +
       '</div><div class="gra-ticks" data-gra-ticks></div>' +
       H.transportHtml() +
-      '<section class="gra-comments" aria-label="Comments on the Recording"><h3 class="gra-h">Comments on the Recording</h3><div data-gra-list></div></section>' +
+      '<section class="gra-comments" aria-label="Comments on the Recording"><div data-gra-list></div></section>' +
       '</div></div>'
     );
+  }
+
+  /** Which version of a recording sent again shows: 'now' (the default) or 'first'. @type {Record<string, string>} */
+  var versions = {};
+
+  /** The recording as the pane shows it: for one sent again, the first time's parts when First Time is chosen.
+      Carries `viewKey` (the player's identity) and `again` (GraderAudioAgain.detect's answer, with the version). @param {string} cid @param {string} aid @param {string} sid */
+  function viewOf(cid, aid, sid) {
+    var rec = recOf(cid, aid, sid);
+    var base = [cid, aid, sid].join('|');
+    if (!rec || !rec.parts.length) return rec;
+    var again = window.GraderAudioAgain.detect(cid, aid, sid, rec);
+    if (!again) return Object.assign({}, rec, { viewKey: base, again: null, fullParts: rec.parts });
+    var version = versions[base] === 'first' ? 'first' : 'now';
+    var parts = version === 'first' ? again.firstParts : rec.parts;
+    return Object.assign({}, rec, {
+      parts: parts,
+      fullParts: rec.parts,
+      viewKey: base + (version === 'first' ? '|first' : ''),
+      again: Object.assign({}, again, { version: version, base: base }),
+    });
+  }
+
+  /** @param {string} base @param {string} version */
+  function setVersion(base, version) {
+    versions[base] = version === 'first' ? 'first' : 'now';
   }
 
   /** The floating bar's markup: fixed, its state is set on it by `paintBar`; none for a link. @param {string} cid @param {any} a @param {string} sid */
@@ -204,6 +239,8 @@ window.GraderAudio = (function () {
 
   return {
     mount: mount,
+    viewOf: viewOf,
+    setVersion: setVersion,
     chip: chip,
     line: line,
     flagOn: flagOn,

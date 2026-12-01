@@ -118,21 +118,29 @@ window.GraderAudioHtml = (function () {
   }
 
   /** The part strip: each part as wide as its share, in its person's wash.
-      @param {{ id:string, n:number, label:string, time:string, who:string, soft:string, flex:number, note?:string }[]} rows */
+      @param {{ id:string, n:number, label:string, time:string, who:string, soft:string, flex:number, note?:string, state?:string }[]} rows */
   function stripHtml(rows) {
     return (
       '<div class="gra-strip" role="group" aria-label="Parts">' +
       rows
         .map(function (r) {
           return (
-            '<button type="button" class="gra-part" data-gra="part" data-part="' +
+            '<button type="button" class="gra-part' +
+            (r.state ? ' is-' + r.state : '') +
+            '" data-gra="part" data-part="' +
             esc(r.id) +
+            '" data-state="' +
+            esc(r.state || '') +
             '" style="flex:' +
             Math.max(1, Math.round(r.flex * 1000)) +
             ';background:' +
             esc(r.soft) +
             '"><span class="gra-part-name">' +
-            esc(r.n + ' · ' + r.label + ' · ' + r.time) +
+            esc(
+              (r.label === 'Part ' + r.n ? r.label : r.n + ' · ' + r.label) +
+                (r.time ? ' · ' + r.time : '') +
+                (r.note ? ' · ' + r.note : ''),
+            ) +
             '</span><span class="gra-part-who">' +
             esc(r.who) +
             '</span></button>'
@@ -211,8 +219,9 @@ window.GraderAudioHtml = (function () {
     );
   }
 
-  /** One comment row: the time pin, the criterion chip, the words, Edit and Delete.
-      @param {{ id:string, time:string, crit:string, text:string, mark:boolean }} c */
+  /** One comment row: the time pin, the criterion chip, the words, Edit and Delete. `state` is where an earlier
+      comment now falls ("In Part 2, Redone"); `ro` makes the row read-only (the first time's view).
+      @param {{ id:string, time:string, crit:string, text:string, mark:boolean, state?:string, ro?:boolean }} c */
   function commentHtml(c) {
     return (
       '<div class="gra-row" data-comment="' +
@@ -233,17 +242,26 @@ window.GraderAudioHtml = (function () {
       esc(c.id) +
       '" class="gra-text" rows="1" data-gra-text="' +
       esc(c.id) +
-      '" placeholder="' +
+      '"' +
+      (c.ro ? ' readonly' : '') +
+      ' placeholder="' +
       esc('Your comment at ' + c.time) +
       '">' +
       esc(c.text) +
-      '</textarea><button type="button" class="gra-del" data-gra="delete" data-comment="' +
-      esc(c.id) +
-      '" aria-label="' +
-      esc('Delete the comment at ' + c.time) +
-      '" title="Delete">' +
-      icon(I.trash, 14) +
-      '</button></div>'
+      '</textarea>' +
+      (c.state
+        ? '<span class="gra-state' + (/Redone/.test(c.state) ? ' is-redone' : '') + '">' + esc(c.state) + '</span>'
+        : '') +
+      (c.ro
+        ? ''
+        : '<button type="button" class="gra-del" data-gra="delete" data-comment="' +
+          esc(c.id) +
+          '" aria-label="' +
+          esc('Delete the comment at ' + c.time) +
+          '" title="Delete">' +
+          icon(I.trash, 14) +
+          '</button>') +
+      '</div>'
     );
   }
 

@@ -168,7 +168,42 @@ window.GraderAudioModel = (function () {
     return out;
   }
 
+  /** Each part now, set against the parts sent the first time: the same part, one done again in its place, or one added.
+      @param {{ id:string }[]} first @param {{ id:string }[]} now @returns {('same'|'redone'|'added')[]} */
+  function compare(first, now) {
+    return now.map((p, i) => (first.some(f => f.id === p.id) ? 'same' : i < first.length ? 'redone' : 'added'));
+  }
+
+  /** Where an earlier comment now falls: the part it was in (by place), how that part stands, and its time in the new recording.
+      A same part keeps the comment's place in it; a part done again takes it to the part's start.
+      @param {{ at:number }} c @param {any[]} first @param {any[]} now @param {(p:any)=>number} lenOf */
+  function whereNow(c, first, now, lenOf) {
+    var states = compare(first, now);
+    var start = 0;
+    var i = 0;
+    while (i < first.length - 1 && c.at >= start + lenOf(first[i])) start += lenOf(first[i++]);
+    var into = Math.min(lenOf(first[i] || { ms: 0 }), Math.max(0, c.at - start));
+    var at = 0;
+    for (var k = 0; k < Math.min(i, now.length); k++) at += lenOf(now[k]);
+    var same = states[i] === 'same';
+    var home = now.findIndex(p => first[i] && p.id === first[i].id);
+    if (same && home >= 0) {
+      at = 0;
+      for (var j = 0; j < home; j++) at += lenOf(now[j]);
+      return { at: at + into, part: home, state: 'same' };
+    }
+    return { at: at, part: Math.min(i, now.length - 1), state: states[i] || 'redone' };
+  }
+
+  /** Listening time of what changed: the parts done again or added. @param {any[]} now @param {string[]} states @param {(p:any)=>number} lenOf */
+  function changedMs(now, states, lenOf) {
+    return now.reduce((sum, p, i) => sum + (states[i] === 'same' ? 0 : lenOf(p)), 0);
+  }
+
   return {
+    compare: compare,
+    whereNow: whereNow,
+    changedMs: changedMs,
     barsOf: barsOf,
     silencesOf: silencesOf,
     RATES: RATES,

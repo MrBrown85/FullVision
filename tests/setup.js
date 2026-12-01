@@ -494,6 +494,7 @@ load('teacher/grader-audio.js');
 load('teacher/grader-audio-comments.js');
 load('teacher/grader-audio-play.js');
 load('teacher/grader-audio-link.js');
+load('teacher/grader-audio-again.js');
 load('teacher/grader-audio-events.js');
 load('teacher/grader-audio-keys.js');
 load('teacher/assign-grader-work.js');
