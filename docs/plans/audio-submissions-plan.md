@@ -138,6 +138,52 @@ Demo Mode keeps these in `localStorage` under `gb-student-recordings-<cid>`, see
 
 Assessment settings are stored with the piece's Student Work answers: `takes_recording` (boolean), `recording_minutes` (whole number or null), `recording_minutes_per` (`all` | `each`), `takes_link` (boolean), `self_groups` (`no` | `yes` | `ok`), `self_group_max` (whole number or null).
 
+### The teams seam
+
+Work Together's screens (G2 on the student page, G3 for the teacher) are written against two data modules that work fully in Demo Mode, behind `workTogether`. With the flag off every read answers empty and every change is refused with `off`. A refusal rejects with an `Error` whose `code` names it.
+
+**`s/team-data.js` → `window.TeamData`** (student; every call returns a Promise):
+
+```js
+/** @typedef {{ id:string, name:string, initials:string, joinedAt:string, isMe:boolean, startedIt:boolean }} TeamMember
+ * @typedef {{ state:'none'|'asking'|'ok'|'no', code:string|null, members:TeamMember[], canStart:boolean,
+ *   needsOk:boolean, max:number|null, byTeacher:boolean,
+ *   last:{ members:{ id, name, initials }[], fromTitle:string }|null }} TeamState
+ *  state 'asking': the group works now and waits for the teacher's OK; 'no': the teacher said No, the group is gone
+ *  (members are who was in it, code is null, canStart is true again). byTeacher: a group the teacher made (no code).
+ *  last: the student's last group in the class, offered as Same Group as Last Time while they are in none. */
+TeamData.get(aid); // TeamState
+TeamData.start(aid); // TeamState with a new code; refusals closed, already_in_group, not_allowed
+TeamData.join(aid, code); // TeamState; wrong_code, full, closed, too_many_tries, already_in_group, not_allowed
+TeamData.leave(aid); // TeamState ('none'); not_in_group
+TeamData.remove(aid, memberId); // TeamState; not_in_group (also for the student's own id: they Leave)
+TeamData.again(aid); // TeamState: Same Group as Last Time; no_last_group, closed, already_in_group
+TeamData.cleanCode(text); // what was typed, as a code: capitals, code letters only, four at most
+TeamData.LETTERS; // 'BCDFGHJKMNPQRSTVWXYZ': no vowels, no I, O or L
+TeamData.demo(preset); // Demo Mode: 'none' | 'started' (59) | 'waiting' (70) | 'ok' | 'refused' | 'closed'
+```
+
+A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls over the `student-submit` routes `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`. Demo Mode's world is in memory (`s/team-data-demo.js`): Cece; in `none`, KTVM is Noor and Sam's group to join, HZPN is full (the piece allows four), and Same Group as Last Time offers Jordan and Liam from Light Refraction Lab (69); in `started`, `waiting`, `ok` and `refused`, KTVM is Cece's own with Jordan and Liam (59, 70). Ten join tries an hour, right or wrong. A sign-out forgets it.
+
+**`shared/data-teams.js` → `window.TeamRequests`** (teacher, desktop and phone):
+
+```js
+/** @typedef {{ id, code, members:{ id, name, initials }[], startedBy, askedAt,
+ *   added:{ photos:number, writing:boolean, parts:number } }} TeamAsk
+ * @typedef {{ id, code, state:'asking'|'ok', members:string[], startedBy, removed:{ id, by, at }[] }} TeamMade */
+TeamRequests.asking(cid); // Promise<[{ assessmentId, title, groups:TeamAsk[] }]>, oldest ask first
+TeamRequests.count(cid, aid); // number asking on the piece (aid omitted: the class), from what was last loaded
+TeamRequests.refresh(cid); // Promise: read again (signed in)
+TeamRequests.answer(cid, aid, teamId, 'ok' | 'no'); // Promise<{ ok, state }>; not_found, answered
+TeamRequests.okAll(cid, aid); // Promise<{ ok, count }>
+TeamRequests.changeGroups(cid, aid, groups); // groups: string[][], a list under two is Not in a Group
+//   → Promise<{ moved:[{ id, from, to }], joined:[{ group, order }], stayed:[{ id }] }>
+//   from/to index the groups before and after (null: no group); joined: whose parts join, in order; stayed: graded, left as they were
+TeamRequests.madeByStudents(cid, aid); // TeamMade[]: the groups students made that stand as they made them
+```
+
+A group students make is one of the piece's groups like any other (`assessment.groups`, saved as `collab_config`) from the moment it is made, OK'd or not, so grading units, the grader and group work read it unchanged; the piece takes one send per group (`group_work = 'group'`). An Individual piece becomes Group; a Pair piece becomes Group with its pairs kept. OK leaves it there; Say No takes it off (call 6). Change Groups' rules are `shared/team-groups.js` (`TeamGroups.plan`, `TeamGroups.joinedParts`), pure: no student is in two groups, a graded student stays with whoever they were with (alone if they were alone), and a group students made that the teacher changes becomes the teacher's (no longer Made by Students; its code stops). Signed in, `window.TeamRequestsLive` (`shared/data-teams-live.js`: `list_team_requests`, `answer_team_request`, `change_groups`) answers; Demo Mode keeps the groups in `localStorage` under `gb-teams-<cid>` (`shared/data-teams-demo.js`), seeded once on Science 8's Light Refraction Lab with artboard 71's three groups (Priya, Jordan and Liam; Noor and Sam; Tessa, Anisa, Marcus, Jas and Ethan).
+
 ### The audio engine (shared, no data)
 
 - `shared/audio-recorder.js` → `AudioRecorder`: picks the mime the device records, keeps chunks in IndexedDB every few seconds (so "Recording Stopped at 4:12 · Saved up to 4:12" is true after a phone call or a crash), pause and resume, a level callback, "We Can't Hear You" after quiet, the wake lock, the microphone list for a computer.
