@@ -5,6 +5,7 @@
 /// <reference path="./rec-phone.d.ts" />
 /// <reference path="./teams.d.ts" />
 /// <reference path="./teams-teacher.d.ts" />
+/// <reference path="./teams-student.d.ts" />
 /// <reference path="./writing-marks.d.ts" />
 /// <reference path="./transcripts.d.ts" />
 /// <reference path="./rec-form.d.ts" />
