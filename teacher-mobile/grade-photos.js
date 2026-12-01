@@ -172,7 +172,7 @@ window.MGradePhotos = (function () {
 
   // "2 photos", "1 photo"; with writing sent too, "Writing · 2 photos" (shared/writing-work.js).
   function photosText(n, sub) {
-    return WritingWork.words(sub || null, n + (n === 1 ? ' photo' : ' photos'), 0);
+    return MGradeAudio.words(sub, n, WritingWork.words(sub || null, n + (n === 1 ? ' photo' : ' photos'), 0));
   }
 
   // "Sent Oct 30 · 2 photos" (or Submitted, on the grading card); on paper, "Handed in on paper".

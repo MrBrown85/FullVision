@@ -91,8 +91,7 @@ window.MGradeAudioMoments = (function () {
           );
         })
         .join('');
-      var tools = head.querySelector('.m-crit-tools');
-      head.insertBefore(wrap, tools);
+      head.after(wrap); // a row of its own: the name and the − + and comment buttons already fill the head
     });
   }
 

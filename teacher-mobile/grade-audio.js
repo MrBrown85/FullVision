@@ -58,6 +58,15 @@ window.MGradeAudio = (function () {
     );
   }
 
+  /** A line about the work sent, "Recording · 8:57", with any photos or writing after it; `text` as it was when there is no recording. @param {any} sub @param {number} n photos @param {string} text */
+  function words(sub, n, text) {
+    var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
+    var rec = on() && sub && cid ? recOf(cid, String(sub.assessment_id), String(sub.enrollment_id)) : null;
+    if (!rec) return text;
+    var head = 'Recording · ' + window.RecordingModel.fmt(window.RecordingModel.total(rec.parts));
+    return n > 0 || (sub && sub.writing) ? head + ' · ' + text : head;
+  }
+
   /** @param {any} box */
   function sessionOf(box) {
     return box && box._ra ? box._ra : null;
@@ -310,6 +319,7 @@ window.MGradeAudio = (function () {
 
   return {
     html: html,
+    words: words,
     fillAll: fillAll,
     sessionOf: sessionOf,
     criteriaOn: X.criteriaOn,
