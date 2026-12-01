@@ -90,8 +90,8 @@
   /** @type {any} */
   var db = null;
 
-  /** @param {any[]} row @param {number} i @param {boolean} sample */
-  function partFrom(row, i, sample) {
+  /** @param {any[]} row @param {number} i */
+  function partFrom(row, i) {
     var ms = row[3] * 1000;
     var part = {
       id: 'dp-' + (i + 1),
@@ -114,7 +114,7 @@
   function build(preset) {
     var def = /** @type {any} */ (PRESETS)[preset] || PRESETS.none;
     var parts = def[0].map(function (/** @type {any} */ row, /** @type {number} */ i) {
-      return partFrom(row, i, true);
+      return partFrom(row, i);
     });
     var x = def[3];
     var rec = {

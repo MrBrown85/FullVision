@@ -113,7 +113,6 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 23. `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
 24. `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 25. `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
-25a. `shared/recording-model.js`, `shared/data-recordings.js`, `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, in Demo Mode from localStorage; the sample recording, called by seed-data.js) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode with presets, `RecData.demo(preset)`)
 26. `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
 27. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
 28. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
@@ -148,6 +147,8 @@ The phone loads the same list with these differences: it leaves out `shared/link
 Desktop or mobile modules then layer on top of that shared runtime.
 
 ### Other shared modules
+
+- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`). Loaded after `shared/rubric-comments.js`, outside the numbered core list.
 
 Modules in `shared/` that are not in the boot list above, each loaded by the page that needs it:
 
