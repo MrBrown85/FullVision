@@ -5,8 +5,9 @@
    sends exactly as before.
 
    - A third way in, Write It Here, under Use the Camera and Choose a File;
-     the grey line under them becomes "Photos or PDFs. Working in Word or
-     Google? Copy it and paste it into Write It Here."
+     the line under them becomes "Photos, PDFs or Word files." (or "Photos
+     or Word files." for a piece that takes photos only): a Word file
+     chosen becomes writing (s/send-word.js).
    - Once there is writing, its card shows its first line as a title and
      the lines after it, with Edit; photos show below as now.
    - The send button names what goes: Send My Writing, Send 2 Photos, Send
@@ -48,11 +49,11 @@ window.SendWriting = (function () {
     return !!draft(send);
   }
 
-  /** The grey line under the ways in. @param {any} p */
+  /** The line under the ways in. Where writing is taken, a Word file is too (s/send-word.js). @param {any} p */
   function hint(p) {
-    if (p.send.takes !== 'photos_files') return 'Take a photo of each page.';
+    if (p.send.takes !== 'photos_files') return on(p) ? 'Photos or Word files.' : 'Take a photo of each page.';
     return on(p)
-      ? 'Photos or PDFs. Working in Word or Google? Copy it and paste it into Write It Here.'
+      ? 'Photos, PDFs or Word files.'
       : 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.';
   }
 

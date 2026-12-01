@@ -46,7 +46,7 @@ Typed work is writing a student sends from their Student Page instead of, or as 
 
 ## How Students Write
 
-When a class's **Send Work** is on, Check and Send on the Student Page offers Write It Here under Use the Camera and Choose a File. The editor keeps bold, italic, underline, two heading sizes, bulleted and numbered lists and tables. Work written in Google Docs or Word can be copied and pasted in; its formatting is kept and its fonts and colours are dropped.
+When a class's **Send Work** is on, Check and Send on the Student Page offers Write It Here under Use the Camera and Choose a File. The editor keeps bold, italic, underline, two heading sizes, bulleted and numbered lists and tables. Work written in Google Docs or Word can be copied and pasted in; its formatting is kept and its fonts and colours are dropped. A Word file (.docx) chosen with Choose a File becomes writing the same way, on the student's own device: the student checks what came across before sending, and pictures in the file go along as photos. From Google Docs, download the document as a Word file first.
 
 The draft is saved on the server a moment after typing stops, so it follows the student to another device, and nothing is kept on a shared device after sign-out. The teacher sees nothing until the student sends it. Writing can be up to 60,000 characters, about 20 pages.
 
