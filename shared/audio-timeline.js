@@ -9,6 +9,7 @@
    timeline in ms. Segments are in play order and do not overlap. */
 (function () {
   /** @typedef {{ part:any, from:number, to:number, offset:number }} AudioSegment */
+  var CATCH = 1.25; // the clock's pace while it catches up with the sound
 
   /** The id of a segment's part: the part's id, or the part itself when it is a string. @param {any} part */
   function partId(part) {
@@ -114,7 +115,25 @@
     return hi - lo >= 50 ? [lo, hi] : null;
   }
 
+  /**
+   * How fast the player's steady clock runs next, as a share of the playback
+   * rate: `clock` is where it says it is, `sound` where the sound is (both
+   * timeline ms), `was` the pace it ran at. While playing the clock never
+   * goes back: when the sound is more than `drift` behind it, the clock
+   * holds (0) until the sound reaches it; when the sound is more than
+   * `drift` ahead, the clock runs a quarter faster until it is level.
+   * @param {number} clock @param {number} sound @param {number} drift @param {number} was
+   */
+  function pace(clock, sound, drift, was) {
+    var gap = sound - clock;
+    if (was === 0 ? gap < 0 : gap < -drift) return 0;
+    if (was > 1 ? gap > 0 : gap > drift) return CATCH;
+    return 1;
+  }
+
   window.AudioTimeline = {
+    CATCH: CATCH,
+    pace: pace,
     KEEP: KEEP,
     partId: partId,
     total: total,

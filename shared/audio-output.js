@@ -12,11 +12,29 @@
      when that fails too, the player reports an 'error' with code 'decode'.
      The page's connect-src has no blob:, so a part given as an object URL
      cannot be fetched back for decoding: urlOf may resolve to the Blob
-     itself, and the player makes (and later revokes) its own address.
+     itself, and the player makes (and later revokes) its own address. The
+     data modules that make an object URL for a part (RecordingData.openPart,
+     RecData) say which Blob it stands for with remember(url, blob), and
+     forget(url) when they let it go, so a screen that hands the player the
+     address still gets the fallback.
    - createMediaElementSource takes an element once and for good, so the
      Boost graph is made on the first boost(true) and kept; with Boost off
      the graph passes the sound straight through. */
 (function () {
+  /** @type {Map<string, Blob>} object URL → the Blob it stands for */
+  var kept = new Map();
+
+  /** Says which file an object URL stands for; gives back the URL. @param {string} url @param {Blob} blob */
+  function remember(url, blob) {
+    if (typeof url === 'string' && blob && typeof blob === 'object') kept.set(url, blob);
+    return url;
+  }
+
+  /** @param {string} url */
+  function forget(url) {
+    kept.delete(url);
+  }
+
   /** Can this device play `mime` from an <audio> element? An unknown type is tried as it is. @param {string | undefined} mime */
   function canPlay(mime) {
     if (!mime) return true;
@@ -30,6 +48,8 @@
   /** The file behind `src`: the Blob itself, or fetched from its address. @param {string | Blob} src @returns {Promise<Blob>} */
   function bytesOf(src) {
     if (typeof src !== 'string') return Promise.resolve(src);
+    var known = kept.get(src);
+    if (known) return Promise.resolve(known);
     return fetch(src).then(function (r) {
       if (!r.ok) throw new Error('load');
       return r.blob();
@@ -46,7 +66,8 @@
    * @returns {Promise<string>}
    */
   function playable(src, mime, made) {
-    var type = mime || (typeof src !== 'string' && src.type) || undefined;
+    var file = typeof src === 'string' ? kept.get(src) : src;
+    var type = mime || (file && file.type) || undefined;
     if (canPlay(type)) {
       if (typeof src === 'string') return Promise.resolve(src);
       var url = URL.createObjectURL(src);
@@ -217,5 +238,7 @@
     makeBoost: makeBoost,
     lockScreen: lockScreen,
     position: position,
+    remember: remember,
+    forget: forget,
   };
 })();

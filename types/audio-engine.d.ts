@@ -81,6 +81,8 @@ interface Window {
     skipTarget(silences: number[][], fileMs: number): number | null;
     segmentSilences(segments: AudioSegment[], byPart: Record<string, number[][]>): number[][][];
     range(a: number, b: number, end: number): number[] | null;
+    CATCH: number;
+    pace(clock: number, sound: number, drift: number, was: number): number;
   };
   // Peaks, silences, decoding and WAV (shared/audio-peaks.js).
   AudioPeaks: {
@@ -128,6 +130,9 @@ interface Window {
       info: { title: string; artist?: string },
     ): () => void;
     position(t: number, total: number, rate: number): void;
+    /** Says which Blob an object URL stands for, so the WAV fallback can decode it; gives back the URL. */
+    remember(url: string, blob: Blob): string;
+    forget(url: string): void;
   };
   // Several files played as one timeline (shared/audio-player.js).
   AudioPlayer: {
@@ -137,6 +142,8 @@ interface Window {
       urlOf: (part: any) => Promise<string | Blob> | string | Blob;
     }): AudioPlayerApi;
     RATES: number[];
+    remember(url: string, blob: Blob): string;
+    forget(url: string): void;
   };
   // The waveform (shared/audio-wave.js, shared/audio-wave.css).
   AudioWave: {

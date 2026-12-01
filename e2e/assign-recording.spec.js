@@ -298,11 +298,27 @@ test('plays, seeks and goes on to the next at four times slower CPU', async ({ p
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU || 4) });
   const card = await openCard(page);
   const row = card.locator('.aa-row').first();
+  // Every place the playhead is painted, from Play to Pause.
+  await row.locator('.aa-wave').evaluate(wave => {
+    const w = wave.querySelector('[style*="--aw-played"]') || wave;
+    const seen = (window.__playheads = []);
+    new MutationObserver(() => seen.push(parseFloat(w.style.getPropertyValue('--aw-played')))).observe(w, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+  });
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Pause');
   await expect
     .poll(async () => Number(await row.locator('.aa-wave').getAttribute('aria-valuenow')), { timeout: 15000 })
     .toBeGreaterThanOrEqual(1);
+  // The playhead is a position, not a jump: while playing it only ever moves on.
+  const at = Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'));
+  await page.waitForTimeout(600);
+  expect(Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(at);
+  const heads = await page.evaluate(() => window.__playheads.slice());
+  expect(heads.length).toBeGreaterThan(5);
+  expect(heads.filter((x, i) => i > 0 && x < heads[i - 1])).toEqual([]);
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Play');
   const bar = page.locator('#aa-bar');
