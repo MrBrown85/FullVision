@@ -68,7 +68,9 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-const openPiece = page => piece(page).getByRole('button', { name: 'Send My Work' }).click();
+// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+const openPiece = page =>
+  piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
 const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => rows.map(r => r.dataset.part));
 
@@ -172,12 +174,12 @@ for (const slow of [false, true]) {
       await expect(page.locator('[data-pwords="all"]')).toContainText('Pause ·');
       await page.getByRole('button', { name: 'Play the recording' }).click();
       await expect(page.locator('[data-pwords="all"]')).toContainText('Play All');
-      await page.getByRole('button', { name: /^Send Recording|Send Late/ }).click();
+      await page.getByRole('button', { name: /^Send Recording|Send What I Have/ }).click();
       await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
       await expect(page.getByText(/^Recording · .* · 1 Part$/)).toBeVisible();
       await page.getByRole('button', { name: 'Unsend' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Send Recording|Send Late/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Send Recording|Send What I Have/ })).toBeVisible();
       expect(errors).toEqual([]);
     });
   });
