@@ -323,7 +323,8 @@ window.MGradeAudio = (function () {
     window.MGradeAudioWave.pins(box, s);
     X.paintChips(box, list);
     var ask = RecordingData.saveComments(s.cid, s.aid, s.sid, list);
-    if (ask && ask.catch) ask.catch(function () {}); // a failure shows only on the sync dot
+    // RecordingData holds a live save that fails and tries it again; a failure shows only on the sync dot.
+    if (ask && ask.catch) ask.catch(function () {});
   }
 
   if (typeof document !== 'undefined') {

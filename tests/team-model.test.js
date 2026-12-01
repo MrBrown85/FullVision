@@ -51,6 +51,8 @@ describe('the words', () => {
     for (const code of ctx.TeamData.REFUSALS) {
       const text = M.message({ code });
       expect(text).toMatch(/^[A-Z].*[.]$/);
+      // Its own words, never the catch-all (a real card's leave and remove can answer graded).
+      expect([code, text]).not.toEqual([code, "That didn't work. Try again."]);
     }
     expect(M.message({ code: 'already_sent' })).toBe('You already sent this. Unsend it first to work together.');
     expect(M.message({ code: 'full' })).toBe('That group is full.');

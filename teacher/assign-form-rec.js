@@ -116,8 +116,9 @@
 
   /* The keys saveAssessmentStudentWork adds to a piece's row. Signed in, only a key whose flag is on, and only when
      the server already holds it or it differs from its default (so a piece nobody touched sends nothing new). Demo
-     Mode keeps what was asked, and what the piece held when the form did not ask (a flag off). */
-  function rowKeys(w, now, demo) {
+     Mode keeps what was asked, and what the piece held when the form did not ask (a flag off). Signed in, they go
+     through RecordingData.settingsOut, never the row: set_assessment_student_work refuses them. */
+  function rowKeys(w, now, demo, cid, aid) {
     var out = {};
     REC_KEYS.concat(TOG_KEYS).forEach(function (k) {
       var flag = REC_KEYS.indexOf(k) >= 0 ? recFlag() : togFlag();
@@ -125,7 +126,7 @@
         if (demo || k in now || w[k] !== DEFAULTS[k]) out[k] = w[k];
       } else if (demo && k in now) out[k] = now[k];
     });
-    return out;
+    return demo || !cid || !win.RecordingData ? out : win.RecordingData.settingsOut(cid, aid, out, now);
   }
 
   /* A press on the card. True when it was one of ours (the card is drawn again); false for any other, after the
