@@ -180,7 +180,7 @@ window.AssignAudio = (function () {
     var rec = recFor(cid, aid, st.id);
     if (!rec) return '';
     var ids = ' data-cid="' + esc(cid) + '" data-aid="' + esc(aid) + '" data-sid="' + esc(st.id) + '"';
-    var s = w.AssignAudioPlay.stateOf(cid, aid, st.id, 0);
+    var s = w.AssignAudioPlay.stateOf(cid, aid, st.id);
     return (
       '<div class="aa-row" data-aa-row' +
       ids +

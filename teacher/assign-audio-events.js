@@ -19,7 +19,7 @@
   }
 
   /** The grader on this student's work, the page's own way (Open in Grader, N Also Sent). @param {string} aid @param {string} sid */
-  function openGrader(aid, sid) {
+  function toGrader(aid, sid) {
     W.AssignAudioPlay.stop();
     W.AssignGraderQueue._openGraderOnWork(aid, sid);
   }
@@ -55,10 +55,10 @@
       W.AssignAudioPlay.goToPart(i.cid, i.aid, i.sid, Number(el.dataset.part));
     },
     aaOpen: function (el) {
-      openGrader(idsOf(el).aid, idsOf(el).sid);
+      toGrader(idsOf(el).aid, idsOf(el).sid);
     },
     aaAlso: function (el) {
-      openGrader(idsOf(el).aid, idsOf(el).sid);
+      toGrader(idsOf(el).aid, idsOf(el).sid);
     },
     aaKeys: toggleKeys,
     aaListenAll: function (el) {
@@ -96,7 +96,7 @@
     var t = /** @type {any} */ (e.target);
     if (!t || !t.classList || !t.classList.contains('aa-wave')) return;
     var i = idsOf(t);
-    var now = W.AssignAudioPlay.stateOf(i.cid, i.aid, i.sid, 0).at;
+    var now = W.AssignAudioPlay.stateOf(i.cid, i.aid, i.sid).at;
     var to = /** @type {Record<string, number>} */ ({
       ArrowLeft: now - 5000,
       ArrowRight: now + 5000,

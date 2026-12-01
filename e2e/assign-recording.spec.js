@@ -129,6 +129,46 @@ test.describe('the Assignments card', () => {
   });
 });
 
+test.describe('Listen to All', () => {
+  test('names whose it is, goes on to the next, and only one plays at a time', async ({ page }) => {
+    await start(page);
+    await openAssignments(page);
+    const card = await openCard(page);
+    const bar = page.locator('#aa-bar');
+    await card.locator('.aa-listen').click();
+    await expect(bar.locator('.aa-bar-count')).toHaveText(/^1 of 4$/);
+    const first = await bar.locator('.aa-bar-name').textContent();
+    await expect(bar.locator('.aa-bar-play')).toHaveAttribute('aria-label', 'Pause');
+    await bar.locator('.aa-bar-btn').click();
+    await expect(bar.locator('.aa-bar-count')).toHaveText(/^2 of 4$/);
+    await expect(bar.locator('.aa-bar-name')).not.toHaveText(first);
+    // Pause, then play a row's own player: the bar goes, and one plays.
+    await bar.locator('.aa-bar-play').click();
+    await expect(bar.locator('.aa-bar-play')).toHaveAttribute('aria-label', 'Play');
+    const row = card.locator('.aa-row').first();
+    await row.locator('.aa-play').click();
+    await expect(page.locator('#aa-bar')).toHaveCount(0);
+    await expect(card.locator('.aa-play[aria-label="Pause"]')).toHaveCount(1);
+    // Starting another row's player pauses this one.
+    await card.locator('.aa-row').nth(1).locator('.aa-play').click();
+    await expect(card.locator('.aa-play[aria-label="Pause"]')).toHaveCount(1);
+    await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Play');
+  });
+
+  test('the end of the last recording closes the bar', async ({ page }) => {
+    await start(page);
+    await openAssignments(page);
+    const card = await openCard(page);
+    await card.locator('.aa-listen').click();
+    for (let i = 0; i < 4; i++)
+      await page
+        .locator('#aa-bar .aa-bar-btn')
+        .click({ timeout: 3000 })
+        .catch(() => {});
+    await expect(page.locator('#aa-bar')).toHaveCount(0);
+  });
+});
+
 test.describe('the Inbox', () => {
   test('a recording stack shows a waveform sheet and its time', async ({ page }) => {
     await start(page);
@@ -162,6 +202,44 @@ test.describe('with the switch off', () => {
     await card.locator('.assess-title').click();
     await expect(card.locator('.aa-row')).toHaveCount(0);
   });
+});
+
+test('with the switch off the page is the markup it was without these files', async ({ page }) => {
+  const markup = async blocked => {
+    const p = await page.context().newPage();
+    if (blocked) await p.route(/\/teacher\/assign-audio[\w-]*\.js/, r => r.abort());
+    await p.addInitScript(() => localStorage.removeItem('fv-build-recordings'));
+    await p.goto('/login.html?demo=1');
+    await p.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await p.waitForSelector('.dash-inbox-stack');
+    await p.evaluate(aid => {
+      const cid = getActiveCourse();
+      setStudentPageSwitch(cid, true, 'on_return');
+      const stored = getCourseSubmissions(cid);
+      stored.course.send_work = true;
+      stored.assessments.filter(x => x.id === aid).forEach(x => Object.assign(x, { takes_recording: true }));
+      saveDemoStudentWork(cid, stored);
+    }, PIECE);
+    await p.goto('/assignments');
+    await p.locator('#ac-' + PIECE).waitFor();
+    await p.locator('#ac-' + PIECE + ' .assess-title').click();
+    await p
+      .locator('#ac-' + PIECE + ' .rsg-student')
+      .first()
+      .waitFor();
+    const card = await p.locator('#ac-' + PIECE).evaluate(el => el.outerHTML);
+    await p.goto('/dashboard');
+    await p.waitForSelector('.dash-inbox-stack');
+    const inbox = await p.locator('#dash-inbox').evaluate(el => el.outerHTML);
+    await p.close();
+    return { card, inbox };
+  };
+  const without = await markup(true);
+  const off = await markup(false);
+  expect(without.card).toContain('rsg-student');
+  expect(without.inbox).toContain('dash-inbox-stack');
+  expect(off.card).toBe(without.card);
+  expect(off.inbox).toBe(without.inbox);
 });
 
 for (const [w, h] of [
@@ -201,7 +279,7 @@ for (const [w, h] of [
   }
 }
 
-test('plays at four times slower CPU, and Listen to All goes on to the next', async ({ page }) => {
+test('plays, seeks and goes on to the next at four times slower CPU', async ({ page }) => {
   await start(page);
   await openAssignments(page);
   const cdp = await page.context().newCDPSession(page);
@@ -213,7 +291,17 @@ test('plays at four times slower CPU, and Listen to All goes on to the next', as
   await expect
     .poll(async () => Number(await row.locator('.aa-wave').getAttribute('aria-valuenow')), { timeout: 15000 })
     .toBeGreaterThanOrEqual(1);
+  // The playhead is a position, not a jump: it only ever moves on.
+  const at = Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'));
+  await page.waitForTimeout(600);
+  expect(Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(at);
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Play');
+  const bar = page.locator('#aa-bar');
+  await card.locator('.aa-listen').click();
+  await expect(bar.locator('.aa-bar-count')).toHaveText(/^1 of 4$/);
+  await bar.locator('.aa-bar-btn').click();
+  await expect(bar.locator('.aa-bar-count')).toHaveText(/^2 of 4$/);
+  await expect(bar.locator('.aa-bar-play')).toHaveAttribute('aria-label', 'Pause');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });

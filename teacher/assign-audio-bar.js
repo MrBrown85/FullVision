@@ -49,6 +49,7 @@ window.AssignAudioBar = (function () {
     var label = e.playing ? 'Pause' : 'Play';
     if (play.getAttribute('aria-label') !== label) {
       play.setAttribute('aria-label', label);
+      // html-safe: a fixed icon
       play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
     }
     /** @type {any} */ (el.querySelector('.aa-bar-name')).textContent = M.whose(e.rec);

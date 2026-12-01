@@ -23,8 +23,8 @@ window.AssignAudioPlay = (function () {
     return cid + '|' + aid + '|' + sid;
   }
 
-  /** What a row draws. @param {string} cid @param {string} aid @param {string} sid @param {number} _total */
-  function stateOf(cid, aid, sid, _total) {
+  /** What a row draws. @param {string} cid @param {string} aid @param {string} sid */
+  function stateOf(cid, aid, sid) {
     var e = entries[keyOf(cid, aid, sid)];
     return { playing: !!(e && e.playing), at: e ? e.at : 0, rate: rate };
   }
@@ -160,6 +160,7 @@ window.AssignAudioPlay = (function () {
     var label = e.playing ? 'Pause' : 'Play';
     if (play && play.getAttribute('aria-label') !== label) {
       play.setAttribute('aria-label', label);
+      // html-safe: a fixed icon
       play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
     }
     var time = row.querySelector('.aa-time');
