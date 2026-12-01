@@ -15,7 +15,7 @@ select 'function as tested: ' || v.fn as what, md5(pg_get_functiondef(to_regproc
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)', 'd3dd80a2c77def34bd2ca85fc936849a'),
             ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,boolean,text)', '8435be0509b83446937567a0d823ed2d'),
             ('student_submit.rec_take_list(text,uuid,uuid,text)', '37e571edd7412aa9c21eb037fc37ceb0'),
-            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'abc3476a36e9a67676dcc5ac662e7361'),
+            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'cba9b85e2a07f69ba620c8552d4bd86b'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec'),
             ('public._work_drop_expired(uuid)', 'a4691034dafbb0a15df4654e15655852'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', '9865a1574ac02c32ec82a7d22a904a54'),

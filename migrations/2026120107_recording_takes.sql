@@ -165,7 +165,7 @@ begin
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)', 'd3dd80a2c77def34bd2ca85fc936849a'),
             ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,boolean,text)', '8435be0509b83446937567a0d823ed2d'),
             ('student_submit.rec_take_list(text,uuid,uuid,text)', '37e571edd7412aa9c21eb037fc37ceb0'),
-            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'abc3476a36e9a67676dcc5ac662e7361'),
+            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'cba9b85e2a07f69ba620c8552d4bd86b'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
@@ -675,7 +675,7 @@ begin
     if _t.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
     _l := public._take_landed(_t);
     return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t, (_in->>'session_id')::uuid),
-        'pieces', coalesce((select jsonb_agg(jsonb_build_object('seq', x.n - 1, 'bytes', x.s, 'path', public._take_prefix(_t) || (x.n - 1)::text) order by x.n)
+        'pieces', coalesce((select jsonb_agg(jsonb_build_object('seq', x.n - 1, 'bytes', x.s::int, 'path', public._take_prefix(_t) || (x.n - 1)::text) order by x.n)
                               from (select s, n from jsonb_array_elements_text(_l->'sizes') with ordinality as u(s, n)
                                      where s::int > 0 and n - 1 >= p_from order by n limit 200) x), '[]'::jsonb),
         'more', exists (select 1 from jsonb_array_elements_text(_l->'sizes') with ordinality as u(s, n)
@@ -814,7 +814,7 @@ begin
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)', 'd3dd80a2c77def34bd2ca85fc936849a'),
             ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,boolean,text)', '8435be0509b83446937567a0d823ed2d'),
             ('student_submit.rec_take_list(text,uuid,uuid,text)', '37e571edd7412aa9c21eb037fc37ceb0'),
-            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'abc3476a36e9a67676dcc5ac662e7361'),
+            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', 'cba9b85e2a07f69ba620c8552d4bd86b'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec'),
             ('public._work_drop_expired(uuid)', 'a4691034dafbb0a15df4654e15655852'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', '9865a1574ac02c32ec82a7d22a904a54'),
