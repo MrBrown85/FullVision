@@ -220,7 +220,7 @@ window.MGradePhotos = (function () {
     var w = _cardWork(cid, a, st, unit);
     if (w.skip) return '';
     var sub = w.sub;
-    var chips = ((opts && opts.chips) || '') + MGradeWriting.html(cid, sub); // then any writing, before the photos
+    var chips = ((opts && opts.chips) || '') + MGradeWriting.html(cid, sub) + MGradeAudio.html(cid, a, st); // then any writing and any recording, before the photos
     if (!sub) return notInHtml(cid, a, st, (opts && opts.status) || '', chips);
     var files = sub.files || [];
     var first = displayNameFirst(st) || displayName(st);
