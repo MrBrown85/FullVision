@@ -630,7 +630,8 @@ for (const [w, h, shotName] of [
     });
 
     test('the microphone menu is there, and Space starts recording', async ({ page }) => {
-      await start(page, 'rec-partner');
+      // A stand-in microphone that sounds at once: the meter moves the same on every machine.
+      await start(page, 'rec-partner', { quiet: 0.01 });
       await canRecord(page);
       await openPiece(page);
       await expect(page.locator('[data-mic] option').first()).toHaveText('Default Microphone');
