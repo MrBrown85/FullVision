@@ -108,8 +108,17 @@ describe('the notes a save would show', () => {
 
 describe('with the flag off', () => {
   it('draws nothing for the card, the menu or the Inbox', () => {
-    expect(window.TeamHooks.cardButton('sci8', { id: 'sci8a21' })).toBe('');
-    expect(window.TeamHooks.menuItem('sci8', { id: 'sci8a21' }, () => 'x')).toBe('');
-    expect(window.TeamHooks.inboxCards('sci8')).toBe('');
+    // On by default since Dec 1 2026; this is the device that turned it off (?fv-build-off=workTogether).
+    localStorage.setItem('fv-build-workTogether', '0');
+    try {
+      expect(window.TeamHooks.cardButton('sci8', { id: 'sci8a21' })).toBe('');
+      expect(window.TeamHooks.menuItem('sci8', { id: 'sci8a21' }, () => 'x')).toBe('');
+      expect(window.TeamHooks.inboxCards('sci8')).toBe('');
+    } finally {
+      localStorage.removeItem('fv-build-workTogether');
+    }
+  });
+  it('is on with nothing set on the device', () => {
+    expect(window.BuildFlags.on('workTogether')).toBe(true);
   });
 });

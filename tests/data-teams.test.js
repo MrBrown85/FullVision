@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('TeamRequests with the flag off', () => {
   it('shows nothing and changes nothing', async () => {
-    localStorage.removeItem('fv-build-workTogether');
+    localStorage.setItem('fv-build-workTogether', '0');
     expect(await T().asking(CID)).toEqual([]);
     expect(T().count(CID, AID)).toBe(0);
     expect(T().madeByStudents(CID, AID)).toEqual([]);

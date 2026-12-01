@@ -105,8 +105,12 @@ describe('the card’s own markup', () => {
     expect(pins).toEqual([{ id: 'a', at: 134000 / 536000, label: '', name: 'Comment at 2:14, Communicating' }]);
   });
   it('with the flag off the card has no place for a recording', () => {
-    localStorage.removeItem('fv-build-recordings');
-    expect(window.MGradeAudio.html('sci8', { id: 'x' }, { id: 'y' })).toBe('');
+    localStorage.setItem('fv-build-recordings', '0');
+    try {
+      expect(window.MGradeAudio.html('sci8', { id: 'x' }, { id: 'y' })).toBe('');
+    } finally {
+      localStorage.removeItem('fv-build-recordings');
+    }
   });
   it('a line about the work stays as it was when no recording is there', () => {
     expect(window.MGradeAudio.words({ assessment_id: 'x', enrollment_id: 'y' }, 2, '2 photos')).toBe('2 photos');

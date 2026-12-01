@@ -646,6 +646,16 @@ export function fakeStudentSubmit(opts = {}) {
           const found = inSession(params[0], params[1]);
           return found.error ? no(found.error) : clone(state.writing || { ok: true, draft: null, sent: [] });
         }
+        // Recordings (rec-list, on by default since Dec 1 2026): what state.recList holds, else a class where no piece takes one.
+        if (fn === 'rec_list') {
+          const found = inSession(params[0], params[1]);
+          return found.error ? no(found.error) : clone(state.recList || { ok: true, recordings: [] });
+        }
+        // Work Together (team, on by default since Dec 1 2026): what state.team holds, else a piece that is not set to groups.
+        if (fn === 'team') {
+          const found = inSession(params[0], params[1]);
+          return found.error ? no(found.error) : clone(state.team || { ok: false, error: 'not_allowed' });
+        }
         // Quizzes (Q3a, deployed, on since Q6): what state.quizList holds, else a class with no quiz marked.
         if (fn === 'quiz_list') {
           const found = inSession(params[0], params[1]);

@@ -26,30 +26,80 @@ describe('build flags from the address', () => {
     plain = run('');
   });
 
-  it('the new flags are off until asked for', () => {
-    expect(plain.flags.on('recordings')).toBe(false);
-    expect(plain.flags.on('workTogether')).toBe(false);
-    expect(plain.flags.on('writingMarks')).toBe(false);
+  const FOUR = ['recordings', 'workTogether', 'writingMarks', 'keepFile'];
+
+  it('the four flags are on with nothing set', () => {
+    for (const name of FOUR) expect(plain.flags.on(name)).toBe(true);
   });
 
-  it('?fv-build= turns the named flags on for this browser', () => {
+  it('?fv-build= turns the named flags on for this browser, and clears an earlier off', () => {
     const { flags, store } = run('?fv-build=recordings,writingMarks');
     expect(flags.on('recordings')).toBe(true);
     expect(flags.on('writingMarks')).toBe(true);
-    expect(flags.on('workTogether')).toBe(false);
     expect(store.get('fv-build-recordings')).toBe('1');
+    const store2 = new Map([['fv-build-recordings', '0']]);
+    const win = {};
+    const ls = {
+      getItem: k => (store2.has(k) ? store2.get(k) : null),
+      setItem: (k, v) => store2.set(k, String(v)),
+      removeItem: k => store2.delete(k),
+    };
+    new Function('window', 'localStorage', 'location', SRC)(win, ls, { search: '?fv-build=recordings' });
+    expect(win.BuildFlags.on('recordings')).toBe(true);
+  });
+
+  it('?fv-build-off= turns one off on this device and leaves the others on', () => {
+    const { flags, store } = run('?fv-build-off=recordings,keepFile');
+    expect(flags.on('recordings')).toBe(false);
+    expect(flags.on('keepFile')).toBe(false);
+    expect(flags.on('workTogether')).toBe(true);
+    expect(flags.on('writingMarks')).toBe(true);
+    expect(store.get('fv-build-recordings')).toBe('0');
+  });
+
+  it("a device with 'fv-build-<name>' set to '0' has that flag off, and '1' or nothing leaves it on", () => {
+    for (const name of FOUR) {
+      for (const [kept, want] of [
+        ['0', false],
+        ['1', true],
+        [null, true],
+      ]) {
+        const win = {};
+        const ls = { getItem: () => kept, setItem() {}, removeItem() {} };
+        new Function('window', 'localStorage', 'location', SRC)(win, ls, { search: '' });
+        expect(win.BuildFlags.on(name)).toBe(want);
+      }
+    }
+  });
+
+  it('a flag that is on for everyone ignores the device, as before', () => {
+    const win = {};
+    const ls = { getItem: () => '0', setItem() {}, removeItem() {} };
+    new Function('window', 'localStorage', 'location', SRC)(win, ls, { search: '' });
+    expect(win.BuildFlags.on('studentWriting')).toBe(true);
+    expect(win.BuildFlags.on('dashRow')).toBe(true);
+  });
+
+  it('with storage blocked the four stay on', () => {
+    const win = {};
+    const ls = {
+      getItem() {
+        throw new Error('blocked');
+      },
+      setItem() {
+        throw new Error('blocked');
+      },
+      removeItem() {
+        throw new Error('blocked');
+      },
+    };
+    new Function('window', 'localStorage', 'location', SRC)(win, ls, { search: '?fv-build-off=recordings' });
+    for (const name of FOUR) expect(win.BuildFlags.on(name)).toBe(true);
   });
 
   it('an unknown name is not kept', () => {
     const { flags, store } = run('?fv-build=nope');
     expect(flags.on('nope')).toBe(false);
     expect(store.size).toBe(0);
-  });
-
-  it('?fv-build-off= clears it', () => {
-    const { store } = run('?fv-build-off=recordings');
-    store.set('fv-build-recordings', '1');
-    const again = run('?fv-build-off=recordings');
-    expect(again.flags.on('recordings')).toBe(false);
   });
 });
