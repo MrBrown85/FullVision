@@ -222,6 +222,8 @@ Desktop or mobile modules then layer on top of that shared runtime.
 
 ### Other shared modules
 
+- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`). Loaded after `shared/rubric-comments.js`, outside the numbered core list.
+
 Modules in `shared/` that are not in the boot list above, each loaded by the page that needs it:
 
 - `shared/handout-files.js`: a teacher's web page, text file or EPUB made ready to attach as a handout, its pictures put inside it (the assessment form's + Add a File).
