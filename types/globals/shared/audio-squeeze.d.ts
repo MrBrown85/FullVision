@@ -7,6 +7,8 @@ interface AudioSqueezeResult {
   bytesIn: number;
   bytesOut: number;
   encoder: 'webcodecs' | 'wasm';
+  /** How long the worker itself took, in ms. */
+  workMs: number;
 }
 interface AudioSqueezeOpts {
   onProgress?: (fraction: number) => void;
@@ -14,6 +16,8 @@ interface AudioSqueezeOpts {
   signal?: AbortSignal;
   always?: boolean;
   forceWasm?: boolean;
+  /** Tests only: how long a silent worker is waited for (15 s). */
+  stallMs?: number;
 }
 interface Window {
   // The page's half (shared/audio-squeeze.js).
@@ -24,10 +28,14 @@ interface Window {
     canUnpack(mime: string | undefined): boolean;
     toWav(blob: Blob): Promise<Blob>;
     headerOf(file: Blob): Promise<any>;
+    small(): boolean;
+    isIpad(): boolean;
+    MAX_MS: number;
   };
   // Pure parts, loaded by the page and the worker (shared/audio-squeeze-pcm.js, -stream.js, -webm.js, -read.js).
   AudioSqueezePcm: any;
   AudioSqueezeStream: any;
   AudioSqueezeWebm: any;
   AudioSqueezeRead: any;
+  AudioSqueezeResample: any;
 }

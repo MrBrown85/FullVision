@@ -123,7 +123,8 @@ window.RecFile = (function () {
       },
       function (/** @type {any} */ err) {
         R.uploads = (R.uploads || []).filter((/** @type {any} */ u) => u !== up);
-        refuse(R, err && err.message === 'big' ? 'big' : err && err.message === 'video' ? 'video' : 'unreadable', file);
+        var why = String((err && err.message) || '');
+        refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
       },
     );
   }

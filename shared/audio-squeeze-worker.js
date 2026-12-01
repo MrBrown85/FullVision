@@ -19,6 +19,7 @@
   scope.importScripts(
     '/shared/audio-squeeze-pcm.js',
     '/shared/audio-squeeze-stream.js',
+    '/shared/audio-squeeze-resample.js',
     '/shared/audio-squeeze-webm.js',
     '/shared/audio-squeeze-read.js',
     '/shared/audio-squeeze-opus.js',
@@ -28,7 +29,8 @@
   var Webm = scope.AudioSqueezeWebm;
   var Opus = scope.AudioSqueezeOpus;
   var BARS = 240;
-  var PLAY_RATE = 24000; // what a device that cannot play Opus is given: 24 kHz mono WAV
+  var PLAY_RATE = 16000; // what a device that cannot play Opus is given: 16 kHz mono WAV, 1.9 MB a minute
+  var CHUNK = 1 << 20; // the WAV is gathered into Blobs this size, so its samples are never held twice
   /** @type {Record<string, any>} */
   var jobs = {};
 
@@ -66,7 +68,7 @@
     job.writer = new Webm.WebmWriter(function (/** @type {Uint8Array} */ piece) {
       sqPost({ type: 'piece', id: job.id, bytes: piece }, [piece.buffer]);
     });
-    job.resampler = new St.Resampler(job.rate);
+    job.resampler = new scope.AudioSqueezeResample.Resampler(job.rate);
     job.levels = new St.Levels();
     /** @type {Float32Array[]} */
     job.frames = [];
@@ -96,6 +98,7 @@
 
   /** The end: the encoder's look-ahead filled with silence, the last cluster, the answer. @param {any} job */
   async function sqFinish(job) {
+    job.framer.push(job.resampler.flush());
     var samples = job.framer.samples;
     job.framer.flush(Math.max(0, job.enc.preSkip));
     await sqDrain(job);
@@ -109,6 +112,7 @@
       peaks: job.levels.bars(BARS),
       encoder: job.enc.kind,
       bytesOut: job.writer.bytes,
+      workMs: Math.round(performance.now() - job.t0),
     });
   }
 
@@ -136,37 +140,47 @@
       durationMs: durationMs,
       forceWasm: !!m.forceWasm,
       cancelled: false,
+      t0: performance.now(),
       chain: Promise.resolve(),
     };
     jobs[m.id] = job;
     return job;
   }
 
-  /** A stored Opus file as a 24 kHz mono WAV, for a device that cannot play it. @param {any} m */
+  /**
+   * A stored Opus file as a 16 kHz mono WAV, for a device that cannot play it. Refused with 'long' past m.maxMs,
+   * so a phone is never asked to hold more than it can. The samples go into a Blob a megabyte at a time and are
+   * let go, so the WAV is never held twice. @param {any} m
+   */
   async function sqUnpack(m) {
-    var b = new Uint8Array(await m.blob.arrayBuffer());
-    var src = scope.AudioSqueezeRead.readOpus(b);
-    b = new Uint8Array(0);
+    var src = scope.AudioSqueezeRead.readOpus(new Uint8Array(await m.blob.arrayBuffer()));
+    if (src.packets.length * 20 > m.maxMs + 60000) throw sqStop('long');
     var dec = await Opus.decoder(PLAY_RATE);
     var skip = Math.round((src.preSkip * PLAY_RATE) / 48000);
-    /** @type {BlobPart[]} */
-    var parts = [];
+    /** @type {Blob[]} */ var blobs = [];
+    /** @type {any[]} */ var parts = [];
+    var held = 0;
     var samples = 0;
-    src.packets.forEach(function (/** @type {Uint8Array} */ p) {
-      var pcm = dec.decode(p);
-      if (skip >= pcm.length) return void (skip -= pcm.length);
-      if (skip) ((pcm = pcm.subarray(skip)), (skip = 0));
-      parts.push(pcm);
-      samples += pcm.length;
+    try {
+      for (var k = 0; k < src.packets.length; k++) {
+        var pcm = dec.decode(src.packets[k]);
+        if (skip >= pcm.length) ((skip -= pcm.length), (pcm = pcm.subarray(pcm.length)));
+        else if (skip) ((pcm = pcm.subarray(skip)), (skip = 0));
+        parts.push(pcm);
+        samples += pcm.length;
+        held += pcm.length * 2;
+        if (samples > (m.maxMs / 1000) * PLAY_RATE) throw sqStop('long');
+        if (held >= CHUNK) (blobs.push(new Blob(parts)), (parts = []), (held = 0));
+        if (k % 500 === 499) sqPost({ type: 'progress', id: m.id, done: k + 1, total: src.packets.length });
+      }
+    } finally {
+      dec.close();
+    }
+    blobs.push(new Blob(parts));
+    var wav = new Blob(/** @type {BlobPart[]} */ ([sqWavHead(samples, PLAY_RATE)]).concat(blobs), {
+      type: 'audio/wav',
     });
-    dec.close();
-    parts.unshift(sqWavHead(samples, PLAY_RATE));
-    sqPost({
-      type: 'wav',
-      id: m.id,
-      blob: new Blob(parts, { type: 'audio/wav' }),
-      ms: Math.round((samples / PLAY_RATE) * 1000),
-    });
+    sqPost({ type: 'wav', id: m.id, blob: wav, ms: Math.round((samples / PLAY_RATE) * 1000) });
   }
 
   /** A 44-byte header for 16-bit mono PCM. @param {number} samples @param {number} rate */

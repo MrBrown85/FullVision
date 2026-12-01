@@ -58,15 +58,16 @@ const PRECACHE_URLS = [
   // used.
   '/vendor/pdfjs/pdf.min.js',
   '/vendor/pdfjs/pdf.worker.min.js',
-  // Making a recording smaller on the device (shared/audio-squeeze.js, slice A12): its worker, what the
-  // worker loads, and libopus (vendor/opus/README.md), so a file chosen offline is still squeezed.
+  // Making a recording smaller on the device (shared/audio-squeeze.js, slice A12): its worker and what the
+  // worker loads. libopus itself (vendor/opus/opus.wasm, 331 KB) is not here: it is fetched the first time a
+  // recording is squeezed, so a visitor who never records never downloads it.
   '/shared/audio-squeeze-worker.js',
   '/shared/audio-squeeze-pcm.js',
   '/shared/audio-squeeze-stream.js',
+  '/shared/audio-squeeze-resample.js',
   '/shared/audio-squeeze-webm.js',
   '/shared/audio-squeeze-read.js',
   '/shared/audio-squeeze-opus.js',
-  '/vendor/opus/opus.wasm',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
   '/s/keyboard-settle.js',

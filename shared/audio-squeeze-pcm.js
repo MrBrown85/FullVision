@@ -41,7 +41,10 @@
 
   /**
    * @typedef {{ container: 'wav' | 'aiff', format: 'int' | 'float', bits: number, channels: number, rate: number,
-   *   little: boolean, signed8: boolean, block: number, dataStart: number, dataBytes: number, frames: number }} PcmHeader
+   *   little: boolean, signed8: boolean, block: number, dataStart: number, dataBytes: number, frames: number,
+   *   guessed: boolean }} PcmHeader
+   *  guessed: the file did not say how long its sound is, so it was taken to run to the end of the file (trimTail
+   *  then takes off any chunks that follow it).
    */
 
   /** @param {any} fmt @param {number} dataStart @param {number} dataBytes @param {number} fileSize @returns {PcmHeader | null} */
@@ -52,7 +55,8 @@
     if (!okInt && !okFloat) return null;
     var block = (fmt.bits / 8) * fmt.channels;
     var room = Math.max(0, fileSize - dataStart);
-    var bytes = !dataBytes || dataBytes >= 0xffffffff || dataBytes > room ? room : dataBytes;
+    var guessed = !dataBytes || dataBytes >= 0xffffffff || dataBytes > room;
+    var bytes = guessed ? room : dataBytes;
     bytes -= bytes % block;
     return {
       container: fmt.container,
@@ -66,7 +70,53 @@
       dataStart: dataStart,
       dataBytes: bytes,
       frames: bytes / block,
+      guessed: guessed,
     };
+  }
+
+  // Chunks a recorder may write after the sound (WAV, little-endian sizes) when it never wrote the sound's size.
+  var TRAILERS = [
+    'LIST',
+    'id3 ',
+    'ID3 ',
+    'bext',
+    'iXML',
+    'cue ',
+    'smpl',
+    'JUNK',
+    'PAD ',
+    'fact',
+    'inst',
+    'acid',
+    '_PMX',
+  ];
+
+  /**
+   * A header whose sound runs "to the end of the file" (guessed), with the chunks after the sound taken off: each
+   * known chunk whose size ends exactly where the next one (or the file) does. `tail` is the file's last bytes,
+   * starting at byte `tailStart`. Without this, a LIST chunk after the sound would be played as a burst of noise.
+   * @param {PcmHeader} h @param {Uint8Array} tail @param {number} tailStart @param {number} fileSize @returns {PcmHeader}
+   */
+  function trimTail(h, tail, tailStart, fileSize) {
+    if (!h.guessed || h.container !== 'wav') return h;
+    var v = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+    var end = fileSize;
+    for (var found = true; found;) {
+      found = false;
+      for (var i = Math.max(0, h.dataStart - tailStart); i + 8 <= end - tailStart; i++) {
+        if (TRAILERS.indexOf(tag(tail, i)) < 0) continue;
+        var size = v.getUint32(i + 4, true);
+        var stop = tailStart + i + 8 + size;
+        if (stop === end || stop + 1 === end) {
+          end = tailStart + i;
+          found = true;
+          break;
+        }
+      }
+    }
+    var bytes = Math.min(h.dataBytes, Math.max(0, end - h.dataStart));
+    bytes -= bytes % h.block;
+    return Object.assign({}, h, { dataBytes: bytes, frames: bytes / h.block });
   }
 
   /** The "fmt " chunk's answer. @param {DataView} v @param {number} at @param {number} size */
@@ -220,6 +270,7 @@
     SLICE: SLICE,
     MB: MB,
     parse: parse,
+    trimTail: trimTail,
     toMono: toMono,
     sliceCount: sliceCount,
     sliceAt: sliceAt,

@@ -2,15 +2,12 @@
 /* The sound on its way to the encoder (docs/plans/audio-submissions-plan.md, slice A12), pure and unit tested
    (tests/audio-squeeze-pcm.test.js):
 
-   Resampler   any rate to Opus's 48 kHz, a slice at a time, carrying its place from slice to slice so the
-               joins are seamless. Linear between samples; when the file's rate is higher than 48 kHz each
-               sample is first averaged with its neighbours, so sound above what 48 kHz can hold does not
-               fold back as noise.
    Framer      cuts the stream into 960-sample (20 ms) frames; the last is filled with silence.
    Levels      the loudest sample of each frame, kept as the sound goes by, so the waveform's bars and the
                length come out of the same pass as the encoding (no second decode). bars() matches
                AudioPeaks.fromBuffer: the loudest sound in each bar, the loudest bar at 100.
-   budget / fitsWhole   how much a device may spend decoding a whole file at once, for a file that cannot be
+   isSmall     a phone or tablet, where a compressed file is never decoded whole.
+   budget / fitsWhole   on a larger device, how much a device may spend decoding a whole file at once, for a file that cannot be
                read a slice at a time (decodeAudioData holds the file and all of its decoded sound).
    keepSmaller the rule that a squeeze which made the file bigger keeps the original. */
 (function (root) {
@@ -18,63 +15,6 @@
   var RATE = 48000;
   var FRAME = 960;
   var MB = 1024 * 1024;
-
-  class Resampler {
-    /** @param {number} from @param {number} [to] */
-    constructor(from, to) {
-      this.from = from;
-      this.to = to || RATE;
-      this.step = this.from / this.to;
-      this.pos = 0; // where the next output sample is, counted from `last`
-      this.last = 0; // the previous slice's final sample
-      this.started = false;
-      this.width = this.step > 1 ? Math.ceil(this.step) : 1; // the averaging window when going down
-      /** @type {number[]} */
-      this.hist = [];
-    }
-
-    /** Averages each sample with the ones before it (only when going down). @param {Float32Array} x */
-    _smooth(x) {
-      if (this.width <= 1) return x;
-      var out = new Float32Array(x.length);
-      var h = this.hist;
-      var sum = h.reduce((a, b) => a + b, 0);
-      for (var i = 0; i < x.length; i++) {
-        h.push(x[i]);
-        sum += x[i];
-        if (h.length > this.width) sum -= /** @type {number} */ (h.shift());
-        out[i] = sum / h.length;
-      }
-      return out;
-    }
-
-    /** The next slice at the new rate. @param {Float32Array} input @returns {Float32Array} */
-    push(input) {
-      if (this.step === 1) return input;
-      var x = this._smooth(input);
-      if (!x.length) return new Float32Array(0);
-      if (!this.started) {
-        this.started = true;
-        this.last = x[0];
-        this.pos = 1; // the first output sample is the first input sample, at index 1 of [last, ...x]
-      }
-      var n = x.length; // [last, x0 … x(n-1)]: indices 0 … n
-      var count = Math.max(0, Math.floor((n - this.pos) / this.step) + 1);
-      if (this.pos > n) count = 0;
-      var out = new Float32Array(count);
-      var p = this.pos;
-      for (var k = 0; k < count; k++, p += this.step) {
-        var i = Math.floor(p);
-        var f = p - i;
-        var a = i === 0 ? this.last : x[i - 1];
-        var b = i >= n ? x[n - 1] : x[i];
-        out[k] = a + (b - a) * f;
-      }
-      this.pos = p - n;
-      this.last = x[n - 1];
-      return out;
-    }
-  }
 
   class Framer {
     /** @param {(frame: Float32Array) => void} onFrame */
@@ -177,6 +117,16 @@
     return Math.ceil(fileBytes * 2 + sound * 3);
   }
 
+  /**
+   * A phone or tablet: a device that does not say how much memory it has (no navigator.deviceMemory: every iPhone
+   * and iPad, Safari and Firefox) or says 4 GB or less. On one, a compressed file is never decoded whole.
+   * @param {number | undefined} deviceMemoryGb
+   */
+  function isSmall(deviceMemoryGb) {
+    var gb = Number(deviceMemoryGb) || 0;
+    return !(gb > 4);
+  }
+
   /** @param {number} fileBytes @param {number} ms @param {number} limit @param {number} [channels] */
   function fitsWhole(fileBytes, ms, limit, channels) {
     return ms > 0 && wholeDecodeBytes(fileBytes, ms, channels) <= limit;
@@ -188,10 +138,10 @@
   }
 
   root.AudioSqueezeStream = {
-    Resampler: Resampler,
     Framer: Framer,
     Levels: Levels,
     budget: budget,
+    isSmall: isSmall,
     wholeDecodeBytes: wholeDecodeBytes,
     fitsWhole: fitsWhole,
     keepSmaller: keepSmaller,

@@ -30,7 +30,32 @@
   var WORKER = '/shared/audio-squeeze-worker.js';
   var SECOND = 48000;
   var PROBE_MS = 8000;
+  var STALL_MS = 15000; // a job that says nothing for this long has stalled: it is given up, and the original goes up
+  var PLAY_SMALL_MS = 30 * 60000; // the longest part a small device decodes to play (16 kHz WAV: 58 MB)
+  var PLAY_MAX_MS = 3 * 3600000;
   var seq = 0;
+  /** @type {Promise<any>} One job at a time across the page: never two workers decoding at once. */
+  var lane = Promise.resolve();
+
+  /** Runs `job` after every job before it has ended, however it ended. @template T @param {() => Promise<T>} job @returns {Promise<T>} */
+  function sqQueue(job) {
+    var run = lane.then(job, job);
+    lane = run.catch(() => {});
+    return run;
+  }
+
+  /** A phone or tablet (AudioSqueezeStream.isSmall): a compressed file is never decoded whole on one. */
+  function sqSmall() {
+    var S = window.AudioSqueezeStream;
+    var gb = /** @type {any} */ (navigator).deviceMemory;
+    return S ? S.isSmall(gb) : !(Number(gb) > 4);
+  }
+
+  /** An iPad, including one that says it is a Mac (iPadOS 13 and later), for the words a student sees. */
+  function sqIsIpad() {
+    var n = /** @type {any} */ (navigator);
+    return /iPad/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1);
+  }
 
   /** @param {string} code @param {string} [message] */
   function sqFail(code, message) {
@@ -74,6 +99,15 @@
     return null;
   }
 
+  /** The header, with any chunks after the sound taken off when the file did not say where its sound ends. @param {Blob} file */
+  async function sqHeader(file) {
+    var h = await sqHeaderOf(file);
+    if (!h || !h.guessed) return h;
+    var from = Math.max(h.dataStart, file.size - 65536);
+    var tail = new Uint8Array(await file.slice(from).arrayBuffer());
+    return window.AudioSqueezePcm.trimTail(h, tail, from, file.size);
+  }
+
   /** A job in a worker of its own. `begin` posts the first messages; the answer is the 'done' message. @param {any} o @param {(w: Worker, id: string) => void} begin */
   function sqInWorker(o, begin) {
     var id = 'sq' + seq++;
@@ -88,11 +122,18 @@
         bad ? reject(v) : resolve(v)
       );
       var abort = () => end(sqFail('cancelled'), true);
-      var off = () => o.signal && o.signal.removeEventListener('abort', abort);
+      var timer = 0;
+      var alive = () => (
+        clearTimeout(timer),
+        (timer = setTimeout(() => end(sqFail('stalled'), true), o.stallMs || STALL_MS))
+      );
+      var off = () => (clearTimeout(timer), o.signal && o.signal.removeEventListener('abort', abort));
+      alive();
       if (o.signal) o.signal.addEventListener('abort', abort);
       worker.onerror = () => end(sqFail('failed', 'worker'), true);
       worker.onmessage = function (e) {
         var m = e.data || {};
+        alive();
         if (m.type === 'piece') (pieces.push(m.bytes), o.onPiece && o.onPiece(m.bytes));
         else if (m.type === 'progress') o.onProgress && o.onProgress(o.base + (1 - o.base) * (m.done / m.total));
         else if (m.type === 'ack') (acks.shift() || (() => {}))();
@@ -123,7 +164,7 @@
     });
   }
 
-  /** The whole file decoded, at 48 kHz. @param {ArrayBuffer} bytes @returns {Promise<AudioBuffer>} */
+  /** The whole file decoded, at 48 kHz; given up after STALL_MS. @param {ArrayBuffer} bytes @returns {Promise<AudioBuffer>} */
   function sqDecodeAll(bytes) {
     var w = /** @type {any} */ (window);
     var Off = w.OfflineAudioContext || w.webkitOfflineAudioContext;
@@ -131,6 +172,7 @@
     var ctx = new Off(1, 1, SECOND);
     return new Promise(function (resolve, reject) {
       var no = () => reject(sqFail('unreadable'));
+      setTimeout(() => reject(sqFail('stalled')), STALL_MS);
       try {
         var p = ctx.decodeAudioData(bytes, resolve, no);
         if (p && typeof p.then === 'function') p.then(resolve, no);
@@ -153,6 +195,7 @@
 
   /** A file the worker cannot read a slice at a time: checked against memory, decoded here, sent in slices. @param {Blob} file @param {any} o */
   async function sqViaDecode(file, o) {
+    if (sqSmall()) throw sqFail('small');
     // A file its <audio> element cannot open (AAC in Chromium) may still decode: its length is then taken as if it
     // were 32 kbps, longer than any real file of its size, so the memory check errs on the safe side.
     var ms = (await sqLengthOf(file)) || file.size / 4;
@@ -199,8 +242,12 @@
     var o = Object.assign({}, opts || {});
     if (!sqSupported()) throw sqFail('unsupported');
     if (o.signal && o.signal.aborted) throw sqFail('cancelled');
-    var header = await sqHeaderOf(file);
-    var m = header ? await sqViaSlices(file, o, header) : await sqViaDecode(file, o);
+    var header = await sqHeader(file);
+    if (header && (header.frames / header.rate) * 1000 > PLAY_MAX_MS) throw sqFail('long');
+    var m = await sqQueue(() => {
+      if (o.signal && o.signal.aborted) throw sqFail('cancelled');
+      return header ? sqViaSlices(file, o, header) : sqViaDecode(file, o);
+    });
     var blob = new Blob(m.pieces, { type: 'audio/webm' });
     if (!o.always && window.AudioSqueezeStream.keepSmaller(file.size, blob.size) === 'original') throw sqFail('bigger');
     return {
@@ -211,14 +258,27 @@
       bytesIn: file.size,
       bytesOut: blob.size,
       encoder: m.encoder,
+      workMs: m.workMs,
     };
   }
 
-  /** A stored Opus file as a WAV this device can play. @param {Blob} blob @returns {Promise<Blob>} */
+  /**
+   * A stored Opus file as a 16 kHz WAV this device can play. Refused with code 'long' past 30 minutes on a phone or
+   * tablet (3 hours elsewhere), so a long part never holds more of a phone's memory than it has.
+   * @param {Blob} blob @returns {Promise<Blob>}
+   */
   function sqToWav(blob) {
     if (!sqCanUnpack(blob.type || 'audio/webm')) return Promise.reject(sqFail('unsupported'));
-    return sqInWorker({ base: 0 }, (w, id) => w.postMessage({ type: 'unpack', id: id, blob: blob })).done.then(
+    var maxMs = sqSmall() ? PLAY_SMALL_MS : PLAY_MAX_MS;
+    return sqQueue(
+      () =>
+        sqInWorker({ base: 0 }, (w, id) => w.postMessage({ type: 'unpack', id: id, blob: blob, maxMs: maxMs })).done,
+    ).then(
       m => m.blob,
+      e => {
+        if (e && e.code === 'long') e.words = 'This part is too long to play on this device. Play it on a computer.';
+        throw e;
+      },
     );
   }
 
@@ -228,6 +288,9 @@
     isOpus: sqIsOpus,
     canUnpack: sqCanUnpack,
     toWav: sqToWav,
-    headerOf: sqHeaderOf,
+    headerOf: sqHeader,
+    small: sqSmall,
+    isIpad: sqIsIpad,
+    MAX_MS: PLAY_MAX_MS,
   };
 })();

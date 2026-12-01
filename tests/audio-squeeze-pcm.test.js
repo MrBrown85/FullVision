@@ -1,6 +1,7 @@
 /**
  * The pure sums of squeezing a recording (docs/plans/audio-submissions-plan.md, slice A12): WAV and AIFF headers,
- * odd ones included; every sample size; the slices a file is read in; downmixing; changing the rate; 20 ms frames;
+ * odd ones included; every sample size; the slices a file is read in; downmixing; 20 ms frames (the rate change is
+ * tests/audio-squeeze-resample.test.js);
  * the bars; the memory a whole-file decode needs; and the rule that a bigger result keeps the original.
  * The browser half (the worker, the encoders, playback) is e2e/audio-squeeze.spec.js.
  */
@@ -152,6 +153,37 @@ const aiff = ({ kind = 'AIFF', ch = 1, bits = 16, rate = 44100, comp = null, off
   return bytes(['FORM', [body.length, 4, false], body]);
 };
 
+describe('a WAV that never said how long its sound is', () => {
+  it('stops before a LIST chunk after the sound, instead of playing it as noise', () => {
+    const sound = new Uint8Array(400);
+    const list = bytes(['LIST', [26, 4], 'INFOISFT', [14, 4], 'Lavf58.76.100', [0, 1]]);
+    for (const n of [0, 0xffffffff]) {
+      const f = wav([fmt({}), data(n, sound), list]);
+      const h = P.parse(f.subarray(0, 64), f.length);
+      expect(h.guessed).toBe(true);
+      expect(h.dataBytes).toBe(400 + list.length); // what the header alone says
+      const tailStart = f.length - 200;
+      const fixed = P.trimTail(h, f.subarray(tailStart), tailStart, f.length);
+      expect(fixed).toMatchObject({ dataBytes: 400, frames: 200 });
+    }
+  });
+
+  it('takes off several chunks in a row, and leaves a file with none as it was', () => {
+    const sound = new Uint8Array(100);
+    const tail = bytes(['LIST', [4, 4], 'INFO', 'id3 ', [3, 4], 'abc', [0, 1]]);
+    const f = wav([fmt({}), data(0, sound), tail]);
+    const h = P.parse(f, f.length);
+    expect(P.trimTail(h, f, 0, f.length).dataBytes).toBe(100);
+    const plain = wav([fmt({}), data(0, sound)]);
+    const hp = P.parse(plain, plain.length);
+    expect(P.trimTail(hp, plain, 0, plain.length).dataBytes).toBe(100);
+    const told = wav([fmt({}), data(100, sound), tail]);
+    const ht = P.parse(told, told.length);
+    expect(ht.guessed).toBe(false);
+    expect(P.trimTail(ht, told, 0, told.length)).toBe(ht);
+  });
+});
+
 describe('AIFF headers', () => {
   it('reads AIFF: big-endian whole numbers and the 80-bit rate', () => {
     const f = aiff({ samples: new Uint8Array(4) });
@@ -272,47 +304,6 @@ describe('slices', () => {
   });
 });
 
-/** Runs `x` through a resampler in slices of the given sizes. */
-function resample(x, from, sizes) {
-  const r = new S.Resampler(from);
-  const out = [];
-  let at = 0;
-  for (let k = 0; at < x.length; k++) {
-    const n = sizes[k % sizes.length];
-    out.push(...r.push(x.subarray(at, at + n)));
-    at += n;
-  }
-  return out;
-}
-const sine = (hz, rate, n) => Float32Array.from({ length: n }, (_, i) => Math.sin((2 * Math.PI * hz * i) / rate));
-
-describe('Resampler', () => {
-  it('passes 48 kHz through untouched', () => {
-    const x = sine(440, 48000, 1000);
-    expect(new S.Resampler(48000).push(x)).toBe(x);
-  });
-
-  it('44.1 kHz to 48 kHz: the same samples in any slices, and the sound is still the sound', () => {
-    const x = sine(300, 44100, 44100);
-    const whole = resample(x, 44100, [44100]);
-    const sliced = resample(x, 44100, [1, 7, 1000, 333, 4096]);
-    expect(sliced.length).toBe(whole.length);
-    expect(Math.abs(whole.length - 48000)).toBeLessThanOrEqual(1);
-    sliced.forEach((v, i) => expect(v).toBeCloseTo(whole[i], 6));
-    const want = sine(300, 48000, whole.length);
-    const err = Math.max(...whole.map((v, i) => Math.abs(v - want[i])));
-    expect(err).toBeLessThan(0.01);
-  });
-
-  it('16 kHz up and 96 kHz down: lengths, and a low tone kept at its loudness', () => {
-    // Up by 3: the last input sample is the last output one, so up to two short of 48,000.
-    expect(48000 - resample(sine(200, 16000, 16000), 16000, [100]).length).toBeLessThanOrEqual(2);
-    const down = resample(sine(200, 96000, 96000), 96000, [512]);
-    expect(Math.abs(down.length - 48000)).toBeLessThanOrEqual(1);
-    expect(Math.max(...down.slice(100))).toBeGreaterThan(0.99);
-  });
-});
-
 describe('Framer', () => {
   it('makes 960-sample frames from any slices; the last is filled with silence after the look-ahead', () => {
     const frames = [];
@@ -362,6 +353,13 @@ describe('memory and the bigger rule', () => {
     expect(S.fitsWhole(9.6 * MB, 600000, S.budget(undefined))).toBe(false);
     expect(S.fitsWhole(1 * MB, 60000, S.budget(undefined))).toBe(true);
     expect(S.fitsWhole(1 * MB, 0, S.budget(8))).toBe(false); // length unknown: not tried
+  });
+
+  it('a small device: one that does not say its memory (every iPhone and iPad), or says 4 GB or less', () => {
+    expect(S.isSmall(undefined)).toBe(true);
+    expect(S.isSmall(4)).toBe(true);
+    expect(S.isSmall(2)).toBe(true);
+    expect(S.isSmall(8)).toBe(false);
   });
 
   it('a squeeze that is not smaller keeps the original', () => {

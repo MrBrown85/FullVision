@@ -3,18 +3,21 @@
    (docs/plans/audio-submissions-plan.md, slice A12; the board's call 8; artboard 9's row).
 
    Two places use it:
-   - A chosen audio or video file (s/rec-file.js asks `classify` and `read`): squeezed to Opus by
-     AudioSqueeze (shared/audio-squeeze.js), so anything it can squeeze is no longer held to 100 MB.
+   - A chosen audio or video file (s/rec-file.js asks `classify` and `read`). A WAV or AIFF is squeezed to Opus
+     by AudioSqueeze (shared/audio-squeeze.js) a slice at a time on any device, so it is no longer held to
+     100 MB (over 3 hours it is refused from its header). Anything else (MP3, M4A, AAC, Ogg, FLAC, a video's
+     sound) is squeezed only on a larger device: on a phone or tablet it is never decoded whole, and goes up as
+     it is, with flat bars.
    - A take the device recorded in something other than Opus, an older iPhone's AAC (s/rec-flow.js asks
-     `take` before the upload): squeezed after Stop, before it is kept. A take already in Opus is left
-     exactly as it was recorded. Nothing already stored is ever squeezed again.
+     `take` before the upload): squeezed after Stop on a larger device; on a phone or tablet it goes up as
+     recorded. A take already in Opus is left exactly as it was recorded. Nothing stored is squeezed again.
 
-   The student is never held up: if squeezing cannot be done here, fails, is cancelled, would need more memory
-   than the device can safely give, or makes the file bigger, the original goes up as it does without this
-   (to 100 MB, and only over that does the student get the plain sentence of s/rec-file-kind.js).
+   The student is never held up: if squeezing cannot be done here, fails, stalls, is stopped with Send the
+   Original, would need more memory than the device can safely give, or makes the file bigger, the original
+   goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.js).
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
-   its bar what is happening: Making It Smaller, with a percentage and a Cancel button, then Uploading. */
+   its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
 window.RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
@@ -76,27 +79,75 @@ window.RecFileSqueeze = (function () {
     );
   }
 
+  /** @param {string} why */
+  function sqNo(why) {
+    return Promise.reject(new Error(why));
+  }
+
   /**
-   * A chosen file, ready to go up: squeezed when it can be, else as it is (RecFileRead.read). Rejects as
-   * RecFileRead.read does, and with 'big' for a file over 100 MB that could not be squeezed.
+   * Over 100 MB and not squeezed. A sound file a phone or iPad was not allowed to decode says to send it from a
+   * computer; anything else (a WAV, a file nothing can read) gets the 100 MB sentence.
+   * @param {File} file @param {boolean} phone
+   */
+  function sqTooBig(file, phone) {
+    if (!phone) return sqNo('big');
+    var Q = window.AudioSqueeze;
+    return window.RecFileRead.probe(file, 'audio').then(function (/** @type {any} */ info) {
+      return sqNo(!info || !info.ms ? 'big' : Q && Q.isIpad && Q.isIpad() ? 'ipad' : 'phone');
+    });
+  }
+
+  /**
+   * The file as it is, with flat bars: never decoded whole. Its length from its WAV header, or else its media
+   * element. Over 100 MB it cannot go up: a compressed file on a phone or iPad says to send it from a computer.
+   * @param {File} file @param {string} kind @param {any} h
+   */
+  function sqAsIs(file, kind, h) {
+    var K = window.RecFileKind;
+    var Q = window.AudioSqueeze;
+    var small = !Q || !Q.small || Q.small();
+    if (file.size > K.MAX) return sqTooBig(file, !h && small);
+    var mime = K.mimeOf(file);
+    if (h)
+      return Promise.resolve({
+        blob: file,
+        mime: mime,
+        ms: Math.round((h.frames / h.rate) * 1000),
+        peaks: new Array(48).fill(20),
+      });
+    if (kind !== 'video') return window.RecFileRead.flat(file, mime);
+    // A video goes up only when there is no picture in it: then it is a sound file with a video's name.
+    return window.RecFileRead.probe(file, 'video').then(function (/** @type {any} */ info) {
+      if (!info || info.picture || !info.ms) throw new Error('video');
+      return window.RecFileRead.flat(file, mime);
+    });
+  }
+
+  /**
+   * A chosen file, ready to go up. A WAV or AIFF is squeezed a slice at a time on any device (over 3 hours it is
+   * refused from its header). Anything else is squeezed only on a larger device; on a phone or tablet it goes up
+   * as it is. Whatever is not squeezed goes up as it is, with flat bars (sqAsIs). Rejects with an Error whose
+   * message names the refusal: 'big', 'long', 'phone', 'ipad', 'video' or 'unreadable'.
    * @param {any} up @param {File} file @param {string} kind audio | video
    */
   function sqRead(up, file, kind) {
     var K = window.RecFileKind;
+    var Q = window.AudioSqueeze;
     up.what = file.name + ' · ' + K.sizeText(file.size);
-    var asIs = () => {
-      if (file.size > K.MAX) return Promise.reject(new Error('big'));
-      return window.RecFileRead.read(file, kind);
-    };
-    if (!sqOn()) return asIs();
-    var always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;
-    return sqRun(up, file, always).then(res => res || asIs());
+    if (!sqOn()) return sqAsIs(file, kind, null);
+    return Q.headerOf(file).then(function (/** @type {any} */ h) {
+      if (h && (h.frames / h.rate) * 1000 > Q.MAX_MS) return sqNo('long');
+      if (!h && Q.small()) return sqAsIs(file, kind, null);
+      var always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;
+      return sqRun(up, file, always).then(res => res || sqAsIs(file, kind, h));
+    });
   }
 
-  /** A take not in Opus, squeezed before it goes up; the take keeps its length and bars. @param {any} up */
+  /** A take not in Opus, squeezed before it goes up on a larger device; on a phone or tablet it goes up as it is. @param {any} up */
   function sqTake(up) {
     var t = up.take;
-    if (!t || !t.blob || !t.key || !sqOn() || window.AudioSqueeze.isOpus(t.mime)) return Promise.resolve();
+    var Q = window.AudioSqueeze;
+    if (!t || !t.blob || !t.key || !sqOn() || Q.isOpus(t.mime) || Q.small()) return Promise.resolve();
     up.what = window.RecFileKind.sizeText(t.blob.size);
     return sqRun(up, t.blob, false).then(function (res) {
       if (!res) return;
@@ -141,16 +192,16 @@ window.RecFileSqueeze = (function () {
         ? U.btn(
             'quiet',
             'rec-squeeze-stop',
-            'close',
-            'Cancel',
-            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Cancel Making Part ' + u.n + ' Smaller') + '"',
+            'send',
+            'Send the Original',
+            ' data-up="' + esc(u.id) + '" aria-label="' + esc('Send the Original of Part ' + u.n) + '"',
           )
         : '') +
       '</div></li>'
     );
   }
 
-  /** Cancel: the original goes up instead. @param {string} id */
+  /** Send the Original: making it smaller stops, and the file goes up as it is. @param {string} id */
   function sqStop(id) {
     var R = S && S.rec;
     var up = R && (R.uploads || []).filter((/** @type {any} */ u) => u.id === id)[0];
