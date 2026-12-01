@@ -349,15 +349,43 @@ test('playing on across parts follows the speakers, on a slowed CPU', async ({ p
   await page.mouse.click(wave.x + wave.width * (10500 / total), wave.y + wave.height / 2);
   await expect.poll(() => clock(dialog), { timeout: 15000 }).toBeGreaterThanOrEqual(10000);
   await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 1 of 11');
+  // Watch the player, not the clock: a slow or fast machine plays a part for a different time, so the page
+  // writes down what the header, the speaking mark and the list's mark show each time any of them changes.
+  await dialog.evaluate(el => {
+    const seen = (window.__seen = []);
+    const text = sel => (el.querySelector(sel) ? el.querySelector(sel).textContent : '');
+    const note = () => {
+      const row = {
+        title: text('.gra-gh-title'),
+        who: text('.gra-gh-who'),
+        speaking: text('.gra-who-row.is-speaking .gra-who-name'),
+      };
+      const mark = el.querySelectorAll('.gra-ap.is-playing');
+      row.marks = mark.length;
+      row.mark = mark.length === 1 ? mark[0].querySelector('.gra-ap-n').textContent.trim() : '';
+      const last = seen[seen.length - 1];
+      if (!last || JSON.stringify(last) !== JSON.stringify(row)) seen.push(row);
+    };
+    new MutationObserver(note).observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+    note();
+  });
   await dialog.locator('[data-gra="play"]').click();
-  await expect(dialog.locator('.gra-who-row.is-speaking .gra-who-name')).toHaveText(ids.people[0].name);
-  // The header, the list's mark and Speaking all move to part 2 by themselves.
-  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 2 of 11', { timeout: 30000 });
-  await expect(dialog.locator('.gra-gh-who')).toHaveText(ids.people[1].first);
-  await expect(dialog.locator('.gra-who-row.is-speaking .gra-who-name')).toHaveText(ids.people[1].name);
-  await dialog.locator('[data-gra-group="parts"]').click();
-  await expect(dialog.locator('.gra-ap.is-playing')).toContainText('2');
-  await expect(dialog.locator('.gra-ap.is-playing')).toHaveCount(1);
+  // Playing on moves to part 2 by itself, and then to part 3: both are waited for, in the player's own words.
+  await expect
+    .poll(() => page.evaluate(() => window.__seen.some(r => r.title === 'Part 3 of 11')), { timeout: 60000 })
+    .toBe(true);
+  const seen = await page.evaluate(() => window.__seen);
+  const parts = seen.map(r => Number(r.title.match(/^Part (\d+) of 11$/)[1]));
+  // Each part comes up once, in order, none skipped.
+  const order = parts.filter((n, i) => n !== parts[i - 1]);
+  expect(order.slice(0, 3)).toEqual([1, 2, 3]);
+  for (const n of [1, 2]) {
+    const rows = seen.filter(r => r.title === 'Part ' + n + ' of 11');
+    expect(rows.length, 'part ' + n).toBeGreaterThan(0);
+    // The header's speaker and the list's mark are the part's own by the time it has played; Speaking follows.
+    expect(rows.some(r => r.who === ids.people[n - 1].first && r.speaking === ids.people[n - 1].name)).toBe(true);
+    expect(rows.some(r => r.marks === 1 && r.mark === String(n))).toBe(true);
+  }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
