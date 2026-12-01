@@ -130,6 +130,19 @@ async function openPanel(dialog) {
   if ((await toggle(dialog).getAttribute('aria-expanded')) !== 'true') await toggle(dialog).click();
   await expect(toggle(dialog)).toHaveAttribute('aria-expanded', 'true');
 }
+
+/* A click on a line, read in the same step: the line lights, the clock moves to it and the panel's own box
+   follows. (The e2e server has no Range support, so the Demo sound may fall back to 0:00 a moment after a seek.) */
+const clickLine = (dialog, i) =>
+  dialog.evaluate((d, i) => {
+    d.querySelector('.gra-tr-line[data-i="' + i + '"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const lit = d.querySelector('.gra-tr-line.is-lit');
+    return {
+      lit: lit && lit.dataset.i,
+      now: d.querySelector('[data-gra-now]').textContent,
+      top: d.querySelector('[data-tr-lines]').scrollTop,
+    };
+  }, i);
 const asMs = t => t.split(':').reduce((n, x) => n * 60 + Number(x), 0) * 1000;
 const clock = async dialog => asMs((await dialog.locator('[data-gra-now]').textContent()) || '0:00');
 const saved = page =>
@@ -237,12 +250,11 @@ test('sent by the students: sections by part, a lit line, click a line, a pin be
   await expect(dialog.locator('.gra-tr-line[data-i="1"] .gra-tr-pin')).toHaveText('0:06');
   await expect(dialog.locator('.gra-tr-line[data-i="4"] .gra-tr-pin')).toHaveText('0:15');
   // Click a line: it plays from there and is the lit one.
-  await dialog.locator('.gra-tr-line[data-i="4"] .gra-tr-words').click();
-  await expect.poll(() => clock(dialog)).toBeGreaterThanOrEqual(15000);
-  await expect(dialog.locator('.gra-tr-line.is-lit')).toHaveAttribute('data-i', '4');
-  await dialog.locator('[data-gra="play"]').click();
-  await dialog.locator('.gra-tr-line[data-i="1"]').click();
-  await expect(dialog.locator('.gra-tr-line.is-lit')).toHaveAttribute('data-i', '1');
+  expect(await clickLine(dialog, 4)).toMatchObject({ lit: '4', now: '0:15' });
+  expect(await clickLine(dialog, 1)).toMatchObject({ lit: '1', now: '0:03' });
+  // A real click on the words plays from there too.
+  await dialog.locator('.gra-tr-line[data-i="2"] .gra-tr-words').click();
+  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Pause');
   await dialog.locator('[data-gra="play"]').click();
   await shot(page, '39');
   // Only the students' words: nothing for the teacher to make over them yet, and no lock.
@@ -352,11 +364,10 @@ test('the timing parts hold with the CPU slowed 4×', async ({ page }) => {
   const dialog = await openGrader(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await openPanel(dialog);
-  await dialog.locator('.gra-tr-line[data-i="30"]').dispatchEvent('click');
-  await expect(dialog.locator('.gra-tr-line.is-lit')).toHaveAttribute('data-i', '30');
-  await expect
-    .poll(() => dialog.locator('[data-tr-lines]').evaluate(e => e.scrollTop), { timeout: 10000 })
-    .toBeGreaterThan(50);
+  const at = await clickLine(dialog, 30);
+  expect(at.lit).toBe('30');
+  expect(at.now).toBe('0:07');
+  expect(at.top).toBeGreaterThan(50);
   await dialog.locator('[data-tr="make"]').click();
   await expect(panel(dialog)).toContainText('Made on Your Computer', { timeout: 60000 });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
