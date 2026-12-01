@@ -52,6 +52,8 @@ Fast and continuous, about 150–250 ms. An item that changes place glides from 
 
 The grader grows out of what was pressed to open it (`shared/open-glide.js`): a plain card with the dialog's colour, corners and shadow grows from the cell, row or button to the dialog in 220 ms, while the dialog is already drawn in its place, out of sight and taking clicks, so nothing waits on the glide. Another dialog joins by adding its overlay to that file's list.
 
+Decoration never hides a working screen. If the page's animation clock stalls (an embedded browser view has done it), an entrance that starts at opacity 0 or off screen would hold a dialog, menu, sheet or toast invisible for good, and no animation event fires to say so. `shared/motion-safety.js` (loaded first on the desktop, phone and student pages) gives every finite animation and transition one plain timer, its own end plus a small margin, and finishes it if it has not ended and the clock has not moved. A running clock is never touched, so a new entrance needs nothing from this file; it only has to be an ordinary CSS animation, transition or `Element.animate`.
+
 No bounce for anything (Colin, 2026-11-30: "It should feel like a real pro enterprise app. Solid and tested."): no overshoot, spring or bounce, only `--ease-out` or `--motion-ease` (no curve value above 1). A drag follows the pointer one to one, with no lag or easing while it moves, and stays exactly where it is let go (or at the nearest limit); it never snaps back.
 
 ## Building a designed screen
