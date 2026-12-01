@@ -193,8 +193,14 @@ test('a level chosen while it plays marks that moment, and its chip jumps back',
 });
 
 test('the keys, and none of the grader’s own taken', async ({ page }) => {
+  test.setTimeout(120_000);
   await openDemo(page);
   const dialog = await openGrader(page);
+  // FV_CPU=4: as on GitHub's runners, where this failed (issue 2123) until the playhead stopped stepping back.
+  if (process.env.FV_CPU) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+  }
   const overlay = page.locator('#grader-overlay');
   await overlay.press('Space');
   await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Pause');
