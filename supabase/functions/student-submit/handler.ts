@@ -37,6 +37,7 @@ import { QUIZ_ROUTES, makeQuizRoutes } from './quiz-routes.ts';
 // Write Your Work: the draft, its saves and a send with writing (writing-routes.ts).
 import { MAX_REQUEST as MAX_WRITING_REQUEST, WRITING_ROUTES, makeWritingRoutes } from './writing-routes.ts';
 import { ORIGINAL_ROUTES, makeOriginalRoutes } from './original-routes.ts';
+import { KEPT_ROUTES, makeKeptRoutes } from './kept-routes.ts';
 
 export type Db = {
   // One statement (card-routes.ts and the other route files) with its parameters. Gives back the function's reply.
@@ -251,6 +252,8 @@ export function makeHandler(opts: Options) {
     removal,
     whoIs: opts.whoIs || null,
   });
+  // 2026120106: Send Just the File (kept-routes.ts).
+  const keptRoute = makeKeptRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const revisionRoute = makeRevisionRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const sendRoute = makeSendRoutes({
     removal,
@@ -326,7 +329,9 @@ export function makeHandler(opts: Options) {
                         ? writingRoute
                         : Object.hasOwn(ORIGINAL_ROUTES, route)
                           ? originalRoute
-                          : null;
+                          : Object.hasOwn(KEPT_ROUTES, route)
+                            ? keptRoute
+                            : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
       return reply(500, { ok: false, error: 'server' }, origin);

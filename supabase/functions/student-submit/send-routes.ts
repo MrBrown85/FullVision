@@ -359,6 +359,8 @@ function work(r: Json): Json {
               'can_send',
               // 2026112702 (Write Your Work): the writing sent with it, its length, or null.
               'writing',
+              // 2026120106: a .doc or Pages file handed in as it is: 'doc' or 'pages', or null.
+              'kept',
             ])
           : null,
         sending: isObject(x.sending)
@@ -473,7 +475,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
             // A bulletin file's page, in its own bucket (Bulletins, 2026111801).
             bulletinPages.push({ id, path: x.path as string });
           } else if (id && x.bucket === ORIGINAL_BUCKET && originalPathParts(x.path)) {
-            // A Word file's original, in its own bucket (2026113001).
+            // A Word file's original, or a .doc or Pages file kept as it is, in their own bucket (2026113001, 2026120106).
             originals.push({ id, path: x.path as string });
           } else skipped++;
         }
