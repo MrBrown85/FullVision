@@ -100,14 +100,13 @@ window.MGradeAudio = (function () {
       .join('');
   }
 
-  // html-safe: described above; the pins are X.pinsHtml's
+  // html-safe: described above; the wave and its pins are MGradeAudioWave's
   function cardHtml(s) {
     var total = window.RecordingModel.fmt(s.total);
     return (
       '<div class="m-ra-parts" role="group" aria-label="Parts">' +
       partsHtml(s, -1) +
       '</div><div class="m-ra-wave" data-mga="wave">' +
-      X.pinsHtml(s.comments, s.total, s.names) +
       '</div><div class="m-ra-times"><span class="m-ra-now">0:00</span><span>' +
       esc(total) +
       '</span></div><div class="m-ra-controls">' +
@@ -183,7 +182,7 @@ window.MGradeAudio = (function () {
       box._part = ringed;
       q('.m-ra-parts').innerHTML = partsHtml(s, ringed); // html-safe: partsHtml
     }
-    if (box._wave && box._wave.setTime) box._wave.setTime(st.time);
+    window.MGradeAudioWave.head(box, s, st.time);
   }
 
   /** One place filled. @param {any} box */
@@ -235,7 +234,6 @@ window.MGradeAudio = (function () {
   function press(box, el) {
     var s = sessionOf(box);
     var w = el.getAttribute('data-mga');
-    var at = P.stateOf(s.key).time;
     if (w === 'play') return toggle(box);
     if (w === 'speed') return withOpen(box, P.cycleSpeed);
     if (w === 'back')
@@ -250,28 +248,29 @@ window.MGradeAudio = (function () {
       var part = s.rec.parts[Number(el.getAttribute('data-i'))];
       return part ? seekTo(box, window.RecordingModel.offsetOf(s.rec.parts, part.id)) : undefined;
     }
-    if (w === 'comment') return window.MGradeAudioComment.openSheet(box, at);
-    if (w === 'pin' || w === 'moment') return window.MGradeAudioComment.openSheet(box, at, el.getAttribute('data-id'));
+    if (w === 'comment') return openComment(box);
+    if (w === 'moment') return openComment(box, el.getAttribute('data-id'));
   }
 
   /** @param {any} e */
   function onClick(e) {
-    var el = e.target && e.target.closest && e.target.closest('[data-mga]');
+    var t = e.target;
+    var pin = t && t.closest && t.closest('.aw-pin');
+    var el = pin || (t && t.closest && t.closest('[data-mga]'));
     if (!el || el.closest('.m-ra-sheet')) return;
     // A criterion's moment sits in the card's marks, not in the recording's own box.
     var box = el.closest('.m-ra') || (el.closest('.m-swiper-card') || document).querySelector('.m-ra[data-drawn]');
-    if (!box || !sessionOf(box)) return;
-    var w = el.getAttribute('data-mga');
-    if (w === 'wave') return seekFromWave(box, el, e);
+    var s = box && sessionOf(box);
+    if (!s) return;
+    if (pin) return openComment(box, pin.getAttribute('data-pin-id'));
+    if (el.getAttribute('data-mga') === 'wave') return seekTo(box, window.MGradeAudioWave.msAt(box, s, e.clientX));
     press(box, el);
   }
 
-  /** A tap on the wave (not on a pin) seeks to where it fell. @param {any} box @param {any} wave @param {any} e */
-  function seekFromWave(box, wave, e) {
-    var r = wave.getBoundingClientRect();
-    if (!r.width) return;
+  /** The sheet on one comment, or (no id) a new one at the playhead. @param {any} box @param {string} [id] */
+  function openComment(box, id) {
     var s = sessionOf(box);
-    seekTo(box, M.clamp(((e.clientX - r.left) / r.width) * s.total, 0, s.total));
+    window.MGradeAudioComment.openSheet(box, P.stateOf(s.key).time, id);
   }
 
   /* ── Stopping with the card ────────────────────────────────────── */
@@ -303,11 +302,7 @@ window.MGradeAudio = (function () {
     var s = sessionOf(box);
     if (!s) return;
     s.comments = list;
-    box.querySelectorAll('.m-ra-pin').forEach(function (/** @type {any} */ p) {
-      p.remove();
-    });
-    var wave = box.querySelector('.m-ra-wave');
-    if (wave) wave.insertAdjacentHTML('beforeend', X.pinsHtml(list, s.total, s.names)); // html-safe: X.pinsHtml
+    window.MGradeAudioWave.pins(box, s);
     X.paintChips(box, list);
     var ask = RecordingData.saveComments(s.cid, s.aid, s.sid, list);
     if (ask && ask.catch) ask.catch(function () {}); // a failure shows only on the sync dot

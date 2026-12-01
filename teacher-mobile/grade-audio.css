@@ -59,23 +59,20 @@
   margin-top: var(--space-5);
   touch-action: pan-y;
 }
-.m-ra-pin {
-  position: absolute;
+/* The wave's pins (AudioWave's buttons) as a small speech bubble above the bars, a larger target round it. */
+.m-ra .aw-pin {
   top: -24px;
   width: 24px;
   height: 22px;
+  max-width: none;
   margin-left: -12px;
   padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: var(--active-fill);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  font-size: 0;
+  background: var(--active-fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E")
+    center / 12px 12px no-repeat;
 }
-.m-ra-pin::before {
+.m-ra .aw-pin::before {
   content: '';
   position: absolute;
   inset: -12px -10px -4px;

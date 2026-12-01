@@ -9,9 +9,6 @@ window.MGradeAudioMoments = (function () {
 
   var M = window.MGradeAudioModel;
 
-  var BUBBLE =
-    '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-
   /** @param {string} s */
   function esc(s) {
     return window.MComponents.esc(s);
@@ -46,23 +43,11 @@ window.MGradeAudioMoments = (function () {
     return out;
   }
 
-  /** Pins on the wave, one button each, placed by time. @param {{id:string,at:number,crit:string|null}[]} comments @param {number} total @param {Record<string,string>} names */
-  function pinsHtml(comments, total, names) {
-    return comments
-      .map(function (c) {
-        return (
-          '<button type="button" class="m-ra-pin" data-mga="pin" data-id="' +
-          esc(c.id) +
-          '" style="left:' +
-          M.percent(c.at, total).toFixed(2) +
-          '%" aria-label="' +
-          esc(M.pinLabel(c, names)) +
-          '">' +
-          BUBBLE +
-          '</button>'
-        );
-      })
-      .join('');
+  /** The wave's pins: AudioWave draws each as a button, named by its time and criterion. @param {{id:string,at:number,crit:string|null}[]} comments @param {number} total @param {Record<string,string>} names */
+  function pinList(comments, total, names) {
+    return comments.map(function (c) {
+      return { id: c.id, at: total > 0 ? c.at / total : 0, label: '', name: M.pinLabel(c, names) };
+    });
   }
 
   /** The moments under each criterion's name, drawn again from the comments. @param {any} box @param {any[]} comments */
@@ -95,5 +80,5 @@ window.MGradeAudioMoments = (function () {
     });
   }
 
-  return { criteriaOn: criteriaOn, pinsHtml: pinsHtml, paintChips: paintChips };
+  return { criteriaOn: criteriaOn, pinList: pinList, paintChips: paintChips };
 })();

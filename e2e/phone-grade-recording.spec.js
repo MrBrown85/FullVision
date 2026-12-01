@@ -79,8 +79,8 @@ test('the card for a recording (61): parts, wave, time, controls and Comment at'
   await expect(box.locator('.m-ra-part').first()).toContainText('1 · What Plates Are');
   await expect(box.locator('.m-ra-part').first()).toContainText('Ines · 0:11');
   await expect(box.locator('.m-ra-times')).toHaveText('0:000:22');
-  await expect(box.locator('.m-ra-pin')).toHaveCount(1);
-  await expect(box.locator('.m-ra-pin')).toHaveAttribute('aria-label', 'Comment at 0:06');
+  await expect(box.locator('.aw-pin')).toHaveCount(1);
+  await expect(box.locator('.aw-pin')).toHaveAttribute('aria-label', 'Comment at 0:06');
   await expect(box.locator('.m-ra-comment')).toHaveText('Comment at 0:00');
   // Thumb-size controls.
   for (const sel of ['.m-ra-speed', '[data-mga="back"]', '.m-ra-play', '[data-mga="fwd"]', '.m-ra-comment']) {
@@ -133,7 +133,7 @@ test('Comment at a moment (62): nudge, About a criterion, Save, then edit and de
   // The criterion shows its marked moment, and the wave a second pin.
   const moment = card.locator('.m-crit-group').first().locator('.m-ra-moment');
   await expect(moment).toHaveText('0:10');
-  await expect(box.locator('.m-ra-pin')).toHaveCount(2);
+  await expect(box.locator('.aw-pin')).toHaveCount(2);
   const saved = await page.evaluate(() => RecordingData.comments('sci8', 'sci8a21', 'st11'));
   expect(saved.map(c => [c.at, c.text])).toEqual([
     [6000, 'Speak up here.'],
@@ -151,10 +151,10 @@ test('Comment at a moment (62): nudge, About a criterion, Save, then edit and de
     'Name the angle and its unit.',
   );
   // A pin on the wave opens its comment; Delete takes it away.
-  await box.locator('.m-ra-pin').first().click();
+  await box.locator('.aw-pin').first().click();
   await expect(sheet(page).locator('.m-ra-text')).toHaveValue('Speak up here.');
   await sheet(page).getByRole('button', { name: 'Delete Comment' }).click();
-  await expect(box.locator('.m-ra-pin')).toHaveCount(1);
+  await expect(box.locator('.aw-pin')).toHaveCount(1);
   expect((await page.evaluate(() => RecordingData.comments('sci8', 'sci8a21', 'st11'))).length).toBe(1);
   expect(errors).toEqual([]);
 });

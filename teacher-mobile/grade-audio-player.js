@@ -10,8 +10,7 @@ window.MGradeAudioPlayer = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
-  var AP = /** @type {any} */ (window).AudioPlayer;
-  /** @type {any} */ var cur = null; // { key, rec, p, rels, total, time, rate, playing, part, hearTo, meta }
+  /** @type {any} */ var cur = null; // { key, rec, p, rels, total, time, rate, playing, part, meta }
   /** @type {Array<() => void>} */ var listeners = [];
 
   /** @param {string} cid @param {string} aid @param {string} sid */
@@ -42,21 +41,42 @@ window.MGradeAudioPlayer = (function () {
     return cur ? cur.key : '';
   }
 
-  /** The lock screen's lines for the part playing now. */
+  /** The lock screen's lines for the part playing now: the student and part over the piece (artboard 13). */
   function titles() {
-    if (!cur || !AP || !AP.mediaSession) return;
-    var t = M.mediaTitles(Math.max(0, cur.part), cur.meta.student, cur.meta.piece);
-    AP.mediaSession.set(cur.p, t);
+    if (!cur) return;
+    cur.p.mediaSession(M.mediaTitles(Math.max(0, cur.part), cur.meta.student, cur.meta.piece));
+    nextPartKey();
+  }
+
+  /** The lock screen's next button goes to the next part (artboard 13); AudioPlayer's own are play, pause and back 10 s. */
+  function nextPartKey() {
+    var ms = /** @type {any} */ (navigator).mediaSession;
+    if (!ms || !ms.setActionHandler) return;
+    try {
+      ms.setActionHandler('nexttrack', nextPart);
+    } catch (e) {
+      /* a device with no next button */
+    }
+  }
+
+  function nextPart() {
+    if (!cur) return;
+    var next = cur.rec.parts[cur.part + 1];
+    if (next) seekNow(window.RecordingModel.offsetOf(cur.rec.parts, next.id));
+  }
+
+  /** @param {number} ms */
+  function seekNow(ms) {
+    cur.time = M.clamp(ms, 0, cur.total);
+    cur.p.seek(cur.time);
+    emit();
   }
 
   /** @param {number} ms */
   function onTime(ms) {
     if (!cur) return;
     cur.time = ms;
-    if (cur.hearTo != null && ms >= cur.hearTo) {
-      cur.hearTo = null;
-      cur.p.pause();
-    }
+    cur.playing = !!cur.p.playing();
     var loc = window.RecordingModel.locate(cur.rec.parts, ms);
     var part = loc ? loc.index : -1;
     if (part !== cur.part) {
@@ -71,6 +91,12 @@ window.MGradeAudioPlayer = (function () {
     if (!cur) return;
     var c = cur;
     cur = null;
+    try {
+      var ms = /** @type {any} */ (navigator).mediaSession;
+      if (ms && ms.setActionHandler) ms.setActionHandler('nexttrack', null);
+    } catch (e) {
+      /* nothing to clear */
+    }
     try {
       c.p.pause();
       if (c.p.destroy) c.p.destroy();
@@ -105,7 +131,7 @@ window.MGradeAudioPlayer = (function () {
       rec.parts.forEach(function (/** @type {any} */ part, /** @type {number} */ i) {
         urls[part.id] = rels[i].url;
       });
-      var p = AP.create({
+      var p = /** @type {any} */ (window).AudioPlayer.create({
         segments: window.RecordingModel.segments(rec.parts),
         urlOf: function (/** @type {any} */ part) {
           return urls[part.id];
@@ -122,7 +148,6 @@ window.MGradeAudioPlayer = (function () {
         rate: 1,
         playing: false,
         part: 0,
-        hearTo: null,
         meta: meta,
       };
       p.on('time', onTime);
@@ -146,7 +171,6 @@ window.MGradeAudioPlayer = (function () {
 
   function play() {
     ready(function () {
-      cur.hearTo = null;
       cur.p.play();
       cur.playing = true;
       emit();
@@ -155,7 +179,6 @@ window.MGradeAudioPlayer = (function () {
 
   function pause() {
     ready(function () {
-      cur.hearTo = null;
       cur.p.pause();
       cur.playing = false;
       emit();
@@ -165,9 +188,7 @@ window.MGradeAudioPlayer = (function () {
   /** @param {number} ms */
   function seek(ms) {
     ready(function () {
-      cur.time = M.clamp(ms, 0, cur.total);
-      cur.p.seek(cur.time);
-      emit();
+      seekNow(ms);
     });
   }
 
@@ -186,13 +207,10 @@ window.MGradeAudioPlayer = (function () {
     });
   }
 
-  /** Play from `w.from` and stop at `w.to`. @param {{from:number,to:number}} w */
+  /** Play from `w.from` to `w.to`, then go back to where it was (AudioPlayer.preview). @param {{from:number,to:number}} w */
   function hear(w) {
     ready(function () {
-      cur.hearTo = w.to;
-      cur.time = w.from;
-      cur.p.seek(w.from);
-      cur.p.play();
+      cur.p.preview(w.from, w.to);
       cur.playing = true;
       emit();
     });

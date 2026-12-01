@@ -98,15 +98,11 @@ describe('speed and the lock screen', () => {
 });
 
 describe('the card’s own markup', () => {
-  it('pins are buttons named by their time and criterion, placed by percent', () => {
-    const html = window.MGradeAudioMoments.pinsHtml([{ id: 'a"<b>', at: 134000, crit: 'c1' }], 536000, {
-      c1: 'Communicating <b>',
+  it('the wave’s pins are named by their time and criterion, placed as a fraction of the wave', () => {
+    const pins = window.MGradeAudioMoments.pinList([{ id: 'a', at: 134000, crit: 'c1' }], 536000, {
+      c1: 'Communicating',
     });
-    expect(html).toContain('type="button"');
-    expect(html).toContain('left:25.00%');
-    expect(html).toContain('aria-label="Comment at 2:14, Communicating &lt;b&gt;"');
-    expect(html).not.toContain('<b>');
-    expect(html).toContain('data-id="a&quot;&lt;b&gt;"');
+    expect(pins).toEqual([{ id: 'a', at: 134000 / 536000, label: '', name: 'Comment at 2:14, Communicating' }]);
   });
   it('with the flag off the card has no place for a recording', () => {
     localStorage.removeItem('fv-build-recordings');
@@ -115,5 +111,16 @@ describe('the card’s own markup', () => {
   it('a line about the work stays as it was when no recording is there', () => {
     expect(window.MGradeAudio.words({ assessment_id: 'x', enrollment_id: 'y' }, 2, '2 photos')).toBe('2 photos');
     expect(window.MGradeAudio.words(null, 0, '0 photos')).toBe('0 photos');
+  });
+});
+
+describe('the wave for the whole recording', () => {
+  it('lays the parts end to end, the loudest under each slice', () => {
+    const parts = [part('a', 1000, { peaks: [10, 90] }), part('b', 1000, { peaks: [30, 30] })];
+    expect(M.peaksOf(parts, 4)).toEqual([10, 90, 30, 30]);
+  });
+  it('follows the kept ranges and gives 0 for a part with no peaks', () => {
+    const parts = [part('a', 2000, { peaks: [10, 20, 30, 40], keep: [[1000, 2000]] }), part('b', 1000)];
+    expect(M.peaksOf(parts, 2)).toEqual([40, 0]);
   });
 });

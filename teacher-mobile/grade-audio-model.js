@@ -129,6 +129,36 @@ window.MGradeAudioModel = (function () {
     return out;
   }
 
+  /**
+   * Bars for the whole recording, n of them, 0-100 each: the loudest of the part's own peaks under each slice,
+   * with the part's kept ranges laid end to end as they play.
+   * @param {any[]} parts @param {number} n
+   */
+  function peaksOf(parts, n) {
+    var segs = window.RecordingModel.segments(parts || []);
+    var total = window.RecordingModel.total(parts || []);
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * total;
+      var b = ((i + 1) / n) * total;
+      var top = 0;
+      for (var k = 0; k < 3; k++) top = Math.max(top, peakAt(segs, a + ((b - a) * (k + 0.5)) / 3));
+      out.push(top);
+    }
+    return out;
+  }
+
+  /** The part's peak under timeline time t, 0 when the part has none. @param {any[]} segs @param {number} t */
+  function peakAt(segs, t) {
+    var seg = segs.find(function (/** @type {any} */ s) {
+      return t >= s.offset && t <= s.offset + (s.to - s.from);
+    });
+    var peaks = seg && seg.part.peaks;
+    if (!peaks || !peaks.length || !(seg.part.ms > 0)) return 0;
+    var file = seg.from + (t - seg.offset);
+    return Number(peaks[clamp(Math.floor((file / seg.part.ms) * peaks.length), 0, peaks.length - 1)]) || 0;
+  }
+
   /** The speed after this one: 1×, 1.5×, 2×, round again. @param {number} rate */
   function nextSpeed(rate) {
     var i = SPEEDS.indexOf(rate);
@@ -160,6 +190,7 @@ window.MGradeAudioModel = (function () {
     percent: percent,
     pinLabel: pinLabel,
     byCriterion: byCriterion,
+    peaksOf: peaksOf,
     nextSpeed: nextSpeed,
     speedText: speedText,
     mediaTitles: mediaTitles,
