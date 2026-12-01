@@ -133,6 +133,7 @@ interface Window {
     /** Says which Blob an object URL stands for, so the WAV fallback can decode it; gives back the URL. */
     remember(url: string, blob: Blob): string;
     forget(url: string): void;
+    blobOf(url: string): Blob | null;
   };
   // Several files played as one timeline (shared/audio-player.js).
   AudioPlayer: {

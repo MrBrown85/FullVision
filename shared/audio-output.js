@@ -240,5 +240,7 @@
     position: position,
     remember: remember,
     forget: forget,
+    /** The file an object URL stands for, if it was remembered. @param {string} url */
+    blobOf: url => kept.get(url) || null,
   };
 })();
