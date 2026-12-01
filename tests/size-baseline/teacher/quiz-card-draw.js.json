@@ -1,0 +1,11 @@
+{
+  "lines": 772,
+  "functions": {
+    "make": 737,
+    "make > _cardHtml": 78,
+    "make > _choiceEditor": 76,
+    "make > _editHtml": 75,
+    "make > _evidenceHtml": 52,
+    "make > _settingsHtml": 66
+  }
+}

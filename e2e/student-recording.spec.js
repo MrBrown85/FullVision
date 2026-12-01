@@ -58,6 +58,12 @@ async function start(page, preset, { flag = true, slow = false } = {}) {
   return errors;
 }
 
+/** Playwright's WebKit may not record at all (no fake device): the tests that need a microphone say so and stop. */
+async function canRecord(page) {
+  const ok = await page.evaluate(() => window.AudioRecorder.support().record);
+  test.skip(!ok, 'this browser cannot record with a fake microphone');
+}
+
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
 const openPiece = page => piece(page).getByRole('button', { name: 'Send My Work' }).click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
@@ -84,6 +90,7 @@ for (const slow of [false, true]) {
     }) => {
       test.setTimeout(slow ? 150_000 : 60_000);
       const errors = await start(page, 'rec', { slow });
+      await canRecord(page);
       await openPiece(page);
       await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
       await fits(page);
@@ -215,6 +222,7 @@ test.describe('things go wrong', () => {
 
   test('a recording cut off by a reload is found again, and Save It as It Is keeps it', async ({ page }) => {
     await start(page, 'rec');
+    await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
@@ -334,6 +342,7 @@ test.describe('Your Recording', () => {
 test.describe('Show My Script', () => {
   test('appears with Write It Here writing, scrolls by itself and changes size', async ({ page }) => {
     await start(page, 'rec');
+    await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
     await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveCount(0);
@@ -388,6 +397,7 @@ test.describe('fit', () => {
         await page.getByRole('button', { name: 'Rename' }).click();
         await over('rename');
         await page.getByRole('button', { name: 'Cancel' }).click();
+        if (!(await page.evaluate(() => window.AudioRecorder.support().record))) return;
         await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
         await over('record');
         await page.getByRole('button', { name: 'Stop and save this part' }).waitFor();
