@@ -49,7 +49,7 @@ async function synthMic(page, quiet = 0) {
 async function start(page, preset, { flag = true, slow = false, quiet = 0, mic = true } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  if (process.env.FV_SYNTH_MIC && mic) await synthMic(page, quiet);
+  if ((process.env.FV_SYNTH_MIC || quiet) && mic) await synthMic(page, quiet);
   if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
   if (slow) {
     const cdp = await page.context().newCDPSession(page);
@@ -468,6 +468,7 @@ test.describe('Paste a Link', () => {
     await page.getByRole('button', { name: 'Send Link' }).click();
     await expect(page.getByRole('alert')).toContainText('https://');
     await field.fill('https://onedrive.live.com/recording-ep2');
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await fits(page);
     await named(page);
     await shot(page, '10');

@@ -152,6 +152,11 @@ window.RecLink = (function () {
       var R = S && S.screen === 'rec' && S.rec;
       if (!R || R.step !== 'link' || el.id !== 'sp-rec-link') return;
       R.linkText = el.value;
+      if (!R.linkErr) return;
+      R.linkErr = ''; // typing again takes the old complaint away, in place
+      el.removeAttribute('aria-invalid');
+      var msg = document.getElementById('sp-rec-link-err');
+      if (msg) msg.remove();
     },
     submit: function (/** @type {string} */ name) {
       var R = S && S.screen === 'rec' && S.rec;
