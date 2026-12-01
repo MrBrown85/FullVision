@@ -22,7 +22,12 @@ window.RecCardModel = (function () {
     if (isNaN(+t)) return '';
     try {
       var o = /** @type {Record<string,string>} */ ({});
-      new Intl.DateTimeFormat('en-CA', { timeZone: zone || 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' })
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone || 'America/Vancouver',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
         .formatToParts(t)
         .forEach(function (x) {
           o[x.type] = x.value;
@@ -54,7 +59,12 @@ window.RecCardModel = (function () {
     var h = 0;
     var m = '00';
     try {
-      new Intl.DateTimeFormat('en-CA', { timeZone: zone || 'America/Vancouver', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone || 'America/Vancouver',
+        hour: 'numeric',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
         .formatToParts(t)
         .forEach(function (x) {
           if (x.type === 'hour') h = Number(x.value) % 24;
@@ -79,13 +89,7 @@ window.RecCardModel = (function () {
     if (!d || !today) return '';
     var gap = daysBetween(d, today);
     var lead =
-      gap === 0
-        ? 'Today'
-        : gap === 1
-          ? 'Yesterday'
-          : gap > 1 && gap < 7
-            ? dayWords(d).split(',')[0]
-            : shortDay(d);
+      gap === 0 ? 'Today' : gap === 1 ? 'Yesterday' : gap > 1 && gap < 7 ? dayWords(d).split(',')[0] : shortDay(d);
     return lead + ', ' + clock(iso, zone);
   }
 

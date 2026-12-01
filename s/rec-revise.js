@@ -19,29 +19,29 @@ window.RecRevise = (function () {
     if (!S || !on()) return;
     var view = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
     var piece = view && view.work.filter((/** @type {any} */ x) => x.id === aid)[0];
-    Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(function (
-      /** @type {any[]} */ got,
-    ) {
-      var rec = got[0];
-      var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
-      var s = window.RecCardModel.split(got[2].comments);
-      window.RecPlay.stop();
-      S.rcr = {
-        aid: aid,
-        title: (piece && piece.title) || rec.title || 'Your Recording',
-        rec: rec,
-        urls: got[1],
-        criteria: got[2].criteria || [],
-        comments: s.comments,
-        sendBy: by,
-        now: Date.now(),
-        zone: window.RecCard.zone(),
-        msg: '',
-      };
-      S.screen = 'rec-revise';
-      StudentPage.paint('#sp-rcr-title');
-      if (window.scrollTo) window.scrollTo(0, 0);
-    });
+    Promise.all([window.RecData.load(aid), window.RecData.urls(aid), window.RecData.feedback(aid)]).then(
+      function (/** @type {any[]} */ got) {
+        var rec = got[0];
+        var by = (rec.revise && rec.revise.sendBy) || (piece && piece.revision && piece.revision.reviseBy) || '';
+        var s = window.RecCardModel.split(got[2].comments);
+        window.RecPlay.stop();
+        S.rcr = {
+          aid: aid,
+          title: (piece && piece.title) || rec.title || 'Your Recording',
+          rec: rec,
+          urls: got[1],
+          criteria: got[2].criteria || [],
+          comments: s.comments,
+          sendBy: by,
+          now: Date.now(),
+          zone: window.RecCard.zone(),
+          msg: '',
+        };
+        S.screen = 'rec-revise';
+        StudentPage.paint('#sp-rcr-title');
+        if (window.scrollTo) window.scrollTo(0, 0);
+      },
+    );
   }
 
   /** Back to Assignments, and the card is read again. */

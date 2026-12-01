@@ -68,6 +68,9 @@
     var ok = baseStart(state, kind);
     var m = /^rec(?:-([a-z]+))?$/.exec(kind || '');
     preset = ok && m ? m[1] || 'none' : '';
+    // A returned recording has Reflect on Feedback on, as artboard 33 shows it (the page sets demoReflect after this returns).
+    if (preset === 'returned')
+      Object.defineProperty(state, 'demoReflect', { get: () => true, set: () => {}, configurable: true });
     return ok;
   };
   var basePiece = RS.demoPiece;

@@ -68,7 +68,9 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-const openPiece = page => piece(page).getByRole('button', { name: 'Send My Work' }).click();
+// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+const openPiece = page =>
+  piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
 const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => rows.map(r => r.dataset.part));
 

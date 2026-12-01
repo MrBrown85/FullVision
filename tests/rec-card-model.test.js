@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 const X = window.RecCardModel;
 const M = window.RecordingModel;
-const part = (id, ms, extra) => Object.assign({ id, name: '', by: 'me', speakers: ['me'], ms, mime: 'audio/webm' }, extra);
+const part = (id, ms, extra) =>
+  Object.assign({ id, name: '', by: 'me', speakers: ['me'], ms, mime: 'audio/webm' }, extra);
 
 describe('which card a recording gets', () => {
   const rec = (status, extra) => Object.assign({ status, window: 'open', parts: [part('a', 1000)] }, extra);
@@ -53,7 +54,10 @@ describe('a teacher’s level-click mark is not a comment', () => {
 });
 
 describe('the comment under the playhead', () => {
-  const comments = [{ id: 'a', at: 1000 }, { id: 'b', at: 5000 }];
+  const comments = [
+    { id: 'a', at: 1000 },
+    { id: 'b', at: 5000 },
+  ];
   it('lights the last comment at or before the time, and none before the first', () => {
     expect(X.activeAt(comments, 0)).toBe(null);
     expect(X.activeAt(comments, 999)).toBe(null);
@@ -66,7 +70,12 @@ describe('the comment under the playhead', () => {
 
 describe('comments on a part', () => {
   const parts = [part('p1', 4000), part('p2', 6000), part('p3', 2000)];
-  const comments = [{ id: 'a', at: 0 }, { id: 'b', at: 3999 }, { id: 'c', at: 4000 }, { id: 'd', at: 12000 }];
+  const comments = [
+    { id: 'a', at: 0 },
+    { id: 'b', at: 3999 },
+    { id: 'c', at: 4000 },
+    { id: 'd', at: 12000 },
+  ];
   it('goes by where the part sits on the whole timeline; the end belongs to the last part', () => {
     expect(X.onPart(comments, parts, 'p1').map(c => c.id)).toEqual(['a', 'b']);
     expect(X.onPart(comments, parts, 'p2').map(c => c.id)).toEqual(['c']);

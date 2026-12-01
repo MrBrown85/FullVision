@@ -25,7 +25,11 @@ window.RecCardView = (function () {
       rec.parts
         .map(
           (/** @type {any} */ p) =>
-            '<span style="flex:' + Math.max(1, M().partMs(p)) + ';background:' + M().colour(rec.members, p.by, rec.me).solid + '"></span>',
+            '<span style="flex:' +
+            Math.max(1, M().partMs(p)) +
+            ';background:' +
+            M().colour(rec.members, p.by, rec.me).solid +
+            '"></span>',
         )
         .join('') +
       '</div>'
@@ -35,12 +39,19 @@ window.RecCardView = (function () {
   /** The newest part's time, "Last recorded Wed, 7:40 p.m.". @param {any} c */
   function lastLine(c) {
     var at = c.rec.parts.reduce((/** @type {string} */ m, /** @type {any} */ p) => (p.at > m ? p.at : m), '');
-    return at ? 'Last recorded ' + X().whenWords(at, c.now, c.zone) : '';
+    return at
+      ? 'Last recorded ' +
+          X()
+            .whenWords(at, c.now, c.zone)
+            .replace(/^(Today|Yesterday)/, w => w.toLowerCase())
+      : '';
   }
 
   /** A button that acts on this piece. @param {string} kind @param {string} act @param {string} icon @param {string} label @param {any} c */
   function btn(kind, act, icon, label, c) {
-    return U.btn(kind, act, icon, label, ' data-piece="' + esc(c.p.id) + '"');
+    var html = U.btn(kind, act, icon === 'play' ? 'mic' : icon, label, ' data-piece="' + esc(c.p.id) + '"');
+    // The play triangle is filled, not a line icon: RecUi draws it apart from the line icons.
+    return icon === 'play' ? html.replace(/<svg[\s\S]*?<\/svg>/, U.play(18)) : html;
   }
 
   /** A line that says something went wrong with the last press. @param {any} c */

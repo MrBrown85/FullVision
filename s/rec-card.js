@@ -43,20 +43,22 @@ window.RecCard = (function () {
       if (!store.rows) store.rows = [];
       repaint();
     };
-    window.RecData.list().then(function (/** @type {any[]} */ rows) {
-      store.rows = rows || [];
-      var takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
-      return Promise.all(
-        takes.map(r =>
-          window.RecData.load(r.assessmentId).then(
-            (/** @type {any} */ rec) => {
-              store.recs[r.assessmentId] = rec;
-            },
-            () => {},
+    window.RecData.list()
+      .then(function (/** @type {any[]} */ rows) {
+        store.rows = rows || [];
+        var takes = store.rows.filter(r => r.settings && r.settings.takesRecording);
+        return Promise.all(
+          takes.map(r =>
+            window.RecData.load(r.assessmentId).then(
+              (/** @type {any} */ rec) => {
+                store.recs[r.assessmentId] = rec;
+              },
+              () => {},
+            ),
           ),
-        ),
-      );
-    }).then(done, done);
+        );
+      })
+      .then(done, done);
   }
 
   /** Reads everything again; what is drawn stays until the new answer is in. */
@@ -80,7 +82,7 @@ window.RecCard = (function () {
     var row = (store.rows || []).filter(r => r.assessmentId === p.id)[0];
     var st = X.stateOf(rec, row && row.summary ? row.summary.newFromPartner : 0);
     var V = /** @type {any} */ (window.RecCardView);
-    return V[st] ? '<div class="sp-rc sp-rc-' + st + '" data-rc="' + st + '">' + V[st](ctxOf(p)) + '</div>' : '';
+    return V[st] ? '<div class="sp-rc" data-rc="' + st + '">' + V[st](ctxOf(p)) + '</div>' : '';
   }
 
   /** What a partner added that the student has not opened: the Assignments badge. */
@@ -120,7 +122,8 @@ window.RecCard = (function () {
     window.RecData.urls(aid).then(function (/** @type {Record<string,string>} */ urls) {
       window.RecPlay.toggle(key, function () {
         var M = window.RecordingModel;
-        if (key.indexOf('all:') === 0) return { segments: M.segments(rec.parts), urlOf: (/** @type {any} */ p) => urls[p.id] };
+        if (key.indexOf('all:') === 0)
+          return { segments: M.segments(rec.parts), urlOf: (/** @type {any} */ p) => urls[p.id] };
         var part = rec.parts.filter((/** @type {any} */ x) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });

@@ -51,7 +51,10 @@ window.RecHear = (function () {
   function player(H) {
     if (H.player) return H.player;
     var M = window.RecordingModel;
-    var p = window.AudioPlayer.create({ segments: M.segments(H.rec.parts), urlOf: (/** @type {any} */ x) => H.urls[x.id] });
+    var p = window.AudioPlayer.create({
+      segments: M.segments(H.rec.parts),
+      urlOf: (/** @type {any} */ x) => H.urls[x.id],
+    });
     H.total = p.duration() || M.total(H.rec.parts);
     H.offs = [
       p.on('time', (/** @type {number} */ ms) => tick(H, ms)),
@@ -153,6 +156,7 @@ window.RecHear = (function () {
         comments: s.comments,
         marks: s.marks,
         wave: window.RecHearView.peaksOf(rec),
+        total: window.RecordingModel.total(rec.parts),
         rate: 0,
         player: null,
         piece: piece,
@@ -212,8 +216,7 @@ window.RecHear = (function () {
       if (state.screen === 'rec-listen' && state.rch) {
         state.rch.root = root;
         drawn(state.rch);
-      }
-      else if (state.rch) {
+      } else if (state.rch) {
         release(state.rch);
         state.rch = null;
       }

@@ -64,7 +64,7 @@ window.RecHearView = (function () {
             '" title="' +
             esc(name) +
             '">' +
-            esc(name) +
+            esc(M().partMs(p) < M().total(rec.parts) * 0.14 ? String(i + 1) : name) +
             '</span>'
           );
         })
@@ -119,7 +119,9 @@ window.RecHearView = (function () {
       controls(H) +
       '</section>' +
       (H.comments.length
-        ? '<div class="sp-rcl-list" role="list">' + H.comments.map((/** @type {any} */ c) => comment(H, c)).join('') + '</div>'
+        ? '<div class="sp-rcl-list" role="list">' +
+          H.comments.map((/** @type {any} */ c) => comment(H, c)).join('') +
+          '</div>'
         : '') +
       (reflect
         ? '<button type="button" class="sp-btn sp-btn-tint sp-rcl-reflect" data-act="rcl-reflect">' +
