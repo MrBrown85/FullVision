@@ -45,11 +45,11 @@
   function _gradeSubmissionsHtml(cid, a, shownIds, tograde) {
     if (pageState.focusStudentId || !GraderWork.workOn(cid, a)) return '';
     if (!(tograde != null ? tograde : GraderWork.workCounts(cid, a.id, shownIds).tograde)) return '';
-    return (
+    var button =
       '<button type="button" class="assess-grade-work-btn" data-action="gradeSubmissions" data-aid="' +
       a.id +
-      '">Grade Submissions</button>'
-    );
+      '">Grade Submissions</button>';
+    return window.AssignAudio ? AssignAudio.gradeHtml(cid, a, button) : button;
   }
 
   /* The open card's header (AssignmentsPage board): Grade Submissions

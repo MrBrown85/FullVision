@@ -1794,6 +1794,7 @@
             SW.startHtml(send, p) +
             SWD.hintHtml(SW.hint(p), p) +
             '</div>') +
+      (window.TeamSend ? window.TeamSend.blockHtml(send, p) : '') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
       window.SendNote.html(send.note, NOTE_MAX) +
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
