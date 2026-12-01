@@ -53,7 +53,7 @@ In the **Set Everyone To** row, choose a level, then confirm in the dialog. Only
 1. Beside the student's name, choose **Missing**, **Excused** or **Late**. Choose it again to remove it.
 2. Missing and Excused apply only to a student with no score or comment on the work. Clear those first.
 
-Missing work counts as 0 in the course % and is left out of competency proficiency. Excused work is left out of both. Late work is scored as usual.
+Missing work counts as 0 in the course % (unless the class has Missing Counts as 0 turned off) and is left out of competency proficiency. Excused work is left out of both. Late work is scored as usual.
 
 ## Add a Comment
 

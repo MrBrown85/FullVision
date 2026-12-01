@@ -452,7 +452,10 @@ describe('the stand-in server', () => {
     const body = prelude.slice(from, prelude.indexOf('$function$;', from));
     const batchA = read('migrations/2026110902_grade_return.sql');
     const patch = batchA.slice(batchA.indexOf("array['public.update_course(uuid,jsonb)'"));
-    return body + patch.slice(0, patch.indexOf("array['public.move_rubric_scores"));
+    // Missing Counts as 0's edit to it (migrations/2026113001_missing_counts_zero.sql, edit 1).
+    const missing = read('migrations/2026113001_missing_counts_zero.sql');
+    const edit1 = missing.slice(missing.indexOf("(1, 'public.update_course(uuid,jsonb)'"), missing.indexOf('(2, '));
+    return body + patch.slice(0, patch.indexOf("array['public.move_rubric_scores")) + edit1;
   }
 
   it('reads every column of update_course the way the live function does: only from a key the patch has', () => {

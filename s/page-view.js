@@ -1914,13 +1914,12 @@ window.StudentPageView = (function () {
       );
   }
 
-  /* One piece's row: its title, a line on where it stands, and what it got.
-     The line says when it was sent, that Missing counts as 0 in a class
-     with a course % (a Proficiency class leaves Missing work out of a
-     level), and what an updated result was. A blue dot marks a result not
-     opened yet. */
+  /* One piece's row: its title, a line on where it stands, and what it got. The line says when it was sent, that
+     Missing counts as 0 in a class with a course % (a Proficiency class, or one with Missing Counts as 0 off, leaves
+     Missing work out), and what an updated result was. A blue dot marks a result not opened yet. */
   function learningRowHtml(p, view) {
-    var zero = view.course && view.course.gradingSystem !== 'proficiency';
+    var cfg = (view.learning && view.learning.config) || {};
+    var zero = view.course && view.course.gradingSystem !== 'proficiency' && cfg.missingCountsZero !== false;
     var sub = '';
     var chip = '';
     var act = '';
@@ -1964,9 +1963,8 @@ window.StudentPageView = (function () {
       '</span>' +
       chip +
       (fresh ? '<span class="sp-hidden-title">New</span>' : '');
-    /* A result not opened yet carries its id as data-unseen: it counts as
-       opened once its row has been on screen (DECISIONS, "Student page
-       build rulings (2026-11-10, later)" 5), as the Back cards' did. */
+    /* A result not opened yet carries its id as data-unseen: it counts as opened once its row has been on screen
+       (DECISIONS, "Student page build rulings (2026-11-10, later)" 5), as the Back cards' did. */
     return (
       '<li' +
       (fresh ? ' data-unseen="' + esc(p.id) + '"' : '') +

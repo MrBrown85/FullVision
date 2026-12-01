@@ -48,7 +48,7 @@ window.CmPctView = (function () {
     );
   }
 
-  // The weight bar, the categories and Show the % As.
+  // The weight bar, the categories, Show the % As and Missing Counts as 0.
   function bodyHtml(cid) {
     var ed = editing(cid);
     return (
@@ -58,6 +58,7 @@ window.CmPctView = (function () {
       CmGradingBars.renderWeightBar(cid, ed) +
       categoriesHtml(cid, ed) +
       roundHtml(cid, ed) +
+      CmPctMissing.html(cid, ed) +
       '</div>'
     );
   }

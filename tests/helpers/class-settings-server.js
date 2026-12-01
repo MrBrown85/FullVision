@@ -67,13 +67,19 @@ export const UPDATE_COURSE_COLUMNS = {
   level_order: 'coalesce',
   folders_count_as_one: 'key',
   courses_count_equally: 'key',
+  missing_counts_zero: 'key',
   curriculum_tags: 'key',
   student_page_enabled: 'key',
   return_grades: 'key',
 };
 
 /* A JSON null for these is not null in the column. */
-const NULL_BECOMES = { folders_count_as_one: true, courses_count_equally: false, student_page_enabled: false };
+const NULL_BECOMES = {
+  folders_count_as_one: true,
+  courses_count_equally: false,
+  missing_counts_zero: true,
+  student_page_enabled: false,
+};
 
 export function applyUpdateCourse(row, patch) {
   patch = clone(patch) || {}; // as it crosses the wire: undefined keys are gone
@@ -119,6 +125,7 @@ function courseRow(start) {
       level_order: 'desc',
       folders_count_as_one: true,
       courses_count_equally: false,
+      missing_counts_zero: true,
       curriculum_tags: null,
       student_page_enabled: false,
       return_grades: null,

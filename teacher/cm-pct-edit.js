@@ -11,7 +11,8 @@
    - the categories as Edit found them, so Cancel puts back every name,
      weight, order and Calculation (the rows themselves stay in
      CmEditActions' _cmCatState, which saves them as it always has);
-   - Show the % As, held until Save;
+   - Show the % As and Missing Counts as 0, held until Save (Missing asks first when a grade would move, and
+     offers Undo);
    - the assessments moved out of a deleted category, or given one, which
      are sent with Save and not before;
    - the question before leaving the tab, the class or Class Settings with
@@ -35,6 +36,8 @@ window.CmPctEdit = (function () {
   var _snap = null;
   /** @type {{ cid: string, whole: boolean } | null} */
   var _round = null;
+  /** @type {{ cid: string, zero: boolean } | null} */
+  var _missing = null;
   var _busy = false;
   // Which card's buttons were pressed last: the focus goes back there.
   var _from = 'pts';
@@ -74,6 +77,7 @@ window.CmPctEdit = (function () {
   }
   function open(cid) {
     _round = null;
+    _missing = null;
     _busy = false;
     take(cid);
   }
@@ -87,6 +91,7 @@ window.CmPctEdit = (function () {
     var s = _snap;
     _snap = null;
     _round = null;
+    _missing = null;
     _busy = false;
     if (!s || !s.taken) return;
     var st = cat(s.cid);
@@ -108,13 +113,21 @@ window.CmPctEdit = (function () {
   function roundOf(cid) {
     return _round && _round.cid === cid ? _round.whole : getRoundWholePercent(cid);
   }
+  function missingOf(cid) {
+    return _missing && _missing.cid === cid ? _missing.zero : getMissingCountsZero(cid);
+  }
   function moves(cid) {
     var m = cat(cid).moves;
     return m && Object.keys(m).length ? m : null;
   }
   function changed(cid) {
     if (!editing(cid)) return false;
-    return !!cat(cid).dirty || !!moves(cid) || roundOf(cid) !== getRoundWholePercent(cid);
+    return (
+      !!cat(cid).dirty ||
+      !!moves(cid) ||
+      roundOf(cid) !== getRoundWholePercent(cid) ||
+      missingOf(cid) !== getMissingCountsZero(cid)
+    );
   }
   // Save can be pressed: something changed, on either card, and the categories can be saved.
   function saveable(cid) {
@@ -135,6 +148,12 @@ window.CmPctEdit = (function () {
     _round = { cid: cid, whole: value !== 'decimal' };
     CmPtsEdit.host().render();
   }
+  function pickMissing(zero) {
+    var cid = CmPtsEdit.selected();
+    if (!editing(cid)) return;
+    _missing = { cid: cid, zero: zero };
+    CmPtsEdit.host().render();
+  }
 
   /* ── Save ────────────────────────────────────────────────── */
   // A changed Calculation moves the course % of every term: with a term already ended, asked first.
@@ -148,6 +167,7 @@ window.CmPctEdit = (function () {
     });
   }
   function ask(cid, go) {
+    if (missingOf(cid) !== getMissingCountsZero(cid)) return CmPctMissing.ask(cid, missingOf(cid), go);
     var ended = cat(cid).dirty && modeChanged(cid) ? CmPtsEdit.host().endedTerm(cid) : null;
     if (!ended) return go();
     showConfirm(
@@ -223,9 +243,15 @@ window.CmPctEdit = (function () {
         return false;
       }
       if (roundOf(cid) !== getRoundWholePercent(cid)) writeRound(cid, roundOf(cid));
+      var missing = missingOf(cid) !== getMissingCountsZero(cid);
+      // Undo for Missing only when the markers are not saved too: their Save has an Undo of its own.
+      var alone = missing && !CmPtsEdit.dirty(cid);
+      if (missing) CmPctMissing.write(cid, missingOf(cid));
       rest();
+      if (alone) CmPctMissing.offerUndo(cid, !missingOf(cid));
       _snap = null;
       _round = null;
+      _missing = null;
       return true;
     });
   }
@@ -275,6 +301,8 @@ window.CmPctEdit = (function () {
     refreshSave: refreshSave,
     roundOf: roundOf,
     pickRound: pickRound,
+    missingOf: missingOf,
+    pickMissing: pickMissing,
     ask: ask,
     commit: commit,
     saveCategoryList: saveCategoryList,

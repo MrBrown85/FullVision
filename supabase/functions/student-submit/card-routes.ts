@@ -291,6 +291,7 @@ const LEARNING_COURSE = [
   'timezone',
   'folders_count_as_one',
   'courses_count_equally',
+  'missing_counts_zero',
 ];
 /* For each of the class's skills from the BC bank, its Next Step sentences
    (the step toward the level above, at Emerging, Developing and

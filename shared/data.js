@@ -4746,10 +4746,9 @@ function _applyBundleCourseConfig(cid, row, courseRow) {
   var unsent = _unsentCourseChanges(cid);
   var serverRow = courseRow; // as the server sent it, before this device's unsent changes
   if (hasCourseRow) courseRow = Object.assign({}, courseRow, unsent);
-  // A setting only this device has is sent up, unless a save of this
-  // class's settings was discarded (or an older one still waits to be
-  // weighed): then nothing of that save may reach the server, and the
-  // server's "never set" stands here too.
+  // A setting only this device has is sent up, unless a save of this class's settings was discarded (or an older one
+  // still waits to be weighed): then nothing of that save may reach the server, and the server's "never set" stands
+  // here too.
   var sendUp = !(_classMeta(cid) || {}).noSendUp && !_oldSettingsSaveWaits(cid);
   Object.keys(_COURSE_CONFIG_COLUMNS).forEach(function (field) {
     var column = _COURSE_CONFIG_COLUMNS[field];
@@ -4761,19 +4760,16 @@ function _applyBundleCourseConfig(cid, row, courseRow) {
       else delete config[field];
     }
   });
-  // The calculation method and decay weight come on the course row. The
-  // server never holds null for the method; a null weight is the default.
+  // The calculation method and decay weight come on the course row. The server never holds null for the method; a null
+  // weight is the default.
   //
-  // One case keeps this device's instead and sends it up, once: the row
-  // has never been updated since it was made (updated_at is created_at).
-  // Then no computer has ever changed a setting of this class on the
-  // server, so a method this device holds that differs from the row's is
-  // not an old copy of something changed elsewhere: it is one the server
-  // never got. That is a class restored from a backup by the build before
-  // this fix, which sent the server Average 65% whatever the backup's
-  // settings said (shared/backup-restore.js restoredCourse) and counted on
-  // the next settings save to put it right. Any update of the row since
-  // (by any computer, of any setting) ends this: the server's then wins.
+  // One case keeps this device's instead and sends it up, once: the row has never been updated since it was made
+  // (updated_at is created_at). Then no computer has ever changed a setting of this class on the server, so a method
+  // this device holds that differs from the row's is not an old copy of something changed elsewhere: it is one the
+  // server never got. That is a class restored from a backup by the build before this fix, which sent the server
+  // Average 65% whatever the backup's settings said (shared/backup-restore.js restoredCourse) and counted on the next
+  // settings save to put it right. Any update of the row since (by any computer, of any setting) ends this: the
+  // server's then wins.
   var neverUpdated = _courseRowNeverUpdated(serverRow) && sendUp;
   if (hasCourseRow && 'calc_method' in courseRow) {
     var rowMethod = typeof courseRow.calc_method === 'string' && courseRow.calc_method ? courseRow.calc_method : null;
@@ -4826,13 +4822,16 @@ function _applyBundleCourseConfig(cid, row, courseRow) {
     if (courseRow.courses_count_equally === true) config.coursesCountEqually = true;
     else delete config.coursesCountEqually;
   }
-  // The student page's build switch and Return Grades come on the course row
-  // (migrations/2026110902_grade_return.sql). The server never holds null
-  // for the switch; a bundle from before the column reads as off. Return
-  // Grades is 'on_return', 'on_save' or null for no choice made: the key is
-  // always written, null included, so a class whose settings came from the
-  // server can be told from one whose saved copy is from before the column
-  // (saveCourseConfig sends Return Grades only when it knows it).
+  // Missing Counts as 0, the same way; a bundle from before the column reads as on.
+  if (courseRow && typeof courseRow === 'object' && 'missing_counts_zero' in courseRow) {
+    if (courseRow.missing_counts_zero === false) config.missingCountsZero = false;
+    else delete config.missingCountsZero;
+  }
+  // The student page's build switch and Return Grades come on the course row (migrations/2026110902_grade_return.sql).
+  // The server never holds null for the switch; a bundle from before the column reads as off. Return Grades is
+  // 'on_return', 'on_save' or null for no choice made: the key is always written, null included, so a class whose
+  // settings came from the server can be told from one whose saved copy is from before the column (saveCourseConfig
+  // sends Return Grades only when it knows it).
   var hasSwitch = !!courseRow && typeof courseRow === 'object' && 'student_page_enabled' in courseRow;
   if (hasSwitch) {
     if (courseRow.student_page_enabled === true) config.student_page_enabled = true;

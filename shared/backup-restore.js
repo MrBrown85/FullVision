@@ -294,9 +294,9 @@
       level_order: config.levelOrder === 'asc' ? 'asc' : 'desc',
       folders_count_as_one: config.foldersCountAsOne !== false,
       courses_count_equally: config.coursesCountEqually === true,
-      // The student page (docs/plans/student-page-build-plan.md): a restored
-      // class starts with it off, whatever the backup's class had, as a
-      // duplicated class does; its Return Grades choice comes along.
+      missing_counts_zero: config.missingCountsZero !== false,
+      // The student page (docs/plans/student-page-build-plan.md): a restored class starts with it off, whatever the
+      // backup's class had, as a duplicated class does; its Return Grades choice comes along.
       student_page_enabled: false,
       return_grades:
         config.return_grades === 'on_return' || config.return_grades === 'on_save' ? config.return_grades : null,

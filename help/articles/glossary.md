@@ -147,7 +147,7 @@ A Calculation Method that sorts the scores and takes the middle one. With an eve
 
 ### Missing
 
-A status for work that was not handed in; work is Missing only when it is marked Missing, whatever its due date. It counts as 0 in the course % and is left out of competency proficiency as no evidence.
+A status for work that was not handed in; work is Missing only when it is marked Missing, whatever its due date. It counts as 0 in the course % unless the class has Missing Counts as 0 turned off, and is left out of competency proficiency as no evidence.
 
 ### Mode
 

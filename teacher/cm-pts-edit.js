@@ -348,6 +348,7 @@ window.CmPtsEdit = (function () {
     else if (action === 'cmPtsUse') _host.openCopy({ only: 'gradingScale' });
     else if (action === 'cmPtsPick') pick(el);
     else if (action === 'cmPtsGhost') ghost(el);
+    else if (action === 'cmPtsMissing') CmPctEdit.pickMissing(!!(el && el.checked));
     else return false;
     return true;
   }

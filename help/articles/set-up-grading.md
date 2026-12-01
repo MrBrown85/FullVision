@@ -9,6 +9,8 @@ pages:
 demo: /dashboard
 labels:
   - Class Settings
+  - Missing Counts as 0
+  - Undo
   - Grading
   - Grading System
   - Proficiency
@@ -54,5 +56,7 @@ shots:
 **Check With a Student** shows one student's grade with the settings as they stand. It updates when a setting changes. While you edit **Points and Proficiency**, it shows the grade with your changes and what it was before.
 
 **Points and Proficiency** sets what each score counts as in the course % and where each proficiency starts on a points score. It and **Course Percentage** stay locked so a stray drag changes nothing: one **Edit** opens both, to move a marker or a % tab, drag a weight, or change a category or Show the % As, then **Save**, or **Cancel** to leave everything as it was. A dashed mark stays where a marker was saved; click it to put the marker back. If the change moves any student's course %, FullVision asks first and lists what moved. **BC Letter Bands** puts every marker on the BC letter scale.
+
+**Missing Counts as 0**, under Course Percentage, is on unless you turn it off. On, work you mark Missing counts as 0 in the course % until it is handed in. Off, the work still shows as Missing everywhere, on reports and on the student's page, but it leaves the % alone, as work you haven't marked yet does. Turn it off if you don't give zeros. If the change moves any student's course %, FullVision says how many first, and **Undo** puts it back.
 
 To use the settings of another class, choose **Copy Grading Setup…** at the top of the tab. To copy only the markers, choose **Use in Other Classes…** beside **Edit**.

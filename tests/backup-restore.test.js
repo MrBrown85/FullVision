@@ -348,6 +348,7 @@ describe('restore class from backup', () => {
         level_order: 'asc',
         folders_count_as_one: false,
         courses_count_equally: true,
+        missing_counts_zero: true,
         // The student page: a restored class starts with it off, and with
         // the backup's Return Grades choice (none in this backup).
         student_page_enabled: false,

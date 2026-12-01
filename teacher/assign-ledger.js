@@ -206,12 +206,12 @@
     var max = parseFloat(grid.dataset.max) || 100;
     var vals = [];
     var left = 0;
-    // Missing counts as 0 in the Average, as in the course % and the
-    // gradebook's Class Average (classColumnAverage); Excused is left out.
+    // As in the course % and classColumnAverage: Missing counts as 0 (unless Missing Counts as 0 is off), Excused not.
     var missing = 0;
+    var zeroes = getMissingCountsZero(pageState.activeCourse);
     rows.forEach(function (r) {
       if (r.classList.contains('has-status')) {
-        if (r.querySelector('[data-status="NS"][aria-pressed="true"]')) missing++;
+        if (zeroes && r.querySelector('[data-status="NS"][aria-pressed="true"]')) missing++;
         return;
       }
       var inp = r.querySelector('.gb-pts-input');

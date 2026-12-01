@@ -147,6 +147,7 @@ interface Window {
   CmPtsRuler: unknown;
   CmPtsEdit: unknown;
   CmPctEdit: unknown;
+  CmPctMissing: unknown;
   CmPctView: unknown;
   CmPtsSave: unknown;
   CmPtsPointer: unknown;
@@ -585,6 +586,7 @@ declare var CmImportPronouns: any;
 declare var CmPtsRuler: any;
 declare var CmPtsEdit: any;
 declare var CmPctEdit: any;
+declare var CmPctMissing: any;
 declare var CmPctView: any;
 declare var CmPtsSave: any;
 declare var CmPtsPointer: any;

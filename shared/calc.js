@@ -978,10 +978,9 @@ function getRubricAssessmentScore(cid, assessment, entries) {
   return Math.max(0, Math.min(4, weightedSum / totalWeight));
 }
 
-/* A rubric assessment's points for one student, for the course %: each
-   scored criterion's value out of its top value, times its weight. Excused
-   is null; not submitted is 0 out of every criterion's top value.
-   Undefined when the assessment isn't rubric-scored. */
+/* A rubric assessment's points for one student, for the course %: each scored criterion's value out of its top value,
+   times its weight. Excused is null; not submitted is 0 out of every criterion's top value. Undefined when the
+   assessment isn't rubric-scored. With Missing Counts as 0 off, not submitted is null. */
 function _rubricAssessmentPoints(cid, studentId, assessment) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry) {
     return entry.assessmentId === assessment.id;
@@ -991,7 +990,7 @@ function _rubricAssessmentPoints(cid, studentId, assessment) {
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
   if (status === 'NS') {
-    var full = _rubricFullPoints(cid, assessment).possible;
+    var full = getMissingCountsZero(cid) ? _rubricFullPoints(cid, assessment).possible : 0;
     return full > 0 ? { earned: 0, possible: full } : null;
   }
   if (!scored) return null;
@@ -1021,10 +1020,9 @@ function _rubricFullPoints(cid, assessment) {
   return { possible: possible, criteria: criteria.length };
 }
 
-/* A competency removed from the class (section.removed_at) keeps its scores
-   so it can come back, but they stop counting: only the class's own
-   competencies count toward an assessment and the course % (Colin,
-   2026-10-22). A class with no competencies yet removes nothing. */
+/* A competency removed from the class (section.removed_at) keeps its scores so it can come back, but they stop
+   counting: only the class's own competencies count toward an assessment and the course % (Colin, 2026-10-22). A class
+   with no competencies yet removes nothing. */
 function _isRemovedCompetency(cid, tagId) {
   return !isUnlinkedTag(tagId) && getAllTags(cid).length > 0 && !getSectionForTag(cid, tagId);
 }
@@ -1050,8 +1048,8 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
     return null;
   }
   if (status === 'NS') {
-    _assessmentOverallCache[cacheKey] = 0;
-    return 0;
+    _assessmentOverallCache[cacheKey] = getMissingCountsZero(cid) ? 0 : null; // Missing Counts as 0 off: no evidence
+    return _assessmentOverallCache[cacheKey];
   }
 
   var entries = _orderedEntries(cid, studentId).filter(function (entry) {
@@ -1108,14 +1106,12 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
   return result;
 }
 
-/* The mean of a student's overall levels on a group of assessments, each
-   counted its Factor times. { mean, count }, or null when none is scored.
-   Missing work follows the class's grading style (Colin, 2026-11-03): in a
-   Proficiency or Both class it is no evidence here, as in competency
-   proficiency (the BC scale has no level 0); in a Letter class all of it,
-   points, proficiency and rubric work, is a 0 level, so the level agrees
-   with the % beside it. Competency proficiency leaves it out in every
-   class; the % and the column Class Averages keep their rules. */
+/* The mean of a student's overall levels on a group of assessments, each counted its Factor times. { mean, count }, or
+   null when none is scored. Missing work follows the class's grading style (Colin, 2026-11-03): in a Proficiency or
+   Both class it is no evidence here, as in competency proficiency (the BC scale has no level 0); in a Letter class all
+   of it, points, proficiency and rubric work, is a 0 level, so the level agrees with the % beside it. Competency
+   proficiency leaves it out in every class; the % and the column Class Averages keep their rules. With Missing Counts
+   as 0 off, Missing is no evidence in every class (getAssessmentOverallScore). */
 function _factoredMeanLevel(cid, studentId, assessments) {
   var sum = 0;
   var factors = 0;
@@ -1242,15 +1238,15 @@ function courseHasEnded(cid) {
   return !!(today && last.ends_on && today >= last.ends_on);
 }
 
-/* A points-scored assessment's points for one student, or null when it
-   doesn't count: excused, or not graded yet. Not submitted counts as 0.
-   Points work can earn extra credit up to twice its maximum. */
+/* A points-scored assessment's points for one student, or null when it doesn't count: excused, or not graded yet. Not
+   submitted counts as 0. Points work can earn extra credit up to twice its maximum. With Missing Counts as 0 off, it is
+   null. */
 function _assessmentPoints(cid, studentId, assessment) {
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
   var possible = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : Number(assessment.maxPoints) || 0;
   if (!(possible > 0)) return null;
-  if (status === 'NS') return { earned: 0, possible: possible };
+  if (status === 'NS') return getMissingCountsZero(cid) ? { earned: 0, possible: possible } : null;
   var entry = _pieceScoreEntry(cid, studentId, assessment, _holdsPoints);
   if (!isScoreEntered(assessment, entry)) return null;
   var cap = isCompletionScored(assessment) ? possible : possible * POINTS_EXTRA_CREDIT_FACTOR;
@@ -1280,11 +1276,9 @@ var COLUMN_STATUS_RULES = {
   letterProficiency: { EXC: 'out', NS: 'zero' },
 };
 
-/* What one student counts for in one column, or null when they don't.
-   `col.assessment` is the assessment. `col.tagIds` narrows it to one
-   competency, or a rubric criterion's competencies (each student's value is
-   the mean of their scores on them). `col.measure: 'level'` reads points
-   work as a proficiency, as the printed sheet can. Returns { value } (a
+/* What one student counts for in one column, or null when they don't. `col.assessment` is the assessment. `col.tagIds`
+   narrows it to one competency, or a rubric criterion's competencies (each student's value is the mean of their scores
+   on them). `col.measure: 'level'` reads points work as a proficiency, as the printed sheet can. Returns { value } (a
    level), or { earned, possible } for points work read as points. */
 function columnCountedValue(cid, sid, col) {
   var a = col.assessment;
@@ -1292,6 +1286,7 @@ function columnCountedValue(cid, sid, col) {
   var status = _scoreRead.status(cid, sid, a.id);
   if (isPointsScored(a)) {
     var pointsRule = COLUMN_STATUS_RULES.points[status];
+    if (pointsRule === 'zero' && !getMissingCountsZero(cid)) pointsRule = 'out';
     if (pointsRule === 'out') return null;
     if (col.measure === 'level') {
       var level = pointsRule === 'zero' ? 0 : getAssessmentOverallScore(cid, sid, a.id);
@@ -1302,6 +1297,7 @@ function columnCountedValue(cid, sid, col) {
   var rules =
     courseGradeMode(cid) === 'letter' ? COLUMN_STATUS_RULES.letterProficiency : COLUMN_STATUS_RULES.proficiency;
   var profRule = rules[status];
+  if (profRule === 'zero' && !getMissingCountsZero(cid)) profRule = 'out';
   if (profRule === 'out') return null;
   if (profRule === 'zero') return { value: 0 };
   if (col.tagIds && col.tagIds.length) {
@@ -2642,10 +2638,16 @@ function folderAverageNote(cid, groupOrId) {
   return folderCountsAsOne(cid, groupOrId) ? '' : 'Each competency counts on its own.';
 }
 
-/* "Each Course Counts Equally" (course.courses_count_equally): off by
-   default. On, a combined class rolls up each course (subject) on its own
-   and averages the courses, so a course with more competencies or folders
-   doesn't outweigh the other. Only matters with two or more courses. */
+/* "Missing Counts as 0" (course.missing_counts_zero, on by default): off, Missing work still reads Missing everywhere
+   but counts for nothing in a grade, as ungraded work does (DECISIONS "Missing Counts as 0", 2026-11-30). */
+function getMissingCountsZero(cid) {
+  var cc = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
+  return cc.missingCountsZero !== false;
+}
+
+/* "Each Course Counts Equally" (course.courses_count_equally): off by default. On, a combined class rolls up each
+   course (subject) on its own and averages the courses, so a course with more competencies or folders doesn't outweigh
+   the other. Only matters with two or more courses. */
 function getCoursesCountEqually(cid) {
   var cc = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
   return cc.coursesCountEqually === true;
@@ -4065,13 +4067,11 @@ function _previewOverallChange(cid, target, field, value) {
 }
 
 /* ── Class Results ─────────────────────────────────────────────
-   The numbers behind the Class Average's hover card and the Class Results
-   panel (docs/plans/class-results-plan.md; Colin, 2026-11-05). Each takes
-   the gradebook's whole roster, and counts a student exactly as the Class
-   Average does (columnCountedValue, COLUMN_STATUS_RULES): in a Letter class
-   Missing is 0, in a Proficiency or Both class it is left out, Excused is
-   always left out. None of them compares a group of students (a designation,
-   ELL) with the class: a designation is only ever a tag beside a name. */
+   The numbers behind the Class Average's hover card and the Class Results panel (docs/plans/class-results-plan.md;
+   Colin, 2026-11-05). Each takes the gradebook's whole roster, and counts a student exactly as the Class Average does
+   (columnCountedValue, COLUMN_STATUS_RULES): in a Letter class Missing is 0 (left out with Missing Counts as 0 off), in
+   a Proficiency or Both class it is left out, Excused is always left out. None of them compares a group of students
+   (a designation, ELL) with the class: a designation is only ever a tag beside a name. */
 
 /* The middle of a list of numbers (the mean of the two middle ones for an
    even count); null for an empty list. The Assignments page's Median uses

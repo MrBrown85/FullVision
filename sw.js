@@ -301,6 +301,7 @@ const PRECACHE_URLS = [
   '/teacher/cm-pts-edit.js',
   '/teacher/cm-pct-view.js',
   '/teacher/cm-pct-edit.js',
+  '/teacher/cm-pct-missing.js',
   '/teacher/cm-pts-save.js',
   '/teacher/cm-pts-pointer.js',
   '/teacher/cm-students.js',

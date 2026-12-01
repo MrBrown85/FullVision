@@ -1,29 +1,22 @@
-/* The student's own page data, for shared/calc.js and shared/constants.js
-   (docs/plans/student-page-build-plan.md, 1.9).
+/* The student's own page data, for shared/calc.js and shared/constants.js (docs/plans/student-page-build-plan.md, 1.9).
 
-   The teacher's apps feed calc.js from shared/data.js. The student page has
-   no data layer, no cache and no key: it has one reply, the student's page
-   for one class (the edge function's `page` route; Demo Mode builds the
-   same reply on the device). This file turns that reply into the one shape
-   the screens read (fromServer, the only adapter) and gives calc.js the few
-   readers it calls, so a result on the student page is worked out and
-   formatted by the same code as the teacher's gradebook cell.
+   The teacher's apps feed calc.js from shared/data.js. The student page has no data layer, no cache and no key: it has
+   one reply, the student's page for one class (the edge function's `page` route; Demo Mode builds the same reply on the
+   device). This file turns that reply into the one shape the screens read (fromServer, the only adapter) and gives
+   calc.js the few readers it calls, so a result on the student page is worked out and formatted by the same code as the
+   teacher's gradebook cell.
 
-   The page holds returned grades only. A draft never arrives: the server
-   sends `grade: null` for a piece that was never returned, and the grade as
-   last returned while a newer draft waits. fromServer checks again, keeping
-   a grade only where `returned_at` is set, and copies named fields only.
+   The page holds returned grades only. A draft never arrives: the server sends `grade: null` for a piece that was never
+   returned, and the grade as last returned while a newer draft waits. fromServer checks again, keeping a grade only
+   where `returned_at` is set, and copies named fields only.
 
-   A grade arrives as a copy (migrations/2026110902_grade_return.sql, 3):
-   { v, value, modifier, comment, tags: { id: level }, criteria: { id:
-   level }, checks: [id] }. `previous` is the copy the student had before
-   the newest return; it is compared with `grade` here, to mark a piece
-   Updated, and is not kept.
+   A grade arrives as a copy (migrations/2026110902_grade_return.sql, 3): { v, value, modifier, comment, tags: { id:
+   level }, criteria: { id: level }, checks: [id] }. `previous` is the copy the student had before the newest return; it
+   is compared with `grade` here, to mark a piece Updated, and is not kept.
 
-   This file comes with the page and needs nothing else to read a reply.
-   calc.js and constants.js are fetched later, when the Assignments list is
-   about to open (app.js): the score entries calc.js reads are built from
-   the page's grades the first time calc.js asks. */
+   This file comes with the page and needs nothing else to read a reply. calc.js and constants.js are fetched later,
+   when the Assignments list is about to open (app.js): the score entries calc.js reads are built from the page's grades
+   the first time calc.js asks. */
 var StudentData = (function () {
   'use strict';
 
@@ -194,8 +187,8 @@ var StudentData = (function () {
   function byOrder(x, y) {
     return x.sortOrder - y.sortOrder;
   }
-  function learningFrom(l) {
-    var c = obj(l.course) || {};
+  /* The class's calculation settings, as calc.js reads them from getCourseConfig. */
+  function configFrom(c) {
     var config = { show_my_learning: true };
     config.calcMethod = text(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
@@ -207,6 +200,12 @@ var StudentData = (function () {
     if (Array.isArray(c.reporting_terms)) config.reportingTerms = c.reporting_terms;
     if (c.folders_count_as_one === false) config.foldersCountAsOne = false;
     if (c.courses_count_equally === true) config.coursesCountEqually = true;
+    if (c.missing_counts_zero === false) config.missingCountsZero = false;
+    return config;
+  }
+  function learningFrom(l) {
+    var c = obj(l.course) || {};
+    var config = configFrom(c);
     var groups = (Array.isArray(l.competency_groups) ? l.competency_groups : [])
       .filter(function (g) {
         return g && g.id;

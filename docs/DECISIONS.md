@@ -2,6 +2,17 @@
 
 Settled product decisions. Add a dated entry when one is made; don't reopen one without a new entry that supersedes it.
 
+## Missing Counts as 0 (2026-11-30)
+
+Colin, 2026-11-30, after the assessment-research report listed Missing as 0 as a default most grading authors oppose: "Missing counts as zero, but ungraded does not. This is how teachers use the system." Asked whether a setting should be added for teachers who give no zeros, and told one switch was recommended, he said "i agree with you". It supersedes Grade calculation D7's "No switch to turn it off".
+
+1. **One switch, Missing Counts as 0, in Course Percentage**, on by default, so no class's grades move when it ships. It is held in Course Percentage's draft with Show the % As: Edit, change, Save (`teacher/cm-pct-missing.js`). At rest it reads On or Off.
+2. **Off, Missing is still Missing.** The status is untouched: the M in the gradebook, Missing and Late, the student cards, the Missing Work report block, Generate's missing count and the student's own page all say Missing as before. Only the grade changes: the piece counts for nothing in the course %, the column averages and Class Results, and, in a Letter class, the level, exactly as work not marked yet. Competency proficiency leaves Missing out in every class either way. The lines that say "counts as 0" (the gradebook tooltip, the student Overview, the student's My Learning) say so only when it does.
+3. **It is grade math, so Save asks first** when it would change any student's course % as shown: "Change the Course %?", how many of the class's students, how many get a new letter grade, the ended-term sentence when a term has ended, and that MyEd is not changed. No course % moves (a Proficiency class, or no Missing work): it saves at once. After the save, **Undo** puts it back, only while what is saved is still what the Save wrote. When the markers are saved in the same Save, their Undo is the one offered.
+4. **Copy Grading Setup carries it with Course %** ("Missing counts as 0 → Missing not counted."); Duplicate Class and Restore from Backup keep it; a backup from before it reads as on.
+5. **Database:** `course.missing_counts_zero boolean not null default true` (`migrations/2026113001_missing_counts_zero.sql`): `update_course`, `duplicate_course`, `import_json_restore` and `student_submit.page` patched in place. The student-submit edge function passes it to My Learning (`LEARNING_COURSE`); until that function is deployed, a student in a class with it off sees Missing counted as 0 on My Learning.
+6. **Not changed:** If Handed In (`withMissingLeftOut`) is unchanged and shows nothing when Missing already counts for nothing; a due date still never makes work Missing (D9).
+
 ## The Dashboard row fits the screen (2026-11-28)
 
 Colin, 2026-11-28, on the board "Dashboard Row, Revised After Review" (real sizes for a 1366 × 640 laptop, the same Dell at 150% zoom, a 1536 × 740 Dell at 125%, a 1920 × 950 monitor and an iPad sideways, for four classes: a new one, most classes, a quiet Send Work class and a busy one): approved, "build it". It replaces the 60 / 40 split and the 510 px floor. His rules:
@@ -313,7 +324,7 @@ Context: `grading-compliance-plan.md`. All implemented; see its status table.
 - **D4 Extra credit:** points work can score up to 2× its maximum; the course % can exceed 100.
 - **D5 No drop-lowest.** Skipped; low demand.
 - **D6 Rounding:** a class setting, whole number or one decimal; default whole for grades 10–12. The letter always comes from the % as shown.
-- **D7 Missing counts as 0.** No switch to turn it off.
+- **D7 Missing counts as 0.** No switch to turn it off. _Superseded 2026-11-30 by Missing Counts as 0: a switch, on by default._
 - **D9 Missing means labelled Missing** (Colin, 2026-10-30). Work is missing only when its status is Missing (`NS`), whatever its due date. An empty cell past its due date is an empty cell: no "0", no "Past Due", and it is not counted as missing in the gradebook, Missing and Late, Needs Attention, the student cards, the Assignments page, the report blocks or the comment. The grade was never changed by a due date; only the display was.
 - **D8 + and − on every proficiency score** (Colin, 2026-10-22: "the plus minus should be consistent"): a competency, a rubric criterion, and an assessment scored as a whole on its Overall row (`score.modifier`, `migrations/20261022_score_modifier.sql`), in Assignments, the gradebook and the phone. A 3+ counts as 3.33 wherever it is.
 

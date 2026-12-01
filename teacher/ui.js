@@ -2428,15 +2428,12 @@ function rerenderKeeping(id, renderFn) {
   if (fresh && fresh !== kept) fresh.replaceWith(kept);
 }
 
-/* The mark a gradebook cell shows for a status that replaces its score:
-   M (missing, stored as NS) or EXC (excused, not counted). Its tooltip says how M
-   counts, by the class's grading style (Colin, 2026-11-03; DECISIONS
-   "Class Averages and statuses" 7): 0 in a Letter class, though on
-   proficiency and rubric work not in competency proficiency; 0 in the
-   course % and no evidence in proficiency in a Both class; no evidence in
-   a Proficiency class, where a points column's Class Average still counts
-   it as 0 (calc.js's COLUMN_STATUS_RULES). Empty for no status or Late,
-   which keeps its score. */
+/* The mark a gradebook cell shows for a status that replaces its score: M (missing, stored as NS) or EXC (excused, not
+   counted). Its tooltip says how M counts, by the class's grading style (Colin, 2026-11-03; DECISIONS "Class Averages
+   and statuses" 7): 0 in a Letter class, though on proficiency and rubric work not in competency proficiency; 0 in the
+   course % and no evidence in proficiency in a Both class; no evidence in a Proficiency class, where a points column's
+   Class Average still counts it as 0 (calc.js's COLUMN_STATUS_RULES). Empty for no status or Late, which keeps its
+   score. With Missing Counts as 0 off, M counts for nothing. */
 function scoreStatusMarker(status, cid, assessment) {
   if (status === 'NS') {
     var nsTitle = 'Missing: counts as 0';
@@ -2450,6 +2447,7 @@ function scoreStatusMarker(status, cid, assessment) {
           ? 'Missing: no evidence yet, 0 in the Class Average'
           : 'Missing: not counted, no evidence yet';
     }
+    if (!getMissingCountsZero(cid)) nsTitle = 'Missing: not counted until it’s handed in';
     return '<span class="gb-status gb-status-ns" title="' + nsTitle + '">M</span>';
   }
   if (status === 'EXC') return '<span class="gb-status gb-status-exc" title="Excused: not counted">EXC</span>';

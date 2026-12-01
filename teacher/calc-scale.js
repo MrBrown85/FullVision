@@ -72,3 +72,27 @@ function withGradingScale(cid, scale, fn) {
   }
   return result;
 }
+
+/** Run `fn` with the class's grades worked out with Missing Counts as 0 set to `zero`, not saved (Course
+ * Percentage's draft: the question at Save, Undo). The saved setting and the caches from before come back
+ * when the call ends, also when it throws. `fn` must finish at once. */
+function withMissingCountsZero(cid, zero, fn) {
+  var cc = getCourseConfig(cid);
+  var had = Object.prototype.hasOwnProperty.call(cc, 'missingCountsZero');
+  var kept = cc.missingCountsZero;
+  var cachesWere = _profCaches();
+  _setProfCaches(
+    cachesWere.map(function () {
+      return {};
+    }),
+  );
+  if (zero) delete cc.missingCountsZero;
+  else cc.missingCountsZero = false;
+  try {
+    return fn();
+  } finally {
+    if (had) cc.missingCountsZero = kept;
+    else delete cc.missingCountsZero;
+    _setProfCaches(cachesWere);
+  }
+}

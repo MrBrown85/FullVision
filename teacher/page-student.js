@@ -498,7 +498,7 @@ window.PageStudent = (function () {
       '</div>' +
       (ov.proj ? '<div class="stu-ov-miss-cost">Costing you ' + ov.proj.cost + '%</div>' : '') +
       // Missing counts as 0 (D7): said where it applies, as the student page says it.
-      (ov.now.hasPct && ov.missing.length
+      (ov.now.hasPct && ov.missing.length && getMissingCountsZero(ov.cid)
         ? '<div class="stu-ov-sub">' +
           (ov.missing.length === 1 ? 'It counts as 0 until it’s in.' : 'Each counts as 0 until it’s in.') +
           '</div>'

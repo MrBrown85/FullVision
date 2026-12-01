@@ -158,9 +158,8 @@ function getCourseConfig(cid) {
     return {};
   }
 }
-/* A class's settings as update_course takes them: the patch a copy of the
-   settings would send. Never the student page's switch or Return Grades
-   (saveReturnSettings is their one writer). */
+/* A class's settings as update_course takes them: the patch a copy of the settings would send. Never the student page's
+   switch or Return Grades (saveReturnSettings is their one writer). */
 function _courseSettingsPatch(obj) {
   const patch = {};
   if (!obj || typeof obj !== 'object') return patch;
@@ -177,6 +176,7 @@ function _courseSettingsPatch(obj) {
   if (obj.levelOrder === 'asc' || obj.levelOrder === 'desc') patch.level_order = obj.levelOrder;
   if (typeof obj.foldersCountAsOne === 'boolean') patch.folders_count_as_one = obj.foldersCountAsOne;
   if (typeof obj.coursesCountEqually === 'boolean') patch.courses_count_equally = obj.coursesCountEqually;
+  if (typeof obj.missingCountsZero === 'boolean') patch.missing_counts_zero = obj.missingCountsZero;
   if (Array.isArray(obj.reportingTerms)) patch.reporting_terms = obj.reportingTerms;
   return patch;
 }
@@ -194,12 +194,12 @@ var _COURSE_SETTING_FIELDS = {
   level_order: 'levelOrder',
   folders_count_as_one: 'foldersCountAsOne',
   courses_count_equally: 'coursesCountEqually',
+  missing_counts_zero: 'missingCountsZero',
   reporting_terms: 'reportingTerms',
 };
-/* The columns only a whole copy of the settings ever carried: updateCourse
-   never sends them. An update_course naming one of them without
-   FV_SETTINGS_CHANGED_ONLY was queued by a build from before a save sent
-   only what changed (_oldSettingsWrite). */
+/* The columns only a whole copy of the settings ever carried: updateCourse never sends them. An update_course naming
+   one of them without FV_SETTINGS_CHANGED_ONLY was queued by a build from before a save sent only what changed
+   (_oldSettingsWrite). */
 var _WHOLE_COPY_ONLY_COLUMNS = [
   'grading_scale',
   'category_weights',
@@ -208,26 +208,25 @@ var _WHOLE_COPY_ONLY_COLUMNS = [
   'level_order',
   'folders_count_as_one',
   'courses_count_equally',
+  'missing_counts_zero',
   'reporting_terms',
 ];
-/* Set in the patch of every settings write this build queues: "these keys
-   are the ones the teacher changed, and nothing else". It stays with the
-   queued write, so it is known after a reload, and is taken out as the
-   write is sent (_sendableCoursePatch). The server reads only the columns
-   it knows, so one that slipped through would change nothing. */
+/* Set in the patch of every settings write this build queues: "these keys are the ones the teacher changed, and nothing
+   else". It stays with the queued write, so it is known after a reload, and is taken out as the write is sent
+   (_sendableCoursePatch). The server reads only the columns it knows, so one that slipped through would change nothing. */
 var FV_SETTINGS_CHANGED_ONLY = '_changed_only';
 function _changedOnly(patch) {
   patch[FV_SETTINGS_CHANGED_ONLY] = true;
   return patch;
 }
 
-/* What a setting is when this device's copy does not name it: how the app
-   reads it then (getFoldersCountAsOne and the rest), and what a class load
-   leaves out of the copy when the server holds it. A save that sets one of
-   these to the same thing has changed nothing. */
+/* What a setting is when this device's copy does not name it: how the app reads it then (getFoldersCountAsOne and the
+   rest), and what a class load leaves out of the copy when the server holds it. A save that sets one of these to the
+   same thing has changed nothing. */
 var _SETTING_WHEN_ABSENT = {
   folders_count_as_one: true,
   courses_count_equally: false,
+  missing_counts_zero: true,
   recent_score_limit: null,
   level_order: 'desc',
 };

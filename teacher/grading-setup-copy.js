@@ -135,7 +135,9 @@ window.GradingSetupCopy = (function () {
         : '',
       calcMethod: _calcLabel(_calcOf(cid)),
       gradingScale: '',
-      roundPercent: getRoundWholePercent(cid) ? 'Whole Number' : 'One Decimal',
+      roundPercent:
+        (getRoundWholePercent(cid) ? 'Whole Number' : 'One Decimal') +
+        (getMissingCountsZero(cid) ? '' : ', Missing Not Counted'),
       levelOrder: _levelOrderLabel(_levelOrderOf(cid)),
       lateWorkPolicy: late || 'None',
       reportingTerms: terms.length
@@ -152,9 +154,8 @@ window.GradingSetupCopy = (function () {
   var _CALC_MODE_LABELS = { points: 'Total Points', percent: 'Average of Percentages' };
 
   /* ── Categories ────────────────────────────────────────────── */
-  /* What the source's categories would do in dstCid. Nothing is saved.
-     rows: the target's new list, in the source's order; a row with an id
-     is an existing category kept under that id. */
+  /* What the source's categories would do in dstCid. Nothing is saved. rows: the target's new list, in the source's
+     order; a row with an id is an existing category kept under that id. */
   function planCategories(srcCid, dstCid) {
     var src = _sortedCategories(srcCid);
     var dst = _sortedCategories(dstCid);
@@ -257,11 +258,10 @@ window.GradingSetupCopy = (function () {
   }
 
   /* ── Points and Proficiency ────────────────────────────────── */
-  /* The markers copy whole: where each proficiency starts and what each step
-     counts as. plan.scale is the source's; plan.scaleBefore the target's now,
-     for the before and after pictures. When the course % of any student in the
-     target would change and a reporting term there has already ended, the
-     sentence that says every term changes is kept in plan.endedNote. */
+  /* The markers copy whole: where each proficiency starts and what each step counts as. plan.scale is the source's;
+     plan.scaleBefore the target's now, for the before and after pictures. When the course % of any student in the
+     target would change and a reporting term there has already ended, the sentence that says every term changes is kept
+     in plan.endedNote. */
   function planScale(plan, srcCid, dstCid, add) {
     var from = getGradingScale(dstCid);
     var to = getGradingScale(srcCid);
@@ -288,7 +288,11 @@ window.GradingSetupCopy = (function () {
       var rl = function (w) {
         return w ? 'Whole number' : 'One decimal';
       };
-      add('roundPercent', ra === rb ? [] : [rl(rb) + ' → ' + rl(ra) + '.']);
+      var ma = getMissingCountsZero(srcCid); // Missing Counts as 0 travels with the Course %
+      var lines = ra === rb ? [] : [rl(rb) + ' → ' + rl(ra) + '.'];
+      if (ma !== getMissingCountsZero(dstCid))
+        lines.push(ma ? 'Missing not counted → Missing counts as 0.' : 'Missing counts as 0 → Missing not counted.');
+      add('roundPercent', lines);
     }
     if (groups.levelOrder) {
       var oa = _levelOrderOf(srcCid);
@@ -303,9 +307,8 @@ window.GradingSetupCopy = (function () {
   }
 
   /* ── Planning a whole copy ─────────────────────────────────── */
-  /* groups: { key: true } for the ticked groups. Both classes must be
-     loaded. Returns { dstCid, dstName, changes: [{ key, label, lines }],
-     same: [labels already matching], skipped: [notes], categories }. */
+  /* groups: { key: true } for the ticked groups. Both classes must be loaded. Returns { dstCid, dstName, changes: [{
+     key, label, lines }], same: [labels already matching], skipped: [notes], categories }. */
   function planSetup(srcCid, dstCid, groups) {
     var plan = { srcCid: srcCid, dstCid: dstCid, dstName: _className(dstCid), changes: [], same: [], skipped: [] };
     function add(key, lines) {
@@ -402,12 +405,10 @@ window.GradingSetupCopy = (function () {
     });
   }
 
-  /* The copy replaces the target's whole list. If that list changed on
-     another device after the plan was worked out, the plan is for a list
-     that is gone: copying it would delete a category added there. So the
-     server's list is read first (categoriesStillCurrent in shared/data.js).
-     Resolves null to go ahead, else 'changed' or 'offline': the categories
-     are then left as they are. */
+  /* The copy replaces the target's whole list. If that list changed on another device after the plan was worked out,
+     the plan is for a list that is gone: copying it would delete a category added there. So the server's list is read
+     first (categoriesStillCurrent in shared/data.js). Resolves null to go ahead, else 'changed' or 'offline': the
+     categories are then left as they are. */
   function _categoriesCurrent(dstCid, cats) {
     if (typeof categoriesStillCurrent !== 'function') return Promise.resolve(null);
     return Promise.resolve(categoriesStillCurrent(dstCid, cats.opened || [])).then(function (res) {
@@ -415,12 +416,10 @@ window.GradingSetupCopy = (function () {
     });
   }
 
-  /* moves: { [removedCategoryId]: rowIndex, uncategorized: rowIndex | null }.
-     The server refuses to delete a category that still has assessments, so
-     a removed category that has some stays at 0% until its work has moved:
-     1. save the new list plus those categories at 0% (still totals 100),
-     2. move the work and wait for it to land,
-     3. save the final list, which deletes them. */
+  /* moves: { [removedCategoryId]: rowIndex, uncategorized: rowIndex | null }. The server refuses to delete a category
+     that still has assessments, so a removed category that has some stays at 0% until its work has moved: 1. save the
+     new list plus those categories at 0% (still totals 100), 2. move the work and wait for it to land, 3. save the
+     final list, which deletes them. */
   function _applyCategories(dstCid, cats, moves, copy) {
     moves = moves || {};
     var rows = cats.rows.map(function (r) {
@@ -480,8 +479,8 @@ window.GradingSetupCopy = (function () {
     });
   }
 
-  /* What a copy sets on the class's course row (courseUpdates) and in its
-     settings (cc, a copy), for the ticked groups. True when cc changed. */
+  /* What a copy sets on the class's course row (courseUpdates) and in its settings (cc, a copy), for the ticked groups.
+     True when cc changed. */
   function stageSettings(plan, keys, cc, courseUpdates) {
     var srcCid = plan.srcCid;
     var changed = false;
@@ -503,6 +502,7 @@ window.GradingSetupCopy = (function () {
     }
     if (keys.roundPercent) {
       cc.roundPercent = !!getRoundWholePercent(srcCid);
+      cc.missingCountsZero = getMissingCountsZero(srcCid);
       changed = true;
     }
     if (keys.levelOrder) {
@@ -516,8 +516,8 @@ window.GradingSetupCopy = (function () {
     return changed;
   }
 
-  /* Apply one class's plan. Resolves when every write has been handed to the
-     data layer (and, for categories, landed in order). */
+  /* Apply one class's plan. Resolves when every write has been handed to the data layer (and, for categories, landed in
+     order). */
   function applySetup(plan, moves) {
     var srcCid = plan.srcCid;
     var dstCid = plan.dstCid;
@@ -557,8 +557,8 @@ window.GradingSetupCopy = (function () {
     });
   }
 
-  /* What the teacher is told after a copy. Categories left alone because
-     they changed on another device, or could not be checked, are named. */
+  /* What the teacher is told after a copy. Categories left alone because they changed on another device, or could not
+     be checked, are named. */
   function copiedMessage(changing) {
     var names = function (plans) {
       return plans
@@ -589,8 +589,8 @@ window.GradingSetupCopy = (function () {
   }
 
   /* ── The check step ────────────────────────────────────────── */
-  /* Where a removed category's work most likely belongs: a new category
-     sharing its first word ("Quizzes" → "Quizzes & Checks"), else the first. */
+  /* Where a removed category's work most likely belongs: a new category sharing its first word ("Quizzes" → "Quizzes &
+     Checks"), else the first. */
   function guessRow(name, rows) {
     var norm = function (s) {
       return String(s == null ? '' : s)
@@ -610,9 +610,8 @@ window.GradingSetupCopy = (function () {
     return i < 0 ? 0 : i;
   }
 
-  /* With allowNone (work with no category), the select starts on "Choose a
-     Category" and Copy waits for a choice; leaving the work is one of them
-     (Colin, 2026-11-03: "Make me choose"). */
+  /* With allowNone (work with no category), the select starts on "Choose a Category" and Copy waits for a choice;
+     leaving the work is one of them (Colin, 2026-11-03: "Make me choose"). */
   function moveSelect(attr, rows, selected, allowNone) {
     return (
       '<select class="af-input" ' +
