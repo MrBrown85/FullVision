@@ -102,3 +102,90 @@ test('an older .doc is refused with its steps, and nothing is added', async ({ p
     await page.evaluate(({ sid, LAB }) => getStudentSubmission(getActiveCourse(), sid, LAB), { sid, LAB }),
   ).toBeNull();
 });
+
+/* Keep Pages and .doc (shared/kept-file.js, behind the build flag keepFile; Colin, Dec 1 2026): Demo Mode's sample
+   class has one older Word file a student handed in as it is (shared/seed-kept-file.js). The grader shows it as a
+   download named for what it is, with a plain line that it can't be marked up, and its line says what came in.
+   The flag gates only what students are offered: with it off, a kept file that exists shows the same way. */
+async function openKept(page, flag) {
+  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '1'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await page.waitForFunction(() => {
+    var cid = typeof getActiveCourse === 'function' && getActiveCourse();
+    return !!cid && getAssessments(cid).some(a => a.id === 'sci8a4');
+  });
+  await page.evaluate(flag => {
+    const cid = getActiveCourse();
+    setStudentPageSwitch(cid, true, 'on_return');
+    const work = getCourseSubmissions(cid);
+    work.course.send_work = true;
+    if (!flag) {
+      // The flag is off, so nothing is seeded: the same submission put in by hand, as a server would list it.
+      const at = new Date().toISOString();
+      work.submissions.push({
+        id: 'demo-sub-st12-kept',
+        assessment_id: 'sci8a4',
+        enrollment_id: 'st12',
+        version: 1,
+        state: 'sent',
+        sent_by: 'student',
+        on_paper: false,
+        is_late: false,
+        note: null,
+        created_at: at,
+        sent_at: at,
+        files: [],
+        writing: null,
+        kept: { kind: 'doc', bytes: 19456 },
+      });
+    }
+    saveDemoStudentWork(cid, work);
+  }, flag);
+  await page.goto('/gradebook');
+  await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+  const cell = page.locator('.gb-scores-cell[data-sid="st12"][data-aid="sci8a4"]');
+  await cell.scrollIntoViewIfNeeded();
+  await cell.click();
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test('a kept .doc: the grader names it, says it cannot be marked up, and downloads it named for what it is', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  const dialog = await openKept(page, true);
+  const kept = dialog.getByRole('region', { name: 'Older Word File' });
+  await expect(kept.getByRole('heading', { name: 'Older Word File' })).toBeVisible();
+  await expect(kept.locator('.kept-file-line')).toHaveText(
+    'It can’t be marked up in FullVision. Download it to read it in Word.',
+  );
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /Older Word File/);
+  const button = kept.getByRole('button', { name: 'Download the Word File' });
+  const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+  expect(download.suggestedFilename()).toMatch(/^KMT .* - .+\.doc$/);
+  const saved = readFileSync(await download.path());
+  expect(Buffer.compare(saved, readFileSync('assets/sample-files/home-front-letter.doc'))).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('flag off: a kept file still shows to the teacher, named, and downloads (the flag gates only what students are offered)', async ({
+  page,
+}) => {
+  const dialog = await openKept(page, false);
+  const kept = dialog.getByRole('region', { name: 'Older Word File' });
+  await expect(kept.locator('.kept-file-line')).toHaveText(
+    'It can’t be marked up in FullVision. Download it to read it in Word.',
+  );
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /Older Word File/);
+  await expect(dialog.getByText('Handed in on paper. Grade it from the paper.')).toHaveCount(0);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    kept.getByRole('button', { name: 'Download the Word File' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.doc$/);
+});

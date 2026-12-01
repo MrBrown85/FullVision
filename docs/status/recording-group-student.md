@@ -1,0 +1,10 @@
+# A recording by a group, on the student's phone
+
+Built (slice G4s of `docs/plans/audio-submissions-plan.md`), behind the build flag `recordings`, off by default; Demo Mode only until the recordings database ships.
+
+- Your Recording for a recording with more than two people (artboard 55): the header names the group (first faces, "8 People"); a banner "3 New Parts from Sam, Ines and Ali since you looked" with Play New (just those, in order); All and Mine filters with the total ("18:20 in All", which plays everything); each row "4 · Interview, Part 1" with "Recorded by Ali · Ali, Noor, Mateo · 3:12" and the faces of everyone speaking (three at most, "+N" for the rest); new parts tinted and marked New; the list scrolls with the page, "N More Parts Below" says how many rows sit under the sticky foot; Record a Part and Send stay in the foot. A pair keeps its A2 screen, and so does a group on a wide screen (the wide layout is A3's).
+- Who's Speaking in This Part? (56): from a part's sheet, anyone in the group ticks everyone who talks in it; each tick is saved at once through `RecData.updatePart(aid, id, { speakers })`; the recorder stays ticked. Anyone may tag speakers; only the recorder edits or deletes (`not_yours` stays for `keep`).
+- Anyone can rename and move any part. The status line under the filter names who did it when the recording carries `lastChange: { by, what: 'moved' | 'renamed' | 'unsent', part }`; the seam does not set it yet (a live half may).
+- Colour by person at any size comes from `RecordingModel.colour`: eight colours, a ninth person repeats one, you are always blue.
+- Files: `s/rec-group-model.js` (pure), `s/rec-group.js` (screen), `s/rec-group-who.js` (Who's Speaking), `s/rec-group.css`; one guarded hook each in `s/rec-home.js` (the whole screen), `s/rec-sheet.js` and `s/rec-press.js`. Demo: `/s/#demo-card-rec-group` (8 people, 11 parts) and `-rec-crowd` (12 people, 30 parts, one long name).
+- Not built: the length target (`targetMs`) is not drawn for a group (artboard 55 has no length bar); the live `rec-part-update` route must let any member set `speakers` (A9).

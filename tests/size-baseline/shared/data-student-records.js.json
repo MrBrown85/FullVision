@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "_persistModulesToCanonical": 66,
+    "_persistModulesToCanonical > then callback 1": 59,
+    "_persistNotesToCanonical": 58,
+    "_persistNotesToCanonical > then callback 1": 51
+  }
+}

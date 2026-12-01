@@ -1,0 +1,12 @@
+{
+  "lines": 922,
+  "functions": {
+    "_cwCompsHtml": 78,
+    "_cwCompsHtml > forEach callback 1": 73,
+    "_cwCompsHtml > forEach callback 1 > forEach callback 1": 53,
+    "_cwRailHtml": 56,
+    "cwFinishCreate": 99,
+    "renderCwCourses": 150,
+    "renderCwDetails": 95
+  }
+}

@@ -8,7 +8,7 @@
  * left out, as today.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, seedClass, clearClass, openGrader, closePages, settle } from './helpers/pin-save-paths.js';
 import { click } from './helpers/gradebook-dom.js';
 
@@ -54,6 +54,10 @@ function seed({ groupWork = 'group', sendWork = true } = {}) {
 }
 
 beforeEach(() => {
+  // Work sent Nov 3, 2026 reads without its year inside that school year;
+  // the clock is set there. The test failed on the real clock from Aug 1, 2027.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-05T19:00:00Z'));
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => true;
   localStorage.clear();
@@ -63,6 +67,7 @@ afterEach(() => {
   clearClass(CID);
   localStorage.clear();
   window.isDemoMode = wasDemo;
+  vi.useRealTimers();
 });
 
 describe('the one count', () => {

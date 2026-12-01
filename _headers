@@ -19,6 +19,16 @@
 /assets/fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable
 
+# The transcript model's weights: a new model is a new folder (see netlify.toml)
+/models/transcribe/*/onnx/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The squeeze worker (shared/audio-squeeze.js, slice A12) compiles libopus (vendor/opus/opus.wasm). It gets a
+# policy of its own that allows exactly that: this site's scripts and files, and WebAssembly. The pages' policy
+# (the edge function) is unchanged and has no 'wasm-unsafe-eval'.
+/shared/audio-squeeze-worker.js
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'
+
 # HTML pages — don't cache
 /**/*.html
   Cache-Control: no-cache

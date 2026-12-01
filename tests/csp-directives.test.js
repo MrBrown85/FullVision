@@ -37,9 +37,22 @@ describe('Content-Security-Policy', () => {
     );
     expect(directives['script-src']).toMatch(/^'self' 'nonce-[^']+'/);
     expect(directives['script-src']).not.toContain('unsafe-inline');
+    // Eval stays shut, and WebAssembly needs no exception: the transcript engine (shared/transcribe.js) runs
+    // Whisper in a worker that compiles it, and a real run under this policy proved it (A10b).
+    expect(directives['script-src'].split(' ')).not.toContain("'wasm-unsafe-eval'");
+    expect(directives['script-src'].split(' ')).not.toContain("'unsafe-eval'");
     expect(directives['base-uri']).toBe("'self'");
     expect(directives['object-src']).toBe("'none'");
     expect(directives['frame-ancestors']).toBe("'none'");
+  });
+
+  /* Recordings play object URLs the page fetched itself (shared/audio-player.js;
+     docs/plans/audio-submissions-plan.md): media from 'self' and blob:, nothing else. */
+  it("lets pages play media only from 'self' and blob:", async () => {
+    const d = directivesOf(await cspFor('<html></html>'));
+    expect(d['media-src']).toBe("'self' blob:");
+    expect(d['img-src']).toBe("'self' data: blob:");
+    expect(d['default-src']).toBe("'self'");
   });
 
   /* The sealed frame a teacher's web page or EPUB opens in (shared/handout-frame.html; 2026111706):

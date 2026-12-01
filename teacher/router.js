@@ -48,8 +48,7 @@ window.Router = (function () {
         '/teacher/report-questionnaire.js',
         '/teacher/grade-report.js',
         '/teacher/report-preview.js',
-        '/teacher/report-feedback.js',
-        '/teacher/report-feedback-cards.js',
+        ...['', '-cards', '-recording'].map(n => '/teacher/report-feedback' + n + '.js'),
         '/teacher/report-one.js',
         '/teacher/report-one-panel.js',
         '/teacher/report-one-page.js',
@@ -370,13 +369,13 @@ window.Router = (function () {
       var title = _titles[path];
       document.title = 'FullVision — ' + title;
       _showPageLoading(title);
-      return _loadPage(path).then(
-        function () {
-          if (seq === _routeSeq) _onRoute();
-        },
-        function () {
+      return RouterHeldPress.wait(
+        _loadPage(path),
+        () => seq === _routeSeq,
+        _onRoute,
+        () => {
           SidebarKeep.settle();
-          if (seq === _routeSeq) _showPageLoadFailed(title);
+          _showPageLoadFailed(title);
         },
       );
     }

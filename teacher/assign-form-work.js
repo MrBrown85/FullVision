@@ -54,13 +54,13 @@
           group_work: 'group',
           students_see_markup: true,
         };
-    return {
+    return AssignFormRec.seed(w, {
       students_send: w.students_send,
       after_due: w.after_due,
       accept_until: w.accept_until,
       group_work: w.group_work,
       students_see_markup: w.students_see_markup !== false,
-    };
+    });
   }
 
   // The day Until starts at: a week after the due date (or today).
@@ -191,7 +191,7 @@
       '<div class="af-card-head"><span class="af-card-title" id="af-work-title">Student Work</span></div>' +
       '<div class="af-work-body">' +
       '<div class="af-work-list">' +
-      rows.join('') +
+      AssignFormRec.rows(rows, cid, w, collab).join('') +
       '</div>' +
       '<div class="af-work-peek" id="af-work-peek">' +
       _workPeekHtml(cid) +
@@ -264,11 +264,10 @@
       var d = new Date(due + 'T12:00:00');
       dueText = 'Due ' + d.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
     }
-    var sending = w.students_send !== 'nothing';
-    var facts = [];
+    var sending = w.students_send !== 'nothing' && !AssignFormRec.peekOwns(w);
     var excluded = typeof AC !== 'undefined' && AC.excluded ? AC.excluded.size : 0;
-    if (excluded > 0 && students.length)
-      facts.push('Only the ' + (students.length - excluded) + ' students chosen see it.');
+    var facts =
+      excluded > 0 && students.length ? ['Only the ' + (students.length - excluded) + ' students chosen see it.'] : [];
     return (
       '<div class="af-peek-label">' +
       esc(who) +
@@ -295,6 +294,7 @@
           ) +
           '</span></div>'
         : '') +
+      AssignFormRec.peekHtml(w) +
       '</div>' +
       facts
         .map(function (f) {
@@ -325,7 +325,7 @@
   }
 
   function _setFormWork(field, value) {
-    if (!pageState._formWork) return;
+    if (!pageState._formWork || AssignFormRec.set(field, value, pageState._formWork)) return;
     var again = function () {
       _setFormWork(field, value);
     };
@@ -352,7 +352,6 @@
     _refreshFormWorkCard('#af-accept-until');
   }
 
-  // Demo Mode.
   function _formWorkDemo() {
     return typeof isDemoMode === 'function' && isDemoMode();
   }
@@ -370,7 +369,7 @@
     // Who Sends only applies to pairs and groups.
     if (typeof AC !== 'undefined' && AC.collaboration === 'individual' && w.group_work !== 'each')
       w = Object.assign({}, w, { group_work: 'each' });
-    saveAssessmentStudentWork(cid, aid, w);
+    saveAssessmentStudentWork(cid, aid, AssignFormRec.forSave(w));
   }
 
   var RES_MAX_PAGES = 20;

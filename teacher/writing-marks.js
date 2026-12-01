@@ -131,6 +131,20 @@ window.WritingMarks = (function () {
     });
   }
 
+  /** With writingMarks on, where a piece starts or ends a comment, for its outline's sides (shared/writing-marks.css).
+      @param {any[]} on @param {any} e */
+  function ends(on, e) {
+    var MR = window.WritingMarkRule;
+    if (!MR || !MR.on()) return '';
+    var start = on.some(function (c) {
+      return c.start === e.start;
+    });
+    var end = on.some(function (c) {
+      return c.end === e.start + e.n;
+    });
+    return (start ? ' is-start' : '') + (end ? ' is-end' : '');
+  }
+
   /** Each piece of a comment's words in a <mark>: the last piece of each, by comment id. @param {any} box @param {any[]} comments @param {string|null} lit */
   function wrap(box, comments, lit) {
     var lastOf = {};
@@ -143,7 +157,7 @@ window.WritingMarks = (function () {
       var ids = on.map(function (c) {
         return c.id;
       });
-      m.className = 'wc-mark' + (lit && ids.indexOf(lit) >= 0 ? ' is-lit' : '');
+      m.className = 'wc-mark' + (lit && ids.indexOf(lit) >= 0 ? ' is-lit' : '') + ends(on, e);
       m.setAttribute('data-wc-ids', ids.join(' '));
       e.t.parentNode.insertBefore(m, e.t);
       m.appendChild(e.t);

@@ -28,17 +28,21 @@ async function toGradebook(page) {
   return cell;
 }
 
-// A real press on the cell (so the glide knows where it came from), then, in the
-// same task as the click, what is moving: a slow runner still sees the glide
-// start even if it ends between two of its frames.
+/* A press on the cell, then, in the same task as the click, what is moving: a slow runner still sees the glide
+   start even if it ends between two of its frames. The pointer is moved there for real; the press itself
+   (pointerdown, mousedown, mouseup, click) is sent inside the page in one task. Pressed from Playwright, the
+   time between the press and the click was a round trip to the test runner, which on a busy GitHub runner
+   passed the 1.5 s in which the grader counts a press as the one that opened it (OpenGlide PRESS_MS), so no
+   glide started (issue #2090; reproduced on the Mac with a 1.6 s wait there). A teacher's press and click are
+   one gesture, handled back to back. */
 async function pressAndRead(page, cell) {
   const box = await cell.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
   return page.evaluate(
     ({ x, y }) =>
       new Promise(resolve => {
-        const cellBox = document.elementFromPoint(x, y).getBoundingClientRect();
+        const at = document.elementFromPoint(x, y);
+        const cellBox = at.getBoundingClientRect();
         document.addEventListener(
           'click',
           () =>
@@ -69,18 +73,18 @@ async function pressAndRead(page, cell) {
             }, 0),
           { once: true },
         );
-        document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
-        document.elementFromPoint(x, y).click();
+        const mouse = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0 };
+        at.dispatchEvent(new PointerEvent('pointerdown', { ...mouse, pointerType: 'mouse', isPrimary: true }));
+        at.dispatchEvent(new MouseEvent('mousedown', mouse));
+        at.dispatchEvent(new MouseEvent('mouseup', mouse));
+        at.click();
       }),
     { x: box.x + box.width / 2, y: box.y + box.height / 2 },
   );
 }
 
 for (const rate of [1, 4]) {
-  // Set aside at 4x only (#2090): the glide was not seen at the first read on a CI runner.
-  test(`the grader grows from the cell pressed, and a click during it lands (CPU ${rate}x)${rate === 4 ? ' @flaky' : ''}`, async ({
-    page,
-  }) => {
+  test(`the grader grows from the cell pressed, and a click during it lands (CPU ${rate}x)`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const cell = await toGradebook(page);
     const cdp = await page.context().newCDPSession(page);
@@ -113,6 +117,22 @@ for (const rate of [1, 4]) {
     expect(await dialog.evaluate(d => getComputedStyle(d).transform)).toBe('none');
   });
 }
+
+test("if the page's animation clock cannot advance, the grader still appears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cell = await toGradebook(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  const box = await cell.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect(page.locator('.open-glide-card')).toHaveCount(0, { timeout: 500 });
+  await expect.poll(() => dialog.evaluate(d => getComputedStyle(d).opacity), { timeout: 500 }).toBe('1');
+  const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
+  await late.click();
+  await expect(late).toHaveAttribute('aria-pressed', 'true');
+});
 
 test('with Reduce Motion the grader just appears', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

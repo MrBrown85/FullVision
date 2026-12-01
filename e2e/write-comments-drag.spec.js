@@ -79,11 +79,15 @@ for (const { font, slow } of RUNS) {
     test.beforeEach(async ({ page }) => {
       await open(page);
       await useFont(page, font);
-      if (slow > 1) {
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
-      }
     });
+    /* The CPU is slowed once the sentences are in the box, for the drag or the keys that move them. Slowed from
+       the start, adding them took about 12 s of the 30 on a GitHub runner, and the test ran out of time part way
+       through Undo (issue #2139; CI run 46621622972: 9 s to open, three clicks of 3 to 4 s each). */
+    const slowDown = async page => {
+      if (slow === 1) return;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    };
 
     test('Strength: a sentence dragged up takes its skill row with it; the comment and the box agree; Undo puts both back', async ({
       page,
@@ -103,6 +107,7 @@ for (const { font, slow } of RUNS) {
       expect(await inComment(page, 'strength')).toEqual([...(await inComment(page, 'strength'))].sort((a, b) => a - b));
       expect(names0).toHaveLength(3);
 
+      await slowDown(page);
       let mid = null;
       await drag(page, gripsOn.last(), box(page, 'strength').locator('.wc-line').first(), {
         shot: async () => {
@@ -139,6 +144,7 @@ for (const { font, slow } of RUNS) {
       await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(3);
       const text0 = await lines(page, 'strength');
       const before = await comment(page);
+      await slowDown(page);
       const grip = box(page, 'strength').locator('.wc-grip').nth(1);
       const g = await grip.boundingBox();
       // Out and back to the same place.
@@ -181,6 +187,7 @@ for (const { font, slow } of RUNS) {
       await expect(box(page, 'habits').locator('.wc-grip')).toHaveCount(2);
       const t0 = await lines(page, 'habits');
       expect(t0).toHaveLength(2);
+      await slowDown(page);
       await drag(page, box(page, 'habits').locator('.wc-grip').last(), box(page, 'habits').locator('.wc-line').first());
       await expect.poll(() => lines(page, 'habits')).toEqual([t0[1], t0[0]]);
       const c = await inComment(page, 'habits');
@@ -197,6 +204,7 @@ for (const { font, slow } of RUNS) {
       await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(3);
       const text0 = await lines(page, 'strength');
       const names0 = await names(page, 'strength');
+      await slowDown(page);
       // At the top, up does nothing and says nothing.
       await box(page, 'strength').locator('.wc-grip').first().focus();
       await page.keyboard.press('ArrowUp');

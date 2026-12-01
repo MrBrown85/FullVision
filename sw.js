@@ -58,6 +58,16 @@ const PRECACHE_URLS = [
   // used.
   '/vendor/pdfjs/pdf.min.js',
   '/vendor/pdfjs/pdf.worker.min.js',
+  // Making a recording smaller on the device (shared/audio-squeeze.js, slice A12): its worker and what the
+  // worker loads. libopus itself (vendor/opus/opus.wasm, 310 KB) is not here: it is fetched the first time a
+  // recording is squeezed, so a visitor who never records never downloads it.
+  '/shared/audio-squeeze-worker.js',
+  '/shared/audio-squeeze-pcm.js',
+  '/shared/audio-squeeze-stream.js',
+  '/shared/audio-squeeze-resample.js',
+  '/shared/audio-squeeze-webm.js',
+  '/shared/audio-squeeze-read.js',
+  '/shared/audio-squeeze-opus.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
   '/s/keyboard-settle.js',
@@ -75,6 +85,7 @@ const PRECACHE_URLS = [
   // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
   // still becomes writing.
   '/shared/word-writing.js',
+  '/shared/word-equations.js',
   '/vendor/mammoth/mammoth.browser.min.js',
   '/s/feedback.js',
   '/s/handouts.js',
@@ -122,6 +133,7 @@ const PRECACHE_URLS = [
   '/vendor/jsqr/jsQR.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
+  '/teacher/report-feedback-recording.js',
   '/teacher/report-one.js',
   '/teacher/report-one-panel.js',
   '/teacher/report-one-opts.js',
@@ -628,6 +640,12 @@ self.addEventListener('fetch', event => {
   // Never cache Supabase API calls — these are live data
   if (url.hostname.includes('supabase.co')) {
     return; // Let the browser handle it normally
+  }
+
+  // The transcript model and its runtime (shared/transcribe.js) keep their
+  // own copy in Cache Storage; a second 90 MB copy here would be waste.
+  if (url.pathname.startsWith('/models/') || url.pathname.endsWith('/ort-wasm-simd-threaded.wasm')) {
+    return;
   }
 
   // Never cache POST/PUT/DELETE requests

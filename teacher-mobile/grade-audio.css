@@ -1,0 +1,347 @@
+/* A student's recording on the phone's grading card, and Comment at a Moment
+   (teacher-mobile/grade-audio.js, grade-audio-comment.js; artboards 61 and 62
+   of the Audio Submissions Board). Sizes are the artboards', gaps snapped to
+   the 4 px scale (artboard 15). Every control is at least 44 px; no bounce. */
+.m-ra {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.m-ra-wait {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+/* The parts: one chip each, in the person's colour, the one playing ringed and saying so. */
+.m-ra-parts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 0 var(--space-4);
+}
+.m-ra-parts::-webkit-scrollbar {
+  display: none;
+}
+.m-ra-part {
+  flex: none;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ra-soft, #e8f1ff);
+  color: var(--ra-text, #0058d0);
+  padding: 6px 10px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-family: inherit;
+  cursor: pointer;
+}
+.m-ra-part.is-playing {
+  box-shadow: inset 0 0 0 2px var(--ra-solid, #0066cc);
+}
+.m-ra-part-title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.m-ra-part-line {
+  font-size: var(--text-xs);
+}
+
+/* The wave, with the pins above it. */
+.m-ra-wave {
+  position: relative;
+  height: 64px;
+  margin-top: var(--space-5);
+  touch-action: pan-y;
+}
+/* The wave's pins (AudioWave's buttons) as a small speech bubble above the bars, a larger target round it. */
+.m-ra .aw-pin {
+  top: -24px;
+  width: 24px;
+  height: 22px;
+  max-width: none;
+  margin-left: -12px;
+  padding: 0;
+  font-size: 0;
+  background: var(--active-fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E")
+    center / 12px 12px no-repeat;
+}
+.m-ra .aw-pin::before {
+  content: '';
+  position: absolute;
+  inset: -12px -10px -4px;
+}
+.m-ra-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Speed, back 10, play, forward 10. */
+.m-ra-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.m-ra-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.m-ra-speed {
+  width: 52px;
+  border-radius: var(--radius);
+  background: var(--seg-track);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.m-ra-play {
+  width: 60px;
+  height: 60px;
+  background: var(--active-fill);
+  color: #fff;
+}
+.m-ra-gap {
+  width: 52px;
+}
+.m-ra-comment {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius);
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.m-ra button:focus-visible,
+.m-ra-sheet button:focus-visible,
+.m-ra-moment:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+/* A criterion's marked moments, beside its name. */
+.m-ra-moment {
+  min-height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: #e8f1ff;
+  color: #0058d0;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  position: relative;
+}
+.m-ra-moment::before {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
+}
+.m-ra-moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-2);
+}
+
+/* Comment at a Moment. */
+.m-ra-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.m-ra-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.m-ra-sheet-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+.m-ra-cancel {
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-family: inherit;
+  font-size: 17px;
+  padding: 0;
+  cursor: pointer;
+}
+.m-ra-save {
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--active-fill);
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.m-ra-hear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+  padding: 10px var(--space-3);
+}
+.m-ra-hear-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--active-fill);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-ra-hear-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-ra-hear-line {
+  font-size: 15px;
+  font-weight: 600;
+}
+.m-ra-hear-where {
+  font-size: 14px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.m-ra-nudge {
+  flex: none;
+  display: flex;
+  background: var(--seg-track);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+.m-ra-nudge-btn {
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.m-ra-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.m-ra-about-head {
+  font-size: 15px;
+  font-weight: 700;
+}
+.m-ra-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.m-ra-chip {
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--seg-track);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.m-ra-chip[aria-pressed='true'] {
+  background: var(--active-fill);
+  color: #fff;
+}
+.m-ra-text {
+  resize: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--seg-track);
+  padding: var(--space-3);
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+}
+.m-ra-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.m-ra-delete {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+@media (max-width: 359px) {
+  .m-ra-hear {
+    flex-wrap: wrap;
+  }
+  .m-ra-hear-text {
+    flex-basis: 120px;
+  }
+}

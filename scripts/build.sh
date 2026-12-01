@@ -13,6 +13,23 @@ cp roster-template.csv _headers dist/
 # App directories
 cp -r teacher teacher-mobile shared vendor dist/
 
+# The transcript engine's runtime (vendor/transformers/README.md): 14 MB of
+# WebAssembly, too big for git, so it comes from the pinned npm package.
+if [ -f node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm ]; then
+  cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm dist/vendor/transformers/
+else
+  echo "!!! onnxruntime-web is not installed: transcripts will not be available in this build" >&2
+fi
+
+# The transcript model (scripts/fetch-transcribe-model.mjs): downloaded and
+# checked against pinned SHA-256s on Netlify, or locally with
+# FV_TRANSCRIBE_MODEL=1. CI's browser tests stand in for the model, so they
+# skip the 77 MB. A failed download is loud and leaves the model out; it never
+# fails the build.
+if [ "${NETLIFY:-}" = "true" ] || [ "${FV_TRANSCRIBE_MODEL:-}" = "1" ]; then
+  node scripts/fetch-transcribe-model.mjs dist
+fi
+
 # The splash page's screenshots (index.html)
 cp -r assets dist/
 

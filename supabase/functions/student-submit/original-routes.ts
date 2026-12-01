@@ -17,7 +17,7 @@
 //           student_submit.teacher_original_start and _finish whether the submission is in their class.
 //   {route: 'teacher-original-link', access_token, submission_id}
 //        -> student_submit.teacher_original_link: a 60-second link that downloads the file (never shows it),
-//           named "<piece> - <student>.docx".
+//           named "<piece> - <student>.docx" (.doc or .pages for a file handed in as it is: kept-routes.ts).
 //
 // The rules are send-routes.ts's: who is asking comes only from the database's check (a student) or Auth and
 // the database (a teacher); each statement named here, every value a parameter; a request of the wrong shape
@@ -76,8 +76,9 @@ export const ERRORS = {
 
 const unauthorized = (): SendAnswer => ({ status: 401, body: { ok: false, error: 'unauthorized' } });
 
-/* A name for the downloaded file: the piece and the student, with nothing a file name cannot hold. */
-export function fileName(title: unknown, first: unknown, last: unknown): string {
+/* A name for the downloaded file: the piece and the student, with nothing a file name cannot hold, ending with
+   the kind kept (2026120106: .doc and .pages too; anything else, .docx). */
+export function fileName(title: unknown, first: unknown, last: unknown, kind?: unknown): string {
   const clean = (v: unknown) =>
     String(typeof v === 'string' ? v : '')
       .replace(/[\u0000-\u001f\u007f"\\/:*?<>|]+/g, ' ')
@@ -85,7 +86,7 @@ export function fileName(title: unknown, first: unknown, last: unknown): string 
       .trim();
   const who = [clean(first), clean(last)].filter(Boolean).join(' ');
   const base = [clean(title) || 'Writing', who].filter(Boolean).join(' - ').slice(0, 120);
-  return base + '.docx';
+  return base + (kind === 'doc' || kind === 'pages' ? '.' + kind : '.docx');
 }
 
 export type OriginalOptions = Pick<SendOptions, 'db' | 'store' | 'log' | 'whoIs'> & { removal: Removal };
@@ -98,7 +99,9 @@ export function makeOriginalRoutes(opts: OriginalOptions) {
   async function started(r: Json, submission: string): Promise<Json> {
     if (!store) throw new TypeError('store');
     const parts = originalPathParts(r.path);
-    if (r.bucket !== ORIGINAL_BUCKET || !parts || parts.submission !== submission) throw new TypeError('path');
+    if (r.bucket !== ORIGINAL_BUCKET || !parts || parts.submission !== submission || parts.kind !== 'docx') {
+      throw new TypeError('path');
+    }
     return {
       ok: true,
       upload_url: await store.signUpload(r.path as string, ORIGINAL_BUCKET),
@@ -115,7 +118,9 @@ export function makeOriginalRoutes(opts: OriginalOptions) {
   ): Promise<{ bytes: number; sha: string } | null | 'missing'> {
     if (!store) throw new TypeError('store');
     const parts = originalPathParts(where.path);
-    if (where.bucket !== ORIGINAL_BUCKET || !parts || parts.submission !== submission) throw new TypeError('path');
+    if (where.bucket !== ORIGINAL_BUCKET || !parts || parts.submission !== submission || parts.kind !== 'docx') {
+      throw new TypeError('path');
+    }
     const read = await store.read(where.path as string, MAX_BYTES, ORIGINAL_BUCKET);
     if (read === 'missing') return 'missing';
     if (read === 'too_large') {
@@ -202,11 +207,12 @@ export function makeOriginalRoutes(opts: OriginalOptions) {
     const parts = originalPathParts(r.path);
     if (r.bucket !== ORIGINAL_BUCKET || !parts || parts.submission !== sub) throw new TypeError('path');
     const links = await store.signDownloads([r.path as string], LINK_SECONDS, ORIGINAL_BUCKET);
-    const name = fileName(r.title, r.first, r.last);
+    // The kind is the name's own ending (2026120106), never only what the database says.
+    const name = fileName(r.title, r.first, r.last, parts.kind);
     // download=<name>: the Storage service answers with Content-Disposition: attachment, so the browser saves
     // the file and never shows it.
     const url = links[r.path as string] + '&download=' + encodeURIComponent(name);
-    return ok({ ok: true, url, name, bytes: whole(r.bytes, 1, MAX_BYTES) ? r.bytes : null });
+    return ok({ ok: true, url, name, kind: parts.kind, bytes: whole(r.bytes, 1, MAX_BYTES) ? r.bytes : null });
   }
 
   return async function run(route: string, body: Json, hash: string): Promise<SendAnswer> {

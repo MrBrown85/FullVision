@@ -12,7 +12,7 @@
    code that drew it, before the screen is painted); only its look moves, so
    nothing waits on the glide and no click is held. Transform only (no fade,
    no overshoot), and nothing at all with Reduce Motion, in print, without Web
-   Animations, or when nothing was pressed in the last moment. */
+   Animations, with a stalled animation clock or a hidden page, or when nothing was pressed in the last moment. */
 window.OpenGlide = (function () {
   'use strict';
 
@@ -34,6 +34,18 @@ window.OpenGlide = (function () {
     if (!window.matchMedia) return false;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     return !window.matchMedia('print').matches;
+  }
+
+  // The glide is decoration: if the page's animation clock stalls, the card goes
+  // and the dialog shows once this much longer than the glide has passed.
+  var MARGIN = 80;
+
+  /** A usable animation clock and a visible page; otherwise no glide.
+   * @returns {boolean} */
+  function clockOK() {
+    if (document.visibilityState !== 'visible') return false;
+    var t = document.timeline;
+    return !!t && typeof t.currentTime === 'number' && isFinite(t.currentTime);
   }
 
   /** The box of what was pressed: the element, or the nearest one around it
@@ -71,7 +83,7 @@ window.OpenGlide = (function () {
    * @param {Element | null} el @param {DOMRect | null} rect
    * @returns {Animation | null} the card's glide */
   function run(el, rect) {
-    if (!el || !rect || typeof el.animate !== 'function' || !motionOK()) return null;
+    if (!el || !rect || typeof el.animate !== 'function' || !motionOK() || !clockOK()) return null;
     var to = el.getBoundingClientRect();
     if (!to.width || !to.height) return null;
     var look = getComputedStyle(el);
@@ -100,13 +112,21 @@ window.OpenGlide = (function () {
       { duration: MS, easing: EASE },
     );
     var hold = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS });
+    var timer = 0;
+    var ended = false;
     function done() {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
       card.remove();
       // Finished, not cancelled: code that waits on the page's animations sees it end, not fail.
       if (hold.playState !== 'finished') hold.finish();
     }
     glide.onfinish = done;
     glide.oncancel = done;
+    // The safety net: a clock that does not advance never fires finish.
+    // The dialog's and overlay's own CSS animations are finished the same way by shared/motion-safety.js.
+    timer = setTimeout(done, MS + MARGIN);
     return glide;
   }
 
