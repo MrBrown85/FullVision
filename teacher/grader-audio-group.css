@@ -125,12 +125,13 @@
   font-variant-numeric: tabular-nums;
 }
 .gra-ap-now {
-  display: none;
+  display: inline-flex;
   flex: none;
   color: var(--gra-tint-text);
+  visibility: hidden;
 }
 .gra-ap.is-playing .gra-ap-now {
-  display: inline-flex;
+  visibility: visible;
 }
 
 /* Who Spoke: a row a person in the group's order. */
@@ -148,30 +149,45 @@
   font-weight: 700;
 }
 .gra-who-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 172px) minmax(var(--space-6), 1fr) max-content;
+  row-gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* The rows are the list's own cells, so every bar starts and ends in the same place; a row that is speaking
+   washes its four cells in its person's colour. */
 .gra-who-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  border-radius: 10px;
+  display: contents;
   font-size: var(--text-base);
 }
-.gra-who-row.is-speaking {
+.gra-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-3) 0 0;
+}
+.gra-who-row > .gra-cell:first-child {
+  padding-left: var(--space-2);
+}
+.gra-who-row > .gra-cell:last-child {
+  padding-right: var(--space-2);
+}
+.gra-who-row.is-speaking > .gra-cell {
   background: var(--gra-soft);
   color: #1d1d1f;
   font-weight: 700;
 }
+.gra-who-row.is-speaking > .gra-cell:first-child {
+  border-radius: 10px 0 0 10px;
+}
+.gra-who-row.is-speaking > .gra-cell:last-child {
+  border-radius: 0 10px 10px 0;
+}
 .gra-face {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -182,17 +198,16 @@
   font-weight: 700;
 }
 .gra-who-name {
-  flex: 0 1 160px;
-  min-width: 0;
+  display: block;
   overflow: hidden;
+  line-height: 40px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .gra-who-bar {
   display: flex;
-  flex: 1 1 0;
-  min-width: var(--space-6);
+  flex: 1;
   height: 8px;
   border-radius: 4px;
   background: var(--divider-subtle);
@@ -201,14 +216,27 @@
   border-radius: 4px;
 }
 .gra-who-note {
-  flex: none;
-  text-align: right;
+  display: grid;
+  align-items: center;
+  justify-items: end;
   white-space: nowrap;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+/* The room for " · Speaking" is kept on every row that can speak, so the bars do not move when someone starts. */
+.gra-who-note::before,
+.gra-note-t {
+  grid-area: 1 / 1;
+}
+.gra-who-note::before {
+  content: attr(data-base) ' · Speaking';
+  height: 0;
+  overflow: hidden;
+  font-weight: 700;
+  visibility: hidden;
+}
 /* Someone who has not recorded: amber words, never red. */
-.gra-who-row.is-none .gra-who-note {
+.gra-who-row.is-none > .gra-who-note {
   color: var(--notice-text);
   font-weight: 700;
 }

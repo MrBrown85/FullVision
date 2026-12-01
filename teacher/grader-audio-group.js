@@ -86,23 +86,25 @@ window.GraderAudioGroup = (function () {
       esc(row.id) +
       '" style="--gra-soft:' +
       esc(c.soft) +
-      '"><span class="gra-face" style="background:' +
+      '"><span class="gra-cell"><span class="gra-face" style="background:' +
       esc(c.solid) +
       '" aria-hidden="true">' +
       esc(row.initials) +
-      '</span><span class="gra-who-name" title="' +
+      '</span></span><span class="gra-cell gra-who-name" title="' +
       esc(row.name) +
       '">' +
       esc(row.name) +
-      '</span><span class="gra-who-bar" aria-hidden="true"><span style="width:' +
+      '</span><span class="gra-cell" aria-hidden="true"><span class="gra-who-bar"><span style="width:' +
       row.pct +
       '%;background:' +
       esc(c.solid) +
-      '"></span></span><span class="gra-who-note" data-base="' +
+      '"></span></span></span><span class="gra-cell gra-who-note" data-base="' +
+      esc(row.none ? '' : note) +
+      '"><span class="gra-note-t" data-base="' +
       esc(note) +
       '">' +
       esc(note) +
-      '</span></li>'
+      '</span></span></li>'
     );
   }
 
@@ -137,7 +139,7 @@ window.GraderAudioGroup = (function () {
     s.root.querySelectorAll('.gra-who-row').forEach((/** @type {any} */ el) => {
       var now = who.indexOf(el.dataset.who) >= 0;
       el.classList.toggle('is-speaking', now);
-      var note = el.querySelector('.gra-who-note');
+      var note = el.querySelector('.gra-note-t');
       var words = note.dataset.base + (now ? ' · Speaking' : '');
       if (note.textContent !== words) note.textContent = words;
     });
