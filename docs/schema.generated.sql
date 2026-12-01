@@ -84,10 +84,12 @@ table public.assessment (rls on)
   CREATE UNIQUE INDEX assessment_pkey ON public.assessment USING btree (id)
   CREATE INDEX assessment_rubric_idx ON public.assessment USING btree (rubric_id)
   CREATE TRIGGER assessment_draft_guard BEFORE UPDATE OF is_draft ON public.assessment FOR EACH ROW WHEN ((new.is_draft AND (NOT old.is_draft))) EXECUTE FUNCTION public._assessment_draft_guard()
+  CREATE TRIGGER assessment_due_moves_quiz AFTER UPDATE OF due_date ON public.assessment FOR EACH ROW WHEN (((new.due_date IS DISTINCT FROM old.due_date) AND (new.due_date IS NOT NULL))) EXECUTE FUNCTION public._assessment_due_moves_quiz()
   CREATE TRIGGER assessment_quiz_draft_guard BEFORE UPDATE OF is_draft ON public.assessment FOR EACH ROW WHEN ((new.is_draft AND (NOT old.is_draft))) EXECUTE FUNCTION public._quiz_draft_guard()
   CREATE TRIGGER assessment_resource_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._assessment_resource_gone()
   CREATE TRIGGER assessment_resource_truncate AFTER TRUNCATE ON public.assessment FOR EACH STATEMENT EXECUTE FUNCTION public._assessment_resource_truncated()
   CREATE TRIGGER assessment_team_guard BEFORE UPDATE OF collab_mode, collab_config ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._team_guard()
+  CREATE TRIGGER assessment_until_not_before_due BEFORE INSERT OR UPDATE OF due_date, after_due, accept_until ON public.assessment FOR EACH ROW WHEN (((new.after_due = 'until'::text) AND (new.accept_until < new.due_date))) EXECUTE FUNCTION public._assessment_until_not_before_due()
   CREATE TRIGGER course_sync_cursor_assessment_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
   CREATE TRIGGER grade_return_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._grade_return_gone()
   CREATE TRIGGER grade_return_mode AFTER UPDATE OF score_mode ON public.assessment FOR EACH ROW WHEN (((old.score_mode = 'dibels'::text) AND (new.score_mode IS DISTINCT FROM 'dibels'::text))) EXECUTE FUNCTION public._grade_return_mode_changed()
@@ -1041,6 +1043,7 @@ table public.quiz (rls on)
   constraint quiz_shows_check CHECK ((shows = ANY (ARRAY['grade'::text, 'right'::text, 'answers'::text])))
   constraint quiz_tries_check CHECK ((tries = ANY (ARRAY[0, 1, 2])))
   CREATE UNIQUE INDEX quiz_pkey ON public.quiz USING btree (assessment_id)
+  CREATE TRIGGER quiz_until_not_before_due BEFORE INSERT OR UPDATE OF after_due, accept_until ON public.quiz FOR EACH ROW WHEN ((new.after_due = 'until'::text)) EXECUTE FUNCTION public._quiz_until_not_before_due()
 table public.quiz_answer (rls on)
   attempt_id uuid not null
   question_id uuid not null
@@ -2084,11 +2087,13 @@ table student_submit.write_log (rls on)
   CREATE INDEX write_log_card_kind_at ON student_submit.write_log USING btree (card_id, kind, at)
   CREATE UNIQUE INDEX write_log_pkey ON student_submit.write_log USING btree (id)
 function public._assessment_draft_guard() returns trigger security definer
+function public._assessment_due_moves_quiz() returns trigger security definer
 function public._assessment_resource_gone() returns trigger security definer
 function public._assessment_resource_json(p_id uuid) returns jsonb security definer
 function public._assessment_resource_removed() returns trigger security definer
 function public._assessment_resource_same_class() returns trigger security definer
 function public._assessment_resource_truncated() returns trigger security definer
+function public._assessment_until_not_before_due() returns trigger
 function public._assessment_work_json(p_assessment_id uuid) returns jsonb security definer
 function public._cards_work_until(p_course_id uuid) returns date security definer
 function public._class_is_fixed() returns trigger security definer
@@ -2143,6 +2148,7 @@ function public._questionnaire_json(p_id uuid) returns jsonb
 function public._quiz_attempt_same_class() returns trigger security definer
 function public._quiz_draft_guard() returns trigger security definer
 function public._quiz_tag_gone() returns trigger security definer
+function public._quiz_until_not_before_due() returns trigger
 function public._rec_comment_list(p_comments jsonb) returns jsonb
 function public._rec_keep_ok(p_keep jsonb, p_ms integer) returns boolean
 function public._rec_kept_ms(p_keep jsonb) returns bigint

@@ -1011,6 +1011,23 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._assessment_due_moves_quiz()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    -- updated_at is left alone on purpose (the header, item 3).
+    update quiz z
+       set after_due = 'keep', accept_until = null
+     where z.assessment_id = new.id
+       and z.after_due = 'until'
+       and z.accept_until < new.due_date;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._assessment_resource_gone()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1109,6 +1126,19 @@ begin
     delete from assessment_resource r
      where not exists (select 1 from assessment a where a.id = r.assessment_id);
     return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._assessment_until_not_before_due()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    -- The trigger's WHEN has already found Until a day before the due date.
+    new.after_due := 'keep';
+    new.accept_until := null;
+    return new;
 end;
 $function$;
 
@@ -2585,6 +2615,21 @@ begin
      where q.assessment_id = old.assessment_id and q.tag_id = old.tag_id
        and not exists (select 1 from assessment_tag x where x.assessment_id = old.assessment_id and x.tag_id = old.tag_id);
     return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_until_not_before_due()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if exists (select 1 from assessment a
+                where a.id = new.assessment_id and new.accept_until < a.due_date) then
+        new.after_due := 'keep';
+        new.accept_until := null;
+    end if;
+    return new;
 end;
 $function$;
 

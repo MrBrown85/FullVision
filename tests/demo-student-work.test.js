@@ -295,6 +295,51 @@ describe('the student page’s work(...)', () => {
   });
 });
 
+/* A due date moved past the last day (2026120201_until_not_before_due.sql): Colin's Social Studies 10, Dec 1,
+   where pieces set Until Nov 12 were moved to due Jan 31 and students got "Hand this one in on paper". */
+describe('a due date moved past the last day for sending', () => {
+  const dayAfter = (iso, n) => {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const moveDue = due =>
+    saveAssessments(
+      CID,
+      getAssessments(CID).map(a => (a.id === KMT ? Object.assign({}, a, { dueDate: due }) : a)),
+    );
+
+  it('reads as Yes, Marked Late, and the student can send again', () => {
+    sendWorkOn();
+    const until = getAssessmentStudentWork(CID, KMT).accept_until;
+    expect(until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(getStudentWork(CID, 'st11').assessments.find(a => a.id === KMT).open).toBe(false);
+    moveDue(dayAfter(until, 30));
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'keep', accept_until: null });
+    expect(getStudentWork(CID, 'st11').assessments.find(a => a.id === KMT)).toMatchObject({
+      open: true,
+      closes_on: null,
+    });
+  });
+
+  it('keeps Until when the due date is the last day itself, or earlier', () => {
+    const until = getAssessmentStudentWork(CID, KMT).accept_until;
+    moveDue(until);
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'until', accept_until: until });
+    moveDue(dayAfter(until, -20));
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'until', accept_until: until });
+  });
+
+  it('saves a last day before the due date as Yes, Marked Late', () => {
+    const until = getAssessmentStudentWork(CID, KMT).accept_until;
+    moveDue(dayAfter(until, 30));
+    const w = Object.assign({}, getAssessmentStudentWork(CID, KMT), { after_due: 'until', accept_until: until });
+    expect(saveAssessmentStudentWork(CID, KMT, w).ok).toBe(true);
+    const stored = getCourseSubmissions(CID).assessments.find(a => a.id === KMT);
+    expect(stored).toMatchObject({ after_due: 'keep', accept_until: null });
+  });
+});
+
 describe('started grading (Colin’s rule)', () => {
   function ungraded(sid) {
     saveScores(

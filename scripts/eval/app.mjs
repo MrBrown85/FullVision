@@ -55,6 +55,7 @@ const FILES = [
   'shared/data-term-ratings.js',
   'shared/data-student-records.js',
   'shared/data-student-cards.js',
+  'shared/data-work-until.js',
   'shared/data-student-work.js',
   'shared/data-feedback-live.js',
   'shared/data-markup.js',
