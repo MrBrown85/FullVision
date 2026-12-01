@@ -243,6 +243,7 @@ export function readArticle(file) {
     generated: meta.generated || '',
     next: meta.next || [],
     shots: meta.shots || [],
+    scenes: meta.scenes || [],
     body: m[2],
   };
 }
@@ -315,28 +316,63 @@ export const sectionId = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The article body shared by the page and the fragment: lead sentence, Try It,
 // steps and the Next box. Links and pictures are absolute so the fragment works
 // inside the app at any address.
+// A video plays on the help site at the full width of the page (see
+// theatre), where the app on screen is large enough to read. The in-app Help
+// panel is 400px wide, so there the poster links to the page instead.
+function videoBlock(a, tryIt, { fragment }) {
+  const length = a.length ? ` (${esc(a.length)})` : '';
+  // scripts/help-video/build.mjs writes the poster beside each video.
+  const poster = `/help/video/${esc(a.video.replace(/\.mp4$/, '.jpg'))}`;
+  if (fragment)
+    return (
+      `<a class="help-video" href="/help/${a.slug}" target="_blank" rel="noopener">` +
+      `<img src="${poster}" alt="${esc(a.title)}: the video" /><span>Watch the Video${length}</span></a>`
+    );
+  const videoLine = ['Video', a.length, 'Narrated and captioned'].filter(Boolean).join(' · ');
+  return (
+    `<div class="media"><video controls preload="none" poster="${poster}" src="/help/video/${esc(a.video)}"></video>` +
+    `<div class="media-row"><span>${esc(videoLine)}</span>${tryIt}</div></div>`
+  );
+}
+
+// Try It starts Demo Mode, which replaces this device's data; LINK_SCRIPT
+// sends a signed-in teacher through the sign-in page, which asks first.
+// Inside the app the Help panel decides what to offer from index.json.
+const tryItLink = a =>
+  a.demo
+    ? `<a class="btn btn-grey btn-sm" href="/login.html?demo=1" data-link="demo" data-route="${esc(a.demo)}">Try It in Demo Mode</a>`
+    : '';
+
+// The top of a page with a video: crumbs, title, lead and the player, across
+// both columns.
+export function theatre(a, crumbs) {
+  return (
+    `<section class="card theatre">\n${crumbs}\n<h1>${esc(a.title)}</h1>\n` +
+    `<p class="lead">${inline(a.summary)}</p>\n${videoBlock(a, tryItLink(a), { fragment: false })}\n</section>`
+  );
+}
+
+// The article body shared by the page and the fragment: lead sentence, Try It,
+// steps and the Next box. Links and pictures are absolute so the fragment works
+// inside the app at any address. On a page with a video, theatre() carries the
+// lead and the player, so the body leaves them out.
 export function articleBody(a, bySlug, { fragment = false } = {}) {
-  // Try It starts Demo Mode, which replaces this device's data; LINK_SCRIPT
-  // sends a signed-in teacher through the sign-in page, which asks first.
-  // Inside the app the Help panel decides what to offer from index.json.
-  const tryIt =
-    a.demo && !fragment
-      ? `<a class="btn btn-grey btn-sm" href="/login.html?demo=1" data-link="demo" data-route="${esc(a.demo)}">Try It in Demo Mode</a>`
-      : '';
-  const videoLine = ['Video', a.length, 'Captioned, no audio'].filter(Boolean).join(' · ');
-  const video = a.video
-    ? `<div class="media"><video controls preload="none" src="/help/video/${esc(a.video)}"></video>` +
-      `<div class="media-row"><span>${esc(videoLine)}</span>${tryIt}</div></div>`
-    : tryIt
-      ? `<div class="media-row">${tryIt}</div>`
-      : '';
+  const tryIt = fragment ? '' : tryItLink(a);
+  const inTheatre = a.video && !fragment;
+  const video = inTheatre
+    ? ''
+    : a.video
+      ? videoBlock(a, tryIt, { fragment })
+      : tryIt
+        ? `<div class="media-row">${tryIt}</div>`
+        : '';
   const next = a.next.length
     ? `<div class="next"><div class="next-h">Next</div><div class="next-links">` +
       a.next.map(s => `<a href="/help/${s}">${esc(bySlug[s].title)}</a>`).join('') +
       `</div></div>`
     : '';
   return (
-    `<p class="lead">${inline(a.summary)}</p>\n` +
+    (inTheatre ? '' : `<p class="lead">${inline(a.summary)}</p>\n`) +
     video +
     '\n' +
     // A phone-sized picture (a shot narrower than 600px) is shown at phone size.
@@ -406,6 +442,7 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
 .card ol, .card ul { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 14px; font-size: 17px; line-height: 1.5; }
 .card ul { gap: 8px; }
 .card figure { margin: 4px 0; display: flex; flex-direction: column; gap: 8px; }
+.theatre-row { max-width: 1240px; margin: 0 auto; padding: 32px 32px 0; box-sizing: border-box; }
 .media { display: flex; flex-direction: column; gap: 10px; }
 .media video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #1d1d1f; }
 .media-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #58585d; }
@@ -444,6 +481,7 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
   .spacer { display: none; }
   .ctas { margin-left: auto; }
   .layout { padding: 16px 16px 32px; }
+  .theatre-row { padding: 16px 16px 0; }
   .card { padding: 24px 20px; border-radius: 14px; }
   h1 { font-size: 30px; }
   .toc { grid-template-columns: minmax(0, 1fr); }
@@ -574,7 +612,7 @@ function nav(articles, current) {
   return `<nav class="topics" aria-label="Help Topics">${parts.join('')}</nav>`;
 }
 
-function page({ title, description, articles, current, mainHtml, indexJson }) {
+function page({ title, description, articles, current, mainHtml, theatreHtml = '', indexJson }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -606,7 +644,7 @@ function page({ title, description, articles, current, mainHtml, indexJson }) {
 </div>
 </div>
 </header>
-<div class="layout">
+${theatreHtml ? `<div class="theatre-row">\n${theatreHtml}\n</div>\n` : ''}<div class="layout">
 ${nav(articles, current)}
 <main id="content">
 ${mainHtml}
@@ -668,7 +706,8 @@ export function build({ outDir = HELP, articlesDir = ARTICLES } = {}) {
       a.section === 'Reference'
         ? `<div class="crumbs"><a href="/help">Help</a></div>`
         : `<div class="crumbs"><a href="/help">Help</a> › <a href="/help#${sectionId(a.section)}">${esc(a.section)}</a></div>`;
-    const mainHtml = `<article class="card">\n${crumbs}\n<h1>${esc(a.title)}</h1>\n${body}\n</article>\n${foot(a.checked)}`;
+    const head = a.video ? '' : `${crumbs}\n<h1>${esc(a.title)}</h1>\n`;
+    const mainHtml = `<article class="card">\n${head}${body}\n</article>\n${foot(a.checked)}`;
     writeFileSync(
       join(outDir, a.slug + '.html'),
       page({
@@ -677,6 +716,7 @@ export function build({ outDir = HELP, articlesDir = ARTICLES } = {}) {
         articles,
         current: a,
         mainHtml,
+        theatreHtml: a.video ? theatre(a, crumbs) : '',
         indexJson,
       }),
     );

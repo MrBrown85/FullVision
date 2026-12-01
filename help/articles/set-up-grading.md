@@ -29,6 +29,38 @@ labels:
   - BC Letter Bands
   - Use in Other Classes…
   - Check With a Student
+video: set-up-grading.mp4
+# Narration and steps for the video: scripts/help-video/build.mjs
+scenes:
+  - say: 'Grading settings decide how scores become a grade. On the Dashboard, open Class Settings, then choose the Grading tab.'
+    steps:
+      - click role=button[name="Class Settings"]
+      - click role=tab[name="Grading"] @tab
+  - say: 'Under Grading System, choose what students and families see as the grade. Proficiency shows a level from Emerging to Extending.'
+    steps:
+      - point .cm-section:has(h2:text-is("Grading System")) @System
+      - point role=radio[name=/^Proficiency/] @Extending
+  - say: 'Letter shows a letter grade and percent. Both shows proficiency day to day, and the letter grade and percent on reports.'
+    steps:
+      - point role=radio[name=/^Letter/] @percent
+      - point role=radio[name=/^Both/] @reports
+  - say: "Check With a Student shows one student's grade with the settings as they stand. Choose Sam Blackwood. The Overall Grade shows 2.6."
+    steps:
+      - select role=combobox[name="Student"] | Sam Blackwood @Blackwood
+      - point .cm-check-overall @2.6
+  - say: 'Under Competency Proficiency, choose a Calculation Method. Each one shows its result for the same example scores.'
+    steps:
+      - point .cm-method-head @scores
+  - say: "Choose Decaying Average. If the change moves any student's grade, FullVision asks first. Choose Change Method to confirm it."
+    steps:
+      - click role=radio[name=/^Decaying Average/]
+      - click role=button[name="Change Method"]
+  - say: 'Check With a Student updates right away. Sam Blackwood now shows 2.7.'
+    steps:
+      - point .cm-check-overall @2.7
+  - say: "To use another class's settings instead, choose Copy Grading Setup at the top of the tab."
+    steps:
+      - point role=button[name="Copy Grading Setup…"] @Setup
 next:
   - create-your-first-assessment
 shots:
