@@ -88,12 +88,10 @@ const later = (page, ms) =>
     Date.now = () => real() + by;
   }, ms);
 
-/** The unsent pieces carried to the server at sign-in, then the piece opened a while later. main's Demo half counts
-    a piece landed in the last minute as a take going on another device, whichever device sent it; pull request 2154's
-    says it only to another device, and there the take comes back at once. */
+/** The unsent pieces carried to the server at sign-in, then the piece opened again at once: a piece that landed in the
+    last minute says "elsewhere" only to another device (2026120108), so the same device gets its take back. */
 async function comeBack(page) {
   await expect.poll(() => takeKeys(page), { timeout: 15000 }).toEqual([]);
-  await later(page, 2 * 60 * 1000);
 }
 
 async function signInAgain(page) {

@@ -2162,6 +2162,9 @@ begin
         -- class whose only work is audio never loses it unsaid.
         with gone as (delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff returning 1)
         select count(*) into _parts from gone;
+        -- 2026120108: and every take's safety copy, by the same rule, counted with the parts.
+        with gone as (delete from recording_take t where t.course_id = p_course_id and t.started_at < _cutoff returning 1)
+        select _parts + count(*) into _parts from gone;
         if _parts > 0 then
             perform _photo_log(p_course_id, 'keep_photos_until', _parts,
                                jsonb_build_object('before', _cutoff, 'recording_parts', _parts, 'rule', 'not_opened_a_year', 'last_opened', _opened));
@@ -2740,6 +2743,52 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._recording_take_left()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The student left the class (withdrawn), or the class went to the trash: their takes go at once (2026120108).
+-- It runs after the class's sync cursor trigger (by name), so the class's lock is held first, as every write to the
+-- class's work takes it.
+declare
+    _was text := current_setting('fv.work_removal_reason', true);
+begin
+    if tg_table_name = 'enrollment' then
+        perform set_config('fv.work_removal_reason', 'left_class', true);
+        delete from recording_take where enrollment_id = new.id;
+    else
+        perform set_config('fv.work_removal_reason', 'class_deleted', true);
+        delete from recording_take where course_id = new.id;
+    end if;
+    perform set_config('fv.work_removal_reason', coalesce(_was, ''), true);
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._recording_take_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A take going, by any path (dropped, replaced, expired, its piece, student or class going, the 365-day rule):
+-- every piece a name was given for is queued for deletion, as a page is. The queue deletes them again once the newest
+-- upload link has died (two hours, and ten minutes to spare), so a piece that lands late goes too.
+begin
+    insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
+    select 'student-takes', public._take_prefix(old) || g::text, old.course_id,
+           coalesce(nullif(current_setting('fv.work_removal_reason', true), ''), 'row_deleted'),
+           old.links_at + interval '2 hours 10 minutes'
+      from generate_series(0, greatest(old.links_to, cardinality(old.sizes)) - 1) g
+    on conflict (bucket, path) do update
+        set done = false, removed_at = null, tries = 0, last_try_at = null, reason = excluded.reason,
+            queued_at = now(), link_dies_at = greatest(submission_file_removal.link_dies_at, excluded.link_dies_at);
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._reflection_json(p_reflection_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -3150,6 +3199,99 @@ begin
         or not exists (select 1 from assessment a where a.id = s.assessment_id);
     return null;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._take_expire(p_course_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A class's takes with no sign of life for 30 days go (2026120108); their trigger queues the pieces. Called by
+-- _work_drop_expired, under the class's lock and with the removal reason it set.
+declare
+    _n int;
+begin
+    with gone as (delete from recording_take t
+                   where t.course_id = p_course_id and t.started_at < now() - interval '30 days'
+                     and public._take_last_at(t) < now() - interval '30 days'
+               returning 1)
+    select count(*) into _n from gone;
+    return _n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._take_landed(p_take public.recording_take)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- What has landed of a take (2026120108), read from storage's own table, never from what a device says: each
+-- piece's bytes by its number (sizes[n + 1], 0 where none), how many, the unbroken run from piece 0, their bytes,
+-- and when the newest landed. '/' and then '0' are next to each other under collate "C": every name under the take's
+-- folder, and no other.
+declare
+    _pre   text := public._take_prefix(p_take);
+    _sizes int[] := '{}';
+    _r     record;
+    _n     int := 0;
+    _bytes bigint := 0;
+    _last  timestamptz;
+    _run   int;
+begin
+    for _r in
+        select s.seq, s.bytes, s.created_at
+          from (select case when substr(o.name, char_length(_pre) + 1) collate "C" ~ '^(0|[1-9][0-9]{0,3})$'
+                            then substr(o.name, char_length(_pre) + 1)::int end as seq,
+                       case when (o.metadata->>'size') collate "C" ~ '^[0-9]{1,12}$'
+                            then least((o.metadata->>'size')::bigint, 262144)::int else 0 end as bytes,
+                       o.created_at
+                  from storage.objects o
+                 where o.bucket_id = 'student-takes'
+                   and o.name >= _pre collate "C" and o.name < (left(_pre, -1) || '0') collate "C"
+                   and o.archived_at is null and not o.is_delete_marker) s
+         where s.seq < 1100
+         order by s.seq
+    loop
+        while cardinality(_sizes) < _r.seq loop
+            _sizes := _sizes || 0;
+        end loop;
+        _sizes := _sizes || greatest(_r.bytes, 1);
+        _n := _n + 1;
+        _bytes := _bytes + _r.bytes;
+        _last := greatest(_last, _r.created_at);
+    end loop;
+    _run := coalesce(array_position(_sizes, 0) - 1, cardinality(_sizes));
+    return jsonb_build_object('sizes', to_jsonb(_sizes), 'count', _n, 'run', _run, 'bytes', _bytes, 'last_at', _last);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._take_last_at(p_take public.recording_take)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- A take's last sign of life (2026120108): its start or its newest piece. Asking for names is not one, so a device
+    -- that keeps asking for links and sends nothing never keeps a take past its 30 days.
+    select greatest(p_take.started_at,
+                    (select max(o.created_at) from storage.objects o
+                      where o.bucket_id = 'student-takes'
+                        and o.name >= public._take_prefix(p_take) collate "C"
+                        and o.name < (left(public._take_prefix(p_take), -1) || '0') collate "C"
+                        and o.archived_at is null and not o.is_delete_marker));
+$function$;
+
+CREATE OR REPLACE FUNCTION public._take_prefix(p_take public.recording_take)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- Where a take's pieces are (2026120108): <class>/<piece>/<student>/<take>/, each piece then its number.
+    select p_take.course_id::text || '/' || p_take.assessment_id::text || '/' || p_take.enrollment_id::text || '/'
+           || p_take.id::text || '/';
 $function$;
 
 CREATE OR REPLACE FUNCTION public._team_graded(p_enrollment_id uuid, p_assessment_id uuid)
@@ -3771,6 +3913,8 @@ begin
                    where course_id = p_course_id and status = 'uploading' and created_at < now() - _work_hold()
                returning 1)
     select _n + count(*) into _n from gone;
+    -- 2026120108: and a take (a recording's safety copy) with nothing for 30 days (its trigger queues the pieces).
+    _n := _n + _take_expire(p_course_id);
     perform set_config('fv.work_removal_reason', '', true);
     return _n;
 end;
@@ -10517,6 +10661,9 @@ begin
         union
         -- 2026120101: and every class with a recording's part, for the two-hour expiry and the 365-day rule
         select p.course_id from public.recording_part p
+        union
+        -- 2026120108: and every class with a take, for its 30 days and the 365-day rule
+        select t.course_id from public.recording_take t
         order by 1
     loop
         begin
@@ -15834,6 +15981,71 @@ AS $function$
        and e.page_paused_at is null;  -- 2026111720: a class whose page the teacher paused for this student is left out
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._take_hour_bytes(p_enrollment_id uuid)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- What a student has uploaded, or may still upload, in the hour (2026120108), against their own 1 GB: their
+    -- takes' pieces landed in the hour, each name given in the last two hours (an upload link lives two) and not yet
+    -- used at the most a piece may be, and the parts they started in the hour at their declared size. Never the class.
+    select coalesce(sum(x.b), 0)::bigint from (
+        select (select coalesce(sum(case when (o.metadata->>'size') collate "C" ~ '^[0-9]{1,12}$' then (o.metadata->>'size')::bigint else 262144 end), 0)
+                  from storage.objects o
+                 where o.bucket_id = 'student-takes'
+                   and o.name >= public._take_prefix(t) collate "C" and o.name < (left(public._take_prefix(t), -1) || '0') collate "C"
+                   and o.created_at > now() - interval '1 hour') as b
+          from recording_take t where t.enrollment_id = p_enrollment_id
+        union all
+        select 262144::bigint * greatest(0, t.links_to - (public._take_landed(t)->>'count')::int)
+          from recording_take t where t.enrollment_id = p_enrollment_id and t.links_at > now() - interval '2 hours 10 minutes'
+        union all
+        select p.declared_bytes from recording_part p where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour'
+    ) x;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._take_json(p_take public.recording_take, p_device text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A take as the student's page reads it (2026120108). pieces is the unbroken run from piece 0 (all a recovery can
+-- join) and ms its length: each piece's length as the device said it (rec_take_links), or 10 seconds, the device's
+-- interval, for a piece whose length never reached here (the last one, sent as a page closed). last_at is when the
+-- newest piece landed; elsewhere, its newest piece landed in the last 60 seconds from ANOTHER device than the one
+-- asking (p_device, a hash of that device's random id): that device is recording it now, so this one offers neither
+-- recovery nor Start Over. The same device reopening (the app dropped) always gets its own take back.
+declare
+    _l    jsonb := public._take_landed(p_take);
+    _run  int := (_l->>'run')::int;
+    _last timestamptz := (_l->>'last_at')::timestamptz;
+begin
+    return jsonb_build_object('take_id', p_take.id, 'assessment_id', p_take.assessment_id, 'mime', p_take.mime,
+                              'started_at', p_take.started_at, 'last_at', _last,
+                              'pieces', _run, 'landed', (_l->>'count')::int, 'bytes', (_l->>'bytes')::bigint,
+                              'ms', (select coalesce(sum(case when coalesce(p_take.piece_ms[g + 1], 0) > 0 then p_take.piece_ms[g + 1]
+                                                              else 10000 end), 0)::bigint
+                                       from generate_series(0, _run - 1) g),
+                              'elsewhere', coalesce(_last > now() - interval '60 seconds', false)
+                                           and p_take.device_hash is distinct from p_device);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._take_paths(p_take public.recording_take, p_from integer, p_count integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The names for pieces p_from to p_from + p_count - 1, below 1,100 (2026120108): [{seq, path}] in order. A name
+    -- for a piece that already landed is given too: its upload can never overwrite it (the device then learns it
+    -- landed, and whether with the same size).
+    select coalesce(jsonb_agg(jsonb_build_object('seq', g, 'path', public._take_prefix(p_take) || g::text) order by g), '[]'::jsonb)
+      from generate_series(p_from, least(p_from + p_count - 1, 1099)) g;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._team_answer(p_enrollment_id uuid, p_assessment_id uuid, p_route text, p_ip_hash text, p_course_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -18427,6 +18639,239 @@ begin
     update submission set updated_at = now() where id = _r.submission_id;
     return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _r.submission_id, 'sent_at', _r.sent_at,
                               'late', _r.is_late, 'parts', jsonb_array_length(_r.parts), 'ms', _r.ms);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_take_drop(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's own take deleted (Start This Part Over, Cancel, or the take kept as a part): its pieces are queued.
+-- Deleting it again answers dropped: false.
+declare
+    _in jsonb := _send_session(p_session_token, p_enrollment_id);
+    _id uuid;
+begin
+    if p_take_id is null then raise exception 'a take is needed' using errcode = '22023'; end if;
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    select t.id into _id from recording_take t where t.id = p_take_id and t.enrollment_id = p_enrollment_id for update;
+    if _id is null then return jsonb_build_object('ok', true, 'dropped', false); end if;
+    perform set_config('fv.work_removal_reason', 'deleted', true);
+    delete from recording_take where id = _id;
+    perform set_config('fv.work_removal_reason', '', true);
+    return jsonb_build_object('ok', true, 'dropped', true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_take_links(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer, p_count integer, p_ms jsonb, p_device text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's take: names for pieces p_from to p_from + p_count - 1 (at most 60, below 1,100), what of those
+-- landed (from storage's own record, kept on the row), and the length of each piece the device reports (p_ms:
+-- [[seq, ms], ...], each at most 15 seconds: the device sends the lengths of the pieces it sent since its last call
+-- with its next one). With p_count 0 it asks no names (a repeated upload's check). Every call counts against the
+-- student's writes. The device asking is recorded as the one the newest piece came from. links_at moves with every
+-- name given, new or given again: it says when the newest upload link dies, for the removal queue. The 30 days
+-- count from pieces, never from names (public._take_last_at). A take that began keeps taking pieces though its piece has
+-- closed since. Only the take's row is locked: nothing here waits on the piece or the class.
+declare
+    _in    jsonb;
+    _t     recording_take%rowtype;
+    _l     jsonb;
+    _paths jsonb := '[]'::jsonb;
+    _top   int;
+    _lim   jsonb;
+    _ms    int[];
+    _x     jsonb;
+begin
+    if p_take_id is null or p_from is null or p_from not between 0 and 1100 or p_count is null or p_count not between 0 and 60
+       or p_device is null or p_device collate "C" !~ '^[0-9a-f]{64}$'
+       or (p_ms is not null and (jsonb_typeof(p_ms) <> 'array' or jsonb_array_length(p_ms) > 120
+           or exists (select 1 from jsonb_array_elements(p_ms) x
+                       where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 2
+                          or jsonb_typeof(x->0) <> 'number' or jsonb_typeof(x->1) <> 'number'
+                          or (x->>0) collate "C" !~ '^[0-9]{1,4}$' or (x->>1) collate "C" !~ '^[0-9]{1,5}$'
+                          or (x->>0)::int > 1099 or (x->>1)::int not between 1 and 15000))) then
+        raise exception 'links are a take, a piece number from 0 to 1100, up to 60 pieces, [piece, ms] pairs and a device' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    if not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.withdrawn_at is null) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select * into _t from recording_take where id = p_take_id and enrollment_id = p_enrollment_id for update;
+    if _t.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+    _l := public._take_landed(_t);
+    -- Every call counts as one of the student's recording writes (600 an hour a card), a call with no names too.
+    _lim := _write_limit((_in->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    if p_count > 0 and p_from < 1100 then
+        _paths := _take_paths(_t, p_from, p_count);
+        _top := least(p_from + p_count, 1100);
+        if _top > _t.links_to and _take_hour_bytes(p_enrollment_id) + 262144::bigint * (_top - _t.links_to) > 1073741824 then
+            return jsonb_build_object('ok', false, 'error', 'too_many', 'retry_after_s', 600);
+        end if;
+    end if;
+    _ms := _t.piece_ms;
+    for _x in select x from jsonb_array_elements(coalesce(p_ms, '[]'::jsonb)) x loop
+        while cardinality(_ms) <= (_x->>0)::int loop
+            _ms := _ms || 0;
+        end loop;
+        _ms[(_x->>0)::int + 1] := (_x->>1)::int;
+    end loop;
+    update recording_take
+       set sizes = array(select x::int from jsonb_array_elements_text(_l->'sizes') x),
+           last_piece_at = (_l->>'last_at')::timestamptz,
+           piece_ms = _ms,
+           links_to = greatest(links_to, coalesce(_top, 0)),
+           links_at = case when jsonb_array_length(_paths) > 0 then now() else links_at end,
+           device_hash = p_device
+     where id = _t.id
+    returning * into _t;
+    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t, p_device), 'paths', _paths,
+                              'landed', coalesce((select jsonb_agg(jsonb_build_array(n - 1, s) order by n)
+                                                    from unnest(_t.sizes) with ordinality as u(s, n)
+                                                   where s > 0 and n - 1 >= p_from and n - 1 < p_from + greatest(p_count, 1)), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_take_list(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_device text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's own unfinished takes (one piece's, or every piece's when p_assessment_id is null). Reads only.
+declare
+    _in jsonb := _session_class(p_session_token, p_enrollment_id);
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    if not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.withdrawn_at is null) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object('ok', true, 'takes', coalesce((
+        select jsonb_agg(_take_json(t, p_device) order by t.started_at, t.id)
+          from recording_take t
+         where t.enrollment_id = p_enrollment_id and (p_assessment_id is null or t.assessment_id = p_assessment_id)), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_take_read(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer, p_device text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The names of the student's own take's pieces that landed, from p_from, 200 at a time, for the edge function's
+-- short download links. Only the enrollment that recorded it. Reads only.
+declare
+    _in jsonb := _session_class(p_session_token, p_enrollment_id);
+    _t  recording_take%rowtype;
+    _l  jsonb;
+begin
+    if p_take_id is null or p_from is null or p_from not between 0 and 1100 then
+        raise exception 'a read is a take and a piece number from 0 to 1100' using errcode = '22023';
+    end if;
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    if not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.withdrawn_at is null) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select * into _t from recording_take where id = p_take_id and enrollment_id = p_enrollment_id;
+    if _t.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+    _l := public._take_landed(_t);
+    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t, p_device),
+        'pieces', coalesce((select jsonb_agg(jsonb_build_object('seq', x.n - 1, 'bytes', x.s::int, 'path', public._take_prefix(_t) || (x.n - 1)::text) order by x.n)
+                              from (select s, n from jsonb_array_elements_text(_l->'sizes') with ordinality as u(s, n)
+                                     where s::int > 0 and n - 1 >= p_from order by n limit 200) x), '[]'::jsonb),
+        'more', exists (select 1 from jsonb_array_elements_text(_l->'sizes') with ordinality as u(s, n)
+                         where s::int > 0 and n - 1 >= p_from offset 200));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_take_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_mime text, p_take_id uuid, p_replace_take uuid, p_device text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A new take of this piece, where a part could be started (rec_part_start's rules). Its id is the device's (made
+-- when the recording began), so the same take started again, from this session or a later one of the same student,
+-- answers the same take. A take the student already has for the piece is replaced only when the device names it,
+-- and never while a piece of it landed, or it began, in the last 60 seconds from another device.
+declare
+    _in  jsonb;
+    _ctx jsonb;
+    _t   recording_take%rowtype;
+    _old recording_take%rowtype;
+    _lim jsonb;
+begin
+    if p_take_id is null or p_mime is null or p_device is null or p_device collate "C" !~ '^[0-9a-f]{64}$'
+       or p_mime not in ('audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav',
+                         'audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac') then
+        raise exception 'a take is its id, audio type and device' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    -- The piece's row, then the class (in _rec_ctx), the order Work Together's writes and a teacher's save or delete
+    -- of the piece take them in. For no key update: it never waits on a key-share lock a row pointing at the piece takes.
+    perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for no key update;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    select * into _t from recording_take where id = p_take_id;
+    if found then
+        if _t.enrollment_id <> p_enrollment_id or _t.assessment_id <> p_assessment_id or _t.mime <> p_mime then
+            return jsonb_build_object('ok', false, 'error', 'not_found');
+        end if;
+        return jsonb_build_object('ok', true, 'replayed', true, 'take', _take_json(_t, p_device));
+    end if;
+    -- A take id whose pieces are still queued for deletion (it was replaced, dropped or expired a moment ago) is not
+    -- begun again: its old pieces' removal would delete the new ones under the same names. The device is told gone.
+    if exists (select 1 from submission_file_removal r
+                where r.bucket = 'student-takes' and not r.done
+                  and r.path = any (array(select (_ctx->>'course_id') || '/' || p_assessment_id::text || '/' || p_enrollment_id::text
+                                                 || '/' || p_take_id::text || '/' || g::text
+                                            from generate_series(0, 1099) g))) then
+        return jsonb_build_object('ok', false, 'error', 'gone');
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _rec_locked(p_assessment_id, _rec_members(p_assessment_id, p_enrollment_id)) then
+        return jsonb_build_object('ok', false, 'error', 'already_sent');
+    end if;
+    select * into _old from recording_take where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id for update;
+    if _old.id is not null then
+        if _old.device_hash is distinct from p_device
+           and greatest(_old.started_at, (public._take_landed(_old)->>'last_at')::timestamptz) > now() - interval '60 seconds' then
+            return jsonb_build_object('ok', false, 'error', 'elsewhere');
+        end if;
+        if p_replace_take is distinct from _old.id then
+            return jsonb_build_object('ok', false, 'error', 'take_exists', 'take_id', _old.id, 'started_at', _old.started_at);
+        end if;
+    end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    if _old.id is not null then
+        perform set_config('fv.work_removal_reason', 'replaced', true);
+        delete from recording_take where id = _old.id;
+        perform set_config('fv.work_removal_reason', '', true);
+    end if;
+    insert into recording_take (id, course_id, assessment_id, enrollment_id, mime, device_hash)
+    values (p_take_id, (_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id, p_mime, p_device)
+    on conflict (id) do nothing
+    returning * into _t;
+    if _t.id is null then
+        -- The same id taken a moment ago by another student or piece (never two devices' own: each makes its own).
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object('ok', true, 'replayed', false, 'take', _take_json(_t, p_device));
 end;
 $function$;
 
