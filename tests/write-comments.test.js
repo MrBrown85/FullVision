@@ -100,6 +100,17 @@ describe('the student list and Say This for a Demo Mode class', () => {
     expect(ReportWcLook.basic(c.id)).toBe('');
   });
 
+  it('says No Next Step only until the comment is approved (Colin, Dec 1, #2087)', () => {
+    const st = RQ.getTqStudents()[3];
+    const term = ReportBlocks.getTermId();
+    const draftMeta = { sentences: [{ step: 'overall', text: 'Priya had a steady, careful term in science.' }] };
+    const narrative = 'Priya had a steady, careful term in science.';
+    upsertTermRating(cid, st.id, term, { narrative, draftMeta, approvedAt: null });
+    expect(ReportWcLook.work(st)).toBe('No Next Step');
+    upsertTermRating(cid, st.id, term, { narrative, draftMeta, approvedAt: '2026-12-01T10:00:00Z' });
+    expect(ReportWcLook.work(st)).toBe('');
+  });
+
   it('adds a sentence for a skill after the last Strength sentence and takes no other’s place', () => {
     const st = RQ.getTqStudents().find(s => s.firstName === 'Cece');
     RQ.tqStudentIndex = RQ.getTqStudents().indexOf(st);
