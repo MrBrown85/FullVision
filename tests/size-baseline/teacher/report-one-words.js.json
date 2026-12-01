@@ -1,0 +1,10 @@
+{
+  "lines": 1354,
+  "functions": {
+    "_onDragEnd": 56,
+    "_onPointerDown": 94,
+    "_placeButtons": 52,
+    "_putBlank": 60,
+    "decorate": 70
+  }
+}

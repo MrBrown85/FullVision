@@ -1,0 +1,11 @@
+{
+  "lines": 2132,
+  "functions": {
+    "onClick": 64,
+    "refused": 76,
+    "resume": 91,
+    "shrink": 57,
+    "startReal": 52,
+    "workOf": 54
+  }
+}
