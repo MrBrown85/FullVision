@@ -8,7 +8,7 @@ import './setup.js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 runInThisContext(readFileSync(resolve(__dirname, '../teacher/page-observations.js'), 'utf-8'), {
   filename: 'teacher/page-observations.js',
@@ -105,6 +105,15 @@ describe('isLinked', () => {
 });
 
 describe('the card (D2 redesign)', () => {
+  // A card's date drops the year only in the device's current year
+  // (`cardWhen`), and this observation is from Oct 16, 2026, so the clock is
+  // set inside that year; the test failed on the real clock from Jan 1, 2027.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T19:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   const C = window.ObsCard;
   const ctx = { cid: 'c1', quoted: { 's1|o1': [1] }, hasTerms: true, sameCapture: {}, studentsById: {} };
   const ob = {
