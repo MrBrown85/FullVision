@@ -447,6 +447,7 @@
        is Proficient and Proficient (s/feedback.js keeps the request and the
        first version's grade). The Cell Microscope Lab is returned for
        revision there too. */
+    if (S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
     // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
     if (demo && demo.feed && StudentPage.demoFeed) cls.work = cls.work.concat(StudentPage.demoFeed(isoDay));
     // The sample quiz (s/quiz.js), only with the quizzes switch on.
@@ -2429,7 +2430,7 @@
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed))?$/i.exec(hash || '');
+    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|rec(?:-[a-z]+)?))?$/i.exec(hash || '');
     if (!m) return false;
     var kind = (m[1] || '').toLowerCase();
     demo = {
@@ -2447,6 +2448,8 @@
     adding = null;
     S.demo = true;
     S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
+    if (window.RecStudent) S.demoSend = window.RecStudent.demoStart(S, kind) || S.demoSend;
     S.demoGroup = kind === 'group';
     S.demoReflect = kind === 'reflect';
     S.demoRevise = kind === 'revise';

@@ -1,0 +1,400 @@
+/* Record Here, the script, Listen Back and Recording Stopped (s/rec-record.js, s/rec-script.js, s/rec-listen.js). */
+/* Record Here (artboards 8, 28 and 11) */
+.sp-rec-live {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--sp-screen-h);
+}
+.sp-rec-live.has-script {
+  height: var(--sp-screen-h);
+}
+.sp-rec-stage {
+  flex: 1;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+.sp-rec-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--sp-red);
+}
+.sp-rec-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-red);
+}
+.sp-rec-state .sp-rec-dot {
+  width: 12px;
+  height: 12px;
+}
+.is-paused .sp-rec-state {
+  color: var(--sp-amber-text);
+}
+.is-paused .sp-rec-dot {
+  background: var(--sp-amber-text);
+}
+.sp-rec-time {
+  font-size: 64px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.sp-rec-wave-big {
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+}
+.sp-rec-wave-big i {
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sp-line);
+}
+.sp-rec-wave-big i.on {
+  background: var(--sp-blue-fill);
+}
+.sp-rec-stop-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.sp-rec-stop {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: var(--sp-red);
+  box-shadow: 0 0 0 2px var(--sp-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.sp-rec-stop span {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: #fff;
+}
+.sp-rec-stop-word {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sp-rec-controls {
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+}
+.sp-rec-controls .sp-btn {
+  flex: 1;
+}
+.sp-rec-stop-wide {
+  min-height: 56px;
+  border: 0;
+  gap: 8px;
+  background: var(--sp-red);
+  color: #fff;
+}
+.sp-rec-sq {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: #fff;
+}
+.when-rec,
+.when-paused {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.when-paused,
+.is-paused .when-rec {
+  display: none;
+}
+.is-paused .when-paused {
+  display: flex;
+}
+.sp-rec-warn {
+  margin: 16px 16px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--sp-amber-soft);
+  box-shadow: inset 0 0 0 1px #f5c88a;
+  color: var(--sp-amber-text);
+}
+.sp-rec-warn[hidden] {
+  display: none;
+}
+.sp-rec-warn svg {
+  flex: none;
+  margin-top: 1px;
+}
+.sp-rec-warn strong {
+  display: block;
+  font-size: 16px;
+}
+.sp-rec-warn span {
+  display: block;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #6b3a00;
+}
+.sp-rec-ask-bar {
+  flex-direction: column;
+}
+.sp-rec-level {
+  width: 60px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sp-rec-level i {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--sp-blue-fill);
+}
+
+/* The script */
+.sp-rec-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.sp-rec-script-switch {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--sp-fill);
+}
+.sp-rec-switch-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-rec-switch {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: #c7c7cc;
+}
+.sp-rec-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.sp-rec-switch.on {
+  background: var(--sp-blue);
+}
+.sp-rec-switch.on::after {
+  left: auto;
+  right: 2px;
+}
+.sp-rec-prompter {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sp-rec-script-head,
+.sp-rec-script-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px 0;
+}
+.sp-rec-script-foot {
+  padding-top: 4px;
+}
+.sp-rec-script-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-rec-sizes,
+.sp-rec-seg {
+  display: flex;
+  gap: 6px;
+}
+.sp-rec-seg {
+  gap: 0;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  padding: 2px;
+}
+.sp-rec-size,
+.sp-rec-seg button {
+  position: relative;
+}
+.sp-rec-size::after,
+.sp-rec-seg button::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.sp-rec-size {
+  width: 40px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sp-fill);
+  font-size: 14px;
+  font-weight: 700;
+}
+.sp-rec-size-big {
+  font-size: 18px;
+}
+.sp-rec-size:disabled {
+  opacity: 0.5;
+}
+.sp-rec-seg button {
+  height: 32px;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 10px;
+}
+.sp-rec-seg button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+.sp-rec-script {
+  flex: 1;
+  min-height: 0;
+  margin: 12px 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--sp-shadow);
+  padding: 22px 20px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.sp-rec-script::after {
+  content: '';
+  display: block;
+  height: 60%;
+}
+.sp-rec-line {
+  margin: 0 -12px 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: #3a3a3c;
+  overflow-wrap: anywhere;
+}
+.sp-rec-line.is-past {
+  color: #aeaeb2;
+}
+.sp-rec-line.is-now {
+  background: #e8f1ff;
+  color: var(--sp-text);
+  font-weight: 600;
+}
+
+/* Listen Back (artboard 12) and Recording Stopped (artboard 7) */
+.sp-rec-listen {
+  padding-top: 32px;
+  gap: 20px;
+}
+.sp-rec-voice {
+  align-self: flex-end;
+  width: 100%;
+  max-width: 330px;
+  background: var(--sp-blue-fill);
+  color: #fff;
+  border-radius: 22px 22px 6px 22px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.sp-rec-voice-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-rec-voice-bars {
+  height: 30px;
+}
+.sp-rec-voice-bars i {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+}
+.sp-rec-voice-bars i.on {
+  background: #fff;
+}
+.sp-rec-voice-time {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #e8f1ff;
+}
+.sp-rec-speed {
+  position: relative;
+  flex: none;
+  height: 30px;
+  border: 0;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 10px;
+}
+.sp-rec-speed::after {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+.sp-rec-saved {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.sp-rec-wave-small {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+}
