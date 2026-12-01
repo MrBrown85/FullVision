@@ -14,10 +14,14 @@
    asks on its own. Where the browser has no badge, or notifications are not
    allowed, set() does nothing; nothing here throws.
 
-   The number changes while the app is closed through push, which needs the
-   server (the plan's PR 2). Until then the switch asks the permission and
-   the open app sets the number. subscribePush and unsubscribePush are where
-   PR 3 subscribes this device and takes it off again. */
+   A teacher's number changes while the app is closed through push, which
+   needs the server (the plan's PR 2). Until then the switch asks the
+   permission and the open app sets the number. subscribePush and
+   unsubscribePush are where PR 3 subscribes the teacher's device and takes
+   it off again. A student's number is never pushed (Colin, Nov 30: a
+   student's sign-in ends at midnight, and push is not tied to the card):
+   it is set each time they open their page, and their switch only asks the
+   permission the icon's number needs. */
 /** @type {any} */ (window).AppBadge = (function () {
   'use strict';
 
@@ -59,10 +63,12 @@
   }
 
   /* The switch is drawn only where it can work: the installed home-screen
-     app, in a browser with notifications, push and the icon's number. */
-  function offered() {
-    if (typeof window === 'undefined' || !('Notification' in window) || !('PushManager' in window)) return false;
-    if (!nav().serviceWorker || !canBadge()) return false;
+     app, in a browser with notifications and the icon's number, and for
+     the teacher's (`app` 'teacher', which PR 3 subscribes) push too. */
+  /** @param {string} app */
+  function offered(app) {
+    if (typeof window === 'undefined' || !('Notification' in window) || !canBadge()) return false;
+    if (app === 'teacher' && (!('PushManager' in window) || !nav().serviceWorker)) return false;
     return standalone();
   }
 
@@ -106,21 +112,17 @@
     }
   }
 
-  /* PR 3 (docs/plans/badge-push-plan.md): subscribe this device to the
-     server's pushes, and take it off again. `app` is 'teacher' or
-     'student'. Until then nothing is sent anywhere. */
-  /** @param {string} app */
-  function subscribePush(app) {
-    void app;
+  /* PR 3 (docs/plans/badge-push-plan.md): subscribe the teacher's device
+     to the server's pushes, and take it off again. Until then nothing is
+     sent anywhere. Never called for a student. */
+  function subscribePush() {
     return Promise.resolve();
   }
-  /** @param {string} app */
-  function unsubscribePush(app) {
-    void app;
+  function unsubscribePush() {
     return Promise.resolve();
   }
 
-  /** The tap that turns it on: asks for the permission, then subscribes.
+  /** The tap that turns it on: asks for the permission, then (a teacher's) subscribes.
    * A promise of 'on', 'denied' (the person or the phone said no) or 'off' (closed without an answer).
    * @param {string} app */
   function turnOn(app) {
@@ -138,7 +140,7 @@
         var now = String(answer || permission());
         if (now === 'denied') return 'denied';
         if (now !== 'granted') return 'off';
-        return api.subscribePush(app).then(
+        return (app === 'teacher' ? api.subscribePush() : Promise.resolve()).then(
           function () {
             return 'on';
           },
@@ -149,11 +151,12 @@
       });
   }
 
-  /** The tap that turns it off: the number goes, and the device is taken off the server's list (PR 3).
+  /** The tap that turns it off: the number goes, and a teacher's device is taken off the server's list (PR 3).
    * @param {string} app */
   function turnOff(app) {
     clear();
-    return api.unsubscribePush(app).catch(function () {});
+    if (app !== 'teacher') return Promise.resolve();
+    return api.unsubscribePush().catch(function () {});
   }
 
   /** The line under the switch, or '': why it is off when notifications are, or Demo Mode's limit.

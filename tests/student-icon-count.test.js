@@ -16,7 +16,6 @@ import { fakeStudentSubmit, sampleCard } from './helpers/fake-student-submit.js'
 const TODAY = new Date().toLocaleDateString('en-CA');
 const KEY = 'fv-s-session';
 const DENIED = "Notifications are off for FullVision in your phone's Settings.";
-const DEMO_LINE = 'Updates while FullVision is closed need a signed-in account.';
 
 function device(o = {}) {
   const icon = [];
@@ -43,7 +42,6 @@ function device(o = {}) {
     globals: {
       navigator,
       Notification,
-      PushManager: function PushManager() {},
       matchMedia: q => ({ matches: installed && q === '(display-mode: standalone)' }),
     },
   };
@@ -104,7 +102,7 @@ describe('the App Icon Count switch in Settings', () => {
     expect(sw.getAttribute('role')).toBe('switch');
     expect(sw.getAttribute('aria-checked')).toBe('false');
     expect(page.root().querySelector('#sp-set-badge-hint').textContent).toBe(
-      'Shows how much is new for you on your home-screen icon.',
+      'Shows how much is new for you on your home-screen icon each time you open FullVision.',
     );
     // Nothing asks on its own.
     expect(dev.state.asked).toBe(0);
@@ -119,9 +117,9 @@ describe('the App Icon Count switch in Settings', () => {
     await page.settle();
     expect(dev.state.asked).toBe(1);
     expect(theSwitch(page).getAttribute('aria-checked')).toBe('true');
-    // Settings stays open, and says Demo Mode's limit.
+    // Settings stays open. Nothing is pushed to a student, so Demo Mode has no limit to say.
     expect(page.root().querySelector('.sp-set')).not.toBeNull();
-    expect(line(page)).toBe(DEMO_LINE);
+    expect(line(page)).toBe('');
     const n = shown(page);
     expect(n).toBeGreaterThan(0);
     expect(dev.icon[dev.icon.length - 1]).toBe(n);

@@ -503,19 +503,12 @@ describe('the release name in the pages', () => {
   });
 
   it('every page that registers the worker or loads the updater carries it', () => {
-    for (const rel of ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html']) {
+    for (const rel of ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html']) {
       const html = read(rel);
       if (/serviceWorker\.register|auto-update\.js/.test(html)) expect(pages, rel).toContain(rel);
     }
-    // The student page has no updater and never registers this worker (the plan, section 1). Its
-    // only worker is its own, s/sw.js, for the App Icon Count's pushes (docs/plans/badge-push-plan.md):
-    // it saves nothing and answers no request, so the page needs no release name.
-    const student = read('s/index.html');
-    expect(student).not.toMatch(/auto-update\.js/);
-    expect([...student.matchAll(/serviceWorker\.register\(([^)]*)\)/g)].map(m => m[1])).toEqual([
-      "'/s/sw.js', { scope: '/s/' }",
-    ]);
-    expect(read('s/sw.js')).not.toMatch(/addEventListener\('(fetch|install|activate)'|\bcaches\b/);
+    // The student page has no worker and no updater (the plan, section 1).
+    expect(read('s/index.html')).not.toMatch(/serviceWorker|auto-update\.js/);
   });
 
   it('the worker reads the name the build wrote, after the edge function has rewritten the page', async () => {

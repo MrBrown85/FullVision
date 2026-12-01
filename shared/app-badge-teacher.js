@@ -106,7 +106,7 @@
    * html-safe: fixed markup and AppBadge's own fixed lines, through esc.
    * @param {string} where */
   function row(where) {
-    if (!w.AppBadge || !w.AppBadge.offered()) return '';
+    if (!w.AppBadge || !w.AppBadge.offered('teacher')) return '';
     var phone = where === 'phone';
     var cls = phone ? 'm-form-row m-set-row m-badge-row' : 'tb-badge-row';
     var said = w.AppBadge.line({ demo: demo(), computer: !phone });

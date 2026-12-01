@@ -190,32 +190,47 @@ describe('AppBadge: the number on the icon', () => {
 });
 
 describe('AppBadge: where the switch is drawn', () => {
-  it('only in the installed app, with notifications, push and the badge', () => {
-    expect(AppBadge.offered()).toBe(true);
+  it("only in the installed app, with notifications and the badge, and push for the teacher's", () => {
+    expect(AppBadge.offered('teacher')).toBe(true);
+    expect(AppBadge.offered('student')).toBe(true);
     device({ standalone: false });
-    expect(AppBadge.offered()).toBe(false);
+    expect(AppBadge.offered('teacher')).toBe(false);
+    expect(AppBadge.offered('student')).toBe(false);
     device({ notifications: false });
-    expect(AppBadge.offered()).toBe(false);
-    device({ push: false });
-    expect(AppBadge.offered()).toBe(false);
+    expect(AppBadge.offered('teacher')).toBe(false);
+    expect(AppBadge.offered('student')).toBe(false);
     device({ badge: false });
-    expect(AppBadge.offered()).toBe(false);
+    expect(AppBadge.offered('teacher')).toBe(false);
+    expect(AppBadge.offered('student')).toBe(false);
+    // A student's number is never pushed, so their switch needs no push.
+    device({ push: false });
+    expect(AppBadge.offered('teacher')).toBe(false);
+    expect(AppBadge.offered('student')).toBe(true);
   });
 
   it("iPhone's own standalone flag counts", () => {
     device({ standalone: false });
     navigator.standalone = true;
-    expect(AppBadge.offered()).toBe(true);
+    expect(AppBadge.offered('teacher')).toBe(true);
   });
 });
 
 describe('AppBadge: turning it on and off', () => {
-  it('on asks the permission, then subscribes (PR 3), and answers on', async () => {
+  it("on asks the permission, then subscribes a teacher's device (PR 3), and answers on", async () => {
     device({ permission: 'default', answer: 'granted' });
     const subscribe = vi.spyOn(AppBadge, 'subscribePush');
     await expect(AppBadge.turnOn('teacher')).resolves.toBe('on');
     expect(asked).toBe(1);
-    expect(subscribe).toHaveBeenCalledWith('teacher');
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    subscribe.mockRestore();
+  });
+
+  it("a student's only asks the permission: never subscribed", async () => {
+    device({ permission: 'default', answer: 'granted' });
+    const subscribe = vi.spyOn(AppBadge, 'subscribePush');
+    await expect(AppBadge.turnOn('student')).resolves.toBe('on');
+    expect(asked).toBe(1);
+    expect(subscribe).not.toHaveBeenCalled();
     subscribe.mockRestore();
   });
 
@@ -226,12 +241,14 @@ describe('AppBadge: turning it on and off', () => {
     await expect(AppBadge.turnOn('student')).resolves.toBe('off');
   });
 
-  it('off clears the number and unsubscribes (PR 3)', async () => {
+  it("off clears the number; a teacher's device is unsubscribed (PR 3), a student's has nothing to undo", async () => {
     AppBadge.set(6);
     const unsubscribe = vi.spyOn(AppBadge, 'unsubscribePush');
     await AppBadge.turnOff('student');
     expect(icon).toEqual([6, 'clear']);
-    expect(unsubscribe).toHaveBeenCalledWith('student');
+    expect(unsubscribe).not.toHaveBeenCalled();
+    await AppBadge.turnOff('teacher');
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
     unsubscribe.mockRestore();
   });
 

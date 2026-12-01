@@ -17,12 +17,15 @@
 
    It is set each time the page is drawn, and when the student leaves the
    app (a row seen since is no longer new). Nobody signed in, or the switch
-   off, the icon has no number. Nothing here is sent anywhere.
+   off, the icon has no number. It is never pushed while the app is closed
+   (Colin, Nov 30: push is for teachers only; a student's sign-in ends at
+   midnight), so it changes only when the student opens FullVision. The
+   switch asks the notifications permission, which iPhone needs before an
+   icon carries a number; nothing here is sent anywhere.
 
    The switch is kept with the session, as Text Size is
    (StudentPage.iconCount, s/app.js): Log Out, midnight and 15 idle minutes
-   take it with the session. Demo Mode keeps it in memory, and says that
-   updates while the app is closed need a real card. */
+   take it with the session. Demo Mode keeps it in memory. */
 (function () {
   'use strict';
 
@@ -75,10 +78,10 @@
 
   /* What Settings draws (s/settings.js iconCountHtml), or null: not the
      installed app, or nobody signed in. */
-  SP.iconCountView = function (/** @type {any} */ state) {
+  SP.iconCountView = function () {
     var AB = w.AppBadge;
-    if (!AB || !AB.offered() || kept() === null) return null;
-    return { on: AB.isOn(!!kept()), busy: busy, line: AB.line({ demo: !!(state && state.demo) }) };
+    if (!AB || !AB.offered('student') || kept() === null) return null;
+    return { on: AB.isOn(!!kept()), busy: busy, line: AB.line({}) };
   };
 
   function redraw() {

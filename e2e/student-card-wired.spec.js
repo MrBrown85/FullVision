@@ -484,9 +484,8 @@ test.describe('a real card: a shared Chromebook', () => {
      went to the real (unreachable) host: the second tab of "a page left
      open…" showed Couldn't Reach FullVision, and a check that the page asked
      nothing could pass without seeing what it asked. The student page
-     registers a worker of its own only in the installed home-screen app
-     (s/sw.js, which answers no requests), and the site's worker leaves
-     supabase.co requests to the browser, so nothing the student sees is lost. */
+     registers no worker of its own, and the worker leaves supabase.co
+     requests to the browser, so nothing the student sees is lost. */
   test.use({ ...CHROMEBOOK, serviceWorkers: 'block' });
 
   const omar = () =>

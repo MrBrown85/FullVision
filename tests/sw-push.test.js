@@ -1,23 +1,26 @@
 /**
- * The App Icon Count's push handlers (docs/plans/badge-push-plan.md, PR 1),
- * in the teacher's worker (sw.js) and the student page's (s/sw.js).
+ * The App Icon Count's push handlers (docs/plans/badge-push-plan.md, PR 1)
+ * in sw.js. Push is for teachers only (Colin, Nov 30): the student page has
+ * no worker.
  *
  * The rule that matters most: every push shows a notification, inside
  * event.waitUntil, whatever it carries. iPhone ends a push subscription
  * after three pushes that show nothing, so a push with no count, a count it
  * cannot read, a count of 0 or an icon that refuses its number still shows
- * one. Each notification says FullVision and a number only ("4 to grade",
- * "3 new"), with the one tag, so the phone holds one at a time.
+ * one. Each notification says FullVision and a number only ("4 to grade"),
+ * with the one tag, so the phone holds one at a time.
  *
- * Each worker is run whole, in a stand-in worker scope that records what it
+ * The worker is run whole, in a stand-in worker scope that records what it
  * was asked to show and to put on the icon.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = file => readFileSync(file, 'utf8');
 const BLOCK = /\/\/ ── The App Icon Count: push[\s\S]*?\/\/ ── End of the App Icon Count ──/;
+const FILE = 'sw.js';
+const START = '/launch.html';
 
 function worker(file, o = {}) {
   const listeners = {};
@@ -96,51 +99,40 @@ const one = (body, start) => ({
   data: { url: start },
 });
 
-describe('the push handlers are the same in both workers', () => {
-  it('sw.js and s/sw.js hold the same block; only the kind and the start differ', () => {
-    const teacher = read('sw.js');
-    const student = read('s/sw.js');
-    expect(teacher.match(BLOCK)[0]).toBe(student.match(BLOCK)[0]);
-    expect(teacher).toContain("const PUSH_KIND = 'teacher';");
-    expect(teacher).toContain("const PUSH_START = '/launch.html';");
-    expect(student).toContain("const PUSH_KIND = 'student';");
-    expect(student).toContain("const PUSH_START = '/s/';");
-  });
-
+describe('the push handler', () => {
   it('shows the notification first, before anything that could fail', () => {
-    const block = read('sw.js').match(BLOCK)[0];
+    const block = read(FILE).match(BLOCK)[0];
     expect(block).toMatch(
-      /async function showPush\(push\) \{\n {2}const shown = pushScope\.registration\.showNotification\(/,
+      /async function showPush\(count\) \{\n {2}const shown = pushScope\.registration\.showNotification\(/,
     );
     expect(block).toMatch(/\n {2}await shown;\n\}/);
   });
 
-  it('s/sw.js keeps no saved copies and answers no requests', () => {
-    const student = worker('s/sw.js');
-    expect(Object.keys(student.listeners).sort()).toEqual(['notificationclick', 'push']);
+  it('the student page has no worker of its own', () => {
+    expect(existsSync('s/sw.js')).toBe(false);
+    expect(read('s/index.html')).not.toMatch(/serviceWorker/);
   });
 });
 
-for (const [file, kind, start] of [
-  ['sw.js', 'teacher', '/launch.html'],
-  ['s/sw.js', 'student', '/s/'],
-]) {
-  const said = n => (kind === 'student' ? n + ' new' : n + ' to grade');
+{
+  const file = FILE;
+  const start = START;
+  const said = n => n + ' to grade';
 
   describe(file + ': every push shows one notification', () => {
     it('a count: the number in words, then on the icon', async () => {
       const w = worker(file);
-      await w.push({ count: 4, kind });
+      await w.push({ count: 4 });
       expect(w.shown).toEqual([one(said(4), start)]);
       expect(w.icon).toEqual([4]);
       expect(w.order).toEqual(['shown', 'icon', 'shown done']);
     });
 
-    it("each push's kind says its words", async () => {
+    it('each push replaces the last: the same tag', async () => {
       const w = worker(file);
-      await w.push({ count: 2, kind: 'teacher' });
-      await w.push({ count: 3, kind: 'student' });
-      expect(w.shown.map(s => s.body)).toEqual(['2 to grade', '3 new']);
+      await w.push({ count: 2 });
+      await w.push({ count: 3 });
+      expect(w.shown.map(s => s.body)).toEqual(['2 to grade', '3 to grade']);
       expect(w.shown.every(s => s.tag === 'fv-count')).toBe(true);
     });
 
@@ -154,7 +146,7 @@ for (const [file, kind, start] of [
     for (const [what, data] of [
       ['no payload', undefined],
       ['a payload that is not JSON', 'not json {'],
-      ['no count', { kind }],
+      ['no count', {}],
       ['a negative count', { count: -1 }],
       ['a count that is not a whole number', { count: 2.5 }],
       ['a count that is words', { count: 'four' }],
@@ -171,14 +163,14 @@ for (const [file, kind, start] of [
     it('an icon that refuses its number, or throws, or is missing: still shows', async () => {
       for (const o of [{ iconRefuses: true }, { iconThrows: true }, { badge: false }]) {
         const w = worker(file, o);
-        await w.push({ count: 5, kind });
+        await w.push({ count: 5 });
         expect(w.shown).toEqual([one(said(5), start)]);
       }
     });
 
     it('carries nothing but the number: no name, class or title from the payload', async () => {
       const w = worker(file);
-      await w.push({ count: 1, kind, title: 'Cell Lab', name: 'Cece', class: 'Science 8' });
+      await w.push({ count: 1, title: 'Cell Lab', name: 'Cece', class: 'Science 8' });
       expect(JSON.stringify(w.shown)).not.toMatch(/Cell Lab|Cece|Science 8/);
     });
   });

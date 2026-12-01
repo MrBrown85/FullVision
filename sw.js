@@ -653,45 +653,36 @@ self.addEventListener('message', event => {
   }
 });
 
-// The App Icon Count's pushes here are the teacher's: "4 to grade". A tap opens /launch.html, which picks the phone or the desktop.
-const PUSH_KIND = 'teacher';
-const PUSH_START = '/launch.html';
-
 // ── The App Icon Count: push (docs/plans/badge-push-plan.md) ──
-// The same in sw.js and s/sw.js (tests/sw-push.test.js holds them so); only
-// PUSH_KIND and PUSH_START above it differ.
+// Teachers only (Colin, Nov 30): a student's icon number is set when they
+// open their page, and the student page has no worker.
 //
-// A push carries { count, kind } and nothing else: no name, class or title.
-// Every push shows a notification, whatever it carries: iPhone ends a
-// subscription after three pushes that show nothing, so no branch here may
-// skip showNotification. Each has the same tag, so the phone holds one at a
-// time, the newest. Then the icon takes the number, and 0 clears it.
+// A push carries { count } and nothing else: no name, class or title. Every
+// push shows a notification, whatever it carries: iPhone ends a subscription
+// after three pushes that show nothing, so no branch here may skip
+// showNotification. Each has the same tag, so the phone holds one at a time,
+// the newest: "4 to grade". Then the icon takes the number, and 0 clears it.
+// A tap opens /launch.html, which picks the phone or the desktop.
+const PUSH_START = '/launch.html';
 /** @type {any} */
 const pushScope = self;
 
-/** @param {any} event */
-function pushOf(event) {
+/** @param {any} event @returns {number | null} the count, or null when there is none to read */
+function pushCountOf(event) {
   try {
     const data = event.data ? event.data.json() : null;
     const n = data ? data.count : null;
-    const kind = data && (data.kind === 'teacher' || data.kind === 'student') ? data.kind : PUSH_KIND;
     // Only a whole number from 0 up is a count: null, words or a missing count are none.
-    return { count: Number.isInteger(n) && n >= 0 ? n : null, kind };
+    return Number.isInteger(n) && n >= 0 ? n : null;
   } catch {
-    return { count: null, kind: PUSH_KIND };
+    return null;
   }
 }
 
-/** @param {{ count: number | null, kind: string }} push */
-function pushBody(push) {
-  if (push.count === null) return '';
-  return push.kind === 'student' ? push.count + ' new' : push.count + ' to grade';
-}
-
-/** @param {{ count: number | null, kind: string }} push */
-async function showPush(push) {
+/** @param {number | null} count */
+async function showPush(count) {
   const shown = pushScope.registration.showNotification('FullVision', {
-    body: pushBody(push),
+    body: count === null ? '' : count + ' to grade',
     tag: 'fv-count',
     icon: '/assets/icons/icon-192.png',
     badge: '/assets/icons/icon-192.png',
@@ -699,8 +690,8 @@ async function showPush(push) {
   });
   try {
     const nav = pushScope.navigator;
-    if (push.count !== null && nav && typeof nav.setAppBadge === 'function') {
-      await (push.count > 0 ? nav.setAppBadge(push.count) : nav.clearAppBadge());
+    if (count !== null && nav && typeof nav.setAppBadge === 'function') {
+      await (count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge());
     }
   } catch {
     // The icon keeps its number; the notification still shows.
@@ -709,7 +700,7 @@ async function showPush(push) {
 }
 
 pushScope.addEventListener('push', (/** @type {any} */ event) => {
-  event.waitUntil(showPush(pushOf(event)));
+  event.waitUntil(showPush(pushCountOf(event)));
 });
 
 // A tap on the notification brings the app forward, or opens it at its start.

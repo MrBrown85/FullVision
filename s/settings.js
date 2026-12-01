@@ -53,7 +53,7 @@ window.StudentSettings = (function () {
 
   /* App Icon Count, under Text Size: its name on the left and a switch on
      the right, what it does under it, and why it is off when the phone has
-     notifications off (or Demo Mode's limit). `v` is s/icon-count.js's
+     notifications off. `v` is s/icon-count.js's
      iconCountView: { on, busy, line }. html-safe: fixed words; the line
      through esc. */
   /** @param {{ on: boolean, busy: boolean, line: string }} v */
@@ -67,7 +67,7 @@ window.StudentSettings = (function () {
       (v.busy ? ' aria-disabled="true"' : '') +
       ' aria-describedby="sp-set-badge-hint"><span>App Icon Count</span>' +
       '<span class="sp-set-track" aria-hidden="true"><span class="sp-set-knob"></span></span></button>' +
-      '<p class="sp-set-hint" id="sp-set-badge-hint">Shows how much is new for you on your home-screen icon.</p>' +
+      '<p class="sp-set-hint" id="sp-set-badge-hint">Shows how much is new for you on your home-screen icon each time you open FullVision.</p>' +
       (v.line ? '<p class="sp-set-hint sp-set-badge-line" role="status">' + w.esc(v.line) + '</p>' : '')
     );
   }

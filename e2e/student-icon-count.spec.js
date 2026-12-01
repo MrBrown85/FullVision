@@ -5,9 +5,9 @@
  *
  * In the installed home-screen app (e2e/installed-app.js) Settings has an
  * App Icon Count switch: a tap asks the notifications question and puts
- * everything new on the icon, from the numbers the page shows. The page
- * registers its own worker, s/sw.js, for the pushes to come. In a browser
- * tab there is neither. Also run in WebKit (FV_WEBKIT=1, the webkit-student
+ * everything new on the icon, from the numbers the page shows. Nothing is
+ * pushed to a student (Colin, Nov 30), so the page registers no worker,
+ * installed or not. In a browser tab there is no switch. Also run in WebKit (FV_WEBKIT=1, the webkit-student
  * project), from 320 to 430 px wide and in a wide font.
  */
 import { test, expect } from '@playwright/test';
@@ -27,13 +27,12 @@ const shown = page =>
     return toDo + unseen + Object.values(news).reduce((n, c) => n + c, 0);
   });
 
+// The worker controlling the student page's address, if any.
 const registeredScope = page =>
   page.evaluate(async () => {
-    if (!navigator.serviceWorker) return 'no workers';
+    if (!navigator.serviceWorker) return null;
     const r = await navigator.serviceWorker.getRegistration('/s/');
-    return r
-      ? new URL(r.scope).pathname + ' ' + new URL((r.active || r.installing || r.waiting).scriptURL).pathname
-      : null;
+    return r ? new URL(r.scope).pathname : null;
   });
 
 test.describe('in a browser tab', () => {
@@ -70,7 +69,7 @@ for (const width of [320, 390, 430]) {
         await expect(sw).toHaveAttribute('aria-checked', 'false');
         await expect(sw).toHaveText('App Icon Count');
         await expect(page.locator('#sp-set-badge-hint')).toHaveText(
-          'Shows how much is new for you on your home-screen icon.',
+          'Shows how much is new for you on your home-screen icon each time you open FullVision.',
         );
         // Its words and its switch side by side, inside the sheet.
         const box = await page.evaluate(() => {
@@ -94,8 +93,8 @@ for (const width of [320, 390, 430]) {
         const n = await shown(page);
         expect(n).toBeGreaterThan(0);
         await expect.poll(() => lastOnIcon(page)).toBe(n);
-        // The worker for the pushes to come: its own, for the student page only.
-        await expect.poll(() => registeredScope(page), { timeout: 10000 }).toBe('/s/ /s/sw.js');
+        // No worker: a student's number is set by the open page, never pushed.
+        expect(await registeredScope(page)).toBe(null);
         expect(errors).toEqual([]);
       });
     });
