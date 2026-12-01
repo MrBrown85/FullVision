@@ -14,7 +14,7 @@ import { runInThisContext } from 'vm';
 
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['shared/scan-label-look.js', 'shared/scan-label-read.js'])
+for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'])
   runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
 const R = window.ScanLabelRead;
 

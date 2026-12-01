@@ -29,6 +29,7 @@ const FILES = [
   'vendor/jsqr/jsQR.js',
   'shared/photo-shrink.js',
   'shared/scan-label-look.js',
+  'shared/scan-label-pool.js',
   'shared/scan-label-read.js',
   'e2e/fixtures/scan-label-read-before.js',
 ];
@@ -52,7 +53,8 @@ async function open(page) {
   await installStickerPages(page);
 }
 
-/* Each page read before, in the worker (all at once: answers must come back to their own page), and here. */
+/* Each page read before; in the workers, 1 to 4 of them (all pages asked at once: answers must come back
+   to their own page); and here. */
 async function compare(page, set, args, pick = [0, Infinity]) {
   return page.evaluate(
     async ({ set, args, pick }) => {
@@ -65,9 +67,13 @@ async function compare(page, set, args, pick = [0, Infinity]) {
       const R = window.ScanLabelRead;
       const before = [];
       for (const p of pages) before.push(await answer(window.ScanLabelReadBefore.read(p.picture)));
-      R.configure({ worker: undefined });
       const looks0 = window.__pageLooks;
-      const worker = await Promise.all(pages.map(p => answer(R.read(p.picture))));
+      const workers = {};
+      for (const n of [1, 2, 3, 4]) {
+        R.configure({ worker: undefined, workers: n });
+        workers[n] = await Promise.all(pages.map(p => answer(R.read(p.picture))));
+      }
+      R.configure({ workers: null });
       const workerPageLooks = window.__pageLooks - looks0;
       R.configure({ worker: null });
       const here = [];
@@ -75,7 +81,12 @@ async function compare(page, set, args, pick = [0, Infinity]) {
       R.configure({ worker: undefined });
       return {
         workerPageLooks,
-        rows: pages.map((p, i) => ({ name: p.name, before: before[i], worker: worker[i], here: here[i] })),
+        rows: pages.map((p, i) => ({
+          name: p.name,
+          before: before[i],
+          workers: [1, 2, 3, 4].map(n => workers[n][i]),
+          here: here[i],
+        })),
       };
     },
     { set, args, pick: [pick[0], Number.isFinite(pick[1]) ? pick[1] : null] },
@@ -85,7 +96,7 @@ async function compare(page, set, args, pick = [0, Infinity]) {
 function same(out) {
   expect(out.workerPageLooks, 'the worker read every page itself').toBe(0);
   for (const r of out.rows) {
-    expect(r.worker, r.name + ' (worker)').toEqual(r.before);
+    r.workers.forEach((got, i) => expect(got, r.name + ' (' + (i + 1) + ' workers)').toEqual(r.before));
     expect(r.here, r.name + ' (page thread)').toEqual(r.before);
   }
   return out.rows;

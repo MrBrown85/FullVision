@@ -10,7 +10,8 @@
  *
  *   ScanLabelRead.read(picture, { signal }) → Promise of { code, upsideDown, turn } or null
  *     The page is read in a background worker (shared/scan-label-worker.js),
- *     so the screen stays live, or on the page's own thread when no worker
+ *     so the screen stays live; up to lanes() pages at once, each in its own
+ *     worker, or on the page's own thread when no worker
  *     can be made; both run the same look (shared/scan-label-look.js) and
  *     give the same answer. A page's read stops once its sticker is found;
  *     only the check for a second sticker (below) follows.
@@ -51,7 +52,6 @@
   'use strict';
 
   var LIBRARY_URL = '/vendor/jsqr/jsQR.js';
-  var WORKER_URL = '/shared/scan-label-worker.js';
   /* The looking itself (shared/scan-label-look.js), loaded by its own tag before this file. */
   function Look() {
     return /** @type {any} */ (window).ScanLabelLook;
@@ -104,126 +104,9 @@
     return _lib;
   }
 
-  /* ── The worker (shared/scan-label-worker.js) ──
-     One worker, started at the first read and kept for the next. Pages go to
-     it in the order they are asked for, each with its own id, and each answer
-     goes back to the read that asked for it by that id, never by the order
-     answers arrive. When no worker can be made (an old browser, a blocked
-     file) or it stops, every page it held, and every page after, is read on
-     the page's own thread instead: the same look, so the same answer. */
-  var _workerUrl = WORKER_URL;
-  var _noWorker = false;
-  var _started = false;
-  var _seq = 0;
-  /** @type {{ worker: Worker, jobs: any[] } | null} */
-  var _w = null;
-
-  /* What a page is sent to the worker as: its file, or a copy of its pixels.
-     Anything else (a picture element, a canvas) is read on the page's thread. */
-  /** @param {any} picture */
-  function _message(picture) {
-    if (!picture) return null;
-    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : picture.blob;
-    if (typeof Blob !== 'undefined' && blob instanceof Blob) return { blob: blob };
-    if (picture.data && picture.width > 0 && picture.height > 0)
-      return { px: { width: picture.width, height: picture.height, data: picture.data } };
-    return null;
-  }
-
-  function _worker() {
-    if (_w) return _w;
-    var w = { worker: new Worker(_workerUrl), jobs: /** @type {any[]} */ ([]) };
-    _started = true;
-    w.worker.onmessage = function (e) {
-      _answer(w, e.data || {});
-    };
-    w.worker.onerror = function (e) {
-      if (e && e.preventDefault) e.preventDefault();
-      _broken(w);
-    };
-    w.worker.onmessageerror = function () {
-      _broken(w);
-    };
-    _w = w;
-    return w;
-  }
-
-  /** @param {any} job */
-  function _send(job) {
-    var w;
-    try {
-      w = _worker();
-    } catch (e) {
-      _noWorker = true; // the browser would not make one (blocked by its policy, say)
-      return _here(job);
-    }
-    w.jobs.push(job);
-    w.worker.postMessage(Object.assign({ id: job.id }, job.msg));
-  }
-
-  /** @param {any} job */
-  function _here(job) {
-    _readHere(job.picture, job.signal).then(job.resolve, job.reject);
-  }
-
-  /* The worker could not start (its files could not be fetched) or stopped:
-     this page reads on its own thread from now on, the pages it held first. */
-  /** @param {{ worker: Worker, jobs: any[] }} w */
-  function _broken(w) {
-    _noWorker = true;
-    _end(w).forEach(_here);
-  }
-
-  /** @param {{ worker: Worker, jobs: any[] }} w */
-  function _end(w) {
-    w.worker.terminate();
-    if (_w === w) _w = null;
-    var jobs = w.jobs;
-    w.jobs = [];
-    return jobs;
-  }
-
-  /** @param {{ worker: Worker, jobs: any[] }} w @param {any} m */
-  function _answer(w, m) {
-    var job = w.jobs.find(function (j) {
-      return j.id === m.id;
-    });
-    if (!job) return;
-    if (m.needPixels) return _pixelsHere(w, job);
-    w.jobs.splice(w.jobs.indexOf(job), 1);
-    if (m.failed) _here(job);
-    else job.resolve(m.got || null);
-  }
-
-  /* This browser's worker cannot make the file into pixels: the page does, as it always did, and sends them. */
-  /** @param {{ worker: Worker, jobs: any[] }} w @param {any} job */
-  function _pixelsHere(w, job) {
-    Look()
-      .pixels(job.picture)
-      .then(
-        function (/** @type {any} */ px) {
-          job.msg = { px: { width: px.width, height: px.height, data: px.data } };
-          if (w.jobs.indexOf(job) >= 0) w.worker.postMessage({ id: job.id, px: job.msg.px });
-        },
-        function () {
-          if (w.jobs.indexOf(job) < 0) return;
-          w.jobs.splice(w.jobs.indexOf(job), 1);
-          job.resolve(null); // not a picture: no sticker, as before
-        },
-      );
-  }
-
-  /* A read stopped (its scan was closed or replaced): its work in the worker
-     ends at once, and the pages after it go to a fresh worker, in order. */
-  /** @param {any} job */
-  function _abort(job) {
-    var w = _w;
-    if (!w || w.jobs.indexOf(job) < 0) return; // already answered, or read on the page's thread (stops at its next pause)
-    var rest = _end(w).filter(function (j) {
-      return j !== job;
-    });
-    job.reject(_stopped());
-    rest.forEach(_send);
+  /* The workers: shared/scan-label-pool.js, loaded by its own tag before this file. */
+  function Pool() {
+    return /** @type {any} */ (window).ScanLabelPool;
   }
 
   /* A pause between two jsQR looks on the page's own thread: a macrotask,
@@ -264,20 +147,28 @@
   function read(picture, opts) {
     var signal = opts && opts.signal;
     if (signal && signal.aborted) return Promise.reject(_stopped());
-    var msg =
-      _workerUrl && !_noWorker && _load === _scriptLoad && typeof Worker === 'function' ? _message(picture) : null;
+    var msg = Pool().usable() && _load === _scriptLoad ? Pool().message(picture) : null;
     if (!msg) return _readHere(picture, signal);
     return new Promise(function (resolve, reject) {
-      var job = { id: ++_seq, msg: msg, picture: picture, signal: signal, resolve: resolve, reject: reject };
+      var job = {
+        msg: msg,
+        picture: picture,
+        resolve: resolve,
+        reject: reject,
+        here: function () {
+          return _readHere(picture, signal);
+        },
+        stopped: _stopped,
+      };
+      Pool().send(job);
       if (signal)
         signal.addEventListener(
           'abort',
           function () {
-            _abort(job);
+            Pool().abort(job);
           },
           { once: true },
         );
-      _send(job);
     });
   }
 
@@ -337,22 +228,22 @@
   }
 
   /* Swap how jsQR is fetched (tests, the read trial; a swapped jsQR is used on the
-     page's own thread), or the worker's address (null: no worker, as in a browser without one). */
-  /** @param {{ load?: () => Promise<any>, worker?: string | null }} opts */
+     page's own thread), the worker's address (null: no worker, as in a browser without one),
+     or how many workers read at once (null: the machine's spare cores). */
+  /** @param {{ load?: () => Promise<any>, worker?: string | null, workers?: number | null }} opts */
   function configure(opts) {
     if (opts && 'load' in opts) {
       _load = opts.load || _scriptLoad;
       _lib = null;
     }
-    if (opts && 'worker' in opts) {
-      if (_w) _end(_w).forEach(_here);
-      _workerUrl = opts.worker === undefined ? WORKER_URL : opts.worker || '';
-      _noWorker = false;
-    }
+    if (opts && ('worker' in opts || 'workers' in opts)) Pool().configure(opts);
   }
 
   return {
     read: read,
+    lanes: function () {
+      return Pool().lanes();
+    },
     resolve: resolve,
     stickerCode: function (/** @type {unknown} */ text) {
       return Look().stickerCode(text);
@@ -362,7 +253,7 @@
     },
     library: library,
     loaded: function () {
-      return !!_lib || _started;
+      return !!_lib || Pool().started();
     },
     configure: configure,
     WHY: WHY,
