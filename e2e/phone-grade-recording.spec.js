@@ -118,7 +118,8 @@ test('the card for a recording (61): parts, wave, time, controls and Comment at'
 async function slow(page, rate) {
   if (rate <= 1) return;
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  // FV_CPU=6 runs the slowed tests slower still.
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU || rate) });
 }
 
 const sheet = page => page.locator('#m-sheet-container .m-ra-sheet');
@@ -267,9 +268,11 @@ for (const rate of [1, 4]) {
 }
 
 for (const rate of [1, 4]) {
-  test(`Hear Again plays the five seconds and goes back; Comment at starts at the playhead (CPU ×${rate})${rate === 4 ? ' @flaky' : ''}`, async ({
+  test(`Hear Again plays the five seconds and goes back; Comment at starts at the playhead (CPU ×${rate})`, async ({
     page,
   }) => {
+    // Five seconds of Hear Again inside a 12-second wait: at 4× a GitHub runner needs more than 30 s.
+    if (rate > 1) test.setTimeout(90_000);
     await slow(page, rate);
     const card = await open(page);
     const box = card.locator('.m-ra');
@@ -349,7 +352,7 @@ const open_ = page => page.evaluate(k => MGradeAudioPlayer.openKey() === k, KEY)
 const playingNow = page => page.evaluate(k => MGradeAudioPlayer.stateOf(k).playing, KEY);
 
 for (const rate of [1, 4]) {
-  test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})${rate === 4 ? ' @flaky' : ''}`, async ({
+  test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})`, async ({
     page,
   }) => {
     // Two seven-second holds: at 4× on a GitHub runner this took 29 s of a 30 s budget on main.
