@@ -22,7 +22,7 @@ window.RecHome = (function () {
   };
 
   /** Can the parts still change? @param {any} rec */
-  function open(rec) {
+  function isOpen(rec) {
     return rec.status === 'none' || rec.status === 'draft' || rec.status === 'revise';
   }
 
@@ -49,7 +49,7 @@ window.RecHome = (function () {
   }
 
   /** The cover tile, the piece, the status and where it was last recorded. @param {any} R */
-  function cover(R) {
+  function coverHtml(R) {
     var rec = R.rec;
     var dev =
       rec.lastDevice === 'computer'
@@ -108,7 +108,7 @@ window.RecHome = (function () {
   }
 
   /** @param {any} R @param {any} p @param {number} i */
-  function words(R, p, i) {
+  function rowWords(R, p, i) {
     var rec = R.rec;
     var c = M().colour(rec.members, p.by, rec.me);
     var line =
@@ -131,13 +131,13 @@ window.RecHome = (function () {
   }
 
   /** One part, the way it is shown while it is not being renamed. @param {any} R @param {any} p @param {number} i */
-  function row(R, p, i) {
+  function partRow(R, p, i) {
     var rec = R.rec;
     var name = M().label(p, i + 1);
     var c = M().colour(rec.members, p.by, rec.me);
     var style = p.isNew ? 'background:' + c.solid + ';color:#fff' : 'background:' + c.soft + ';color:' + c.text;
     var play = playBtn('part:' + p.id, name, style);
-    var lock = !open(rec);
+    var lock = !isOpen(rec);
     return (
       '<li class="sp-rec-row' +
       (p.isNew ? ' is-new' : '') +
@@ -156,13 +156,13 @@ window.RecHome = (function () {
           '</button>') +
       play +
       (lock
-        ? words(R, p, i)
+        ? rowWords(R, p, i)
         : '<button type="button" class="sp-rec-open" data-act="rec-sheet" data-part="' +
           esc(p.id) +
           '" aria-label="Open ' +
           esc(name) +
           '">' +
-          words(R, p, i) +
+          rowWords(R, p, i) +
           U.hook('RecWide', 'wave', p) +
           U.icon('chevron', 16, 2.2) +
           '</button>') +
@@ -249,17 +249,17 @@ window.RecHome = (function () {
   }
 
   /** @param {any} R */
-  function list(R) {
+  function partList(R) {
     var rec = R.rec;
     var rows = rec.parts.map((/** @type {any} */ p, /** @type {number} */ i) =>
-      R.renaming === p.id ? renameRow(R, p, i) : row(R, p, i),
+      R.renaming === p.id ? renameRow(R, p, i) : partRow(R, p, i),
     );
     var ups = (R.uploads || []).map(uploadRow);
     return rows.length + ups.length ? '<ol class="sp-rec-list">' + rows.join('') + ups.join('') + '</ol>' : '';
   }
 
   /** @param {any} R */
-  function foot(R) {
+  function footHtml(R) {
     var rec = R.rec;
     var total = M().total(rec.parts);
     var up = (R.uploads || []).filter((/** @type {any} */ u) => !u.failed)[0] || (R.uploads || [])[0];
@@ -290,7 +290,7 @@ window.RecHome = (function () {
   }
 
   /** The recording while it can change. @param {any} R */
-  function body(R) {
+  function bodyHtml(R) {
     var rec = R.rec;
     var n = rec.parts.length + (R.uploads || []).length + 1;
     var total = M().total(rec.parts);
@@ -307,23 +307,23 @@ window.RecHome = (function () {
           ? U.btn('primary', 'rec-record', 'mic', 'Keep Going: Record Part ' + n, ' style="min-height:56px"')
           : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
-      cover(R) +
+      coverHtml(R) +
       lengthCard(rec) +
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
-      list(R) +
+      partList(R) +
       more +
       (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title }))
     );
   }
 
   /** The finished state: the parts as they were sent, and Unsend while it is allowed. @param {any} R */
-  function sent(R) {
+  function sentHtml(R) {
     var rec = R.rec;
     var unsend = rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '';
     return (
-      cover(R) +
+      coverHtml(R) +
       lengthCard(rec) +
-      list(R) +
+      partList(R) +
       '<p class="sp-rec-fine">' +
       esc(U.plural(rec.parts.length, 'Part', 'Parts') + ' · ' + M().fmt(M().total(rec.parts))) +
       '</p>' +
@@ -341,19 +341,19 @@ window.RecHome = (function () {
   }
 
   /** The whole screen. @param {any} R */
-  function html(R) {
+  function screenHtml(R) {
     var rec = R.rec;
-    if (open(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
+    if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
       '<div class="sp-rec-body">' +
       (R.msg ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' : '') +
       U.hook('RecFile', 'noticeHtml', R) +
-      (open(rec) ? body(R) : sent(R)) +
+      (isOpen(rec) ? bodyHtml(R) : sentHtml(R)) +
       '</div>' +
-      (open(rec) ? foot(R) : '')
+      (isOpen(rec) ? footHtml(R) : '')
     );
   }
 
-  return { html: html, open: open, playBtn: playBtn, list: list, foot: foot, lengthCard: lengthCard };
+  return { html: screenHtml, open: isOpen, playBtn: playBtn, list: partList, foot: footHtml, lengthCard: lengthCard };
 })();

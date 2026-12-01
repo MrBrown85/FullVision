@@ -97,6 +97,21 @@ for (const slow of [false, true]) {
       await canRecord(page);
       await openPiece(page);
       await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
+      // One filled choice: Record Here. Choose a File, Use the Camera and Write It Here are tinted, in that order.
+      const filled = await page
+        .locator('.sp-rec-choice, .sp-send-start > .sp-btn')
+        .evaluateAll(els =>
+          els.filter(e => getComputedStyle(e).backgroundColor === 'rgb(0, 102, 204)').map(e => e.textContent.trim()),
+        );
+      expect(filled).toEqual(['Record Here']);
+      const order = await page
+        .locator('.sp-rec-choice, .sp-send-start > .sp-btn')
+        .evaluateAll(els =>
+          els
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+            .map(e => e.textContent.trim()),
+        );
+      expect(order).toEqual(['Record Here', 'Choose a File', 'Use the Camera', 'Write It Here']);
       await fits(page);
 
       // Part 1: recorded, listened to at 1.5×, kept.

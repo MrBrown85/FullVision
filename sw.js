@@ -75,6 +75,7 @@ const PRECACHE_URLS = [
   // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
   // still becomes writing.
   '/shared/word-writing.js',
+  '/shared/word-equations.js',
   '/vendor/mammoth/mammoth.browser.min.js',
   '/s/feedback.js',
   '/s/handouts.js',

@@ -75,23 +75,36 @@
 
   /**
    * Saves one piece. `ms` is the length recorded up to the end of this piece.
+   * Kept as bytes, not a Blob: Safari's private windows (and Playwright's
+   * WebKit) refuse a Blob in IndexedDB but take an ArrayBuffer.
    * @param {string} key @param {number} n @param {Blob} blob @param {string} mime @param {number} ms
    * @returns {Promise<boolean>}
    */
   function put(key, n, blob, mime, ms) {
-    var row = { key: key, n: n, blob: blob, mime: mime, ms: ms, at: Date.now() };
-    return run(
-      'readwrite',
-      function (s) {
-        return s.put(row);
-      },
-      null,
-    ).then(function (r) {
-      return r !== null;
-    });
+    var at = Date.now();
+    return blob
+      .arrayBuffer()
+      .then(function (bytes) {
+        var row = { key: key, n: n, bytes: bytes, mime: mime, ms: ms, at: at };
+        return run(
+          'readwrite',
+          function (s) {
+            return s.put(row);
+          },
+          null,
+        );
+      })
+      .then(
+        function (r) {
+          return r !== null;
+        },
+        function () {
+          return false;
+        },
+      );
   }
 
-  /** @param {string} key @returns {Promise<{ key:string, n:number, blob:Blob, mime:string, ms:number, at:number }[]>} */
+  /** Every saved piece of `key`, in order. @param {string} key @returns {Promise<{ key:string, n:number, blob:Blob, mime:string, ms:number, at:number }[]>} */
   function pieces(key) {
     return run(
       'readonly',
@@ -100,9 +113,14 @@
       },
       [],
     ).then(function (rows) {
-      return (rows || []).slice().sort(function (/** @type {any} */ a, /** @type {any} */ b) {
-        return a.n - b.n;
-      });
+      return (rows || [])
+        .slice()
+        .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
+          return a.n - b.n;
+        })
+        .map(function (/** @type {any} */ r) {
+          return { key: r.key, n: r.n, blob: new Blob([r.bytes], { type: r.mime }), mime: r.mime, ms: r.ms, at: r.at };
+        });
     });
   }
 

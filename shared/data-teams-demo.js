@@ -274,7 +274,7 @@
     });
   }
 
-  function demoAnswer(cid, aid, teamId, answer) {
+  function demoAnswer(cid, aid, teamId, answer, askedAt) {
     var store = stored(cid);
     var t = store.teams.find(function (x) {
       return x.id === teamId && x.aid === aid;
@@ -283,6 +283,8 @@
     var a = pieceOf(cid, aid).a;
     if (!a) return refuse('not_found');
     if (t.state !== 'asking' && t.state !== 'ok') return refuse('answered');
+    // The teacher answers the group they saw: one that changed since (someone joined, so it asked again) is not it.
+    if (askedAt && askedAt !== t.askedAt) return refuse('changed');
     // OK keeps the group on the piece (it has been there since it was made); No takes it off.
     setGroups(cid, aid, answer === 'ok' ? withGroup(a, t.members) : withoutGroup(a, t.members));
     t.state = answer;
@@ -299,7 +301,7 @@
       .reduce(
         function (chain, t) {
           return chain.then(function () {
-            return demoAnswer(cid, aid, t.id, 'ok');
+            return demoAnswer(cid, aid, t.id, 'ok', t.askedAt);
           });
         },
         Promise.resolve(/** @type {any} */ (null)),
