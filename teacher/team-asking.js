@@ -34,6 +34,8 @@ window.TeamAsking = (function () {
     return (
       '<div class="team-ask-row" data-team-id="' +
       esc(g.id) +
+      '" data-team-asked="' +
+      esc(g.askedAt || '') +
       '"><div class="team-ask-main">' +
       '<div class="team-chips">' +
       chips +
@@ -137,6 +139,8 @@ window.TeamAsking = (function () {
       var kind = btn.getAttribute('data-team');
       var row = /** @type {HTMLElement | null} */ (btn.closest('[data-team-id]'));
       var id = row ? row.getAttribute('data-team-id') || '' : '';
+      // The group as the teacher saw it: one that changed since is refused with `changed` and drawn again.
+      var asked = row ? row.getAttribute('data-team-asked') || '' : '';
       if (kind === 'later') return dlg.close();
       if (kind === 'change') {
         dlg.close();
@@ -147,7 +151,7 @@ window.TeamAsking = (function () {
       var done =
         kind === 'okall'
           ? TeamRequests.okAll(cid, aid)
-          : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok');
+          : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok', asked);
       done.then(
         function () {
           busy = false;

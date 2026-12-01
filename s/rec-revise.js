@@ -56,8 +56,12 @@ window.RecRevise = (function () {
   /** Send Again. @param {any} H */
   function send(H) {
     window.RecPlay.stop();
-    window.RecData.send(H.aid, {}).then(leave, function () {
-      H.msg = 'It did not send. Check your connection and try again.';
+    if (window.RecordingModel.uploading(H.rec.parts)) {
+      H.msg = window.RecWords.say({ code: 'uploading' });
+      return StudentPage.paint('#sp-rcr-title');
+    }
+    window.RecData.send(H.aid, {}).then(leave, function (/** @type {any} */ err) {
+      H.msg = window.RecWords.say(err, 'It did not send. Check your connection and try again.');
       StudentPage.paint('#sp-rcr-title');
     });
   }
