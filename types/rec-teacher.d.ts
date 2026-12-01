@@ -12,8 +12,5 @@ interface Window {
   GraderAudioPlay: any;
   GraderAudioEvents: any;
   GraderAudioKeys: any;
-  // The engine's (types/audio-engine.d.ts), until its pull request is merged here.
-  AudioWave: any;
-  AudioPlayer: any;
 }
 declare var GraderAudio: any;
