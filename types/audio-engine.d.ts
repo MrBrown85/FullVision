@@ -115,7 +115,7 @@ interface Window {
   // The device's side of playback: WAV fallback, Boost, lock screen (shared/audio-output.js).
   AudioOutput: {
     canPlay(mime: string | undefined): boolean;
-    playable(url: string, mime: string | undefined, made: (url: string) => void): Promise<string>;
+    playable(src: string | Blob, mime: string | undefined, made: (url: string) => void): Promise<string>;
     setRate(el: HTMLMediaElement, rate: number): void;
     makeBoost(): {
       adopt(el: HTMLMediaElement): void;
@@ -131,7 +131,11 @@ interface Window {
   };
   // Several files played as one timeline (shared/audio-player.js).
   AudioPlayer: {
-    create(opts: { segments: AudioSegment[]; urlOf: (part: any) => Promise<string> | string }): AudioPlayerApi;
+    /** urlOf may resolve to an address or to the file itself (a Blob; needed for the WAV fallback). */
+    create(opts: {
+      segments: AudioSegment[];
+      urlOf: (part: any) => Promise<string | Blob> | string | Blob;
+    }): AudioPlayerApi;
     RATES: number[];
   };
   // The waveform (shared/audio-wave.js, shared/audio-wave.css).

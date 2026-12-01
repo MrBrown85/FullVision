@@ -2430,7 +2430,9 @@
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|rec(?:-[a-z]+)?))?$/i.exec(hash || '');
+    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|rec(?:-[a-z]+)?))?$/i.exec(
+      hash || '',
+    );
     if (!m) return false;
     var kind = (m[1] || '').toLowerCase();
     demo = {

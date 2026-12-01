@@ -7,10 +7,11 @@
    TeamRequests.count(cid, aid?)     how many groups are asking on one piece (or the whole class), from what
                                      was last loaded; 0 with the flag off.
    TeamRequests.refresh(cid)         Promise: read again (signed in; Demo Mode has nothing to fetch).
-   TeamRequests.answer(cid, aid, teamId, 'ok' | 'no')   OK keeps the group on the piece's groups (it is there
+   TeamRequests.answer(cid, aid, teamId, 'ok' | 'no', askedAt)   askedAt: the group's askedAt as the teacher saw it;
+                                     a group that changed since is refused with `changed`. OK keeps the group on the piece's groups (it is there
                                      from the moment it is made); No takes it off and each student keeps
                                      what they added (call 6).
-   TeamRequests.okAll(cid, aid)      OK every group asking on the piece.
+   TeamRequests.okAll(cid, aid)      OK every group asking on the piece, each as it was last loaded.
    TeamRequests.changeGroups(cid, aid, groups)   the Change Groups dialog's save. `groups` is a list of lists
                                      of student ids; a list of fewer than two is "Not in a Group". A graded
                                      student stays where they were. Answers { moved, joined, stayed }.
@@ -79,9 +80,10 @@
       /** @type {string} */ aid,
       /** @type {string} */ teamId,
       /** @type {'ok' | 'no'} */ answer,
+      /** @type {string} */ askedAt,
     ) {
       if (answer !== 'ok' && answer !== 'no') return refuse('bad_answer');
-      return ask('answer', [cid, aid, teamId, answer]);
+      return ask('answer', [cid, aid, teamId, answer, askedAt]);
     },
     okAll: function (/** @type {string} */ cid, /** @type {string} */ aid) {
       return ask('okAll', [cid, aid]);

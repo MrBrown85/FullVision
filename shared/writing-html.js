@@ -28,6 +28,8 @@ window.WritingHtml = (function () {
     ['u', 'i', 'b'].forEach(function (k) {
       if (r[k]) html = '<' + TAGS[k] + '>' + html + '</' + TAGS[k] + '>';
     });
+    // Highlight, superscript, subscript (writing-marks-rule.js; nothing with the flag writingMarks off).
+    if (window.WritingMarkRule) html = window.WritingMarkRule.wrap(r, html);
     if (r.a) html = '<span class="wm-link" data-wm-link="' + esc(r.a) + '">' + html + '</span>';
     return html;
   }

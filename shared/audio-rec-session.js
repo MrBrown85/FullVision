@@ -51,7 +51,12 @@
 
     /** ms recorded so far, not counting pauses. */
     ms() {
-      return Math.round(this.kept + (this.state === 'recording' ? performance.now() - this.since : 0));
+      return Math.round(this.kept + this._running());
+    }
+
+    /** ms since the last start or resume, while recording. */
+    _running() {
+      return this.state === 'recording' ? performance.now() - this.since : 0;
     }
 
     _takeLock() {
