@@ -2668,7 +2668,7 @@
       stopClocks();
       stopWatchingRows();
       if (typeof document !== 'undefined') document.documentElement.classList.remove('sp-away');
-      if (startDemo(hash)) return true;
+      if (startDemo(window.TeamSend ? window.TeamSend.demoHash(hash) : hash)) return true;
       // A demo address, or a code to open, is student.js's.
       return hash ? false : resume();
     },
