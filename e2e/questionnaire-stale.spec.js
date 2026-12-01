@@ -31,10 +31,12 @@ async function approvedAndStale(page) {
   await page.waitForTimeout(300);
   await page.locator('#tq-approve-next').click();
   await page.waitForTimeout(300);
-  // Two pieces are labelled Missing after the approval.
+  // Two pieces are labelled Missing after the approval: the last two with a mark for Cece (the two recording pieces
+  // Demo Mode holds since Dec 1 2026 have none, so labelling them changes no sentence).
   await page.evaluate(() => {
+    const marked = new Set((_cache.scores['sci8']['st1'] || []).map(e => e.assessmentId));
     const dated = getAssessments('sci8')
-      .filter(x => x.date && !/^sci8-quiz-/.test(x.id))
+      .filter(x => x.date && !/^sci8-quiz-/.test(x.id) && marked.has(x.id))
       .sort((x, y) => x.date.localeCompare(y.date));
     dated.slice(-2).forEach(a => {
       _cache.scores['sci8']['st1'] = (_cache.scores['sci8']['st1'] || []).filter(e => e.assessmentId !== a.id);

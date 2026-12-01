@@ -24,7 +24,7 @@ async function openPhone(page, { on = true, clear = [] } = {}) {
   await page.waitForURL(/teacher-mobile\//);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(
-    ({ on, clear, LAB }) => {
+    async ({ on, clear, LAB }) => {
       const cid = getActiveCourse();
       const a = getAssessments(cid).find(x => x.id === LAB);
       // Demo Mode starts with the Student Page on. It is turned off while the sample is set up, so
@@ -44,8 +44,14 @@ async function openPhone(page, { on = true, clear = [] } = {}) {
       // The sample's Light Refraction Lab has work waiting too (ruling 115):
       // it gets an Overall Comment here, with the switch off (no draft), so
       // only this test's own work waits.
+      // The groups asking and the two pieces with recordings waiting, which Demo Mode holds since recordings and Work
+      // Together went on by default (Dec 1 2026), are set aside the same way: No to the groups, a comment on the work.
+      for (const piece of await TeamRequests.asking(cid))
+        for (const g of piece.groups) await TeamRequests.answer(cid, piece.assessmentId, g.id, 'no', g.askedAt);
       getStudents(cid).forEach(s => {
-        if (groupWorkIn(cid, s.id, 'sci8a21')) Grader.setOverallComment(cid, s.id, 'sci8a21', 'Seen.');
+        ['sci8a21', 'sci8a22', 'sci8a23'].forEach(aid => {
+          if (groupWorkIn(cid, s.id, aid)) Grader.setOverallComment(cid, s.id, aid, 'Seen.');
+        });
       });
       if (on) {
         setStudentPageSwitch(cid, true, 'on_return');

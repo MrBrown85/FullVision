@@ -31,9 +31,32 @@ window.RecCard = (function () {
     return (l && l.timezone) || 'America/Vancouver';
   }
 
+  /** The selector of what has the focus on the Assignments list: its title, or a button of a piece. */
+  function focusedSel() {
+    var el = typeof document !== 'undefined' ? document.activeElement : null;
+    if (el && el.getAttribute && el.getAttribute('data-act')) {
+      var piece = el.getAttribute('data-piece');
+      var q = function (/** @type {string} */ v) {
+        return String(v).replace(/["\\]/g, '');
+      };
+      return (
+        '[data-act="' + q(el.getAttribute('data-act') || '') + '"]' + (piece ? '[data-piece="' + q(piece) + '"]' : '')
+      );
+    }
+    return el && el.classList && el.classList.contains('sp-page-title') ? '.sp-page-title' : '';
+  }
+
+  /** The page again with what came back, the focus left where it was (as s/send.js and s/feedback.js do):
+      an answer that lands after the page is up must not take a keyboard student's place. */
   function repaint() {
-    if (!S || S.screen !== 'assignments') return;
-    var go = () => StudentPage.paint('');
+    if (!S || S.screen !== 'assignments' || S.sendAsk) return;
+    var go = () => {
+      if (!S || S.screen !== 'assignments' || S.sendAsk) return;
+      var sel = focusedSel();
+      StudentPage.paint('');
+      var back = sel ? document.querySelector('#app ' + sel) : null;
+      if (back && /** @type {any} */ (back).focus) /** @type {any} */ (back).focus({ preventScroll: true });
+    };
     if (!StudentPage.later(go)) go();
   }
 

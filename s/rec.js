@@ -44,7 +44,7 @@ window.RecStudent = (function () {
         cache = rows || [];
         asking = false;
         if (then) then();
-        else if (S && S.screen === 'send') StudentPage.paint('');
+        else if (S && S.screen === 'send') StudentPage.paintKeepingCaret(); // the note being typed keeps its caret
       },
       function () {
         cache = [];

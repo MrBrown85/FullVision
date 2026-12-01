@@ -106,6 +106,7 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
     'page',
     'bulletins',
     'quiz-list',
+    'rec-list',
     'work',
     'forms',
     'feedback',

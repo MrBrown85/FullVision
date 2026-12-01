@@ -173,6 +173,7 @@ test('a real card sends a revision through the revise routes and sees its group 
     'page',
     'bulletins',
     'quiz-list',
+    'rec-list',
     'work',
     'forms',
     'feedback',

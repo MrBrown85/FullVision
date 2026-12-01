@@ -5,6 +5,7 @@
  * Demo Mode, Science 8, the student page and Send Work on.
  */
 import { test, expect } from '@playwright/test';
+import { settleNewDemo } from './demo-settled.js';
 
 async function open(page) {
   await page.goto('/login.html?demo=1');
@@ -18,6 +19,9 @@ async function open(page) {
     saveDemoStudentWork(cid, work);
     PageDashboard.render();
   });
+  // The sample as it was: Work Together and recordings are on by default (Dec 1 2026), see e2e/demo-settled.js.
+  await page.evaluate(settleNewDemo);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
 }
 
@@ -52,11 +56,8 @@ test('To Grade opens the grader on the first work waiting; closing it is the Das
 
 test('with nothing to grade To Grade shows the Inbox and rings it; no grader opens', async ({ page }) => {
   await open(page);
-  await page.evaluate(async () => {
+  await page.evaluate(() => {
     const cid = getActiveCourse();
-    // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
-    // would before the Inbox is quiet. OK All keeps them on the piece.
-    await TeamRequests.okAll(cid, 'sci8a21');
     const ids = getStudents(cid).map(s => s.id);
     getAssessments(cid).forEach(a =>
       GraderWork.workCounts(cid, a.id, ids).ids.tograde.forEach(sid =>

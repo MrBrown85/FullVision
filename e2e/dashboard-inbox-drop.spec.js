@@ -10,6 +10,7 @@
  * call as a drop on that page; nothing is saved until Add Work is pressed.
  */
 import { test, expect } from '@playwright/test';
+import { settleNewDemo } from './demo-settled.js';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import fs from 'fs';
 import path from 'path';
@@ -61,6 +62,11 @@ async function open(page, { sendWork = true, tile = true } = {}) {
     DashInbox.setView(cid, 'rollcall');
     PageDashboard.render();
   }, sendWork);
+  if (sendWork) {
+    // The sample as it was: Work Together and recordings are on by default (Dec 1 2026), see e2e/demo-settled.js.
+    await page.evaluate(settleNewDemo);
+    await page.evaluate(() => PageDashboard.render());
+  }
   if (sendWork) await page.locator('#dash-inbox .dash-inbox-rollcall').waitFor();
 }
 

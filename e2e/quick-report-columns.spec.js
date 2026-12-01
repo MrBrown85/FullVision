@@ -46,14 +46,15 @@ async function openQuickReportFor(page, wide) {
     const st = getStudents(cid).find(s => s.firstName + ' ' + s.lastName === name);
     const rows = GradeReport.rows(cid, st, GradeReport.options({}));
     const level = rows.find(r => r.note === '' && r.score && !r.outOf && !/Complete/.test(r.score));
-    // He has two pieces with no mark yet: one is excused, one stays blank.
+    // He has four pieces with no mark yet (two are the recording pieces Demo Mode holds since Dec 1 2026): one is
+    // excused, the rest stay blank.
     const none = rows.filter(r => r.note === '' && !r.score && !/^sci8-quiz-/.test(r.id));
     Grader.setStatus(cid, st.id, level.id, 'LATE');
     Grader.setStatus(cid, st.id, none[0].id, 'EXC');
     return { mode: courseGradeMode(cid), late: level.title, excused: none[0].title, blank: none.length };
   }, NAME);
   expect(marked.mode).toBe('proficiency');
-  expect(marked.blank).toBe(2);
+  expect(marked.blank).toBe(4);
   await page.getByRole('button', { name: 'Select students' }).click();
   const list = page.locator('#picker-dropdown');
   await list.getByRole('button', { name: 'Deselect All' }).click();

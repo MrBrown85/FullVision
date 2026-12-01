@@ -3,6 +3,7 @@
  * Send Work on. Set FV_SHOTS to a folder to keep pictures.
  */
 import { test, expect } from '@playwright/test';
+import { settleNewDemo } from './demo-settled.js';
 import { FONTS, useFont } from './wide-font.js';
 
 const LIGHT = 'sci8a21';
@@ -60,6 +61,9 @@ async function open(page, { tile = true, more = false } = {}) {
     saveDemoStudentWork(cid, work);
     PageDashboard.render();
   }, more);
+  // The sample as it was: Work Together and recordings are on by default (Dec 1 2026), see e2e/demo-settled.js.
+  await page.evaluate(settleNewDemo);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
   await page.locator('.dash-inbox-stack').first().waitFor();
 }
