@@ -25,7 +25,9 @@ test('leaving Reports before the sentence bank loads throws no error', async ({ 
 
   await page.evaluate(() => window.Router.navigate('/reports?tab=questionnaire'));
   await expect(page.locator('#report-output')).toContainText('Loading the sentence bank');
-  expect(asked).toBe(true);
+  // The request reaches this route handler a moment after the page asks for it: wait for it, as a busy
+  // runner can show the words first (main's run on Dec 1 2026 read it once, too early).
+  await expect.poll(() => asked).toBe(true);
 
   // Off to the dashboard while the bank is still on its way.
   await page.evaluate(() => window.Router.navigate('/dashboard'));

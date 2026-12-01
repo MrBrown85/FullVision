@@ -11,9 +11,13 @@
    window.RecDataLive (the database slice) and rejects Error('not_ready') until
    that exists.
 
-   Added to the plan's shapes, and only added: a Recording and a list row also
-   carry `title` and `window` ('open' | 'late' | 'closed', how the piece's own
-   dates stand), and RecData.demo returns the piece's id. */
+   The shapes and the refusal codes are s/rec-shape.js's (RecShape): every live
+   answer is put in that shape there, and every live refusal named by the seam's
+   code, so the screens read one shape whichever half answered. Added to the
+   plan's shapes: a Recording and a list row carry `title` and `window` ('open' |
+   'late' | 'closed', how the piece's own dates stand), a Recording `closesOn`
+   and `revise` ({ sendBy, fix, returnedAt } while it is returned for revision),
+   and RecData.demo returns the piece's id. */
 (function () {
   var M = /** @type {any} */ (window).RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
@@ -127,6 +131,15 @@
     return part;
   }
 
+  function reviseOf() {
+    var now = Date.now();
+    return {
+      sendBy: new Date(now + 3 * 86400000).toISOString().slice(0, 10),
+      fix: WHAT_TO_FIX,
+      returnedAt: new Date(now - 12 * 3600000).toISOString(),
+    };
+  }
+
   /** @param {string} preset */
   function build(preset) {
     var def = /** @type {any} */ (PRESETS)[preset] || PRESETS.none;
@@ -152,9 +165,9 @@
       targetPer: 'all',
       canUnsend: def[2] === 'sent',
       lastDevice: parts.length ? 'phone' : null,
+      closesOn: x.window === 'closed' ? new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10) : null,
       // Returned for revision and not yet sent again (Sent Again): the revision's last day and what to fix.
-      reviseBy: def[2] === 'revise' ? new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10) : null,
-      whatToFix: def[2] === 'revise' ? WHAT_TO_FIX : '',
+      revise: def[2] === 'revise' ? reviseOf() : null,
     };
     var settings = Object.assign({}, SETTINGS, x.group ? { selfGroups: 'yes' } : { selfGroups: 'ok' });
     return {
@@ -234,7 +247,8 @@
   var demoApi = {
     list: function () {
       var s = state();
-      return [{ assessmentId: AID, title: TITLE, settings: copy(s.settings), summary: summary(s) }];
+      var row = { assessmentId: AID, title: TITLE, window: s.rec.window, settings: copy(s.settings) };
+      return [Object.assign(row, { summary: summary(s) })];
     },
     load: function (/** @type {string} */ aid) {
       return copy(need(aid).rec);
@@ -309,8 +323,7 @@
       s.rec.sentBy = s.rec.me;
       s.rec.canUnsend = true;
       // Sent again: the revision is in.
-      s.rec.reviseBy = null;
-      s.rec.whatToFix = '';
+      s.rec.revise = null;
       s.rec.parts.forEach((/** @type {any} */ p) => delete p.isNew);
       var t = opts && opts.transcript;
       s.rec.transcript = t ? Object.assign({ by: 'students', lang: 'en', lines: [] }, copy(t)) : null;
@@ -358,8 +371,15 @@
           return;
         }
         var liveApi = /** @type {any} */ (window).RecDataLive;
-        if (!liveApi || typeof liveApi[name] !== 'function') reject(new Error('not_ready'));
-        else resolve(liveApi[name].apply(liveApi, args));
+        var Shape = /** @type {any} */ (window).RecShape;
+        if (!liveApi || typeof liveApi[name] !== 'function' || !Shape) return reject(new Error('not_ready'));
+        // A part's id is the server's: one made on this page (RecordingModel.split's '<id>~2') never goes to it.
+        if (/Part$/.test(name) && name !== 'addPart' && /~/.test(String(args[1])))
+          return reject(Shape.refusal('not_found'));
+        Promise.resolve(liveApi[name].apply(liveApi, args)).then(
+          (/** @type {any} */ v) => resolve(Shape.answer(name, v)),
+          (/** @type {any} */ e) => reject(Shape.refusal(e)),
+        );
       });
     };
   });

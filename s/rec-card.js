@@ -114,8 +114,8 @@ window.RecCard = (function () {
       function () {
         refresh();
       },
-      function () {
-        say(aid, failed);
+      function (/** @type {any} */ err) {
+        say(aid, window.RecWords.say(err, failed));
       },
     );
   }
@@ -128,7 +128,7 @@ window.RecCard = (function () {
       window.RecPlay.toggle(key, function () {
         var M = window.RecordingModel;
         if (key.indexOf('all:') === 0)
-          return { segments: M.segments(rec.parts), urlOf: (/** @type {any} */ p) => urls[p.id] };
+          return { segments: M.segments(M.ready(rec.parts)), urlOf: (/** @type {any} */ p) => urls[p.id] };
         var part = rec.parts.filter((/** @type {any} */ x) => 'part:' + x.id === key)[0];
         return window.RecPlay.oneSource(part, urls);
       });
@@ -144,6 +144,8 @@ window.RecCard = (function () {
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
     if (act === 'rc-unsend')
       return change(aid, () => window.RecData.unsend(aid), 'It did not unsend. Check your connection and try again.');
+    if (act === 'rc-send' && store.recs[aid] && window.RecordingModel.uploading(store.recs[aid].parts))
+      return say(aid, window.RecWords.say({ code: 'uploading' }));
     if (act === 'rc-send')
       return change(aid, () => window.RecData.send(aid, {}), 'It did not send. Check your connection and try again.');
     if (act === 'rc-revise' && window.RecRevise) return window.RecRevise.open(aid);
