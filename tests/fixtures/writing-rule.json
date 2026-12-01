@@ -900,5 +900,316 @@
         }
       ]
     }
+  },
+  "marks": {
+    "_about": "Highlight, superscript and subscript (2026120102_writing_marks.sql; shared/writing-marks-rule.js with the build flag writingMarks on). tests/writing-marks.test.js checks the browser with the flag on; migrations/local-test/writing_marks.py checks the database with the file applied. With the flag off the browser refuses every good case here, as live does before the file.",
+    "good": [
+      {
+        "name": "the four colours",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "y",
+                  "h": "y"
+                },
+                {
+                  "x": "g",
+                  "h": "g"
+                },
+                {
+                  "x": "b",
+                  "h": "b"
+                },
+                {
+                  "x": "p",
+                  "h": "p"
+                }
+              ]
+            }
+          ]
+        },
+        "plain": "ygbp"
+      },
+      {
+        "name": "superscript and subscript",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "cm"
+                },
+                {
+                  "x": "3",
+                  "sup": true
+                },
+                {
+                  "x": " H"
+                },
+                {
+                  "x": "2",
+                  "sub": true
+                },
+                {
+                  "x": "O"
+                }
+              ]
+            }
+          ]
+        },
+        "plain": "cm3 H2O"
+      },
+      {
+        "name": "every mark on one run",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "key",
+                  "b": true,
+                  "i": true,
+                  "u": true,
+                  "a": "https://example.ca",
+                  "h": "p",
+                  "sup": true
+                }
+              ]
+            }
+          ]
+        },
+        "plain": "key"
+      },
+      {
+        "name": "marks in a list and a table",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "ul",
+              "items": [
+                {
+                  "c": [
+                    {
+                      "x": "one",
+                      "h": "g"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "t": "table",
+              "rows": [
+                [
+                  {
+                    "c": [
+                      {
+                        "x": "x"
+                      },
+                      {
+                        "x": "2",
+                        "sup": true
+                      }
+                    ]
+                  },
+                  {
+                    "c": [
+                      {
+                        "x": "a",
+                        "sub": true,
+                        "h": "b"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        },
+        "plain": "one\nx2\ta"
+      }
+    ],
+    "bad": [
+      {
+        "name": "superscript and subscript on one run",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "sup": true,
+                  "sub": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a fifth colour",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "h": "r"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a colour by its name",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "h": "yellow"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a colour in capitals",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "h": "Y"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a highlight that is true",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "h": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a highlight that is null",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "h": null
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "sup false",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "sup": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "sub \"true\"",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "sub": "true"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a background colour",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "bg": "#ff0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "a superscript key spelled out",
+        "doc": {
+          "v": 1,
+          "blocks": [
+            {
+              "t": "p",
+              "c": [
+                {
+                  "x": "a",
+                  "superscript": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
   }
 }

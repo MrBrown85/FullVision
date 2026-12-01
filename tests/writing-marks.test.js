@@ -326,3 +326,23 @@ describe('Word equations as one line (WordEquations)', () => {
     expect(got.xml).toMatch(/^<w:p><w:r><w:t xml:space="preserve">x<\/w:t><\/w:r>/);
   });
 });
+
+/* The database's rule with 2026120102_writing_marks.sql applied, written down: migrations/local-test/writing_marks.py
+   checks the same cases against PostgreSQL 17. With the flag off the browser refuses the good ones, as live does
+   before the file. */
+describe('the fixture’s marks, as the database answers them', () => {
+  const FIX = JSON.parse(readFileSync(new URL('./fixtures/writing-rule.json', import.meta.url), 'utf-8')).marks;
+
+  it.each(FIX.good.map(g => [g.name, g]))('%s is accepted with the flag on, with the same plain text', (_n, g) => {
+    flag = true;
+    expect(Rule.validate(g.doc)).toBeNull();
+    expect(M.plainText(g.doc)).toBe(g.plain);
+    flag = false;
+    expect(Rule.validate(g.doc)).toEqual(expect.any(String));
+  });
+
+  it.each(FIX.bad.map(b => [b.name, b.doc]))('%s is refused with the flag on', (_n, d) => {
+    flag = true;
+    expect(Rule.validate(d)).toEqual(expect.any(String));
+  });
+});
