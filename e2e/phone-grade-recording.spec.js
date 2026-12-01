@@ -352,6 +352,8 @@ for (const rate of [1, 4]) {
   test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})`, async ({
     page,
   }) => {
+    // Two seven-second holds: at 4× on a GitHub runner this took 29 s of a 30 s budget on main.
+    if (rate > 1) test.setTimeout(90_000);
     await slow(page, rate);
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
