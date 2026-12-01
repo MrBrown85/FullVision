@@ -15,6 +15,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { SQL as SEND_SQL } from '../supabase/functions/student-submit/send-routes.ts';
+import { readFileSync } from 'node:fs';
 import { MAX_CHARS, SQL, WRITING_ROUTES, writing } from '../supabase/functions/student-submit/writing-routes.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 
@@ -235,6 +236,19 @@ describe('the writing’s rule, as the database keeps it', () => {
       expect(r).toEqual({ status: 200, body: { ok: false, error: 'bad_writing' } });
       expect(t.calls).toEqual([]);
       expect(t.logs).toContainEqual({ route: 'writing-save', outcome: 'bad_writing', bug: true });
+    });
+  }
+
+  // Highlight, superscript and subscript (2026120105_writing_marks.sql): the fixture's marks, as the database answers them.
+  const MARKS = JSON.parse(readFileSync(new URL('./fixtures/writing-rule.json', import.meta.url), 'utf-8')).marks;
+  for (const g of MARKS.good) {
+    it('keeps ' + g.name + ', the body unchanged, with its plain text counted', () => {
+      expect(writing(g.doc)).toEqual({ body: g.doc, chars: [...g.plain].length });
+    });
+  }
+  for (const b of MARKS.bad) {
+    it('refuses ' + b.name, () => {
+      expect(writing(b.doc)).toBeNull();
     });
   }
 

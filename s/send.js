@@ -73,6 +73,8 @@
     'demo-quick': { students_send: 'photos', after: 'stop' },
     // #demo-card-group only (S12-F1): a group piece; a group-mate's pages are in, Cece's are not.
     'demo-cell-model': { students_send: 'photos', after: 'keep' },
+    // #demo-card-rec (s/rec.js): a piece that takes a recording.
+    'demo-rec-1': { students_send: 'photos_files', after: 'keep' },
   };
 
   function today() {
@@ -289,6 +291,7 @@
     var going = !S.demo && !replace ? running[S.page.student.id + ':' + id] : null;
     if (going) return show(going);
     if (replace ? !(p.send.sent && p.send.sent.canChange) : !p.send.open) return;
+    if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.js)
     var draft = window.SendNote.kept(S.page.student.id, id, !!replace);
     if (draft) return show(draft);
     // Send My Revision (S11-F2): a piece returned for revision, or replacing the revision sent.
@@ -1637,7 +1640,8 @@
   }
 
   function acceptFor(p) {
-    return (p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*') + SWD.accept(p);
+    var more = window.RecFile ? window.RecFile.accept(p) : ''; // a piece that takes a recording also takes audio (s/rec-file.js)
+    return (p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*') + SWD.accept(p) + more;
   }
 
   function head(title, sub, under) {
@@ -1774,6 +1778,7 @@
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
           '</div>'
         : '') +
+      (window.RecStudent ? window.RecStudent.chooseHtml(send, p) : '') +
       SW.cardHtml(send, p) +
       (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
       SWD.busyHtml(send) +
@@ -1789,6 +1794,7 @@
             SW.startHtml(send, p) +
             SWD.hintHtml(SW.hint(p), p) +
             '</div>') +
+      (window.TeamSend ? window.TeamSend.blockHtml(send, p) : '') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
       window.SendNote.html(send.note, NOTE_MAX) +
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
@@ -2053,6 +2059,7 @@
     var files = Array.prototype.slice.call(el.files || []);
     var retake = el.getAttribute('data-retake') || '';
     el.value = '';
+    if (window.RecFile && window.RecFile.fromSend(S.send, files)) return; // audio goes to the recording (s/rec-file.js)
     var word = SWD.onFiles(S.send, files, retake, wordHost); // a Word file becomes writing
     if (word) return word;
     var at = -1;

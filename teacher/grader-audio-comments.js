@@ -21,10 +21,15 @@ window.GraderAudioComments = (function () {
     return c ? c.name : '';
   }
 
-  /** @param {any} s */
+  /** The list saved. RecordingData holds a live save that fails and tries it again (the sync dot shows it); a save
+      it refuses outright leaves the list unsaved here, so the next change or letting the recording go sends it again.
+      @param {any} s */
   function save(s) {
     s.dirty = false;
-    window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(s.comments)).catch(() => {});
+    var list = s.comments;
+    window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(list)).then(null, function () {
+      if (s.comments === list) s.dirty = true;
+    });
   }
   /** @param {any} s */
   function schedule(s) {
@@ -55,6 +60,7 @@ window.GraderAudioComments = (function () {
       .slice(0, -1)
       .map((/** @type {any} */ p) => (RM.offsetOf(s.parts, p.id) + RM.partMs(p)) / (s.total || 1));
     window.AudioWave.paint(s.root, { pins: pins, boundaries: bounds });
+    if (window.GraderTranscript) window.GraderTranscript.pins(s);
   }
 
   /** One comment's row; an earlier one says where it now falls. @param {any} s @param {any} c */
@@ -79,11 +85,7 @@ window.GraderAudioComments = (function () {
   /** The list: one under "Comments on the Recording", or for a recording sent again the earlier ones then the new. @param {any} s */
   function graListHtml(s) {
     var list = s.comments;
-    if (!list.length)
-      return graSection(
-        'Comments on the Recording',
-        '<p class="gra-empty">Press C while it plays to comment at that moment.</p>',
-      );
+    if (!list.length) return graSection('Comments on the Recording', '');
     if (!s.again)
       return graSection('Comments on the Recording', list.map((/** @type {any} */ c) => graRowHtml(s, c)).join(''));
     var isEarlier = (/** @type {any} */ c) => s.earlier.indexOf(c.id) >= 0;

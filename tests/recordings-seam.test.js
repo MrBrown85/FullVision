@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+load('s/rec-data-files.js');
 load('s/rec-data.js');
 load('shared/seed-recordings.js');
 
@@ -83,10 +84,21 @@ describe('RecData outside Demo Mode', () => {
     const real = window.RecData;
     delete window.RecData;
     load('s/rec-data.js');
+    load('s/rec-shape.js');
     try {
       await expect(window.RecData.list()).rejects.toThrow('not_ready');
       window.RecDataLive = { list: () => [{ assessmentId: 'x' }] };
-      expect(await window.RecData.list()).toEqual([{ assessmentId: 'x' }]);
+      // Through the seam's shape (s/rec-shape.js): every field the screens read is there.
+      const rows = await window.RecData.list();
+      expect(rows).toEqual([
+        {
+          assessmentId: 'x',
+          title: '',
+          window: 'open',
+          settings: {},
+          summary: { status: 'none', parts: 0, ms: 0, lastAt: null, newFromPartner: 0 },
+        },
+      ]);
     } finally {
       delete window.RecDataLive;
       window.RecData = real;
@@ -144,10 +156,12 @@ describe('RecData in Demo Mode: Sent Again and marks', () => {
     const aid = window.RecData.demo('revise');
     const rec = await window.RecData.load(aid);
     expect(rec.status).toBe('revise');
-    expect(rec.reviseBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(rec.whatToFix.length).toBeGreaterThan(0);
+    // The shape the screens read (s/rec-card-view.js, s/rec-revise-view.js): rec.revise = { sendBy, fix, returnedAt }.
+    expect(rec.revise.sendBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rec.revise.fix.length).toBeGreaterThan(0);
+    expect(rec.revise.returnedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const sent = await window.RecData.send(aid);
-    expect([sent.status, sent.reviseBy, sent.whatToFix]).toEqual(['sent', null, '']);
+    expect([sent.status, sent.revise]).toEqual(['sent', null]);
   });
   it('feedback marks a level clicked at a moment (mk-, no words) and no other comment', async () => {
     const aid = window.RecData.demo('revise');

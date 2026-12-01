@@ -190,5 +190,7 @@ window.SendKept = (function () {
     return true;
   }
 
-  return { on: on, card: card, press: press };
+  // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.js's CLASS_ROUTES takes them in,
+  // so this file loads before it.
+  return { on: on, card: card, press: press, ROUTES: { 'file-start': 1, 'file-finish': 1 } };
 })();

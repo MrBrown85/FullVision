@@ -447,6 +447,7 @@
        is Proficient and Proficient (s/feedback.js keeps the request and the
        first version's grade). The Cell Microscope Lab is returned for
        revision there too. */
+    if (S && S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
     // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
     if (demo && demo.feed && StudentPage.demoFeed) cls.work = cls.work.concat(StudentPage.demoFeed(isoDay));
     // The sample quiz (s/quiz.js), only with the quizzes switch on.
@@ -2288,7 +2289,7 @@
   /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
-  var CLASS_ROUTES = {
+  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {
     work: 1,
     'send-start': 1,
     replace: 1,
@@ -2332,7 +2333,8 @@
     'writing-send': 1,
     'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
-  };
+  });
+  Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });
@@ -2429,7 +2431,9 @@
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed))?$/i.exec(hash || '');
+    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|rec(?:-[a-z]+)?))?$/i.exec(
+      hash || '',
+    );
     if (!m) return false;
     var kind = (m[1] || '').toLowerCase();
     demo = {
@@ -2447,6 +2451,8 @@
     adding = null;
     S.demo = true;
     S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
+    if (window.RecStudent) S.demoSend = window.RecStudent.demoStart(S, kind) || S.demoSend;
     S.demoGroup = kind === 'group';
     S.demoReflect = kind === 'reflect';
     S.demoRevise = kind === 'revise';
@@ -2663,7 +2669,7 @@
       stopClocks();
       stopWatchingRows();
       if (typeof document !== 'undefined') document.documentElement.classList.remove('sp-away');
-      if (startDemo(hash)) return true;
+      if (startDemo(window.TeamSend ? window.TeamSend.demoHash(hash) : hash)) return true;
       // A demo address, or a code to open, is student.js's.
       return hash ? false : resume();
     },

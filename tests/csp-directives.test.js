@@ -37,8 +37,9 @@ describe('Content-Security-Policy', () => {
     );
     expect(directives['script-src']).toMatch(/^'self' 'nonce-[^']+'/);
     expect(directives['script-src']).not.toContain('unsafe-inline');
-    // WebAssembly may compile (the transcript engine, shared/transcribe.js); eval stays shut.
-    expect(directives['script-src'].split(' ')).toContain("'wasm-unsafe-eval'");
+    // Eval stays shut, and WebAssembly needs no exception: the transcript engine (shared/transcribe.js) runs
+    // Whisper in a worker that compiles it, and a real run under this policy proved it (A10b).
+    expect(directives['script-src'].split(' ')).not.toContain("'wasm-unsafe-eval'");
     expect(directives['script-src'].split(' ')).not.toContain("'unsafe-eval'");
     expect(directives['base-uri']).toBe("'self'");
     expect(directives['object-src']).toBe("'none'");

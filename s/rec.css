@@ -1,0 +1,377 @@
+/* Recording on the student's page (s/rec*.js; the Audio Submissions board,
+   artboards 6 to 30, 41; values from artboard 15). Phone first: 44 px targets,
+   one column, the actions pinned at the bottom. Nothing here is animated. */
+.sp-main.sp-rec {
+  padding: 0;
+  gap: 0;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  --rec-sub: #58585d;
+  --rec-soft: #f2f7ff;
+}
+.sp-rec > .sp-fine {
+  padding: 8px 16px;
+}
+.sp-rec-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  min-height: 73px;
+  background: #fff;
+  border-bottom: 1px solid var(--sp-line);
+}
+.sp-rec-nav-mid {
+  justify-content: space-between;
+}
+.sp-rec-nav-solo {
+  justify-content: center;
+}
+.sp-rec-nav-solo .sp-rec-nav-words {
+  align-items: center;
+  text-align: center;
+}
+.sp-rec-nav-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-rec-nav-mid .sp-rec-nav-words {
+  align-items: center;
+  text-align: center;
+}
+.sp-rec-nav-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.sp-rec-nav-sub {
+  font-size: 15px;
+  color: var(--rec-sub);
+  overflow-wrap: anywhere;
+}
+.sp-rec-nav-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-rec-nav-gap {
+  width: 60px;
+}
+.sp-rec-cancel {
+  /* Never squeezed below its word: at 320 px in a wide font the title beside it wraps instead. */
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 60px;
+  border: 0;
+  background: none;
+  color: var(--sp-blue-fill);
+  font-size: 17px;
+  padding: 0 4px;
+  text-align: left;
+}
+.sp-rec-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--sp-blue-fill);
+  padding: 0;
+}
+.sp-rec-body {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-rec-wait {
+  margin: 0;
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--rec-sub);
+}
+.sp-rec-h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+.sp-rec-lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  max-width: 320px;
+}
+.sp-rec-fine {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--rec-sub);
+}
+.sp-rec-center {
+  align-items: center;
+  text-align: center;
+}
+div.sp-rec-center {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-rec-body.sp-rec-center {
+  padding: 32px 20px 16px;
+  gap: 18px;
+}
+.sp-rec-badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rec-badge-amber {
+  background: var(--sp-amber-soft);
+  color: var(--sp-amber-text);
+}
+.sp-rec-badge-red {
+  background: var(--sp-red-soft);
+  color: var(--sp-red);
+}
+
+/* Buttons */
+.sp-rec-btn {
+  width: 100%;
+  gap: 8px;
+}
+.sp-rec-btn {
+  white-space: nowrap;
+}
+.sp-rec-rename-btns .sp-btn {
+  padding: 0 8px;
+}
+.sp-rec-danger {
+  color: var(--sp-red);
+}
+.sp-rec-foot,
+.sp-rec-foot-plain {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: auto;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(245, 245, 247, 0.96);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-play] .sp-rec-play-off {
+  display: none;
+}
+[data-play].is-playing .sp-rec-play-on {
+  display: none;
+}
+[data-play].is-playing .sp-rec-play-off {
+  display: flex;
+}
+.sp-rec-play-on,
+.sp-rec-play-off {
+  display: flex;
+}
+
+/* Send Your Work: how do you want to send it (artboard 27) */
+.sp-rec-choose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 8px;
+}
+.sp-rec-ask-h {
+  margin: 8px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.sp-rec-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0 20px;
+  font-size: 19px;
+  font-weight: 600;
+  text-align: left;
+}
+.sp-rec-choice-primary {
+  background: var(--sp-blue-fill);
+  color: #fff;
+}
+.sp-rec-choice-tint {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+}
+.sp-rec-choice-line {
+  background: #fff;
+  border: 1px solid var(--sp-line);
+  color: var(--sp-text);
+}
+
+/* Your Recording */
+.sp-rec-cover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sp-rec-tile {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  border-radius: 14px;
+  background: #3a3a3c;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rec-cover-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-rec-piece {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sp-rec-chip {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a3a3c;
+  background: #ececf0;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.sp-rec-chip-sent {
+  background: var(--sp-green-tint);
+  color: var(--sp-green-deep);
+}
+.sp-rec-device {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #3a3a3c;
+}
+.sp-rec-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--sp-shadow);
+}
+.sp-rec-card-h {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sp-rec-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.sp-rec-length-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sp-rec-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-rec-num {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-rec-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+.sp-rec-bar span {
+  border-radius: 5px;
+}
+.sp-rec-total {
+  margin: 0;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Send Your Work with Record Here showing: it is the one filled choice (artboards 27 and 50). The others are
+   tinted, in the artboard's order (Choose a File, Use the Camera, Write It Here), each with its line icon.
+   Only a screen that has the Record Here row changes; every other send screen is as it was. */
+.sp-send:has(.sp-rec-choose) .sp-send-start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > * {
+  order: 4;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label,
+.sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+  min-height: 48px;
+  font-size: 16px;
+  gap: 8px;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label:has(input:not([capture])) {
+  order: 1;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label:has(input[capture]) {
+  order: 2;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start {
+  order: 3;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label::before,
+.sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: var(--rec-ic) center / contain no-repeat;
+  mask: var(--rec-ic) center / contain no-repeat;
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label:has(input:not([capture])) {
+  --rec-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E");
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > label:has(input[capture]) {
+  --rec-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7l2-3h4l2 3'/%3E%3Ccircle cx='12' cy='13.5' r='3.5'/%3E%3C/svg%3E");
+}
+.sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start {
+  --rec-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3l4 4L8 20H4v-4L17 3z'/%3E%3C/svg%3E");
+}

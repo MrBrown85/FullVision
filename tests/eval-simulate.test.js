@@ -45,6 +45,15 @@ describe('the synthetic classes', () => {
 });
 
 describe('the IE students in the synthetic classes', () => {
+  // The synthetic classes' deadline is Dec 18, 2026, and a deadline that has
+  // passed is dropped (`deadlineOk`), so this test's clock is a day inside
+  // that school year; it failed on the real clock from Dec 19.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T19:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
+
   it('half have a deadline, whose comment says it; the rest have no Deadline sentence and no [date]', () => {
     let dated = 0;
     let undated = 0;

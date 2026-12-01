@@ -179,7 +179,7 @@ window.DashInboxQueue = (function () {
           late: late,
           isNew: isNew,
           at: subs.length ? _at(subs[subs.length - 1]) : '',
-          top: top,
+          top: window.AssignAudioInbox ? AssignAudioInbox.top(cid, c.aid, subs, top) : top,
         });
       }
       if (c.toreturn > 0 && out.holds) {
@@ -294,6 +294,7 @@ window.DashInboxQueue = (function () {
         isNew: subs.some(function (/** @type {any} */ s) {
           return s.sent_by === 'student';
         }),
+        rec: window.AssignAudioInbox ? AssignAudioInbox.itemRec(cid, aid, members) : null,
       });
     });
     // Class-list order, as the Students list and Roll Call have it.

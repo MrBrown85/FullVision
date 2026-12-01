@@ -1927,11 +1927,16 @@ describe('data-idempotency-keys', () => {
       // move_rubric_scores from migrations/20261102_move_rubric_scores.sql,
       // and submit_support_report from migrations/20261105_support_report.sql,
       // and save_push_subscription / delete_push_subscription from
-      // migrations/2026113002_app_icon_push.sql.
+      // migrations/2026113002_app_icon_push.sql, and save_recording_comments /
+      // save_recording_transcript / set_assessment_recording from
+      // migrations/2026120104_audio_teacher.sql, and answer_team_request /
+      // change_groups from migrations/2026120103_teams.sql.
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
         'add_rubric_overall_comment',
+        'answer_team_request',
+        'change_groups',
         'create_assessment',
         'create_course',
         'create_custom_tag',
@@ -1958,8 +1963,11 @@ describe('data-idempotency-keys', () => {
         'restore_section',
         'save_comment_template',
         'save_push_subscription',
+        'save_recording_comments',
+        'save_recording_transcript',
         'save_report_template',
         'save_score_report_note',
+        'set_assessment_recording',
         'set_questionnaire_on',
         'set_rubric_printed',
         'submit_support_report',

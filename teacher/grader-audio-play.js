@@ -155,6 +155,8 @@ window.GraderAudioPlay = (function () {
     paintResumed(s);
     window.GraderAudioComments.decorate(s);
     window.GraderAudioAgain.decorate(s);
+    window.GraderAudioGroup.decorate(s);
+    if (window.GraderTranscript) window.GraderTranscript.mount(s);
   }
 
   /** @param {any} s @param {string} sel @param {string} text */
@@ -171,6 +173,7 @@ window.GraderAudioPlay = (function () {
     window.AudioWave.paint(s.root, { played: s.total ? ms / s.total : 0 });
     setText(s, '[data-gra-now]', now);
     setText(s, '[data-gra-comment-label]', 'Comment at ' + now);
+    if (window.GraderTranscript) window.GraderTranscript.time(s, ms);
     var at = M.partAt(
       s.parts.map((/** @type {any} */ p) => ({ ms: RM.partMs(p) })),
       ms,
@@ -179,6 +182,7 @@ window.GraderAudioPlay = (function () {
     var mark = at + ':' + playing;
     if (s.shown.part === mark) return;
     s.shown.part = mark;
+    window.GraderAudioGroup.playing(s, at, playing);
     s.root.querySelectorAll('.gra-part').forEach((/** @type {any} */ el, /** @type {number} */ i) => {
       el.classList.toggle('is-playing', i === at);
       var who = el.querySelector('.gra-part-who');
@@ -244,7 +248,7 @@ window.GraderAudioPlay = (function () {
     var bars = M.barsOf(s.segs, s.total, s.root.querySelectorAll('.aw-ahead .aw-bar').length);
     ['.aw-ahead', '.aw-played'].forEach(layer => {
       s.root.querySelectorAll(layer + ' .aw-bar').forEach((/** @type {any} */ el, /** @type {number} */ i) => {
-        var c = RM.colour(s.members, bars[i].part && bars[i].part.by, null);
+        var c = RM.colour(s.members, window.GraderAudioGroup.colourOf(s, bars[i].part), null);
         el.style.setProperty(
           layer === '.aw-played' ? '--aw-played-c' : '--aw-ahead-c',
           layer === '.aw-played' ? c.solid : 'color-mix(in srgb, ' + c.solid + ' 28%, #ffffff)',
@@ -257,9 +261,11 @@ window.GraderAudioPlay = (function () {
   function paintTicks(s) {
     var box = q('[data-gra-ticks]', s.root);
     if (!box || !s.total) return;
-    var marks = [0]
-      .concat(s.parts.slice(0, -1).map((/** @type {any} */ p) => RM.offsetOf(s.parts, p.id) + RM.partMs(p)))
-      .concat([s.total]);
+    var marks =
+      window.GraderAudioGroup.ticks(s, box) ||
+      [0]
+        .concat(s.parts.slice(0, -1).map((/** @type {any} */ p) => RM.offsetOf(s.parts, p.id) + RM.partMs(p)))
+        .concat([s.total]);
     box.innerHTML = marks
       .map((/** @type {number} */ ms, /** @type {number} */ i) => {
         var edge = i === 0 ? ' is-first' : i === marks.length - 1 ? ' is-last' : '';

@@ -118,6 +118,22 @@ export function originalPathParts(
   return m ? { course: m[1], submission: m[2], kind: m[3] as 'docx' | 'doc' | 'pages' } : null;
 }
 
+/** Students' recordings (2026120101): private, 100 MB, audio types only; a teacher reads a sent part through its
+    policy, a student's page only through this function. */
+export const AUDIO_BUCKET = 'student-audio';
+
+/** A recording's part in AUDIO_BUCKET: <course>/<assessment>/<enrollment>/<part>. */
+export const AUDIO_PATH = new RegExp(`^(${ID})/(${ID})/(${ID})/(${ID})$`);
+
+/** A part's file's parts, or null when it is not one. */
+export function audioPathParts(
+  path: unknown,
+): { course: string; assessment: string; enrollment: string; part: string } | null {
+  if (typeof path !== 'string') return null;
+  const m = AUDIO_PATH.exec(path);
+  return m ? { course: m[1], assessment: m[2], enrollment: m[3], part: m[4] } : null;
+}
+
 /** The pages of the files on teachers' bulletins (2026111801): private, 2 MB a page, image/jpeg only. */
 export const BULLETIN_BUCKET = 'bulletin-files';
 
@@ -143,11 +159,12 @@ export function pathParts(path: unknown): PathParts | null {
 export type Read = { bytes: Uint8Array<ArrayBuffer> } | 'missing' | 'too_large';
 
 export type Store = {
-  // bucket: ORIGINAL_BUCKET for a Word file's original; left out, student-photos.
+  // bucket: ORIGINAL_BUCKET for a Word file's original, AUDIO_BUCKET for a recording's part; left out, student-photos.
   signUpload: (path: string, bucket?: string) => Promise<string>;
   // bucket: FILE_BUCKET for a handout file, BULLETIN_BUCKET for a bulletin page; left out, student-photos.
   signDownloads: (paths: string[], seconds: number, bucket?: string) => Promise<Record<string, string>>;
-  read: (path: string, maxBytes: number, bucket?: string) => Promise<Read>;
+  // head: only the file's first maxBytes (a Range request), never 'too_large' (a recording's part, 2026120101).
+  read: (path: string, maxBytes: number, bucket?: string, head?: boolean) => Promise<Read>;
   overwrite: (path: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
   remove: (paths: string[], bucket?: string) => Promise<void>;
 };
@@ -166,12 +183,14 @@ function checked(path: string): string {
 
 // A path signDownloads and remove take: in student-photos a student's page or thumbnail, or a
 // teacher's handout page; in handout-files a handout file; in bulletin-files a bulletin page; in
-// work-originals a Word file's original; and nothing else. Any other bucket: none.
+// work-originals a Word file's original; in student-audio a recording's part; and nothing else. Any other bucket: none.
 function checkedOrHandout(path: string, bucket: string): string {
   if (bucket === FILE_BUCKET) {
     if (!HANDOUT_FILE_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === ORIGINAL_BUCKET) {
     if (!ORIGINAL_PATH.test(path)) throw new StorageError('path', 0);
+  } else if (bucket === AUDIO_BUCKET) {
+    if (!AUDIO_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === BULLETIN_BUCKET) {
     if (!BULLETIN_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket !== BUCKET || (!PATH.test(path) && !HANDOUT_PATH.test(path))) {
@@ -220,7 +239,9 @@ export function storageRest(
   const auth = { Authorization: 'Bearer ' + serviceKey, apikey: serviceKey };
   // Every part of a path is an id, a slash or ".jpg"; nothing to encode. Checked again here.
   const object = (path: string, bucket = BUCKET) =>
-    bucket === ORIGINAL_BUCKET ? `${bucket}/${checkedOrHandout(path, bucket)}` : `${BUCKET}/${checked(path)}`;
+    bucket === ORIGINAL_BUCKET || bucket === AUDIO_BUCKET
+      ? `${bucket}/${checkedOrHandout(path, bucket)}`
+      : `${BUCKET}/${checked(path)}`;
 
   async function json(res: Response, step: string): Promise<unknown> {
     if (!res.ok) {
@@ -274,10 +295,11 @@ export function storageRest(
       return out;
     },
 
-    async read(path, maxBytes, bucket = BUCKET) {
+    async read(path, maxBytes, bucket = BUCKET, head = false) {
       const url = `${api}/object/authenticated/${object(path, bucket)}`;
       return deadline('read', ms, async (signal): Promise<Read> => {
-        const res = await fetcher(url, { method: 'GET', headers: auth, signal });
+        const headers = head ? { ...auth, Range: `bytes=0-${maxBytes - 1}` } : auth;
+        const res = await fetcher(url, { method: 'GET', headers, signal });
         // The Storage service answers a file that is not there with 404, or with 400 and a body saying 404.
         if (res.status === 404) {
           await drop(res);
@@ -295,7 +317,7 @@ export function storageRest(
           throw new StorageError('read', res.status);
         }
         const told = Number(res.headers.get('content-length'));
-        if (Number.isFinite(told) && told > maxBytes) {
+        if (!head && Number.isFinite(told) && told > maxBytes) {
           await drop(res);
           return 'too_large';
         }
@@ -308,6 +330,13 @@ export function storageRest(
           const { done, value } = await reader.read();
           if (done) break;
           size += value.length;
+          if (size > maxBytes && head) {
+            // A server that ignored the Range: the start is enough.
+            await reader.cancel();
+            parts.push(value.subarray(0, value.length - (size - maxBytes)));
+            size = maxBytes;
+            break;
+          }
           if (size > maxBytes) {
             await reader.cancel();
             return 'too_large';

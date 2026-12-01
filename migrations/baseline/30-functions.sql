@@ -4,6 +4,20 @@
 -- below (by name) needs nothing else to exist first.
 set check_function_bodies = off;
 
+CREATE OR REPLACE FUNCTION fv_private.audio_read_allowed(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select (select auth.uid()) is not null
+       and exists (select 1 from recording_part p
+                    where p.path = p_name and p.status = 'ready' and fv_owns_course(p.course_id)
+                      and exists (select 1 from submission_recording r
+                                   where r.course_id = p.course_id
+                                     and r.parts @> jsonb_build_array(jsonb_build_object('id', p.id::text))));
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.badge_push_call()
  RETURNS bigint
  LANGUAGE plpgsql
@@ -1106,7 +1120,11 @@ CREATE OR REPLACE FUNCTION public._assessment_work_json(p_assessment_id uuid)
 AS $function$
     select jsonb_build_object('id', a.id, 'students_send', a.students_send, 'after_due', a.after_due,
                               'accept_until', a.accept_until, 'group_work', a.group_work,
-                              'students_see_markup', a.students_see_markup)
+                              'students_see_markup', a.students_see_markup,
+                              -- 2026120101: the six recording settings, read by the teacher's app with the others
+                              'takes_recording', a.takes_recording, 'recording_minutes', a.recording_minutes,
+                              'recording_minutes_per', a.recording_minutes_per, 'takes_link', a.takes_link,
+                              'self_groups', a.self_groups, 'self_group_max', a.self_group_max)
       from assessment a
      where a.id = p_assessment_id;
 $function$;
@@ -2098,6 +2116,7 @@ declare
     _opened  timestamptz;
     _marks   int := 0;
     _pages   int := 0;
+    _parts   int := 0;   -- 2026120101: recordings' parts the 365-day rule took
     _c       record;
 begin
     -- The class's lock first, as every write to its work.
@@ -2139,6 +2158,14 @@ begin
         delete from submission_original o
          using submission s
          where s.id = o.submission_id and s.course_id = p_course_id and s.state = 'sent' and o.started_at < _cutoff;
+        -- 2026120101: recordings' parts go with the pages, by the same rule, sent or not, and are logged, so a
+        -- class whose only work is audio never loses it unsaid.
+        with gone as (delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff returning 1)
+        select count(*) into _parts from gone;
+        if _parts > 0 then
+            perform _photo_log(p_course_id, 'keep_photos_until', _parts,
+                               jsonb_build_object('before', _cutoff, 'recording_parts', _parts, 'rule', 'not_opened_a_year', 'last_opened', _opened));
+        end if;
         perform set_config('fv.work_removal_reason', '', true);
         if _pages > 0 then
             perform _photo_log(p_course_id, 'keep_photos_until', _pages,
@@ -2561,6 +2588,158 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._rec_comment_list(p_comments jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- The teacher's comments at a moment (2026120102): at most 300, each {id, at, crit, text}: an id of 1 to 40
+-- characters (none twice), a whole millisecond of the recording (0 to 180 hours), a criterion's id or null, and 1
+-- to 2,000 characters of text (a mark, whose id starts mk-, may have none). Answers the list with only those keys;
+-- anything else is 22023.
+declare
+    _c   jsonb;
+    _out jsonb := '[]'::jsonb;
+    _ids text[] := '{}';
+begin
+    if p_comments is null or jsonb_typeof(p_comments) <> 'array' or jsonb_array_length(p_comments) > 300 then
+        raise exception 'comments are a list of at most 300' using errcode = '22023';
+    end if;
+    for _c in select x from jsonb_array_elements(p_comments) x loop
+        if jsonb_typeof(_c) <> 'object'
+           or exists (select 1 from jsonb_object_keys(_c) k where k not in ('id', 'at', 'crit', 'text'))
+           or jsonb_typeof(_c->'id') is distinct from 'string' or char_length(_c->>'id') not between 1 and 40
+           or (_c->>'id') = any (_ids)
+           or jsonb_typeof(_c->'at') is distinct from 'number' or (_c->>'at') collate "C" !~ '^[0-9]{1,9}$'
+           or (_c->>'at')::bigint > 648000000
+           or (jsonb_typeof(_c->'crit') is not null and jsonb_typeof(_c->'crit') <> 'null'
+               and (jsonb_typeof(_c->'crit') <> 'string'
+                    or (_c->>'crit') collate "C" !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+           or jsonb_typeof(_c->'text') is distinct from 'string'
+           -- a mark (a level clicked at a moment; its id starts mk-) may have no words
+           or (char_length(btrim(_c->>'text')) = 0 and left(_c->>'id', 3) <> 'mk-')
+           or char_length(_c->>'text') > 2000 then
+            raise exception 'a comment is {id, at, crit, text}' using errcode = '22023';
+        end if;
+        _ids := _ids || (_c->>'id');
+        _out := _out || jsonb_build_array(jsonb_build_object('id', _c->'id', 'at', (_c->>'at')::bigint,
+                                                             'crit', case when jsonb_typeof(_c->'crit') = 'string' then _c->'crit' end,
+                                                             'text', _c->'text'));
+    end loop;
+    return _out;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._rec_keep_ok(p_keep jsonb, p_ms integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- A part's kept ranges (2026120101): 1 to 100 pairs [start, end] of whole milliseconds, each start before its
+-- end, in order, none overlapping, inside 0 to the part's length. Editing a part changes only these.
+declare
+    _x    jsonb;
+    _a    bigint;
+    _b    bigint;
+    _prev bigint := 0;
+begin
+    if p_keep is null or p_ms is null or jsonb_typeof(p_keep) <> 'array' or jsonb_array_length(p_keep) not between 1 and 100 then
+        return false;
+    end if;
+    for _x in select x from jsonb_array_elements(p_keep) x loop
+        if jsonb_typeof(_x) <> 'array' or jsonb_array_length(_x) <> 2
+           or jsonb_typeof(_x->0) <> 'number' or jsonb_typeof(_x->1) <> 'number'
+           or (_x->>0) collate "C" !~ '^[0-9]{1,9}$' or (_x->>1) collate "C" !~ '^[0-9]{1,9}$' then
+            return false;
+        end if;
+        _a := (_x->>0)::bigint;
+        _b := (_x->>1)::bigint;
+        if _a < _prev or _b <= _a or _b > p_ms then
+            return false;
+        end if;
+        _prev := _b;
+    end loop;
+    return true;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._rec_kept_ms(p_keep jsonb)
+ RETURNS bigint
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- The kept length of a part: the sum of its kept ranges (checked by _rec_keep_ok before it is stored).
+    select coalesce(sum((x->>1)::bigint - (x->>0)::bigint), 0)::bigint from jsonb_array_elements(p_keep) x;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._rec_peaks_ok(p_peaks jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- A part's waveform (2026120101): at most 400 numbers, each 0 to 100.
+    select jsonb_typeof(p_peaks) = 'array' and jsonb_array_length(p_peaks) <= 400
+       and not exists (select 1 from jsonb_array_elements(p_peaks) x
+                        where jsonb_typeof(x) <> 'number' or (x::text)::numeric < 0 or (x::text)::numeric > 100);
+$function$;
+
+CREATE OR REPLACE FUNCTION public._rec_transcript_ok(p_t jsonb)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- A transcript (2026120101), the students' or the teacher's: {lang, lines: [{at, part, text}]}, made on a device.
+-- lang 1 to 20 characters; at most 5,000 lines, each at a whole millisecond of the recording (0 to 180 hours),
+-- naming its part (1 to 40 characters) and 1 to 2,000 characters of text; 110,000 bytes in all.
+declare
+    _l jsonb;
+begin
+    if p_t is null or jsonb_typeof(p_t) <> 'object' or octet_length(p_t::text) > 110000
+       or exists (select 1 from jsonb_object_keys(p_t) k where k not in ('lang', 'lines'))
+       or jsonb_typeof(p_t->'lang') is distinct from 'string' or char_length(p_t->>'lang') not between 1 and 20
+       or jsonb_typeof(p_t->'lines') is distinct from 'array' or jsonb_array_length(p_t->'lines') > 5000 then
+        return false;
+    end if;
+    for _l in select x from jsonb_array_elements(p_t->'lines') x loop
+        if jsonb_typeof(_l) <> 'object'
+           or exists (select 1 from jsonb_object_keys(_l) k where k not in ('at', 'part', 'text'))
+           or jsonb_typeof(_l->'at') is distinct from 'number' or (_l->>'at') collate "C" !~ '^[0-9]{1,9}$'
+           or (_l->>'at')::bigint > 648000000
+           or jsonb_typeof(_l->'part') is distinct from 'string' or char_length(_l->>'part') not between 1 and 40
+           or jsonb_typeof(_l->'text') is distinct from 'string' or char_length(_l->>'text') not between 1 and 2000 then
+            return false;
+        end if;
+    end loop;
+    return true;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._recording_part_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A part going, by any path (deleted, expired, its piece, student or class deleted, Keep Photos Until): its file
+-- is queued for deletion, as a page is. The queue deletes it again once its upload link has died, so an upload
+-- that lands late goes too.
+begin
+    insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
+    values ('student-audio', old.path, old.course_id,
+            coalesce(nullif(current_setting('fv.work_removal_reason', true), ''), 'row_deleted'),
+            old.created_at + _work_hold() + interval '2 hours 10 minutes')
+    on conflict (bucket, path) do update
+        set done = false, removed_at = null, tries = 0, last_try_at = null, reason = excluded.reason,
+            queued_at = now(), link_dies_at = greatest(submission_file_removal.link_dies_at, excluded.link_dies_at);
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._reflection_json(p_reflection_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -2903,6 +3082,25 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._submission_recording_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A sent recording going (Unsend, the teacher's Delete, Replace, its class going): the parts its students
+-- deleted while it was in, and that no other sent recording names, go now (their trigger queues the files).
+begin
+    delete from recording_part p
+     where p.removed_at is not null
+       and old.parts @> jsonb_build_array(jsonb_build_object('id', p.id::text))
+       and not exists (select 1 from submission_recording r
+                        where r.submission_id <> old.submission_id
+                          and r.parts @> jsonb_build_array(jsonb_build_object('id', p.id::text)));
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._submission_same_class()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2949,6 +3147,298 @@ begin
         or not exists (select 1 from assessment a where a.id = s.assessment_id);
     return null;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_graded(p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- Grading has started for the student on the piece, as the app's studentWorkGradingStarted reads it: a Draft
+    -- or Returned grade, marks or comments (student_submit._grading_started), or a level, points, a comment or a
+    -- criterion's level saved. A Late, Missing or Excused mark alone is not.
+    select student_submit._grading_started(p_enrollment_id, p_assessment_id)
+        or exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                    and (s.value is not null or nullif(btrim(coalesce(s.comment, '')), '') is not null))
+        or exists (select 1 from tag_score s where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                    and (s.value is not null or nullif(btrim(coalesce(s.comment, '')), '') is not null))
+        or exists (select 1 from rubric_score s where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                    and (s.value is not null or nullif(btrim(coalesce(s.comment, '')), '') is not null));
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- Before a save of a piece's groups (save_collab, or any update of collab_mode or collab_config): a group students
+-- made that the save leaves out, and none of whose students it puts elsewhere, was left out by a device that had not
+-- heard of it, and goes back. One the teacher set to Individual, or whose student the save puts in another group,
+-- is the teacher's now (state changed; its code stops). _team_sync's own writes pass through.
+declare
+    _t      record;
+    _lists  jsonb;
+    _key    text;
+begin
+    if current_setting('fv.team_sync', true) = 'on' then return new; end if;
+    if not exists (select 1 from assessment_team t where t.assessment_id = new.id and t.synced is not null
+                    and t.state in ('asking', 'ok')) then
+        return new;
+    end if;
+    _lists := _team_lists(new.collab_mode, new.collab_config);
+    for _t in select t.id, t.synced from assessment_team t
+               where t.assessment_id = new.id and t.synced is not null and t.state in ('asking', 'ok')
+               order by t.created_at, t.id loop
+        if exists (select 1 from jsonb_array_elements(_lists) l where _team_same(l, _t.synced)) then
+            continue;
+        end if;
+        if new.collab_mode <> 'none'
+           and not exists (select 1 from jsonb_array_elements(_lists) l, unnest(_team_ids(l)) x
+                            where x = any (_team_ids(_t.synced))) then
+            _lists := _lists || jsonb_build_array(_t.synced);
+        else
+            update assessment_team set state = 'changed', synced = null, answered_at = coalesce(answered_at, now())
+             where id = _t.id;
+            update assessment_team_member set left_at = now(), left_why = 'changed'
+             where team_id = _t.id and left_at is null;
+        end if;
+    end loop;
+    if new.collab_mode <> 'none' then
+        _key := case new.collab_mode when 'pairs' then 'pairs' else 'groups' end;
+        new.collab_config := coalesce(new.collab_config, '{}'::jsonb) || jsonb_build_object(_key, _lists);
+    end if;
+    return new;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_ids(p_list jsonb)
+ RETURNS text[]
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- One group's ids, lowercased, each once, in order; nothing that is not a string.
+    select coalesce(array_agg(x.id order by x.first), '{}'::text[])
+      from (select lower(m.v #>> '{}') as id, min(m.o) as first
+              from jsonb_array_elements(case when jsonb_typeof(p_list) = 'array' then p_list else '[]'::jsonb end)
+                   with ordinality m(v, o)
+             where jsonb_typeof(m.v) = 'string'
+             group by lower(m.v #>> '{}')) x;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_index(p_lists jsonb, p_id text, p_min integer)
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- Where p_id is in the lists (from 0), counting only groups of at least p_min; null when nowhere.
+    select (l.o - 1)::int from jsonb_array_elements(p_lists) with ordinality l(v, o)
+     where p_id = any (_team_ids(l.v)) and cardinality(_team_ids(l.v)) >= p_min
+     order by l.o limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_lists(p_mode text, p_config jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- The piece's groups as _group_members reads them: pairs on a Pairs piece, groups on a Groups piece.
+    select case when p_mode in ('pairs', 'groups')
+                 and jsonb_typeof(p_config -> (case p_mode when 'pairs' then 'pairs' else 'groups' end)) = 'array'
+                then p_config -> (case p_mode when 'pairs' then 'pairs' else 'groups' end)
+                else '[]'::jsonb end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_mates(p_lists jsonb, p_id text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- The others in p_id's group of two or more, sorted byte for byte, as one key; '' for none.
+    select coalesce((select coalesce((select string_agg(x, ',' order by x collate "C")
+                                        from unnest(_team_ids(g.v)) x where x <> p_id), '')
+                       from (select l.v, l.o from jsonb_array_elements(p_lists) with ordinality l(v, o)
+                              where jsonb_typeof(l.v) = 'array' and p_id = any (_team_ids(l.v))
+                                and cardinality(_team_ids(l.v)) >= 2
+                              order by l.o limit 1) g), '');
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_plan(p_before jsonb, p_asked jsonb, p_graded text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- Change Groups' rules (shared/team-groups.js, TeamGroups.plan, the same): nobody in two groups; a graded student
+-- stays with the students they were with (alone if they were alone). { groups, moved: [{ id, from, to }], stayed }.
+declare
+    _seen   text[] := '{}';
+    _after  jsonb := '[]'::jsonb;
+    _g      jsonb;
+    _ids    text[];
+    _all    text[];
+    _id     text;
+    _was    text[];
+    _best   int;
+    _most   int;
+    _i      int;
+    _n      int;
+    _stayed jsonb := '[]'::jsonb;
+    _groups jsonb;
+    _moved  jsonb;
+begin
+    for _g in select v from jsonb_array_elements(p_asked) v loop
+        _ids := array(select x from unnest(_team_ids(_g)) with ordinality u(x, k) where not (x = any (_seen)) order by u.k);
+        _seen := _seen || _ids;
+        _after := _after || jsonb_build_array(to_jsonb(_ids));
+    end loop;
+    _all := array(select z.x from (select distinct y.x from (select unnest(_team_ids(v)) as x from jsonb_array_elements(p_before) v
+                                                             union all select unnest(_seen)) y) z
+                   order by z.x collate "C");
+    foreach _id in array _all loop
+        continue when not (_id = any (p_graded)) or _team_mates(p_before, _id) = _team_mates(_after, _id);
+        _after := _team_without(_after, array[_id]);
+        _was := array(select x from unnest(_team_ids((select v from jsonb_array_elements(p_before) v
+                                                     where _id = any (_team_ids(v)) limit 1))) x where x <> _id);
+        _best := null; _most := 0; _i := 0;
+        for _g in select v from jsonb_array_elements(_after) v loop
+            _n := (select count(*) from unnest(_team_ids(_g)) x where x = any (coalesce(_was, '{}')));
+            if _n > _most then _most := _n; _best := _i; end if;
+            _i := _i + 1;
+        end loop;
+        if _best is null then
+            _after := _after || jsonb_build_array(jsonb_build_array(_id));
+        else
+            _after := jsonb_set(_after, array[_best::text], (_after -> _best) || to_jsonb(_id));
+        end if;
+        _stayed := _stayed || jsonb_build_array(jsonb_build_object('id', _id));
+    end loop;
+    _groups := coalesce((select jsonb_agg(v order by o) from jsonb_array_elements(_after) with ordinality g(v, o)
+                          where jsonb_array_length(v) >= 2), '[]'::jsonb);
+    _moved := coalesce((select jsonb_agg(jsonb_build_object('id', x, 'from', _team_index(p_before, x, 2),
+                                                            'to', _team_index(_groups, x, 2)) order by x collate "C")
+                          from unnest(_all) x where _team_mates(p_before, x) <> _team_mates(_groups, x)), '[]'::jsonb);
+    return jsonb_build_object('groups', _groups, 'moved', _moved, 'stayed', _stayed);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_same(p_a jsonb, p_b jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- The same students, in any order.
+    select _team_ids(p_a) <@ _team_ids(p_b) and _team_ids(p_b) <@ _team_ids(p_a)
+       and cardinality(_team_ids(p_a)) = cardinality(_team_ids(p_b));
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_sync(p_assessment_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- Writes the piece's standing groups of two or more into its collab_config. A group a team last wrote (synced) is
+-- replaced where it stands, so the teacher's "Group 3" stays Group 3; a new one goes at the end; every other group is
+-- left as it is, less any student now in a team. Called under the class's lock, the piece's row locked first.
+declare
+    _a     assessment%rowtype;
+    _lists jsonb;
+    _out   jsonb := '[]'::jsonb;
+    _l     record;
+    _now   jsonb;
+    _n     jsonb;
+    _m     jsonb;
+    _ids   text[];
+    _done  uuid[] := '{}';
+    _added boolean := false;
+    _mode  text;
+    _conf  jsonb;
+begin
+    select * into _a from assessment where id = p_assessment_id for no key update;
+    if _a.id is null then return; end if;
+    _lists := _team_lists(_a.collab_mode, _a.collab_config);
+    -- Each team that stands or last wrote a group: its students now (an empty list when it no longer stands or has
+    -- fewer than two), what it last wrote, and when it was made.
+    select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'synced', t.synced, 'members',
+               case when t.state in ('asking', 'ok') and jsonb_array_length(x.m) >= 2 then x.m else '[]'::jsonb end)
+               order by t.created_at, t.id), '[]'::jsonb)
+      into _now
+      from assessment_team t
+     cross join lateral (select coalesce(jsonb_agg(m.enrollment_id::text order by m.joined_at, m.id), '[]'::jsonb) as m
+                           from assessment_team_member m join enrollment e on e.id = m.enrollment_id
+                          where m.team_id = t.id and m.left_at is null and e.withdrawn_at is null) x
+     where t.assessment_id = _a.id and (t.state in ('asking', 'ok') or t.synced is not null);
+    _ids := array(select x from jsonb_array_elements(_now) n, unnest(_team_ids(n->'members')) x);
+    for _l in select l.v from jsonb_array_elements(_lists) with ordinality l(v, o) order by l.o loop
+        select n.v into _n from jsonb_array_elements(_now) n(v)
+         where n.v->'synced' <> 'null'::jsonb and not ((n.v->>'id')::uuid = any (_done))
+           and _team_same(n.v->'synced', _l.v) limit 1;
+        if _n is not null then
+            _done := _done || (_n->>'id')::uuid;
+            if jsonb_array_length(_n->'members') >= 2 then
+                _out := _out || jsonb_build_array(_n->'members'); _added := true;
+            end if;
+        else
+            _m := to_jsonb(array(select x from unnest(_team_ids(_l.v)) with ordinality u(x, k)
+                                  where not (x = any (_ids)) order by u.k));
+            if jsonb_array_length(_m) > 0 then _out := _out || jsonb_build_array(_m); end if;
+        end if;
+        _n := null;
+    end loop;
+    for _n in select n.v from jsonb_array_elements(_now) with ordinality n(v, o)
+               where not ((n.v->>'id')::uuid = any (_done)) and jsonb_array_length(n.v->'members') >= 2 order by n.o loop
+        _out := _out || jsonb_build_array(_n->'members');
+        _added := true;
+    end loop;
+    update assessment_team t
+       set synced = case when jsonb_array_length(n.v->'members') >= 2 then n.v->'members' end
+      from jsonb_array_elements(_now) n(v)
+     where t.id = (n.v->>'id')::uuid
+       and t.synced is distinct from case when jsonb_array_length(n.v->'members') >= 2 then n.v->'members' end;
+    _lists := _out;
+    if _added then
+        _mode := 'groups';
+        _conf := (coalesce(_a.collab_config, '{}'::jsonb) - 'pairs') || jsonb_build_object('groups', _lists);
+    elsif _a.collab_mode = 'none' then
+        return;
+    else
+        _mode := _a.collab_mode;
+        _conf := coalesce(_a.collab_config, '{}'::jsonb)
+                 || jsonb_build_object(case _a.collab_mode when 'pairs' then 'pairs' else 'groups' end, _lists);
+    end if;
+    if _mode is distinct from _a.collab_mode or _conf is distinct from _a.collab_config
+       or (_added and _a.group_work <> 'group') then
+        perform set_config('fv.team_sync', 'on', true);
+        update assessment
+           set collab_mode = _mode, collab_config = _conf,
+               group_work = case when _added then 'group' else group_work end,
+               updated_at = now()
+         where id = _a.id;
+        perform set_config('fv.team_sync', '', true);
+    end if;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._team_without(p_lists jsonb, p_ids text[])
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- Every group with those students taken out; a group left empty goes.
+    select coalesce(jsonb_agg(g.kept order by g.o), '[]'::jsonb)
+      from (select l.o, to_jsonb(array(select x from unnest(_team_ids(l.v)) with ordinality u(x, k)
+                                          where not (x = any (p_ids)) order by u.k)) as kept
+              from jsonb_array_elements(p_lists) with ordinality l(v, o)
+             where jsonb_typeof(l.v) = 'array') g
+     where jsonb_array_length(g.kept) > 0;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text)
@@ -3222,7 +3712,12 @@ AS $function$
                                      then coalesce(f.bytes, f.declared_bytes) + coalesce(f.thumb_bytes, f.declared_thumb_bytes)
                                      else f.declared_bytes + f.declared_thumb_bytes end), 0)::bigint as bytes
               from submission s join submission_file f on f.submission_id = s.id
-             where s.course_id = p_course_id) u,
+             where s.course_id = p_course_id) u0
+     -- 2026120101: a class's recordings count with its photos once they are stored (a part still uploading
+     -- counts only against its student's own limits, so no one student's uploads can fill the class)
+     cross join lateral (select u0.pages,
+                                u0.bytes + (select coalesce(sum(p.bytes), 0)
+                                              from recording_part p where p.course_id = p_course_id and p.status = 'ready')::bigint as bytes) u,
            (select count(*) as pages,
                    coalesce(sum(coalesce((x->>'bytes')::bigint, _work_max_bytes()) + coalesce((x->>'thumb_bytes')::bigint, _work_max_bytes())), 0)::bigint as bytes
               from jsonb_array_elements(p_pages) x) n;
@@ -3262,6 +3757,12 @@ begin
     -- 2026113001: a Word file's original not finished in two hours goes too (its trigger queues the file).
     delete from submission_original
      where course_id = p_course_id and status = 'uploading' and started_at < now() - _work_hold();
+    -- 2026120101: a recording's part not finished in two hours goes too (its trigger queues the file), and is
+    -- counted with the sends that went, so the nightly log says so.
+    with gone as (delete from recording_part
+                   where course_id = p_course_id and status = 'uploading' and created_at < now() - _work_hold()
+               returning 1)
+    select _n + count(*) into _n from gone;
     perform set_config('fv.work_removal_reason', '', true);
     return _n;
 end;
@@ -3570,7 +4071,7 @@ CREATE OR REPLACE FUNCTION public._writing_runs(p_runs jsonb)
  IMMUTABLE
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
--- One line's runs, checked, as plain text (the header's rule). Stops with 22023 on anything else.
+-- One line's runs, checked, as plain text (the header's rule; 2026120105 adds h, sup and sub). Stops with 22023 on anything else.
 begin
     if jsonb_typeof(p_runs) is distinct from 'array' or jsonb_array_length(p_runs) > 2000 then
         raise exception 'a line''s runs must be a list of at most 2000' using errcode = '22023';
@@ -3578,12 +4079,16 @@ begin
     if exists (select 1 from jsonb_array_elements(p_runs) r
                 where jsonb_typeof(r) <> 'object'
                    or jsonb_typeof(r->'x') is distinct from 'string'
-                   or exists (select 1 from jsonb_object_keys(r) k where k collate "C" not in ('x', 'b', 'i', 'u', 'a'))
+                   or exists (select 1 from jsonb_object_keys(r) k where k collate "C" not in ('x', 'b', 'i', 'u', 'a', 'h', 'sup', 'sub'))
                    or (r ? 'b' and r->'b' <> 'true'::jsonb)
                    or (r ? 'i' and r->'i' <> 'true'::jsonb)
                    or (r ? 'u' and r->'u' <> 'true'::jsonb)
-                   or (r ? 'a' and jsonb_typeof(r->'a') <> 'string')) then
-        raise exception 'a run must be {x, b, i, u, a} with x a text and b, i and u true' using errcode = '22023';
+                   or (r ? 'a' and jsonb_typeof(r->'a') <> 'string')
+                   or (r ? 'h' and (jsonb_typeof(r->'h') <> 'string' or (r->>'h') collate "C" not in ('y', 'g', 'b', 'p')))
+                   or (r ? 'sup' and r->'sup' <> 'true'::jsonb)
+                   or (r ? 'sub' and r->'sub' <> 'true'::jsonb)
+                   or (r ? 'sup' and r ? 'sub')) then
+        raise exception 'a run must be {x, b, i, u, a, h, sup, sub} with x a text, b, i, u, sup and sub true (never both sup and sub), and h one of y, g, b, p' using errcode = '22023';
     end if;
     if exists (select 1 from jsonb_array_elements(p_runs) r
                 where length(r->>'x') not between 1 and 60000
@@ -3904,6 +4409,55 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.answer_team_request(p_team_id uuid, p_answer text, p_asked_at timestamp with time zone, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- OK, or Say No: No takes the group off the piece and each student keeps what they added (call 6). p_asked_at is the
+-- group's asked_at as the teacher's screen showed it: a group that has changed since (someone joined, so it asked
+-- again) is answered `changed` with nothing done, so a teacher never OKs a student they did not see.
+declare
+    _cached jsonb;
+    _course uuid;
+    _t      assessment_team%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if coalesce(p_answer, '') not in ('ok', 'no') then
+        raise exception 'answer must be ok or no' using errcode = '22023';
+    end if;
+    if p_asked_at is null then
+        raise exception 'asked_at is the group''s as the teacher saw it' using errcode = '22023';
+    end if;
+    select t.course_id into _course from assessment_team t where t.id = p_team_id and fv_owns_course(t.course_id);
+    if _course is null then raise exception 'group not found' using errcode = 'P0002'; end if;
+    -- The piece's row, then the class, then the team: the order every path takes them in.
+    perform 1 from assessment a join assessment_team t on t.assessment_id = a.id where t.id = p_team_id for no key update of a;
+    perform _grade_return_lock_first(_course);
+    _cached := fv_idem_check(p_idempotency_key, 'answer_team_request');
+    if _cached is not null then return _cached; end if;
+    select * into _t from assessment_team where id = p_team_id for update;
+    if _t.state not in ('asking', 'ok') then
+        -- Not remembered: the screen reads what is there.
+        return jsonb_build_object('result', 'answered', 'team_id', _t.id, 'state', _t.state);
+    end if;
+    if _t.asked_at <> p_asked_at then
+        return jsonb_build_object('result', 'changed', 'team_id', _t.id, 'state', _t.state, 'asked_at', _t.asked_at);
+    end if;
+    if p_answer = 'ok' then
+        update assessment_team set state = 'ok', answered_at = now() where id = _t.id;
+    else
+        update assessment_team set state = 'no', answered_at = now() where id = _t.id;
+        update assessment_team_member set left_at = now(), left_why = 'no' where team_id = _t.id and left_at is null;
+        perform _team_sync(_t.assessment_id);
+    end if;
+    _cached := jsonb_build_object('result', p_answer, 'team_id', _t.id, 'state', p_answer);
+    perform fv_idem_store(p_idempotency_key, 'answer_team_request', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.apply_report_preset(p_course_id uuid, p_preset text)
  RETURNS void
  LANGUAGE plpgsql
@@ -4066,6 +4620,71 @@ begin
     update revision_request set state = 'cancelled', closed_at = now(), updated_at = now() where id = _r.id;
     _cached := jsonb_build_object('result', 'cancelled', 'request', _revision_json(_r.id), 'unhidden', false);
     perform fv_idem_store(p_idempotency_key, 'cancel_revision', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.change_groups(p_assessment_id uuid, p_groups jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Change Groups' save (artboard 58): the piece's groups as the teacher set them, except that a graded student stays
+-- where they were. A group students made that the teacher changed is the teacher's now (state changed, its code
+-- stops); one left as it was stays theirs. Each student's work stays theirs. Answers { result, groups, moved, stayed }.
+declare
+    _cached jsonb;
+    _a      assessment%rowtype;
+    _before jsonb;
+    _plan   jsonb;
+    _ids    text[];
+    _t      record;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'assessment not found' using errcode = 'P0002'; end if;
+    if jsonb_typeof(p_groups) is distinct from 'array'
+       or exists (select 1 from jsonb_array_elements(p_groups) g where jsonb_typeof(g) <> 'array') then
+        raise exception 'groups must be a list of lists of students' using errcode = '22023';
+    end if;
+    select * into _a from assessment where id = p_assessment_id;
+    _ids := array(select distinct x from jsonb_array_elements(p_groups) g, unnest(_team_ids(g)) x);
+    if exists (select 1 from unnest(_ids) x
+                where not exists (select 1 from enrollment e where e.id::text = x and e.course_id = _a.course_id
+                                   and e.withdrawn_at is null)) then
+        raise exception 'student not found' using errcode = 'P0002';
+    end if;
+    -- The piece's row, then the class: the order every path takes them in.
+    select * into _a from assessment where id = p_assessment_id for no key update;
+    perform _grade_return_lock_first(_a.course_id);
+    _cached := fv_idem_check(p_idempotency_key, 'change_groups');
+    if _cached is not null then return _cached; end if;
+    _before := _team_lists(_a.collab_mode, _a.collab_config);
+    _plan := _team_plan(_before, p_groups,
+                        array(select x from (select unnest(_team_ids(v)) x from jsonb_array_elements(_before) v
+                                             union select unnest(_ids)) y
+                               where case when exists (select 1 from enrollment e where e.id::text = y.x)
+                                          then _team_graded(y.x::uuid, _a.id) else false end));
+    -- Teams students made: kept where the teacher left the group as it was, the teacher's where not.
+    for _t in select t.id, coalesce(t.synced, (select jsonb_agg(m.enrollment_id::text) from assessment_team_member m
+                                                where m.team_id = t.id and m.left_at is null)) as members
+                from assessment_team t where t.assessment_id = _a.id and t.state in ('asking', 'ok') loop
+        if not exists (select 1 from jsonb_array_elements(_plan->'groups') g where _team_same(g, _t.members)) then
+            update assessment_team set state = 'changed', synced = null, answered_at = coalesce(answered_at, now()) where id = _t.id;
+            update assessment_team_member set left_at = now(), left_why = 'changed' where team_id = _t.id and left_at is null;
+        end if;
+    end loop;
+    perform set_config('fv.team_sync', 'on', true);
+    update assessment
+       set collab_mode = case when jsonb_array_length(_plan->'groups') > 0 then 'groups' else 'none' end,
+           collab_config = case when jsonb_array_length(_plan->'groups') > 0
+                                then (coalesce(collab_config, '{}'::jsonb) - 'pairs') || jsonb_build_object('groups', _plan->'groups')
+                                else null end,
+           updated_at = now()
+     where id = _a.id;
+    perform set_config('fv.team_sync', '', true);
+    _cached := jsonb_build_object('result', 'saved') || _plan;
+    perform fv_idem_store(p_idempotency_key, 'change_groups', _cached);
     return _cached;
 end;
 $function$;
@@ -9062,6 +9681,67 @@ AS $function$
    where q.course_id = p_course_id;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_course_recordings(p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- Every recording and link sent in the class, for its teacher (2026120102): the parts as they were sent, each
+-- with its file's name (read through the bucket's policy) and whether the file is still kept; the students' and
+-- the teacher's transcripts; the comments at a moment; and each piece's recording settings.
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_course(p_course_id) then
+        raise exception 'course not found' using errcode = 'P0002';
+    end if;
+    return jsonb_build_object(
+        'bucket', 'student-audio',
+        'settings', coalesce((
+            select jsonb_agg(jsonb_build_object('assessment_id', a.id, 'takes_recording', a.takes_recording,
+                                                'recording_minutes', a.recording_minutes, 'recording_minutes_per', a.recording_minutes_per,
+                                                'takes_link', a.takes_link, 'self_groups', a.self_groups, 'self_group_max', a.self_group_max)
+                             order by a.id)
+              from assessment a
+             where a.course_id = p_course_id
+               and (a.takes_recording or a.takes_link or a.recording_minutes is not null or a.self_groups <> 'no'
+                    or a.self_group_max is not null or a.recording_minutes_per <> 'all')), '[]'::jsonb),
+        'recordings', coalesce((
+            select jsonb_agg(jsonb_build_object(
+                       'submission_id', s.id, 'assessment_id', s.assessment_id, 'enrollment_id', s.enrollment_id,
+                       'sent_by', r.sent_by, 'sent_at', r.sent_at, 'is_late', r.is_late, 'ms', r.ms, 'version', s.version,
+                       -- Sent Again: the first sending's snapshot, from the revision request that asked for this one
+                       'first', case when s.version > 1 then (
+                           select jsonb_build_object('submission_id', fr.submission_id, 'sent_at', fr.sent_at, 'ms', fr.ms,
+                                                     'parts', (select jsonb_agg(x || jsonb_build_object('path', p.path, 'kept', p.id is not null)
+                                                                                order by n)
+                                                                 from jsonb_array_elements(fr.parts) with ordinality as t(x, n)
+                                                                 left join recording_part p on p.id = (x->>'id')::uuid and p.status = 'ready'))
+                             from revision_request q join submission_recording fr on fr.submission_id = q.first_submission_id
+                            where q.assessment_id = s.assessment_id and q.enrollment_id = s.enrollment_id and q.state <> 'cancelled'
+                            order by q.created_at desc, q.id limit 1) end,
+                       'parts', (select jsonb_agg(x || jsonb_build_object('path', p.path, 'peaks', coalesce(p.peaks, '[]'::jsonb),
+                                                                          'at', p.created_at, 'kept', p.id is not null)
+                                                  order by n)
+                                   from jsonb_array_elements(r.parts) with ordinality as t(x, n)
+                                   left join recording_part p on p.id = (x->>'id')::uuid and p.status = 'ready'),
+                       'transcript', case when r.transcript is not null then r.transcript || jsonb_build_object('by', 'students') end,
+                       'teacher_transcript', (select t.transcript || jsonb_build_object('by', 'teacher', 'updated_at', t.updated_at)
+                                                from recording_transcript t where t.submission_id = s.id),
+                       'comments', coalesce((select c.comments from recording_comments c where c.submission_id = s.id), '[]'::jsonb),
+                       'comments_rev', coalesce((select c.rev from recording_comments c where c.submission_id = s.id), 0))
+                     order by r.sent_at, s.id)
+              from submission s join submission_recording r on r.submission_id = s.id
+             where s.course_id = p_course_id and s.state = 'sent'), '[]'::jsonb),
+        'links', coalesce((
+            select jsonb_agg(jsonb_build_object('submission_id', s.id, 'assessment_id', s.assessment_id, 'enrollment_id', s.enrollment_id,
+                                                'sent_by', l.sent_by, 'url', l.url, 'at', l.added_at)
+                             order by l.added_at, s.id)
+              from submission s join submission_link l on l.submission_id = s.id
+             where s.course_id = p_course_id and s.state = 'sent'), '[]'::jsonb));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_course_resources(p_course_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -9471,6 +10151,43 @@ AS $function$
      order by c.is_archived asc, c.display_order asc, c.created_at asc;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_team_requests(p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The groups students made that stand in a class (asking or OK'd), by piece: who is in each, who removed whom, and
+-- what its members have handed in or started so far (pages; writing). The class's teacher only. Reads only.
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_course(p_course_id) then raise exception 'course not found' using errcode = 'P0002'; end if;
+    return jsonb_build_object('teams', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                   'id', t.id, 'assessment_id', t.assessment_id, 'code', t.code, 'state', t.state,
+                   'started_by', t.started_by, 'asked_at', t.asked_at, 'answered_at', t.answered_at,
+                   'members', (select coalesce(jsonb_agg(jsonb_build_object('enrollment_id', m.enrollment_id, 'joined_at', m.joined_at)
+                                                         order by m.joined_at, m.id), '[]'::jsonb)
+                                 from assessment_team_member m join enrollment e on e.id = m.enrollment_id
+                                where m.team_id = t.id and m.left_at is null and e.withdrawn_at is null),
+                   'removed', (select coalesce(jsonb_agg(jsonb_build_object('enrollment_id', m.enrollment_id, 'by', m.removed_by, 'at', m.left_at)
+                                                         order by m.left_at, m.id), '[]'::jsonb)
+                                 from assessment_team_member m where m.team_id = t.id and m.left_why = 'removed'),
+                   'added', jsonb_build_object(
+                       'photos', (select count(*) from submission s join submission_file f on f.submission_id = s.id
+                                   join assessment_team_member m on m.enrollment_id = s.enrollment_id
+                                  where m.team_id = t.id and m.left_at is null and s.assessment_id = t.assessment_id
+                                    and s.state = 'sent'),
+                       'writing', exists (select 1 from submission s join submission_writing w on w.submission_id = s.id
+                                   join assessment_team_member m on m.enrollment_id = s.enrollment_id
+                                  where m.team_id = t.id and m.left_at is null and s.assessment_id = t.assessment_id
+                                    and s.state = 'sent')))
+               order by t.asked_at, t.id)
+          from assessment_team t
+         where t.course_id = p_course_id and t.state in ('asking', 'ok')), '[]'::jsonb));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.mark_handed_in_paper(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -9791,6 +10508,9 @@ begin
         -- and every class with a handout still uploading, or a PDF's original still uploading (2026112408),
         -- so one never finished is dropped
         select r.course_id from public.assessment_resource r where r.status = 'uploading' or r.original_status = 'uploading'
+        union
+        -- 2026120101: and every class with a recording's part, for the two-hour expiry and the 365-day rule
+        select p.course_id from public.recording_part p
         order by 1
     loop
         begin
@@ -11223,6 +11943,92 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.save_recording_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer DEFAULT NULL::integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The teacher's comments at a moment on a sent recording, the whole list replaced (as save_writing_comments): a
+-- stale p_base_rev is "changed" with nothing saved; a used key replays. A comment counts as grading started.
+declare
+    _cached jsonb;
+    _course uuid;
+    _list   jsonb;
+    _c      recording_comments%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if p_base_rev is not null and p_base_rev < 0 then
+        raise exception 'base_rev must be 0 or more' using errcode = '22023';
+    end if;
+    _list := _rec_comment_list(p_comments);
+    select s.course_id into _course from submission s where s.id = p_submission_id and fv_owns_course(s.course_id);
+    if _course is not null then
+        perform _grade_return_lock_first(_course);
+    end if;
+    _cached := fv_idem_check(p_idempotency_key, 'save_recording_comments');
+    if _cached is not null then return _cached; end if;
+    -- Read again under the lock: it may have been taken back while this call waited.
+    if not exists (select 1 from submission s join submission_recording r on r.submission_id = s.id
+                    where s.id = p_submission_id and s.course_id = _course and s.state = 'sent') then
+        raise exception 'recording not found' using errcode = 'P0002';
+    end if;
+    select * into _c from recording_comments where submission_id = p_submission_id for update;
+    if p_base_rev is not null and coalesce(_c.rev, 0) <> p_base_rev then
+        return jsonb_build_object('result', 'changed', 'submission_id', p_submission_id, 'rev', coalesce(_c.rev, 0),
+                                  'comments', coalesce(_c.comments, '[]'::jsonb));
+    end if;
+    insert into recording_comments (submission_id, comments, rev, updated_at)
+    values (p_submission_id, _list, 1, clock_timestamp())
+    on conflict (submission_id) do update
+       set comments = excluded.comments, rev = recording_comments.rev + 1, updated_at = excluded.updated_at
+    returning * into _c;
+    _cached := jsonb_build_object('result', 'saved', 'submission_id', p_submission_id, 'rev', _c.rev);
+    perform fv_idem_store(p_idempotency_key, 'save_recording_comments', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A transcript the teacher made on their own computer, kept with the sent recording for the teacher only. Null
+-- deletes it. A used key replays.
+declare
+    _cached jsonb;
+    _course uuid;
+    _t      jsonb := case when p_transcript is null or jsonb_typeof(p_transcript) = 'null' then null
+                          else p_transcript - 'by' - 'updated_at' end;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if _t is not null and not _rec_transcript_ok(_t) then
+        raise exception 'a transcript is {lang, lines: [{at, part, text}]}' using errcode = '22023';
+    end if;
+    select s.course_id into _course from submission s where s.id = p_submission_id and fv_owns_course(s.course_id);
+    if _course is not null then
+        perform _grade_return_lock_first(_course);
+    end if;
+    _cached := fv_idem_check(p_idempotency_key, 'save_recording_transcript');
+    if _cached is not null then return _cached; end if;
+    if not exists (select 1 from submission s join submission_recording r on r.submission_id = s.id
+                    where s.id = p_submission_id and s.course_id = _course and s.state = 'sent') then
+        raise exception 'recording not found' using errcode = 'P0002';
+    end if;
+    if _t is null then
+        delete from recording_transcript where submission_id = p_submission_id;
+    else
+        insert into recording_transcript (submission_id, transcript, updated_at) values (p_submission_id, _t, clock_timestamp())
+        on conflict (submission_id) do update set transcript = excluded.transcript, updated_at = excluded.updated_at;
+    end if;
+    _cached := jsonb_build_object('result', case when _t is null then 'deleted' else 'saved' end, 'submission_id', p_submission_id);
+    perform fv_idem_store(p_idempotency_key, 'save_recording_transcript', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
@@ -11674,6 +12480,69 @@ begin
       into _cached
       from writing_comments c join assessment a on a.id = _s.assessment_id where c.submission_id = p_submission_id;
     perform fv_idem_store(p_idempotency_key, 'save_writing_comments', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_assessment_recording(p_assessment_id uuid, p_patch jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A piece's six recording settings, changed by the keys the patch names. Turning on a recording or a link for a
+-- piece that takes no work also turns its Student Work to Photos or PDFs (plan, call 2): a recording rides on
+-- the piece's Student Work rules. Answers the settings as they are. A used key replays.
+declare
+    _cached jsonb;
+    _k      text;
+    _a      assessment%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'assessment not found' using errcode = 'P0002';
+    end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_assessment_recording');
+    if _cached is not null then return _cached; end if;
+    if p_patch is null or jsonb_typeof(p_patch) <> 'object' then
+        raise exception 'the patch must be an object' using errcode = '22023';
+    end if;
+    for _k in select jsonb_object_keys(p_patch) loop
+        if _k not in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link', 'self_groups', 'self_group_max') then
+            raise exception 'unknown setting %', _k using errcode = '22023';
+        end if;
+    end loop;
+    if (p_patch ? 'takes_recording' and jsonb_typeof(p_patch->'takes_recording') <> 'boolean')
+       or (p_patch ? 'takes_link' and jsonb_typeof(p_patch->'takes_link') <> 'boolean')
+       or (p_patch ? 'recording_minutes' and jsonb_typeof(p_patch->'recording_minutes') <> 'null'
+           and (jsonb_typeof(p_patch->'recording_minutes') <> 'number' or (p_patch->>'recording_minutes') collate "C" !~ '^[0-9]{1,3}$'
+                or (p_patch->>'recording_minutes')::int not between 1 and 600))
+       or (p_patch ? 'recording_minutes_per' and coalesce(p_patch->>'recording_minutes_per', '') not in ('all', 'each'))
+       or (p_patch ? 'self_groups' and coalesce(p_patch->>'self_groups', '') not in ('no', 'yes', 'ok'))
+       or (p_patch ? 'self_group_max' and jsonb_typeof(p_patch->'self_group_max') <> 'null'
+           and (jsonb_typeof(p_patch->'self_group_max') <> 'number' or (p_patch->>'self_group_max') collate "C" !~ '^[0-9]{1,2}$'
+                or (p_patch->>'self_group_max')::int not between 2 and 99)) then
+        raise exception 'takes_recording and takes_link are true or false; recording_minutes 1 to 600 or null; recording_minutes_per all or each; self_groups no, yes or ok; self_group_max 2 to 99 or null'
+            using errcode = '22023';
+    end if;
+    select * into _a from assessment where id = p_assessment_id for update;
+    update assessment
+       set takes_recording = case when p_patch ? 'takes_recording' then (p_patch->>'takes_recording')::boolean else takes_recording end,
+           recording_minutes = case when p_patch ? 'recording_minutes' then (p_patch->>'recording_minutes')::int else recording_minutes end,
+           recording_minutes_per = case when p_patch ? 'recording_minutes_per' then p_patch->>'recording_minutes_per' else recording_minutes_per end,
+           takes_link = case when p_patch ? 'takes_link' then (p_patch->>'takes_link')::boolean else takes_link end,
+           self_groups = case when p_patch ? 'self_groups' then p_patch->>'self_groups' else self_groups end,
+           self_group_max = case when p_patch ? 'self_group_max' then (p_patch->>'self_group_max')::int else self_group_max end,
+           updated_at = now()
+     where id = p_assessment_id
+    returning * into _a;
+    if (_a.takes_recording or _a.takes_link) and _a.students_send = 'nothing' then
+        update assessment set students_send = 'photos_files' where id = p_assessment_id returning * into _a;
+    end if;
+    _cached := jsonb_build_object('id', _a.id, 'students_send', _a.students_send, 'takes_recording', _a.takes_recording,
+                                  'recording_minutes', _a.recording_minutes, 'recording_minutes_per', _a.recording_minutes_per,
+                                  'takes_link', _a.takes_link, 'self_groups', _a.self_groups, 'self_group_max', _a.self_group_max);
+    perform fv_idem_store(p_idempotency_key, 'set_assessment_recording', _cached);
     return _cached;
 end;
 $function$;
@@ -14331,6 +15200,316 @@ AS $function$
        and a.collab_mode = 'none' and student_submit._listed(a, d.today);
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The work a recording or a link is sent on: the group's work in that holds a link or a recording; else this
+-- student's own work in ("Also Sent"); else new work, sent now (counted with photo sends, 20 an hour). Answers
+-- {submission_id} or a refusal. Called under the class's lock.
+declare
+    _m    uuid[] := _rec_members(p_assessment_id, p_enrollment_id);
+    _sub  uuid := _rec_sent(p_assessment_id, _m);
+    _s    submission%rowtype;
+    _n    int;
+    _old  timestamptz;
+begin
+    if _sub is not null then
+        return jsonb_build_object('submission_id', _sub);
+    end if;
+    if exists (select 1 from revision_request q where q.assessment_id = p_assessment_id and q.enrollment_id = p_enrollment_id
+                                                  and q.state = 'open') then
+        return jsonb_build_object('ok', false, 'error', 'revision_open');
+    end if;
+    select * into _s from submission
+     where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id and state = 'sent'
+     order by version desc limit 1;
+    if _s.id is not null then
+        if _s.on_paper then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+        if _grading_started(p_enrollment_id, p_assessment_id) then return jsonb_build_object('ok', false, 'error', 'grading_started'); end if;
+        return jsonb_build_object('submission_id', _s.id);
+    end if;
+    delete from send_log where at < now() - interval '1 day';
+    select count(*), min(at) into _n, _old from send_log where card_id = (p_ctx->>'card_id')::uuid and at > now() - interval '1 hour';
+    if _n >= 20 then
+        return jsonb_build_object('ok', false, 'error', 'too_many',
+                                  'retry_after_s', greatest(1, ceil(extract(epoch from (_old + interval '1 hour' - now())))::int));
+    end if;
+    insert into send_log (card_id) values ((p_ctx->>'card_id')::uuid);
+    insert into submission (course_id, assessment_id, enrollment_id, state, intent, sent_by, is_late, card_id, sent_at)
+    values ((p_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id, 'sent', 'new', 'student',
+            coalesce((p_ctx->>'late')::boolean, false), (p_ctx->>'card_id')::uuid, now())
+    returning * into _s;
+    return jsonb_build_object('submission_id', _s.id, 'new', true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Who is asking, for which piece, for every recording route. A write needs a card that is not locked and takes
+-- the class's lock first, before anything is read. Then: the student still in the class, the piece listed. An
+-- answer with 'error' is a refusal; 'refusal' (send_off, not_taking_work) refuses a write but not a read.
+declare
+    _in jsonb;
+    _c  course%rowtype;
+    _a  assessment%rowtype;
+    _w  jsonb;
+    _no text;
+begin
+    if p_assessment_id is null then
+        raise exception 'an assessment is needed' using errcode = '22023';
+    end if;
+    _in := case when p_write then _send_session(p_session_token, p_enrollment_id)
+                else _session_class(p_session_token, p_enrollment_id) end;
+    if _in ? 'error' then
+        return jsonb_build_object('error', _in->>'error');
+    end if;
+    if p_write then
+        perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    end if;
+    select * into _c from course where id = (_in->>'course_id')::uuid;
+    if not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.course_id = _c.id and e.withdrawn_at is null) then
+        return jsonb_build_object('error', 'not_found');
+    end if;
+    select * into _a from assessment where id = p_assessment_id and course_id = _c.id;
+    _w := case when _a.id is not null then _work_window(_a.id) end;
+    if _a.id is null or not (_w->>'listed')::boolean then
+        return jsonb_build_object('error', 'not_found');
+    end if;
+    _no := case when not _c.send_work then 'send_off'
+                when _a.students_send = 'nothing' or not (_a.takes_recording or _a.takes_link) then 'not_taking_work' end;
+    return jsonb_build_object('card_id', _in->'card_id', 'course_id', _c.id, 'refusal', _no,
+                              'takes_recording', _a.takes_recording and _a.students_send <> 'nothing',
+                              'takes_link', _a.takes_link and _a.students_send <> 'nothing',
+                              'open', (_w->>'open')::boolean, 'late', (_w->>'late')::boolean, 'closes_on', _w->'closes_on',
+                              'minutes', _a.recording_minutes, 'per', _a.recording_minutes_per,
+                              'self_groups', _a.self_groups, 'self_group_max', _a.self_group_max);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_grading(p_assessment_id uuid, p_members uuid[], p_submission_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- Grading has started on the group's work: for any member, by the rule Unsend follows, or a comment at a moment.
+    select exists (select 1 from unnest(p_members) m where student_submit._grading_started(m, p_assessment_id))
+        or exists (select 1 from recording_comments c
+                    where c.submission_id = p_submission_id and jsonb_array_length(c.comments) > 0);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_locked(p_assessment_id uuid, p_members uuid[])
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The group's parts are held while its recording is sent, unless a member has a revision open and not yet sent
+    -- again (Sent Again: the parts may change and go once more; the first sending keeps its own snapshot).
+    select exists (select 1 from submission s join submission_recording r on r.submission_id = s.id
+                    where s.assessment_id = p_assessment_id and s.enrollment_id = any (p_members) and s.state = 'sent')
+       and not exists (select 1 from unnest(p_members) m
+                        where student_submit._rec_revision(m, p_assessment_id)->>'state' = 'open');
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_members(p_assessment_id uuid, p_enrollment_id uuid)
+ RETURNS uuid[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The students whose parts make this student's recording: the group (a piece done as a group), else the student.
+    select coalesce(student_submit._group_members(p_assessment_id, p_enrollment_id), array[p_enrollment_id]);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_name(p_name text)
+ RETURNS text
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- A part's name: trimmed, 30 characters at most, no control character; empty is no name ("Part 3" on screen).
+declare
+    _n text := btrim(coalesce(p_name, ''));
+begin
+    if _n = '' then return null; end if;
+    if char_length(_n) > 30 or _n collate "C" ~ '[[:cntrl:]]' then
+        raise exception 'a part''s name is 1 to 30 characters' using errcode = '22023';
+    end if;
+    return _n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_part_json(p public.recording_part)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    select jsonb_build_object('id', p.id, 'name', p.name, 'by', p.enrollment_id, 'speakers', to_jsonb(p.speakers),
+                              'ms', p.ms, 'keep', p.keep, 'peaks', p.peaks, 'mime', p.mime, 'at', p.created_at,
+                              'state', p.status, 'bytes', coalesce(p.bytes, p.declared_bytes));
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_parts_json(p_assessment_id uuid, p_members uuid[])
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The group's parts as they are now, in the shared order (parts deleted while sent are hidden).
+    select coalesce(jsonb_agg(student_submit._rec_part_json(p) order by p.position, p.created_at, p.id), '[]'::jsonb)
+      from recording_part p
+     where p.assessment_id = p_assessment_id and p.enrollment_id = any (p_members) and p.removed_at is null;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_returned(p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The teacher's comments reach this student: the piece returned to them (or a class that returns at once),
+    -- Students See Mark Up on, and not Missing or Excused. Mark Up's and writing's comments follow the same rule.
+    select coalesce((select a.students_see_markup from assessment a where a.id = p_assessment_id), false)
+       and not exists (select 1 from score s where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                                              and s.status in ('NS', 'EXC'))
+       and (not public._grade_return_holds(p_enrollment_id)
+            or exists (select 1 from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id
+                                                      and g.returned_at is not null));
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_revision(p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The student's open revision request for the piece, with how it stands (public._revision_state: open, sent,
+    -- grading, returned), or null.
+    select jsonb_build_object('id', r.id, 'revise_by', r.revise_by, 'what_to_fix', r.what_to_fix,
+                              'first_version', r.first_version, 'first_submission_id', r.first_submission_id)
+           || public._revision_state(r.id)
+      from revision_request r
+     where r.assessment_id = p_assessment_id and r.enrollment_id = p_enrollment_id and r.state = 'open'
+     order by r.created_at desc, r.id
+     limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_revision_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Sent Again: the work a recording goes on when the piece was returned to this student for revision, by the rules
+-- revision_finish follows for photos. Not yet sent again: the next version, sent now, late after the revision's last
+-- day, and the request told the revision is in. Sent again with photos or writing and no recording: on that work.
+-- Answers null when no revision is open, {submission_id} or a refusal. Called under the class's lock.
+declare
+    _rv  jsonb;
+    _v   smallint;
+    _s   submission%rowtype;
+begin
+    perform public._revision_settle(p_enrollment_id, p_assessment_id, false);
+    _rv := _rec_revision(p_enrollment_id, p_assessment_id);
+    if _rv is null then return null; end if;
+    if _rv->>'state' in ('grading', 'returned') then return jsonb_build_object('ok', false, 'error', 'grading_started'); end if;
+    if _rv->>'state' = 'sent' then
+        select * into _s from submission where id = (_rv->>'revision_submission_id')::uuid;
+        if _s.sent_by <> 'student' or exists (select 1 from submission_recording r where r.submission_id = _s.id) then
+            return jsonb_build_object('ok', false, 'error', 'already_sent');
+        end if;
+        return jsonb_build_object('submission_id', _s.id);
+    end if;
+    _v := coalesce((select max(s.version) from submission s
+                     where s.assessment_id = p_assessment_id and s.enrollment_id = p_enrollment_id and s.state = 'sent') + 1,
+                   (_rv->>'first_version')::smallint + 1);
+    insert into submission (course_id, assessment_id, enrollment_id, version, state, intent, sent_by, is_late, card_id, sent_at)
+    values ((p_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id, _v, 'sent', 'new', 'student',
+            _rv->>'revise_by' is not null
+              and (now() at time zone public._fv_timezone((select c.timezone from course c where c.id = (p_ctx->>'course_id')::uuid)))::date
+                  > (_rv->>'revise_by')::date,
+            (p_ctx->>'card_id')::uuid, now())
+    returning * into _s;
+    update revision_request
+       set grade_mark = (select md5(coalesce(g.working_copy::text, '')) from (select 1) one
+                           left join grade_return g on g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id),
+           revision_in_at = _s.sent_at,
+           in_returned_at = (select g.returned_at from grade_return g
+                              where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id),
+           updated_at = now()
+     where id = (_rv->>'id')::uuid;
+    return jsonb_build_object('submission_id', _s.id, 'new', true, 'late', _s.is_late);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_sent(p_assessment_id uuid, p_members uuid[])
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The group's work in that holds its recording or its link: the newest, or null.
+    select s.id from submission s
+     where s.assessment_id = p_assessment_id and s.enrollment_id = any (p_members) and s.state = 'sent'
+       and (exists (select 1 from submission_recording r where r.submission_id = s.id)
+            or exists (select 1 from submission_link l where l.submission_id = s.id))
+     order by s.version desc, s.sent_at desc, s.id
+     limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._rec_state(p_assessment_id uuid, p_enrollment_id uuid, p_members uuid[], p_ctx jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- How the group's recording stands for this student: none, draft, sent, returned or revise (returned for revision
+-- and not yet sent again, with its last day and what to fix); when it was sent and by whom; whether it may be
+-- taken back now.
+declare
+    _s  submission%rowtype;
+    _r  submission_recording%rowtype;
+    _rv jsonb := _rec_revision(p_enrollment_id, p_assessment_id);
+    _st text;
+begin
+    select * into _s from submission where id = _rec_sent(p_assessment_id, p_members);
+    select * into _r from submission_recording where submission_id = _s.id;
+    if _s.id is null then
+        _st := case when exists (select 1 from recording_part p where p.assessment_id = p_assessment_id
+                                    and p.enrollment_id = any (p_members) and p.removed_at is null) then 'draft' else 'none' end;
+    elsif _rv->>'state' = 'open' then
+        _st := 'revise';
+    elsif _rv->>'state' in ('sent', 'grading') then
+        _st := 'sent';
+    elsif exists (select 1 from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id
+                                                 and g.returned_at is not null) then
+        _st := 'returned';
+    else
+        _st := 'sent';
+    end if;
+    return jsonb_build_object(
+        'status', _st, 'submission_id', _s.id,
+        'sent_at', coalesce(_r.sent_at, (select l.added_at from submission_link l where l.submission_id = _s.id)),
+        'sent_by', coalesce(_r.sent_by, (select l.sent_by from submission_link l where l.submission_id = _s.id)),
+        'revise', case when _st = 'revise' then jsonb_build_object('revise_by', _rv->'revise_by', 'what_to_fix', _rv->'what_to_fix') end,
+        'can_unsend', _s.id is not null and (p_ctx->>'refusal') is null and (p_ctx->>'open')::boolean
+                      and case when _s.version > 1
+                               then (_rec_revision(_s.enrollment_id, p_assessment_id)->>'state') = 'sent'
+                                    and not exists (select 1 from recording_comments c where c.submission_id = _s.id
+                                                     and jsonb_array_length(c.comments) > 0)
+                               else not _rec_grading(p_assessment_id, p_members, _s.id) end);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._returned_grade(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -14619,6 +15798,254 @@ AS $function$
      where x.session_id = p_session_id
        and k.stopped_at is null and e.withdrawn_at is null and c.deleted_at is null and c.student_page_enabled
        and e.page_paused_at is null;  -- 2026111720: a class whose page the teacher paused for this student is left out
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_answer(p_enrollment_id uuid, p_assessment_id uuid, p_route text, p_ip_hash text, p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+begin
+    return jsonb_build_object('ok', true,
+        'team', _team_state(p_enrollment_id, p_assessment_id, _team_piece(p_course_id, p_assessment_id)));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_begin(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_route text, p_ip_hash text, p_write boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The session, the class and the piece, the same for each call: { error } or { card_id, course_id, piece }. A
+-- write takes its locks before it reads the piece, so what it reads is what it changes. Nothing is
+-- logged here (student_submit.attempt keeps card sign-ins only); the edge function logs each route's outcome.
+declare
+    _in    jsonb := _send_session(p_session_token, p_enrollment_id);
+    _piece jsonb;
+begin
+    if _in ? 'error' then
+        return jsonb_build_object('error', _in->>'error');
+    end if;
+    -- A write locks the piece's row first, then the class: the order save_collab and update_assessment take them in
+    -- (the row, then the class's sync cursor from the row's trigger), so a join and a teacher's save of the piece
+    -- wait for each other and never deadlock. Two joins wait here for each other too. FOR NO KEY UPDATE, not FOR
+    -- UPDATE: it waits for those saves (their UPDATE takes the same mode) but not for the key-share lock a row
+    -- inserted into writing_draft (a foreign key to assessment) takes, so an Unsend of writing, which holds the
+    -- class and then writes the draft, never waits on a join that holds this row.
+    if p_write then
+        perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for no key update;
+        perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    end if;
+    _piece := _team_piece((_in->>'course_id')::uuid, p_assessment_id);
+    if _piece is null then
+        return jsonb_build_object('error', 'not_found');
+    end if;
+    return _in || jsonb_build_object('piece', _piece);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_members(p_team_id uuid, p_why text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- A team's members in the order they joined: those in it now (p_why null), or those who left it for p_why.
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.enrollment_id, 'name', _team_name(m.enrollment_id),
+                                                 'joined_at', m.joined_at, 'started_it', m.enrollment_id = t.started_by)
+                              order by m.joined_at, m.id), '[]'::jsonb)
+      from assessment_team_member m
+      join assessment_team t on t.id = m.team_id
+      join enrollment e on e.id = m.enrollment_id
+     where m.team_id = p_team_id and e.withdrawn_at is null
+       and (case when p_why is null then m.left_at is null else m.left_why = p_why end);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_name(p_enrollment_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    select btrim(coalesce(nullif(btrim(s.preferred_name), ''), s.first_name) || ' ' || coalesce(s.last_name, ''))
+      from enrollment e join student s on s.id = e.student_id where e.id = p_enrollment_id;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_new(p_course_id uuid, p_assessment_id uuid, p_starter uuid, p_needs_ok boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A new team with a code no team on the piece has had, its starter in it.
+declare
+    _letters constant text := 'BCDFGHJKMNPQRSTVWXYZ';
+    _code text;
+    _id   uuid;
+begin
+    for _try in 1..200 loop
+        _code := '';
+        for _i in 1..4 loop
+            _code := _code || substr(_letters, 1 + floor(random() * 20)::int, 1);
+        end loop;
+        exit when not exists (select 1 from assessment_team t where t.assessment_id = p_assessment_id and t.code = _code);
+        _code := null;
+    end loop;
+    if _code is null then
+        raise exception 'no code left on this piece' using errcode = '54000';
+    end if;
+    insert into assessment_team (assessment_id, course_id, code, state, started_by)
+    values (p_assessment_id, p_course_id, _code, case when p_needs_ok then 'asking' else 'ok' end, p_starter)
+    returning id into _id;
+    insert into assessment_team_member (team_id, assessment_id, course_id, enrollment_id)
+    values (_id, p_assessment_id, p_course_id, p_starter);
+    return _id;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_out(p_team_id uuid, p_enrollment_id uuid, p_why text, p_by uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- One student out of a team; a team with no one left has ended.
+begin
+    update assessment_team_member set left_at = now(), left_why = p_why, removed_by = p_by
+     where team_id = p_team_id and enrollment_id = p_enrollment_id and left_at is null;
+    if not exists (select 1 from assessment_team_member m where m.team_id = p_team_id and m.left_at is null) then
+        update assessment_team set state = 'ended' where id = p_team_id and state in ('asking', 'ok');
+    end if;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_piece(p_course_id uuid, p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The piece as Work Together sees it, for a student of p_course_id: null when it is not one of the class's
+    -- listed pieces; else { allowed, open, needs_ok, max }. Allowed: Yes or Yes With My OK, a piece that takes
+    -- work, not DIBELS, not a quiz. Open: listed and taking work today (Student Work's window).
+    select jsonb_build_object(
+               'allowed', a.self_groups in ('yes', 'ok') and a.students_send <> 'nothing' and a.score_mode <> 'dibels'
+                          and not exists (select 1 from quiz z where z.assessment_id = a.id),
+               'open', coalesce((w.w->>'open')::boolean, false),
+               'needs_ok', a.self_groups = 'ok',
+               'max', a.self_group_max,
+               'title', a.title)
+      from assessment a
+     cross join lateral (select student_submit._work_window(a.id) as w) w
+     where a.id = p_assessment_id and a.course_id = p_course_id and coalesce((w.w->>'listed')::boolean, false);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_refuse(p_error text, p_route text, p_ip_hash text, p_course_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+begin
+    return jsonb_build_object('ok', false, 'error', p_error);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_sent(p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The student has work handed in on the piece. They cannot start or join a group until they Unsend it: a group's
+    -- members see the group's work, and work sent alone was sent for the teacher only.
+    select exists (select 1 from submission s
+                    where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id and s.state = 'sent');
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_state(p_enrollment_id uuid, p_assessment_id uuid, p_piece jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- What TeamData.get answers (s/team-data.js), in the database's names.
+declare
+    _t     assessment_team%rowtype;
+    _no    assessment_team%rowtype;
+    _tg    jsonb;
+    _state text := 'none';
+    _code  text;
+    _mem   jsonb := '[]'::jsonb;
+begin
+    select t.* into _t from assessment_team_member m join assessment_team t on t.id = m.team_id
+     where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id and m.left_at is null;
+    if _t.id is not null then
+        _state := _t.state; _code := _t.code; _mem := _team_members(_t.id, null);
+    else
+        _tg := _team_teacher_group(p_assessment_id, p_enrollment_id);
+        if _tg is not null then
+            _state := 'ok';
+            select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', _team_name(e.id), 'joined_at', null,
+                                                         'started_it', false) order by x.k), '[]'::jsonb)
+              into _mem
+              from unnest(_team_ids(_tg)) with ordinality x(id, k)
+              join enrollment e on e.id::text = x.id and e.withdrawn_at is null;
+        else
+            -- The newest group the student was in on this piece, if the teacher said No to it and none came after.
+            select t.* into _no from assessment_team_member m join assessment_team t on t.id = m.team_id
+             where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id
+             order by m.joined_at desc, m.id desc limit 1;
+            if _no.state = 'no' then
+                _state := 'no'; _mem := _team_members(_no.id, 'no');
+            end if;
+        end if;
+    end if;
+    return jsonb_build_object(
+        'state', _state, 'code', _code, 'members', _mem,
+        'can_start', _state in ('none', 'no') and coalesce((p_piece->>'allowed')::boolean, false)
+                     and coalesce((p_piece->>'open')::boolean, false) and not _team_sent(p_enrollment_id, p_assessment_id),
+        'needs_ok', coalesce((p_piece->>'needs_ok')::boolean, false),
+        'max', p_piece->'max',
+        'by_teacher', _tg is not null,
+        'already_sent', _team_sent(p_enrollment_id, p_assessment_id));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_teacher_group(p_assessment_id uuid, p_enrollment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The group the teacher made that the student is in on the piece (not one students made), or null.
+    select l.v
+      from assessment a
+     cross join lateral jsonb_array_elements(_team_lists(a.collab_mode, a.collab_config)) l(v)
+     where a.id = p_assessment_id and jsonb_typeof(l.v) = 'array'
+       and p_enrollment_id::text = any (_team_ids(l.v))
+       and not exists (select 1 from assessment_team t
+                        where t.assessment_id = a.id and t.synced is not null and _team_same(t.synced, l.v))
+     limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._team_why_not(p_in jsonb, p_enrollment_id uuid, p_assessment_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- Why the student cannot start or join a group on the piece now, or null.
+    select case
+        when not coalesce((p_in->'piece'->>'allowed')::boolean, false) then 'not_allowed'
+        when not coalesce((p_in->'piece'->>'open')::boolean, false) then 'closed'
+        when exists (select 1 from assessment_team_member m where m.assessment_id = p_assessment_id
+                      and m.enrollment_id = p_enrollment_id and m.left_at is null) then 'already_in_group'
+        when _team_teacher_group(p_assessment_id, p_enrollment_id) is not null then 'already_in_group'
+        when _team_sent(p_enrollment_id, p_assessment_id) then 'already_sent'
+    end;
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._work_window(p_assessment_id uuid)
@@ -16219,6 +17646,639 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- One piece's recording for this student: the group's parts in their order, the members, how it stands, the link
+-- and the students' transcript sent with it. Reads only.
+declare
+    _ctx jsonb := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, false);
+    _m   uuid[];
+    _st  jsonb;
+    _sub uuid;
+begin
+    if _ctx ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _ctx->>'error');
+    end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    _st := _rec_state(p_assessment_id, p_enrollment_id, _m, _ctx);
+    _sub := (_st->>'submission_id')::uuid;
+    return jsonb_build_object(
+        'ok', true, 'assessment_id', p_assessment_id, 'me', p_enrollment_id,
+        'parts', _rec_parts_json(p_assessment_id, _m),
+        'members', (select coalesce(jsonb_agg(jsonb_build_object(
+                               'id', e.id, 'name', coalesce(nullif(btrim(st.preferred_name), ''), st.first_name),
+                               'initials', left(coalesce(nullif(btrim(st.preferred_name), ''), st.first_name), 1)
+                                           || coalesce(left(btrim(st.last_name), 1), ''))
+                             order by array_position(_m, e.id)), '[]'::jsonb)
+                      from enrollment e join student st on st.id = e.student_id where e.id = any (_m)),
+        'status', _st->'status', 'sent_at', _st->'sent_at', 'sent_by', _st->'sent_by', 'can_unsend', _st->'can_unsend',
+        'revise', _st->'revise',
+        'link', (select jsonb_build_object('url', l.url, 'at', l.added_at) from submission_link l where l.submission_id = _sub),
+        'transcript', (select r.transcript || jsonb_build_object('by', 'students') from submission_recording r
+                        where r.submission_id = _sub and r.transcript is not null),
+        'target_ms', case when _ctx->>'minutes' is not null then (_ctx->>'minutes')::int * 60000 end,
+        'target_per', _ctx->'per',
+        'settings', jsonb_build_object('takes_recording', (_ctx->>'takes_recording')::boolean, 'takes_link', (_ctx->>'takes_link')::boolean,
+                                       'open', (_ctx->>'refusal') is null and (_ctx->>'open')::boolean,
+                                       'closes_on', _ctx->'closes_on', 'late_now', _ctx->'late',
+                                       'self_groups', _ctx->'self_groups', 'self_group_max', _ctx->'self_group_max'));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_feedback(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The teacher's comments at a moment on the group's sent recording, once the piece is returned to this student
+-- (_rec_returned), with the criteria they name and this student's returned level on each. Reads only.
+declare
+    _ctx  jsonb := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, false);
+    _sub  uuid;
+    _list jsonb;
+    _g    jsonb;
+begin
+    if _ctx ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _ctx->>'error');
+    end if;
+    _sub := _rec_sent(p_assessment_id, _rec_members(p_assessment_id, p_enrollment_id));
+    if _sub is null or not _rec_returned(p_enrollment_id, p_assessment_id) then
+        return jsonb_build_object('ok', true, 'returned', false, 'comments', '[]'::jsonb, 'criteria', '[]'::jsonb);
+    end if;
+    -- A comment whose id starts mk- is a mark: the teacher clicked a level at that moment (its text may be empty).
+    _list := coalesce((select jsonb_agg(x || jsonb_build_object('mark', left(x->>'id', 3) = 'mk-') order by n)
+                         from recording_comments c, jsonb_array_elements(c.comments) with ordinality as e(x, n)
+                        where c.submission_id = _sub), '[]'::jsonb);
+    _g := _returned_grade(p_enrollment_id, p_assessment_id)->'grade'->'criteria';
+    return jsonb_build_object('ok', true, 'returned', true, 'comments', _list, 'criteria', coalesce((
+        select jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name,
+                                            'level', _g->(k.id::text)->'value', 'modifier', _g->(k.id::text)->'modifier')
+                         order by k.display_order, k.id)
+          from criterion k join assessment a on a.rubric_id = k.rubric_id
+         where a.id = p_assessment_id
+           and exists (select 1 from jsonb_array_elements(_list) x where x->>'crit' = k.id::text)), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_link(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_url text, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A link sent as the work (https only, printable characters, 12 to 2,000), on the work a recording is sent on,
+-- by anyone in the group. A new link replaces the group's link while grading has not started. The same request
+-- again answers the same link.
+declare
+    _ctx jsonb;
+    _m   uuid[];
+    _l   submission_link%rowtype;
+    _on  jsonb;
+    _url text := btrim(coalesce(p_url, ''));
+begin
+    if p_request_id is null or char_length(_url) not between 12 and 2000 or _url collate "C" !~ '^https://[!-~]+$' then
+        raise exception 'a link is https only, 12 to 2,000 printable characters, with a request id' using errcode = '22023';
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    select l.* into _l from submission_link l join submission s on s.id = l.submission_id
+     where l.request_id = p_request_id and l.sent_by = p_enrollment_id and s.assessment_id = p_assessment_id;
+    if _l.submission_id is not null then
+        return jsonb_build_object('ok', true, 'replayed', true, 'submission_id', _l.submission_id, 'url', _l.url, 'at', _l.added_at);
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    if not (_ctx->>'takes_link')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    _on := _rec_attach_target(_ctx, p_enrollment_id, p_assessment_id, p_request_id);
+    if _on ? 'error' then return _on; end if;
+    if not coalesce((_on->>'new')::boolean, false) and _rec_grading(p_assessment_id, _m, (_on->>'submission_id')::uuid) then
+        return jsonb_build_object('ok', false, 'error', 'grading_started');
+    end if;
+    insert into submission_link (submission_id, course_id, url, sent_by, request_id)
+    values ((_on->>'submission_id')::uuid, (_ctx->>'course_id')::uuid, _url, p_enrollment_id, p_request_id)
+    on conflict (submission_id) do update
+       set url = excluded.url, sent_by = excluded.sent_by, request_id = excluded.request_id, added_at = now()
+    returning * into _l;
+    update submission set updated_at = now() where id = _l.submission_id;
+    return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _l.submission_id, 'url', _l.url, 'at', _l.added_at);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The names of the files of the group's ready parts, and of every part its sent recording names, for the edge
+-- function to make 60-second links to. Only the database names a file.
+declare
+    _ctx jsonb := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, false);
+    _m   uuid[];
+    _sub uuid;
+begin
+    if _ctx ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _ctx->>'error');
+    end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    _sub := _rec_sent(p_assessment_id, _m);
+    return jsonb_build_object('ok', true, 'bucket', 'student-audio', 'parts', coalesce((
+        select jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'mime', p.mime) order by p.position, p.created_at, p.id)
+          from recording_part p
+         where p.status = 'ready'
+           and ((p.assessment_id = p_assessment_id and p.enrollment_id = any (_m) and p.removed_at is null)
+                or exists (select 1 from submission_recording r where r.submission_id = _sub
+                              and r.parts @> jsonb_build_array(jsonb_build_object('id', p.id::text))))), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Each listed piece of the class that takes a recording or a link: its settings, and how the student's (or their
+-- group's) recording stands. Reads only.
+declare
+    _in     jsonb := _session_class(p_session_token, p_enrollment_id);
+    _course course%rowtype;
+    _today  date;
+    _out    jsonb := '[]'::jsonb;
+    _a      assessment%rowtype;
+    _m      uuid[];
+    _ctx    jsonb;
+begin
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    select * into _course from course where id = (_in->>'course_id')::uuid;
+    _today := (now() at time zone public._fv_timezone(_course.timezone))::date;
+    for _a in select * from assessment a
+               where a.course_id = _course.id and (a.takes_recording or a.takes_link) and a.students_send <> 'nothing'
+                 and student_submit._listed(a, _today)
+               order by a.date_assigned nulls first, a.display_order, a.created_at, a.id loop
+        _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a.id, false);
+        continue when _ctx ? 'error';
+        _m := _rec_members(_a.id, p_enrollment_id);
+        _out := _out || jsonb_build_array(jsonb_build_object(
+            'assessment_id', _a.id,
+            'settings', jsonb_build_object('takes_recording', (_ctx->>'takes_recording')::boolean, 'takes_link', (_ctx->>'takes_link')::boolean,
+                                           'minutes', _a.recording_minutes, 'per', _a.recording_minutes_per,
+                                           'self_groups', _a.self_groups, 'self_group_max', _a.self_group_max,
+                                           'open', (_ctx->>'refusal') is null and (_ctx->>'open')::boolean,
+                                           'closes_on', _ctx->'closes_on', 'late_now', _ctx->'late'),
+            'summary', (select jsonb_build_object(
+                                   'status', _rec_state(_a.id, p_enrollment_id, _m, _ctx)->'status',
+                                   'parts', count(p.id), 'ms', coalesce(sum(public._rec_kept_ms(p.keep)), 0),
+                                   'last_at', max(p.updated_at),
+                                   'new_from_partner', count(p.id) filter (where p.enrollment_id <> p_enrollment_id
+                                        and p.created_at > coalesce((select max(x.updated_at) from recording_part x
+                                                                      where x.assessment_id = _a.id and x.enrollment_id = p_enrollment_id),
+                                                                     '-infinity'::timestamptz)))
+                          from recording_part p
+                         where p.assessment_id = _a.id and p.enrollment_id = any (_m) and p.removed_at is null)));
+    end loop;
+    return jsonb_build_object('ok', true, 'recordings', _out);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_delete(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's own part goes (its file is queued). One a sent recording still names is hidden and kept until that
+-- recording goes. Deleting it again answers deleted: false.
+declare
+    _a   uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
+    _ctx jsonb;
+    _m   uuid[];
+    _p   recording_part%rowtype;
+    _lim jsonb;
+begin
+    if p_part_id is null or _a is null then
+        _ctx := _send_session(p_session_token, p_enrollment_id);
+        if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+        return jsonb_build_object('ok', true, 'deleted', false);
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(_a, p_enrollment_id);
+    select * into _p from recording_part where id = p_part_id for update;
+    if _p.id is null or _p.removed_at is not null then return jsonb_build_object('ok', true, 'deleted', false); end if;
+    if _p.enrollment_id <> p_enrollment_id then
+        return jsonb_build_object('ok', false, 'error', case when _p.enrollment_id = any (_m) then 'not_yours' else 'not_found' end);
+    end if;
+    if _rec_locked(_a, _m) then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    if exists (select 1 from submission_recording r where r.parts @> jsonb_build_array(jsonb_build_object('id', _p.id::text))) then
+        update recording_part set removed_at = now(), updated_at = now() where id = _p.id;
+    else
+        perform set_config('fv.work_removal_reason', 'deleted', true);
+        delete from recording_part where id = _p.id;
+        perform set_config('fv.work_removal_reason', '', true);
+    end if;
+    return jsonb_build_object('ok', true, 'deleted', true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_finish(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_accepted boolean, p_sha256 text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The edge function read the stored file's first bytes (p_accepted: they are audio of the part's type) and, for a
+-- file of 20 MB or less, its sha256. The size and type Storage recorded are read here from storage's own table.
+-- A part not taken is deleted and its file queued.
+declare
+    _in  jsonb;
+    _p   recording_part%rowtype;
+    _a   assessment%rowtype;
+    _w   jsonb;
+    _o   record;
+    _why text;
+begin
+    if p_part_id is null or p_accepted is null or (p_sha256 is not null and p_sha256 collate "C" !~ '^[0-9a-f]{64}$') then
+        raise exception 'a finish is a part, whether it was taken, and its sha256 or null' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    select * into _p from recording_part where id = p_part_id and enrollment_id = p_enrollment_id for update;
+    if _p.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
+    if _p.status = 'ready' then return jsonb_build_object('ok', true, 'replayed', true, 'part', _rec_part_json(_p)); end if;
+    select * into _a from assessment where id = _p.assessment_id;
+    _w := _work_window(_a.id);
+    select nullif(o.metadata->>'size', '')::bigint as bytes, split_part(o.metadata->>'mimetype', ';', 1) as mime into _o
+      from storage.objects o
+     where o.bucket_id = 'student-audio' and o.name = _p.path collate "C" and o.archived_at is null and not o.is_delete_marker
+     limit 1;
+    _why := case when _p.created_at < now() - _work_hold() then 'gone'
+                 when not p_accepted then 'not_audio'
+                 when _o.bytes is null and p_accepted then null
+                 when _o.bytes > _p.declared_bytes or _o.bytes > 104857600 or _o.mime is distinct from _p.mime then 'bad_file'
+                 -- started while the piece was open (its first day counted as a send's is), else closed under it
+                 when not (_w->>'open')::boolean
+                      and ((_p.created_at at time zone public._fv_timezone((select c.timezone from course c where c.id = _p.course_id)))::date
+                           <= (_w->>'closes_on')::date) is not true then 'work_closed' end;
+    if _why is null and _o.bytes is null then
+        return jsonb_build_object('ok', false, 'error', 'missing');
+    end if;
+    if _why is not null then
+        perform set_config('fv.work_removal_reason', case _why when 'gone' then 'expired' else 'refused' end, true);
+        delete from recording_part where id = _p.id;
+        perform set_config('fv.work_removal_reason', '', true);
+        return jsonb_build_object('ok', false, 'error', _why);
+    end if;
+    update recording_part set status = 'ready', bytes = _o.bytes, sha256 = p_sha256, ready_at = now(), updated_at = now()
+     where id = _p.id
+    returning * into _p;
+    return jsonb_build_object('ok', true, 'replayed', false, 'part', _rec_part_json(_p));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_move(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_before_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A part moved before another of the group's (null: to the end). The group's parts are numbered again 1, 2, 3,
+-- under the class's lock, so two members moving at once take turns and the order stays one order.
+declare
+    _a     uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
+    _ctx   jsonb;
+    _m     uuid[];
+    _order uuid[];
+    _at    int;
+    _lim   jsonb;
+begin
+    if p_part_id is null or _a is null then
+        _ctx := _send_session(p_session_token, p_enrollment_id);
+        return jsonb_build_object('ok', false, 'error', coalesce(_ctx->>'error', 'not_found'));
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(_a, p_enrollment_id);
+    _order := array(select p.id from recording_part p
+                     where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null and p.id <> p_part_id
+                     order by p.position, p.created_at, p.id);
+    if not exists (select 1 from recording_part p where p.id = p_part_id and p.enrollment_id = any (_m) and p.removed_at is null)
+       or (p_before_id is not null and not (p_before_id = any (_order))) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    -- Changes, like a send, only while the piece is open.
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _rec_locked(_a, _m) then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    _at := coalesce(array_position(_order, p_before_id), cardinality(_order) + 1);
+    _order := _order[1:_at - 1] || p_part_id || _order[_at:];
+    update recording_part p set position = x.n, updated_at = case when p.id = p_part_id then now() else p.updated_at end
+      from unnest(_order) with ordinality as x(id, n)
+     where p.id = x.id and p.position is distinct from x.n::int;
+    return jsonb_build_object('ok', true, 'order', to_jsonb(_order));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_name text, p_ms integer, p_peaks jsonb, p_mime text, p_bytes bigint, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A new part, uploading: at the end of the group's order, its whole length kept, the student who recorded it its
+-- speaker. Answers the one name its file is uploaded to. The same request again answers the same part.
+declare
+    _ctx  jsonb;
+    _m    uuid[];
+    _name text := _rec_name(p_name);
+    _p    recording_part%rowtype;
+    _lim  jsonb;
+    _id   uuid := gen_random_uuid();
+begin
+    if p_request_id is null or p_ms is null or p_ms not between 1 and 10800000 or p_bytes is null or p_bytes not between 1 and 104857600
+       or p_mime is null or p_mime not in ('audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav',
+                                           'audio/x-wav', 'audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac')
+       or not coalesce(public._rec_peaks_ok(p_peaks), false) then
+        raise exception 'a part is its length (at most 3 hours), size (at most 100 MB), audio type and peaks' using errcode = '22023';
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    select * into _p from recording_part where enrollment_id = p_enrollment_id and request_id = p_request_id;
+    if found then
+        return jsonb_build_object('ok', true, 'replayed', true, 'part_id', _p.id, 'bucket', 'student-audio', 'path', _p.path,
+                                  'finish_by', _p.created_at + _work_hold(), 'part', _rec_part_json(_p));
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    if _rec_locked(p_assessment_id, _m) then
+        return jsonb_build_object('ok', false, 'error', 'already_sent');
+    end if;
+    perform _work_drop_expired((_ctx->>'course_id')::uuid);
+    if (select count(*) from recording_part p where p.assessment_id = p_assessment_id and p.enrollment_id = any (_m)
+                                                and p.removed_at is null) >= 60 then
+        return jsonb_build_object('ok', false, 'error', 'too_many_parts');
+    end if;
+    -- One student's uploads cannot fill the class: at most 3 parts uploading at once, and 1 GB of parts started in an
+    -- hour (a part still uploading counts only here, never against the class's 5 GB).
+    if (select count(*) from recording_part p where p.enrollment_id = p_enrollment_id and p.status = 'uploading') >= 3 then
+        return jsonb_build_object('ok', false, 'error', 'too_many_uploading');
+    end if;
+    if p_bytes + (select coalesce(sum(p.declared_bytes), 0) from recording_part p
+                   where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour') > 1073741824 then
+        return jsonb_build_object('ok', false, 'error', 'too_many',
+                                  'retry_after_s', greatest(1, ceil(extract(epoch from (
+                                      (select min(p.created_at) from recording_part p where p.enrollment_id = p_enrollment_id
+                                          and p.created_at > now() - interval '1 hour') + interval '1 hour' - now())))::int));
+    end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    -- The class holds 5 GB of work, photos and recordings together; the part counts as one file.
+    if _work_class_full((_ctx->>'course_id')::uuid, jsonb_build_array(jsonb_build_object('bytes', p_bytes, 'thumb_bytes', 0))) is not null then
+        return jsonb_build_object('ok', false, 'error', 'class_full');
+    end if;
+    insert into recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, peaks, speakers, mime,
+                                declared_bytes, status, path, request_id)
+    values (_id, (_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id,
+            coalesce((select max(p.position) from recording_part p where p.assessment_id = p_assessment_id
+                                                                     and p.enrollment_id = any (_m)), 0) + 1,
+            _name, p_ms, jsonb_build_array(jsonb_build_array(0, p_ms)), coalesce(p_peaks, '[]'::jsonb), array[p_enrollment_id],
+            p_mime, p_bytes, 'uploading',
+            (_ctx->>'course_id') || '/' || p_assessment_id::text || '/' || p_enrollment_id::text || '/' || _id::text, p_request_id)
+    returning * into _p;
+    return jsonb_build_object('ok', true, 'replayed', false, 'part_id', _p.id, 'bucket', 'student-audio', 'path', _p.path,
+                              'finish_by', _p.created_at + _work_hold(), 'part', _rec_part_json(_p));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_update(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_patch jsonb, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A part's name, kept ranges or speakers. Anyone in the group may rename it or say who speaks; only the student who
+-- recorded it may change what is kept. Refused while the recording is sent.
+declare
+    _a   uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
+    _ctx jsonb;
+    _m   uuid[];
+    _p   recording_part%rowtype;
+    _sp  uuid[];
+    _lim jsonb;
+begin
+    if p_patch is null or jsonb_typeof(p_patch) <> 'object' or p_patch = '{}'::jsonb
+       or exists (select 1 from jsonb_object_keys(p_patch) k where k not in ('name', 'keep', 'speakers'))
+       or (p_patch ? 'name' and jsonb_typeof(p_patch->'name') not in ('string', 'null'))
+       or (p_patch ? 'speakers' and (jsonb_typeof(p_patch->'speakers') <> 'array' or jsonb_array_length(p_patch->'speakers') not between 1 and 60
+                                     or exists (select 1 from jsonb_array_elements(p_patch->'speakers') x
+                                                 where jsonb_typeof(x) <> 'string'
+                                                    or (x#>>'{}') collate "C" !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))) then
+        raise exception 'a part''s change is its name, keep or speakers' using errcode = '22023';
+    end if;
+    if p_part_id is null or _a is null then
+        _ctx := _send_session(p_session_token, p_enrollment_id);
+        return jsonb_build_object('ok', false, 'error', coalesce(_ctx->>'error', 'not_found'));
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(_a, p_enrollment_id);
+    select * into _p from recording_part where id = p_part_id and enrollment_id = any (_m) and removed_at is null for update;
+    if _p.id is null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    -- Changes, like a send, only while the piece is open.
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _rec_locked(_a, _m) then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+    if p_patch ? 'keep' and _p.enrollment_id <> p_enrollment_id then
+        return jsonb_build_object('ok', false, 'error', 'not_yours');
+    end if;
+    if p_patch ? 'keep' and not coalesce(public._rec_keep_ok(p_patch->'keep', _p.ms), false) then
+        raise exception 'keep is the part''s kept ranges, in order, inside its length' using errcode = '22023';
+    end if;
+    if p_patch ? 'speakers' then
+        _sp := array(select distinct x::uuid from jsonb_array_elements_text(p_patch->'speakers') x order by 1);
+        if not (_sp <@ _m) then return jsonb_build_object('ok', false, 'error', 'not_in_group'); end if;
+    end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    update recording_part
+       set name = case when p_patch ? 'name' then _rec_name(p_patch->>'name') else name end,
+           keep = case when p_patch ? 'keep' then p_patch->'keep' else keep end,
+           speakers = case when p_patch ? 'speakers' then _sp else speakers end,
+           updated_at = now()
+     where id = _p.id
+    returning * into _p;
+    return jsonb_build_object('ok', true, 'part', _rec_part_json(_p));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_part_where(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Before a finish: where this student's unfinished part is, its type and the size they said, so the edge function
+-- reads only the name the database gives.
+declare
+    _in jsonb := _send_session(p_session_token, p_enrollment_id);
+    _p  recording_part%rowtype;
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    select * into _p from recording_part where id = p_part_id and enrollment_id = p_enrollment_id;
+    if _p.id is null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+    if _p.status = 'ready' then return jsonb_build_object('ok', true, 'ready', true); end if;
+    return jsonb_build_object('ok', true, 'ready', false, 'bucket', 'student-audio', 'path', _p.path, 'mime', _p.mime,
+                              'declared_bytes', _p.declared_bytes);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_transcript jsonb, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The group's recording sent as the student's work, as it is now: every part ready, in the shared order, with the
+-- students' transcript if they made one. The same request again answers the same send.
+declare
+    _ctx   jsonb;
+    _m     uuid[];
+    _t     jsonb;
+    _r     submission_recording%rowtype;
+    _on    jsonb;
+    _parts jsonb;
+begin
+    if p_request_id is null then raise exception 'a request id is needed' using errcode = '22023'; end if;
+    _t := case when p_transcript is null or jsonb_typeof(p_transcript) = 'null' then null else p_transcript - 'by' end;
+    if _t is not null and not public._rec_transcript_ok(_t) then
+        raise exception 'a transcript is {lang, lines: [{at, part, text}]}' using errcode = '22023';
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    select r.* into _r from submission_recording r join submission s on s.id = r.submission_id
+     where r.request_id = p_request_id and r.sent_by = p_enrollment_id and s.assessment_id = p_assessment_id;
+    if _r.submission_id is not null then
+        return jsonb_build_object('ok', true, 'replayed', true, 'submission_id', _r.submission_id, 'sent_at', _r.sent_at,
+                                  'late', _r.is_late, 'parts', jsonb_array_length(_r.parts), 'ms', _r.ms);
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    perform _work_drop_expired((_ctx->>'course_id')::uuid);
+    -- Returned to this student for revision: the parts may go once more (Sent Again, _rec_revision_target below);
+    -- else one recording is sent for the group.
+    if _rec_revision(p_enrollment_id, p_assessment_id) is null
+       and exists (select 1 from submission_recording r where r.submission_id = _rec_sent(p_assessment_id, _m)) then
+        return jsonb_build_object('ok', false, 'error', 'already_sent');
+    end if;
+    if exists (select 1 from recording_part p where p.assessment_id = p_assessment_id and p.enrollment_id = any (_m)
+                                                and p.removed_at is null and p.status = 'uploading') then
+        return jsonb_build_object('ok', false, 'error', 'uploading');
+    end if;
+    select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'by', p.enrollment_id, 'speakers', to_jsonb(p.speakers),
+                                        'ms', p.ms, 'keep', p.keep, 'mime', p.mime, 'bytes', p.bytes)
+                     order by p.position, p.created_at, p.id)
+      into _parts
+      from recording_part p
+     where p.assessment_id = p_assessment_id and p.enrollment_id = any (_m) and p.removed_at is null and p.status = 'ready';
+    if _parts is null then return jsonb_build_object('ok', false, 'error', 'no_parts'); end if;
+    _on := _rec_revision_target(_ctx, p_enrollment_id, p_assessment_id);
+    if _on ? 'error' then return _on; end if;
+    if _on is null then
+        _on := _rec_attach_target(_ctx, p_enrollment_id, p_assessment_id, p_request_id);
+        if _on ? 'error' then return _on; end if;
+    end if;
+    insert into submission_recording (submission_id, course_id, parts, ms, transcript, sent_by, request_id, is_late)
+    values ((_on->>'submission_id')::uuid, (_ctx->>'course_id')::uuid, _parts,
+            (select sum(public._rec_kept_ms(x->'keep')) from jsonb_array_elements(_parts) x), _t, p_enrollment_id, p_request_id,
+            coalesce((_on->>'late')::boolean, (_ctx->>'late')::boolean, false))
+    returning * into _r;
+    update submission set updated_at = now() where id = _r.submission_id;
+    return jsonb_build_object('ok', true, 'replayed', false, 'submission_id', _r.submission_id, 'sent_at', _r.sent_at,
+                              'late', _r.is_late, 'parts', jsonb_array_length(_r.parts), 'ms', _r.ms);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.rec_unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The group's recording and link taken back, by anyone in the group, while the piece is open and grading has not
+-- started (a version sent again: while its revision is in and not being graded, revision_unsend's rule). Work that
+-- holds nothing else goes; work with photos or writing, or the teacher's work (Add Work), keeps them: the group
+-- takes back only its recording and link. The parts stay the group's. Nothing in: unsent false (also the answer to
+-- an Unsend sent twice).
+declare
+    _ctx jsonb;
+    _m   uuid[];
+    _s   submission%rowtype;
+    _rv  jsonb;
+begin
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, p_assessment_id, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(p_assessment_id, p_enrollment_id);
+    select * into _s from submission where id = _rec_sent(p_assessment_id, _m) for update;
+    if _s.id is null then return jsonb_build_object('ok', true, 'unsent', false); end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _s.version > 1 then
+        _rv := _rec_revision(_s.enrollment_id, p_assessment_id);
+        if _rv is null or _rv->>'state' <> 'sent'
+           or exists (select 1 from recording_comments c where c.submission_id = _s.id and jsonb_array_length(c.comments) > 0) then
+            return jsonb_build_object('ok', false, 'error', 'grading_started');
+        end if;
+    elsif _rec_grading(p_assessment_id, _m, _s.id) then
+        return jsonb_build_object('ok', false, 'error', 'grading_started');
+    end if;
+    perform set_config('fv.work_removal_reason', 'unsend', true);
+    if _s.sent_by = 'student' and not exists (select 1 from submission_file f where f.submission_id = _s.id)
+       and not exists (select 1 from submission_writing w where w.submission_id = _s.id) then
+        delete from submission where id = _s.id;
+        if _rv is not null then
+            -- The revision is no longer in: the student may send it again.
+            update revision_request set grade_mark = null, revision_in_at = null, in_returned_at = null, updated_at = now()
+             where id = (_rv->>'id')::uuid;
+        end if;
+    else
+        delete from submission_recording where submission_id = _s.id;
+        delete from submission_link where submission_id = _s.id;
+        update submission set updated_at = now() where id = _s.id;
+    end if;
+    perform set_config('fv.work_removal_reason', '', true);
+    return jsonb_build_object('ok', true, 'unsent', true);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.reflect(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_reflection jsonb, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -17168,6 +19228,143 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     return _original_uploading(p_submission_id);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.team(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The student's group on a piece (TeamData.get). Reads only.
+declare
+    _in jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team', p_ip_hash, false);
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    return jsonb_build_object('ok', true, 'team', _team_state(p_enrollment_id, p_assessment_id, _in->'piece'));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.team_join(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_code text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Join a group with its code. Every try counts, right or wrong: ten an hour per card.
+declare
+    _in   jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team-join', p_ip_hash, true);
+    _c    uuid;
+    _card uuid;
+    _why  text;
+    _code text := upper(btrim(coalesce(p_code, '')));
+    _t    assessment_team%rowtype;
+    _n    int;
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    _c := (_in->>'course_id')::uuid;
+    _card := (_in->>'card_id')::uuid;
+    delete from team_try where at < now() - interval '1 day';
+    if (select count(*) from team_try y where y.card_id = _card and y.at > now() - interval '1 hour') >= 10 then
+        return _team_refuse('too_many_tries', 'team-join', p_ip_hash, _c);
+    end if;
+    insert into team_try (card_id) values (_card);
+    _why := _team_why_not(_in, p_enrollment_id, p_assessment_id);
+    if _why is not null then return _team_refuse(_why, 'team-join', p_ip_hash, _c); end if;
+    select * into _t from assessment_team t
+     where t.assessment_id = p_assessment_id and t.code = _code and t.state in ('asking', 'ok')
+     for update;
+    if _t.id is null then return _team_refuse('wrong_code', 'team-join', p_ip_hash, _c); end if;
+    select count(*) into _n from assessment_team_member m join enrollment e on e.id = m.enrollment_id
+     where m.team_id = _t.id and m.left_at is null and e.withdrawn_at is null;
+    if (_in->'piece'->>'max') is not null and _n >= (_in->'piece'->>'max')::int then
+        return _team_refuse('full', 'team-join', p_ip_hash, _c);
+    end if;
+    insert into assessment_team_member (team_id, assessment_id, course_id, enrollment_id)
+    values (_t.id, p_assessment_id, _c, p_enrollment_id);
+    -- Someone new in a group the teacher OK'd asks again.
+    if _t.state = 'ok' and (_in->'piece'->>'needs_ok')::boolean then
+        update assessment_team set state = 'asking', asked_at = now(), answered_at = null where id = _t.id;
+    end if;
+    perform _team_sync(p_assessment_id);
+    return _team_answer(p_enrollment_id, p_assessment_id, 'team-join', p_ip_hash, _c);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.team_leave(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Leave the group. What the student added stays theirs.
+declare
+    _in jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team-leave', p_ip_hash, true);
+    _c  uuid;
+    _t  uuid;
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    _c := (_in->>'course_id')::uuid;
+    select m.team_id into _t from assessment_team_member m
+     where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id and m.left_at is null;
+    if _t is null then return _team_refuse('not_in_group', 'team-leave', p_ip_hash, _c); end if;
+    -- Once the piece closes the groups stay as they are; a graded student stays where they were.
+    if not coalesce((_in->'piece'->>'open')::boolean, false) then return _team_refuse('closed', 'team-leave', p_ip_hash, _c); end if;
+    if public._team_graded(p_enrollment_id, p_assessment_id) then return _team_refuse('graded', 'team-leave', p_ip_hash, _c); end if;
+    perform _team_out(_t, p_enrollment_id, 'left', null);
+    perform _team_sync(p_assessment_id);
+    return _team_answer(p_enrollment_id, p_assessment_id, 'team-leave', p_ip_hash, _c);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.team_remove(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_member_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Take someone else out of the group (joined by mistake). Kept: who did it, for the teacher.
+declare
+    _in jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team-remove', p_ip_hash, true);
+    _c  uuid;
+    _t  uuid;
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    _c := (_in->>'course_id')::uuid;
+    select m.team_id into _t from assessment_team_member m
+     where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id and m.left_at is null;
+    if _t is null or p_member_id is null or p_member_id = p_enrollment_id
+       or not exists (select 1 from assessment_team_member m where m.team_id = _t and m.enrollment_id = p_member_id
+                       and m.left_at is null) then
+        return _team_refuse('not_in_group', 'team-remove', p_ip_hash, _c);
+    end if;
+    if not coalesce((_in->'piece'->>'open')::boolean, false) then return _team_refuse('closed', 'team-remove', p_ip_hash, _c); end if;
+    if public._team_graded(p_member_id, p_assessment_id) then return _team_refuse('graded', 'team-remove', p_ip_hash, _c); end if;
+    perform _team_out(_t, p_member_id, 'removed', p_enrollment_id);
+    perform _team_sync(p_assessment_id);
+    return _team_answer(p_enrollment_id, p_assessment_id, 'team-remove', p_ip_hash, _c);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.team_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A new group with a new code, the student its first member.
+declare
+    _in  jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team-start', p_ip_hash, true);
+    _c   uuid;
+    _why text;
+begin
+    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
+    _c := (_in->>'course_id')::uuid;
+    _why := _team_why_not(_in, p_enrollment_id, p_assessment_id);
+    if _why is not null then return _team_refuse(_why, 'team-start', p_ip_hash, _c); end if;
+    perform _team_new(_c, p_assessment_id, p_enrollment_id, (_in->'piece'->>'needs_ok')::boolean);
+    return _team_answer(p_enrollment_id, p_assessment_id, 'team-start', p_ip_hash, _c);
 end;
 $function$;
 
