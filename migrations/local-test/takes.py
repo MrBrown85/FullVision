@@ -46,7 +46,11 @@ def world(tag, with_file=True):
     second device). Pieces: Podcast (takes a recording, done as a group: Cece and Dev together), Solo Talk (takes a
     recording), Essay (photos, no recording), Nothing (takes no work). Teacher B: Bravo 10 (Bea): B Talk (a recording)."""
     d = Db('tk_' + tag)
-    if applied(d): sys.exit('the template already has the file: give it a database without it')
+    # migrations/baseline/ is kept as live will be after this file; the undo takes it back to live before it.
+    if applied(d):
+        r = d.file(UNDO)
+        if r != 'ok': sys.exit('the undo did not take the template back to before the file: ' + r)
+    if applied(d): sys.exit('the template still has the file after its undo')
     # 2026120107 goes first on live: the nightly procedure this file patches is the one it leaves.
     r = d.file(NIGHTLY)
     if r != 'ok': sys.exit('2026120107_nightly_jobs_commit.sql did not apply: ' + r)

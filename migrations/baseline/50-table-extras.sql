@@ -283,6 +283,9 @@ create policy fv_student_photos_teachers_only on storage.objects as restrictive 
   with check (((bucket_id IS DISTINCT FROM 'student-photos'::text) OR (CURRENT_USER = 'authenticated'::name)));
 create policy fv_student_photos_upload on storage.objects as permissive for insert to authenticated
   with check (((bucket_id = 'student-photos'::text) AND fv_private.work_upload_allowed(name)));
+create policy fv_student_takes_closed on storage.objects as restrictive for all to public
+  using ((bucket_id IS DISTINCT FROM 'student-takes'::text))
+  with check ((bucket_id IS DISTINCT FROM 'student-takes'::text));
 create policy fv_work_originals_closed on storage.objects as restrictive for all to public
   using ((bucket_id IS DISTINCT FROM 'work-originals'::text))
   with check ((bucket_id IS DISTINCT FROM 'work-originals'::text));

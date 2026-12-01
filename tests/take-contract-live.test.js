@@ -30,12 +30,13 @@ let inflight = 0;
 const realImmediate = globalThis.setImmediate;
 const tick = () => new Promise(r => realImmediate(r));
 
-/* Lets `ms` of fake time pass a second at a time, and after each second lets every call to the handler finish on
+/* Lets `ms` of fake time pass in steps, and after each step lets every call to the handler finish on
    the real event loop, so a retry the queue sets for later meets the answers the calls before it got. */
 async function advance(ms) {
   let left = ms;
   do {
-    const step = Math.min(1000, left);
+    // A second at a time near now; over long spans (the 24-hour rule) half a minute, the queue's longest wait.
+    const step = Math.min(ms - left < 120000 ? 1000 : 30000, left);
     await vi.advanceTimersByTimeAsync(step);
     left -= step;
     for (let i = 0; i < 200000 && (inflight > 0 || i < 3); i++) {
