@@ -102,7 +102,8 @@ window.OpenGlide = (function () {
     var hold = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS });
     function done() {
       card.remove();
-      hold.cancel();
+      // Finished, not cancelled: code that waits on the page's animations sees it end, not fail.
+      if (hold.playState !== 'finished') hold.finish();
     }
     glide.onfinish = done;
     glide.oncancel = done;
