@@ -21,6 +21,7 @@
 (function () {
   var M = /** @type {any} */ (window).RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
+  var F = /** @type {any} */ (window).RecDataFiles;
   var SETTINGS = { takesRecording: true, minutes: 8, per: 'all', takesLink: true, selfGroups: 'no', groupMax: null };
   var AID = 'demo-rec-1';
   var TITLE = 'The Conscription Crisis';
@@ -225,26 +226,6 @@
     };
   }
 
-  var samples = /** @type {Record<string, Promise<string>>} */ ({});
-  /** A Demo sample, fetched once and played from an object URL like a sent file, so seeking never needs the host to answer Range requests (its address when it cannot be fetched). @param {number} n @returns {Promise<string>} */
-  function sampleUrl(n) {
-    var path = SAMPLE + n + '.wav';
-    if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function') return Promise.resolve(path);
-    var got = r => (r.ok ? r.blob() : Promise.reject(r));
-    return (samples[n] =
-      samples[n] ||
-      fetch(path)
-        .then(got)
-        .then(remembered, () => (delete samples[n], path)));
-  }
-
-  /** An object URL for a recorded part, with the player told which file it stands for (AudioPlayer.remember), so a device that cannot play Opus can still decode it. @param {Blob} blob */
-  function remembered(blob) {
-    var url = URL.createObjectURL(blob);
-    var AP = /** @type {any} */ (window).AudioPlayer;
-    return AP && AP.remember ? AP.remember(url, blob) : url;
-  }
-
   /** @param {any} v */
   function copy(v) {
     return JSON.parse(JSON.stringify(v));
@@ -290,7 +271,7 @@
         at: new Date().toISOString(),
         state: 'ready',
       };
-      s.urls[part.id] = file.blob ? remembered(file.blob) : SAMPLE + '1.wav';
+      s.urls[part.id] = file.blob ? F.remembered(file.blob) : SAMPLE + '1.wav';
       s.rec.parts.push(part);
       if (s.rec.status === 'none') s.rec.status = 'draft';
       if (typeof onProgress === 'function') onProgress(1);
@@ -328,7 +309,7 @@
     urls: function (/** @type {string} */ aid) {
       var parts = need(aid).rec.parts;
       var urls = need(aid).urls;
-      return Promise.all(parts.map((/** @type {any} */ p) => urls[p.id] || sampleUrl(p.sample || 1))).then(
+      return Promise.all(parts.map((/** @type {any} */ p) => urls[p.id] || F.sampleUrl(p.sample || 1))).then(
         function (/** @type {string[]} */ list) {
           /** @type {Record<string, string>} */
           var out = {};

@@ -225,7 +225,7 @@ Desktop or mobile modules then layer on top of that shared runtime.
 
 ### Other shared modules
 
-- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/data-recordings-shape.js` (the shape the live half's answers are put in, and a comment list held until it saves), `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`), with `s/rec-shape.js` (the one shape and set of refusal codes its screens read) and `s/rec-words.js` (a sentence for each refusal). Loaded after `shared/rubric-comments.js`, outside the numbered core list.
+- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/data-recordings-shape.js` (the shape the live half's answers are put in, and a comment list held until it saves), `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`; `s/rec-data-files.js` gives its demo parts their object URLs), with `s/rec-shape.js` (the one shape and set of refusal codes its screens read) and `s/rec-words.js` (a sentence for each refusal). Loaded after `shared/rubric-comments.js`, outside the numbered core list.
 
 Modules in `shared/` that are not in the boot list above, each loaded by the page that needs it:
 
