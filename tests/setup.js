@@ -513,6 +513,7 @@ load('teacher/assign-blank-rubric.js');
 load('teacher/assign-form-rubric.js');
 load('teacher/assign-form-checks.js');
 load('teacher/assign-form-helpers.js');
+load('teacher/assign-form-rec.js');
 load('teacher/assign-form-work.js');
 load('teacher/assign-form.js');
 load('teacher/assign-form-tips.js');

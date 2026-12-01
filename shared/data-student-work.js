@@ -1377,6 +1377,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
   };
+  if (typeof AssignFormRec !== 'undefined') Object.assign(row, AssignFormRec.rowKeys(w, now, _isDemoSession()));
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
     work.assessments = (work.assessments || [])
@@ -1396,8 +1397,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
   if ('accept_until' in patch && row.after_due !== 'until') delete patch.accept_until;
   if (row.after_due === 'until' && !row.accept_until) return { ok: false };
   if (!Object.keys(patch).length) return { ok: true };
-  var mine = Object.assign({}, patch);
-  _workAssessHere[aid] = Object.assign({}, _workAssessHere[aid], mine);
+  _workAssessHere[aid] = Object.assign({}, _workAssessHere[aid], patch);
   var held = _workAssessHere[aid];
   _workChanged(cid);
   _trackPendingSync(
