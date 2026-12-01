@@ -65,9 +65,7 @@ beforeEach(() => {
 describe('RecDataLive', () => {
   it('asks only routes the page allows and the edge function serves', async () => {
     const app = readFileSync('s/app.js', 'utf-8');
-    expect(app).toContain(
-      'var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, window.TeamDataLive?.ROUTES, {',
-    );
+    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {');
     expect(Object.keys(window.RecDataLive.ROUTES).length).toBe(12);
     const src = readFileSync('s/rec-data-live.js', 'utf-8');
     const routes = [...new Set([...src.matchAll(/ask\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();

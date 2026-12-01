@@ -2289,7 +2289,7 @@
   /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
-  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, window.TeamDataLive?.ROUTES, {
+  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {
     work: 1,
     'send-start': 1,
     replace: 1,
@@ -2334,6 +2334,7 @@
     'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
   });
+  Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES); // Work Together's routes (s/team-data-live.js)
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });

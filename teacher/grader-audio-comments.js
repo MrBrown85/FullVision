@@ -85,11 +85,7 @@ window.GraderAudioComments = (function () {
   /** The list: one under "Comments on the Recording", or for a recording sent again the earlier ones then the new. @param {any} s */
   function graListHtml(s) {
     var list = s.comments;
-    if (!list.length)
-      return graSection(
-        'Comments on the Recording',
-        '<p class="gra-empty">Press C while it plays to comment at that moment.</p>',
-      );
+    if (!list.length) return graSection('Comments on the Recording', '');
     if (!s.again)
       return graSection('Comments on the Recording', list.map((/** @type {any} */ c) => graRowHtml(s, c)).join(''));
     var isEarlier = (/** @type {any} */ c) => s.earlier.indexOf(c.id) >= 0;

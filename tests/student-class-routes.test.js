@@ -53,9 +53,7 @@ describe("the student page's class routes", () => {
   });
 
   it('takes in every recording route (recording-routes.ts), through RecDataLive.ROUTES', () => {
-    expect(app).toContain(
-      'var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, window.TeamDataLive?.ROUTES, {',
-    );
+    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {');
     expect(Object.keys(RECORDING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     expect(listed.has('rec-list') && listed.has('original-start')).toBe(true);
   });

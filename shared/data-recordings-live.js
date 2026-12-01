@@ -182,8 +182,7 @@
     },
     refresh: function (/** @type {string} */ cid) {
       if (typeof _callRpcWithAuthGuard !== 'function') return Promise.resolve();
-      // Not in types/database.d.ts until the migration is applied and the types made again from live.
-      var asked = /** @type {any} */ (_callRpcWithAuthGuard)(
+      var asked = _callRpcWithAuthGuard(
         'list_course_recordings',
         { p_course_id: cid },
         { suppressSessionExpiredModal: true },
