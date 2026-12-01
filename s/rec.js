@@ -210,6 +210,8 @@ window.RecStudent = (function () {
     if (R.step === 'stopped') return L.stopped(R);
     if (R.step === 'mic') return L.mic(R);
     if (R.step === 'done') return doneHtml(R);
+    if (R.step === 'edit' && window.RecEdit) return window.RecEdit.html(R);
+    if ((R.step === 'link' || R.step === 'linkdone') && window.RecLink) return window.RecLink.html(R);
     if (R.step === 'home' && R.rec) return window.RecHome.html(R) + window.RecSheet.html(R);
     var U = window.RecUi;
     if (R.step === 'error') {
@@ -351,5 +353,6 @@ window.RecStudent = (function () {
     demoPiece: demoPiece,
     DEMO_ID: DEMO_ID,
     takes: takes,
+    entry: entry,
   };
 })();
