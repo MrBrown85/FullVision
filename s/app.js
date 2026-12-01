@@ -2283,12 +2283,9 @@
     });
   }
 
-  /* The routes s/send.js asks for the class on screen (S5-W1): work,
-     send-start, replace, send-finish, unsend and file-links. The device's
-     session is added here, in the body as every card route sends it, and
-     the token goes nowhere else. A real card only. A send names its own
-     student (`enrollment`): when someone else is signed in now, nothing is
-     asked, so one student's send is never started under another's session. */
+  /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
+     added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
+     nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
   var CLASS_ROUTES = {
     work: 1,
     'send-start': 1,
@@ -2323,13 +2320,16 @@
     'bulletin-seen': 1,
     'bulletin-react': 1,
     'bulletin-files': 1,
-    // Quizzes: which pieces are quizzes, open, save an answer, send (docs/plans/quizzes-plan.md Q3b; s/quiz.js).
+    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.js), and once returned what came back (Q5b).
     quiz: 1,
     'quiz-save': 1,
     'quiz-send': 1,
     'quiz-list': 1,
-    // What came back, once a quiz is returned (Q5b; the route is Q5a's, quiz-routes.ts).
     'quiz-result': 1,
+    // Write Your Work (2026112702; s/writing-drafts.js, s/send-writing.js): missing until Dec 1 2026.
+    writing: 1,
+    'writing-save': 1,
+    'writing-send': 1,
   };
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });

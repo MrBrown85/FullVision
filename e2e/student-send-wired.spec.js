@@ -98,7 +98,9 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
   await expect(page.locator('.sp-ml-row', { hasText: 'Science Fair Proposal' })).toHaveCount(0);
 
   const token = JSON.parse((await stored(page)).local[KEY]).t;
-  expect(posts.map(p => p.body.route).filter(r => r !== 'seen')).toEqual([
+  // Check and Send asks for the piece's writing draft once as it opens (Write It Here's card), beside the rest.
+  expect(posts.filter(p => p.body.route === 'writing')).toHaveLength(1);
+  expect(posts.map(p => p.body.route).filter(r => r !== 'seen' && r !== 'writing')).toEqual([
     'card',
     'verify',
     'page',
