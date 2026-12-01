@@ -1,0 +1,286 @@
+/* Your Recording for a group of more than two, and Who's Speaking in This Part? (artboards 55 and 56;
+   s/rec-group.js, s/rec-group-who.js). Values from artboard 15; targets are 44 px (a control drawn smaller
+   has its press area grown with ::after). Nothing here is animated. */
+.sp-rec-face {
+  width: 30px;
+  height: 30px;
+  margin-left: -6px;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+.sp-rec-faces {
+  display: flex;
+  flex: none;
+}
+.sp-rec-faces > :first-child {
+  margin-left: 0;
+}
+.sp-rec-face-more {
+  background: #e5e5ea;
+  color: #3a3a3c;
+}
+.sp-rec-face-lg {
+  width: 32px;
+  height: 32px;
+  margin-left: 0;
+  box-shadow: none;
+}
+.sp-rec-people {
+  margin-left: auto;
+  flex: none;
+  height: 36px;
+  border-radius: 18px;
+  background: #f0f0f3;
+  padding: 0 12px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-rec-people .sp-rec-face {
+  box-shadow: 0 0 0 2px #f0f0f3;
+}
+.sp-rec-gnew {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--sp-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-rec-gdot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-blue-fill);
+}
+.sp-rec-gnew-words {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sp-rec-gplay,
+.sp-rec-gtotal,
+.sp-rec-seg-b {
+  position: relative;
+  border: 0;
+  font: inherit;
+}
+.sp-rec-gplay::after,
+.sp-rec-seg-b::after,
+button.sp-rec-gtotal::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.sp-rec-gplay {
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sp-rec-gbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.sp-rec-seg {
+  display: flex;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 9px;
+  padding: 2px;
+}
+.sp-rec-seg-b {
+  height: 32px;
+  border-radius: 7px;
+  background: none;
+  color: #3a3a3c;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.sp-rec-seg-b[aria-pressed='true'] {
+  background: #fff;
+  color: var(--sp-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.sp-rec-gtotal {
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sp-text);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+button.sp-rec-gtotal {
+  color: #0058d0;
+}
+.sp-rec-gsaid {
+  margin: 0;
+  font-size: 15px;
+  color: var(--rec-sub);
+}
+.sp-rec-grow .sp-rec-open {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.sp-rec-grow .sp-rec-row-words {
+  flex: 1 1 140px;
+}
+.sp-rec-grow .sp-rec-row-line {
+  overflow-wrap: anywhere;
+}
+.sp-rec-gfoot {
+  flex-direction: row;
+}
+.sp-rec-gfoot .sp-btn {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+  padding: 0 8px;
+}
+.sp-rec-below {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -6px);
+  background: #fff;
+  box-shadow: var(--sp-shadow);
+  border-radius: 16px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sp-rec-below[hidden] {
+  display: none;
+}
+
+/* Who's Speaking in This Part? (artboard 56) */
+.sp-rec-who-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-rec-who-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rec-who-help {
+  margin: 0;
+  font-size: 15px;
+}
+.sp-rec-who-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e5e5ea;
+  border-radius: 14px;
+}
+.sp-rec-who-li {
+  border-bottom: 1px solid #e5e5ea;
+}
+.sp-rec-who-li:last-child {
+  border-bottom: 0;
+}
+.sp-rec-who-row {
+  position: relative;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+}
+.sp-rec-who-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.sp-rec-who-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.sp-rec-who-note {
+  flex: none;
+  font-size: 14px;
+  color: #3a3a3c;
+}
+.sp-rec-who-in {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0;
+  opacity: 0;
+}
+.sp-rec-who-box {
+  width: 26px;
+  height: 26px;
+  margin-right: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #8e8e93;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rec-who-box svg {
+  visibility: hidden;
+}
+.sp-rec-who-in:checked + .sp-rec-who-box {
+  background: var(--sp-blue-fill);
+  box-shadow: none;
+}
+.sp-rec-who-in:checked + .sp-rec-who-box svg {
+  visibility: visible;
+}
+.sp-rec-who-in:focus-visible + .sp-rec-who-box {
+  outline: 3px solid var(--sp-blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .sp-rec-people .sp-rec-face:nth-child(3) {
+    display: none;
+  }
+}

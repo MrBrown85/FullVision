@@ -42,6 +42,7 @@ const LAZY = {
     'teacher/report-preview.js',
     'teacher/report-feedback.js',
     'teacher/report-feedback-cards.js',
+    'teacher/report-feedback-recording.js',
     'teacher/report-one.js',
     'teacher/report-one-panel.js',
     'teacher/report-one-page.js',
@@ -114,7 +115,8 @@ function parse(rel) {
         allowHashBang: true,
       });
     } catch (e) {
-      console.error('parse failed', rel, e.message);
+      // A vendored library may be a module (the transcript engine's glue uses import.meta): not ours to check.
+      if (!rel.startsWith('vendor/')) console.error('parse failed', rel, e.message);
     }
   }
   asts.set(rel, ast);
@@ -148,6 +150,8 @@ function runtimeScriptsOf(htmlRel, tagged) {
       if (!m) continue;
       const rel = m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(dir, m[1]));
       if (seen.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
+      // A worker (shared/transcribe-worker.js) runs in its own scope with its own modules, not in the page's.
+      if (/-worker\.js$/.test(rel) || rel.startsWith('vendor/transformers/')) continue;
       seen.add(rel);
       found.push(rel);
       queue.push(rel);

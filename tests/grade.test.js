@@ -280,6 +280,7 @@ describe('grade-format-guard', () => {
     'shared/constants.js round v * 100': 'formatPoints: points to two decimals',
     'shared/constants.js round n * 100': 'a points score as saved, to two decimals',
     'teacher/class-results.js round (n / total) * 100': 'a share of students',
+    'teacher/grader-audio-group-model.js round (t.ms / most) * 100': 'the width of a talk-time bar',
     'teacher/cm-questionnaires.js round (answered / students.length) * 100': 'a share answered',
     'teacher/cm-grading.js round dw * 100': 'a Decaying Average weight, a setting',
     'teacher/cm-pts-pointer.js round ((e.clientX - d.rect.left) / d.rect.width) * 100 * (1 / snap)':

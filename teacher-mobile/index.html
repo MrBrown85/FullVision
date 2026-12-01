@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/shared/fonts.css" />
     <link rel="stylesheet" href="../teacher/styles.css?v=3" />
     <link rel="stylesheet" href="../shared/loading-screen.css" />
+    <link rel="stylesheet" href="../shared/audio-wave.css" />
     <link rel="stylesheet" href="../teacher/obs-capture.css" />
     <link rel="stylesheet" href="../teacher/work-wall.css" />
     <link rel="stylesheet" href="../teacher/writing-work.css" />
@@ -28,7 +29,10 @@
     <link rel="stylesheet" href="../teacher-mobile/tabs.css" />
     <link rel="stylesheet" href="../teacher-mobile/students.css" />
     <link rel="stylesheet" href="../teacher-mobile/grade.css" />
+    <link rel="stylesheet" href="../teacher/team.css" />
+    <link rel="stylesheet" href="../teacher-mobile/team.css" />
     <link rel="stylesheet" href="../teacher-mobile/grade-writing.css" />
+    <link rel="stylesheet" href="../teacher-mobile/grade-audio.css" />
     <link rel="stylesheet" href="../shared/writing-marks.css" />
     <link rel="stylesheet" href="../teacher-mobile/observe.css" />
     <link rel="stylesheet" href="../teacher-mobile/split-scan.css" />
@@ -297,6 +301,7 @@
     <script src="../shared/data-student-work.js"></script>
     <script src="../shared/recording-model.js"></script>
     <script src="../shared/data-recordings.js"></script>
+    <script src="../shared/data-recordings-shape.js"></script>
     <script src="../shared/data-recordings-live.js"></script>
     <script src="../shared/seed-recordings.js"></script>
     <script src="../shared/data-handout-files.js"></script>
@@ -330,6 +335,15 @@
     <script src="../shared/rubric-checks.js"></script>
     <script src="../shared/rubric-scale.js"></script>
     <script src="../shared/work-thumbs.js"></script>
+    <!-- Recordings: the audio engine (docs/plans/audio-submissions-plan.md) -->
+    <script src="../shared/audio-timeline.js"></script>
+    <script src="../shared/audio-peaks.js"></script>
+    <script src="../shared/audio-output.js"></script>
+    <script src="../shared/audio-player.js"></script>
+    <script src="../shared/audio-rec-store.js"></script>
+    <script src="../shared/audio-rec-session.js"></script>
+    <script src="../shared/audio-recorder.js"></script>
+    <script src="../shared/audio-wave.js"></script>
     <!-- Mobile-specific modules -->
     <script src="../shared/obs-capture.js"></script>
     <script src="../shared/obs-card.js"></script>
@@ -360,10 +374,19 @@
     <script src="../shared/team-groups.js"></script>
     <script src="../shared/data-teams.js"></script>
     <script src="../shared/data-teams-demo.js"></script>
+    <script src="../teacher/team-teacher-model.js"></script>
+    <script src="../teacher-mobile/team-phone.js"></script>
+    <script src="../teacher-mobile/team-phone-change.js"></script>
     <script src="../shared/data-teams-live.js"></script>
     <script src="../teacher/writing-marks.js"></script>
     <script src="../teacher-mobile/grade-writing.js"></script>
     <script src="../teacher-mobile/grade-writing-comments.js"></script>
+    <script src="../teacher-mobile/grade-audio-model.js"></script>
+    <script src="../teacher-mobile/grade-audio-player.js"></script>
+    <script src="../teacher-mobile/grade-audio-wave.js"></script>
+    <script src="../teacher-mobile/grade-audio-moments.js"></script>
+    <script src="../teacher-mobile/grade-audio-comment.js"></script>
+    <script src="../teacher-mobile/grade-audio.js"></script>
     <script src="../teacher-mobile/grade-photos.js"></script>
     <script src="../teacher-mobile/add-work.js"></script>
     <!-- Split a Scan (B7): the desktop's Add Work for the Class modules, then the phone's screen -->

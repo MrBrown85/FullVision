@@ -83,10 +83,21 @@ describe('RecData outside Demo Mode', () => {
     const real = window.RecData;
     delete window.RecData;
     load('s/rec-data.js');
+    load('s/rec-shape.js');
     try {
       await expect(window.RecData.list()).rejects.toThrow('not_ready');
       window.RecDataLive = { list: () => [{ assessmentId: 'x' }] };
-      expect(await window.RecData.list()).toEqual([{ assessmentId: 'x' }]);
+      // Through the seam's shape (s/rec-shape.js): every field the screens read is there.
+      const rows = await window.RecData.list();
+      expect(rows).toEqual([
+        {
+          assessmentId: 'x',
+          title: '',
+          window: 'open',
+          settings: {},
+          summary: { status: 'none', parts: 0, ms: 0, lastAt: null, newFromPartner: 0 },
+        },
+      ]);
     } finally {
       delete window.RecDataLive;
       window.RecData = real;
@@ -136,5 +147,25 @@ describe('RecordingData and the sample recording', () => {
     expect(window.RecordingData.transcript('c', 'a', 's').by).toBe('teacher');
     const url = await window.RecordingData.openPart('c', { sample: 2 });
     expect(url.url).toBe('/assets/sample-audio/part-2.wav');
+  });
+});
+
+describe('RecData in Demo Mode: Sent Again and marks', () => {
+  it('the revise preset says its last day and what to fix; sending again clears them', async () => {
+    const aid = window.RecData.demo('revise');
+    const rec = await window.RecData.load(aid);
+    expect(rec.status).toBe('revise');
+    // The shape the screens read (s/rec-card-view.js, s/rec-revise-view.js): rec.revise = { sendBy, fix, returnedAt }.
+    expect(rec.revise.sendBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rec.revise.fix.length).toBeGreaterThan(0);
+    expect(rec.revise.returnedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const sent = await window.RecData.send(aid);
+    expect([sent.status, sent.revise]).toEqual(['sent', null]);
+  });
+  it('feedback marks a level clicked at a moment (mk-, no words) and no other comment', async () => {
+    const aid = window.RecData.demo('revise');
+    const f = await window.RecData.feedback(aid);
+    expect(f.comments.filter(c => c.mark).map(c => [c.id.slice(0, 3), c.text])).toEqual([['mk-', '']]);
+    expect(f.comments.filter(c => !c.mark).every(c => c.text.length > 0)).toBe(true);
   });
 });

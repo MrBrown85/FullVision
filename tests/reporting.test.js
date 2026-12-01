@@ -4,7 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('reporting-term-presets', () => {
   /**
@@ -118,6 +118,11 @@ describe('reporting-term-presets', () => {
     beforeEach(async () => {
       localStorage.clear();
       localStorage.setItem('gb-demo-mode', '1');
+      // The school presets are per school year (2026-27 here), and the class
+      // reads the year from its clock; this test failed on Sep 2, 2027 when
+      // the presets rolled to the next year.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-10-15T19:00:00Z'));
       rpcCalls = [];
       originals = {
         getSupabase: globalThis.getSupabase,
@@ -142,6 +147,7 @@ describe('reporting-term-presets', () => {
     });
 
     afterEach(() => {
+      vi.useRealTimers();
       globalThis.getSupabase = originals.getSupabase;
       globalThis.isDemoMode = originals.isDemoMode;
       globalThis.showSyncToast = originals.toast;
