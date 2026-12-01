@@ -130,7 +130,10 @@ test('draw, erase and write on a page in place; Return gives the student what is
    Also with the CPU slowed five times, as GitHub's runners are: there three
    quick presses drifted the centre 7% (issue #2024, CI run 46331500522). */
 for (const slow of [1, 5]) {
-  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})`, async ({ page }) => {
+  // The x1 run is set aside (#2086); the x5 run still gates.
+  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})${slow === 1 ? ' @flaky' : ''}`, async ({
+    page,
+  }) => {
     // Slowed once the page is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s (CI run 46371672416).
     test.setTimeout(slow > 1 ? 90000 : 30000);
     await openDemo(page);
