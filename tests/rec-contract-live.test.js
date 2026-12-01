@@ -24,6 +24,9 @@ import {
 } from './helpers/rec-contract.js';
 
 const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+// The player's file registry (AudioPlayer.remember / AudioOutput.blobOf), so the fallback for a device that cannot
+// play Opus can decode what the live halves hand over.
+['shared/audio-timeline.js', 'shared/audio-output.js', 'shared/audio-player.js'].forEach(load);
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
 const URL_ = 'https://x.supabase.co/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
 const PHONE = 's'.repeat(64);
@@ -212,7 +215,11 @@ describe('RecData over the live half and the real edge function', () => {
   it('urls: each part fetched once through its link and handed over as an object URL', async () => {
     const urls = await RecData.urls(PIECE);
     expect(Object.keys(urls).sort()).toEqual([P1, P2].sort());
-    for (const u of Object.values(urls)) expect(u).toMatch(/^blob:/);
+    for (const u of Object.values(urls)) {
+      expect(u).toMatch(/^blob:/);
+      // Registered with the player, so its fallback can read the file without fetching a blob: address.
+      expect(AudioOutput.blobOf(u)).toBeInstanceOf(Blob);
+    }
     expect(fetched.length).toBe(2);
     expect(fetched.every(u => u.startsWith('https://x.supabase.co/storage/v1/object/sign/student-audio/'))).toBe(true);
     await RecData.urls(PIECE);
@@ -421,6 +428,23 @@ describe('RecordingData over the live half', () => {
       { id: 'mk-k2', at: 2000, crit: CRIT, text: '' },
       { id: 'k3', at: 3000, crit: null, text: 'Clear.' },
     ]);
+  });
+
+  it('openPart: the file with its address, registered with the player until release', async () => {
+    vi.stubGlobal('getSupabase', () => ({
+      storage: {
+        from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'https://x.supabase.co/sign/a' } }) }),
+      },
+    }));
+    vi.stubGlobal('fetch', async () => new Response(new Blob(['OggS'], { type: 'audio/ogg' }), { status: 200 }));
+    const part = RecordingData.of(CID, A, S1).parts[0];
+    const opened = await RecordingData.openPart(CID, part);
+    expect(opened.url).toMatch(/^blob:/);
+    expect(opened.blob).toBeInstanceOf(Blob);
+    expect(AudioOutput.blobOf(opened.url)).toBe(opened.blob);
+    opened.release();
+    expect(AudioOutput.blobOf(opened.url)).toBeFalsy();
+    vi.unstubAllGlobals();
   });
 
   it('settings: the six keys through set_assessment_recording', async () => {

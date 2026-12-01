@@ -211,8 +211,15 @@
         })
         .then(function (/** @type {Blob} */ blob) {
           var url = URL.createObjectURL(blob);
-          // The file goes with its address, so the player can decode it on a device that cannot play its type.
-          return { url: url, blob: blob, release: () => URL.revokeObjectURL(url) };
+          // The file goes with its address and is remembered (AudioPlayer.remember), so the player can decode it on a
+          // device that cannot play its type; release() forgets it and lets the address go.
+          var AP = /** @type {any} */ (window).AudioPlayer;
+          if (AP && AP.remember) AP.remember(url, blob);
+          var release = function () {
+            if (AP && AP.forget) AP.forget(url);
+            URL.revokeObjectURL(url);
+          };
+          return { url: url, blob: blob, release: release };
         });
     },
     comments: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
