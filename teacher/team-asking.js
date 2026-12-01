@@ -22,7 +22,7 @@ window.TeamAsking = (function () {
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
         return (
           '<span class="team-chip"><span class="team-face ' +
-          TeamModel.faceClass(i) +
+          TeamTeacherModel.faceClass(i) +
           '">' +
           esc(m.initials) +
           '</span>' +
@@ -38,7 +38,7 @@ window.TeamAsking = (function () {
       '<div class="team-chips">' +
       chips +
       '</div><span class="team-ask-note">' +
-      esc(TeamModel.noteOf(g, false)) +
+      esc(TeamTeacherModel.noteOf(g, false)) +
       '</span>' +
       (marked ? '<span class="team-ask-changed">Changed · Check Again</span>' : '') +
       '</div>' +

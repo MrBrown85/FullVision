@@ -79,7 +79,7 @@ window.TeamPhone = (function () {
     var faces = g.members
       .slice(0, 3)
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
-        return '<span class="team-face ' + TeamModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
+        return '<span class="team-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
     return (
@@ -88,9 +88,9 @@ window.TeamPhone = (function () {
       '"><div class="m-team-who"><span class="team-faces">' +
       faces +
       '</span><span class="m-team-text"><span class="m-team-names">' +
-      esc(TeamModel.shortNames(g.members)) +
+      esc(TeamTeacherModel.shortNames(g.members)) +
       '</span><span class="m-team-note">' +
-      esc(TeamModel.noteOf(g, true)) +
+      esc(TeamTeacherModel.noteOf(g, true)) +
       '</span></span></div>' +
       '<div class="m-team-btns"><button type="button" class="m-team-btn is-no" data-team="no">' +
       CROSS +

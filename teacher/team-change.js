@@ -74,7 +74,7 @@ window.TeamChangeDialog = (function () {
       saving: false,
     };
     students.forEach(function (/** @type {any} */ s) {
-      S.sent[s.id] = TeamModel.sentOf(cid, aid, s.id);
+      S.sent[s.id] = TeamTeacherModel.sentOf(cid, aid, s.id);
       if (S.sent[s.id].graded) S.locked[s.id] = true;
     });
     S.made = TeamRequests.madeByStudents(cid, aid).map(function (t) {
@@ -180,7 +180,7 @@ window.TeamChangeDialog = (function () {
 
   /** @param {ChangeState} S */
   function notesHtml(S) {
-    var list = TeamModel.notes({
+    var list = TeamTeacherModel.notes({
       before: S.before,
       draft: S.cols,
       locked: S.locked,
@@ -251,7 +251,7 @@ window.TeamChangeDialog = (function () {
   /** @param {string} cid @param {string} aid @param {{ focusTeam?: string, then?: (r: any) => void }} [opts] */
   function open(cid, aid, opts) {
     // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
-    if (TeamModel.isQuiz(cid, aid)) return false;
+    if (TeamTeacherModel.isQuiz(cid, aid)) return false;
     var made = TeamRequests.madeByStudents(cid, aid);
     var a = (getAssessments(cid) || []).find(function (/** @type {any} */ x) {
       return x && x.id === aid;
@@ -291,7 +291,7 @@ window.TeamChangeDialog = (function () {
       function (changed) {
         result = changed;
       },
-      { keyOf: keyOf, regroup: TeamModel.regroup },
+      { keyOf: keyOf, regroup: TeamTeacherModel.regroup },
     );
     scrollToFocus(dlg.el);
     return true;

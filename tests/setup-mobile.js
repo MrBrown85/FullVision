@@ -149,7 +149,7 @@ load('teacher-mobile/revision-sheet.js');
 load('teacher-mobile/settings-sheet.js');
 load('teacher-mobile/grade-look.js');
 load('teacher-mobile/grade-reader.js');
-load('teacher/team-model.js');
+load('teacher/team-teacher-model.js');
 load('teacher-mobile/team-phone.js');
 load('teacher-mobile/team-phone-change.js');
 load('teacher-mobile/tab-grade.js');

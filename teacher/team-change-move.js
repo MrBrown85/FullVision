@@ -64,7 +64,7 @@ window.TeamChangeMove = (function () {
 
   /** @param {any} S @param {string} sid @param {number | 'new' | 'none'} to @param {() => void} draw */
   function moveTo(S, sid, to, draw) {
-    S.cols = TeamModel.move(S.cols, sid, to);
+    S.cols = TeamTeacherModel.move(S.cols, sid, to);
     S.mode = 'group';
     S.base = S.cols.map(function (/** @type {string[]} */ g) {
       return g.slice();

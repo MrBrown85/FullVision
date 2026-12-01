@@ -70,7 +70,7 @@ window.TeamPhoneChange = (function () {
         var names = g.map(function (x) {
           return nameOf(cid, x).split(' ')[0];
         });
-        return row(TeamModel.listNames(names), 'data-team-to="' + i + '"');
+        return row(TeamTeacherModel.listNames(names), 'data-team-to="' + i + '"');
       })
       .join('');
     rows += row('New Group', 'data-team-to="new"') + row('Not in a Group', 'data-team-to="none"');
@@ -107,7 +107,7 @@ window.TeamPhoneChange = (function () {
 
   /** @param {string} cid @param {string} aid @param {string} sid @param {string} to */
   function save(cid, aid, sid, to) {
-    var cols = TeamModel.move(groupsOf(cid, aid), sid, to === 'new' || to === 'none' ? to : Number(to));
+    var cols = TeamTeacherModel.move(groupsOf(cid, aid), sid, to === 'new' || to === 'none' ? to : Number(to));
     TeamRequests.changeGroups(
       cid,
       aid,

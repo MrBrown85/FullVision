@@ -260,7 +260,7 @@ load('shared/data-writing-comments.js');
 load('shared/team-groups.js');
 load('shared/data-teams.js');
 load('shared/data-teams-demo.js');
-load('teacher/team-model.js');
+load('teacher/team-teacher-model.js');
 load('teacher/team-dialog.js');
 load('teacher/team-asking.js');
 load('teacher/team-change-move.js');

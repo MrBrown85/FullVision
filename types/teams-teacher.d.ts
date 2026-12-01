@@ -1,6 +1,6 @@
 // Globals for the teacher's group screens (docs/plans/audio-submissions-plan.md, G3). Read through types/globals.d.ts.
 
-interface TeamModelApi {
+interface TeamTeacherModelApi {
   askedText(iso: string, withDay: boolean): string;
   addedText(added: { photos: number; writing: boolean; parts: number }, count: number, phone: boolean): string;
   noteOf(ask: TeamAsk, phone: boolean): string;
@@ -14,7 +14,7 @@ interface TeamModelApi {
   notes(ctx: any): { kind: string; html: string }[];
 }
 
-declare var TeamModel: TeamModelApi;
+declare var TeamTeacherModel: TeamTeacherModelApi;
 declare var TeamDialog: {
   open(o: {
     id: string;

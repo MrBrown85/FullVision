@@ -1,11 +1,11 @@
 /**
- * The words and arithmetic of the teacher's group screens (teacher/team-model.js; artboards 58, 71, 72; the
+ * The words and arithmetic of the teacher's group screens (teacher/team-teacher-model.js; artboards 58, 71, 72; the
  * hooks and the flag off: teacher/team-hooks.js, teacher-mobile/team-phone.js).
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
 
-const M = () => window.TeamModel;
+const M = () => window.TeamTeacherModel;
 const at = (h, m) => {
   const d = new Date(2026, 10, 24, h, m); // a Tuesday, in the device's own zone
   return d.toISOString();

@@ -55,7 +55,7 @@ window.TeamHooks = (function () {
 
   /** @param {string} cid @param {any} a @param {(attrs: string, icon: string | null, label: string, cls?: string) => string} itemFn */
   function menuItem(cid, a, itemFn) {
-    if (!on() || !a || a.isDraft || TeamModel.isQuiz(cid, a.id)) return '';
+    if (!on() || !a || a.isDraft || TeamTeacherModel.isQuiz(cid, a.id)) return '';
     return itemFn(
       'data-team-act="change" data-cid="' + esc(cid) + '" data-aid="' + esc(a.id) + '"',
       PEOPLE,
@@ -67,7 +67,7 @@ window.TeamHooks = (function () {
   /** @param {string} cid @param {string} aid */
   function buttonHtml(cid, aid) {
     var n = TeamRequests.count(cid, aid);
-    if (!n || TeamModel.isQuiz(cid, aid)) return '';
+    if (!n || TeamTeacherModel.isQuiz(cid, aid)) return '';
     return (
       '<button type="button" class="assess-grade-work-btn team-ask-btn" data-team-act="asking" data-cid="' +
       esc(cid) +
@@ -95,7 +95,7 @@ window.TeamHooks = (function () {
     var first = piece.groups[0].members.slice(0, 3);
     var faces = first
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
-        return '<span class="team-face ' + TeamModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
+        return '<span class="team-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
     var attrs = ' data-team-act="asking" data-cid="' + esc(cid) + '" data-aid="' + esc(piece.assessmentId) + '"';
@@ -137,7 +137,7 @@ window.TeamHooks = (function () {
   function cardsFor(cid) {
     return (_asks[cid] || [])
       .filter(function (p) {
-        return !TeamModel.isQuiz(cid, p.assessmentId);
+        return !TeamTeacherModel.isQuiz(cid, p.assessmentId);
       })
       .map(function (p) {
         return inboxCard(cid, p);

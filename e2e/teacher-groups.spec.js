@@ -223,7 +223,7 @@ test('a quiz has no Change Groups and no Groups Asking', async ({ page }) => {
   await page.evaluate(aid => {
     window.getQuiz = (cid, id) => (id === aid ? { quiz: { assessment_id: id }, questions: [], archived: [] } : null);
   }, AID);
-  expect(await page.evaluate(aid => TeamModel.isQuiz('sci8', aid), AID)).toBe(true);
+  expect(await page.evaluate(aid => TeamTeacherModel.isQuiz('sci8', aid), AID)).toBe(true);
   expect(await page.evaluate(aid => TeamHooks.inboxCards('sci8'), AID)).toBe('');
   expect(errors).toEqual([]);
 });

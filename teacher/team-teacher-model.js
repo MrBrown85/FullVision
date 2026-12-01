@@ -3,18 +3,18 @@
    the Inbox card and the phone's list), with no screen in it (docs/plans/audio-submissions-plan.md, "The teams
    seam"; artboards 58, 71, 72, 73). Behind the build flag workTogether with the screens.
 
-   TeamModel.askedText(iso, withDay)       "Asked Tue 9:42" ("Asked 9:42" without the day)
-   TeamModel.addedText(added, n, phone)    "2 photos added so far", "Nothing added yet", "5 in the group"
-   TeamModel.noteOf(ask, phone)            the line under a group: asked time, then what it has added
-   TeamModel.listNames(names)              "Priya, Jordan and Liam"
-   TeamModel.shortNames(members)           first names, three at most then "and 2 more"
-   TeamModel.faceClass(i)                  a face's colour class, by its place in the group
-   TeamModel.sentOf(cid, aid, sid)         { graded, label } what one student has sent: "Graded", "2 Parts", "3 Photos"
-   TeamModel.move(cols, sid, to)           the draft's columns with one student moved: a column's index, 'new' or 'none'
-   TeamModel.regroup(cols, locked, mode)   Individual or Pair from the draft; a column holding a locked student stays
-   TeamModel.notes(ctx)                    [{ kind, html }]: what a save will do, for the blue box
+   TeamTeacherModel.askedText(iso, withDay)       "Asked Tue 9:42" ("Asked 9:42" without the day)
+   TeamTeacherModel.addedText(added, n, phone)    "2 photos added so far", "Nothing added yet", "5 in the group"
+   TeamTeacherModel.noteOf(ask, phone)            the line under a group: asked time, then what it has added
+   TeamTeacherModel.listNames(names)              "Priya, Jordan and Liam"
+   TeamTeacherModel.shortNames(members)           first names, three at most then "and 2 more"
+   TeamTeacherModel.faceClass(i)                  a face's colour class, by its place in the group
+   TeamTeacherModel.sentOf(cid, aid, sid)         { graded, label } what one student has sent: "Graded", "2 Parts", "3 Photos"
+   TeamTeacherModel.move(cols, sid, to)           the draft's columns with one student moved: a column's index, 'new' or 'none'
+   TeamTeacherModel.regroup(cols, locked, mode)   Individual or Pair from the draft; a column holding a locked student stays
+   TeamTeacherModel.notes(ctx)                    [{ kind, html }]: what a save will do, for the blue box
    Students stay in the order the caller gives; nothing here sorts or compares groups. */
-window.TeamModel = (function () {
+window.TeamTeacherModel = (function () {
   'use strict';
 
   var FACE_COUNT = 5;
