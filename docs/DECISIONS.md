@@ -1952,3 +1952,14 @@ Colin, while designing audio submissions: "students should be able to upload a w
 3. **The student checks it first.** Check Your Writing says what came across and what was left out, with Edit; pictures in the file go along as photo pages.
 4. **Files that can't** (Pages, an older .doc, macros, a password, over 60,000 characters) each say what to do instead. The file is judged by its bytes, not its name.
 5. **Teacher Add Work is not in it yet**: handing in writing for a student needs a new database function, which Colin sees as SQL first. Until then a teacher's Word file still says "Save it as a PDF first."
+
+## The App Icon Count (2026-11-30)
+
+Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade ("4"). A student's is everything new for them: work marked Missing, work posted, a bulletin or announcement, returned work. He chose live push, then, told that every push on iPhone must show a notification (WebKit revokes a subscription after three silent pushes), chose push, count only. The plan is [`plans/badge-push-plan.md`](plans/badge-push-plan.md): PR 1 the number while the app is open and the switch, PR 2 the server, PR 3 the switch wired to it.
+
+1. **Live, by push.** The number changes while the app is closed.
+2. **Count only.** A notification says a number and nothing else: "4 to grade" for a teacher, "3 new" for a student. No names, no class, no assignment title. Its title is "FullVision".
+3. **Quiet.** One notification on the phone at a time: each carries the same tag (`fv-count`) and replaces the last. At most one push per phone every 15 minutes, and only when the count went up since the last push. A count that goes down is not pushed; the app sets the lower number the next time it is opened.
+4. **Turned on by the person.** iPhone ties the icon's number to the notifications permission and asks only after a tap, only in the installed home-screen app. Nothing asks on its own: the App Icon Count switch in Settings asks, and it is drawn only in the installed app.
+
+How PR 1 keeps the switch, which these calls left open: the teacher's on this device (`fv-app-badge`, wiped at sign-out with the other `fv-` keys); the student's inside the session's one entry, `fv-s-session`, as `b: 1` beside Text Size, so it goes with the session at Log Out, midnight and 15 idle minutes, as Text Size does ("Settings on the student page: the gear", 5). The same entry's 6 left notifications out because they needed a server; this is that server.

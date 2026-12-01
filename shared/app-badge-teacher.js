@@ -13,12 +13,14 @@
    on the device.
 
    When it is worked out: soon() (once things settle) when a class finishes
-   loading or the server's changes arrive (shared/data.js), when the phone's
-   Grade tab redraws its count (teacher-mobile/grade-photos.js
-   syncTabBadge), and after the teacher taps or types (a grade given,
-   returned or cleared changes nothing else); and at once when the app goes
-   into the background, the moment the icon is what is seen. Only while the
-   switch is on: otherwise nothing is counted.
+   loading (shared/data.js initData), when the phone's Grade tab redraws its
+   count (teacher-mobile/grade-photos.js syncTabBadge), after the teacher
+   taps or types (a grade given, returned or cleared), and once a minute
+   while the app is on screen (work sent in by students, or graded on
+   another device); and at once when the app goes into the background, the
+   moment the icon is what is seen. Only while the switch is on: otherwise
+   nothing is counted. Counting reads what is on this device; it asks the
+   server nothing.
 
    The switch is kept on this device under `fv-app-badge`, which sign-out
    wipes with the rest of the fv- keys (shared/supabase.js). */
@@ -29,6 +31,7 @@
   var w = window;
   var KEY = 'fv-app-badge';
   var SOON_MS = 1500;
+  var EVERY_MS = 60000;
   var HINT = 'Shows how much is waiting to grade on your home-screen icon.';
   var timer = 0;
 
@@ -166,6 +169,9 @@
       if (document.visibilityState === 'hidden') sync();
       else soon();
     });
+    setInterval(function () {
+      if (document.visibilityState !== 'hidden') soon();
+    }, EVERY_MS);
   }
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('pagehide', sync);

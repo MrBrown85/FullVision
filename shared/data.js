@@ -1574,7 +1574,6 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 /** Shared cache invalidation + re-render for both Realtime and visibility refresh */
 function _invalidateAndRerender() {
-  if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // the server's changes can move To Grade on the icon
   if (typeof clearProfCache === 'function') clearProfCache();
   _allTagsCache = {};
   _tagToSectionCache = {};

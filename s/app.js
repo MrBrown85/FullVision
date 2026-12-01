@@ -1195,11 +1195,10 @@
 
   /* ── The session on this device ────────────────────────────── */
 
-  /* { token, expires, enrollment, active, size, badge, kept }: the session this tab is showing.
-     `active` is when the student last touched the page; `size` the Text Size chosen in Settings and
-     `badge` the App Icon Count's switch (s/icon-count.js), which go with the session. `kept` is
-     true once it is in localStorage, where the next visit and the device's other tabs read it.
-     Nothing else of the card path is stored. */
+  /* { token, expires, enrollment, active, size, badge, kept }: the session this tab is showing. `active`
+     is when the student last touched the page; `size` the Text Size and `badge` the App Icon Count chosen
+     in Settings, which go with the session. `kept` is true once it is in localStorage, where the next
+     visit and the device's other tabs read it. Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
   // No touch, key, pointer or scroll for this long ends the session, as Done does (Colin, Nov 10).
   var IDLE_MS = 15 * 60 * 1000;
@@ -1285,7 +1284,6 @@
   function write(s) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
     var z = sizeOf(s.size) || undefined;
-    // The App Icon Count on is b: 1; off is no entry.
     var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge ? 1 : undefined };
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
     wrote = s.active || 0;
@@ -2390,11 +2388,9 @@
     adding = null;
     if (res.session_token) {
       // The same student, so the Text Size and the App Icon Count they chose stay.
-      var size = session.size;
-      var badge = session.badge;
+      var chose = { size: session.size, badge: session.badge };
       session = { token: String(res.session_token), expires: '', enrollment: e, active: Date.now(), kept: false };
-      session.size = size;
-      session.badge = badge;
+      Object.assign(session, chose);
     }
     session.enrollment = e;
     if (res.expires_at) session.expires = String(res.expires_at);
@@ -2629,16 +2625,13 @@
   StudentPage.formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   StudentPage.sessionRefused = pageRefused;
-  /* The App Icon Count's switch (s/icon-count.js): kept with the session as Text Size is (keepSize
-     writes the session whole), so Log Out, midnight and 15 idle minutes take it too; Demo Mode keeps
-     it in memory. `on` true or false sets it. Whether it is on, or null with nobody signed in. */
+  // The App Icon Count's switch (s/icon-count.js), set by `on` and kept as Text Size is; null with nobody signed in.
   StudentPage.iconCount = function (on) {
-    if (!session) return null;
-    if (on === true || on === false) {
+    if (session && typeof on === 'boolean') {
       session.badge = on;
       keepSize();
     }
-    return !!session.badge;
+    return session ? !!session.badge : null;
   };
 
   StudentPage.addScreens({

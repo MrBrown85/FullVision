@@ -111,7 +111,6 @@
       textSize: state.textSize,
       classes: state.page ? state.page.classes : null,
       classOn: state.page && state.page.student ? state.page.student.id : '',
-      // The App Icon Count's switch in Settings (s/icon-count.js), or null where it is not offered.
       iconCount: typeof StudentPage.iconCountView === 'function' ? StudentPage.iconCountView(state) : null,
       sending: state.sending,
       noResults: !gradesAreIn(),
