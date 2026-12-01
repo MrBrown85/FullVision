@@ -11,6 +11,7 @@ import { WRITING_ROUTES } from '../supabase/functions/student-submit/writing-rou
 import { SEND_ROUTES } from '../supabase/functions/student-submit/send-routes.ts';
 import { ORIGINAL_ROUTES } from '../supabase/functions/student-submit/original-routes.ts';
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
+import { KEPT_ROUTES } from '../supabase/functions/student-submit/kept-routes.ts';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.js', dir), 'utf-8');
@@ -56,5 +57,17 @@ describe("the student page's class routes", () => {
     expect(app).toContain('var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {');
     expect(Object.keys(RECORDING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     expect(listed.has('rec-list') && listed.has('original-start')).toBe(true);
+  });
+
+  it("takes in Send Just the File's two routes (kept-routes.ts), through SendKept.ROUTES, loaded before app.js", () => {
+    const kept = readFileSync(new URL('send-kept.js', dir), 'utf-8');
+    const routes = kept.slice(kept.indexOf('ROUTES: {'), kept.indexOf('}', kept.indexOf('ROUTES: {')));
+    const named = new Set([...routes.matchAll(/'([a-z-]+)': 1/g)].map(m => m[1]));
+    expect([...named].sort()).toEqual(Object.keys(KEPT_ROUTES).sort());
+    for (const m of kept.matchAll(/ask\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
+    expect(app).toContain('(window.SendKept || {}).ROUTES');
+    const page = readFileSync(new URL('index.html', dir), 'utf-8');
+    expect(page.indexOf('src="send-kept.js"')).toBeGreaterThan(-1);
+    expect(page.indexOf('src="send-kept.js"')).toBeLessThan(page.indexOf('src="app.js"'));
   });
 });

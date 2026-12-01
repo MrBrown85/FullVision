@@ -3051,6 +3051,9 @@ AS $function$
                -- 2026112702: the writing sent with it: its length and its first 280 characters
                'writing', (select jsonb_build_object('chars', sw.chars, 'start', left(sw.plain, 280))
                              from submission_writing sw where sw.submission_id = s.id),
+               -- 2026120106: a .doc or Pages file handed in and kept as it is, for the teacher to download
+               'kept', (select jsonb_build_object('kind', split_part(o.path, '.', 2), 'bytes', o.bytes) from submission_original o
+                          where o.submission_id = s.id and o.status = 'ready' and split_part(o.path, '.', 2) <> 'docx'),
                'files', coalesce((
                    select jsonb_agg(jsonb_build_object(
                               'id', f.id, 'page', f.page, 'path', f.path, 'thumb_path', f.thumb_path,
@@ -3692,6 +3695,11 @@ AS $function$
 -- A finish's files: no files is a finish only for a send that carries writing; otherwise _work_check_files.
 begin
     if p_files = '[]'::jsonb and exists (select 1 from submission_writing w where w.submission_id = p_submission_id) then
+        return;
+    end if;
+    -- 2026120106: nor for a send holding a ready kept file (a .doc or Pages file sent alone).
+    if p_files = '[]'::jsonb and exists (select 1 from submission_original o
+                                            where o.submission_id = p_submission_id and o.status = 'ready' and split_part(o.path, '.', 2) <> 'docx') then
         return;
     end if;
     perform public._work_check_files(p_files);
@@ -14949,6 +14957,32 @@ AS $function$
      where a.id = p_assessment_id and a.group_work = 'group' and a.collab_mode in ('pairs', 'groups');
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- Room for one more kept .doc or Pages file: null, or why not. What counts is every ready kept file and every
+    -- one still uploading within the two-hour hold, at the size its start declared (the most it may be), so files
+    -- on their way up cannot fill the room and abandoned ones stop counting. This student's unfinished send for the
+    -- same piece is left out: _send_begin drops it for the new one.
+    --   one_at_a_time  this student has a kept file uploading for another piece
+    --   student_full   this student's kept files would pass 200 MB
+    --   class_full     the class's kept files would pass 2 GB
+    with kept as (
+        select o.bytes, s.enrollment_id, o.status
+          from submission_original o join submission s on s.id = o.submission_id
+         where o.course_id = p_course_id and split_part(o.path, '.', 2) <> 'docx'
+           and (o.status = 'ready' or o.started_at > now() - _work_hold())
+           and not (o.status = 'uploading' and s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id))
+    select case
+        when exists (select 1 from kept where enrollment_id = p_enrollment_id and status = 'uploading') then 'one_at_a_time'
+        when (select coalesce(sum(bytes), 0) from kept where enrollment_id = p_enrollment_id) + p_bytes > 209715200 then 'student_full'
+        when (select coalesce(sum(bytes), 0) from kept) + p_bytes > 2147483648 then 'class_full'
+    end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._listed(p_assessment public.assessment, p_today date)
  RETURNS boolean
  LANGUAGE sql
@@ -15570,7 +15604,9 @@ begin
         raise exception 'an assessment is needed' using errcode = '22023';
     end if;
     -- 2026112702: a send with writing (p_draft_rev) may have no pages; pages it has keep the rule.
-    if p_draft_rev is null or p_pages is distinct from '[]'::jsonb then
+    -- 2026120106: so may a send of a kept file alone, which file_start says for its own transaction.
+    if (p_draft_rev is null and current_setting('fv.send_kept_file', true) is distinct from 'on')
+       or p_pages is distinct from '[]'::jsonb then
         perform public._work_check_pages(p_pages);
     end if;
     if char_length(coalesce(p_note, '')) > 1000 then
@@ -16571,6 +16607,63 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.file_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The edge function read the stored file. With its size (no more than the start declared) and sha256 (a .doc or
+-- Pages file it accepts) the file is ready and the send is handed in by send_finish; with none (refused) the send goes, and its file is queued
+-- for deletion by submission_original's trigger.
+declare
+    _in jsonb;
+    _o  submission_original%rowtype;
+    _s  submission%rowtype;
+begin
+    if p_submission_id is null then
+        raise exception 'a submission is needed' using errcode = '22023';
+    end if;
+    if p_sha256 is not null and (p_sha256 !~ '^[0-9a-f]{64}$' or p_bytes is null or p_bytes not between 1 and 20971520) then
+        raise exception 'a finish is the stored size and its sha256' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    select * into _s from submission
+     where id = p_submission_id and enrollment_id = p_enrollment_id and course_id = (_in->>'course_id')::uuid
+       and sent_by = 'student';
+    select * into _o from submission_original where submission_id = _s.id and split_part(path, '.', 2) <> 'docx';
+    if _s.id is null or _o.submission_id is null then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    if _s.state = 'sent' or _o.status = 'ready' then
+        -- Ready already: send_finish hands it in, or answers the same finish again.
+        return student_submit.send_finish(p_session_token, p_enrollment_id, _s.id, '[]'::jsonb, p_ip_hash);
+    end if;
+    if _s.created_at < now() - _work_hold() then
+        -- It could be finished for two hours after its start and no longer: it goes, and its file is queued.
+        -- Start again.
+        perform set_config('fv.work_removal_reason', 'expired', true);
+        delete from submission where id = _s.id and state = 'sending';
+        perform set_config('fv.work_removal_reason', '', true);
+        return jsonb_build_object('ok', false, 'error', 'expired');
+    end if;
+    -- Never more than its start declared (the room was counted at that size): refused like bad bytes.
+    if p_sha256 is null or p_bytes > _o.bytes then
+        perform set_config('fv.work_removal_reason', 'refused', true);
+        delete from submission where id = _s.id and state = 'sending';
+        perform set_config('fv.work_removal_reason', '', true);
+        return jsonb_build_object('ok', false, 'error', 'not_kept');
+    end if;
+    update submission_original set status = 'ready', bytes = p_bytes, sha256 = p_sha256, ready_at = now()
+     where submission_id = _s.id;
+    return student_submit.send_finish(p_session_token, p_enrollment_id, _s.id, '[]'::jsonb, p_ip_hash);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.file_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -16599,6 +16692,120 @@ begin
                and exists (select 1 from assessment a join course c on c.id = a.course_id
                              where a.id = p_assessment_id
                                and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date))), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_kind text, p_bytes bigint, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Send Just the File (2026120106): a .doc or a Pages file handed in alone, with no pages and no writing, through
+-- _send_begin as a send of photos is started (new or replace; the same request id replays). Answers the one name
+-- to upload the file to; file_finish hands it in once the edge function has checked the stored bytes.
+declare
+    _in  jsonb;
+    _r   jsonb;
+    _id  uuid;
+    _sub submission%rowtype;
+    _o   submission_original%rowtype;
+    _no  text;
+begin
+    if p_intent is null or p_intent not in ('new', 'replace') then
+        raise exception 'intent must be new or replace' using errcode = '22023';
+    end if;
+    if p_kind is null or p_kind not in ('doc', 'pages') then
+        raise exception 'kind must be doc or pages' using errcode = '22023';
+    end if;
+    if p_bytes is null or p_bytes not between 1 and 20971520 then
+        raise exception 'a kept file is 1 byte to 20 MB' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    -- The class's lock, first, as _send_begin takes it: the room kept files hold is asked under it, after the
+    -- class's sends not finished in two hours are dropped (their files queued), so they never hold room.
+    perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    perform _work_drop_expired((_in->>'course_id')::uuid);
+    if p_request_id is not null
+       and not exists (select 1 from submission s
+                        where s.assessment_id = p_assessment_id and s.enrollment_id = p_enrollment_id
+                          and s.sent_by = 'student' and s.request_id = p_request_id) then
+        _no := _kept_room((_in->>'course_id')::uuid, p_enrollment_id, p_assessment_id, p_bytes);
+        if _no is not null then
+            return jsonb_build_object('ok', false, 'error', _no);
+        end if;
+    end if;
+    -- _send_begin takes a send with no pages only from here (or with writing): said for this transaction only.
+    perform set_config('fv.send_kept_file', 'on', true);
+    _r := _send_begin(p_intent, p_session_token, p_enrollment_id, p_assessment_id, '[]'::jsonb, p_note,
+                      p_followed_plan, p_request_id, null);
+    perform set_config('fv.send_kept_file', '', true);
+    if not coalesce((_r->>'ok')::boolean, false) then
+        return _r;
+    end if;
+    _id := (_r->>'submission_id')::uuid;
+    select * into _sub from submission where id = _id;
+    select * into _o from submission_original where submission_id = _id;
+    if _r->>'state' = 'sent' then
+        -- The same request, already handed in.
+        return jsonb_build_object('ok', true, 'replayed', true, 'submission_id', _id, 'state', 'sent');
+    end if;
+    if _o.submission_id is null then
+        if exists (select 1 from submission_file f where f.submission_id = _id)
+           or exists (select 1 from submission_writing w where w.submission_id = _id) then
+            -- A request id already used for a send of pages or writing.
+            return jsonb_build_object('ok', false, 'error', 'not_found');
+        end if;
+        insert into submission_original (submission_id, course_id, path, status, bytes, added_by)
+        values (_id, _sub.course_id, _sub.course_id::text || '/' || _id::text || '.' || p_kind, 'uploading', p_bytes,
+                'student')
+        returning * into _o;
+    elsif split_part(_o.path, '.', 2) <> p_kind then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object('ok', true, 'replayed', coalesce((_r->>'replayed')::boolean, false), 'submission_id', _id,
+                              'state', 'sending', 'late', _sub.is_late, 'bucket', 'work-originals', 'path', _o.path,
+                              'finish_by', _sub.created_at + _work_hold());
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.file_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Before a finish: where this student's unfinished send's kept file is (the edge function reads it from there
+-- only), and its kind. Twenty an hour for a card, with send-finish's reads.
+declare
+    _in jsonb;
+    _r  jsonb;
+    _no jsonb;
+begin
+    if p_submission_id is null then
+        raise exception 'a submission is needed' using errcode = '22023';
+    end if;
+    _in := _send_session(p_session_token, p_enrollment_id);
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'kind', split_part(o.path, '.', 2))
+      into _r
+      from submission s join submission_original o on o.submission_id = s.id
+     where s.id = p_submission_id and s.enrollment_id = p_enrollment_id and s.course_id = (_in->>'course_id')::uuid
+       and s.sent_by = 'student' and s.state = 'sending' and s.created_at >= now() - _work_hold()
+       and o.status = 'uploading' and split_part(o.path, '.', 2) <> 'docx';
+    if _r is null then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    _no := _write_limit((_in->>'card_id')::uuid, 'finish', 20);
+    if _no is not null then
+        return _no;
+    end if;
+    return _r;
 end;
 $function$;
 
@@ -19188,7 +19395,7 @@ begin
     if not _original_teachers(p_teacher_id, p_submission_id) then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
-    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'bytes', o.bytes,
+    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'bytes', o.bytes, 'kind', split_part(o.path, '.', 2),
                               'title', a.title, 'first', st.first_name, 'last', st.last_name)
       into _r
       from submission_original o
@@ -19614,6 +19821,9 @@ begin
                                    'pages', (select count(*) from submission_file f where f.submission_id = s.id),
                                    -- 2026112702: the writing sent with it, its length, or null
                                    'writing', (select sw.chars from submission_writing sw where sw.submission_id = s.id),
+                                   -- 2026120106: a .doc or Pages file sent alone: its kind, or null
+                                   'kept', (select split_part(o.path, '.', 2) from submission_original o
+                                             where o.submission_id = s.id and o.status = 'ready' and split_part(o.path, '.', 2) <> 'docx'),
                                    'grading', g.started,
                                    -- Unsend and Replace: the student's own send, not yet being graded, still open
                                    'can_change', s.sent_by = 'student' and not g.started and _course.send_work
