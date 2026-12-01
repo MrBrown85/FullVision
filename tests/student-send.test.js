@@ -17,6 +17,8 @@ const cards = page => [...page.root().querySelectorAll('.sp-deck .sp-piece')];
 const card = (page, title) => cards(page).find(c => c.querySelector('.sp-piece-title').textContent === title);
 const has = (page, sel) => !!page.root().querySelector(sel);
 const text = (page, sel) => words(page.root().querySelector(sel));
+const WORD_ACCEPT =
+  ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
 
 // A stand-in for PhotoShrink.prepare: one JPEG page a file, or what the file says.
 function fakePrepare(calls) {
@@ -200,7 +202,7 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     expect(words(fair.querySelector('[data-act="send-open"]'))).toBe('Send My Work');
   });
 
-  it('Check and Send opens with the camera and the file chooser; a piece that takes files also takes PDFs', async () => {
+  it('Check and Send opens with the camera and the file chooser; a piece that takes files also takes PDFs and Word files', async () => {
     const { page } = await demo();
     await openSend(page, 'Science Fair Proposal');
     expect(page.T.state().screen).toBe('send');
@@ -209,11 +211,9 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     const inputs = [...page.root().querySelectorAll('.sp-send-input')];
     expect(inputs.map(i => [words(i.parentNode), i.getAttribute('accept'), i.hasAttribute('capture')])).toEqual([
       ['Use the Camera', 'image/*', true],
-      ['Choose a File', 'image/*,application/pdf', false],
+      ['Choose a File', 'image/*,application/pdf' + WORD_ACCEPT, false],
     ]);
-    expect(text(page, '.sp-send-hint')).toBe(
-      'Photos or PDFs. Working in Word or Google? Copy it and paste it into Write It Here.',
-    );
+    expect(text(page, '.sp-send-hint')).toBe('Photos, PDFs or Word files.');
     expect(text(page, '.sp-send-note-label')).toBe('Note for Your Teacher');
     expect(page.root().querySelector('[data-act="send-go"]').hasAttribute('disabled')).toBe(true);
   });
@@ -270,12 +270,12 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     await openSend(page, 'Disease Research Poster');
     expect(text(page, '.sp-send-late-panel .sp-send-due')).toMatch(/^Due \w{3}, \S+ \d+$/);
     expect(page.root().querySelector('.sp-send-late-panel').textContent).not.toMatch(/marked Late/);
-    // It takes photos only.
+    // It takes photos only, and writing, so a Word file too.
     expect([...page.root().querySelectorAll('.sp-send-input')].map(i => i.getAttribute('accept'))).toEqual([
       'image/*',
-      'image/*',
+      'image/*' + WORD_ACCEPT,
     ]);
-    expect(text(page, '.sp-send-hint')).toBe('Take a photo of each page.');
+    expect(text(page, '.sp-send-hint')).toBe('Photos or Word files.');
     await choose(page, [{ name: 'a.jpg' }]);
     expect(text(page, '[data-act="send-go"]')).toBe('Send Late');
     await page.click('[data-act="send-go"]');

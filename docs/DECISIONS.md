@@ -1942,3 +1942,13 @@ Colin, on the Dashboard at about 2000 × 1300: "this white space between the car
 1. **A note grows to show its whole message**, past 168 px, up to all the room the tile has. The notes in a row share the tallest one's height, as before. A message too long even for that still ends in "…".
 2. **Short notes do not grow.** With no long message the notes stay at their usual height, as "each note is as tall as its words need" said; space under short notes is left as space.
 3. **The row's split is unchanged.** Bulletins' natural height in "The Dashboard row fits the screen" still counts notes at 168 px; only the room a tile already has is used. A note with a photo is not measured. No grade is affected.
+
+## A Word file becomes writing (2026-11-30)
+
+Colin, while designing audio submissions: "students should be able to upload a word file as a submission, anywhere, really, and it should convert to whatever type of tile is most analogous to the rich text doc that they can create." He set it ahead of the audio work. The plan is `plans/word-files-plan.md`; its details (text boxes, footnotes, replacing started writing, the chooser) wait for his word there.
+
+1. **A .docx is writing.** Wherever Check and Send takes work, Choose a File takes a Word file and turns it into Write Your Work writing ("Students' typed work"), the same JSON as Write It Here. The teacher grades it as writing, with pinned comments.
+2. **On the student's device only.** mammoth.js (BSD-2-Clause, `vendor/mammoth/`) reads it in the browser and the paste cleaner keeps only what decision 2 of "Students' typed work" allows. Nothing about the file goes to a server or another service, and the .docx itself is not kept.
+3. **The student checks it first.** Check Your Writing says what came across and what was left out, with Edit; pictures in the file go along as photo pages.
+4. **Files that can't** (Pages, an older .doc, macros, a password, over 60,000 characters) each say what to do instead. The file is judged by its bytes, not its name.
+5. **Teacher Add Work is not in it yet**: handing in writing for a student needs a new database function, which Colin sees as SQL first. Until then a teacher's Word file still says "Save it as a PDF first."

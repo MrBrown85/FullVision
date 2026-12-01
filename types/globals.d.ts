@@ -710,6 +710,10 @@ interface Window {
   WritingView: any;
   WritingDrafts: any;
   SendWriting: any;
+  // A Word file becomes writing (docs/plans/word-files-plan.md): shared/word-writing.js, s/send-word.js, s/send-word-view.js.
+  WordWriting: any;
+  SendWord: any;
+  SendWordView: any;
   // The grader's comments on writing (W6): teacher/writing-marks.js, writing-comments-view.js, writing-comments.js.
   WritingMarks: any;
   WritingCommentsView: any;
