@@ -21,7 +21,7 @@ const MAX_SPEAKERS = 60;
 const MAX_URL = 2000;
 // Control characters, as [[:cntrl:]] under collation C finds them (U+0000 to U+001F, U+007F to U+009F).
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
-const URL_SHAPE = /^https?:\/\/[!-~]+$/;
+const URL_SHAPE = /^https:\/\/[!-~]+$/;
 
 const points = (s: string): number => [...s].length;
 const only = (v: Json, keys: string[]): boolean => Object.keys(v).every(k => keys.includes(k));
@@ -143,7 +143,7 @@ export function readLink(body: Json, s: string, e: string): Param[] | null {
   const a = uuid(body.assessment_id);
   const q = uuid(body.request_id);
   const url = typeof body.url === 'string' ? body.url.trim() : '';
-  if (!a || !q || url.length < 10 || url.length > MAX_URL || !URL_SHAPE.test(url)) return null;
+  if (!a || !q || url.length < 12 || url.length > MAX_URL || !URL_SHAPE.test(url)) return null;
   return [s, e, a, url, q];
 }
 
@@ -170,6 +170,7 @@ export const SENT = {
     'can_unsend',
     'link',
     'transcript',
+    'revise',
     'target_ms',
     'target_per',
     'settings',
@@ -189,7 +190,8 @@ export const SENT = {
   summary: ['status', 'parts', 'ms', 'last_at', 'new_from_partner'],
   send: ['ok', 'replayed', 'submission_id', 'sent_at', 'late', 'parts', 'ms'],
   link: ['ok', 'replayed', 'submission_id', 'url', 'at'],
-  comment: ['id', 'at', 'crit', 'text'],
+  // mark: a level the teacher clicked at that moment (its id starts mk-, its text may be empty).
+  comment: ['id', 'at', 'crit', 'text', 'mark'],
   criterion: ['id', 'name', 'level', 'modifier'],
 };
 
@@ -242,6 +244,8 @@ function recording(r: Json): Json {
     parts: list(r.parts).map(part),
     members: list(r.members).map(m => pickPlain(m, SENT.member)),
     link: isObject(r.link) ? pickPlain(r.link, ['url', 'at']) : null,
+    // Returned for revision and not yet sent again: its last day and what to fix.
+    revise: isObject(r.revise) ? pickPlain(r.revise, ['revise_by', 'what_to_fix']) : null,
     transcript: transcriptOut(r.transcript),
     settings: pickPlain(r.settings, SENT.settings),
   };

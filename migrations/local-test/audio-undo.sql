@@ -74,25 +74,41 @@ declare
           '     where course_id = p_course_id and status = ''uploading'' and started_at < now() - _work_hold();
 ',
           '     where course_id = p_course_id and status = ''uploading'' and started_at < now() - _work_hold();
-    -- 2026120101: a recording''s part not finished in two hours goes too (its trigger queues the file).
-    delete from recording_part
-     where course_id = p_course_id and status = ''uploading'' and created_at < now() - _work_hold();
+    -- 2026120101: a recording''s part not finished in two hours goes too (its trigger queues the file), and is
+    -- counted with the sends that went, so the nightly log says so.
+    with gone as (delete from recording_part
+                   where course_id = p_course_id and status = ''uploading'' and created_at < now() - _work_hold()
+               returning 1)
+    select _n + count(*) into _n from gone;
 '],
     array['public._photo_keep_class(uuid,timestamp with time zone)',
           '         where s.id = o.submission_id and s.course_id = p_course_id and s.state = ''sent'' and o.started_at < _cutoff;
 ',
           '         where s.id = o.submission_id and s.course_id = p_course_id and s.state = ''sent'' and o.started_at < _cutoff;
-        -- 2026120101: recordings'' parts go with the pages, by the same rule, sent or not.
-        delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff;
+        -- 2026120101: recordings'' parts go with the pages, by the same rule, sent or not, and are logged, so a
+        -- class whose only work is audio never loses it unsaid.
+        with gone as (delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff returning 1)
+        select count(*) into _parts from gone;
+        if _parts > 0 then
+            perform _photo_log(p_course_id, ''keep_photos_until'', _parts,
+                               jsonb_build_object(''before'', _cutoff, ''recording_parts'', _parts, ''rule'', ''not_opened_a_year'', ''last_opened'', _opened));
+        end if;
+'],
+    array['public._photo_keep_class(uuid,timestamp with time zone)',
+          '    _pages   int := 0;
+',
+          '    _pages   int := 0;
+    _parts   int := 0;   -- 2026120101: recordings'' parts the 365-day rule took
 '],
     array['public._work_class_full(uuid,jsonb)',
           '             where s.course_id = p_course_id) u,
 ',
           '             where s.course_id = p_course_id) u0
-     -- 2026120101: a class''s recordings count with its photos (a part is one file; its stored size, or the size declared)
+     -- 2026120101: a class''s recordings count with its photos once they are stored (a part still uploading
+     -- counts only against its student''s own limits, so no one student''s uploads can fill the class)
      cross join lateral (select u0.pages,
-                                u0.bytes + (select coalesce(sum(coalesce(p.bytes, p.declared_bytes)), 0)
-                                              from recording_part p where p.course_id = p_course_id)::bigint as bytes) u,
+                                u0.bytes + (select coalesce(sum(p.bytes), 0)
+                                              from recording_part p where p.course_id = p_course_id and p.status = ''ready'')::bigint as bytes) u,
 '],
     array['public._assessment_work_json(uuid)',
           '                              ''students_see_markup'', a.students_see_markup)
@@ -154,6 +170,9 @@ drop function if exists student_submit.rec_send(text, uuid, uuid, jsonb, uuid, t
 drop function if exists student_submit.rec_unsend(text, uuid, uuid, text);
 drop function if exists student_submit.rec_link(text, uuid, uuid, text, uuid, text);
 drop function if exists student_submit._rec_attach_target(jsonb, uuid, uuid, uuid);
+drop function if exists student_submit._rec_revision_target(jsonb, uuid, uuid);
+drop function if exists student_submit._rec_locked(uuid, uuid[]);
+drop function if exists student_submit._rec_revision(uuid, uuid);
 drop function if exists student_submit._rec_state(uuid, uuid, uuid[], jsonb);
 drop function if exists student_submit._rec_parts_json(uuid, uuid[]);
 do $partjson$

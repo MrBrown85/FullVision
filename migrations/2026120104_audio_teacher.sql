@@ -64,8 +64,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('public._rec_comment_list(jsonb)', '04bc0b3932dff8d44dbf0aa580609778'),
-            ('public.list_course_recordings(uuid)', 'a0bc4688de7eb2fb1567f999ff3e8983'),
+            ('public._rec_comment_list(jsonb)', 'adc529724bd9efc06abd45cef7da891b'),
+            ('public.list_course_recordings(uuid)', 'b2bbd547823379abf464a015060164f9'),
             ('public.save_recording_comments(uuid,jsonb,integer,uuid)', 'df44b23fc359d38aa49435115978a1eb'),
             ('public.save_recording_transcript(uuid,jsonb,uuid)', '3ad8304f4cbc044ee1883a83fe6e2ebe'),
             ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8')
@@ -98,7 +98,8 @@ create or replace function public._rec_comment_list(p_comments jsonb)
 as $function$
 -- The teacher's comments at a moment (2026120102): at most 300, each {id, at, crit, text}: an id of 1 to 40
 -- characters (none twice), a whole millisecond of the recording (0 to 180 hours), a criterion's id or null, and 1
--- to 2,000 characters of text. Answers the list with only those keys; anything else is 22023.
+-- to 2,000 characters of text (a mark, whose id starts mk-, may have none). Answers the list with only those keys;
+-- anything else is 22023.
 declare
     _c   jsonb;
     _out jsonb := '[]'::jsonb;
@@ -117,7 +118,9 @@ begin
            or (jsonb_typeof(_c->'crit') is not null and jsonb_typeof(_c->'crit') <> 'null'
                and (jsonb_typeof(_c->'crit') <> 'string'
                     or (_c->>'crit') collate "C" !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
-           or jsonb_typeof(_c->'text') is distinct from 'string' or char_length(btrim(_c->>'text')) = 0
+           or jsonb_typeof(_c->'text') is distinct from 'string'
+           -- a mark (a level clicked at a moment; its id starts mk-) may have no words
+           or (char_length(btrim(_c->>'text')) = 0 and left(_c->>'id', 3) <> 'mk-')
            or char_length(_c->>'text') > 2000 then
             raise exception 'a comment is {id, at, crit, text}' using errcode = '22023';
         end if;
@@ -159,7 +162,17 @@ begin
         'recordings', coalesce((
             select jsonb_agg(jsonb_build_object(
                        'submission_id', s.id, 'assessment_id', s.assessment_id, 'enrollment_id', s.enrollment_id,
-                       'sent_by', r.sent_by, 'sent_at', r.sent_at, 'is_late', r.is_late, 'ms', r.ms,
+                       'sent_by', r.sent_by, 'sent_at', r.sent_at, 'is_late', r.is_late, 'ms', r.ms, 'version', s.version,
+                       -- Sent Again: the first sending's snapshot, from the revision request that asked for this one
+                       'first', case when s.version > 1 then (
+                           select jsonb_build_object('submission_id', fr.submission_id, 'sent_at', fr.sent_at, 'ms', fr.ms,
+                                                     'parts', (select jsonb_agg(x || jsonb_build_object('path', p.path, 'kept', p.id is not null)
+                                                                                order by n)
+                                                                 from jsonb_array_elements(fr.parts) with ordinality as t(x, n)
+                                                                 left join recording_part p on p.id = (x->>'id')::uuid and p.status = 'ready'))
+                             from revision_request q join submission_recording fr on fr.submission_id = q.first_submission_id
+                            where q.assessment_id = s.assessment_id and q.enrollment_id = s.enrollment_id and q.state <> 'cancelled'
+                            order by q.created_at desc, q.id limit 1) end,
                        'parts', (select jsonb_agg(x || jsonb_build_object('path', p.path, 'peaks', coalesce(p.peaks, '[]'::jsonb),
                                                                           'at', p.created_at, 'kept', p.id is not null)
                                                   order by n)
@@ -349,8 +362,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('public._rec_comment_list(jsonb)', '04bc0b3932dff8d44dbf0aa580609778'),
-            ('public.list_course_recordings(uuid)', 'a0bc4688de7eb2fb1567f999ff3e8983'),
+            ('public._rec_comment_list(jsonb)', 'adc529724bd9efc06abd45cef7da891b'),
+            ('public.list_course_recordings(uuid)', 'b2bbd547823379abf464a015060164f9'),
             ('public.save_recording_comments(uuid,jsonb,integer,uuid)', 'df44b23fc359d38aa49435115978a1eb'),
             ('public.save_recording_transcript(uuid,jsonb,uuid)', '3ad8304f4cbc044ee1883a83fe6e2ebe'),
             ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8')

@@ -93,7 +93,7 @@
     return s.late_now ? 'late' : 'open';
   }
 
-  /** @param {any} r @returns {Recording} */
+  /** @param {any} r @returns {Recording & { reviseBy: string | null, whatToFix: string }} */
   function recording(r) {
     return {
       assessmentId: r.assessment_id,
@@ -116,6 +116,9 @@
       canUnsend: r.can_unsend === true,
       lastDevice: null,
       window: windowOf(r.settings),
+      // Returned for revision and not yet sent again: its last day and what to fix (Sent Again).
+      reviseBy: r.revise ? r.revise.revise_by || null : null,
+      whatToFix: r.revise ? r.revise.what_to_fix || '' : '',
     };
   }
 
@@ -250,7 +253,9 @@
             id: c.id,
             at: c.at,
             crit: c.crit || null,
-            text: c.text,
+            text: c.text || '',
+            // A level the teacher clicked at that moment: shown as the criterion's moment, not an empty comment.
+            mark: c.mark === true,
           })),
           criteria: (r.criteria || []).map((/** @type {any} */ c) => ({
             id: c.id,

@@ -24,7 +24,7 @@ POST = 'audio-live-postcheck.sql'
 AUDIO = 'student-audio'
 
 RELIED1 = ['public.fv_owns_course(uuid)', 'public._work_hold()', 'public._work_class_max_bytes()', 'public._work_class_max_pages()',
-           'public._work_max_bytes()']
+           'public._work_max_bytes()', 'public._photo_log(uuid,text,integer,jsonb)']
 PATCHED1 = ['public._work_drop_expired(uuid)', 'public._photo_keep_class(uuid,timestamp with time zone)',
             'public._work_class_full(uuid,jsonb)', 'public.photo_lifecycle_nightly()', 'public._assessment_work_json(uuid)']
 NEW1 = ['public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)', 'public._rec_transcript_ok(jsonb)', 'public._rec_kept_ms(jsonb)',
@@ -33,12 +33,15 @@ RELIED2 = ['student_submit._send_session(text,uuid)', 'student_submit._session_c
            'student_submit._work_window(uuid)', 'student_submit._group_members(uuid,uuid)', 'student_submit._grading_started(uuid,uuid)',
            'public._grade_return_holds(uuid)', 'public._work_drop_expired(uuid)', 'student_submit._write_limit(uuid,text,integer)',
            'public._work_class_full(uuid,jsonb)', 'public._work_hold()', 'public._fv_timezone(text)', 'student_submit._listed(public.assessment,date)',
-           'student_submit._returned_grade(uuid,uuid)', 'public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)',
+           'student_submit._returned_grade(uuid,uuid)', 'public._revision_state(uuid)', 'public._revision_settle(uuid,uuid,boolean)',
+           'public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)',
            'public._rec_transcript_ok(jsonb)', 'public._rec_kept_ms(jsonb)']
 HELPERS2 = ['student_submit._rec_members(uuid,uuid)', 'student_submit._rec_ctx(text,uuid,uuid,boolean)', 'student_submit._rec_sent(uuid,uuid[])',
             'student_submit._rec_grading(uuid,uuid[],uuid)', 'student_submit._rec_returned(uuid,uuid)', 'student_submit._rec_name(text)',
             'student_submit._rec_part_json(recording_part)', 'student_submit._rec_parts_json(uuid,uuid[])',
-            'student_submit._rec_state(uuid,uuid,uuid[],jsonb)', 'student_submit._rec_attach_target(jsonb,uuid,uuid,uuid)']
+            'student_submit._rec_state(uuid,uuid,uuid[],jsonb)', 'student_submit._rec_attach_target(jsonb,uuid,uuid,uuid)',
+            'student_submit._rec_revision(uuid,uuid)', 'student_submit._rec_locked(uuid,uuid[])',
+            'student_submit._rec_revision_target(jsonb,uuid,uuid)']
 ROUTES2 = ['student_submit.rec_list(text,uuid,text)', 'student_submit.rec(text,uuid,uuid,text)', 'student_submit.rec_links(text,uuid,uuid,text)',
            'student_submit.rec_feedback(text,uuid,uuid,text)',
            'student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)',

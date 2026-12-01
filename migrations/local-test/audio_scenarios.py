@@ -31,6 +31,14 @@
   apply      the fingerprints file has no rows before, the precheck only its count rows; all three apply; a second
              run changes nothing; the postcheck every row ok; each guard stops with the catalog unchanged; photo
              sends and Unsend answer as before; plain ASCII, no backslash.
+  review     the independent review's cases: the student who pressed Send deleted, their recording on a partner's
+             work and the teacher's comments stay; 3 parts uploading at once and 1 GB an hour per student, and parts
+             uploading never count against the class (a photo send still starts); the expiry's count and Keep Photos
+             Until's log include parts; a closed piece refuses rename and move, not a student's own delete.
+  again      Sent Again: returned for revision, the parts change, the student sends version 2 (the first snapshot
+             kept, a part it names kept though deleted), the teacher's list carries the first sending; Unsend of
+             version 2 opens the revision again; a comment on version 2 stops Unsend.
+  marks      a comment with no words only when its id starts mk-; rec-feedback says mark: true.
   undo       PART 0 refuses every recording call and leaves photo sends working; the full removal refuses while a
              part or a setting is kept, then leaves the catalog as before the files; a second run changes nothing.
 """
@@ -255,7 +263,11 @@ def scen_unsend():
     ok("unsend: the student's photo Unsend still works after", PUNSEND(w, e=w.eli, a=w.a)['unsent'])
     PART(w, w.fay, a=w.solo); s = SEND(w, w.fay, a=w.solo)
     d.run("update submission set sent_by = 'teacher', card_id = null where id = :s", s=s['submission_id'])
-    ok("unsend: work the teacher handed in: cannot_change", UNSEND(w, w.fay, a=w.solo)['error'] == 'cannot_change')
+    u = UNSEND(w, w.fay, a=w.solo)
+    ok("unsend: on work the teacher handed in, only the recording goes; the teacher's work stays", u['unsent']
+       and d.one('select count(*) from submission where id = :s', s=s['submission_id']) == 1
+       and d.one('select count(*) from submission_recording') == 0, u)
+    ok('unsend: and the student can send their recording again, onto it', SEND(w, w.fay, a=w.solo)['submission_id'] == s['submission_id'])
     d.close()
 
 # == feedback ==
@@ -294,7 +306,7 @@ def scen_feedback():
 def scen_link():
     w = world('link'); d = w.d
     ok('link: a piece that takes no link: not_taking_work', LINK(w, w.cece, 'https://example.com/a', a=w.a)['error'] == 'not_taking_work')
-    for bad in ('ftp://example.com/a', 'https://exa mple.com', 'javascript:alert(1)', 'https://' + 'a' * 1995, 'https://x'):
+    for bad in ('http://example.com/talk', 'ftp://example.com/a', 'https://exa mple.com', 'javascript:alert(1)', 'https://' + 'a' * 1995, 'https://x'):
         ok('link: %r is 22023' % bad[:30], code(lambda: LINK(w, w.cece, bad)) == '22023')
     req = nid()
     l = LINK(w, w.cece, '  https://example.com/talk  ', req=req)
@@ -577,6 +589,110 @@ def scen_undo():
     ok('undo: the files again', apply_all(d) == 'ok')
     d.close()
 
-SCENARIOS = {'parts': scen_parts, 'group': scen_group, 'send': scen_send, 'unsend': scen_unsend, 'feedback': scen_feedback,
+# == review: the fixes from the independent review, and Sent Again ==
+def scen_review():
+    w = world('review'); d = w.d
+    # 1. Deleting the student who pressed Send keeps a recording on a partner's work, with the teacher's comments.
+    d.run('update assessment set takes_link = true where id = :a', a=w.a)
+    l = LINK(w, w.cece, 'https://example.com/our-talk', a=w.a)
+    PART(w, w.dev); s = SEND(w, w.dev)
+    ok("review: Dev's recording goes on Cece's work, the group's", s['submission_id'] == l['submission_id'], (s, l))
+    T(d, "save_recording_comments(:s, :c::text::jsonb, null, gen_random_uuid())", s=s['submission_id'], c=J([{'id': 'a', 'at': 1, 'text': 'Kept'}]))
+    d.run('delete from enrollment where id = :e', e=w.dev)
+    ok("review: Dev deleted: the recording on Cece's work stays, with the teacher's comments, its sender null",
+       d.all('select sent_by from submission_recording where submission_id = :s', s=s['submission_id']) == [[None]]
+       and d.one('select count(*) from recording_comments') == 1 and d.one('select count(*) from submission_link') == 1)
+    # 2. Parts uploading do not fill the class; each student has their own limits.
+    d.run("update assessment set collab_mode = 'none', group_work = 'each' where id = :a", a=w.a)
+    for i in range(3): START(w, w.eli, a=w.solo, bytes_=104857600)
+    ok('review: a 4th part uploading at once: too_many_uploading', START(w, w.eli, a=w.solo)['error'] == 'too_many_uploading')
+    ok('review: parts uploading do not count against the class', d.one("select _work_class_full(:c, '[]'::jsonb)", c=w.c) is None
+       and d.one("select (_work_class_full(:c, '[{\"bytes\": 5368709121, \"thumb_bytes\": 0}]'::jsonb)->>'bytes')::bigint", c=w.c) < 104857600)
+    d.run("update recording_part set status = 'ready', bytes = declared_bytes, ready_at = now() where enrollment_id = :e", e=w.eli)
+    d.run("""insert into recording_part (id, course_id, assessment_id, enrollment_id, position, ms, keep, speakers, mime, declared_bytes,
+                                         bytes, status, path, request_id, ready_at)
+             select x.id, :c::uuid, :a::uuid, :e::uuid, 10 + x.n, 1000, '[[0,1000]]', array[:e::uuid], 'audio/webm', 104857600, 104857600, 'ready',
+                    :c::text || '/' || :a::text || '/' || :e::text || '/' || x.id, gen_random_uuid(), now()
+               from (select g as n, gen_random_uuid() as id from generate_series(1, 7) g) x""", c=w.c, a=w.solo, e=w.eli)
+    r = START(w, w.eli, a=w.solo, bytes_=104857600)
+    ok("review: over 1 GB started in an hour: too_many, with when to try again", r['error'] == 'too_many' and r['retry_after_s'] > 0, r)
+    ph = PHOTOS(w, 1, e=w.fay, a=w.essay)
+    ok("review: a photo send in the same class still starts", ph['ok'], ph)
+    # 3. The logs say when parts go.
+    d.run('delete from recording_part where enrollment_id = :e', e=w.eli)
+    st = START(w, w.fay, a=w.solo)
+    d.run("update recording_part set created_at = now() - interval '3 hours' where id = :p", p=st['part_id'])
+    ok("review: the expiry's count includes a part it deleted", d.one('select _work_drop_expired(:c)', c=w.c) >= 1)
+    pid = PART(w, w.fay, a=w.solo)
+    d.run("update recording_part set created_at = now() - interval '400 days' where id = :p", p=pid)
+    d.run("insert into course_opened (course_id, last_opened_at) values (:c, now() - interval '400 days') "
+          "on conflict (course_id) do update set last_opened_at = excluded.last_opened_at", c=w.c)
+    d.run("update course set created_at = now() - interval '500 days' where id = :c", c=w.c)
+    d.one('select _photo_keep_class(:c, now())', c=w.c)
+    ok('review: Keep Photos Until logs the parts it took', d.one("select n from photo_check_log where course_id = :c and detail ? 'recording_parts'", c=w.c) == 1)
+    d.run('update course set created_at = now() where id = :c', c=w.c)
+    d.run('delete from course_opened where course_id = :c', c=w.c)
+    # 5. Closed: no rename or move; delete still works.
+    p1 = PART(w, w.fay, a=w.solo); p2 = PART(w, w.fay, a=w.solo)
+    d.run("update assessment set due_date = current_date - 2, after_due = 'stop' where id = :a", a=w.solo)
+    ok('review: closed: rename is work_closed', UPDATE(w, w.fay, p1, {'name': 'x'})['error'] == 'work_closed')
+    ok('review: closed: move is work_closed', MOVE(w, w.fay, p2, p1)['error'] == 'work_closed')
+    ok('review: closed: the student may still delete their own part', DELETE(w, w.fay, p2)['deleted'])
+    d.run("update assessment set after_due = 'keep' where id = :a", a=w.solo)
+    d.close()
+
+def scen_again():
+    """Sent Again: returned for revision, the group changes its parts and sends again."""
+    w = world('again'); d = w.d
+    p1 = PART(w, w.cece, name='One'); p2 = PART(w, w.dev, name='Two')
+    s1 = SEND(w, w.cece)
+    ok('again: while sent, a change is refused', UPDATE(w, w.cece, p1, {'name': 'x'})['error'] == 'already_sent')
+    d.run("insert into revision_request (course_id, assessment_id, enrollment_id, state, what_to_fix, keep_grade, first_submission_id, "
+          "first_version, created_by, revise_by) values (:c, :a, :e, 'open', 'Say more about the ending', true, :s, 1, :t, current_date + 3)",
+          c=w.c, a=w.a, e=w.cece, s=s1['submission_id'], t=A)
+    r = REC(w, w.cece)
+    ok("again: rec says revise, with the last day and what to fix", r['status'] == 'revise'
+       and r['revise']['what_to_fix'] == 'Say more about the ending' and r['revise']['revise_by'], r.get('revise'))
+    ok('again: the parts may change now', UPDATE(w, w.dev, p2, {'name': 'Two, again'})['ok'])
+    ok("again: Cece deletes her part; the first sending still names it, so it is kept, hidden", DELETE(w, w.cece, p1)['deleted']
+       and d.one('select removed_at is not null from recording_part where id = :p', p=p1))
+    p3 = PART(w, w.cece, name='Three')
+    s2 = SEND(w, w.cece)
+    rows = d.all("select version from submission where enrollment_id = :e and assessment_id = :a and state = 'sent' order by version", e=w.cece, a=w.a)
+    ok('again: sent again: version 2, a new submission; version 1 kept', s2['ok'] and rows == [[1], [2]] and s2['submission_id'] != s1['submission_id'], (s2, rows))
+    snap = [x['id'] for x in json.loads(d.one('select parts::text from submission_recording where submission_id = :s', s=s2['submission_id']))]
+    ok('again: the new snapshot: the parts as they are now', snap == [p2, p3], snap)
+    ok('again: the first snapshot is unchanged', [x['id'] for x in json.loads(d.one('select parts::text from submission_recording where submission_id = :s', s=s1['submission_id']))] == [p1, p2])
+    ok('again: the revision request knows it is in', d.one("select revision_in_at is not null from revision_request where enrollment_id = :e", e=w.cece))
+    ok('again: rec says sent; changes held again', REC(w, w.cece)['status'] == 'sent' and UPDATE(w, w.dev, p2, {'name': 'x'})['error'] == 'already_sent')
+    lc = [x for x in T(d, 'list_course_recordings(:c)', c=w.c)['recordings'] if x['submission_id'] == s2['submission_id']][0]
+    ok("again: the teacher's list: version 2 with the first sending to compare", lc['version'] == 2 and lc['first']['submission_id'] == s1['submission_id']
+       and [p['id'] for p in lc['first']['parts']] == [p1, p2] and all(p['kept'] for p in lc['first']['parts']), lc.get('first'))
+    ok('again: a second Send is already_sent', SEND(w, w.dev)['error'] == 'already_sent')
+    u = UNSEND(w, w.dev)
+    ok('again: Unsend of the version sent again: it goes, the revision is open again', u['unsent']
+       and d.one("select count(*) from submission where state = 'sent'") == 1 and REC(w, w.cece)['status'] == 'revise', u)
+    s3 = SEND(w, w.cece)
+    T(d, "save_recording_comments(:s, :c::text::jsonb, null, gen_random_uuid())", s=s3['submission_id'], c=J([{'id': 'a', 'at': 1, 'text': 'Better'}]))
+    ok('again: a comment on the version sent again: no Unsend', UNSEND(w, w.cece)['error'] == 'grading_started')
+    d.close()
+
+def scen_marks():
+    w = world('marks'); d = w.d
+    PART(w, w.cece); s = SEND(w, w.cece)
+    k = d.one("insert into rubric (id, course_id, name) values (gen_random_uuid(), :c, 'Talk') returning id", c=w.c)
+    crit = d.one("insert into criterion (rubric_id, name, display_order) values (:r, 'Voice', 1) returning id", r=k)
+    d.run('update assessment set rubric_id = :r where id = :a', r=k, a=w.a)
+    ok('marks: an empty comment is 22023', code(lambda: T(d, "save_recording_comments(:s, :c::text::jsonb, null, null)", s=s['submission_id'],
+                                                         c=J([{'id': 'c1', 'at': 1, 'crit': crit, 'text': ''}]))) == '22023')
+    T(d, "save_recording_comments(:s, :c::text::jsonb, null, null)", s=s['submission_id'],
+      c=J([{'id': 'mk-1', 'at': 4200, 'crit': crit, 'text': ''}, {'id': 'c1', 'at': 9000, 'crit': None, 'text': 'Clear'}]))
+    d.run("update course set return_grades = 'on_save' where id = :c", c=w.c)
+    f = FEEDBACK(w, w.cece)
+    ok('marks: a mark (mk-, no words) is kept and reaches the student marked', [(c['id'], c['mark'], c['text']) for c in f['comments']]
+       == [('mk-1', True, ''), ('c1', False, 'Clear')] and f['criteria'][0]['id'] == crit, f)
+    d.close()
+
+SCENARIOS = {'review': scen_review, 'again': scen_again, 'marks': scen_marks, 'parts': scen_parts, 'group': scen_group, 'send': scen_send, 'unsend': scen_unsend, 'feedback': scen_feedback,
              'link': scen_link, 'teacher': scen_teacher, 'isolation': scen_isolation, 'removal': scen_removal, 'race': scen_race,
              'apply': scen_apply, 'undo': scen_undo}

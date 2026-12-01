@@ -19,7 +19,7 @@
 //   {route: 'rec-links', ..., assessment_id}                        60-second links to the parts' files
 //   {route: 'rec-send', ..., assessment_id, transcript?, request_id}
 //   {route: 'rec-unsend', ..., assessment_id}
-//   {route: 'rec-link', ..., assessment_id, url, request_id}        a link sent as the work
+//   {route: 'rec-link', ..., assessment_id, url, request_id}        a link sent as the work (https only)
 //   {route: 'rec-feedback', ..., assessment_id}                     the teacher's comments, once returned
 //
 // The rules are send-routes.ts's: the session checked by the database first, and who the student is taken only from
@@ -97,10 +97,10 @@ export const ERRORS: Record<string, readonly string[]> = {
   rec: SESSION_ERRORS,
   'rec-links': SESSION_ERRORS,
   'rec-feedback': SESSION_ERRORS,
-  'rec-part-start': [...WRITE, 'work_closed', 'already_sent', 'too_many_parts', 'class_full'],
+  'rec-part-start': [...WRITE, 'work_closed', 'already_sent', 'too_many_parts', 'too_many_uploading', 'class_full'],
   'rec-part-finish': [...CHANGE_ERRORS, 'gone', 'missing', 'not_audio', 'bad_file', 'work_closed'],
-  'rec-part-update': [...WRITE, 'already_sent', 'not_yours', 'not_in_group'],
-  'rec-part-move': [...WRITE, 'already_sent'],
+  'rec-part-update': [...WRITE, 'work_closed', 'already_sent', 'not_yours', 'not_in_group'],
+  'rec-part-move': [...WRITE, 'work_closed', 'already_sent'],
   'rec-part-delete': [...WRITE, 'already_sent', 'not_yours'],
   'rec-send': [...WRITE, 'work_closed', 'already_sent', 'uploading', 'no_parts', 'revision_open', 'grading_started'],
   'rec-unsend': [...WRITE, 'work_closed', 'cannot_change', 'grading_started'],
@@ -242,6 +242,9 @@ export function makeRecordingRoutes(opts: RecordingOptions) {
     if (route === 'rec-part-finish') return finish(body, hash);
     if (route === 'rec-links') return links(body, hash);
     if (!Object.hasOwn(STATEMENT, route)) return bad();
+    // A link is https only: an http one is answered so, by name, and the database is not asked.
+    if (route === 'rec-link' && typeof body.url === 'string' && /^http:\/\//i.test(body.url.trim()))
+      return ok({ ok: false, error: 'https_only' });
     const params = simple(route, body);
     if (!params) return bad();
     const out = await answer(route, STATEMENT[route], params, hash);

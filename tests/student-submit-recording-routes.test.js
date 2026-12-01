@@ -443,6 +443,7 @@ describe('the routes', () => {
     const body = { route: 'rec-link', session: PHONE, enrollment_id: ME, assessment_id: PIECE, request_id: REQ };
     expect((await t.send({ ...body, url: '  https://example.com/a ' })).body.url).toBe('https://example.com/a');
     expect(t.calls[0][1][3]).toBe('https://example.com/a');
+    expect((await t.send({ ...body, url: 'http://example.com/a' })).body).toEqual({ ok: false, error: 'https_only' });
     for (const url of ['javascript:alert(1)', 'https://a b.com', 'ftp://example.com', 'https://x', 7]) {
       expect((await t.send({ ...body, url })).body.error).toBe('bad_request');
     }
@@ -470,7 +471,12 @@ describe('the routes', () => {
     const t = setup((p, sql) =>
       sql === SQL.rec
         ? REC
-        : { ok: true, returned: true, comments: [{ id: 'a', at: 1, crit: null, text: 'Good', rev: 9 }], criteria: [] },
+        : {
+            ok: true,
+            returned: true,
+            comments: [{ id: 'a', at: 1, crit: null, text: 'Good', rev: 9, mark: false }],
+            criteria: [],
+          },
     );
     const r = (await t.send({ route: 'rec', session: PHONE, enrollment_id: ME, assessment_id: PIECE })).body;
     expect(r.parts).toEqual([A_PART]);
@@ -478,7 +484,7 @@ describe('the routes', () => {
     expect(r.settings).toEqual({ takes_recording: true, open: true });
     expect(r).not.toHaveProperty('path');
     const f = (await t.send({ route: 'rec-feedback', session: PHONE, enrollment_id: ME, assessment_id: PIECE })).body;
-    expect(f.comments).toEqual([{ id: 'a', at: 1, crit: null, text: 'Good' }]);
+    expect(f.comments).toEqual([{ id: 'a', at: 1, crit: null, text: 'Good', mark: false }]);
   });
 
   it('every route needs a session and an enrollment, and the database is not asked', async () => {

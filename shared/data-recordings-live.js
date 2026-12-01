@@ -21,25 +21,33 @@
     return /** @type {any} */ (window).RecordingModel;
   }
 
+  /** A part as the teacher reads it. @param {any} p */
+  function partOf(p) {
+    return {
+      id: p.id,
+      name: p.name || '',
+      by: p.by,
+      speakers: p.speakers || [],
+      ms: Number(p.ms) || 0,
+      keep: p.keep || [[0, Number(p.ms) || 0]],
+      peaks: p.peaks || [],
+      mime: p.mime || '',
+      at: p.at || '',
+      state: 'ready',
+      path: p.path || null,
+      gone: p.kept === false,
+    };
+  }
+
   /** The teacher's Recording for one sent recording. @param {any} r @param {any} link */
   function recording(r, link) {
     return {
       assessmentId: r.assessment_id,
       submissionId: r.submission_id,
-      parts: (r.parts || []).map((/** @type {any} */ p) => ({
-        id: p.id,
-        name: p.name || '',
-        by: p.by,
-        speakers: p.speakers || [],
-        ms: Number(p.ms) || 0,
-        keep: p.keep || [[0, Number(p.ms) || 0]],
-        peaks: p.peaks || [],
-        mime: p.mime || '',
-        at: p.at || '',
-        state: 'ready',
-        path: p.path || null,
-        gone: p.kept === false,
-      })),
+      parts: (r.parts || []).map(partOf),
+      version: Number(r.version) || 1,
+      // Sent Again: the first sending, to compare with this one (null for a first sending).
+      first: r.first ? { sentAt: r.first.sent_at || null, parts: (r.first.parts || []).map(partOf) } : null,
       members: [],
       me: r.enrollment_id,
       status: 'sent',

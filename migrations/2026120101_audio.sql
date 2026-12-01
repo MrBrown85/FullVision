@@ -36,6 +36,8 @@
 --        recording_comments    the teacher's comments at a moment (at most 300), each with an optional criterion.
 --        recording_transcript  a transcript the teacher made on their own computer, for the teacher only.
 --        submission_link       a link a student sent as their work (https only, 2,000 characters).
+--      Who pressed Send (sent_by) is set to null when that student is deleted: a recording or link on a partner's
+--      work stays with that work, with the teacher's comments.
 --      A part going, by any path (deleted by the student, an upload not finished in two hours, its piece, student
 --      or class deleted, Keep Photos Until's 365-day rule), queues its file in submission_file_removal (bucket
 --      student-audio), which the edge function's removal worker empties as it does for pages. A sent recording
@@ -49,7 +51,8 @@
 --   student_submit.write_log         write_log_kind_check gains 'recording' (the student's part writes' limit).
 --   public._work_drop_expired        also deletes a part still uploading after two hours.
 --   public._photo_keep_class         Keep Photos Until (a class not opened for 365 days): its parts go with its pages.
---   public._work_class_full          a class's bytes count its recordings' parts (5 GB for photos and audio together).
+--   public._work_class_full          a class's bytes count its recordings' stored parts (5 GB for photos and audio together);
+--                                    a part still uploading is held to its student's limits instead (2026120102).
 --   public.photo_lifecycle_nightly   the nightly run also visits every class that has a part.
 --   public._assessment_work_json     a piece's Student Work answers (list_course_submissions, set_assessment_student_work)
 --                                    also say its six recording settings.
@@ -71,13 +74,16 @@
 -- their md5s); storage.buckets and storage.objects as Supabase makes them. It does not depend on collation,
 -- locale, time zone, search path or the applying role: each function pins its own search path, text patterns
 -- run under collate "C", names are compared byte for byte, grants are set explicitly, and the file has no
--- backslash and no non-ASCII character.
+-- backslash and no non-ASCII character. One exception, in 2026120102's guard: student_submit._listed takes the
+-- type assessment, so its name resolves through the search path; each file sets its own (public, pg_temp), and
+-- the fingerprints file names it public.assessment.
 --
 -- == Locks ==
--- Share row exclusive on enrollment, access exclusive on assessment (its six columns), share row exclusive on
--- submission, access exclusive on write_log, in that order, held to commit, for a moment. Anything in flight is
--- waited for up to five seconds; past that the file stops with "lock timeout" and nothing applied: run it again.
--- One transaction.
+-- One order, taken first and held to commit, for a moment: share row exclusive on course (the new tables' keys
+-- point at it) and enrollment, access exclusive on assessment (its six columns), share row exclusive on submission,
+-- access exclusive on storage.objects (its three new policies; a file being read or sent waits), access exclusive
+-- on write_log. Anything in flight is waited for up to five seconds; past that the file stops with "lock timeout"
+-- and nothing applied: run it again. One transaction.
 --
 -- == How to apply ==
 -- Only on Colin's OK. Tested on a throwaway PostgreSQL 17, ICU en-US and C (local-test/README.md, "Recordings").
@@ -94,9 +100,11 @@ begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
 
+lock table public.course in share row exclusive mode;
 lock table public.enrollment in share row exclusive mode;
 lock table public.assessment in access exclusive mode;
 lock table public.submission in share row exclusive mode;
+lock table storage.objects in access exclusive mode;
 lock table student_submit.write_log in access exclusive mode;
 
 do $guard$
@@ -125,7 +133,8 @@ begin
             ('public._work_hold()', 'e0479f5f0ab703fd3cd77f677ec34eb2'),
             ('public._work_class_max_bytes()', '3c5df6fb4a11ae55005ec87362fdf95e'),
             ('public._work_class_max_pages()', 'b8ccccd702ef8a8260bd7cf54bc9982a'),
-            ('public._work_max_bytes()', '1384cb1ea953d11cea982d60d87e5421')
+            ('public._work_max_bytes()', '1384cb1ea953d11cea982d60d87e5421'),
+            ('public._photo_log(uuid,text,integer,jsonb)', '53859922b32f0e4f2da95052edc130e2')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -138,9 +147,9 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('public._work_drop_expired(uuid)', '0cc9377e8d263f9ce991a04e0d970266', '694264f09b79854092646b1746612da1'),
-            ('public._photo_keep_class(uuid,timestamp with time zone)', '08b8b08fa78b80de514b4358cecab1fd', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
-            ('public._work_class_full(uuid,jsonb)', '5ba6a4c79d6862b3b9543be420bca532', '7ca7e68694ba24db901a896389df8e8c'),
+            ('public._work_drop_expired(uuid)', '0cc9377e8d263f9ce991a04e0d970266', '659e74fa25d56fbbb1f154e23a1e5e5e'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', '08b8b08fa78b80de514b4358cecab1fd', 'e853e9783617262a5c501d0c65369b81'),
+            ('public._work_class_full(uuid,jsonb)', '5ba6a4c79d6862b3b9543be420bca532', 'dd7995cc01d7b0655483e9c0d05ec035'),
             ('public.photo_lifecycle_nightly()', '02e987d7a5a8759031be114b90465854', '9d10506d4bfe6b73f412f59b497a6ee1'),
             ('public._assessment_work_json(uuid)', 'e281660216f4186fe3f374eeacaf2fe6', '7d6c4ec11842c13d6d1c2da74f2e868b')
             -- FINGERPRINTS-END
@@ -424,7 +433,7 @@ create table if not exists public.submission_recording (
     parts         jsonb not null,
     ms            bigint not null check (ms between 1 and 648000000),
     transcript    jsonb,
-    sent_by       uuid not null references public.enrollment (id) on delete cascade,
+    sent_by       uuid references public.enrollment (id) on delete set null,
     request_id    uuid not null,
     is_late       boolean not null default false,
     sent_at       timestamptz not null default now(),
@@ -438,7 +447,7 @@ create index if not exists submission_recording_request on public.submission_rec
 alter table public.submission_recording enable row level security;
 revoke all on table public.submission_recording from public, anon, authenticated, service_role;
 comment on table public.submission_recording is
-    'A recording as it was sent (2026120101): each part''s name, length, kept ranges and speakers at Send, and the students'' transcript if they sent one.';
+    'A recording as it was sent (2026120101): each part''s name, length, kept ranges and speakers at Send, and the students'' transcript if they sent one. sent_by is null once the student who pressed Send is deleted; the recording stays with the work it is on (often a partner''s).';
 
 create table if not exists public.recording_comments (
     submission_id uuid primary key references public.submission_recording (submission_id) on delete cascade,
@@ -466,8 +475,8 @@ comment on table public.recording_transcript is
 create table if not exists public.submission_link (
     submission_id uuid primary key references public.submission (id) on delete cascade,
     course_id     uuid not null references public.course (id) on delete cascade,
-    url           text not null check (char_length(url) between 10 and 2000 and url collate "C" ~ '^https?://[!-~]+$'),
-    sent_by       uuid not null references public.enrollment (id) on delete cascade,
+    url           text not null check (char_length(url) between 12 and 2000 and url collate "C" ~ '^https://[!-~]+$'),
+    sent_by       uuid references public.enrollment (id) on delete set null,
     request_id    uuid not null,
     added_at      timestamptz not null default now()
 );
@@ -476,7 +485,7 @@ create index if not exists submission_link_sent_by on public.submission_link (se
 alter table public.submission_link enable row level security;
 revoke all on table public.submission_link from public, anon, authenticated, service_role;
 comment on table public.submission_link is
-    'A link a student sent as their work (2026120101): https or http, printable characters only.';
+    'A link a student sent as their work (2026120101): https only, printable characters only. sent_by is null once that student is deleted; the link stays with the work it is on.';
 
 -- == 6. A part going queues its file; a sent recording going lets go of the parts the student deleted ==
 create or replace function public._recording_part_removed()
@@ -583,25 +592,41 @@ declare
           '     where course_id = p_course_id and status = ''uploading'' and started_at < now() - _work_hold();
 ',
           '     where course_id = p_course_id and status = ''uploading'' and started_at < now() - _work_hold();
-    -- 2026120101: a recording''s part not finished in two hours goes too (its trigger queues the file).
-    delete from recording_part
-     where course_id = p_course_id and status = ''uploading'' and created_at < now() - _work_hold();
+    -- 2026120101: a recording''s part not finished in two hours goes too (its trigger queues the file), and is
+    -- counted with the sends that went, so the nightly log says so.
+    with gone as (delete from recording_part
+                   where course_id = p_course_id and status = ''uploading'' and created_at < now() - _work_hold()
+               returning 1)
+    select _n + count(*) into _n from gone;
 '],
     array['public._photo_keep_class(uuid,timestamp with time zone)',
           '         where s.id = o.submission_id and s.course_id = p_course_id and s.state = ''sent'' and o.started_at < _cutoff;
 ',
           '         where s.id = o.submission_id and s.course_id = p_course_id and s.state = ''sent'' and o.started_at < _cutoff;
-        -- 2026120101: recordings'' parts go with the pages, by the same rule, sent or not.
-        delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff;
+        -- 2026120101: recordings'' parts go with the pages, by the same rule, sent or not, and are logged, so a
+        -- class whose only work is audio never loses it unsaid.
+        with gone as (delete from recording_part p where p.course_id = p_course_id and p.created_at < _cutoff returning 1)
+        select count(*) into _parts from gone;
+        if _parts > 0 then
+            perform _photo_log(p_course_id, ''keep_photos_until'', _parts,
+                               jsonb_build_object(''before'', _cutoff, ''recording_parts'', _parts, ''rule'', ''not_opened_a_year'', ''last_opened'', _opened));
+        end if;
+'],
+    array['public._photo_keep_class(uuid,timestamp with time zone)',
+          '    _pages   int := 0;
+',
+          '    _pages   int := 0;
+    _parts   int := 0;   -- 2026120101: recordings'' parts the 365-day rule took
 '],
     array['public._work_class_full(uuid,jsonb)',
           '             where s.course_id = p_course_id) u,
 ',
           '             where s.course_id = p_course_id) u0
-     -- 2026120101: a class''s recordings count with its photos (a part is one file; its stored size, or the size declared)
+     -- 2026120101: a class''s recordings count with its photos once they are stored (a part still uploading
+     -- counts only against its student''s own limits, so no one student''s uploads can fill the class)
      cross join lateral (select u0.pages,
-                                u0.bytes + (select coalesce(sum(coalesce(p.bytes, p.declared_bytes)), 0)
-                                              from recording_part p where p.course_id = p_course_id)::bigint as bytes) u,
+                                u0.bytes + (select coalesce(sum(p.bytes), 0)
+                                              from recording_part p where p.course_id = p_course_id and p.status = ''ready'')::bigint as bytes) u,
 '],
     array['public._assessment_work_json(uuid)',
           '                              ''students_see_markup'', a.students_see_markup)
@@ -630,9 +655,9 @@ begin
     _def := pg_get_functiondef(_fn::regprocedure);
     if md5(_def) = (select v.becomes from (values
         -- FINGERPRINTS-BEGIN patched
-        ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
-        ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
-        ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
+        ('public._work_drop_expired(uuid)', '659e74fa25d56fbbb1f154e23a1e5e5e'),
+        ('public._photo_keep_class(uuid,timestamp with time zone)', 'e853e9783617262a5c501d0c65369b81'),
+        ('public._work_class_full(uuid,jsonb)', 'dd7995cc01d7b0655483e9c0d05ec035'),
         ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1'),
         ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b')
         -- FINGERPRINTS-END
@@ -668,9 +693,9 @@ begin
             ('public._recording_part_removed()', 'ccb924bbe5e9b6d8d9fe2217cc1edb36'),
             ('public._submission_recording_removed()', '45e45cb40151404fd40c8f5776830117'),
             ('fv_private.audio_read_allowed(text)', '044bc0dd7907b077abc46371f3a938ca'),
-            ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
-            ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
-            ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
+            ('public._work_drop_expired(uuid)', '659e74fa25d56fbbb1f154e23a1e5e5e'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', 'e853e9783617262a5c501d0c65369b81'),
+            ('public._work_class_full(uuid,jsonb)', 'dd7995cc01d7b0655483e9c0d05ec035'),
             ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1'),
             ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b')
             -- FINGERPRINTS-END
