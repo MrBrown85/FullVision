@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { runInNewContext } from 'vm';
 
 /* What keeps AudioSqueeze (slice A12) from losing or stalling a student's work on a phone, in Chromium and WebKit,
    against the built site with the live pages' policy: one squeeze at a time across the page; a worker that goes
@@ -13,6 +14,38 @@ const WORKER_CSP = (() => {
   const m = /\/shared\/audio-squeeze-worker\.js\n\s+Content-Security-Policy: (.+)/.exec(text);
   return m[1].trim();
 })();
+
+/**
+ * A 31-minute Opus-in-WebM part, built here in Node in well under a second rather than squeezed in the page: a
+ * second of silence encoded by the app's own libopus (vendor/opus/opus.wasm), its packets repeated, written by the
+ * app's own WebM writer (shared/audio-squeeze-webm.js) with the length in its head, as every squeezed part has.
+ */
+function longPart(minutes) {
+  const ctx = { self: {} };
+  runInNewContext(readFileSync(resolve(__dirname, '../shared/audio-squeeze-webm.js'), 'utf-8'), ctx);
+  const mod = new WebAssembly.Module(readFileSync(resolve(__dirname, '../vendor/opus/opus.wasm')));
+  const imports = {};
+  WebAssembly.Module.imports(mod).forEach(i => ((imports[i.module] = imports[i.module] || {})[i.name] = () => 0));
+  const ex = new WebAssembly.Instance(mod, imports).exports;
+  if (ex._initialize) ex._initialize();
+  const st = ex.malloc(ex.opus_encoder_get_size(1));
+  ex.opus_encoder_init(st, 48000, 1, 2049);
+  const pcm = ex.malloc(960 * 2);
+  const out = ex.malloc(4000);
+  new Uint8Array(ex.memory.buffer, pcm, 960 * 2).fill(0);
+  const second = [];
+  for (let k = 0; k < 50; k++) {
+    const n = ex.opus_encode(st, pcm, 960, out, 4000);
+    second.push(new Uint8Array(ex.memory.buffer, out, n).slice());
+  }
+  const pieces = [];
+  const w = new ctx.self.AudioSqueezeWebm.WebmWriter(p => pieces.push(Buffer.from(p)));
+  const ms = minutes * 60000;
+  w.open({ preSkip: 312, inputRate: 48000, durationMs: ms });
+  for (let at = 0; at < ms; at += 20) w.packet(second[(at / 20) % 50], at);
+  w.end();
+  return { bytes: Buffer.concat(pieces), ms };
+}
 
 const makeWav = ({ sec, rate = 16000 }) => {
   const n = Math.round(sec * rate);
@@ -59,6 +92,11 @@ async function open(page, { memory, worker } = {}) {
     memory === undefined ? null : memory,
   );
   if (worker) await page.route('**/shared/audio-squeeze-worker.js', worker);
+  // FV_CPU_SLOW=6: the page's CPU slowed six times (Chromium only), as on GitHub's runners.
+  if (process.env.FV_CPU_SLOW && page.context().browser().browserType().name() === 'chromium')
+    await (
+      await page.context().newCDPSession(page)
+    ).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU_SLOW) });
   await page.goto('/s/');
   await page.evaluate(`window.makeWav = ${makeWav.toString()};`);
 }
@@ -74,7 +112,7 @@ test('one squeeze at a time: three started together run one after another, never
 }) => {
   await open(page, { memory: 8 });
   const r = await page.evaluate(async () => {
-    const files = [makeWav({ sec: 20 }), makeWav({ sec: 20 }), makeWav({ sec: 20 })];
+    const files = [1, 2, 3].map(() => makeWav({ sec: 20, rate: 48000 }));
     const res = await Promise.all(files.map(f => AudioSqueeze.squeeze(f)));
     return { ms: res.map(x => x.ms), workers: window.__workers };
   });
@@ -113,10 +151,13 @@ test('a worker that goes quiet is given up, and the next squeeze still runs', as
 test('a phone or tablet will not decode a part longer than 30 minutes to play it: one sentence, no whole decode', async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  const part = longPart(31);
+  await page.route('**/__fixture/long-part.webm', r =>
+    r.fulfill({ status: 200, contentType: 'audio/webm', body: part.bytes }),
+  );
   await open(page, { memory: undefined }); // a device that does not say its memory, as every iPhone and iPad
-  const r = await page.evaluate(async () => {
-    const res = await AudioSqueeze.squeeze(makeWav({ sec: 31 * 60 }), { always: true });
+  const r = await page.evaluate(async ms => {
+    const res = { blob: await (await fetch('/__fixture/long-part.webm')).blob(), ms };
     const can = HTMLMediaElement.prototype.canPlayType;
     HTMLMediaElement.prototype.canPlayType = function (t) {
       return /wav/.test(t) ? can.call(this, t) : '';
@@ -129,16 +170,20 @@ test('a phone or tablet will not decode a part longer than 30 minutes to play it
       urlOf: () => Promise.resolve(res.blob),
     });
     const said = new Promise(r => player.on('error', e => r(e.message)));
+    const t0 = performance.now();
     Promise.resolve(player.play()).catch(() => {});
     const words = await said;
+    const tookMs = performance.now() - t0;
     player.destroy();
     const short = await AudioSqueeze.squeeze(makeWav({ sec: 4 }));
     const wav = await AudioSqueeze.toWav(short.blob);
-    return { small: AudioSqueeze.small(), words, decoded, shortWav: wav.size };
-  });
+    return { small: AudioSqueeze.small(), words, decoded, shortWav: wav.size, tookMs };
+  }, part.ms);
   expect(r.small).toBe(true);
   expect(r.words).toBe('This part is too long to play on this device. Play it on a computer.');
   expect(r.decoded).toBe(0);
+  // Refused from the part's first bytes, not after reading or decoding it: well under a second on any runner.
+  expect(r.tookMs).toBeLessThan(3000);
   expect(r.shortWav).toBeGreaterThan(4 * 32000); // a short part still plays through the fallback
 });
 

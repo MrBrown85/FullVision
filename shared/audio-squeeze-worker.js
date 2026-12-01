@@ -159,6 +159,9 @@
    * let go, so the WAV is never held twice. @param {any} m
    */
   async function sqUnpack(m) {
+    // A part whose head says it is too long is refused from those first bytes: the rest is never read.
+    var said = scope.AudioSqueezeRead.headMs(new Uint8Array(await m.blob.slice(0, 4096).arrayBuffer()));
+    if (said > m.maxMs) throw sqStop('long');
     var src = scope.AudioSqueezeRead.readOpus(new Uint8Array(await m.blob.arrayBuffer()));
     if (src.packets.length * 20 > m.maxMs) throw sqStop('long');
     var dec = await Opus.decoder(PLAY_RATE);
