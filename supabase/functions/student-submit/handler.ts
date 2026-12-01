@@ -9,7 +9,8 @@
 // bulletin-routes.ts: bulletins, bulletin-seen, bulletin-react and
 // bulletin-files; and a quiz, in quiz-routes.ts: quiz, quiz-save, quiz-send,
 // quiz-list (which pieces are quizzes) and quiz-result (the returned view); and Write Your Work, in
-// writing-routes.ts: writing, writing-save and writing-send.
+// writing-routes.ts: writing, writing-save and writing-send; and recordings, in recording-routes.ts: rec-list,
+// rec, the rec-part routes, rec-links, rec-send, rec-unsend, rec-link and rec-feedback.
 // The SQL functions (migrations/2026110904_student_sessions_page.sql for a
 // card, and the ones after) hold every rule; this file only checks the
 // request's shape, refuses to run outside ca-central-1, turns the caller's IP
@@ -37,6 +38,8 @@ import { QUIZ_ROUTES, makeQuizRoutes } from './quiz-routes.ts';
 // Write Your Work: the draft, its saves and a send with writing (writing-routes.ts).
 import { MAX_REQUEST as MAX_WRITING_REQUEST, WRITING_ROUTES, makeWritingRoutes } from './writing-routes.ts';
 import { ORIGINAL_ROUTES, makeOriginalRoutes } from './original-routes.ts';
+// Recordings: parts, Send and Unsend, a link, the teacher's comments (recording-routes.ts).
+import { RECORDING_ROUTES, makeRecordingRoutes } from './recording-routes.ts';
 
 export type Db = {
   // One statement (card-routes.ts and the other route files) with its parameters. Gives back the function's reply.
@@ -251,6 +254,7 @@ export function makeHandler(opts: Options) {
     removal,
     whoIs: opts.whoIs || null,
   });
+  const recordingRoute = makeRecordingRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const revisionRoute = makeRevisionRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const sendRoute = makeSendRoutes({
     removal,
@@ -326,7 +330,9 @@ export function makeHandler(opts: Options) {
                         ? writingRoute
                         : Object.hasOwn(ORIGINAL_ROUTES, route)
                           ? originalRoute
-                          : null;
+                          : Object.hasOwn(RECORDING_ROUTES, route)
+                            ? recordingRoute
+                            : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
       return reply(500, { ok: false, error: 'server' }, origin);

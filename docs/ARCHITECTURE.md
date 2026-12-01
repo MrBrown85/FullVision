@@ -224,7 +224,8 @@ Desktop or mobile modules then layer on top of that shared runtime.
 
 ### Other shared modules
 
-- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`). Loaded after `shared/rubric-comments.js`, outside the numbered core list.
+- `shared/recording-model.js`, `shared/data-recordings.js`, `shared/seed-recordings.js` (audio submissions' seam: a recording's arithmetic as pure functions; what the teacher reads of a sent recording, kept in `localStorage` in Demo Mode; the sample recording, called by `seed-data.js`) and `s/rec-data.js` (the student page's recordings, complete in Demo Mode, `RecData.demo(preset)`). Their live halves, `shared/data-recordings-live.js` (`RecordingDataLive`: `list_course_recordings` and the teacher's three recording writes) and `s/rec-data-live.js` (`RecDataLive`: the student-submit `rec-*` routes), load right after each and are reached only outside Demo Mode.
+  Loaded after `shared/rubric-comments.js`, outside the numbered core list.
 
 Modules in `shared/` that are not in the boot list above, each loaded by the page that needs it:
 

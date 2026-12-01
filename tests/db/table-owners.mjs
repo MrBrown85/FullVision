@@ -57,6 +57,9 @@ export const OWNERS = {
   'public.photo_check_log': 'rls_test.of_course(t.course_id)',
   'public.photo_keep_check': 'rls_test.of_course(t.course_id)',
   'public.push_subscription': 't.teacher_id',
+  'public.recording_comments': 'rls_test.of_submission(t.submission_id)',
+  'public.recording_part': 'rls_test.of_course(t.course_id)',
+  'public.recording_transcript': 'rls_test.of_submission(t.submission_id)',
   'public.question': 'rls_test.of_questionnaire(t.questionnaire_id)',
   'public.quiz': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_answer': 'rls_test.of_assessment(t.assessment_id)',
@@ -88,7 +91,9 @@ export const OWNERS = {
   'public.submission': 'rls_test.of_course(t.course_id)',
   'public.submission_file': 'rls_test.of_submission(t.submission_id)',
   'public.submission_file_removal': 'rls_test.of_course(t.course_id)',
+  'public.submission_link': 'rls_test.of_course(t.course_id)',
   'public.submission_original': 'rls_test.of_course(t.course_id)',
+  'public.submission_recording': 'rls_test.of_course(t.course_id)',
   'public.submission_writing': 'rls_test.of_submission(t.submission_id)',
   'public.support_report': 't.teacher_id',
   'public.tag': 'rls_test.of_section(t.section_id)',
@@ -130,4 +135,10 @@ export const NO_TEACHER = {
 /* Tables that a file in migrations/ adds and live does not have yet. Each is tested only when it is
    there (FV_DB_TEST_APPLY naming that file); until then it is expected to be missing. Take the line
    out once the file is applied and migrations/baseline/ is refreshed. */
-export const NOT_YET_APPLIED = {};
+export const NOT_YET_APPLIED = {
+  'public.recording_part': 'migrations/2026120101_audio.sql',
+  'public.submission_recording': 'migrations/2026120101_audio.sql',
+  'public.recording_comments': 'migrations/2026120101_audio.sql',
+  'public.recording_transcript': 'migrations/2026120101_audio.sql',
+  'public.submission_link': 'migrations/2026120101_audio.sql',
+};
