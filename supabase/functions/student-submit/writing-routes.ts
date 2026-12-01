@@ -130,6 +130,7 @@ export const ERRORS = {
 // U+0000 to U+001F and U+007F to U+009F, as shared/writing-model.js has it), and no lone surrogate (jsonb cannot hold one).
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const LINK = /^(https?:\/\/|mailto:)[^\u0000-\u0020\u007f-\u009f]+$/;
+const HIGHLIGHTS = ['y', 'g', 'b', 'p'];
 const points = (s: string): number => [...s].length;
 const only = (v: Json, keys: string[]): boolean => Object.keys(v).every(k => keys.includes(k));
 
@@ -138,16 +139,19 @@ function need(test: boolean): void {
   if (!test) throw new Broken('writing');
 }
 
-/* One line's runs, rebuilt: each {x, b?, i?, u?, a?}, and the line's plain text. */
+/* One line's runs, rebuilt: each {x, b?, i?, u?, a?, h?, sup?, sub?}, and the line's plain text. h is a highlight
+   ('y', 'g', 'b' or 'p'); sup and sub are true and never both (2026120102_writing_marks.sql). */
 function runs(v: unknown): { c: Json[]; text: string } {
   need(Array.isArray(v) && v.length <= MAX_RUNS);
   const c = (v as unknown[]).map(r => {
-    need(isObject(r) && only(r, ['x', 'b', 'i', 'u', 'a']) && typeof r.x === 'string');
+    need(isObject(r) && only(r, ['x', 'b', 'i', 'u', 'a', 'h', 'sup', 'sub']) && typeof r.x === 'string');
     const x = r as Json;
     const text = x.x as string;
     need(points(text) >= 1 && points(text) <= MAX_CHARS && !CONTROL.test(text));
     const run: Json = { x: text };
-    for (const k of ['b', 'i', 'u']) if (k in x) need((run[k] = x[k]) === true);
+    for (const k of ['b', 'i', 'u', 'sup', 'sub']) if (k in x) need((run[k] = x[k]) === true);
+    need(!(run.sup && run.sub));
+    if ('h' in x) need(HIGHLIGHTS.includes((run.h = x.h) as string));
     if ('a' in x) {
       const a = x.a;
       need(typeof a === 'string' && points(a) <= MAX_LINK && LINK.test(a) && !CONTROL.test(a));
