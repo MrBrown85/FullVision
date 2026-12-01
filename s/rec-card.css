@@ -552,3 +552,9 @@
 .sp-rcr .sp-rec-foot-plain {
   margin: 0 -16px -16px;
 }
+
+/* Page-view.css gives every .sp-btn in a card no border; Unsend keeps its line (artboard 20). */
+.sp-view .sp-rc .sp-btn-line {
+  border: 1px solid var(--sp-line);
+  background: #fff;
+}
