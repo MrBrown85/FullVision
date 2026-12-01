@@ -37,6 +37,9 @@ describe('Content-Security-Policy', () => {
     );
     expect(directives['script-src']).toMatch(/^'self' 'nonce-[^']+'/);
     expect(directives['script-src']).not.toContain('unsafe-inline');
+    // WebAssembly may compile (the transcript engine, shared/transcribe.js); eval stays shut.
+    expect(directives['script-src'].split(' ')).toContain("'wasm-unsafe-eval'");
+    expect(directives['script-src'].split(' ')).not.toContain("'unsafe-eval'");
     expect(directives['base-uri']).toBe("'self'");
     expect(directives['object-src']).toBe("'none'");
     expect(directives['frame-ancestors']).toBe("'none'");

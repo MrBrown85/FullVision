@@ -281,3 +281,52 @@ for (const font of FONTS) {
     }
   });
 }
+
+/* The player's bar when the grader shows a recording (teacher/grader-audio.js, board 44): the same bar, 40 px
+   with 32 px controls, nothing cut off or past the window, in the page font and the wide one. */
+for (const font of FONTS) {
+  test(`the grader's recording bar: 32 px controls, nothing cut off (${font} font)`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // the dialog's pop-in scales it while it opens
+    await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+    await open(page, '/dashboard');
+    await page.waitForFunction(
+      () => typeof RecordingData !== 'undefined' && RecordingData.of(getActiveCourse(), 'sci8a5', 'st9'),
+    );
+    for (const [width, height] of [
+      [1366, 657],
+      [1280, 720],
+      [1920, 1000],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(r => window.Router.navigate(r), '/gradebook');
+      await useFont(page, font);
+      await page.locator('.gb-scores-cell[data-sid="st9"][data-aid="sci8a5"]').click();
+      const dialog = page.locator('#grader-overlay .grader-dialog');
+      await expect(dialog.locator('.gra-card')).toBeVisible();
+      const m = await dialog.evaluate(d => {
+        const bar = d.querySelector('.grader-work-bar');
+        const h = el => Math.round(el.getBoundingClientRect().height);
+        const controls = [...bar.querySelectorAll(':scope button:not(.seg-btn), :scope .seg')].filter(
+          el => el.getBoundingClientRect().width > 0,
+        );
+        const cut = [...bar.querySelectorAll('button, span')].filter(
+          el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0,
+        );
+        return {
+          bar: h(bar),
+          controls: [...new Set(controls.map(h))],
+          cut: cut.map(el => el.className + ' ' + el.textContent.trim()),
+          inside: bar.getBoundingClientRect().right <= window.innerWidth,
+        };
+      });
+      const at = font + ' ' + width + 'x' + height;
+      expect(m.bar, at).toBe(40);
+      expect(m.controls, at).toEqual([32]);
+      expect(m.cut, at).toEqual([]);
+      expect(m.inside, at).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#grader-overlay')).toHaveCount(0);
+    }
+  });
+}

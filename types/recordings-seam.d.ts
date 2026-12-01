@@ -19,7 +19,8 @@ type RecPart = {
 };
 type RecMember = { id: string; name: string; initials: string };
 type RecTranscript = { by: 'students' | 'teacher'; lang: string; lines: { at: number; part: string; text: string }[] };
-type RecComment = { id: string; at: number; crit: string | null; text: string };
+/** mark: a level the teacher clicked at that moment (its id starts mk-, its text may be empty); rec-feedback says so. */
+type RecComment = { id: string; at: number; crit: string | null; text: string; mark?: boolean };
 type Recording = {
   assessmentId: string;
   parts: RecPart[];
@@ -37,6 +38,12 @@ type Recording = {
   /** Added by the seam: the piece's name, and how its dates stand. */
   title?: string;
   window?: 'open' | 'late' | 'closed';
+  /** Sent Again (added with the database slice): returned for revision and not yet sent again. */
+  reviseBy?: string | null;
+  whatToFix?: string;
+  /** The teacher's copy only: which sending this is, and the first sending to compare (null for a first one). */
+  version?: number;
+  first?: { sentAt: string | null; parts: RecPart[] } | null;
 };
 type RecSettings = {
   takesRecording: boolean;
