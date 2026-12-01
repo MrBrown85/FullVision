@@ -145,25 +145,28 @@ Work Together's screens (G2 on the student page, G3 for the teacher) are written
 **`s/team-data.js` → `window.TeamData`** (student; every call returns a Promise):
 
 ```js
-/** @typedef {{ id:string, name:string, initials:string, joinedAt:string, isMe:boolean, startedIt:boolean }} TeamMember
+/** @typedef {{ id:string, name:string, initials:string, joinedAt:string|null, isMe:boolean, startedIt:boolean, invited:boolean }} TeamMember
  * @typedef {{ state:'none'|'asking'|'ok'|'no', code:string|null, members:TeamMember[], canStart:boolean,
- *   needsOk:boolean, max:number|null, byTeacher:boolean,
+ *   needsOk:boolean, max:number|null, byTeacher:boolean, alreadySent:boolean,
+ *   invite:{ from:{ id, name, initials }, members:{ id, name, initials }[] }|null,
  *   last:{ members:{ id, name, initials }[], fromTitle:string }|null }} TeamState
  *  state 'asking': the group works now and waits for the teacher's OK; 'no': the teacher said No, the group is gone
  *  (members are who was in it, code is null, canStart is true again). byTeacher: a group the teacher made (no code).
  *  last: the student's last group in the class, offered as Same Group as Last Time while they are in none. */
 TeamData.get(aid); // TeamState
-TeamData.start(aid); // TeamState with a new code; refusals closed, already_in_group, not_allowed
-TeamData.join(aid, code); // TeamState; wrong_code, full, closed, too_many_tries, already_in_group, not_allowed
-TeamData.leave(aid); // TeamState ('none'); not_in_group
-TeamData.remove(aid, memberId); // TeamState; not_in_group (also for the student's own id: they Leave)
-TeamData.again(aid); // TeamState: Same Group as Last Time; no_last_group, closed, already_in_group
+TeamData.start(aid); // TeamState with a new code; refusals closed, already_in_group, already_sent, not_allowed
+TeamData.join(aid, code); // TeamState; wrong_code, full, closed, too_many_tries, already_in_group, already_sent, not_allowed
+TeamData.leave(aid); // TeamState ('none'); not_in_group, closed, graded
+TeamData.remove(aid, memberId); // TeamState; not_in_group (also for the student's own id: they Leave), closed, graded
+TeamData.again(aid); // TeamState: Same Group as Last Time, the starter alone, the others invited; no_last_group, closed, already_in_group, already_sent
+TeamData.accept(aid); // TeamState: join the group that invited this student, no code; the refusals of a join, not_invited
+TeamData.decline(aid); // TeamState; not_invited
 TeamData.cleanCode(text); // what was typed, as a code: capitals, code letters only, four at most
 TeamData.LETTERS; // 'BCDFGHJKMNPQRSTVWXYZ': no vowels, no I, O or L
-TeamData.demo(preset); // Demo Mode: 'none' | 'started' (59) | 'waiting' (70) | 'ok' | 'refused' | 'closed'
+TeamData.demo(preset); // Demo Mode: 'none' | 'started' (59) | 'waiting' (70) | 'ok' | 'refused' | 'closed' | 'invited' | 'sent'
 ```
 
-A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls over the `student-submit` routes `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`. Demo Mode's world is in memory (`s/team-data-demo.js`): Cece; in `none`, KTVM is Noor and Sam's group to join, HZPN is full (the piece allows four), and Same Group as Last Time offers Jordan and Liam from Light Refraction Lab (69); in `started`, `waiting`, `ok` and `refused`, KTVM is Cece's own with Jordan and Liam (59, 70). Ten join tries an hour, right or wrong. A sign-out forgets it.
+Invited members (`invited: true`) are listed after the members and are not in the group: nobody is put in a group without their own act (`docs/decisions/2026-12-01-work-together-privacy.md`). A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls over the `student-submit` routes `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`, `team-accept`, `team-decline`. Demo Mode's world is in memory (`s/team-data-demo.js`): Cece; in `none`, KTVM is Noor and Sam's group to join, HZPN is full (the piece allows four), and Same Group as Last Time offers Jordan and Liam from Light Refraction Lab (69); in `started`, `waiting`, `ok` and `refused`, KTVM is Cece's own with Jordan and Liam (59, 70). Ten join tries an hour, right or wrong. A sign-out forgets it.
 
 **`shared/data-teams.js` → `window.TeamRequests`** (teacher, desktop and phone):
 
@@ -174,7 +177,7 @@ A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls o
 TeamRequests.asking(cid); // Promise<[{ assessmentId, title, groups:TeamAsk[] }]>, oldest ask first
 TeamRequests.count(cid, aid); // number asking on the piece (aid omitted: the class), from what was last loaded
 TeamRequests.refresh(cid); // Promise: read again (signed in)
-TeamRequests.answer(cid, aid, teamId, 'ok' | 'no'); // Promise<{ ok, state }>; not_found, answered
+TeamRequests.answer(cid, aid, teamId, 'ok' | 'no', askedAt); // Promise<{ ok, state }>; not_found, answered, changed (the group changed since askedAt)
 TeamRequests.okAll(cid, aid); // Promise<{ ok, count }>
 TeamRequests.changeGroups(cid, aid, groups); // groups: string[][], a list under two is Not in a Group
 //   → Promise<{ moved:[{ id, from, to }], joined:[{ group, order }], stayed:[{ id }] }>

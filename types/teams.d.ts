@@ -5,9 +5,10 @@ interface TeamMember {
   id: string;
   name: string;
   initials: string;
-  joinedAt: string;
+  joinedAt: string | null;
   isMe: boolean;
   startedIt: boolean;
+  invited: boolean;
 }
 /** The student's group on one piece, as TeamData.get answers it. */
 interface TeamState {
@@ -18,6 +19,11 @@ interface TeamState {
   needsOk: boolean;
   max: number | null;
   byTeacher: boolean;
+  alreadySent: boolean;
+  invite: {
+    from: { id: string; name: string; initials: string };
+    members: { id: string; name: string; initials: string }[];
+  } | null;
   last: { members: { id: string; name: string; initials: string }[]; fromTitle: string } | null;
 }
 type TeamRefusal =
@@ -29,6 +35,10 @@ type TeamRefusal =
   | 'not_in_group'
   | 'not_allowed'
   | 'no_last_group'
+  | 'already_sent'
+  | 'not_invited'
+  | 'graded'
+  | 'changed'
   | 'off'
   | 'signed_out';
 interface TeamDataApi {
@@ -38,6 +48,8 @@ interface TeamDataApi {
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
   again(aid: string): Promise<TeamState>;
+  accept(aid: string): Promise<TeamState>;
+  decline(aid: string): Promise<TeamState>;
 }
 /** A group asking for the teacher's OK (shared/data-teams.js). */
 interface TeamAsk {
@@ -66,7 +78,13 @@ interface TeamRequestsApi {
   asking(cid: string): Promise<{ assessmentId: string; title: string; groups: TeamAsk[] }[]>;
   count(cid: string, aid?: string): number;
   refresh(cid: string): Promise<unknown>;
-  answer(cid: string, aid: string, teamId: string, answer: 'ok' | 'no'): Promise<{ ok: true; state: 'ok' | 'no' }>;
+  answer(
+    cid: string,
+    aid: string,
+    teamId: string,
+    answer: 'ok' | 'no',
+    askedAt?: string,
+  ): Promise<{ ok: true; state: 'ok' | 'no' }>;
   okAll(cid: string, aid: string): Promise<{ ok: true; count: number }>;
   changeGroups(cid: string, aid: string, groups: string[][]): Promise<TeamChange>;
   madeByStudents(cid: string, aid: string): TeamMade[];
@@ -79,7 +97,7 @@ interface Window {
     LETTERS: string;
     cleanCode(text: string): string;
     initials(name: string): string;
-    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed'): void;
+    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'invited' | 'sent'): void;
   };
   TeamDataLive?: TeamDataApi;
   // Demo Mode's made-up world on the student page (s/team-data-demo.js).
