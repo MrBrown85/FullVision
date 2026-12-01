@@ -101,4 +101,15 @@ describe('TakeSync without a live half, or with a device store that fails', () =
     expect(D().server.pieces('w', STUDENT)).toEqual([]);
     expect(sync.status(take).queued).toBe(0);
   });
+
+  it('a slow device store never leaves behind a piece the server already has', async () => {
+    const real = dev().memoryStore();
+    const slow = { ...real, put: (...a) => new Promise(r => setTimeout(() => r(real.put(...a)), 500)) };
+    const sync = window.TakeSyncMake({ demo: true, store: slow, student: STUDENT });
+    const take = sync.begin('w', { mime: 'audio/webm' });
+    sync.push(take, 0, new Blob(['a']), 1000);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(D().server.pieces('w', STUDENT)).toEqual([0]);
+    expect(await sync.device.keys()).toEqual([]);
+  });
 });

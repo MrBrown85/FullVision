@@ -126,30 +126,35 @@
 
   /** @param {() => any} getStore the store, looked up each call (it may arrive after this file) */
   function make(getStore) {
+    // One store call at a time, in the order asked: a piece saved just before the server confirmed it must not be
+    // written after it was forgotten.
+    var tail = Promise.resolve();
+    /** @param {(s: any) => any} fn @param {any} fallback */
+    var use = function (fn, fallback) {
+      var p = tail.then(() => dvUse(getStore, fn, fallback));
+      tail = p.then(() => undefined);
+      return p;
+    };
     return {
       /** @param {any} take @param {number} seq @param {Blob} blob @param {number} ms */
       save: function (take, seq, blob, ms) {
-        return dvUse(getStore, s => s.put(keyOf(take, seq), 0, blob, take.mime, ms), false);
+        return use(s => s.put(keyOf(take, seq), 0, blob, take.mime, ms), false);
       },
       /** @param {any} take @param {number} seq */
       forget: function (take, seq) {
-        return dvUse(getStore, s => s.clear(keyOf(take, seq)), undefined);
+        return use(s => s.clear(keyOf(take, seq)), undefined);
       },
       /** Every unsent piece on the device, of any student. */
       scan: function () {
-        return dvUse(getStore, dvScan, []);
+        return use(dvScan, []);
       },
       /** @param {{ key: string }} row */
       forgetRow: function (row) {
-        return dvUse(getStore, s => s.clear(row.key), undefined);
+        return use(s => s.clear(row.key), undefined);
       },
       /** Every take key on this device (for a spec). @returns {Promise<string[]>} */
       keys: function () {
-        return dvUse(
-          getStore,
-          s => s.keys().then((/** @type {string[]} */ ks) => ks.filter(k => k.indexOf(PREFIX) === 0)),
-          [],
-        );
+        return use(s => s.keys().then((/** @type {string[]} */ ks) => ks.filter(k => k.indexOf(PREFIX) === 0)), []);
       },
     };
   }
