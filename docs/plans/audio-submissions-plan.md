@@ -189,7 +189,7 @@ A group students make is one of the piece's groups like any other (`assessment.g
 - `shared/audio-peaks.js` → `AudioPeaks.fromBlob(blob)`: `{ ms, peaks, silences, lead, tail }`.
 - `shared/audio-player.js` → `AudioPlayer.create({ segments, urlOf })`: plays kept ranges of several files as one timeline; `play`, `pause`, `seek`, `rate` (1, 1.5, 2, pitch kept), `skipSilence`, `boost` (a compressor and gain, also evens partners' loudness), `loop(a, b)`, `on('time' | 'part' | 'end')`; the playhead moves at constant speed; decodes to a WAV when the device cannot play the file.
 - `shared/audio-wave.js` → `AudioWave`: bars from peaks (2 px gap, radius 2), played and ahead colours, part boundaries, pins, the loop band, per artboard 15.
-- The Content-Security-Policy gains `media-src 'self' blob:` (pages only play object URLs they fetched). The transcript slice adds `'wasm-unsafe-eval'`.
+- The Content-Security-Policy gains `media-src 'self' blob:` (pages only play object URLs they fetched). The transcript slice needs no addition for WebAssembly: a real run of the model under this policy (Chromium and WebKit) needed no `'wasm-unsafe-eval'`, so the policy keeps none.
 
 ### The database (migrations, each applied only on Colin's OK)
 

@@ -28,8 +28,8 @@ async function cspOf(page, path) {
   const header = res.headers()['content-security-policy'] || '';
   expect(header).toMatch(/script-src 'self' 'nonce-[0-9a-f-]+'/);
   // The policy as it is: no eval, no blob: or data: script, and workers only
-  // from this site. WebAssembly may compile ('wasm-unsafe-eval', for the
-  // transcript engine, shared/transcribe.js), which allows no eval.
+  // from this site. WebAssembly needs no exception: the transcript engine
+  // (shared/transcribe.js) compiles it in a worker the policy does not hold.
   expect(header).not.toMatch(/'unsafe-eval'/);
   const directive = name => (header.split(';').find(d => d.trim().startsWith(name + ' ')) || '').trim();
   expect(directive('script-src')).not.toMatch(/blob:|data:/);

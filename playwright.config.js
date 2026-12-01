@@ -56,7 +56,8 @@ export default defineConfig({
              test --project=webkit-teacher */
           {
             name: 'webkit-teacher',
-            testMatch: /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand)\.spec\.js$/,
+            testMatch:
+              /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand|grader-transcript-real)\.spec\.js$/,
             use: { browserName: 'webkit' },
           },
           /* Teachers' phones are mostly iPhones: the phone's grader, Students
