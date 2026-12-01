@@ -8,7 +8,9 @@
      Safari has only webkitPreservesPitch, so both are set.
    - Older Safari plays Opus in WebM unevenly from an <audio> element (WebKit
      bugs 183852, 238546, 245428). When canPlayType says '' for a part's type,
-     the part is decoded with decodeAudioData and played as a WAV object URL;
+     the part is decoded and played as a WAV object URL: an Opus file by the
+     app's own decoder (AudioSqueeze.toWav, libopus in a worker), anything
+     else, or Opus that decoder cannot read, by decodeAudioData;
      when that fails too, the player reports an 'error' with code 'decode'.
      The page's connect-src has no blob:, so a part given as an object URL
      cannot be fetched back for decoding: urlOf may resolve to the Blob
@@ -76,10 +78,12 @@
     }
     return bytesOf(src)
       .then(function (blob) {
-        return window.AudioPeaks.decode(blob);
+        var whole = () => window.AudioPeaks.decode(blob).then(window.AudioPeaks.wav);
+        // Opus goes through the app's own decoder first (shared/audio-squeeze.js, slice A12), then decodeAudioData.
+        return window.AudioSqueeze && window.AudioSqueeze.canUnpack(type) ? window.AudioSqueeze.toWav(blob).catch(whole) : whole();
       })
-      .then(function (buf) {
-        var wavUrl = URL.createObjectURL(window.AudioPeaks.wav(buf));
+      .then(function (wavBlob) {
+        var wavUrl = URL.createObjectURL(wavBlob);
         made(wavUrl);
         return wavUrl;
       });
