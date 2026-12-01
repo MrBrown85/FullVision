@@ -35,15 +35,14 @@ describe('TeamData with the flag off', () => {
 });
 
 describe('TeamData in Demo Mode', () => {
-  it('none (69): no group, Same Group as Last Time offers Jordan and Liam from Light Refraction Lab', async () => {
+  it('none (69): no group, and nothing offers a group from before (Colin, Dec 1)', async () => {
     const T = page();
     const got = await T.get(AID);
     expect(got.state).toBe('none');
     expect(got.canStart).toBe(true);
     expect(got.needsOk).toBe(true);
-    expect(got.last.fromTitle).toBe('Light Refraction Lab');
-    expect(got.last.members.map(m => m.name)).toEqual(['Jordan Kim', 'Liam Chen']);
-    expect(got.last.members.map(m => m.initials)).toEqual(['JK', 'LC']);
+    expect('last' in got).toBe(false);
+    expect(T.again).toBe(undefined);
   });
 
   it('started (59): code KTVM, Cece started it, Jordan and Liam joined after', async () => {
@@ -61,7 +60,6 @@ describe('TeamData in Demo Mode', () => {
     const times = got.members.map(m => Date.parse(m.joinedAt));
     expect(times[0] < times[1] && times[1] < times[2]).toBe(true);
     expect(got.canStart).toBe(false);
-    expect(got.last).toBe(null);
   });
 
   it('waiting (70), ok and refused', async () => {
@@ -104,8 +102,12 @@ describe('TeamData in Demo Mode', () => {
     expect(await refusal(T.join(AID, 'KTVM'))).toBe('too_many_tries');
   });
 
-  it('a closed piece takes no group', async () => {
+  it('a closed piece takes no group, and nobody leaves or is removed once it closes', async () => {
     const T = page();
+    T.demo('started');
+    ctx.TeamDataDemo.world().closed = true;
+    expect(await refusal(T.leave(AID))).toBe('closed');
+    expect(await refusal(T.remove(AID, 'demo-jordan'))).toBe('closed');
     T.demo('closed');
     expect((await T.get(AID)).canStart).toBe(false);
     expect(await refusal(T.start(AID))).toBe('closed');
@@ -132,12 +134,13 @@ describe('TeamData in Demo Mode', () => {
     expect(kept.members.map(m => m.id)).toEqual(['demo-jordan', 'demo-liam']);
   });
 
-  it('Same Group as Last Time puts the last group back together in one tap', async () => {
+  it('sent: a student who has sent work cannot start or join until they Unsend', async () => {
     const T = page();
-    const again = await T.again(AID);
-    expect(again.members.map(m => m.name)).toEqual(['Cece Adeyemi', 'Jordan Kim', 'Liam Chen']);
-    expect(again.state).toBe('asking');
-    expect(again.members[0].startedIt).toBe(true);
+    T.demo('sent');
+    const got = await T.get(AID);
+    expect(got).toMatchObject({ canStart: false, alreadySent: true });
+    expect(await refusal(T.start(AID))).toBe('already_sent');
+    expect(await refusal(T.join(AID, 'KTVM'))).toBe('already_sent');
   });
 
   it('each piece has its own group', async () => {
