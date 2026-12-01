@@ -47,7 +47,8 @@ window.RecActions = (function () {
       return P.oneSource(p, R.urls);
     }
     var t = key === 'take' ? R.take : R.saved;
-    return P.oneSource({ id: key, ms: t.ms, keep: [[0, t.ms]] }, /** @type {any} */ ({ [key]: t.url }));
+    var keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
+    return P.oneSource({ id: key, ms: t.ms, keep: keep }, /** @type {any} */ ({ [key]: t.url }));
   }
 
   /** @param {any} R @param {string} key */

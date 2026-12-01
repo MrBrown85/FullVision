@@ -1640,7 +1640,8 @@
   }
 
   function acceptFor(p) {
-    return (p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*') + SWD.accept(p);
+    var more = window.RecFile ? window.RecFile.accept(p) : ''; // a piece that takes a recording also takes audio (s/rec-file.js)
+    return (p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*') + SWD.accept(p) + more;
   }
 
   function head(title, sub, under) {
@@ -2057,6 +2058,7 @@
     var files = Array.prototype.slice.call(el.files || []);
     var retake = el.getAttribute('data-retake') || '';
     el.value = '';
+    if (window.RecFile && window.RecFile.fromSend(S.send, files)) return; // audio goes to the recording (s/rec-file.js)
     var word = SWD.onFiles(S.send, files, retake, wordHost); // a Word file becomes writing
     if (word) return word;
     var at = -1;

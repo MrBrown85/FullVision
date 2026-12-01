@@ -1,0 +1,408 @@
+/* Your Recording on a tablet and a computer (s/rec-wide*.js; artboards 52 and 51; values from 15).
+   The phone's one column is untouched below 640 px: the small waveform in a row is hidden there. */
+.sp-rec-mini-wave {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .sp-app:has(.sp-rec-wide),
+  .sp-main.sp-rec:has(.sp-rec-wide) {
+    max-width: none;
+  }
+  .sp-rec-wide {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    flex: 1;
+  }
+  .sp-rec-wide > .sp-send-msg,
+  .sp-rec-wide > .sp-rec-file-note {
+    grid-column: 1 / -1;
+  }
+  .sp-rec-w-parts,
+  .sp-rec-w-add {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .sp-rec-wide .sp-rec-row {
+    gap: 16px;
+    padding: 12px 16px 12px 8px;
+  }
+  .sp-rec-wide .sp-rec-handle {
+    width: 32px;
+    height: 48px;
+  }
+  .sp-rec-wide .sp-rec-row > .sp-rec-play {
+    width: 48px;
+    height: 48px;
+  }
+  .sp-rec-wide .sp-rec-open {
+    gap: 16px;
+  }
+  .sp-rec-wide .sp-rec-row-words {
+    flex: none;
+    width: 220px;
+  }
+  .sp-rec-wide .sp-rec-mini-wave {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+  }
+  .sp-rec-wide .sp-rec-mini-wave i {
+    background: #9cc2ec;
+  }
+  .sp-rec-wide .sp-rec-mini-wave i.on {
+    background: var(--sp-blue-fill);
+  }
+  .sp-rec-wide .sp-rec-renaming .sp-rec-rename-btns {
+    padding-left: 54px;
+  }
+
+  /* The play and send buttons, side by side. */
+  .sp-rec-w-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -24px -24px;
+    padding: 12px 24px calc(32px + env(safe-area-inset-bottom));
+    background: rgba(245, 245, 247, 0.96);
+    border-top: 1px solid #e5e5ea;
+  }
+  .sp-rec-wide .sp-rec-foot {
+    position: static;
+    flex-direction: row;
+    padding: 0;
+    margin: 0;
+    background: none;
+    gap: 12px;
+  }
+  .sp-rec-wide .sp-rec-foot .sp-btn {
+    flex: 1;
+    min-height: 52px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  /* A tablet: Record Part 3 and Choose From Files (artboard 52). */
+  .sp-rec-w-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sp-rec-w-big {
+    min-height: 120px;
+    border: 0;
+    border-radius: 16px;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 19px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .sp-rec-w-big-primary {
+    background: var(--sp-blue-fill);
+    color: #fff;
+  }
+  .sp-rec-w-big-tint {
+    background: rgba(0, 122, 255, 0.12);
+    color: #0058d0;
+  }
+  .sp-rec-w-disc {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sp-rec-w-big-tint svg {
+    box-sizing: content-box;
+    width: 26px;
+    height: 26px;
+    padding: 15px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .sp-rec-vm {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: var(--sp-shadow);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sp-rec-vm-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sp-rec-vm-tile {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 10px;
+    background: var(--sp-text);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sp-rec-vm-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .sp-rec-vm-x {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: #f0f0f3;
+    color: var(--sp-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sp-rec-vm-steps {
+    margin: 0;
+    padding-left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+}
+
+/* A computer: two panes in a card (artboard 51). */
+@media (min-width: 1024px) {
+  .sp-rec-wide.is-desk {
+    width: calc(100% - 80px);
+    margin: 24px auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: var(--sp-shadow);
+    padding: 24px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      'parts add'
+      'foot add';
+    grid-template-rows: auto 1fr;
+    column-gap: 24px;
+    align-items: start;
+    transition: none;
+  }
+  .sp-rec-wide.is-desk.is-over {
+    box-shadow: 0 0 0 3px var(--sp-blue-fill);
+  }
+  .sp-rec-wide.is-desk > .sp-send-msg,
+  .sp-rec-wide.is-desk > .sp-rec-file-note {
+    grid-area: auto;
+    grid-column: 1 / -1;
+  }
+  .is-desk .sp-rec-w-parts {
+    grid-area: parts;
+  }
+  .is-desk .sp-rec-w-add {
+    grid-area: add;
+    gap: 12px;
+  }
+  .is-desk .sp-rec-w-foot {
+    grid-area: foot;
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .is-desk .sp-rec-w-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sp-rec-w-h {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .is-desk .sp-rec-list {
+    box-shadow: none;
+    border: 1px solid #e5e5ea;
+    border-radius: 12px;
+  }
+  .is-desk .sp-rec-row {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  .is-desk .sp-rec-row:first-child {
+    border-radius: 12px 12px 0 0;
+  }
+  .is-desk .sp-rec-row:last-child {
+    border-radius: 0 0 12px 12px;
+  }
+  .is-desk .sp-rec-row:only-child {
+    border-radius: 12px;
+  }
+  .is-desk .sp-rec-handle {
+    width: 24px;
+    height: 40px;
+  }
+  .is-desk .sp-rec-row > .sp-rec-play {
+    width: 36px;
+    height: 36px;
+  }
+  .is-desk .sp-rec-row-name {
+    font-size: 15px;
+  }
+  .is-desk .sp-rec-row-line {
+    font-size: 13px;
+    color: #3a3a3c;
+  }
+  .is-desk .sp-rec-foot .sp-btn {
+    min-height: 44px;
+    font-size: 15px;
+    border-radius: 10px;
+  }
+  .sp-rec-drop {
+    border: 2px dashed #7fb0e6;
+    border-radius: 14px;
+    background: rgba(0, 122, 255, 0.04);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .is-over .sp-rec-drop {
+    border-color: var(--sp-blue-fill);
+    background: rgba(0, 122, 255, 0.12);
+  }
+  .sp-rec-drop-ic {
+    display: flex;
+    color: var(--sp-blue-fill);
+  }
+  .sp-rec-drop-words {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .sp-rec-drop-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sp-rec-w-mic {
+    border: 1px solid #e5e5ea;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sp-rec-w-miclabel {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .sp-rec-select {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--sp-field);
+    font-size: 14px;
+  }
+  .sp-rec-select:focus-within {
+    outline: 3px solid var(--sp-blue);
+    outline-offset: 2px;
+  }
+  .sp-rec-select select {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--sp-text);
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+  }
+  .sp-rec-meter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sp-rec-level-meter {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 3px;
+    height: 8px;
+  }
+  .sp-rec-level-meter span {
+    flex: 1;
+    border-radius: 2px;
+    background: #e5e5ea;
+  }
+  .sp-rec-level-meter span.on {
+    background: var(--sp-blue-fill);
+  }
+  .sp-rec-test {
+    min-height: 44px;
+    flex: none;
+    border: 0;
+    background: none;
+    color: #0058d0;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sp-rec-test[hidden] {
+    display: none;
+  }
+  .sp-rec-w-record {
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .sp-rec-key {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+}

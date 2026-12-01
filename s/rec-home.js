@@ -163,6 +163,7 @@ window.RecHome = (function () {
           esc(name) +
           '">' +
           words(R, p, i) +
+          U.hook('RecWide', 'wave', p) +
           U.icon('chevron', 16, 2.2) +
           '</button>') +
       '</li>'
@@ -304,14 +305,14 @@ window.RecHome = (function () {
         ? U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"')
         : keepGoing
           ? U.btn('primary', 'rec-record', 'mic', 'Keep Going: Record Part ' + n, ' style="min-height:56px"')
-          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"') +
-            U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title });
+          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
       cover(R) +
       lengthCard(rec) +
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
       list(R) +
-      more
+      more +
+      (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title }))
     );
   }
 
@@ -342,15 +343,17 @@ window.RecHome = (function () {
   /** The whole screen. @param {any} R */
   function html(R) {
     var rec = R.rec;
+    if (open(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
       '<div class="sp-rec-body">' +
       (R.msg ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' : '') +
+      U.hook('RecFile', 'noticeHtml', R) +
       (open(rec) ? body(R) : sent(R)) +
       '</div>' +
       (open(rec) ? foot(R) : '')
     );
   }
 
-  return { html: html, open: open, playBtn: playBtn };
+  return { html: html, open: open, playBtn: playBtn, list: list, foot: foot, lengthCard: lengthCard };
 })();
