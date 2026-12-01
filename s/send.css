@@ -498,12 +498,15 @@ label.sp-btn:focus-within {
 
 /* A Word file becomes writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js; the board's row
    "Word Files Become Writing", artboards 63 to 67). */
+/* Side by side where both fit; at a narrow phone with a larger Text Size, one above the other. */
 .sp-wd-from-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .sp-wd-from-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: max-content;
   min-height: 44px;
   display: flex;
   align-items: center;
