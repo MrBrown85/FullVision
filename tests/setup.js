@@ -311,6 +311,8 @@ load('s/page-view.js');
 load('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).
 load('s/bulletins-view.js');
+// The recording cards' dates, states and comment marks (student page, slice A4).
+load('s/rec-card-model.js');
 load('teacher/focus-back.js');
 load('teacher/keep-dom.js');
 load('teacher/sidebar-keep.js');
