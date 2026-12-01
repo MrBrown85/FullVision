@@ -44,7 +44,8 @@ union all
 select 'public.assessment.' || a.attname, 'already there', 'absent'
   from pg_attribute a
  where a.attrelid = 'public.assessment'::regclass and not a.attisdropped
-   and a.attname in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link', 'self_groups', 'self_group_max')
+   -- self_groups and self_group_max may be there already: 2026120103_teams.sql adds them the same way.
+   and a.attname in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link')
 union all
 select n.nspname || '.' || p.proname, 'already there', 'absent'
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
