@@ -45,6 +45,7 @@ window.WritingKeys = (function () {
       var w = h.writing();
       if (!w) return;
       var k = (e.key || '').toLowerCase();
+      if (window.WritingMarkEdit && window.WritingMarkEdit.key(e, el)) return; // Superscript, Subscript, Highlight
       if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === 'b' || k === 'i' || k === 'u')) {
         e.preventDefault();
         return h.tool(k);
