@@ -4,6 +4,161 @@
 -- below (by name) needs nothing else to exist first.
 set check_function_bodies = off;
 
+CREATE OR REPLACE FUNCTION fv_private.badge_push_call()
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _url    text;
+    _secret text;
+begin
+    with live as (
+        select p.id, p.teacher_id
+          from push_subscription p
+          join teacher t on t.id = p.teacher_id
+         where (p.claimed_at is null or p.claimed_at < now() - interval '2 minutes')
+           and t.deleted_at is null
+           for update of p skip locked),
+    teachers as (select x.teacher_id, public.fv_teacher_to_grade(x.teacher_id) as n
+                   from (select distinct teacher_id from live) x),
+    counted as (select live.id, teachers.n
+                  from live
+                  join teachers on teachers.teacher_id = live.teacher_id)
+    update push_subscription p
+       set checked_at = now(),
+           last_count = case when p.last_count is null or c.n < p.last_count then c.n else p.last_count end,
+           due_count = case when p.last_count is not null and c.n > p.last_count
+                             and (p.last_pushed_at is null or p.last_pushed_at <= now() - interval '15 minutes')
+                            then c.n end,
+           -- kept while a rise waits (throttled, or a send that failed), so the hourly check sees it
+           due_since = case when p.last_count is not null and c.n > p.last_count then coalesce(p.due_since, now()) end,
+           claimed_at = null
+      from counted c
+     where p.id = c.id;
+
+    if not exists (select 1 from push_subscription p
+                    where p.due_count is not null and (p.claimed_at is null or p.claimed_at < now() - interval '2 minutes')) then
+        return null;
+    end if;
+    select s.decrypted_secret into _url from vault.decrypted_secrets s where s.name = 'fv_badge_push_url';
+    select s.decrypted_secret into _secret from vault.decrypted_secrets s where s.name = 'fv_badge_push_secret';
+    if _url is null or _secret is null then
+        raise exception 'badge push: the Vault secrets fv_badge_push_url and fv_badge_push_secret are not both set; nothing was sent.';
+    end if;
+    if _url <> 'https://novsfeqjhbleyyaztmlh.supabase.co/functions/v1/badge-push?forceFunctionRegion=ca-central-1' then
+        raise exception 'badge push: fv_badge_push_url is not this project''s badge-push address with ?forceFunctionRegion=ca-central-1; nothing was sent.';
+    end if;
+    if _secret collate "C" !~ '^[0-9a-f]{64}$' then
+        raise exception 'badge push: fv_badge_push_secret is not 64 lower-case hex characters.';
+    end if;
+    return net.http_post(url := _url,
+                         body := jsonb_build_object('route', 'run', 'secret', _secret),
+                         params := '{}'::jsonb,
+                         headers := '{"Content-Type": "application/json"}'::jsonb,
+                         timeout_milliseconds := 10000);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.badge_push_check()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _n     int;
+    _since timestamptz;
+begin
+    select count(*), min(p.due_since) into _n, _since
+      from push_subscription p
+      join teacher t on t.id = p.teacher_id
+     where p.due_since < now() - interval '30 minutes'
+       and t.deleted_at is null;
+    if _n > 0 then
+        raise exception 'badge push: % phone(s) have waited for their App Icon Count push since % (more than 30 minutes): badge-push is not sending (Vault secrets, BADGE_PUSH_SECRET, the deploy, or a push service refusing).', _n, _since;
+    end if;
+    return 0;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.badge_push_done(p_results jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _r      jsonb;
+    _sent   int := 0;
+    _gone   int := 0;
+    _failed int := 0;
+begin
+    if jsonb_typeof(p_results) is distinct from 'array' or jsonb_array_length(p_results) > 1000 then
+        raise exception 'the results are a list of at most 1000' using errcode = '22023';
+    end if;
+    for _r in select * from jsonb_array_elements(p_results) loop
+        if jsonb_typeof(_r) is distinct from 'object'
+           or coalesce(_r->>'id', '') collate "C" !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+           or coalesce(_r->>'outcome', '') not in ('sent', 'gone', 'failed')
+           or jsonb_typeof(_r->'count') is distinct from 'number'
+           or (_r->>'count')::numeric not between 0 and 1000000 or (_r->>'count')::numeric <> trunc((_r->>'count')::numeric) then
+            raise exception 'a result is {id, count, outcome}' using errcode = '22023';
+        end if;
+        if _r->>'outcome' = 'sent' then
+            update push_subscription
+               set last_count = (_r->>'count')::int, last_pushed_at = now(), failures = 0,
+                   due_count = null, due_since = null, claimed_at = null
+             where id = (_r->>'id')::uuid and claimed_at is not null;
+            _sent := _sent + 1;
+        elsif _r->>'outcome' = 'gone' then
+            delete from push_subscription where id = (_r->>'id')::uuid;
+            _gone := _gone + 1;
+        else
+            -- Tried again after 15 minutes; a phone that fails 48 times in a row (12 hours) is forgotten.
+            delete from push_subscription where id = (_r->>'id')::uuid and failures + 1 >= 48;
+            update push_subscription
+               set failures = failures + 1, last_pushed_at = now(), due_count = null, claimed_at = null
+             where id = (_r->>'id')::uuid;
+            _failed := _failed + 1;
+        end if;
+    end loop;
+    return jsonb_build_object('ok', true, 'sent', _sent, 'gone', _gone, 'failed', _failed);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.badge_push_due(p_limit integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _out jsonb;
+begin
+    if p_limit is null or p_limit < 1 or p_limit > 1000 then
+        raise exception 'a limit of 1 to 1000' using errcode = '22023';
+    end if;
+    with due as (
+        select p.id from push_subscription p
+         where p.due_count is not null and (p.claimed_at is null or p.claimed_at < now() - interval '2 minutes')
+         order by p.due_since, p.id
+         limit p_limit
+           for update skip locked),
+    claimed as (
+        update push_subscription p set claimed_at = now()
+          from due where p.id = due.id
+        returning p.id, p.endpoint, p.p256dh, p.auth, p.due_count)
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'id', c.id, 'endpoint', c.endpoint, 'p256dh', c.p256dh, 'auth', c.auth, 'count', c.due_count,
+               'kind', 'teacher') order by c.id), '[]'::jsonb)
+      into _out
+      from claimed c;
+    return jsonb_build_object('ok', true, 'due', _out);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.bulletin_audience(p_course_id uuid)
  RETURNS TABLE(enrollment_id uuid, roster_position integer, state text)
  LANGUAGE sql
@@ -2190,6 +2345,158 @@ AS $function$
     select s.* from submission s
      where s.assessment_id = p_assessment_id and s.enrollment_id = p_enrollment_id and s.state = 'sent'
      order by s.version desc limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._push_cell_graded(p_enrollment_id uuid, p_assessment_id uuid, p_course_id uuid, p_score_mode text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    with s as (select s.value, s.comment from score s
+                where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id),
+    t as (select t.value, t.comment from tag_score t
+            join tag on tag.id = t.tag_id
+            join section sec on sec.id = tag.section_id and sec.course_id = p_course_id
+           where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment_id),
+    r as (select r.value, r.comment, r.beyond, r.own_comment from rubric_score r
+            join criterion c on c.id = r.criterion_id
+            join rubric rb on rb.id = c.rubric_id and rb.course_id = p_course_id
+           where r.enrollment_id = p_enrollment_id and r.assessment_id = p_assessment_id)
+    select
+        -- The Overall Comment is on every entry of the cell, or makes one of its own.
+        exists (select 1 from s where coalesce(s.comment, '') <> '')
+        or exists (select 1 from t
+                    where (case when p_score_mode in ('points', 'complete') then t.value is not null else coalesce(t.value, 0) > 0 end)
+                       or coalesce(t.comment, '') <> '')
+        or exists (select 1 from r
+                    where (case when p_score_mode in ('points', 'complete') then r.value is not null else coalesce(r.value, 0) > 0 end)
+                       or coalesce(r.comment, '') <> '' or coalesce(r.beyond, '') <> '' or coalesce(r.own_comment, '') <> '')
+        -- The score row's own value makes an entry only when no competency or criterion row did.
+        or (not exists (select 1 from t) and not exists (select 1 from r)
+            and exists (select 1 from s
+                         where case when p_score_mode in ('points', 'complete') then s.value is not null else coalesce(s.value, 0) > 0 end))
+        or exists (select 1 from rubric_check_score x
+                     join criterion_check ck on ck.id = x.check_id
+                     join criterion c on c.id = ck.criterion_id
+                     join rubric rb on rb.id = c.rubric_id and rb.course_id = p_course_id
+                    where x.enrollment_id = p_enrollment_id and x.assessment_id = p_assessment_id);
+$function$;
+
+CREATE OR REPLACE FUNCTION public._push_class_to_grade(p_course_id uuid, p_assessment_id uuid DEFAULT NULL::uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    with
+    crs as (select c.id from course c
+             where c.id = p_course_id and c.deleted_at is null and c.student_page_enabled and c.send_work),
+    -- The class list (getStudents: withdrawn students are not on it).
+    enr as (select e.id from enrollment e join crs on crs.id = e.course_id where e.withdrawn_at is null),
+    -- Every piece but a DIBELS benchmark, Drafts included (a revision on one still counts).
+    asm as (select a.id, a.is_draft, a.students_send, a.group_work, a.score_mode, a.collab_mode,
+                   case when jsonb_typeof(a.collab_config) = 'object' then a.collab_config else '{}'::jsonb end as cfg
+              from assessment a join crs on crs.id = a.course_id
+             where a.score_mode <> 'dibels' and (p_assessment_id is null or a.id = p_assessment_id)),
+    stat as (select s.enrollment_id as eid, s.assessment_id as aid, s.status
+               from score s join enr on enr.id = s.enrollment_id join asm on asm.id = s.assessment_id),
+    -- Work handed in: a student's own (getStudentSubmission).
+    sent as (select distinct s.assessment_id as aid, s.enrollment_id as eid
+               from submission s join asm on asm.id = s.assessment_id join enr on enr.id = s.enrollment_id
+              where s.state = 'sent'),
+    -- 1. A revision: the newest request, as the server reads it, when open, sent or grading and not Missing or Excused.
+    rev as (select distinct on (r.assessment_id, r.enrollment_id) r.assessment_id as aid, r.enrollment_id as eid, r.id
+              from revision_request r join asm on asm.id = r.assessment_id join enr on enr.id = r.enrollment_id
+             order by r.assessment_id, r.enrollment_id, r.created_at desc, r.id desc),
+    revopen as (select rev.aid, rev.eid, x.state
+                  from rev
+                  cross join lateral (select public._revision_state(rev.id)->>'state' as state) x
+                  left join stat on stat.aid = rev.aid and stat.eid = rev.eid
+                 where x.state in ('open', 'sent', 'grading')
+                   and coalesce(stat.status, '') not in ('NS', 'EXC')),
+    -- The pairs or groups of a piece done in pairs or groups (getCollabGroupOf, groupGradingUnits): each list,
+    -- in order, with its members in order (duplicates kept, as the app keeps them).
+    lists as (select a.id as aid, l.ord, l.list
+                from asm a
+               cross join lateral jsonb_array_elements(
+                         case when jsonb_typeof(a.cfg->(case a.collab_mode when 'pairs' then 'pairs' else 'groups' end)) = 'array'
+                              then a.cfg->(case a.collab_mode when 'pairs' then 'pairs' else 'groups' end)
+                              else '[]'::jsonb end) with ordinality as l(list, ord)
+               where a.collab_mode in ('pairs', 'groups')),
+    members as (select lists.aid, lists.ord, m.item #>> '{}' as member
+                  from lists
+                 cross join lateral jsonb_array_elements(case when jsonb_typeof(lists.list) = 'array' then lists.list else '[]'::jsonb end)
+                       as m(item)
+                 -- an id is matched exactly, as indexOf matches it
+                 where jsonb_typeof(m.item) = 'string'),
+    -- 6. One per Group: the first list naming the student, its members on the class list, two or more.
+    firstlist as (select distinct on (mb.aid, enr.id) mb.aid, enr.id as eid, mb.ord
+                    from members mb
+                    join asm on asm.id = mb.aid and asm.group_work = 'group'
+                    join enr on enr.id::text = mb.member
+                   order by mb.aid, enr.id, mb.ord),
+    grp as (select f.aid, f.eid,
+                   (select count(*) from members mb join enr on enr.id::text = mb.member
+                     where mb.aid = f.aid and mb.ord = f.ord) as n,
+                   exists (select 1 from members mb join enr on enr.id::text = mb.member
+                            join sent on sent.aid = mb.aid and sent.eid = enr.id
+                           where mb.aid = f.aid and mb.ord = f.ord) as work_in
+              from firstlist f),
+    -- Steps 2 to 6 for each student with work in, their own or their group's.
+    cand as (select aid, eid from sent
+             union
+             select aid, eid from grp where n >= 2 and work_in),
+    norm as (select c.aid, c.eid
+               from cand c
+               join asm a on a.id = c.aid
+               left join stat on stat.aid = c.aid and stat.eid = c.eid
+              where not exists (select 1 from revopen r where r.aid = c.aid and r.eid = c.eid)
+                and not coalesce((select g.is_draft from grade_return g
+                                   where g.enrollment_id = c.eid and g.assessment_id = c.aid), false)
+                and not a.is_draft and a.students_send <> 'nothing'
+                and not public._push_cell_graded(c.eid, c.aid, p_course_id, a.score_mode)
+                and (exists (select 1 from sent where sent.aid = c.aid and sent.eid = c.eid)
+                     or coalesce(stat.status, '') not in ('NS', 'EXC'))),
+    tograde as (select aid, eid from norm
+                union
+                select aid, eid from revopen where state = 'sent'),
+    -- Counting: a pair or group graded together once (groupGradingUnits over the whole class list).
+    rmembers as (select mb.aid, mb.ord, mb.member, enr.id as eid,
+                        coalesce(jsonb_typeof(a.cfg->'gradedSeparately') = 'array'
+                                 and (a.cfg->'gradedSeparately') @> jsonb_build_array(mb.member), false) as separate
+                   from members mb
+                   join enr on enr.id::text = mb.member
+                   join asm a on a.id = mb.aid),
+    -- listed: the piece's pairs or groups list is not empty (groupGradingUnits is not null).
+    piece as (select a.id as aid, exists (select 1 from lists l where l.aid = a.id) as listed
+                from asm a)
+    select coalesce(sum(
+               case when not p.listed then (select count(*) from tograde t where t.aid = p.aid)
+                    else
+                        -- each pair or group with a linked member To Grade
+                        (select count(*) from (select distinct rm.ord from rmembers rm
+                                                where rm.aid = p.aid and not rm.separate
+                                                  and exists (select 1 from tograde t where t.aid = rm.aid and t.eid = rm.eid)) x)
+                        -- each member Graded Separately who is To Grade, once for each list naming them
+                      + (select count(*) from rmembers rm
+                          where rm.aid = p.aid and rm.separate
+                            and exists (select 1 from tograde t where t.aid = rm.aid and t.eid = rm.eid))
+                        -- each student To Grade in no pair or group
+                      + (select count(*) from tograde t
+                          where t.aid = p.aid and not exists (select 1 from rmembers rm where rm.aid = t.aid and rm.eid = t.eid))
+               end), 0)::int
+      from piece p;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._push_endpoint_ok(p_endpoint text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    select coalesce(length(p_endpoint) <= 1024
+       and p_endpoint collate "C" ~ '^https://(fcm[.]googleapis[.]com|updates[.]push[.]services[.]mozilla[.]com|web[.]push[.]apple[.]com|api[.]push[.]apple[.]com|[a-z0-9-]+[.]notify[.]windows[.]com)/[!-~]+$', false);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._questionnaire_json(p_id uuid)
@@ -4541,6 +4848,29 @@ begin
     end if;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.delete_push_subscription(p_endpoint text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _uid    uuid := (select auth.uid());
+    _cached jsonb;
+    _n      int;
+    _out    jsonb;
+begin
+    if _uid is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'delete_push_subscription');
+    if _cached is not null then return _cached; end if;
+    delete from push_subscription p where p.endpoint = p_endpoint and p.teacher_id = _uid;
+    get diagnostics _n = row_count;
+    _out := jsonb_build_object('ok', true, 'deleted', _n);
+    perform fv_idem_store(p_idempotency_key, 'delete_push_subscription', _out);
+    return _out;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.delete_questionnaire(p_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5761,6 +6091,18 @@ begin
         'late', late_cnt, 'not_yet_graded', not_yet_graded
     );
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.fv_teacher_to_grade(p_teacher_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select coalesce(sum(public._push_class_to_grade(c.id)), 0)::int
+      from course c
+     where c.teacher_id = p_teacher_id and c.deleted_at is null and not c.is_archived
+       and c.student_page_enabled and c.send_work;
 $function$;
 
 CREATE OR REPLACE FUNCTION public.get_assessment_detail(p_assessment_id uuid)
@@ -10592,6 +10934,51 @@ begin
       from markup m join assessment a on a.id = m.assessment_id where m.file_id = p_file_id;
     perform fv_idem_store(p_idempotency_key, 'save_markup', _cached);
     return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _uid    uuid := (select auth.uid());
+    _cached jsonb;
+    _owner  uuid;
+    _out    jsonb;
+begin
+    if _uid is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'save_push_subscription');
+    if _cached is not null then return _cached; end if;
+    if coalesce(p_p256dh, '') collate "C" !~ '^[A-Za-z0-9_-]{87}$' or coalesce(p_auth, '') collate "C" !~ '^[A-Za-z0-9_-]{22}$' then
+        raise exception 'a push subscription''s keys are its p256dh and auth, base64url' using errcode = '22023';
+    end if;
+    if not exists (select 1 from teacher t where t.id = _uid and t.deleted_at is null) then
+        raise exception 'teacher not found' using errcode = 'P0002';
+    end if;
+    if not public._push_endpoint_ok(p_endpoint) then
+        _out := jsonb_build_object('ok', false, 'error', 'not_supported');
+    else
+        -- One teacher's phones, one at a time.
+        perform 1 from teacher where id = _uid for update;
+        select p.teacher_id into _owner from push_subscription p where p.endpoint = p_endpoint for update;
+        if _owner is distinct from _uid
+              and (select count(*) from push_subscription p where p.teacher_id = _uid) >= 20 then
+            _out := jsonb_build_object('ok', false, 'error', 'too_many');
+        else
+            insert into push_subscription (teacher_id, endpoint, p256dh, auth, last_count, checked_at)
+            values (_uid, p_endpoint, p_p256dh, p_auth, public.fv_teacher_to_grade(_uid), now())
+            on conflict (endpoint) do update
+               set teacher_id = excluded.teacher_id, p256dh = excluded.p256dh, auth = excluded.auth,
+                   last_count = excluded.last_count, last_pushed_at = null, failures = 0,
+                   due_count = null, due_since = null, claimed_at = null, checked_at = excluded.checked_at;
+            _out := jsonb_build_object('ok', true);
+        end if;
+    end if;
+    perform fv_idem_store(p_idempotency_key, 'save_push_subscription', _out);
+    return _out;
 end;
 $function$;
 
