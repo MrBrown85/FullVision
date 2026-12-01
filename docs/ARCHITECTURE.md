@@ -578,3 +578,5 @@ To reduce future drift, this file should not become:
 - a duplicate of `HANDOFF.md`
 
 If a fact is expected to change frequently, it belongs in the handoff or backlog docs, not here.
+
+- Recordings on the Assignments page and in the Inbox (behind the `recordings` flag): `teacher/assign-audio.js` (the chip, Listen to All, the inline player; hooks in `assign-dibels.js`, `assign-grader-queue.js`, `assign-rubric-grading.js`, `assign-grader-parts.js`), `assign-audio-model.js` (pure sums), `assign-audio-wave.js`, `assign-audio-play.js` (one player at a time), `assign-audio-bar.js`, `assign-audio-events.js`, `assign-audio-inbox.js` (the Inbox's recording sheet; hooks in `dash-inbox-queue.js` and `dash-inbox-stacks.js`).
