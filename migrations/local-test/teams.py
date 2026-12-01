@@ -401,8 +401,8 @@ def scen_race():
                 if i % 2:
                     c.run("select change_groups(:a, :g::text::jsonb, gen_random_uuid())", a=w.a, g=json.dumps([[s['Ivy'], s['Jo']]]))
                 else:
-                    t = c.run("select (list_team_requests(:c)->'teams'->0->>'id')", c=w.c)[0][0]
-                    if t: c.run("select answer_team_request(:t::uuid, 'no', (select asked_at from assessment_team where id = :t::uuid), gen_random_uuid())", t=t)
+                    t, at = c.run("select x->>'id', x->>'asked_at' from (select list_team_requests(:c)->'teams'->0 as x) y", c=w.c)[0]
+                    if t: c.run("select answer_team_request(:t::uuid, 'no', :at::timestamptz, gen_random_uuid())", t=t, at=at)
                 c.run('reset role')
         except Exception as x: errors.append('teacher ' + str(x)[:200])
         finally: c.close()

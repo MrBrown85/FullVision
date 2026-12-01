@@ -11,7 +11,7 @@ select 'function as tested: ' || v.fn as what, coalesce(md5(pg_get_functiondef(t
             ('public._team_same(jsonb,jsonb)', '61a4ba870b229caf4a269222d4599288'),
             ('public._team_sync(uuid)', '6245254b21628c28d370cfed95b2944b'),
             ('public._team_without(jsonb,text[])', '6f9ee8dbea6f1e680b922a5860c5061c'),
-            ('public.answer_team_request(uuid,text,timestampwithtimezone,uuid)', '4e9f5fe32003fb9c699074f5ba1c280b'),
+            ('public.answer_team_request(uuid,text,timestamp with time zone,uuid)', '4e9f5fe32003fb9c699074f5ba1c280b'),
             ('public.change_groups(uuid,jsonb,uuid)', '5e92f60e6811561922741f4301f754b5'),
             ('public.list_team_requests(uuid)', '982b1ce655866ec38a6199c439bbde1a'),
             ('student_submit._team_answer(uuid,uuid,text,text,uuid)', 'ab8710a41ef28881d1b2bef289d1afd3'),
@@ -40,9 +40,9 @@ select 'a visitor (anon) can call none of them',
                            or p.proname in ('list_team_requests', 'answer_team_request', 'change_groups'))
                       and has_function_privilege('anon', p.oid, 'execute'))
 union all
-select 'a teacher can call the three, and none of the student six',
+select 'a teacher can call the three, and none of the student five',
        has_function_privilege('authenticated', to_regprocedure('public.change_groups(uuid,jsonb,uuid)'), 'execute')
-       and has_function_privilege('authenticated', to_regprocedure('public.answer_team_request(uuid,text,uuid)'), 'execute')
+       and has_function_privilege('authenticated', to_regprocedure('public.answer_team_request(uuid,text,timestamp with time zone,uuid)'), 'execute')
        and has_function_privilege('authenticated', to_regprocedure('public.list_team_requests(uuid)'), 'execute')
        and not has_function_privilege('authenticated', to_regprocedure('student_submit.team_join(text,uuid,uuid,text,text)'), 'execute')
 union all
