@@ -2613,6 +2613,74 @@ export type Database = {
           },
         ]
       }
+      recording_take: {
+        Row: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id: string
+          last_piece_at: string | null
+          links_at: string
+          links_to: number
+          mime: string
+          piece_ms: number[]
+          session_id: string | null
+          sizes: number[]
+          started_at: string
+          _take_landed: Json | null
+          _take_last_at: string | null
+          _take_prefix: string | null
+        }
+        ComputedFields: "_take_landed" | "_take_last_at" | "_take_prefix"
+        Insert: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id: string
+          last_piece_at?: string | null
+          links_at?: string
+          links_to?: number
+          mime: string
+          piece_ms?: number[]
+          session_id?: string | null
+          sizes?: number[]
+          started_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          course_id?: string
+          enrollment_id?: string
+          id?: string
+          last_piece_at?: string | null
+          links_at?: string
+          links_to?: number
+          mime?: string
+          piece_ms?: number[]
+          session_id?: string | null
+          sizes?: number[]
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_take_assessment_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "recording_take_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recording_take_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
       recording_transcript: {
         Row: {
           submission_id: string
@@ -4694,6 +4762,34 @@ export type Database = {
       }
       _student_card_json: { Args: { p_card_id: string }; Returns: Json }
       _submission_json: { Args: { p_submission_id: string }; Returns: Json }
+      _take_expire: { Args: { p_course_id: string }; Returns: number }
+      _take_landed: {
+        Args: {
+          p_take: Omit<
+            Database["public"]["Tables"]["recording_take"]["Row"],
+            Database["public"]["Tables"]["recording_take"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _take_last_at: {
+        Args: {
+          p_take: Omit<
+            Database["public"]["Tables"]["recording_take"]["Row"],
+            Database["public"]["Tables"]["recording_take"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      _take_prefix: {
+        Args: {
+          p_take: Omit<
+            Database["public"]["Tables"]["recording_take"]["Row"],
+            Database["public"]["Tables"]["recording_take"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       _team_graded: {
         Args: { p_assessment_id: string; p_enrollment_id: string }
         Returns: boolean
