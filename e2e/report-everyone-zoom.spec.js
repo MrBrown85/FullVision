@@ -155,6 +155,8 @@ test('a click on a student at 50% opens them, as it does at Whole Class; Hide Pa
   await expect(page.locator('#studio-fit')).toContainText('for ' + name.split(' ')[0]);
 });
 
+// Set aside (#2012): on a GitHub runner each change of view or zoom redraws every student's sheets, 13 to 20 s
+// apiece, and the test's eight of them pass its 150 s (run 46712749918). Print Reports itself is no longer the cost.
 test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML @flaky', async ({
   page,
 }) => {
@@ -247,6 +249,7 @@ test('print wins at once, with no frame between a zoom and the print media', asy
    recorder of the first three sheets at the instant it is called, under
    print media switched on just before the print starts (as the browser
    does). The same as at Whole Class. */
+// Set aside (#1880): 118 s of its 150 on a GitHub runner, for the same redraws as the test above (run 46712749918).
 test('Print Reports at 75% prints what it prints at Whole Class @flaky', async ({ page }) => {
   await openEveryone(page);
   await page.evaluate(src => {
