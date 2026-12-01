@@ -3,18 +3,19 @@
    (docs/plans/audio-submissions-plan.md, "The teams seam"). Behind the build flag workTogether.
 
    Every call returns a Promise. TeamData.get(aid) answers
-     { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, last }
+     { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent }
    members: [{ id, name, initials, joinedAt, isMe, startedIt }], in the order they joined.
+   alreadySent: the student has sent work on the piece, so cannot start or join (already_sent): Unsend first.
    state 'asking': the group works now and waits for the teacher's OK ('Yes, With My OK').
    state 'no': the teacher said No; the group is gone and each student keeps what they added.
    byTeacher: the student is in a group the teacher made (no code; nothing here changes it).
-   last: { members, fromTitle } — the student's last group in this class, for Same Group as Last Time.
    A refused call rejects with an Error whose `code` is one of TeamData.REFUSALS.
 
    A real card asks window.TeamDataLive (s/team-data-live.js, the student-submit routes team,
-   team-start, team-join, team-leave, team-remove, team-again). Demo Mode asks window.TeamDataDemo
+   team-start, team-join, team-leave, team-remove). Demo Mode asks window.TeamDataDemo
    (s/team-data-demo.js), a small made-up world in memory set by TeamData.demo(preset): none, started,
-   waiting, ok, refused, closed. */
+   waiting, ok, refused, closed, sent (Cece has sent work). Nobody is put in a group without their own act
+   (docs/decisions/2026-12-01-work-together-privacy.md). */
 (function () {
   'use strict';
   var LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no vowels, no I, O or L: a code nobody misreads
@@ -29,7 +30,8 @@
     'already_in_group',
     'not_in_group',
     'not_allowed',
-    'no_last_group',
+    'already_sent',
+    'graded',
     'off',
     'signed_out',
   ];
@@ -93,7 +95,7 @@
       needsOk: false,
       max: null,
       byTeacher: false,
-      last: null,
+      alreadySent: false,
     };
   }
 
@@ -134,10 +136,7 @@
     remove: function (/** @type {string} */ aid, /** @type {string} */ memberId) {
       return call('remove', [aid, memberId]);
     },
-    again: function (/** @type {string} */ aid) {
-      return call('again', [aid]);
-    },
-    /** Demo Mode: start every piece again from a preset (none, started, waiting, ok, refused, closed). */
+    /** Demo Mode: start every piece again from a preset (none, started, waiting, ok, refused, closed, sent). */
     demo: function (/** @type {string} */ preset) {
       D().reset(preset || 'none');
     },

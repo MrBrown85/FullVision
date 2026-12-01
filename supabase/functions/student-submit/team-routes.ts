@@ -11,10 +11,9 @@
 //        -> student_submit.team_leave.
 //   {route: 'team-remove', session, enrollment_id, assessment_id, member_id}
 //        -> student_submit.team_remove: take someone else out of the group.
-//   {route: 'team-again', session, enrollment_id, assessment_id}
-//        -> student_submit.team_again: Same Group as Last Time.
+// There is no Same Group as Last Time (Colin, Dec 1): a student is in a group only by starting it or typing its code.
 // Each answers { ok: true, team } or { ok: false, error }: team is { state, code, members: [{ id, name, joined_at,
-// started_it }], can_start, needs_ok, max, by_teacher, last: { members: [{ id, name }], from_title } | null }.
+// started_it }], can_start, needs_ok, max, by_teacher, already_sent }.
 //
 // The rules are quiz-routes.ts's: the session checked by the database first, and who the student is taken only from
 // that; the statement named here, every value a parameter; the request's shape checked before the database is
@@ -48,7 +47,6 @@ export const TEAM_ROUTES: Record<string, true> = {
   'team-join': true,
   'team-leave': true,
   'team-remove': true,
-  'team-again': true,
 };
 
 /** A code's letters (no vowels, no I, O or L), as the database draws them. */
@@ -63,15 +61,12 @@ export const SQL = {
   join: 'select student_submit.team_join($1::text, $2::uuid, $3::uuid, $4::text, $5::text) as r',
   leave: 'select student_submit.team_leave($1::text, $2::uuid, $3::uuid, $4::text) as r',
   remove: 'select student_submit.team_remove($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text) as r',
-  again: 'select student_submit.team_again($1::text, $2::uuid, $3::uuid, $4::text) as r',
 };
 
 /* The keys passed on, level by level: exactly the SQL's (tests/student-submit-allow-list.test.js). */
 export const SENT = {
-  team: ['state', 'code', 'can_start', 'needs_ok', 'max', 'by_teacher'],
+  team: ['state', 'code', 'can_start', 'needs_ok', 'max', 'by_teacher', 'already_sent'],
   member: ['name', 'joined_at', 'started_it'],
-  last: ['from_title'],
-  lastMember: ['name'],
 };
 
 /** The refusals passed on by their code; anything else is not_found. */
@@ -83,7 +78,8 @@ export const TEAM_ERRORS = [
   'too_many_tries',
   'already_in_group',
   'not_in_group',
-  'no_last_group',
+  'already_sent',
+  'graded',
 ];
 
 const STATES: Record<string, true> = { none: true, asking: true, ok: true, no: true };
@@ -109,11 +105,7 @@ function members(v: unknown, keys: string[]): Json[] {
 export function team(v: unknown): Json {
   if (!isObject(v) || typeof v.state !== 'string' || !STATES[v.state]) throw new TypeError('team');
   if (v.code !== null && code(v.code) !== v.code) throw new TypeError('code');
-  const out: Json = { ...pick(v, SENT.team), members: members(v.members, SENT.member), last: null };
-  if (isObject(v.last)) {
-    out.last = { ...pick(v.last, SENT.last), members: members(v.last.members, SENT.lastMember) };
-  }
-  return out;
+  return { ...pick(v, SENT.team), members: members(v.members, SENT.member) };
 }
 
 export function makeTeamRoutes(opts: { db: { call: (sql: string, params: Param[]) => Promise<unknown> } }) {
@@ -131,7 +123,6 @@ export function makeTeamRoutes(opts: { db: { call: (sql: string, params: Param[]
     if (route === 'team') return ask(SQL.team, [s, e, a, hash]);
     if (route === 'team-start') return ask(SQL.start, [s, e, a, hash]);
     if (route === 'team-leave') return ask(SQL.leave, [s, e, a, hash]);
-    if (route === 'team-again') return ask(SQL.again, [s, e, a, hash]);
     if (route === 'team-join') {
       const c = code(body.code);
       // A code that cannot be one is still a try: the database counts it and answers wrong_code.

@@ -4512,6 +4512,7 @@ export type Database = {
       answer_team_request: {
         Args: {
           p_answer: string
+          p_asked_at: string
           p_idempotency_key?: string
           p_team_id: string
         }

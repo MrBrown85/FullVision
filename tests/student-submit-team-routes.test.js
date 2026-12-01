@@ -64,27 +64,20 @@ const TEAM = {
   needs_ok: true,
   max: 4,
   by_teacher: false,
-  last: null,
+  already_sent: false,
 };
 const body = (route, extra) => ({ route, session: PHONE, enrollment_id: ME, assessment_id: PIECE, ...extra });
 
 describe('the routes', () => {
-  it('are the six, each with one statement typed as the SQL takes it', () => {
-    expect(Object.keys(TEAM_ROUTES).sort()).toEqual([
-      'team',
-      'team-again',
-      'team-join',
-      'team-leave',
-      'team-remove',
-      'team-start',
-    ]);
+  it('are the five (no Same Group as Last Time), each with one statement typed as the SQL takes it', () => {
+    expect(Object.keys(TEAM_ROUTES).sort()).toEqual(['team', 'team-join', 'team-leave', 'team-remove', 'team-start']);
     expect(SQL.join).toBe('select student_submit.team_join($1::text, $2::uuid, $3::uuid, $4::text, $5::text) as r');
     expect(SQL.remove).toBe('select student_submit.team_remove($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text) as r');
   });
 
   it('asks each statement with the ids, the code or member, and the hashed address last', async () => {
     const { send, calls } = setup(() => ({ ok: true, team: TEAM }));
-    for (const r of ['team', 'team-start', 'team-leave', 'team-again']) expect((await send(body(r))).status).toBe(200);
+    for (const r of ['team', 'team-start', 'team-leave']) expect((await send(body(r))).status).toBe(200);
     await send(body('team-join', { code: 'k-t v m' }));
     await send(body('team-remove', { member_id: JORDAN.toUpperCase() }));
     const sent = calls.map(([sql, p]) => [sql.split('(')[0].split('.')[1], p.slice(1, -1)]);
@@ -92,7 +85,6 @@ describe('the routes', () => {
       ['team', [ME, PIECE]],
       ['team_start', [ME, PIECE]],
       ['team_leave', [ME, PIECE]],
-      ['team_again', [ME, PIECE]],
       ['team_join', [ME, PIECE, 'KTVM']],
       ['team_remove', [ME, PIECE, JORDAN]],
     ]);
@@ -143,13 +135,7 @@ describe('the reply', () => {
     };
     const { send } = setup(() => ({ ok: true, team: extra, also: 'x' }));
     const r = await send(body('team'));
-    expect(r.body).toEqual({
-      ok: true,
-      team: {
-        ...TEAM,
-        last: { from_title: 'Light Refraction Lab', members: [{ id: JORDAN, name: 'Jordan Kim' }] },
-      },
-    });
+    expect(r.body).toEqual({ ok: true, team: TEAM });
   });
 
   it('a shape the SQL never makes is a server error', async () => {
@@ -194,20 +180,11 @@ describe('the lists the route copies are the keys the SQL builds', () => {
     expect(keys).toBeTruthy();
   });
 
-  it('the team: the keys SENT.team names, with members and last', () => {
+  it('the team: the keys SENT.team names, with members', () => {
     const t = fn('student_submit._team_state');
     const at = t.indexOf("'state', _state");
     const list = [...t.slice(at, t.indexOf('end;', at)).matchAll(/(?<![>])'([a-z_]+)',\s/g)].map(m => m[1]);
-    expect([...new Set(list)].filter(k => k !== 'from_title' && k !== 'none').sort()).toEqual(
-      [...SENT.team, 'members', 'last'].sort(),
-    );
-    expect(t).toContain("jsonb_build_object('members', _last->'members', 'from_title', _last->'from_title')");
-    expect(SENT.last).toEqual(['from_title']);
-  });
-
-  it("last's members: id and the keys SENT.lastMember names", () => {
-    const t = fn('student_submit._team_last');
-    expect(t).toContain("jsonb_build_object('id', o.enrollment_id, 'name', _team_name(o.enrollment_id))");
-    expect(SENT.lastMember).toEqual(['name']);
+    expect([...new Set(list)].filter(k => k !== 'none').sort()).toEqual([...SENT.team, 'members'].sort());
+    expect(FILE).not.toContain('team_again');
   });
 });

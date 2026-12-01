@@ -25,12 +25,13 @@
 --        student_submit.team_join(session, enrollment, assessment, code, ip)   join with a code
 --        student_submit.team_leave(session, enrollment, assessment, ip)        leave
 --        student_submit.team_remove(session, enrollment, assessment, member, ip)   take someone else out
---        student_submit.team_again(session, enrollment, assessment, ip)        Same Group as Last Time
+--      There is no Same Group as Last Time (Colin, Dec 1: "There shouldn't be a same group as last time option for
+--      students"): a student is in a group only by starting it or typing its code, never put in one by another.
 --      Each answers { ok: true, team } or { ok: false, error } (signed_out, not_found, not_allowed, closed,
---      wrong_code, full, too_many_tries, already_in_group, not_in_group, no_last_group, card_locked, ...).
+--      wrong_code, full, too_many_tries, already_in_group, already_sent, not_in_group, graded, card_locked, ...).
 --   4. The teacher's three (authenticated, the class's teacher only; idempotent through p_idempotency_key):
 --        public.list_team_requests(course)                      the groups students made that stand, by piece
---        public.answer_team_request(team, 'ok' | 'no', key)     OK, or Say No (the group is taken off the piece)
+--        public.answer_team_request(team, 'ok' | 'no', asked_at, key)   OK or Say No to the group as the teacher saw it
 --        public.change_groups(assessment, groups, key)          Change Groups' save
 --   5. A trigger on assessment (assessment_team_guard): a save of the piece's groups from a device that has not
 --      heard of a group students made puts that group back; a teacher who sets the piece to Individual, or moves
@@ -71,8 +72,9 @@
 -- == Locks ==
 -- assessment for a moment while the columns, constraints and trigger are added (no rewrite: the defaults are
 -- constants); it gives up after five seconds with nothing applied if a long transaction holds it: run it again.
--- One transaction. At run time every write takes the class's lock first (_grade_return_lock_first), as sends and
--- grade saves do, so two students joining the last place, a join and the teacher's answer, take turns.
+-- One transaction. At run time every write locks the piece's row and then the class (_grade_return_lock_first), the
+-- order save_collab and update_assessment take them in (the row, then its trigger's sync cursor), so two students
+-- joining the last place, a join and the teacher's answer or save of the groups, take turns and never deadlock.
 --
 -- == How to apply ==
 -- Only on Colin's OK. Tested on a throwaway PostgreSQL 17, ICU en-US and C (local-test/README.md, "Teams").
@@ -293,13 +295,19 @@ create or replace function public._team_sync(p_assessment_id uuid)
  security definer
  set search_path to 'public', 'pg_temp'
 as $function$
--- Writes the piece's standing groups of two or more into its collab_config, replacing what each last wrote
--- there (synced), and leaves every other group as it is. Called under the class's lock.
+-- Writes the piece's standing groups of two or more into its collab_config. A group a team last wrote (synced) is
+-- replaced where it stands, so the teacher's "Group 3" stays Group 3; a new one goes at the end; every other group is
+-- left as it is, less any student now in a team. Called under the class's lock, the piece's row locked first.
 declare
     _a     assessment%rowtype;
     _lists jsonb;
-    _t     record;
+    _out   jsonb := '[]'::jsonb;
+    _l     record;
+    _now   jsonb;
+    _n     jsonb;
     _m     jsonb;
+    _ids   text[];
+    _done  uuid[] := '{}';
     _added boolean := false;
     _mode  text;
     _conf  jsonb;
@@ -307,24 +315,45 @@ begin
     select * into _a from assessment where id = p_assessment_id for update;
     if _a.id is null then return; end if;
     _lists := _team_lists(_a.collab_mode, _a.collab_config);
-    -- Take out what each team last wrote.
-    for _t in select t.synced from assessment_team t where t.assessment_id = _a.id and t.synced is not null loop
-        _lists := coalesce((select jsonb_agg(l.v order by l.o) from jsonb_array_elements(_lists) with ordinality l(v, o)
-                             where not _team_same(l.v, _t.synced)), '[]'::jsonb);
-    end loop;
-    update assessment_team set synced = null where assessment_id = _a.id and synced is not null;
-    -- Put back each standing team of two or more, in the order they were made.
-    for _t in select t.id from assessment_team t where t.assessment_id = _a.id and t.state in ('asking', 'ok')
-               order by t.created_at, t.id loop
-        select coalesce(jsonb_agg(m.enrollment_id::text order by m.joined_at, m.id), '[]'::jsonb) into _m
-          from assessment_team_member m join enrollment e on e.id = m.enrollment_id
-         where m.team_id = _t.id and m.left_at is null and e.withdrawn_at is null;
-        if jsonb_array_length(_m) >= 2 then
-            _lists := _team_without(_lists, _team_ids(_m)) || jsonb_build_array(_m);
-            update assessment_team set synced = _m where id = _t.id;
-            _added := true;
+    -- Each team that stands or last wrote a group: its students now (an empty list when it no longer stands or has
+    -- fewer than two), what it last wrote, and when it was made.
+    select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'synced', t.synced, 'members',
+               case when t.state in ('asking', 'ok') and jsonb_array_length(x.m) >= 2 then x.m else '[]'::jsonb end)
+               order by t.created_at, t.id), '[]'::jsonb)
+      into _now
+      from assessment_team t
+     cross join lateral (select coalesce(jsonb_agg(m.enrollment_id::text order by m.joined_at, m.id), '[]'::jsonb) as m
+                           from assessment_team_member m join enrollment e on e.id = m.enrollment_id
+                          where m.team_id = t.id and m.left_at is null and e.withdrawn_at is null) x
+     where t.assessment_id = _a.id and (t.state in ('asking', 'ok') or t.synced is not null);
+    _ids := array(select x from jsonb_array_elements(_now) n, unnest(_team_ids(n->'members')) x);
+    for _l in select l.v from jsonb_array_elements(_lists) with ordinality l(v, o) order by l.o loop
+        select n.v into _n from jsonb_array_elements(_now) n(v)
+         where n.v->'synced' <> 'null'::jsonb and not ((n.v->>'id')::uuid = any (_done))
+           and _team_same(n.v->'synced', _l.v) limit 1;
+        if _n is not null then
+            _done := _done || (_n->>'id')::uuid;
+            if jsonb_array_length(_n->'members') >= 2 then
+                _out := _out || jsonb_build_array(_n->'members'); _added := true;
+            end if;
+        else
+            _m := to_jsonb(array(select x from unnest(_team_ids(_l.v)) with ordinality u(x, k)
+                                  where not (x = any (_ids)) order by u.k));
+            if jsonb_array_length(_m) > 0 then _out := _out || jsonb_build_array(_m); end if;
         end if;
+        _n := null;
     end loop;
+    for _n in select n.v from jsonb_array_elements(_now) with ordinality n(v, o)
+               where not ((n.v->>'id')::uuid = any (_done)) and jsonb_array_length(n.v->'members') >= 2 order by n.o loop
+        _out := _out || jsonb_build_array(_n->'members');
+        _added := true;
+    end loop;
+    update assessment_team t
+       set synced = case when jsonb_array_length(n.v->'members') >= 2 then n.v->'members' end
+      from jsonb_array_elements(_now) n(v)
+     where t.id = (n.v->>'id')::uuid
+       and t.synced is distinct from case when jsonb_array_length(n.v->'members') >= 2 then n.v->'members' end;
+    _lists := _out;
     if _added then
         _mode := 'groups';
         _conf := (coalesce(_a.collab_config, '{}'::jsonb) - 'pairs') || jsonb_build_object('groups', _lists);
@@ -467,29 +496,17 @@ as $function$
      where a.id = p_assessment_id and a.course_id = p_course_id and coalesce((w.w->>'listed')::boolean, false);
 $function$;
 
-create or replace function student_submit._team_last(p_enrollment_id uuid, p_assessment_id uuid)
- returns jsonb
+create or replace function student_submit._team_sent(p_enrollment_id uuid, p_assessment_id uuid)
+ returns boolean
  language sql
  stable
  security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
-    -- The student's last group in the class on another piece that still stands, with the others in it now.
-    select jsonb_build_object('team_id', t.id, 'from_title', a.title,
-               'members', (select coalesce(jsonb_agg(jsonb_build_object('id', o.enrollment_id, 'name', _team_name(o.enrollment_id))
-                                                     order by o.joined_at, o.id), '[]'::jsonb)
-                             from assessment_team_member o join enrollment e on e.id = o.enrollment_id
-                            where o.team_id = t.id and o.left_at is null and e.withdrawn_at is null
-                              and o.enrollment_id <> p_enrollment_id))
-      from assessment_team_member m
-      join assessment_team t on t.id = m.team_id
-      join assessment a on a.id = t.assessment_id
-     where m.enrollment_id = p_enrollment_id and m.left_at is null and t.state in ('asking', 'ok')
-       and t.assessment_id <> p_assessment_id
-       and exists (select 1 from assessment_team_member o where o.team_id = t.id and o.left_at is null
-                    and o.enrollment_id <> p_enrollment_id)
-     order by m.joined_at desc, m.id desc
-     limit 1;
+    -- The student has work handed in on the piece. They cannot start or join a group until they Unsend it: a group's
+    -- members see the group's work, and work sent alone was sent for the teacher only.
+    select exists (select 1 from submission s
+                    where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id and s.state = 'sent');
 $function$;
 
 create or replace function student_submit._team_state(p_enrollment_id uuid, p_assessment_id uuid, p_piece jsonb)
@@ -507,7 +524,6 @@ declare
     _state text := 'none';
     _code  text;
     _mem   jsonb := '[]'::jsonb;
-    _last  jsonb;
 begin
     select t.* into _t from assessment_team_member m join assessment_team t on t.id = m.team_id
      where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id and m.left_at is null;
@@ -532,18 +548,14 @@ begin
             end if;
         end if;
     end if;
-    if _state in ('none', 'no') then
-        _last := _team_last(p_enrollment_id, p_assessment_id);
-    end if;
     return jsonb_build_object(
         'state', _state, 'code', _code, 'members', _mem,
         'can_start', _state in ('none', 'no') and coalesce((p_piece->>'allowed')::boolean, false)
-                     and coalesce((p_piece->>'open')::boolean, false),
+                     and coalesce((p_piece->>'open')::boolean, false) and not _team_sent(p_enrollment_id, p_assessment_id),
         'needs_ok', coalesce((p_piece->>'needs_ok')::boolean, false),
         'max', p_piece->'max',
         'by_teacher', _tg is not null,
-        'last', case when _last is null or jsonb_array_length(_last->'members') = 0 then null
-                     else jsonb_build_object('members', _last->'members', 'from_title', _last->'from_title') end);
+        'already_sent', _team_sent(p_enrollment_id, p_assessment_id));
 end;
 $function$;
 
@@ -556,7 +568,7 @@ create or replace function student_submit._team_begin(p_session_token text, p_en
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
 -- The session, the class and the piece, the same for each call: { error } or { card_id, course_id, piece }. A
--- write takes the class's lock first, before it reads the piece, so what it reads is what it changes. Nothing is
+-- write takes its locks before it reads the piece, so what it reads is what it changes. Nothing is
 -- logged here (student_submit.attempt keeps card sign-ins only); the edge function logs each route's outcome.
 declare
     _in    jsonb := _send_session(p_session_token, p_enrollment_id);
@@ -565,7 +577,11 @@ begin
     if _in ? 'error' then
         return jsonb_build_object('error', _in->>'error');
     end if;
+    -- A write locks the piece's row first, then the class: the order save_collab and update_assessment take them in
+    -- (the row, then the class's sync cursor from the row's trigger), so a join and a teacher's save of the piece
+    -- wait for each other and never deadlock. Two joins wait here for each other too.
     if p_write then
+        perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for update;
         perform _grade_return_lock_first((_in->>'course_id')::uuid);
     end if;
     _piece := _team_piece((_in->>'course_id')::uuid, p_assessment_id);
@@ -614,6 +630,7 @@ as $function$
         when exists (select 1 from assessment_team_member m where m.assessment_id = p_assessment_id
                       and m.enrollment_id = p_enrollment_id and m.left_at is null) then 'already_in_group'
         when _team_teacher_group(p_assessment_id, p_enrollment_id) is not null then 'already_in_group'
+        when _team_sent(p_enrollment_id, p_assessment_id) then 'already_sent'
     end;
 $function$;
 
@@ -765,6 +782,9 @@ begin
     select m.team_id into _t from assessment_team_member m
      where m.assessment_id = p_assessment_id and m.enrollment_id = p_enrollment_id and m.left_at is null;
     if _t is null then return _team_refuse('not_in_group', 'team-leave', p_ip_hash, _c); end if;
+    -- Once the piece closes the groups stay as they are; a graded student stays where they were.
+    if not coalesce((_in->'piece'->>'open')::boolean, false) then return _team_refuse('closed', 'team-leave', p_ip_hash, _c); end if;
+    if public._team_graded(p_enrollment_id, p_assessment_id) then return _team_refuse('graded', 'team-leave', p_ip_hash, _c); end if;
     perform _team_out(_t, p_enrollment_id, 'left', null);
     perform _team_sync(p_assessment_id);
     return _team_answer(p_enrollment_id, p_assessment_id, 'team-leave', p_ip_hash, _c);
@@ -793,51 +813,11 @@ begin
                        and m.left_at is null) then
         return _team_refuse('not_in_group', 'team-remove', p_ip_hash, _c);
     end if;
+    if not coalesce((_in->'piece'->>'open')::boolean, false) then return _team_refuse('closed', 'team-remove', p_ip_hash, _c); end if;
+    if public._team_graded(p_member_id, p_assessment_id) then return _team_refuse('graded', 'team-remove', p_ip_hash, _c); end if;
     perform _team_out(_t, p_member_id, 'removed', p_enrollment_id);
     perform _team_sync(p_assessment_id);
     return _team_answer(p_enrollment_id, p_assessment_id, 'team-remove', p_ip_hash, _c);
-end;
-$function$;
-
-create or replace function student_submit.team_again(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
- returns jsonb
- language plpgsql
- security definer
- set search_path to 'public', 'student_submit', 'pg_temp'
-as $function$
--- Same Group as Last Time: a new group with the student and the others of their last group, those not already in a
--- group on this piece, up to the piece's limit.
-declare
-    _in   jsonb := _team_begin(p_session_token, p_enrollment_id, p_assessment_id, 'team-again', p_ip_hash, true);
-    _c    uuid;
-    _why  text;
-    _last jsonb;
-    _t    uuid;
-    _max  int;
-    _n    int := 1;
-    _m    record;
-begin
-    if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
-    _c := (_in->>'course_id')::uuid;
-    _why := _team_why_not(_in, p_enrollment_id, p_assessment_id);
-    if _why is not null then return _team_refuse(_why, 'team-again', p_ip_hash, _c); end if;
-    _last := _team_last(p_enrollment_id, p_assessment_id);
-    if _last is null or jsonb_array_length(_last->'members') = 0 then
-        return _team_refuse('no_last_group', 'team-again', p_ip_hash, _c);
-    end if;
-    _max := (_in->'piece'->>'max')::int;
-    _t := _team_new(_c, p_assessment_id, p_enrollment_id, (_in->'piece'->>'needs_ok')::boolean);
-    for _m in select (x.v->>'id')::uuid as id from jsonb_array_elements(_last->'members') with ordinality x(v, k) order by x.k loop
-        exit when _max is not null and _n >= _max;
-        continue when exists (select 1 from assessment_team_member o where o.assessment_id = p_assessment_id
-                               and o.enrollment_id = _m.id and o.left_at is null)
-                   or _team_teacher_group(p_assessment_id, _m.id) is not null;
-        insert into assessment_team_member (team_id, assessment_id, course_id, enrollment_id)
-        values (_t, p_assessment_id, _c, _m.id);
-        _n := _n + 1;
-    end loop;
-    perform _team_sync(p_assessment_id);
-    return _team_answer(p_enrollment_id, p_assessment_id, 'team-again', p_ip_hash, _c);
 end;
 $function$;
 
@@ -880,13 +860,16 @@ begin
 end;
 $function$;
 
-create or replace function public.answer_team_request(p_team_id uuid, p_answer text, p_idempotency_key uuid default null)
+create or replace function public.answer_team_request(p_team_id uuid, p_answer text, p_asked_at timestamptz,
+                                                      p_idempotency_key uuid default null)
  returns jsonb
  language plpgsql
  security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
--- OK, or Say No: No takes the group off the piece and each student keeps what they added (call 6).
+-- OK, or Say No: No takes the group off the piece and each student keeps what they added (call 6). p_asked_at is the
+-- group's asked_at as the teacher's screen showed it: a group that has changed since (someone joined, so it asked
+-- again) is answered `changed` with nothing done, so a teacher never OKs a student they did not see.
 declare
     _cached jsonb;
     _course uuid;
@@ -896,8 +879,13 @@ begin
     if coalesce(p_answer, '') not in ('ok', 'no') then
         raise exception 'answer must be ok or no' using errcode = '22023';
     end if;
+    if p_asked_at is null then
+        raise exception 'asked_at is the group''s as the teacher saw it' using errcode = '22023';
+    end if;
     select t.course_id into _course from assessment_team t where t.id = p_team_id and fv_owns_course(t.course_id);
     if _course is null then raise exception 'group not found' using errcode = 'P0002'; end if;
+    -- The piece's row, then the class, then the team: the order every path takes them in.
+    perform 1 from assessment a join assessment_team t on t.assessment_id = a.id where t.id = p_team_id for update of a;
     perform _grade_return_lock_first(_course);
     _cached := fv_idem_check(p_idempotency_key, 'answer_team_request');
     if _cached is not null then return _cached; end if;
@@ -905,6 +893,9 @@ begin
     if _t.state not in ('asking', 'ok') then
         -- Not remembered: the screen reads what is there.
         return jsonb_build_object('result', 'answered', 'team_id', _t.id, 'state', _t.state);
+    end if;
+    if _t.asked_at <> p_asked_at then
+        return jsonb_build_object('result', 'changed', 'team_id', _t.id, 'state', _t.state, 'asked_at', _t.asked_at);
     end if;
     if p_answer = 'ok' then
         update assessment_team set state = 'ok', answered_at = now() where id = _t.id;
@@ -1054,10 +1045,11 @@ begin
                                    and e.withdrawn_at is null)) then
         raise exception 'student not found' using errcode = 'P0002';
     end if;
+    -- The piece's row, then the class: the order every path takes them in.
+    select * into _a from assessment where id = p_assessment_id for update;
     perform _grade_return_lock_first(_a.course_id);
     _cached := fv_idem_check(p_idempotency_key, 'change_groups');
     if _cached is not null then return _cached; end if;
-    select * into _a from assessment where id = p_assessment_id for update;
     _before := _team_lists(_a.collab_mode, _a.collab_config);
     _plan := _team_plan(_before, p_groups,
                         array(select x from (select unnest(_team_ids(v)) x from jsonb_array_elements(_before) v
@@ -1094,22 +1086,22 @@ revoke all on function public._team_ids(jsonb), public._team_same(jsonb, jsonb),
     public._team_graded(uuid, uuid), public._team_mates(jsonb, text), public._team_index(jsonb, text, int),
     public._team_plan(jsonb, jsonb, text[]),
     student_submit._team_name(uuid), student_submit._team_members(uuid, text), student_submit._team_teacher_group(uuid, uuid),
-    student_submit._team_piece(uuid, uuid), student_submit._team_last(uuid, uuid), student_submit._team_state(uuid, uuid, jsonb),
+    student_submit._team_piece(uuid, uuid), student_submit._team_sent(uuid, uuid), student_submit._team_state(uuid, uuid, jsonb),
     student_submit._team_begin(text, uuid, uuid, text, text, boolean), student_submit._team_answer(uuid, uuid, text, text, uuid),
     student_submit._team_refuse(text, text, text, uuid), student_submit._team_why_not(jsonb, uuid, uuid),
     student_submit._team_new(uuid, uuid, uuid, boolean), student_submit._team_out(uuid, uuid, text, uuid)
     from public, anon, authenticated, service_role;
 revoke all on function student_submit.team(text, uuid, uuid, text), student_submit.team_start(text, uuid, uuid, text),
     student_submit.team_join(text, uuid, uuid, text, text), student_submit.team_leave(text, uuid, uuid, text),
-    student_submit.team_remove(text, uuid, uuid, uuid, text), student_submit.team_again(text, uuid, uuid, text)
+    student_submit.team_remove(text, uuid, uuid, uuid, text)
     from public, anon, authenticated, service_role;
 grant execute on function student_submit.team(text, uuid, uuid, text), student_submit.team_start(text, uuid, uuid, text),
     student_submit.team_join(text, uuid, uuid, text, text), student_submit.team_leave(text, uuid, uuid, text),
-    student_submit.team_remove(text, uuid, uuid, uuid, text), student_submit.team_again(text, uuid, uuid, text)
+    student_submit.team_remove(text, uuid, uuid, uuid, text)
     to service_role;
-revoke all on function public.list_team_requests(uuid), public.answer_team_request(uuid, text, uuid),
+revoke all on function public.list_team_requests(uuid), public.answer_team_request(uuid, text, timestamp with time zone, uuid),
     public.change_groups(uuid, jsonb, uuid) from public, anon, authenticated, service_role;
-grant execute on function public.list_team_requests(uuid), public.answer_team_request(uuid, text, uuid),
+grant execute on function public.list_team_requests(uuid), public.answer_team_request(uuid, text, timestamp with time zone, uuid),
     public.change_groups(uuid, jsonb, uuid) to authenticated, service_role;
 do $login$
 begin
@@ -1117,7 +1109,7 @@ begin
     if exists (select 1 from pg_roles where rolname = 'fv_student_submit') then
         grant execute on function student_submit.team(text, uuid, uuid, text), student_submit.team_start(text, uuid, uuid, text),
             student_submit.team_join(text, uuid, uuid, text, text), student_submit.team_leave(text, uuid, uuid, text),
-            student_submit.team_remove(text, uuid, uuid, uuid, text), student_submit.team_again(text, uuid, uuid, text)
+            student_submit.team_remove(text, uuid, uuid, uuid, text)
             to fv_student_submit;
     end if;
 end
@@ -1129,14 +1121,14 @@ begin
     if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname in ('public', 'student_submit')
            and (left(p.proname, 5) = '_team' or left(p.proname, 4) = 'team' or p.proname in ('list_team_requests', 'answer_team_request', 'change_groups'))
-           and not (n.nspname = 'public' and p.proname like 'team%')) <> 31 then
+           and not (n.nspname = 'public' and p.proname like 'team%')) <> 30 then
         raise exception 'the functions did not come out as written. Nothing was changed.';
     end if;
     if has_function_privilege('anon', 'public.change_groups(uuid,jsonb,uuid)', 'execute')
        or has_function_privilege('authenticated', 'student_submit.team_join(text,uuid,uuid,text,text)', 'execute')
        or has_function_privilege('service_role', 'public._team_sync(uuid)', 'execute')
        or not has_function_privilege('service_role', 'student_submit.team_join(text,uuid,uuid,text,text)', 'execute')
-       or not has_function_privilege('authenticated', 'public.answer_team_request(uuid,text,uuid)', 'execute') then
+       or not has_function_privilege('authenticated', 'public.answer_team_request(uuid,text,timestamp with time zone,uuid)', 'execute') then
         raise exception 'the grants did not come out as written. Nothing was changed.';
     end if;
     if not (select relrowsecurity from pg_class where oid = 'public.assessment_team'::regclass)

@@ -23,7 +23,7 @@ describe('TeamDataLive (student)', () => {
       needs_ok: true,
       max: 4,
       by_teacher: false,
-      last: { from_title: 'Lab', members: [{ id: S2, name: 'Liam Chen' }] },
+      already_sent: true,
     });
     expect(got).toEqual({
       state: 'asking',
@@ -33,7 +33,7 @@ describe('TeamDataLive (student)', () => {
       needsOk: true,
       max: 4,
       byTeacher: false,
-      last: { members: [{ id: S2, name: 'Liam Chen', initials: 'LC' }], fromTitle: 'Lab' },
+      alreadySent: true,
     });
   });
 
@@ -112,9 +112,11 @@ describe('TeamRequestsLive (teacher)', () => {
       calls.push([name, params]);
       return Promise.resolve({ data: { result: 'answered', team_id: T1, state: 'no' }, error: null });
     };
-    await expect(window.TeamRequestsLive.answer(CID, AID, T1, 'ok')).rejects.toMatchObject({ code: 'answered' });
+    await expect(window.TeamRequestsLive.answer(CID, AID, T1, 'ok', '2026-12-01T17:42:00Z')).rejects.toMatchObject({
+      code: 'answered',
+    });
     const sent = calls.find(c => c[0] === 'answer_team_request')[1];
-    expect(sent).toMatchObject({ p_team_id: T1, p_answer: 'ok' });
+    expect(sent).toMatchObject({ p_team_id: T1, p_answer: 'ok', p_asked_at: '2026-12-01T17:42:00Z' });
     expect(sent.p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   });
 

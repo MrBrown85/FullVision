@@ -21,7 +21,13 @@ and dropped here. Never against gradebook-prod: a throwaway PostgreSQL 17 only.
   teacher   list_team_requests for the class's teacher only (B: P0002), with who removed whom and pages added;
             answer ok, and no (off the piece, each keeps their own submission, the student reads state no and
             can start again); answering again is "answered"; the same key replays; OK'd then someone joins: asks
-            again; Same Group as Last Time re-forms the last group, skipping one already grouped, up to the limit.
+            again, and an answer with the asked_at the teacher saw before is "changed" with nothing done; there is no
+            Same Group as Last Time (no team_again).
+  sent      a student with work handed in on the piece cannot start or join (already_sent) and reads already_sent;
+            after Unsend they can; once the piece closes nobody leaves or is removed (closed); a graded student
+            neither leaves nor is removed (graded).
+  order     a group students made keeps its place among the piece's groups when another changes ("Group 3" stays
+            Group 3).
   change    change_groups: the groups as asked, a graded student stays where they were (alone if alone, with
             their mates if grouped), nobody in two groups, moved and stayed as TeamGroups.plan says, a group
             students made left as it was stays theirs and one changed is the teacher's (state changed, code
@@ -30,7 +36,8 @@ and dropped here. Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             that moves its student elsewhere or sets Individual makes it the teacher's; Pairs become Groups.
   race      two students joining the last place at once, twenty times: exactly one gets in, never a stuck call;
             joins, leaves, the teacher's No and Change Groups at once: no student in two standing groups, the
-            piece's groups always what the teams say.
+            piece's groups always what the teams say; a teacher's save_collab of the piece's groups against joins and
+            leaves at once: no deadlock (each takes the piece's row before any team row).
   apply     a second run refuses with nothing changed; no backslash or non-ASCII; the fingerprints file has no rows
             before and the postcheck every row ok after; only the new objects and the two columns differ.
   undo      the undo refuses while a group stands, then leaves the catalog as before the file, and runs twice.
@@ -104,7 +111,9 @@ def START(w, e, a=None): return call(w, 'team_start', e, a)
 def JOIN(w, e, code, a=None): return call(w, 'team_join', e, a, code)
 def LEAVE(w, e, a=None): return call(w, 'team_leave', e, a)
 def REMOVE(w, e, member, a=None): return call(w, 'team_remove', e, a, member)
-def AGAIN(w, e, a=None): return call(w, 'team_again', e, a)
+def ANSWER(w, team, x, key=None, at=None, uid=A):
+    at = at or w.d.one('select asked_at::text from assessment_team where id = :t', t=team)
+    return T(w.d, 'answer_team_request(:t, :x, :at::timestamptz, :k)', uid, t=team, x=x, at=at, k=key or nid())
 def err(r): return None if r.get('ok') else r.get('error')
 def names(r): return [m['name'] for m in r['team']['members']]
 def groups(w, a=None):
@@ -227,33 +236,32 @@ def scen_teacher():
     try: T(d, 'list_team_requests(:c)', B, c=w.c); ok('list: B is refused', False)
     except Exception as e: ok('list: B is refused', 'P0002' in str(e) or 'not found' in str(e), e)
     key = nid()
-    a = T(d, 'answer_team_request(:t, :x, :k)', t=t1['id'], x='ok', k=key)
+    seen = t1['asked_at']
+    a = ANSWER(w, t1['id'], 'ok', key, at=seen)
     ok('OK', a['state'] == 'ok' and GET(w, s['Cece'], w.lab)['team']['state'] == 'ok', a)
-    ok('the same key replays', T(d, 'answer_team_request(:t, :x, :k)', t=t1['id'], x='ok', k=key) == a)
-    try: T(d, 'answer_team_request(:t, :x, :k)', B, t=t1['id'], x='no', k=nid()); ok('answer: B is refused', False)
+    ok('the same key replays', ANSWER(w, t1['id'], 'ok', key, at=seen) == a)
+    try: ANSWER(w, t1['id'], 'no', uid=B); ok('answer: B is refused', False)
     except Exception: ok('answer: B is refused', d.one('select state from assessment_team where id = :t', t=t1['id']) == 'ok')
     JOIN(w, s['Hal'], c1, w.lab)
     ok('someone new in an OK\'d group: it asks again', GET(w, s['Cece'], w.lab)['team']['state'] == 'asking')
+    ch = ANSWER(w, t1['id'], 'ok', at=seen)
+    ok('an answer to the group as it was before Hal joined: changed, nothing done',
+       ch['result'] == 'changed' and d.one('select state from assessment_team where id = :t', t=t1['id']) == 'asking', ch)
+    try: T(d, 'answer_team_request(:t, :x, null, :k)', t=t1['id'], x='ok', k=nid()); ok('an answer without asked_at is refused', False)
+    except Exception as e: ok('an answer without asked_at is refused', '22023' in str(e) or 'asked_at' in str(e), e)
     t2 = [t for t in r['teams'] if t['code'] == c2][0]
-    n = T(d, 'answer_team_request(:t, :x, :k)', t=t2['id'], x='no', k=nid())
+    n = ANSWER(w, t2['id'], 'no')
     ok('Say No: off the piece; the others stay', n['state'] == 'no'
        and same(lists(w, w.lab), [[s['Cece'], s['Dev'], s['Hal']]]), groups(w, w.lab))
     g = GET(w, s['Fay'], w.lab)['team']
     ok('Say No: Fay reads no, with who was in it, and can start again', g['state'] == 'no' and len(g['members']) == 2 and g['can_start'] and g['code'] is None, g)
-    ok('Say No again: answered', T(d, 'answer_team_request(:t, :x, :k)', t=t2['id'], x='ok', k=nid())['result'] == 'answered')
+    ok('Say No again: answered', ANSWER(w, t2['id'], 'ok')['result'] == 'answered')
     ok('Say No: Dev\'s submission is still his', d.one('select count(*) from submission where enrollment_id = :e', e=s['Dev']) == 1)
-    # Same Group as Last Time, on Essay: Cece's last group is the Lab one (Dev and Hal).
-    d.run('update assessment set self_group_max = 3 where id = :a', a=w.a)
-    c3 = START(w, s['Dev'], w.a)['team']['code']
-    last = GET(w, s['Cece'])['team']['last']
-    ok('last: Cece\'s last group, from Lab', last['from_title'] == 'Lab' and [m['name'] for m in last['members']] == ['Dev Tester', 'Hal Tester'], last)
-    r = AGAIN(w, s['Cece'])
-    ok('again: Cece and Hal (Dev is already in a group here)', r['ok'] and names(r) == ['Cece Tester', 'Hal Tester'], r)
-    ok('again with nothing last: no_last_group', err(AGAIN(w, s['Gus'], w.a)) in ('no_last_group',), AGAIN(w, s['Gus'], w.a))
     ok('a bad answer is 22023', 'ok' if True else '')
-    try: T(d, 'answer_team_request(:t, :x, :k)', t=t1['id'], x='maybe', k=nid()); ok('a bad answer is refused', False)
+    ok('no Same Group as Last Time', d.one("select to_regprocedure('student_submit.team_again(text,uuid,uuid,text)') is null")
+       and 'last' not in GET(w, s['Gus'])['team'])
+    try: ANSWER(w, t1['id'], 'maybe'); ok('a bad answer is refused', False)
     except Exception as e: ok('a bad answer is refused', '22023' in str(e) or 'answer must be' in str(e), e)
-    _ = c3
 
 # == change ==
 def scen_change():
@@ -309,6 +317,43 @@ def scen_guard():
     ok('Individual: the teacher\'s now', d.one("select count(*) from assessment_team where state = 'changed'") == 2
        and d.one('select collab_config from assessment where id = :a', a=w.a) is None)
 
+# == sent ==
+def scen_sent():
+    w = world('sent'); d = w.d; s = w.s
+    d.run("insert into submission (course_id, assessment_id, enrollment_id, state, sent_by, sent_at) values (:c, :a, :e, 'sent', 'student', now())",
+          c=w.c, a=w.a, e=s['Eli'])
+    g = GET(w, s['Eli'])['team']
+    ok('sent: reads already_sent and cannot start', g['already_sent'] is True and g['can_start'] is False, g)
+    ok('sent: start is already_sent', err(START(w, s['Eli'])) == 'already_sent')
+    code = START(w, s['Cece'])['team']['code']
+    ok('sent: join is already_sent, and Eli is not on the piece', err(JOIN(w, s['Eli'], code)) == 'already_sent'
+       and lists(w) == [])
+    d.run('delete from submission where enrollment_id = :e', e=s['Eli'])
+    ok('after Unsend: Eli can join', JOIN(w, s['Eli'], code)['ok'])
+    JOIN(w, s['Dev'], code)
+    d.run("insert into score (enrollment_id, assessment_id, value, course_id) values (:e, :a, 3, :c)", e=s['Dev'], a=w.a, c=w.c)
+    ok('graded: Dev cannot leave', err(LEAVE(w, s['Dev'])) == 'graded')
+    ok('graded: nobody removes Dev', err(REMOVE(w, s['Cece'], s['Dev'])) == 'graded')
+    d.run("update assessment set after_due = 'stop', due_date = current_date - 3 where id = :a", a=w.a)
+    ok('closed: Eli cannot leave', err(LEAVE(w, s['Eli'])) == 'closed')
+    ok('closed: nobody removes Eli', err(REMOVE(w, s['Cece'], s['Eli'])) == 'closed')
+    ok('closed: the group is as it was', len(GET(w, s['Cece'])['team']['members']) == 3)
+
+# == order ==
+def scen_order():
+    w = world('order', students=('Cece', 'Dev', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy')); d = w.d; s = w.s
+    d.run("update assessment set collab_mode = 'groups', collab_config = jsonb_build_object('groups', jsonb_build_array(jsonb_build_array(:x::text, :y::text))) where id = :a",
+          a=w.a, x=s['Gus'], y=s['Hal'])
+    c1 = START(w, s['Cece'])['team']['code']; JOIN(w, s['Dev'], c1)
+    c2 = START(w, s['Eli'])['team']['code']; JOIN(w, s['Fay'], c2)
+    ok('order: the teacher\'s group, then the two in the order they were made',
+       lists(w) == [[s['Gus'], s['Hal']], [s['Cece'], s['Dev']], [s['Eli'], s['Fay']]], groups(w))
+    JOIN(w, s['Ivy'], c1)
+    ok('order: Ivy joining Group 2 keeps it second; Group 3 stays third',
+       lists(w) == [[s['Gus'], s['Hal']], [s['Cece'], s['Dev'], s['Ivy']], [s['Eli'], s['Fay']]], groups(w))
+    REMOVE(w, s['Cece'], s['Ivy'])
+    ok('order: and the same when someone is removed', lists(w) == [[s['Gus'], s['Hal']], [s['Cece'], s['Dev']], [s['Eli'], s['Fay']]], groups(w))
+
 # == race ==
 def race_join(w, e, code, out, gate):
     c = connect(w.d.name)
@@ -357,7 +402,7 @@ def scen_race():
                     c.run("select change_groups(:a, :g::text::jsonb, gen_random_uuid())", a=w.a, g=json.dumps([[s['Ivy'], s['Jo']]]))
                 else:
                     t = c.run("select (list_team_requests(:c)->'teams'->0->>'id')", c=w.c)[0][0]
-                    if t: c.run("select answer_team_request(:t::uuid, 'no', gen_random_uuid())", t=t)
+                    if t: c.run("select answer_team_request(:t::uuid, 'no', (select asked_at from assessment_team where id = :t::uuid), gen_random_uuid())", t=t)
                 c.run('reset role')
         except Exception as x: errors.append('teacher ' + str(x)[:200])
         finally: c.close()
@@ -374,6 +419,39 @@ def scen_race():
                       and (select count(*) from assessment_team_member m where m.team_id = t.id and m.left_at is null) >= 2
                       and t.synced is null""")
     ok('race: no standing group of two or more is left off', loose == 0)
+    # The lock order: a teacher's save_collab (the piece's row, then its trigger writes team rows) against joins and
+    # leaves (the class, then the piece's row, then team rows), at once: before the fix this deadlocked.
+    d.run('delete from assessment_team'); d.run('delete from student_submit.team_try')
+    d.run("update assessment set collab_mode = 'none', collab_config = null where id = :a", a=w.a)
+    errors2 = []
+    def collab(rounds):
+        c = connect(w.d.name)
+        try:
+            for i in range(rounds):
+                cfg = c.run("select coalesce(collab_config, jsonb_build_object('groups', '[]'::jsonb))::text from assessment where id = :a", a=w.a)[0][0]
+                c.run("select set_config('request.jwt.claim.sub', :u, false)", u=A); c.run('set role authenticated')
+                c.run("select save_collab(:a, 'groups', :g::text::jsonb)", a=w.a, g=cfg)
+                c.run('reset role')
+        except Exception as x: errors2.append('collab ' + str(x)[:200])
+        finally: c.close()
+    def joiner(e, rounds):
+        c = connect(w.d.name)
+        try:
+            c.run('set role service_role')
+            for _ in range(rounds):
+                code = d.one("select code from assessment_team where state in ('asking', 'ok') order by random() limit 1")
+                if code: c.run("select student_submit.team_join(:t, :e, :a, :c, 'ip')", t=w.tok[e], e=e, a=w.a, c=code)
+                c.run("select student_submit.team_leave(:t, :e, :a, 'ip')", t=w.tok[e], e=e, a=w.a)
+                c.run("select student_submit.team_start(:t, :e, :a, 'ip')", t=w.tok[e], e=e, a=w.a)
+                c.run('reset role'); c.run('delete from student_submit.team_try'); c.run('set role service_role')
+        except Exception as x: errors2.append('student ' + str(x)[:200])
+        finally: c.close()
+    ts = [threading.Thread(target=joiner, args=(s[x], 15)) for x in ('Cece', 'Dev', 'Eli', 'Fay')]
+    ts += [threading.Thread(target=collab, args=(40,)) for _ in range(2)]
+    [t.start() for t in ts]; [t.join(120) for t in ts]
+    ok('race: save_collab against joins and leaves: no deadlock, nothing stuck', not errors2 and not any(t.is_alive() for t in ts), errors2[:3])
+    twice = d.one('select count(*) from (select enrollment_id from assessment_team_member where left_at is null group by assessment_id, enrollment_id having count(*) > 1) x')
+    ok('race: still no student in two standing groups', twice == 0)
 
 # == apply ==
 def scen_apply():
@@ -415,7 +493,8 @@ def scen_undo():
        left in ([], ([], ['dropped columns public.assessment | 2'])), left)
     ok('undo: runs twice', d.file(UNDO) == 'ok')
 
-SCENARIOS = {'start': scen_start, 'refused': scen_refused, 'teacher': scen_teacher, 'change': scen_change,
+SCENARIOS = {'start': scen_start, 'refused': scen_refused, 'teacher': scen_teacher, 'sent': scen_sent, 'order': scen_order,
+             'change': scen_change,
              'guard': scen_guard, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo}
 
 if __name__ == '__main__':

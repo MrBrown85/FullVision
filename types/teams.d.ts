@@ -18,7 +18,7 @@ interface TeamState {
   needsOk: boolean;
   max: number | null;
   byTeacher: boolean;
-  last: { members: { id: string; name: string; initials: string }[]; fromTitle: string } | null;
+  alreadySent: boolean;
 }
 type TeamRefusal =
   | 'wrong_code'
@@ -28,7 +28,9 @@ type TeamRefusal =
   | 'already_in_group'
   | 'not_in_group'
   | 'not_allowed'
-  | 'no_last_group'
+  | 'already_sent'
+  | 'graded'
+  | 'changed'
   | 'off'
   | 'signed_out';
 interface TeamDataApi {
@@ -37,7 +39,6 @@ interface TeamDataApi {
   join(aid: string, code: string): Promise<TeamState>;
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
-  again(aid: string): Promise<TeamState>;
 }
 /** A group asking for the teacher's OK (shared/data-teams.js). */
 interface TeamAsk {
@@ -66,7 +67,13 @@ interface TeamRequestsApi {
   asking(cid: string): Promise<{ assessmentId: string; title: string; groups: TeamAsk[] }[]>;
   count(cid: string, aid?: string): number;
   refresh(cid: string): Promise<unknown>;
-  answer(cid: string, aid: string, teamId: string, answer: 'ok' | 'no'): Promise<{ ok: true; state: 'ok' | 'no' }>;
+  answer(
+    cid: string,
+    aid: string,
+    teamId: string,
+    answer: 'ok' | 'no',
+    askedAt?: string,
+  ): Promise<{ ok: true; state: 'ok' | 'no' }>;
   okAll(cid: string, aid: string): Promise<{ ok: true; count: number }>;
   changeGroups(cid: string, aid: string, groups: string[][]): Promise<TeamChange>;
   madeByStudents(cid: string, aid: string): TeamMade[];
@@ -80,7 +87,7 @@ interface Window {
     cleanCode(text: string): string;
     initials(name: string): string;
     me(): string;
-    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed'): void;
+    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
   TeamDataLive?: TeamDataApi & { fromServer(team: any): TeamState; ROUTES: Record<string, number> };
   // Demo Mode's made-up world on the student page (s/team-data-demo.js).

@@ -23,16 +23,16 @@ end
 $refuse$;
 
 drop trigger if exists assessment_team_guard on public.assessment;
-drop function if exists public.list_team_requests(uuid), public.answer_team_request(uuid, text, uuid),
+drop function if exists public.list_team_requests(uuid), public.answer_team_request(uuid, text, timestamp with time zone, uuid),
     public.change_groups(uuid, jsonb, uuid);
 drop function if exists student_submit.team(text, uuid, uuid, text), student_submit.team_start(text, uuid, uuid, text),
     student_submit.team_join(text, uuid, uuid, text, text), student_submit.team_leave(text, uuid, uuid, text),
-    student_submit.team_remove(text, uuid, uuid, uuid, text), student_submit.team_again(text, uuid, uuid, text);
+    student_submit.team_remove(text, uuid, uuid, uuid, text);
 drop function if exists student_submit._team_begin(text, uuid, uuid, text, text, boolean),
     student_submit._team_answer(uuid, uuid, text, text, uuid), student_submit._team_refuse(text, text, text, uuid),
     student_submit._team_why_not(jsonb, uuid, uuid), student_submit._team_new(uuid, uuid, uuid, boolean),
     student_submit._team_out(uuid, uuid, text, uuid), student_submit._team_state(uuid, uuid, jsonb),
-    student_submit._team_last(uuid, uuid), student_submit._team_piece(uuid, uuid),
+    student_submit._team_sent(uuid, uuid), student_submit._team_piece(uuid, uuid),
     student_submit._team_teacher_group(uuid, uuid), student_submit._team_members(uuid, text), student_submit._team_name(uuid);
 drop function if exists public._team_plan(jsonb, jsonb, text[]), public._team_index(jsonb, text, int),
     public._team_mates(jsonb, text), public._team_graded(uuid, uuid), public._team_guard(), public._team_sync(uuid),

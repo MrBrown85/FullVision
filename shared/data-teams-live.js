@@ -2,7 +2,8 @@
 /* data-teams-live.js — groups students make, for a signed-in teacher: TeamRequests' live half (shared/data-teams.js
    asks it whenever the session is not Demo Mode). The database side is migrations/2026120103_teams.sql:
      list_team_requests(course)                the groups that stand in the class, read into a cache per class
-     answer_team_request(team, ok | no, key)   OK or Say No, through the outbox with an idempotency key
+     answer_team_request(team, ok | no, asked_at, key)   OK or Say No to the group as the teacher saw it, through
+                                               the outbox with an idempotency key (changed: it changed since)
      change_groups(assessment, groups, key)    Change Groups' save, through the outbox with an idempotency key
    asking, count and madeByStudents read the cache that refresh (or asking) last filled; answer, okAll and
    changeGroups read it again once the server has answered. The piece's groups the server wrote are laid into the
@@ -148,15 +149,20 @@
     }
   }
 
-  /** @param {string} cid @param {string} aid @param {string} teamId @param {'ok' | 'no'} answer */
-  function answer(cid, aid, teamId, answer) {
+  /** The teacher answers the group as they saw it: askedAt is its asked_at on their screen.
+   *  @param {string} cid @param {string} aid @param {string} teamId @param {'ok' | 'no'} answer @param {string} askedAt */
+  function answer(cid, aid, teamId, answer, askedAt) {
     if (!_isUuid(teamId)) return refuse('not_found');
-    return write('answer_team_request', { p_team_id: teamId, p_answer: answer }).then(function (data) {
-      return refresh(cid).then(function () {
-        if (data.result === 'answered') return refuse('answered');
-        return { ok: true, state: data.state };
-      });
-    });
+    if (!askedAt) return refuse('changed');
+    return write('answer_team_request', { p_team_id: teamId, p_answer: answer, p_asked_at: askedAt }).then(
+      function (data) {
+        return refresh(cid).then(function () {
+          if (data.result === 'answered') return refuse('answered');
+          if (data.result === 'changed') return refuse('changed');
+          return { ok: true, state: data.state };
+        });
+      },
+    );
   }
 
   /** @param {string} cid @param {string} aid */
@@ -168,7 +174,7 @@
       .reduce(
         function (chain, t) {
           return chain.then(function () {
-            return answer(cid, aid, String(t.id), 'ok').catch(function () {
+            return answer(cid, aid, String(t.id), 'ok', t.asked_at).catch(function () {
               return null;
             });
           });
