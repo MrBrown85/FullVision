@@ -1,0 +1,8 @@
+{
+  "lines": 620,
+  "functions": {
+    "_cmRenderStdCard": 249,
+    "_initCmStdDrag": 198,
+    "_initCmStdDrag > _addDocListener callback 7": 52
+  }
+}
