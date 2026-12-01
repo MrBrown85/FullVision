@@ -549,7 +549,8 @@
       '" data-score="0" data-scope="row"><div class="col-fill-dot" style="background:var(--surface-2);color:var(--text-3)">0</div> Clear</div>' +
       '</div></div></div>' +
       '</div>' +
-      (row && row.view && !pageState._groupStripOff ? _groupMembersStripHtml(cid, aid, row.view) : '')
+      (row && row.view && !pageState._groupStripOff ? _groupMembersStripHtml(cid, aid, row.view) : '') +
+      (window.AssignAudio && !pageState._groupStripOff && !pageState._grader ? AssignAudio.rowHtml(cid, aid, st) : '')
     );
   }
   /* The student's Overall Comment under their criteria (score.comment, the

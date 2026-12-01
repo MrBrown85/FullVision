@@ -1054,6 +1054,7 @@ window.StudentPageView = (function () {
     var tags = pills(p);
     // A card still to do shows its handout's pages to swipe through (s/page-carousel.js), above the Description.
     var car = todo && typeof StudentPageCarousel !== 'undefined' ? StudentPageCarousel.html(p) : '';
+    var rec = window.RecCard ? window.RecCard.html(p) : ''; // a piece that takes a recording draws its own block (s/rec-card.js)
     return (
       '<article class="sp-piece sp-piece-' +
       kindOf(p) +
@@ -1076,9 +1077,9 @@ window.StudentPageView = (function () {
         : '') +
       (todo || p.kind === 'revise' ? resourcesHtml(p, !!car) : '') +
       (p.kind === 'due' ? planHtml(p) : '') +
-      (p.kind === 'sent' ? (p.group ? groupBlockHtml(p) : sentBlockHtml(p)) + seeWorkHtml(p) : '') +
-      (todo ? rubricLinkHtml(p) + (p.group ? groupBlockHtml(p) : sendBlockHtml(p)) + quizBlockHtml(p) : '') +
-      reviseBlockHtml(p, 'card') +
+      (p.kind === 'sent' ? (rec || (p.group ? groupBlockHtml(p) : sentBlockHtml(p))) + seeWorkHtml(p) : '') +
+      (todo ? rubricLinkHtml(p) + (rec || (p.group ? groupBlockHtml(p) : sendBlockHtml(p))) + quizBlockHtml(p) : '') +
+      (p.kind === 'revise' && rec ? rec : reviseBlockHtml(p, 'card')) +
       (hasCompare(p)
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="compare" data-piece="' +
           esc(p.id) +
@@ -1434,6 +1435,7 @@ window.StudentPageView = (function () {
         'sp-fb-title',
       ) +
       reviseBlockHtml(p, 'fb') +
+      (window.RecFeedback ? window.RecFeedback.listenHtml(p) : '') +
       seeWorkHtml(p) +
       seeQuizHtml(p) +
       '<div class="sp-fb-top' +
@@ -2127,6 +2129,7 @@ window.StudentPageView = (function () {
     (view.changes || []).forEach(function (c) {
       n[c.why === 'revise' ? 'assignments' : 'learning'] += 1;
     });
+    if (window.RecCard) n.assignments += window.RecCard.news(); // a partner's new part
     n.questionnaires = (view.questionnaires || []).filter(function (q) {
       return q && q.state === 'open';
     }).length;
