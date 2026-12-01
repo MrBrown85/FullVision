@@ -114,6 +114,30 @@ window.MGradeAudioPlayer = (function () {
     emit();
   }
 
+  /** The player over the opened files, and the state the card reads. @param {string} key @param {any} rec @param {any[]} rels @param {any} meta */
+  function start(key, rec, rels, meta) {
+    var urls = /** @type {Record<string,string>} */ ({});
+    rec.parts.forEach(function (/** @type {any} */ part, /** @type {number} */ i) {
+      urls[part.id] = rels[i].url;
+    });
+    var p = /** @type {any} */ (window).AudioPlayer.create({
+      segments: window.RecordingModel.segments(rec.parts),
+      urlOf: function (/** @type {any} */ part) {
+        return urls[part.id];
+      },
+    });
+    var total = window.RecordingModel.total(rec.parts);
+    cur = { key: key, rec: rec, p: p, rels: rels, total: total, time: 0, rate: 1, playing: false, part: 0, meta: meta };
+    p.on('time', onTime);
+    p.on('part', titles);
+    p.on('end', function () {
+      if (cur) cur.playing = false;
+      emit();
+    });
+    titles();
+    return cur;
+  }
+
   /**
    * Open a recording for playing (or find it open already). `meta`: { student, piece }.
    * @param {string} cid @param {string} aid @param {string} sid @param {any} rec @param {{student:string, piece:string}} meta
@@ -124,45 +148,12 @@ window.MGradeAudioPlayer = (function () {
     // A second press while the files are still opening waits for the same opening, not a second player.
     if (pending && pending.key === key) return pending.promise;
     release();
-    var token = {};
     var opening = Promise.all(
       rec.parts.map(function (/** @type {any} */ part) {
         return window.RecordingData.openPart(cid, part);
       }),
     ).then(function (rels) {
-      var urls = /** @type {Record<string,string>} */ ({});
-      rec.parts.forEach(function (/** @type {any} */ part, /** @type {number} */ i) {
-        urls[part.id] = rels[i].url;
-      });
-      var p = /** @type {any} */ (window).AudioPlayer.create({
-        segments: window.RecordingModel.segments(rec.parts),
-        urlOf: function (/** @type {any} */ part) {
-          return urls[part.id];
-        },
-      });
-      cur = {
-        key: key,
-        rec: rec,
-        p: p,
-        rels: rels,
-        token: token,
-        total: window.RecordingModel.total(rec.parts),
-        time: 0,
-        rate: 1,
-        playing: false,
-        part: 0,
-        meta: meta,
-      };
-      p.on('time', onTime);
-      p.on('part', function () {
-        titles();
-      });
-      p.on('end', function () {
-        if (cur) cur.playing = false;
-        emit();
-      });
-      titles();
-      return cur;
+      return start(key, rec, rels, meta);
     });
     pending = { key: key, promise: opening };
     var done = function () {
