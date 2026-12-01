@@ -1189,30 +1189,24 @@ create table feedback_reflection (
 );
 
 -- The App Icon Count (2026113002_app_icon_push; plan docs/plans/badge-push-plan.md,
--- PR 2; NOT APPLIED when this was written). One row a phone that asked for the
--- number on its home-screen icon by push: a teacher's app (teacher_id) or a
--- student page's sign-in on that device (device_session_id; the row goes when
--- the session goes). endpoint is the push service's address for that phone
--- (only Google's, Mozilla's, Apple's and Microsoft's push services: checked by
+-- PR 2; NOT APPLIED when this was written). Teachers only (Colin, Nov 30): one
+-- row a teacher's phone that asked for To Grade on its home-screen icon by push.
+-- endpoint is the push service's address for that phone (only Google's,
+-- Mozilla's, Apple's and Microsoft's push services: checked by
 -- _push_endpoint_ok); p256dh and auth are the phone's own key and secret, which
 -- each push is encrypted to (RFC 8291). last_count is the number last sent;
 -- due_count and due_since a rise waiting to be sent (at most one push a phone
 -- every 15 minutes, only when the number went up); claimed_at a send in
 -- progress. Row security on, no policy, no grant: teachers through
--- save_push_subscription and delete_push_subscription, students through
--- student_submit.push_subscribe and push_unsubscribe (the student-submit edge
--- function's push-subscribe and push-unsubscribe routes), the sender (the
+-- save_push_subscription and delete_push_subscription, the sender (the
 -- badge-push edge function, login fv_badge_push) through
--- fv_private.badge_push_due and badge_push_done. The numbers are
--- fv_teacher_to_grade(teacher) (To Grade summed over the teacher's classes not
--- archived, exactly as GraderWork.classWorkCounts counts it; held to the app by
--- migrations/local-test/badge_push.py) and student_submit._device_new_count
--- (to_do, returned work not seen and bulletins not seen, over the session's
--- classes). No API role can call either.
+-- fv_private.badge_push_due and badge_push_done. The number is
+-- fv_teacher_to_grade(teacher): To Grade summed over the teacher's classes not
+-- archived, exactly as GraderWork.classWorkCounts counts it (held to the app by
+-- migrations/local-test/badge_push.py). No API role can call it.
 create table push_subscription (
   id                uuid        primary key default gen_random_uuid(),
-  teacher_id        uuid        references teacher(id) on delete cascade,
-  device_session_id uuid        references student_submit.device_session(id) on delete cascade,
+  teacher_id        uuid        not null references teacher(id) on delete cascade,
   endpoint          text        not null unique check (_push_endpoint_ok(endpoint)),
   p256dh            text        not null,                               -- base64url, 65 bytes
   auth              text        not null,                               -- base64url, 16 bytes
@@ -1223,8 +1217,7 @@ create table push_subscription (
   due_count         integer,
   due_since         timestamptz,
   claimed_at        timestamptz,
-  checked_at        timestamptz,
-  check ((teacher_id is null) <> (device_session_id is null))
+  checked_at        timestamptz
 );
 
 -- ─── Extensions + cron ──────────────────────────────────────────────────────

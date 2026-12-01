@@ -19,7 +19,7 @@ const phone = (n, extra = {}) => ({
   p256dh: 'B' + 'x'.repeat(86),
   auth: 'a'.repeat(22),
   count: n,
-  kind: n % 2 ? 'teacher' : 'student',
+  kind: 'teacher',
   ...extra,
 });
 
@@ -114,7 +114,7 @@ describe('badge-push', () => {
     });
     expect(t.sent.map(([, p]) => JSON.parse(p))).toEqual([
       { count: 1, kind: 'teacher' },
-      { count: 2, kind: 'student' },
+      { count: 2, kind: 'teacher' },
       { count: 3, kind: 'teacher' },
     ]);
     expect(t.calls[0]).toEqual(['due', [BATCH]]);
@@ -135,7 +135,7 @@ describe('badge-push', () => {
 
   it('a row of the wrong shape is left claimed and not sent', async () => {
     const t = setup({
-      due: [[phone(1, { kind: 'parent' }), phone(2, { id: 'x' }), phone(3, { count: -1 }), phone(4)]],
+      due: [[phone(1, { kind: 'student' }), phone(2, { id: 'x' }), phone(3, { count: -1 }), phone(4)]],
     });
     expect((await t.post({ route: 'run', secret: SECRET })).body).toEqual({ ok: true, sent: 1, gone: 0, failed: 0 });
     expect(JSON.parse(t.calls[1][1][0])).toEqual([{ id: id(4), count: 4, outcome: 'sent' }]);

@@ -224,13 +224,10 @@ begin
     insert into student_submit.device_session (token_hash, expires_at) values (md5(p_mark || 'device'), now() + interval '1 day')
     returning id into ds;
     insert into student_submit.device_session_enrollment (session_id, enrollment_id, card_id) values (ds, e1, card);
-    -- A teacher's phone and a student device's phone asking for the App Icon Count, once 2026113002 is applied
-    -- (until then the table is missing).
+    -- A teacher's phone asking for the App Icon Count, once 2026113002 is applied (until then the table is missing).
     if to_regclass('public.push_subscription') is not null then
         execute 'insert into public.push_subscription (teacher_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)'
            using p_uid, 'https://fcm.googleapis.com/fcm/send/' || p_mark || '-teacher', 'B' || repeat('x', 86), repeat('a', 22);
-        execute 'insert into public.push_subscription (device_session_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)'
-           using ds, 'https://web.push.apple.com/' || p_mark || '-student', 'B' || repeat('y', 86), repeat('b', 22);
     end if;
     insert into student_submit.send_log (card_id) values (card);
     insert into student_submit.write_log (card_id, kind) values (card, 'reflect');

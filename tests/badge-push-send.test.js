@@ -87,7 +87,7 @@ describe('badge-push: one push', () => {
   it('asks the push service to keep it an hour, at normal urgency, under one topic that replaces the last', async () => {
     const device = phone();
     const s = service();
-    await makeSender(webpush, s.doFetch, vapid)({ endpoint: ENDPOINT, ...device.keys }, '{"count":1,"kind":"student"}');
+    await makeSender(webpush, s.doFetch, vapid)({ endpoint: ENDPOINT, ...device.keys }, '{"count":1,"kind":"teacher"}');
     const h = s.seen[0].init.headers;
     expect(h.TTL).toBe(String(TTL_SECONDS));
     expect(TTL_SECONDS).toBe(3600);

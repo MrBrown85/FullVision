@@ -27,12 +27,9 @@ drop function if exists fv_private.badge_push_due(integer);
 drop function if exists fv_private.badge_push_done(jsonb);
 drop function if exists public.save_push_subscription(text, text, text, uuid);
 drop function if exists public.delete_push_subscription(text, uuid);
-drop function if exists student_submit.push_subscribe(text, text, text, text, text);
-drop function if exists student_submit.push_unsubscribe(text, text, text);
 drop function if exists public.fv_teacher_to_grade(uuid);
 drop function if exists public._push_class_to_grade(uuid, uuid);
 drop function if exists public._push_cell_graded(uuid, uuid, uuid, text);
-drop function if exists student_submit._device_new_count(uuid);
 drop table if exists public.push_subscription;
 drop function if exists public._push_endpoint_ok(text);
 

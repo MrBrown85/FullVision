@@ -8,12 +8,13 @@
 //   1. fv_private.badge_push_due(200): the phones due, each with its push service address, its own key and
 //      auth secret, its number and whether it is a teacher's or a student's. Each is claimed for 2 minutes.
 //   2. For each: the address checked again against the push services (../_shared/push-endpoint.ts), then one
-//      push, encrypted to that phone (send.ts). The payload is {count, kind} and nothing else: no name, no
-//      class, no title. The phone's service worker shows "4 to grade" or "3 new" and sets the icon.
+//      push, encrypted to that phone (send.ts). The payload is {count, kind: 'teacher'} and nothing else: no
+//      name, no class, no title. The phone's service worker shows "4 to grade" and sets the icon. Push is for
+//      teachers only (Colin, Nov 30).
 //   3. fv_private.badge_push_done(results): sent, gone (the row is deleted) or failed (tried again later).
 // More batches while a full one came back, up to 40 seconds a run.
 //
-// Student data is handled in Canada or not at all: like student-submit, this answers 421 anywhere but
+// Student data (the counts come from it) is handled in Canada or not at all: like student-submit, this answers 421 anywhere but
 // ca-central-1 and asks the database nothing. It reaches the database over its own login, fv_badge_push
 // (BADGE_PUSH_DB_URL), which can run only badge_push_due and badge_push_done. Its log line says how many were
 // sent, gone and failed, and never an address, a key or a number.
@@ -62,7 +63,7 @@ function reply(status: number, body: unknown): Response {
   });
 }
 
-type Due = { id: string; endpoint: string; p256dh: string; auth: string; count: number; kind: 'teacher' | 'student' };
+type Due = { id: string; endpoint: string; p256dh: string; auth: string; count: number; kind: 'teacher' };
 
 /* One due phone as the database gives it, or null when anything about it is wrong. */
 function dueOf(v: unknown): Due | null {
@@ -71,7 +72,7 @@ function dueOf(v: unknown): Due | null {
   if (typeof x.id !== 'string' || !UUID.test(x.id)) return null;
   if (typeof x.endpoint !== 'string' || typeof x.p256dh !== 'string' || typeof x.auth !== 'string') return null;
   if (typeof x.count !== 'number' || !Number.isSafeInteger(x.count) || x.count < 0) return null;
-  if (x.kind !== 'teacher' && x.kind !== 'student') return null;
+  if (x.kind !== 'teacher') return null;
   return { id: x.id, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, count: x.count, kind: x.kind };
 }
 

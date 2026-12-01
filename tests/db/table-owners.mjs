@@ -56,7 +56,7 @@ export const OWNERS = {
   'public.observation_template': 'coalesce(t.teacher_id, rls_test.of_course(t.course_id))',
   'public.photo_check_log': 'rls_test.of_course(t.course_id)',
   'public.photo_keep_check': 'rls_test.of_course(t.course_id)',
-  'public.push_subscription': 'coalesce(t.teacher_id, rls_test.of_device_session(t.device_session_id))',
+  'public.push_subscription': 't.teacher_id',
   'public.question': 'rls_test.of_questionnaire(t.questionnaire_id)',
   'public.quiz': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_answer': 'rls_test.of_assessment(t.assessment_id)',

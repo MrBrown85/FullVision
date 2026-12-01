@@ -18,13 +18,9 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             together and separately, One per Group sends with members Missing or withdrawn, a withdrawn student)
             and classes with Send Work off, the student page off, archived and deleted: each class's number the
             same both ways, and fv_teacher_to_grade the sum over the classes that count.
-  student   _device_new_count: to_do from student_submit.page, bulletins' new from student_submit.bulletins and
-            returned work not seen, over a device holding two cards; a seen piece and a seen bulletin drop out;
-            a paused class, a stopped card and an expired session count nothing.
   access    the table: no client role or login reads or writes it; save and delete for the teacher (idempotent,
-            another teacher's phone, a student's endpoint, a bad endpoint, bad keys, the cap); push_subscribe and
-            push_unsubscribe for a live session only (signed out, the cap, a teacher's endpoint); Sign Out and a
-            deleted teacher take the rows with them; who may run each function.
+            another teacher's phone, a bad endpoint, bad keys, the cap); a deleted teacher takes the rows with
+            them; who may run each function. Push is for teachers only: nothing here is the student page's.
   due       the sender: a rise is due, a fall is kept and not sent, 15 minutes between pushes, a claim keeps two
             runs from sending twice, sent, gone and failed, 48 failures forget a phone, the Vault secrets and the
             address, the hourly check fails while a phone waits more than 30 minutes.
@@ -36,30 +32,20 @@ if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import card_codes_common as ccc
-from card_codes_common import Db, ok, finish, nid, message, sqlstate, code_tag, key_id, pw_tag, FAKE_KEY, KEY_ID
+from card_codes_common import Db, ok, finish, nid, message, sqlstate
 from catalog import catalog, differences
 
 FILE = '../2026113002_app_icon_push.sql'
 UNDO = 'app-icon-push-undo.sql'
 A = '11111111-1111-1111-1111-111111111111'; B = '22222222-2222-2222-2222-222222222222'
 NEW = ['public._push_endpoint_ok(text)', 'public._push_cell_graded(uuid,uuid,uuid,text)', 'public._push_class_to_grade(uuid,uuid)',
-       'public.fv_teacher_to_grade(uuid)', 'student_submit._device_new_count(uuid)',
+       'public.fv_teacher_to_grade(uuid)',
        'public.save_push_subscription(text,text,text,uuid)', 'public.delete_push_subscription(text,uuid)',
-       'student_submit.push_subscribe(text,text,text,text,text)', 'student_submit.push_unsubscribe(text,text,text)',
        'fv_private.badge_push_call()', 'fv_private.badge_push_check()', 'fv_private.badge_push_due(integer)',
        'fv_private.badge_push_done(jsonb)']
 URL = 'https://novsfeqjhbleyyaztmlh.supabase.co/functions/v1/badge-push?forceFunctionRegion=ca-central-1'
 KEY87 = 'B' + 'x' * 86; AUTH22 = 'a' * 22
 
-# == 2026112401: the edge function hashes a device's token; verify_card is given the hash of a token it made ==
-def _verify(self, code, birthday=None, number=None, password=None, token=None, ip='ip-1', add=False, key=FAKE_KEY):
-    new = hashlib.sha256(secrets.token_hex(32).encode()).hexdigest()
-    r = self.service('student_submit.verify_card(:h, :k, :b, :n, :p, :t, :i, :a, :s)', h=code_tag(code, key), k=key_id(key),
-                     b=birthday, n=number, p=None if password is None else pw_tag(code, password, key), t=token, i=ip, a=add, s=new)
-    if isinstance(r, dict) and r.get('ok'):
-        r = dict(r, session_token=new if r.get('new_session') else token)
-    return r
-ccc.Db.verify = _verify
 
 def T(d, sql, uid=A, **kw): return d.teacher(sql, uid, **kw)
 def S(d, sql, **kw): return d.service(sql, **kw)
@@ -79,16 +65,11 @@ def without_last_check(text):
 class W: pass
 
 def base(tag):
-    """A copy of the template with the logins live has, two teachers, the card key: no file yet."""
+    """A copy of the template with two teachers: no file yet."""
     d = Db('bp_' + tag)
     d.run('alter table cron.job add column if not exists database text, add column if not exists username text, '
           'add column if not exists active boolean')
-    for role in ('fv_student_submit', 'fv_badge_push'):
-        r = d.one('select count(*) from pg_roles where rolname = :r', r=role)
-        if role == 'fv_student_submit' and not r:
-            d.run('create role fv_student_submit login noinherit')
     d.run("insert into auth.users (id, email) values (:a, 'alpha@example.test'), (:b, 'bravo@example.test')", a=A, b=B)
-    d.run("insert into student_submit.card_key (one, key_id) values (true, :k)", k=KEY_ID)
     T(d, "bootstrap_teacher('alpha@example.test', 'Alpha Teacher')", A)
     T(d, "bootstrap_teacher('bravo@example.test', 'Bravo Teacher')", B)
     return d
@@ -357,54 +338,6 @@ def scen_kinds():
     ok('kinds: teacher B has only their own', d.one('select public.fv_teacher_to_grade(:t)', t=B) == 1)
     d.close()
 
-# == student ==
-def sign_in(d, code):
-    r = d.verify(code, birthday='2012-05-15'); assert r['ok'], r
-    return r['session_token']
-
-def scen_student():
-    d = world('student')
-    c1 = course(d, 'Science 8'); c2 = course(d, 'Art 8')
-    K1 = structure(d, c1); K2 = structure(d, c2)
-    e1 = enrol(d, c1, 'Ada'); e2 = enrol(d, c2, 'Ada')
-    code1, _p, _r = d.make(e1, c1, A)
-    code2, _p, _r = d.make(e2, c2, A)
-    tok = sign_in(d, code1)
-    r = d.verify(code2, birthday='2012-05-15', token=tok, add=True); assert r['ok'], r
-    sess = d.one('select id from student_submit.device_session where token_hash = :t', t=tok)
-    def count(): return d.one('select student_submit._device_new_count(:s)', s=sess)
-    def page_to_do():
-        r = S(d, "student_submit.page(:t, :e, 'ip')", t=tok, e=e1)
-        return sum(x['to_do'] for x in r['classes'])
-    def bulletins_new():
-        r = S(d, "student_submit.bulletins(:t, :e, 'ip')", t=tok, e=e1)
-        return sum(x['count'] for x in r['new'])
-    ok('student: nothing posted, nothing new', count() == 0, count())
-    a1 = piece(d, c1, K1, 'competencies', 'Lab 1'); a2 = piece(d, c1, K1, 'competencies', 'Lab 2'); a3 = piece(d, c2, K2, 'competencies', 'Sketch')
-    ok('student: three pieces posted: to_do 3, as the page says', count() == 3 and page_to_do() == 3, (count(), page_to_do()))
-    T(d, 'upsert_tag_score(:e, :a, :t, 3)', e=e1, a=a1, t=K1['t1'])
-    T(d, 'return_grades(:a, :ids::uuid[], gen_random_uuid())', a=a1, ids='{%s}' % e1)
-    ok('student: one returned and not seen: still 3 (to_do 2, returned 1)', count() == 3 and page_to_do() == 2, (count(), page_to_do()))
-    S(d, "student_submit.seen(:t, :e, :a::uuid[], 'ip')", t=tok, e=e1, a='{%s}' % a1)
-    ok('student: seen: 2', count() == 2, count())
-    T(d, 'upsert_tag_score(:e, :a, :t, 4)', e=e1, a=a1, t=K1['t1'])
-    T(d, 'return_grades(:a, :ids::uuid[], gen_random_uuid())', a=a1, ids='{%s}' % e1)
-    ok('student: returned again with a new grade: new again (3)', count() == 3, count())
-    S(d, "student_submit.seen(:t, :e, :a::uuid[], 'ip')", t=tok, e=e1, a='{%s}' % a1)
-    T(d, 'set_score_status(:e, :a, :s)', e=e1, a=a2, s='EXC')
-    ok('student: Excused: off to_do (1)', count() == 1 and page_to_do() == 1, (count(), page_to_do()))
-    b = T(d, "post_bulletin(:c, :b::jsonb, null, gen_random_uuid())", c=c1, b=J({'kind': 'announcement', 'body': 'Field trip Friday'}))
-    ok('student: a bulletin: 2, as bulletins says', count() == 2 and bulletins_new() == 1, (count(), bulletins_new(), b))
-    bid = d.one('select id from bulletin where course_id = :c', c=c1)
-    S(d, "student_submit.bulletin_seen(:t, :e, :b::uuid[], 'ip')", t=tok, e=e1, b='{%s}' % bid)
-    ok('student: the bulletin seen: 1', count() == 1 and bulletins_new() == 0, count())
-    d.run('update enrollment set page_paused_at = now() where id = :e', e=e2)
-    ok('student: the class paused for this student counts nothing (0)', count() == 0, count())
-    d.run('update enrollment set page_paused_at = null where id = :e', e=e2)
-    d.run('update student_card set stopped_at = now() where enrollment_id = :e', e=e2)
-    ok('student: a stopped card counts nothing (0)', count() == 0, count())
-    d.close()
-
 # == access ==
 def scen_access():
     d = world('access')
@@ -413,8 +346,8 @@ def scen_access():
     key = nid()
     r = T(d, 'save_push_subscription(:p, :k, :x, :i)', p=ep('a1'), k=KEY87, x=AUTH22, i=key)
     ok('access: a teacher keeps a phone', r == {'ok': True}, r)
-    row = d.all('select teacher_id, device_session_id, last_count, last_pushed_at from push_subscription where endpoint = :p', p=ep('a1'))
-    ok('access: the row is the teacher\'s, its number as now (1)', row == [[A, None, 1, None]], row)
+    row = d.all('select teacher_id, last_count, last_pushed_at from push_subscription where endpoint = :p', p=ep('a1'))
+    ok('access: the row is the teacher\'s, its number as now (1)', row == [[A, 1, None]], row)
     d.run('delete from push_subscription')
     r = T(d, 'save_push_subscription(:p, :k, :x, :i)', p=ep('a1'), k=KEY87, x=AUTH22, i=key)
     ok('access: the same key again replays and writes nothing', r == {'ok': True} and d.one('select count(*) from push_subscription') == 0, r)
@@ -445,34 +378,14 @@ def scen_access():
     ok('access: at most 20 phones a teacher', r == {'ok': False, 'error': 'too_many'} and d.one('select count(*) from push_subscription where teacher_id = :a', a=A) == 20, r)
     r = T(d, 'delete_push_subscription(:p, gen_random_uuid())', p=ep('cap0'))
     ok('access: A forgets a phone', r == {'ok': True, 'deleted': 1}, r)
-    # The student side.
-    code, _p, _r = d.make(e, c, A)
-    tok = sign_in(d, code)
-    def sub(endpoint, t=None): return S(d, "student_submit.push_subscribe(:t, :p, :k, :x, 'ip')", t=t or tok, p=endpoint, k=KEY87, x=AUTH22)
-    r = sub(ep('s1'))
-    ok('access: a signed-in student keeps a phone, its number as now', r == {'ok': True}
-       and d.all('select teacher_id is null, device_session_id is not null, last_count from push_subscription where endpoint = :p', p=ep('s1')) == [[True, True, 1]], r)
-    ok('access: a token that is not a session: signed_out', sub(ep('s9'), 'f' * 64) == {'ok': False, 'error': 'signed_out'})
-    ok('access: a student cannot take a teacher\'s phone', sub(ep('a1')) == {'ok': False, 'error': 'not_supported'})
-    r = T(d, 'save_push_subscription(:p, :k, :x, gen_random_uuid())', p=ep('s1'), k=KEY87, x=AUTH22)
-    ok('access: a teacher cannot take a student\'s phone', r == {'ok': False, 'error': 'not_supported'}, r)
-    for i in range(5): r = sub(ep('sc%d' % i))
-    ok('access: at most 4 phones a session', r == {'ok': False, 'error': 'too_many'}, r)
-    r = S(d, "student_submit.push_unsubscribe(:t, :p, 'ip')", t=tok, p=ep('sc0'))
-    ok('access: a student forgets a phone', r == {'ok': True} and d.one('select count(*) from push_subscription where endpoint = :p', p=ep('sc0')) == 0, r)
-    S(d, "student_submit.done(:t, 'ip')", t=tok)
-    ok('access: Sign Out takes the session\'s phones with it', d.one('select count(*) from push_subscription where device_session_id is not null') == 0)
-    ok('access: push_unsubscribe signed out says so', S(d, "student_submit.push_unsubscribe(:t, :p, 'ip')", t=tok, p=ep('s1')) == {'ok': False, 'error': 'signed_out'})
     d.run('delete from teacher where id = :b', b=B)
     ok('access: a teacher\'s rows go with the teacher', d.one('select count(*) from push_subscription where teacher_id = :b', b=B) == 0)
     # Who can reach what.
-    for role in ('anon', 'authenticated', 'service_role', 'fv_badge_push', 'fv_student_submit'):
+    for role in ('anon', 'authenticated', 'service_role', 'fv_badge_push'):
         r = err(lambda: d.role(role, 'select count(*) from public.push_subscription', A if role == 'authenticated' else None))
         ok('access: %s cannot read the table' % role, r is not None and r[1] == '42501', r)
     runs = {'anon': [], 'authenticated': ['public.save_push_subscription(text,text,text,uuid)', 'public.delete_push_subscription(text,uuid)'],
-            'service_role': ['public.save_push_subscription(text,text,text,uuid)', 'public.delete_push_subscription(text,uuid)',
-                             'student_submit.push_subscribe(text,text,text,text,text)', 'student_submit.push_unsubscribe(text,text,text)'],
-            'fv_student_submit': ['student_submit.push_subscribe(text,text,text,text,text)', 'student_submit.push_unsubscribe(text,text,text)'],
+            'service_role': ['public.save_push_subscription(text,text,text,uuid)', 'public.delete_push_subscription(text,uuid)'],
             'fv_badge_push': ['fv_private.badge_push_due(integer)', 'fv_private.badge_push_done(jsonb)']}
     for role, allowed in runs.items():
         may = sorted(f for f in NEW if d.one('select has_function_privilege(:r, to_regprocedure(:f), \'execute\')', r=role, f=f))
@@ -548,26 +461,20 @@ def scen_due():
     call(); due()
     done([{'id': pid2, 'count': 2, 'outcome': 'gone'}])
     ok('due: gone (404 or 410): the row is deleted', d.one('select count(*) from push_subscription') == 0)
+    ok('access: the table holds teachers\' phones only', d.one("select attnotnull from pg_attribute where attrelid = 'public.push_subscription'::regclass and attname = 'teacher_id'")
+       and d.one("select count(*) from pg_attribute where attrelid = 'public.push_subscription'::regclass and attname = 'device_session_id'") == 0)
     for bad in ([{'id': 'x', 'count': 1, 'outcome': 'sent'}], [{'id': pid, 'count': -1, 'outcome': 'sent'}], [{'id': pid, 'count': 1.5, 'outcome': 'sent'}],
                 [{'id': pid, 'count': 1, 'outcome': 'maybe'}], {'id': pid}, [1]):
         r = err(lambda: done(bad))
         ok('due: a result of the wrong shape stops with 22023: %s' % J(bad)[:50], r is not None and r[1] == '22023', r)
     r = err(lambda: due(0))
     ok('due: a limit of 0 stops with 22023', r is not None and r[1] == '22023', r)
-    # A student's phone: an expired session is not counted or checked.
-    code, _p, _r = d.make(st[0], c, A)
-    tok = sign_in(d, code)
-    S(d, "student_submit.push_subscribe(:t, :p, :k, :x, 'ip')", t=tok, p=ep('s1'), k=KEY87, x=AUTH22)
-    sid = d.one('select id from push_subscription where device_session_id is not null')
-    piece(d, c, K, 'competencies', 'Posted later')
-    call(); got = due()
-    ok('due: a student\'s rise is due with kind student', [(g['kind'], g['count']) for g in got] == [('student', 2)], got)
-    done([{'id': sid, 'count': 2, 'outcome': 'sent'}])
-    piece(d, c, K, 'competencies', 'Posted again')
-    d.run("update push_subscription set last_pushed_at = now() - interval '1 hour', due_since = now() - interval '1 hour'")
-    d.run("update student_submit.device_session set expires_at = now() - interval '1 minute'")
+    # A deleted teacher (in the trash for 30 days) is not counted, sent or checked.
+    T(d, 'save_push_subscription(:p, :k, :x, gen_random_uuid())', p=ep('t3'), k=KEY87, x=AUTH22)
+    d.run("update push_subscription set last_count = 0, due_since = now() - interval '1 hour'")
+    d.run('update teacher set deleted_at = now() where id = :a', a=A)
     call()
-    ok('due: an expired session is not counted, sent or checked', due() == [] and d.one('select fv_private.badge_push_check()') == 0)
+    ok('due: a deleted teacher is not counted, sent or checked', due() == [] and d.one('select fv_private.badge_push_check()') == 0)
     d.close()
 
 # == apply ==
@@ -587,7 +494,7 @@ def scen_apply():
     ok('apply: the jobs and the login are gone', d.one("select count(*) from cron.job where jobname like 'fv_badge_push%'") == 0
        and d.one("select count(*) from pg_roles where rolname = 'fv_badge_push'") == 0)
     # Each guard stops with nothing changed.
-    d.run("create or replace function student_submit._listed(p_assessment public.assessment, p_today date) returns boolean language sql immutable parallel safe set search_path to '' as $$ select true $$")
+    d.run("create or replace function public._revision_state(p_request_id uuid) returns jsonb language sql stable security definer set search_path to 'public', 'pg_temp' as $$ select '{}'::jsonb $$")
     r = d.file(FILE)
     ok('apply: a relied-on function not as tested stops it', r.startswith('STOPPED') and 'not the definition' in r
        and d.one("select to_regclass('public.push_subscription')") is None, r)
@@ -622,7 +529,7 @@ def write_fingerprints():
     print('wrote %d fingerprints' % len(rows))
     d.close()
 
-SCENARIOS = {'cases': scen_cases, 'kinds': scen_kinds, 'student': scen_student, 'access': scen_access, 'due': scen_due, 'apply': scen_apply}
+SCENARIOS = {'cases': scen_cases, 'kinds': scen_kinds, 'access': scen_access, 'due': scen_due, 'apply': scen_apply}
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args == ['fingerprints']:
