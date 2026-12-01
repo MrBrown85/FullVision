@@ -1,0 +1,297 @@
+/* Work Together on the student's page (s/team*.js; artboards 69, 59, 60, 70). Tokens from s/student.css. */
+.sp-tm-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-tm-h {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.sp-tm-h-s {
+  padding: 14px 16px 6px;
+  font-size: 15px;
+}
+.sp-tm-line,
+.sp-tm-center,
+.sp-tm-card p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--sp-text);
+  overflow-wrap: anywhere;
+}
+.sp-tm-center {
+  text-align: center;
+}
+.sp-tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+}
+.sp-tm-code {
+  align-items: center;
+  padding: 20px 16px;
+}
+.sp-tm-people {
+  padding: 0;
+  gap: 0;
+}
+.sp-tm-now p {
+  line-height: 1.4;
+}
+/* Send Your Work's block (69). */
+.sp-tm-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+}
+.sp-tm-block-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-tm-block-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sp-said);
+  color: var(--sp-said-text);
+}
+.sp-tm-wide {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(0, 122, 255, 0.12);
+  color: var(--sp-said-text);
+  text-align: left;
+}
+.sp-tm-wide-t {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sp-tm-wide-s {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sp-tm-faces {
+  display: flex;
+  flex: none;
+}
+.sp-tm-face {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sp-tm-face-s {
+  width: 28px;
+  height: 28px;
+  box-shadow: 0 0 0 2px var(--sp-said);
+}
+.sp-tm-face-s + .sp-tm-face-s {
+  margin-left: -8px;
+}
+.sp-tm-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-tm-line-btn {
+  flex: 1 1 130px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+  background: var(--sp-card);
+  color: var(--sp-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.sp-tm-msg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sp-red-soft);
+  color: var(--sp-red);
+  font-size: 15px;
+  font-weight: 600;
+}
+.sp-tm-refused {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sp-amber-soft);
+  color: var(--sp-amber-text);
+}
+/* The four boxes (59, 60, 70). */
+.sp-tm-boxes {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 248px;
+}
+.sp-tm-box {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 56px;
+  height: 68px;
+  border-radius: 12px;
+  background: #f0f0f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  font-weight: 800;
+}
+.sp-tm-code-small .sp-tm-box {
+  max-width: 52px;
+  height: 60px;
+  font-size: 32px;
+}
+.sp-tm-boxes-typing .sp-tm-box {
+  background: var(--sp-card);
+  box-shadow: inset 0 0 0 2px var(--sp-field);
+}
+.sp-tm-boxes-typing .sp-tm-box-on {
+  box-shadow: inset 0 0 0 2px var(--sp-blue-fill);
+}
+.sp-tm-caret {
+  display: none;
+  width: 2px;
+  height: 36px;
+  background: var(--sp-blue-fill);
+}
+.sp-tm-typing:focus-within .sp-tm-box-on:empty + .sp-tm-caret,
+.sp-tm-typing:focus-within .sp-tm-box-on > .sp-tm-caret {
+  display: block;
+}
+.sp-tm-typing {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.sp-tm-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  border: 0;
+  caret-color: transparent;
+}
+/* The people (59, 70). */
+.sp-tm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sp-tm-person {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px;
+  border-top: 1px solid #e5e5ea;
+}
+.sp-tm-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.sp-tm-when {
+  font-size: 14px;
+  color: #3a3a3c;
+  text-align: right;
+}
+.sp-tm-remove {
+  flex: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--sp-line);
+  border-radius: 8px;
+  background: var(--sp-card);
+  color: var(--sp-red);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sp-tm-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: #fff3dc;
+  color: var(--sp-amber-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-tm-text-btn {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--sp-blue-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.sp-tm-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-tm-primary {
+  gap: 8px;
+}
+.sp-tm-leave {
+  color: var(--sp-red);
+  gap: 8px;
+}
+.sp-tm-person .sp-tm-face {
+  background-clip: padding-box;
+}
+@media (max-width: 359px) {
+  .sp-tm-person {
+    flex-wrap: wrap;
+  }
+}
