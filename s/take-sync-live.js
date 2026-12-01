@@ -3,7 +3,7 @@
    the server as it is recorded"). The queue (s/take-sync-queue.js) calls start, links, put, drop, list and read; each
    asks the student-submit edge function's rec-take-* routes (supabase/functions/student-submit/take-routes.ts)
    through StudentPage.askClass, with the student's own session, and the database holds every rule
-   (migrations/2026120107_recording_takes.sql). Every call resolves, or rejects with an Error whose message is one of
+   (migrations/2026120108_recording_takes.sql). Every call resolves, or rejects with an Error whose message is one of
    the seam's codes: piece_too_big, piece_conflict, too_many_pieces, link_expired, take_gone, session_ended, or
    network for anything else (the queue waits and tries again).
 
@@ -11,12 +11,14 @@
      sign-in is the same take. A device without crypto.randomUUID makes another kind of id; it is turned into a UUID
      the same way every time.
    - A newer take replaces the student's older one for that piece, as the Demo half does: the server answers
-     take_exists naming the older, and the start is asked again naming it. Within 60 seconds of a piece of the older
+     take_exists naming the older, and the start is asked again naming it. A carried take (TakeSync.carry) never
+     replaces one: take_exists, or gone (its old pieces still queued for deletion), is take_gone. Within 60 seconds of a piece of the older
      landing from another device the server refuses (elsewhere) and the queue tries again later.
    - A piece goes straight to its one-time upload link (PUT, application/octet-stream, with keepalive as the page
-     closes). Then one rec-take-links call with no new names tells the server the piece's length and answers whether
-     it landed and with what size: a repeat of a landed piece with the same size succeeds, another size is
-     piece_conflict. The server never reads a piece; the length is only for the time a recovery shows.
+     closes) and nothing else is asked. Its length (at most 15 seconds) rides with the next rec-take-links call; one
+     that never gets there counts as 10 seconds on the server. A repeat of a piece that landed (Storage answers 409)
+     asks rec-take-links with no new names whether it landed with the same size (it succeeds) or another
+     (piece_conflict). The server never reads a piece; the length is only for the time a recovery shows.
    - Every call but the drop carries this device's own id (TakeSync.deviceId, on each take): the server keeps only
      its SHA-256 and answers elsewhere only to ANOTHER device, so the same phone reopening gets its take back at once.
    - The student TakeSync is told (TakeSync.as) is the enrollment the page is signed in as: every call names it, and
@@ -63,7 +65,9 @@
     );
   }
 
-  /** The take begun on the server, replacing the student's older take of the piece by naming it. @param {any} take */
+  /** The take begun on the server, replacing the student's older take of the piece by naming it. A carried take (a
+      previous session's unsent pieces) never replaces one: a newer take on another device wins, and this one is
+      take_gone (its pieces stay on this device). @param {any} take */
   function tlStart(take) {
     var page = /** @type {any} */ (window).StudentPage;
     var body = { assessment_id: take.aid, take_id: tlLiveId(take.id), mime: take.mime, device: take.device };
@@ -71,11 +75,12 @@
     return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(
       function (/** @type {any} */ r) {
         if (r && r.ok === true) return { takeId: body.take_id };
-        if (r && r.error === 'take_exists' && r.take_id) {
+        if (r && r.error === 'take_exists' && r.take_id && !take.carried) {
           var again = Object.assign({ replace_take: r.take_id }, body);
           return tlAsk('rec-take-start', again, take.student).then(() => ({ takeId: body.take_id }));
         }
         var code = (r && r.error) || 'network';
+        if (code === 'take_exists') code = 'take_gone';
         throw new Error(CODES[code] || code);
       },
       function () {
@@ -84,11 +89,32 @@
     );
   }
 
+  /** @type {Record<string, Record<number, number>>} take id → piece → its length, sent but not yet told the server */
+  var held = {};
+
+  /** The lengths to tell with the next call (at most 120). @param {any} take */
+  function tlHeld(take) {
+    var h = held[take.id] || {};
+    return Object.keys(h)
+      .slice(0, 120)
+      .map(k => [Number(k), h[Number(k)]]);
+  }
+
+  /** The lengths a call told, forgotten. @param {any} take @param {number[][]} pairs */
+  function tlTold(take, pairs) {
+    var h = held[take.id] || {};
+    pairs.forEach(p => delete h[p[0]]);
+  }
+
   /** @param {any} take @param {number} from @param {number} count */
   function tlLinks(take, from, count) {
     if (from >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
-    var body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)), device: take.device };
+    var told = tlHeld(take);
+    var body = /** @type {any} */ ({ take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) });
+    body.device = take.device;
+    if (told.length) body.ms = told;
     return tlAsk('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+      tlTold(take, told);
       /** @type {string[]} */
       var out = [];
       (r.links || []).forEach(function (/** @type {any} */ l) {
@@ -102,20 +128,23 @@
     });
   }
 
-  /** The piece's length told, and whether it landed with this size. @param {any} take @param {number} seq @param {Blob} blob @param {number} ms */
-  function tlConfirm(take, seq, blob, ms) {
-    var body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device };
-    if (ms > 0) body.ms = [[seq, Math.min(600000, ms)]];
+  /** A repeated upload: whether the piece landed before with this size (the lengths held go with it). @param {any} take @param {number} seq @param {Blob} blob */
+  function tlConfirm(take, seq, blob) {
+    var told = tlHeld(take);
+    var body = /** @type {any} */ ({ take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device });
+    if (told.length) body.ms = told;
     return tlAsk('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+      tlTold(take, told);
       var got = (r.landed || []).filter((/** @type {number[]} */ x) => x[0] === seq)[0];
       if (!got) throw new Error('network');
       if (got[1] !== blob.size) throw new Error('piece_conflict');
     });
   }
 
-  /** What Storage's answer to an upload means: landed (or a repeat), expired, too big, or try again. @param {Response} res @param {string} text */
+  /** What Storage's answer to an upload means: landed, a repeat (dup), expired, too big, or try again. @param {Response} res @param {string} text */
   function tlUploadCode(res, text) {
-    if (res.ok || res.status === 409 || /already exists|duplicate|"409"/i.test(text)) return '';
+    if (res.ok) return '';
+    if (res.status === 409 || /already exists|duplicate|"409"/i.test(text)) return 'dup';
     if (res.status === 413 || /payload too large|maximum allowed size|"413"/i.test(text)) return 'piece_too_big';
     if (res.status === 400 || res.status === 401 || res.status === 403) return 'link_expired';
     return 'network';
@@ -145,8 +174,10 @@
           )
           .then(function (text) {
             var code = tlUploadCode(res, text);
-            if (code) throw new Error(code);
-            return tlConfirm(take, seq, blob, ms);
+            if (code && code !== 'dup') throw new Error(code);
+            // Its length is told with the next call, never with a call of its own (review, Dec 1 2026).
+            if (ms > 0) (held[take.id] = held[take.id] || {})[seq] = Math.min(15000, Math.round(ms));
+            if (code === 'dup') return tlConfirm(take, seq, blob);
           });
       },
       function () {
@@ -157,6 +188,7 @@
 
   /** @param {any} take */
   function tlDrop(take) {
+    delete held[take.id];
     return tlAsk('rec-take-drop', { take_id: tlLiveId(take.id) }, take.student).then(function () {});
   }
 

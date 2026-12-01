@@ -134,7 +134,7 @@ export function audioPathParts(
   return m ? { course: m[1], assessment: m[2], enrollment: m[3], part: m[4] } : null;
 }
 
-/** A recording's safety copy as it is recorded (2026120107): private, 256 KB a piece, application/octet-stream only (a
+/** A recording's safety copy as it is recorded (2026120108): private, 256 KB a piece, application/octet-stream only (a
     type no browser renders), closed to every role but this function's service key. */
 export const TAKE_BUCKET = 'student-takes';
 

@@ -1,4 +1,4 @@
--- Undo for 2026120107_recording_takes.sql. Not applied anywhere.
+-- Undo for 2026120108_recording_takes.sql. Not applied anywhere.
 --
 -- PART 0 is the stop that deletes nothing: the five rec-take routes are refused (the edge function answers a server
 -- error, which the device's safety copy only queues behind: a recording never stops for it), and nothing else
@@ -59,14 +59,14 @@ declare
           '    select _n + count(*) into _n from gone;
 ',
           '    select _n + count(*) into _n from gone;
-    -- 2026120107: and a take (a recording''s safety copy) with nothing for 30 days (its trigger queues the pieces).
+    -- 2026120108: and a take (a recording''s safety copy) with nothing for 30 days (its trigger queues the pieces).
     _n := _n + _take_expire(p_course_id);
 '],
     array['public._photo_keep_class(uuid,timestamp with time zone)',
           '        select count(*) into _parts from gone;
 ',
           '        select count(*) into _parts from gone;
-        -- 2026120107: and every take''s safety copy, by the same rule, counted with the parts.
+        -- 2026120108: and every take''s safety copy, by the same rule, counted with the parts.
         with gone as (delete from recording_take t where t.course_id = p_course_id and t.started_at < _cutoff returning 1)
         select _parts + count(*) into _parts from gone;
 '],
@@ -75,7 +75,7 @@ declare
 ',
           '        select p.course_id from public.recording_part p
         union
-        -- 2026120107: and every class with a take, for its 30 days and the 365-day rule
+        -- 2026120108: and every class with a take, for its 30 days and the 365-day rule
         select t.course_id from public.recording_take t
 ']
   ];

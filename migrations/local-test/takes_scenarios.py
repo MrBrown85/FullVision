@@ -1,4 +1,4 @@
-"""The scenarios takes.py runs (2026120107_recording_takes.sql). Each makes its own copy of the template.
+"""The scenarios takes.py runs (2026120108_recording_takes.sql). Each makes its own copy of the template.
 
   start     a take begins where a part could: the take, 60 names <class>/<piece>/<student>/<take>/<n>; the same
             request replays; a bad type is 22023; Send Work off, a piece taking no recording, a closed piece, a sent
@@ -15,6 +15,8 @@
   devices   another device: elsewhere while a piece from another device landed in the last 60 seconds (no start, no
             replace); never on the device it came from, even in a new session (the app dropped and reopened); not
             after 60 seconds.
+  reuse     the review's sequence: a take id started again while its replaced pieces are still queued for deletion
+            answers gone (never comes back under those names), whatever it names to replace.
   expiry    a take with nothing for 30 days goes in the nightly run (its pieces queued, reason expired), one with a
             piece 29 days ago stays; the nightly run visits a class whose only work is a take; the 365-day rule.
   removal   drop, the piece deleted, the student withdrawn, the class to the trash, the class and the student deleted:
@@ -100,7 +102,7 @@ def scen_links():
        and d.one('select piece_ms[46] from recording_take where id = :t', t=t) == 9000, rep['take'])
     land_seqs(w, x, [41, 42])
     ok('links: a piece with no length said counts the interval, 10 seconds', LINKS(w, t, 0, count=0)['take']['ms'] == 397000)
-    for bad in ([[1100, 10]], [[1, 0]], [[1, 600001]], [[1]], [['1', 10]], [[1.5, 10]], {'1': 10}, [[n, 1] for n in range(121)]):
+    for bad in ([[1100, 10]], [[1, 0]], [[1, 15001]], [[1]], [['1', 10]], [[1.5, 10]], {'1': 10}, [[n, 1] for n in range(121)]):
         e = err(lambda: LINKS(w, t, 0, count=0, ms=bad))
         ok('links: a bad report %s is 22023' % J(bad)[:30], e and e[1] == '22023', e)
     for dv in ('D' * 64, 'd' * 63, 'x'):
@@ -229,12 +231,13 @@ def scen_limits():
     ok('limits: a new take starts, and its names are held to the same hour', n['ok'] and LINKS(w, take_id(n), 0)['error'] == 'too_many')
     o = START(w, e=w.eli, a=w.solo)
     ok('limits: another student is not', o['ok'] and LINKS(w, take_id(o), 0, e=w.eli)['ok'], o)
-    ok('limits: a report (no names) is never held', LINKS(w, take_id(n), 0, count=0, ms=[[0, 10000]])['ok'])
+    ok('limits: a call with no names is never held by the hour\'s bytes', LINKS(w, take_id(n), 0, count=0, ms=[[0, 10000]])['ok'])
     d.run("delete from recording_part")
     # 600 writes an hour, with the part writes.
     d.run("insert into student_submit.write_log (card_id, kind) select k.id, 'recording' from student_card k, generate_series(1, 600) "
           "where k.enrollment_id = :e and k.stopped_at is null", e=w.cece)
     ok('limits: the 601st write in the hour: too_many', LINKS(w, t, 120)['error'] == 'too_many')
+    ok('limits: a call with no names counts too', LINKS(w, t, 0, count=0, ms=[[0, 10000]])['error'] == 'too_many')
     d.run("delete from student_submit.write_log")
     # The class's room: a take's bytes never count.
     land_seqs(w, LINKS(w, t, 120, count=30), range(120, 150), size=PIECE)
@@ -269,15 +272,40 @@ def scen_devices():
     ok('devices: then the other device may start over, naming it', START(w, tok=w.tok2, replace=t)['ok'])
     d.close()
 
+# == reuse ==
+def scen_reuse():
+    """The review's sequence (Dec 1): A records T1; B begins T2 and replaces T1, which queues T1's pieces; more than
+    60 seconds later A signs in and carry() starts T1 again. T1 must not come back under names still queued for
+    deletion: gone. T2 stays, and its pieces are not queued."""
+    w = world('reuse'); d = w.d
+    A = 'a' * 64; B = 'b' * 64
+    t1 = nid()
+    r1 = START(w, take=t1, dev=A)
+    land_seqs(w, r1, [0, 1, 2], age='5 minutes')
+    d.run("update recording_take set started_at = now() - interval '10 minutes'")
+    t2 = nid()
+    x = START(w, take=t2, dev=B, tok=w.tok2)
+    ok('reuse: B\'s new take: take_exists, naming T1', x['error'] == 'take_exists' and x['take_id'] == t1, x)
+    x = START(w, take=t2, dev=B, tok=w.tok2, replace=t1)
+    ok('reuse: B replaces T1 by naming it; T1\'s pieces queued', x['ok'] and queued(w, t1) == 60, x)
+    land_seqs(w, x, [0, 1, 2, 3], age='3 minutes')
+    d.run("update recording_take set started_at = now() - interval '4 minutes' where id = :t", t=t2)
+    y = START(w, take=t1, dev=A)
+    ok('reuse: A starting T1 again while its pieces are queued for deletion: gone', y == {'ok': False, 'error': 'gone'}, y)
+    y = START(w, take=t1, dev=A, replace=t2)
+    ok('reuse: even naming T2 to replace: gone, and T2 stays whole', y == {'ok': False, 'error': 'gone'} and rows(w) == 1
+       and queued(w, t2) == 0 and LIST(w, dev=B, tok=w.tok2)['takes'][0]['pieces'] == 4, y)
+    d.run("update submission_file_removal set done = true where path like :p", p='%/' + t1 + '/%')
+    y = START(w, take=t1, dev=A)
+    ok('reuse: once T1\'s removal is done, starting T1 meets T2: take_exists (the device then gives up T1)', y['error'] == 'take_exists'
+       and y['take_id'] == t2, y)
+    d.close()
+
 # == expiry ==
 def nightly(d):
     """The nightly run, through psql: its COMMITs need the simple protocol. It raises at its end when a part of it
     found something (a file stuck in the queue); what it did is committed either way."""
     import os, subprocess
-    # Live's procedure carries SET search_path (2026112701), and PostgreSQL refuses COMMIT in a routine with a SET
-    # clause ("invalid transaction termination"): as live has it, it stops at its first COMMIT. Here the clause is
-    # reset on this throwaway copy only, so the run's body (with this file's edit) can be tested. Reported in the PR.
-    d.run('alter procedure public.photo_lifecycle_nightly() reset search_path')
     subprocess.run(['psql', '-X', '-q', '-h', os.environ.get('PGHOST', '127.0.0.1'), '-p', os.environ['PGPORT'], '-U',
                     os.environ.get('PGUSER', 'postgres'), '-d', d.name, '-c', 'call public.photo_lifecycle_nightly()'],
                    capture_output=True, text=True)
@@ -300,6 +328,15 @@ def scen_expiry():
        and d.one("select bool_and(abs(extract(epoch from link_dies_at - (now() - interval '31 days' + interval '2 hours 10 minutes'))) < 60) from submission_file_removal where path like :p",
                  p='%/' + t1 + '/%'), (queued(w, t1), reasons(w, t1)))
     ok('expiry: the nightly log counts it', d.one("select coalesce(sum(n), 0) from photo_check_log where course_id = :c and kind = 'expired'", c=w.c) >= 1)
+    # Names asked again for pieces already named do not keep a take alive (review, Dec 1).
+    d.run('delete from submission_file_removal')
+    ren = START(w, a=w.solo); t3 = take_id(ren)
+    land_seqs(w, ren, range(2), age='40 days')
+    d.run("update recording_take set started_at = now() - interval '40 days', links_at = now() - interval '40 days' where id = :t", t=t3)
+    d.run("delete from student_submit.write_log")
+    ok('expiry: (names asked again for pieces already named)', LINKS(w, t3, 0, count=2)['ok'])
+    nightly(d)
+    ok('expiry: asking for names does not renew a take: 40 days from its last piece it goes', d.one('select count(*) from recording_take where id = :t', t=t3) == 0)
     # Keep Photos Until: a class not opened for 365 days.
     d.run("insert into course_opened (course_id, last_opened_at) values (:c, now() - interval '400 days') "
           "on conflict (course_id) do update set last_opened_at = excluded.last_opened_at", c=w.c)
@@ -487,5 +524,5 @@ def scen_undo():
     d.close()
 
 SCENARIOS = {'start': scen_start, 'links': scen_links, 'read': scen_read, 'isolation': scen_isolation, 'limits': scen_limits,
-             'devices': scen_devices, 'expiry': scen_expiry, 'removal': scen_removal, 'race': scen_race, 'apply': scen_apply,
+             'devices': scen_devices, 'reuse': scen_reuse, 'expiry': scen_expiry, 'removal': scen_removal, 'race': scen_race, 'apply': scen_apply,
              'undo': scen_undo}

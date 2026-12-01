@@ -22,7 +22,7 @@ const block = app.slice(start, app.indexOf('});', start));
 // CLASS_ROUTES takes them in (2026120101).
 const live = readFileSync(new URL('rec-data-live.js', dir), 'utf-8');
 const liveBlock = live.slice(live.indexOf('ROUTES: {'), live.indexOf('},', live.indexOf('ROUTES: {')));
-// And a take's, beside s/take-sync-live.js (TakeSyncLive.ROUTES, 2026120107).
+// And a take's, beside s/take-sync-live.js (TakeSyncLive.ROUTES, 2026120108).
 const takeLive = readFileSync(new URL('take-sync-live.js', dir), 'utf-8');
 const takeBlock = takeLive.slice(
   takeLive.indexOf('TL_ROUTES = {'),

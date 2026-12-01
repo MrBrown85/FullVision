@@ -1,7 +1,7 @@
 /**
  * TakeSync's contract (tests/helpers/take-contract.js) run against the live half (s/take-sync-live.js) through the
  * real queue (s/take-sync-queue.js) and the real student-submit handler (supabase/functions/student-submit/handler.ts,
- * take-routes.ts), whose database and Storage answer as migrations/2026120107_recording_takes.sql and the bucket
+ * take-routes.ts), whose database and Storage answer as migrations/2026120108_recording_takes.sql and the bucket
  * student-takes do (tests/helpers/fake-take-database.js). The same suite the Demo half passes
  * (tests/take-contract.test.js), so a screen written against Demo Mode works live; then what only the live half does.
  *
@@ -140,14 +140,24 @@ describe('what only the live half does', () => {
     ]);
   });
 
-  it('the take on the server has the device’s id; a piece’s length goes with the call that confirms it', async () => {
+  it('the take on the server has the device’s id; a piece’s length rides with the next links call, never its own', async () => {
     const take = h.sync.begin('work-1', { mime: 'audio/webm' });
     h.sync.push(take, 0, piece(4, 1), 9500);
     await h.advance(0);
     expect(asked[0].body).toMatchObject({ take_id: take.id, mime: 'audio/webm' });
-    const confirm = asked.filter(a => a.route === 'rec-take-links' && a.body.count === 0);
-    expect(confirm.map(a => a.body.ms)).toEqual([[[0, 9500]]]);
+    expect(asked.filter(a => a.route === 'rec-take-links' && a.body.count === 0)).toEqual([]);
+    expect((await h.sync.unfinished('work-1')).ms).toBe(10000); // not told yet: the interval
+    await live.links(take, 1, 60);
+    expect(asked.filter(a => a.route === 'rec-take-links').pop().body.ms).toEqual([[0, 9500]]);
     expect((await h.sync.unfinished('work-1')).ms).toBe(9500);
+  });
+
+  it('a length over 15 seconds is told as 15', async () => {
+    const take = h.sync.begin('work-1', { mime: 'audio/webm' });
+    h.sync.push(take, 0, piece(4, 1), 40000);
+    await h.advance(0);
+    await live.links(take, 1, 60);
+    expect((await h.sync.unfinished('work-1')).ms).toBe(15000);
   });
 
   it('a piece is uploaded as opaque bytes, never overwriting, and with keepalive only as the page closes', async () => {
@@ -185,7 +195,8 @@ describe('what only the live half does', () => {
     await h.advance(0);
     asked.length = 0;
     const rec = await h.other().recover('work-1');
-    expect(rec.ms).toBe(205000);
+    // Pieces 0 to 179 were told with the links calls at 60, 120 and 180; the last 25 count as 10 seconds each.
+    expect(rec.ms).toBe(180 * 1000 + 25 * 10000);
     expect(rec.blob.size).toBe(205);
     expect(asked.filter(a => a.route === 'rec-take-read').map(a => a.body.from)).toEqual([0, 200]);
   });

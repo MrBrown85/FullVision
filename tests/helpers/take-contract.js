@@ -317,6 +317,33 @@ export function describeTakeContract(name, make) {
       expect((await other.unfinished(AID)).elsewhere).toBe(false);
     });
 
+    it('a take carried after sign-in never replaces a newer take begun on another device', async () => {
+      // The review's sequence (Dec 1 2026): T1 on this device, its last piece unsent at sign-out; another device begins
+      // T2, which replaces T1; this device signs in again and carries T1. T2 stays whole, T1 is given up on the
+      // server, and T1's unsent piece stays on this device (the 24-hour rule wipes it).
+      const first = begin();
+      pushAll(h.sync, first, [0, 1]);
+      await h.advance(0);
+      h.network(false);
+      pushAll(h.sync, first, [2]);
+      await h.advance(0);
+      h.sync.signedOut();
+      await h.advance(LIMITS.elsewhereMs + 1000);
+      h.network(true);
+      const other = h.other();
+      const second = begin(other);
+      pushAll(other, second, [0]);
+      await h.advance(0);
+      expect(h.server.pieces(AID, STUDENT)).toEqual([0]);
+      const next = h.reopen();
+      expect(await next.carry()).toEqual({ queued: 1, wiped: 0 });
+      await h.advance(60000);
+      expect(h.server.takes(STUDENT)).toBe(1);
+      expect(h.server.pieces(AID, STUDENT)).toEqual([0]);
+      expect((await other.unfinished(AID)).takeId).toBe(second.id);
+      expect(await h.deviceKeys()).toHaveLength(1);
+    });
+
     it('nothing unfinished is null, from any device, and a lost device loses nothing the server holds', async () => {
       expect(await h.sync.unfinished(AID)).toBe(null);
       expect(await h.sync.recover(AID)).toBe(null);

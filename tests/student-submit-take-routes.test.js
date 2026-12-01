@@ -1,6 +1,6 @@
 /**
  * A take saved as it is recorded, through the student-submit edge function (supabase/functions/student-submit/
- * take-routes.ts; the database side is migrations/2026120107_recording_takes.sql), with a stand-in database and bucket.
+ * take-routes.ts; the database side is migrations/2026120108_recording_takes.sql), with a stand-in database and bucket.
  *
  * - The five routes, each one statement with the hashed address last; a request of the wrong shape refused before
  *   the database is asked.
@@ -43,7 +43,7 @@ const A_TAKE = {
 };
 const NOW = Date.parse('2026-12-01T18:01:00.000Z');
 const DEVICE = 'd0d0d0d0-0000-4000-8000-000000000001';
-const DEV = sha256(DEVICE);
+const DEV = sha256(ME + ':' + DEVICE);
 
 function setup(answer, opts = {}) {
   const calls = [];
@@ -240,7 +240,7 @@ describe('the take routes', () => {
       { take_id: 'x' },
       { ms: [[1100, 10]] },
       { ms: [[0, 0]] },
-      { ms: [[0, 600001]] },
+      { ms: [[0, 15001]] },
       { ms: [[0]] },
       { ms: { 0: 10 } },
       { ms: Array.from({ length: 121 }, (_, i) => [i, 1]) },
@@ -310,9 +310,10 @@ describe('the take routes', () => {
     expect((await t.send({ route: 'rec-take-drop' })).body.error).toBe('bad_request');
   });
 
-  it('the device reaches the database only as its SHA-256, and the drop needs none', async () => {
-    expect(await deviceHash(DEVICE)).toBe(DEV);
-    expect(await deviceHash('x')).toBe(null);
+  it('the device reaches the database only as a SHA-256 with the enrollment, and the drop needs none', async () => {
+    expect(await deviceHash(DEVICE, ME)).toBe(DEV);
+    expect(await deviceHash(DEVICE, PARTNER)).not.toBe(DEV);
+    expect(await deviceHash('x', ME)).toBe(null);
     const t = setup(() => ({ ok: true, dropped: false }));
     await t.send({ route: 'rec-take-drop', take_id: TAKE, device: undefined });
     expect(t.calls).toEqual([[SQL.drop, [PHONE, ME, TAKE, expect.any(String)]]]);

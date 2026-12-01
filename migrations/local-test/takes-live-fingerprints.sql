@@ -1,4 +1,4 @@
--- Read-only. Before 2026120107_recording_takes.sql: every function it calls or patches, as it was tested against,
+-- Read-only. Before 2026120108_recording_takes.sql: every function it calls or patches, as it was tested against,
 -- and nothing of its own there yet. Expected: no rows. A row names what differs: stop, nothing is applied. (Built from
 -- the migration's own lists by takes.py fingerprints.)
 select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') as live, v.md5 as tested
@@ -12,7 +12,7 @@ select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') 
             ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
             ('public._work_drop_expired(uuid)', '659e74fa25d56fbbb1f154e23a1e5e5e'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', 'e853e9783617262a5c501d0c65369b81'),
-            ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1')
+            ('public.photo_lifecycle_nightly()', '76aa51008badb967db9eec0ae138d570')
             -- FINGERPRINTS-END
   ) as v(fn, md5)
  where coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') <> v.md5

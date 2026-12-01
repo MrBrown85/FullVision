@@ -217,7 +217,7 @@ begin
                  values ($1, $2, ''https://example.com/'' || md5($4), $3, gen_random_uuid())'
            using sub, c, e1, p_mark;
     end if;
-    -- A take saved as it is recorded, once 2026120107 is applied (until then the table is missing).
+    -- A take saved as it is recorded, once 2026120108 is applied (until then the table is missing).
     if to_regclass('public.recording_take') is not null then
         execute 'insert into public.recording_take (id, course_id, assessment_id, enrollment_id, mime, links_to, sizes, piece_ms)
                  values (gen_random_uuid(), $1, $2, $3, ''audio/webm'', 60, array[100], array[10000])'

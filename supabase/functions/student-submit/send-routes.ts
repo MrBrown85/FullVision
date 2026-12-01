@@ -487,7 +487,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
             // A recording's part, in its own bucket (2026120101).
             audio.push({ id, path: x.path as string });
           } else if (id && x.bucket === TAKE_BUCKET && takePathParts(x.path)) {
-            // A take's piece, its safety copy as it was recorded, in its own bucket (2026120107).
+            // A take's piece, its safety copy as it was recorded, in its own bucket (2026120108).
             takes.push({ id, path: x.path as string });
           } else skipped++;
         }

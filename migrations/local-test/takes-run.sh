@@ -1,5 +1,5 @@
 #!/bin/zsh
-# A take saved as it is recorded (2026120107): the whole rehearsal from a fresh rebuild, under ICU en-US and under C,
+# A take saved as it is recorded (2026120108): the whole rehearsal from a fresh rebuild, under ICU en-US and under C,
 # in one run (sections/2026-12-01-takes.md). Needs PostgreSQL 17's bin on PATH, PGPORT (a throwaway cluster, never
 # gradebook-prod) and PG8000_PATH. Run from the repo's root.
 set -e

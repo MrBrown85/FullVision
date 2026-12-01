@@ -149,13 +149,19 @@
     }
     Object.keys(groups).forEach(function (id) {
       var g = groups[id];
+      // When it began is when its oldest unsent piece was kept, never now. A carried take never replaces another: if
+      // the student began a newer take of the piece meanwhile (another device), that one wins (review, Dec 1 2026).
       var take = {
         id: id,
         aid: g[0].aid,
         mime: g[0].mime,
         student: c.student,
-        startedAt: Date.now(),
+        startedAt: Math.min.apply(
+          null,
+          g.map((/** @type {any} */ r) => r.at || Date.now()),
+        ),
         device: c.deviceId,
+        carried: true,
       };
       c.engine.adopt(take, g);
       out.queued += g.length;

@@ -1,5 +1,6 @@
--- 2026120107_recording_takes.sql: a take is saved to the server as it is recorded (the safety copy).
--- NOT APPLIED. Apply only on Colin's OK, after 2026120101 to 2026120106 (all applied Dec 1 2026).
+-- 2026120108_recording_takes.sql: a take is saved to the server as it is recorded (the safety copy).
+-- NOT APPLIED. Apply only on Colin's OK, after 2026120107_nightly_jobs_commit.sql: the nightly procedure this file
+-- patches is the one that file leaves (no SET clause), and its guard checks for exactly that.
 --
 -- == Why ==
 -- Colin, Nov 30 and Dec 1 2026 (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is
@@ -49,11 +50,14 @@
 --   One unfinished take per student per piece. A second start for the same piece is refused: elsewhere when the
 --   take had a piece (or began) in the last 60 seconds on another device, else take_exists with its id; the
 --   device replaces it only by naming that id (p_replace_take), never by accident. Starting the same take id again
---   (the device after a sign-in, carrying its unsent pieces) answers the same take.
+--   (the device after a sign-in, carrying its unsent pieces) answers the same take, unless that take's pieces are
+--   still queued for deletion (it was replaced or deleted): then gone, so the old pieces' removal can never take new
+--   ones under the same names. A device carrying a take never replaces another (the live half sends no replace_take
+--   then): the newer take on the other device wins.
 --   Pieces: numbered 0 to 1099 (10 seconds each: 3 hours), at most 256 KB each (the bucket's limit). Names are given
 --   at most 60 at a time and again when a link may have run out; an upload never overwrites a piece that landed.
 --   What landed is read from storage's own table, never from what a device says; the device says only each piece's
---   length, for the time a recovery shows.
+--   length (at most 15 seconds), for the time a recovery shows; a piece whose length has not arrived counts as 10.
 --   Each device has its own random id, made once and kept on it (never a fingerprint); the edge function gives the
 --   database only its SHA-256. The take keeps the device its newest piece came from: another device is told the take
 --   is going on elsewhere for 60 seconds after a piece; the same device reopening always gets its take back.
@@ -148,9 +152,9 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('public._work_drop_expired(uuid)', '659e74fa25d56fbbb1f154e23a1e5e5e', 'a4691034dafbb0a15df4654e15655852'),
-            ('public._photo_keep_class(uuid,timestamp with time zone)', 'e853e9783617262a5c501d0c65369b81', '9865a1574ac02c32ec82a7d22a904a54'),
-            ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1', '10f5b8bbf1cda1555eae3ce3013d5764')
+            ('public._work_drop_expired(uuid)', '659e74fa25d56fbbb1f154e23a1e5e5e', '6bcb1445bfd4c7d2ece79572aa23f9b0'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', 'e853e9783617262a5c501d0c65369b81', '35af498b2f15304d9a0c9328a27644d0'),
+            ('public.photo_lifecycle_nightly()', '76aa51008badb967db9eec0ae138d570', '18251ff27e181b468803616208e46931')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -163,17 +167,17 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('public._take_prefix(public.recording_take)', 'fb8736194662e184fc62f8c57bae78ff'),
-            ('public._take_landed(public.recording_take)', '4d375a2ed67b93e316fc9917ed4d84cb'),
-            ('public._take_last_at(public.recording_take)', 'a9d961ac71b76b72e7949572d59b79eb'),
-            ('public._take_expire(uuid)', '4c493d051285510ccef057b9be7f74ec'),
+            ('public._take_prefix(public.recording_take)', '99f46c1952f76e805db172c6d65ee6c7'),
+            ('public._take_landed(public.recording_take)', '61e5603cbf5e3a6d4f508fabf1464740'),
+            ('public._take_last_at(public.recording_take)', '1d8fc83343dce2378df526b83e2f84cc'),
+            ('public._take_expire(uuid)', 'eaf68a631105c19c58f59fc9e40c2714'),
             ('public._recording_take_removed()', '4dc3f3d52877a001cee13d8aa14e0475'),
-            ('public._recording_take_left()', '1565ec17048d74df7047699a6a9391a0'),
-            ('student_submit._take_json(public.recording_take,text)', '78860ae1a58e498746a902173c6e0354'),
-            ('student_submit._take_paths(public.recording_take,integer,integer)', '035f2c80f304a6eb1002335cd38690c0'),
-            ('student_submit._take_hour_bytes(uuid)', '049f5412935f70910e0ac2020b7611f9'),
-            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '0b1c06779335cbbd5537193c93a0d6e9'),
-            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', 'a7c3a5188d02d8a24e4ce7b295671316'),
+            ('public._recording_take_left()', '956900604668bcb7d6d297709b569ac3'),
+            ('student_submit._take_json(public.recording_take,text)', 'a15c4d251d61ba25aacad0f9a7051cbf'),
+            ('student_submit._take_paths(public.recording_take,integer,integer)', '5d3432c8dcdd522f62c2634ceddb3d33'),
+            ('student_submit._take_hour_bytes(uuid)', '6f46562acac23bf76b6b9aa2385ce50e'),
+            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c'),
+            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', '013650da65f77d4d93ed441713d44de3'),
             ('student_submit.rec_take_list(text,uuid,uuid,text,text)', 'e1b5762bc51a1ad2579320cdd5af4176'),
             ('student_submit.rec_take_read(text,uuid,uuid,integer,text,text)', 'b6772bb0c34cfbf145ecb9a67595620a'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec')
@@ -282,14 +286,14 @@ create table if not exists public.recording_take (
     constraint recording_take_sizes check (cardinality(sizes) <= 1100 and array_position(sizes, null) is null
                                            and 0 <= all (sizes) and 262144 >= all (sizes)),
     constraint recording_take_piece_ms check (cardinality(piece_ms) <= 1100 and array_position(piece_ms, null) is null
-                                              and 0 <= all (piece_ms) and 600000 >= all (piece_ms)),
+                                              and 0 <= all (piece_ms) and 15000 >= all (piece_ms)),
     constraint recording_take_one unique (assessment_id, enrollment_id)
 );
 create index if not exists recording_take_course on public.recording_take (course_id);
 alter table public.recording_take enable row level security;
 revoke all on table public.recording_take from public, anon, authenticated, service_role;
 comment on table public.recording_take is
-    'A student''s unfinished take of one piece (2026120107), saved as it is recorded: its pieces are in the bucket student-takes. Read only by the enrollment that recorded it, through student_submit''s rec_take functions; never by a teacher or a group member.';
+    'A student''s unfinished take of one piece (2026120108), saved as it is recorded: its pieces are in the bucket student-takes. Read only by the enrollment that recorded it, through student_submit''s rec_take functions; never by a teacher or a group member.';
 
 -- == 3. Helpers ==
 create or replace function public._take_prefix(p_take public.recording_take)
@@ -298,7 +302,7 @@ create or replace function public._take_prefix(p_take public.recording_take)
  immutable
  set search_path to 'pg_catalog', 'pg_temp'
 as $function$
-    -- Where a take's pieces are (2026120107): <class>/<piece>/<student>/<take>/, each piece then its number.
+    -- Where a take's pieces are (2026120108): <class>/<piece>/<student>/<take>/, each piece then its number.
     select p_take.course_id::text || '/' || p_take.assessment_id::text || '/' || p_take.enrollment_id::text || '/'
            || p_take.id::text || '/';
 $function$;
@@ -309,7 +313,7 @@ create or replace function public._take_landed(p_take public.recording_take)
  stable security definer
  set search_path to 'public', 'pg_temp'
 as $function$
--- What has landed of a take (2026120107), read from storage's own table, never from what a device says: each
+-- What has landed of a take (2026120108), read from storage's own table, never from what a device says: each
 -- piece's bytes by its number (sizes[n + 1], 0 where none), how many, the unbroken run from piece 0, their bytes,
 -- and when the newest landed. '/' and then '0' are next to each other under collate "C": every name under the take's
 -- folder, and no other.
@@ -355,8 +359,9 @@ create or replace function public._take_last_at(p_take public.recording_take)
  stable security definer
  set search_path to 'public', 'pg_temp'
 as $function$
-    -- A take's last sign of life (2026120107): its start, the last names given for its pieces, its newest piece.
-    select greatest(p_take.started_at, p_take.links_at,
+    -- A take's last sign of life (2026120108): its start or its newest piece. Asking for names is not one, so a device
+    -- that keeps asking for links and sends nothing never keeps a take past its 30 days.
+    select greatest(p_take.started_at,
                     (select max(o.created_at) from storage.objects o
                       where o.bucket_id = 'student-takes'
                         and o.name >= public._take_prefix(p_take) collate "C"
@@ -370,14 +375,13 @@ create or replace function public._take_expire(p_course_id uuid)
  security definer
  set search_path to 'public', 'pg_temp'
 as $function$
--- A class's takes with no sign of life for 30 days go (2026120107); their trigger queues the pieces. Called by
+-- A class's takes with no sign of life for 30 days go (2026120108); their trigger queues the pieces. Called by
 -- _work_drop_expired, under the class's lock and with the removal reason it set.
 declare
     _n int;
 begin
     with gone as (delete from recording_take t
                    where t.course_id = p_course_id and t.started_at < now() - interval '30 days'
-                     and t.links_at < now() - interval '30 days'
                      and public._take_last_at(t) < now() - interval '30 days'
                returning 1)
     select count(*) into _n from gone;
@@ -414,7 +418,7 @@ create or replace function public._recording_take_left()
  security definer
  set search_path to 'public', 'pg_temp'
 as $function$
--- The student left the class (withdrawn), or the class went to the trash: their takes go at once (2026120107).
+-- The student left the class (withdrawn), or the class went to the trash: their takes go at once (2026120108).
 -- It runs after the class's sync cursor trigger (by name), so the class's lock is held first, as every write to the
 -- class's work takes it.
 declare
@@ -458,7 +462,7 @@ create or replace function student_submit._take_json(p_take public.recording_tak
  stable security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
--- A take as the student's page reads it (2026120107). pieces is the unbroken run from piece 0 (all a recovery can
+-- A take as the student's page reads it (2026120108). pieces is the unbroken run from piece 0 (all a recovery can
 -- join) and ms its length: each piece's length as the device said it (rec_take_links), or 10 seconds, the device's
 -- interval, for a piece whose length never reached here (the last one, sent as a page closed). last_at is when the
 -- newest piece landed; elsewhere, its newest piece landed in the last 60 seconds from ANOTHER device than the one
@@ -486,7 +490,7 @@ create or replace function student_submit._take_paths(p_take public.recording_ta
  immutable
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
-    -- The names for pieces p_from to p_from + p_count - 1, below 1,100 (2026120107): [{seq, path}] in order. A name
+    -- The names for pieces p_from to p_from + p_count - 1, below 1,100 (2026120108): [{seq, path}] in order. A name
     -- for a piece that already landed is given too: its upload can never overwrite it (the device then learns it
     -- landed, and whether with the same size).
     select coalesce(jsonb_agg(jsonb_build_object('seq', g, 'path', public._take_prefix(p_take) || g::text) order by g), '[]'::jsonb)
@@ -499,7 +503,7 @@ create or replace function student_submit._take_hour_bytes(p_enrollment_id uuid)
  stable security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
-    -- What a student has uploaded, or may still upload, in the hour (2026120107), against their own 1 GB: their
+    -- What a student has uploaded, or may still upload, in the hour (2026120108), against their own 1 GB: their
     -- takes' pieces landed in the hour, each name given in the last two hours (an upload link lives two) and not yet
     -- used at the most a piece may be, and the parts they started in the hour at their declared size. Never the class.
     select coalesce(sum(x.b), 0)::bigint from (
@@ -555,6 +559,15 @@ begin
         end if;
         return jsonb_build_object('ok', true, 'replayed', true, 'take', _take_json(_t, p_device));
     end if;
+    -- A take id whose pieces are still queued for deletion (it was replaced, dropped or expired a moment ago) is not
+    -- begun again: its old pieces' removal would delete the new ones under the same names. The device is told gone.
+    if exists (select 1 from submission_file_removal r
+                where r.bucket = 'student-takes' and not r.done
+                  and r.path = any (array(select (_ctx->>'course_id') || '/' || p_assessment_id::text || '/' || p_enrollment_id::text
+                                                 || '/' || p_take_id::text || '/' || g::text
+                                            from generate_series(0, 1099) g))) then
+        return jsonb_build_object('ok', false, 'error', 'gone');
+    end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
     if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
     if not (_ctx->>'open')::boolean then
@@ -601,8 +614,11 @@ create or replace function student_submit.rec_take_links(p_session_token text, p
 as $function$
 -- The student's take: names for pieces p_from to p_from + p_count - 1 (at most 60, below 1,100), what of those
 -- landed (from storage's own record, kept on the row), and the length of each piece the device reports (p_ms:
--- [[seq, ms], ...]). With p_count 0 it only reports (the device does, after each piece it sends). The device asking
--- is recorded as the one the newest piece came from. A take that began keeps taking pieces though its piece has
+-- [[seq, ms], ...], each at most 15 seconds: the device sends the lengths of the pieces it sent since its last call
+-- with its next one). With p_count 0 it asks no names (a repeated upload's check). Every call counts against the
+-- student's writes. The device asking is recorded as the one the newest piece came from. links_at moves with every
+-- name given, new or given again: it says when the newest upload link dies, for the removal queue. The 30 days
+-- count from pieces, never from names (public._take_last_at). A take that began keeps taking pieces though its piece has
 -- closed since. Only the take's row is locked: nothing here waits on the piece or the class.
 declare
     _in    jsonb;
@@ -620,8 +636,8 @@ begin
            or exists (select 1 from jsonb_array_elements(p_ms) x
                        where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 2
                           or jsonb_typeof(x->0) <> 'number' or jsonb_typeof(x->1) <> 'number'
-                          or (x->>0) collate "C" !~ '^[0-9]{1,4}$' or (x->>1) collate "C" !~ '^[0-9]{1,6}$'
-                          or (x->>0)::int > 1099 or (x->>1)::int not between 1 and 600000))) then
+                          or (x->>0) collate "C" !~ '^[0-9]{1,4}$' or (x->>1) collate "C" !~ '^[0-9]{1,5}$'
+                          or (x->>0)::int > 1099 or (x->>1)::int not between 1 and 15000))) then
         raise exception 'links are a take, a piece number from 0 to 1100, up to 60 pieces, [piece, ms] pairs and a device' using errcode = '22023';
     end if;
     _in := _send_session(p_session_token, p_enrollment_id);
@@ -632,11 +648,12 @@ begin
     select * into _t from recording_take where id = p_take_id and enrollment_id = p_enrollment_id for update;
     if _t.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
     _l := public._take_landed(_t);
+    -- Every call counts as one of the student's recording writes (600 an hour a card), a call with no names too.
+    _lim := _write_limit((_in->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
     if p_count > 0 and p_from < 1100 then
         _paths := _take_paths(_t, p_from, p_count);
         _top := least(p_from + p_count, 1100);
-        _lim := _write_limit((_in->>'card_id')::uuid, 'recording', 600);
-        if _lim is not null then return _lim; end if;
         if _top > _t.links_to and _take_hour_bytes(p_enrollment_id) + 262144::bigint * (_top - _t.links_to) > 1073741824 then
             return jsonb_build_object('ok', false, 'error', 'too_many', 'retry_after_s', 600);
         end if;
@@ -780,14 +797,14 @@ declare
           '    select _n + count(*) into _n from gone;
 ',
           '    select _n + count(*) into _n from gone;
-    -- 2026120107: and a take (a recording''s safety copy) with nothing for 30 days (its trigger queues the pieces).
+    -- 2026120108: and a take (a recording''s safety copy) with nothing for 30 days (its trigger queues the pieces).
     _n := _n + _take_expire(p_course_id);
 '],
     array['public._photo_keep_class(uuid,timestamp with time zone)',
           '        select count(*) into _parts from gone;
 ',
           '        select count(*) into _parts from gone;
-        -- 2026120107: and every take''s safety copy, by the same rule, counted with the parts.
+        -- 2026120108: and every take''s safety copy, by the same rule, counted with the parts.
         with gone as (delete from recording_take t where t.course_id = p_course_id and t.started_at < _cutoff returning 1)
         select _parts + count(*) into _parts from gone;
 '],
@@ -796,7 +813,7 @@ declare
 ',
           '        select p.course_id from public.recording_part p
         union
-        -- 2026120107: and every class with a take, for its 30 days and the 365-day rule
+        -- 2026120108: and every class with a take, for its 30 days and the 365-day rule
         select t.course_id from public.recording_take t
 ']
   ];
@@ -809,9 +826,9 @@ begin
     _def := pg_get_functiondef(to_regprocedure(_fn));
     if md5(_def) = (select v.becomes from (values
         -- FINGERPRINTS-BEGIN patched
-        ('public._work_drop_expired(uuid)', 'a4691034dafbb0a15df4654e15655852'),
-        ('public._photo_keep_class(uuid,timestamp with time zone)', '9865a1574ac02c32ec82a7d22a904a54'),
-        ('public.photo_lifecycle_nightly()', '10f5b8bbf1cda1555eae3ce3013d5764')
+        ('public._work_drop_expired(uuid)', '6bcb1445bfd4c7d2ece79572aa23f9b0'),
+        ('public._photo_keep_class(uuid,timestamp with time zone)', '35af498b2f15304d9a0c9328a27644d0'),
+        ('public.photo_lifecycle_nightly()', '18251ff27e181b468803616208e46931')
         -- FINGERPRINTS-END
         ) as v(fn, becomes) where v.fn = _fn) then
       continue;   -- a second run: already as this file leaves it
@@ -838,23 +855,23 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('public._take_prefix(public.recording_take)', 'fb8736194662e184fc62f8c57bae78ff'),
-            ('public._take_landed(public.recording_take)', '4d375a2ed67b93e316fc9917ed4d84cb'),
-            ('public._take_last_at(public.recording_take)', 'a9d961ac71b76b72e7949572d59b79eb'),
-            ('public._take_expire(uuid)', '4c493d051285510ccef057b9be7f74ec'),
+            ('public._take_prefix(public.recording_take)', '99f46c1952f76e805db172c6d65ee6c7'),
+            ('public._take_landed(public.recording_take)', '61e5603cbf5e3a6d4f508fabf1464740'),
+            ('public._take_last_at(public.recording_take)', '1d8fc83343dce2378df526b83e2f84cc'),
+            ('public._take_expire(uuid)', 'eaf68a631105c19c58f59fc9e40c2714'),
             ('public._recording_take_removed()', '4dc3f3d52877a001cee13d8aa14e0475'),
-            ('public._recording_take_left()', '1565ec17048d74df7047699a6a9391a0'),
-            ('student_submit._take_json(public.recording_take,text)', '78860ae1a58e498746a902173c6e0354'),
-            ('student_submit._take_paths(public.recording_take,integer,integer)', '035f2c80f304a6eb1002335cd38690c0'),
-            ('student_submit._take_hour_bytes(uuid)', '049f5412935f70910e0ac2020b7611f9'),
-            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '0b1c06779335cbbd5537193c93a0d6e9'),
-            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', 'a7c3a5188d02d8a24e4ce7b295671316'),
+            ('public._recording_take_left()', '956900604668bcb7d6d297709b569ac3'),
+            ('student_submit._take_json(public.recording_take,text)', 'a15c4d251d61ba25aacad0f9a7051cbf'),
+            ('student_submit._take_paths(public.recording_take,integer,integer)', '5d3432c8dcdd522f62c2634ceddb3d33'),
+            ('student_submit._take_hour_bytes(uuid)', '6f46562acac23bf76b6b9aa2385ce50e'),
+            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c'),
+            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', '013650da65f77d4d93ed441713d44de3'),
             ('student_submit.rec_take_list(text,uuid,uuid,text,text)', 'e1b5762bc51a1ad2579320cdd5af4176'),
             ('student_submit.rec_take_read(text,uuid,uuid,integer,text,text)', 'b6772bb0c34cfbf145ecb9a67595620a'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec'),
-            ('public._work_drop_expired(uuid)', 'a4691034dafbb0a15df4654e15655852'),
-            ('public._photo_keep_class(uuid,timestamp with time zone)', '9865a1574ac02c32ec82a7d22a904a54'),
-            ('public.photo_lifecycle_nightly()', '10f5b8bbf1cda1555eae3ce3013d5764')
+            ('public._work_drop_expired(uuid)', '6bcb1445bfd4c7d2ece79572aa23f9b0'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', '35af498b2f15304d9a0c9328a27644d0'),
+            ('public.photo_lifecycle_nightly()', '18251ff27e181b468803616208e46931')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

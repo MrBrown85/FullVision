@@ -97,7 +97,8 @@
   function tqRecover(q, st, e) {
     var code = codeOf(e);
     if (code === 'take_gone') {
-      tqRemove(q, st, true);
+      // A carried take that lost to a newer one keeps its unsent pieces on the device (the 24-hour rule wipes them).
+      tqRemove(q, st, !st.take.carried);
       return false;
     }
     if (PIECE_CODES[code] && st.at >= 0 && !st.dropping) {

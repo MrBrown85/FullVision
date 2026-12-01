@@ -1,6 +1,6 @@
 /**
  * A stand-in for the database and Storage behind the rec-take-* routes, answering as
- * migrations/2026120107_recording_takes.sql's student_submit.rec_take_* functions do (migrations/local-test/takes.py
+ * migrations/2026120108_recording_takes.sql's student_submit.rec_take_* functions do (migrations/local-test/takes.py
  * proves the SQL itself), and as the bucket student-takes does: a piece lands once, up to 256 KB, never overwritten,
  * through an upload link that dies when the test says. It is the server of the live TakeSync contract run
  * (tests/take-contract-live.test.js): the real handler (supabase/functions/student-submit/handler.ts, take-routes.ts)
@@ -68,12 +68,16 @@ export function fakeTakeWorld() {
     const t = w.takes.get(id);
     return t && t.enrollment === e ? t : null;
   };
+  // A take replaced or dropped: its pieces are queued for deletion, and while they are its id is gone.
+  const pending = new Set();
   const drop = t => {
+    pending.add(t.id);
     w.takes.delete(t.id);
     for (const p of [...w.objects.keys()]) if (p.startsWith(prefix(t))) w.objects.delete(p);
   };
 
   function start([, e, a, mime, id, replace, device]) {
+    if (pending.has(id)) return { ok: false, error: 'gone' };
     const had = w.takes.get(id);
     if (had) {
       if (had.enrollment !== e || had.aid !== a || had.mime !== mime) return { ok: false, error: 'not_found' };

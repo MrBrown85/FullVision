@@ -1,4 +1,4 @@
-"""A take saved as it is recorded: migrations/2026120107_recording_takes.sql on a database rebuilt from the repo and
+"""A take saved as it is recorded: migrations/2026120108_recording_takes.sql on a database rebuilt from the repo and
 proved equal to live (scripts/db-rebuild.mjs --check; sections/2026-12-01-takes.md).
 
     PGPORT=<port> PGDATABASE=<db> python3 takes.py fingerprints   write the md5 lists the file and its checks carry
@@ -14,7 +14,8 @@ sys.path.insert(0, HERE)
 from student_writing import T, S, J, sign_in, A, B, W, put_list, q, tup, md5, without_last_check
 from card_codes_common import Db, ok, finish, nid, split, text_of, KEY_ID
 
-FILE = '../2026120107_recording_takes.sql'
+FILE = '../2026120108_recording_takes.sql'
+NIGHTLY = '../2026120107_nightly_jobs_commit.sql'
 UNDO = 'takes-undo.sql'
 FPS = 'takes-live-fingerprints.sql'
 POST = 'takes-live-postcheck.sql'
@@ -46,6 +47,9 @@ def world(tag, with_file=True):
     recording), Essay (photos, no recording), Nothing (takes no work). Teacher B: Bravo 10 (Bea): B Talk (a recording)."""
     d = Db('tk_' + tag)
     if applied(d): sys.exit('the template already has the file: give it a database without it')
+    # 2026120107 goes first on live: the nightly procedure this file patches is the one it leaves.
+    r = d.file(NIGHTLY)
+    if r != 'ok': sys.exit('2026120107_nightly_jobs_commit.sql did not apply: ' + r)
     w = W(); w.d = d
     d.run('alter table cron.job add column if not exists database text, add column if not exists username text, '
           'add column if not exists active boolean')

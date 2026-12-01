@@ -1,11 +1,11 @@
 // A take saved to the server as it is recorded (docs/plans/audio-submissions-plan.md, "A take is saved to the server
-// as it is recorded"). The database side is migrations/2026120107_recording_takes.sql: the student_submit.rec_take_*
+// as it is recorded"). The database side is migrations/2026120108_recording_takes.sql: the student_submit.rec_take_*
 // functions hold every rule (one take per student per piece, who may read it, the limits, 30 days). Every byte of a
 // piece goes straight from the device to Storage through an upload link signed here, and back only through a
 // download link signed here: the bucket student-takes is closed to every role but this function's service key.
 //
 // Every route but the drop carries `device`, the device's own random id (made once and kept on it, never a fingerprint):
-// it goes to the database only as its SHA-256, and says which device a take's newest piece came from, so another
+// it goes to the database only as the SHA-256 of the enrollment and it, and says which device a take's newest piece came from, so another
 // device is told the take is going on elsewhere and the same one reopening is not.
 //
 //   {route: 'rec-take-start', session, enrollment_id, device, assessment_id, take_id, mime, replace_take?}
@@ -68,7 +68,8 @@ export const TAKE_ROUTES: Record<string, true> = {
 export const MAX_PIECES = 1100;
 export const LINK_BATCH = 60;
 const MAX_REPORT = 120;
-const MAX_PIECE_MS = 600_000;
+/** A piece is 10 seconds; its length as the device says it is at most 15 (2026120108). */
+const MAX_PIECE_MS = 15_000;
 /** How long a device treats an upload link as good: Storage's last two hours, so a device asks again well before. */
 export const UPLOAD_LINK_MS = 15 * 60 * 1000;
 /** Upload links signed at once. */
@@ -93,6 +94,7 @@ export const ERRORS: Record<string, readonly string[]> = {
     'not_taking_work',
     'work_closed',
     'already_sent',
+    'gone',
     'elsewhere',
     'take_exists',
     'too_many',
@@ -108,9 +110,10 @@ const time = (v: unknown): string | null => (typeof v === 'string' && ISO.test(v
 const count = (v: unknown, hi: number): number => (whole(v, 0, hi) ? v : 0);
 const DEVICE = /^[A-Za-z0-9-]{8,64}$/;
 
-/** The device's id as the database is given it: its SHA-256, or null when the request has none of the right shape. */
-export async function deviceHash(v: unknown): Promise<string | null> {
-  return typeof v === 'string' && DEVICE.test(v) ? sha256Hex(new TextEncoder().encode(v)) : null;
+/** The device's id as the database is given it: the SHA-256 of the student's enrollment, ':' and the id, so a shared
+    iPad, or one student in two classes, never gives two of them the same value. Null for an id of the wrong shape. */
+export async function deviceHash(v: unknown, enrollment: string): Promise<string | null> {
+  return typeof v === 'string' && DEVICE.test(v) ? sha256Hex(new TextEncoder().encode(enrollment + ':' + v)) : null;
 }
 
 /** A take as the page reads it, rebuilt from the keys the SQL sends. */
@@ -140,7 +143,7 @@ function refuse(r: unknown, errors: readonly string[]): Json {
   return out;
 }
 
-/* [[seq, ms], ...]: at most 120, each piece 0 to 1,099 and 1 ms to 10 minutes. Absent is none. */
+/* [[seq, ms], ...]: at most 120, each piece 0 to 1,099 and 1 ms to 15 seconds. Absent is none. */
 function lengths(v: unknown): string | null | undefined {
   if (v == null) return null;
   if (!Array.isArray(v) || v.length > MAX_REPORT) return undefined;
@@ -252,7 +255,7 @@ export function makeTakeRoutes(opts: TakeOptions) {
       await opts.removal.after(route);
       return out;
     }
-    const device = await deviceHash(body.device);
+    const device = await deviceHash(body.device, e);
     if (!device) return bad();
     if (route === 'rec-take-start') return start(body, s, e, hash, device);
     if (route === 'rec-take-links') return links(body, s, e, hash, device);
