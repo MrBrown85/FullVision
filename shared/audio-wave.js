@@ -50,9 +50,9 @@
       '<div class="aw" data-aw style="height:' +
       height +
       'px;--aw-played:0%">' +
-      '<div class="aw-loop" hidden></div>' +
       bars(list, 'aw-ahead') +
       bars(list, 'aw-played') +
+      '<div class="aw-loop" hidden></div>' +
       '<div class="aw-marks" aria-hidden="true"></div>' +
       '<div class="aw-head" aria-hidden="true"></div>' +
       '<div class="aw-pins"></div>' +
