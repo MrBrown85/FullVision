@@ -1,7 +1,7 @@
 {
-  "lines": 2721,
+  "lines": 2724,
   "functions": {
-    "feedbackHtml": 55,
+    "feedbackHtml": 56,
     "handoutPaneHtml": 63,
     "learningRowHtml": 65,
     "press": 232,
