@@ -332,6 +332,8 @@ test.describe('Listen to Your Work plays', () => {
     await feedback(page);
     // The sample sends two marks (mk-…, no words) beside two comments: the list shows the comments only.
     await page.getByRole('button', { name: /Listen to Your Work/ }).click();
+    // Wait for the list to draw before reading it: read once too early it is empty.
+    await expect(page.locator('.sp-rcl-comment')).toHaveCount(2);
     const ids = await page.locator('.sp-rcl-comment').evaluateAll(els => els.map(e => e.dataset.id));
     expect(ids.length).toBe(2);
     expect(ids.some(id => id.startsWith('mk-'))).toBe(false);
