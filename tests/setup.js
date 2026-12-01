@@ -446,6 +446,7 @@ load('teacher/student-evidence.js');
 load('teacher/competency-evidence.js');
 load('shared/work-viewer.js');
 load('shared/writing-model.js');
+load('shared/writing-marks-rule.js');
 load('shared/writing-rule.js');
 load('shared/writing-html.js');
 load('shared/writing-work.js');
