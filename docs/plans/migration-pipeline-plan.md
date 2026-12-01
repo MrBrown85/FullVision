@@ -34,6 +34,8 @@ An additive migration needs: a guard on its own names (absent, or exactly this f
 3. Make two template databases from the repo (`db-rebuild.mjs --check`): ICU `en-US`, as live, and `C`. Run the script against each (`PGDATABASE=<template> python3 <script>`). The scripts already take the template, copy it per scenario, and print `N passed, M failed`; any failure fails the step.
 4. `FV_DB_TEST_APPLY` already applies the new files before the security tests, so `test:db` covers them unchanged.
 
+The rehearsal database must grant what Supabase's default privileges grant: on Dec 1 a revoke list that left out `service_role` passed every local test and failed only the live postcheck (fixed by `2026120202`). M2 adds those default privileges to the stand-in roles (`migrations/baseline/00-supabase-stubs.sql`), so a new function that forgets `service_role` fails in CI.
+
 It needs `pg8000` (`pip install pg8000==1.31.6`) and nothing else: no secret, no network beyond the package. `postgres:17` builds ICU databases. The job keeps its 15-minute limit; today's rehearsal takes under two minutes for both collations. The job stays inside the required `test-and-format` check, so a failing rehearsal blocks the merge.
 
 **M3. Headers that machines read.** `tests/migration-headers.test.js` checks every migration added after this slice (by date in its name) for: a `-- Tier:` line, a `-- Rehearsal:` line naming a file that exists, `-- Undo:` and `-- After:` lines naming files that exist, plain ASCII with no backslash-u, and `begin;` … `commit;`. For an additive file it also checks there is no `create or replace function` of a name already in `migrations/baseline/function-md5.txt`, and no `drop`. That makes "additive" something CI proves, not something the writer claims.
