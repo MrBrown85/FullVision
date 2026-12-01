@@ -631,6 +631,12 @@ self.addEventListener('fetch', event => {
     return; // Let the browser handle it normally
   }
 
+  // The transcript model and its runtime (shared/transcribe.js) keep their
+  // own copy in Cache Storage; a second 90 MB copy here would be waste.
+  if (url.pathname.startsWith('/models/') || url.pathname.endsWith('/ort-wasm-simd-threaded.wasm')) {
+    return;
+  }
+
   // Never cache POST/PUT/DELETE requests
   if (event.request.method !== 'GET') {
     return;

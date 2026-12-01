@@ -138,3 +138,21 @@ describe('RecordingData and the sample recording', () => {
     expect(url.url).toBe('/assets/sample-audio/part-2.wav');
   });
 });
+
+describe('RecData in Demo Mode: Sent Again and marks', () => {
+  it('the revise preset says its last day and what to fix; sending again clears them', async () => {
+    const aid = window.RecData.demo('revise');
+    const rec = await window.RecData.load(aid);
+    expect(rec.status).toBe('revise');
+    expect(rec.reviseBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(rec.whatToFix.length).toBeGreaterThan(0);
+    const sent = await window.RecData.send(aid);
+    expect([sent.status, sent.reviseBy, sent.whatToFix]).toEqual(['sent', null, '']);
+  });
+  it('feedback marks a level clicked at a moment (mk-, no words) and no other comment', async () => {
+    const aid = window.RecData.demo('revise');
+    const f = await window.RecData.feedback(aid);
+    expect(f.comments.filter(c => c.mark).map(c => [c.id.slice(0, 3), c.text])).toEqual([['mk-', '']]);
+    expect(f.comments.filter(c => !c.mark).every(c => c.text.length > 0)).toBe(true);
+  });
+});
