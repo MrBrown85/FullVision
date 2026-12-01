@@ -1,0 +1,410 @@
+/**
+ * The App Icon Count, PR 1 (docs/plans/badge-push-plan.md; DECISIONS, "The
+ * App Icon Count"): shared/app-badge.js puts the number on the icon and
+ * holds the switch's states; shared/app-badge-teacher.js sums To Grade over
+ * the teacher's classes and draws the switch in the phone's Settings and the
+ * desktop's account menu.
+ *
+ * The browser's parts are stand-ins here: navigator.setAppBadge and
+ * clearAppBadge record what they were given, Notification answers with the
+ * permission a test sets, and display-mode: standalone is what matchMedia
+ * says. The class is the fixture tests/mobile-counts-from-grader-work.test.js
+ * pins (5 to grade), seeded twice.
+ */
+import './setup-mobile.js';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+import { parseHTML } from 'linkedom';
+import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
+
+const CID = U(1);
+const CID2 = U(2);
+const LAB = U(31);
+const Q = U(41);
+const IDS = Array.from({ length: 6 }, (_, i) => U(100 + i));
+
+let icon; // what the stand-in navigator was told: numbers, and 'clear'
+let permission;
+let asked;
+let standalone;
+let wasDemo;
+
+function device(o = {}) {
+  icon = [];
+  permission = o.permission || 'granted';
+  asked = 0;
+  standalone = o.standalone !== false;
+  const nav = {
+    userAgent: 'test',
+    serviceWorker: {},
+    standalone: false,
+  };
+  if (o.badge !== false) {
+    nav.setAppBadge = n => {
+      icon.push(n);
+      if (o.rejects) return Promise.reject(new Error('no'));
+      if (o.throws) throw new Error('no');
+      return Promise.resolve();
+    };
+    nav.clearAppBadge = () => {
+      icon.push('clear');
+      return Promise.resolve();
+    };
+  }
+  vi.stubGlobal('navigator', nav);
+  if (o.notifications === false) {
+    delete globalThis.Notification;
+  } else {
+    vi.stubGlobal('Notification', {
+      get permission() {
+        return permission;
+      },
+      requestPermission: () => {
+        asked++;
+        if (o.answer) permission = o.answer;
+        return Promise.resolve(permission);
+      },
+    });
+  }
+  if (o.push === false) delete globalThis.PushManager;
+  else vi.stubGlobal('PushManager', function PushManager() {});
+  vi.stubGlobal('matchMedia', q => ({ matches: standalone && q === '(display-mode: standalone)' }));
+}
+
+function sub(sid, aid, at) {
+  return {
+    id: 'w' + sid.slice(-3) + aid.slice(-2),
+    assessment_id: aid,
+    enrollment_id: sid,
+    version: 1,
+    state: 'sent',
+    sent_by: 'student',
+    on_paper: false,
+    note: null,
+    sent_at: at,
+    created_at: at,
+    files: [{ id: 'f' + sid.slice(-3), page: 1, path: 'p.jpg', thumb_path: 'p-t.jpg', sha256: sid + aid }],
+  };
+}
+
+// A class where `waiting` students sent the Lab and nobody has graded it.
+function seed(cid, waiting) {
+  const at = courseToday(cid) + 'T09:00:00Z';
+  seedClass(cid, {
+    students: IDS.map((id, i) => ({ id, firstName: 'S' + i, lastName: 'L' + i })),
+    learningMaps: {
+      subjects: [],
+      sections: [{ id: U(51), name: 'Question', tags: [{ id: Q, label: 'Question', text: 'Ask questions' }] }],
+      _customized: true,
+      _version: 1,
+      _flatVersion: 2,
+    },
+    assessments: [{ id: LAB, title: 'Lab', tagIds: [Q], date: '2026-10-20' }],
+    courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
+  });
+  saveDemoStudentWork(cid, {
+    course: { send_work: true },
+    assessments: [{ id: LAB, students_send: 'photos' }],
+    submissions: IDS.slice(0, waiting).map(sid => sub(sid, LAB, at)),
+  });
+}
+
+const turnedOn = () => localStorage.setItem(AppBadgeTeacher.KEY, '1');
+
+/* The test setup's document hears nothing, so the teacher's file is run again
+   on a page that does: its listeners (the switch, the background) are on it. */
+let page;
+let hidden = false;
+beforeAll(() => {
+  page = parseHTML('<!doctype html><html><body></body></html>');
+  Object.defineProperty(page.document, 'visibilityState', {
+    configurable: true,
+    get: () => (hidden ? 'hidden' : 'visible'),
+  });
+  const was = globalThis.document;
+  globalThis.document = page.document;
+  try {
+    runInThisContext(readFileSync('shared/app-badge-teacher.js', 'utf8'), { filename: 'shared/app-badge-teacher.js' });
+  } finally {
+    globalThis.document = was;
+  }
+});
+
+beforeEach(() => {
+  wasDemo = window.isDemoMode;
+  window.isDemoMode = () => true;
+  localStorage.clear();
+  device();
+  // The number this page last set is remembered; each test starts from none.
+  AppBadge.clear();
+  icon = [];
+});
+afterEach(() => {
+  clearClass(CID);
+  clearClass(CID2);
+  localStorage.clear();
+  window.isDemoMode = wasDemo;
+  vi.unstubAllGlobals();
+});
+
+describe('AppBadge: the number on the icon', () => {
+  it('sets the number, and 0 clears it', () => {
+    AppBadge.set(4);
+    AppBadge.set(0);
+    AppBadge.set(7);
+    expect(icon).toEqual([4, 'clear', 7]);
+  });
+
+  it('does not set the same number twice in a row', () => {
+    AppBadge.set(3);
+    AppBadge.set(3);
+    expect(icon).toEqual([3]);
+  });
+
+  it('does nothing where the browser has no badge', () => {
+    device({ badge: false });
+    expect(() => AppBadge.set(4)).not.toThrow();
+    expect(() => AppBadge.clear()).not.toThrow();
+    expect(icon).toEqual([]);
+  });
+
+  it('does nothing while notifications are not allowed', () => {
+    for (const p of ['default', 'denied']) {
+      device({ permission: p });
+      AppBadge.set(4);
+      expect(icon).toEqual([]);
+    }
+  });
+
+  it('never throws, whether the browser throws or refuses', async () => {
+    device({ throws: true });
+    expect(() => AppBadge.set(2)).not.toThrow();
+    device({ rejects: true });
+    expect(() => AppBadge.set(5)).not.toThrow();
+    await Promise.resolve();
+    // A refusal forgets the number, so the next try sets it again.
+    AppBadge.set(5);
+    expect(icon).toEqual([5, 5]);
+  });
+});
+
+describe('AppBadge: where the switch is drawn', () => {
+  it('only in the installed app, with notifications, push and the badge', () => {
+    expect(AppBadge.offered()).toBe(true);
+    device({ standalone: false });
+    expect(AppBadge.offered()).toBe(false);
+    device({ notifications: false });
+    expect(AppBadge.offered()).toBe(false);
+    device({ push: false });
+    expect(AppBadge.offered()).toBe(false);
+    device({ badge: false });
+    expect(AppBadge.offered()).toBe(false);
+  });
+
+  it("iPhone's own standalone flag counts", () => {
+    device({ standalone: false });
+    navigator.standalone = true;
+    expect(AppBadge.offered()).toBe(true);
+  });
+});
+
+describe('AppBadge: turning it on and off', () => {
+  it('on asks the permission, then subscribes (PR 3), and answers on', async () => {
+    device({ permission: 'default', answer: 'granted' });
+    const subscribe = vi.spyOn(AppBadge, 'subscribePush');
+    await expect(AppBadge.turnOn('teacher')).resolves.toBe('on');
+    expect(asked).toBe(1);
+    expect(subscribe).toHaveBeenCalledWith('teacher');
+    subscribe.mockRestore();
+  });
+
+  it('a no answers denied; a sheet closed without an answer answers off', async () => {
+    device({ permission: 'default', answer: 'denied' });
+    await expect(AppBadge.turnOn('teacher')).resolves.toBe('denied');
+    device({ permission: 'default' });
+    await expect(AppBadge.turnOn('student')).resolves.toBe('off');
+  });
+
+  it('off clears the number and unsubscribes (PR 3)', async () => {
+    AppBadge.set(6);
+    const unsubscribe = vi.spyOn(AppBadge, 'unsubscribePush');
+    await AppBadge.turnOff('student');
+    expect(icon).toEqual([6, 'clear']);
+    expect(unsubscribe).toHaveBeenCalledWith('student');
+    unsubscribe.mockRestore();
+  });
+
+  it("says why when the phone has notifications off, and Demo Mode's limit", () => {
+    expect(AppBadge.line({})).toBe('');
+    expect(AppBadge.line({ demo: true })).toBe('Updates while FullVision is closed need a signed-in account.');
+    device({ permission: 'denied' });
+    expect(AppBadge.line({ demo: true })).toBe("Notifications are off for FullVision in your phone's Settings.");
+    expect(AppBadge.line({ computer: true })).toBe("Notifications are off for FullVision in your browser's settings.");
+  });
+});
+
+describe('the teacher: To Grade over every class', () => {
+  it('is GraderWork.classWorkCounts summed over the classes', () => {
+    seed(CID, 5);
+    seed(CID2, 2);
+    expect(GraderWork.classWorkCounts(CID).tograde).toBe(5);
+    expect(GraderWork.classWorkCounts(CID2).tograde).toBe(2);
+    expect(AppBadgeTeacher.toGrade()).toBe(7);
+  });
+
+  it('leaves out an archived class', () => {
+    seed(CID, 5);
+    seed(CID2, 2);
+    COURSES[CID2].archived = true;
+    expect(AppBadgeTeacher.toGrade()).toBe(5);
+  });
+
+  it('counts a class not loaded yet as 0, and none at all until one has loaded', () => {
+    seed(CID, 5);
+    seed(CID2, 2);
+    // Signed in, a class is loaded once its load has finished (shared/data.js isClassLoaded).
+    const loaded = new Set();
+    const was = window.isClassLoaded;
+    window.isClassLoaded = cid => loaded.has(cid);
+    try {
+      expect(AppBadgeTeacher.toGrade()).toBe(null);
+      loaded.add(CID);
+      expect(AppBadgeTeacher.toGrade()).toBe(5);
+      loaded.add(CID2);
+      expect(AppBadgeTeacher.toGrade()).toBe(7);
+    } finally {
+      window.isClassLoaded = was;
+    }
+  });
+
+  it('is put on the icon only while the switch is on', () => {
+    seed(CID, 5);
+    AppBadgeTeacher.sync();
+    expect(icon).toEqual([]);
+    turnedOn();
+    AppBadgeTeacher.sync();
+    expect(icon).toEqual([5]);
+    // Turned off elsewhere (another tab, or sign-out's wipe): the next count clears it.
+    localStorage.removeItem(AppBadgeTeacher.KEY);
+    AppBadgeTeacher.sync();
+    expect(icon).toEqual([5, 'clear']);
+  });
+
+  it('the phone counts every class when its Grade tab redraws its own count', () => {
+    vi.useFakeTimers();
+    try {
+      seed(CID, 5);
+      seed(CID2, 2);
+      turnedOn();
+      MGradePhotos.syncTabBadge(CID);
+      vi.advanceTimersByTime(2000);
+      expect(icon).toEqual([7]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts at once when the app goes into the background', () => {
+    seed(CID, 5);
+    turnedOn();
+    hidden = true;
+    vi.stubGlobal('document', page.document);
+    try {
+      page.document.dispatchEvent(new page.window.Event('visibilitychange'));
+    } finally {
+      hidden = false;
+    }
+    expect(icon).toEqual([5]);
+  });
+
+  it('a tap on the switch in the page turns it on', async () => {
+    seed(CID, 5);
+    page.document.body.innerHTML = AppBadgeTeacher.row('phone');
+    const input = page.document.querySelector('input');
+    input.checked = true;
+    input.dispatchEvent(new page.window.Event('change', { bubbles: true }));
+    await vi.waitFor(() => expect(localStorage.getItem(AppBadgeTeacher.KEY)).toBe('1'));
+    expect(icon).toEqual([5]);
+  });
+});
+
+describe('the teacher: the App Icon Count switch', () => {
+  const rowOf = where => parseHTML('<div>' + AppBadgeTeacher.row(where) + '</div>').document;
+
+  it('is not drawn in a browser tab', () => {
+    device({ standalone: false });
+    expect(AppBadgeTeacher.row('phone')).toBe('');
+    expect(AppBadgeTeacher.row('desktop')).toBe('');
+  });
+
+  it("is drawn in the installed app: its name, what it does, and a switch that is off until it's turned on", () => {
+    const d = rowOf('phone');
+    expect(d.querySelector('label').textContent).toContain('App Icon Count');
+    expect(d.querySelector('small').textContent).toBe('Shows how much is waiting to grade on your home-screen icon.');
+    const input = d.querySelector('input[role="switch"][data-app-badge="teacher"]');
+    expect(input.hasAttribute('checked')).toBe(false);
+    window.isDemoMode = () => false;
+    expect(rowOf('phone').querySelector('[data-app-badge-line]').hasAttribute('hidden')).toBe(true);
+    turnedOn();
+    expect(rowOf('desktop').querySelector('input').hasAttribute('checked')).toBe(true);
+  });
+
+  it("says so under the switch when the phone has notifications off, and Demo Mode's limit", () => {
+    device({ permission: 'denied' });
+    expect(rowOf('phone').querySelector('[data-app-badge-line]').textContent).toBe(
+      "Notifications are off for FullVision in your phone's Settings.",
+    );
+    device();
+    expect(rowOf('phone').querySelector('[data-app-badge-line]').textContent).toBe(
+      'Updates while FullVision is closed need a signed-in account.',
+    );
+    window.isDemoMode = () => false;
+    expect(rowOf('phone').querySelector('[data-app-badge-line]').textContent).toBe('');
+  });
+
+  it('turned on, asks the permission, keeps the switch on and puts the number on the icon', async () => {
+    seed(CID, 5);
+    device({ permission: 'default', answer: 'granted' });
+    const d = rowOf('phone');
+    const input = d.querySelector('input');
+    input.checked = true;
+    await AppBadgeTeacher.flipped(input);
+    expect(asked).toBe(1);
+    expect(localStorage.getItem(AppBadgeTeacher.KEY)).toBe('1');
+    expect(input.checked).toBe(true);
+    expect(icon).toEqual([5]);
+  });
+
+  it('refused, goes back off with the plain line', async () => {
+    device({ permission: 'default', answer: 'denied' });
+    const d = rowOf('phone');
+    const input = d.querySelector('input');
+    input.checked = true;
+    await AppBadgeTeacher.flipped(input);
+    expect(input.checked).toBe(false);
+    expect(localStorage.getItem(AppBadgeTeacher.KEY)).toBe(null);
+    const line = d.querySelector('[data-app-badge-line]');
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toBe("Notifications are off for FullVision in your phone's Settings.");
+  });
+
+  it('turned off, clears the icon and forgets it', async () => {
+    seed(CID, 5);
+    turnedOn();
+    AppBadgeTeacher.sync();
+    const input = rowOf('desktop').querySelector('input');
+    input.checked = false;
+    await AppBadgeTeacher.flipped(input);
+    expect(localStorage.getItem(AppBadgeTeacher.KEY)).toBe(null);
+    expect(icon).toEqual([5, 'clear']);
+  });
+
+  it("is in the phone's Settings and the desktop's account menu", () => {
+    expect(MSettingsSheet.html({ version: '1' })).toContain('data-app-badge="teacher"');
+    expect(renderDock('dashboard')).toContain('data-app-badge="teacher"');
+    device({ standalone: false });
+    expect(MSettingsSheet.html({ version: '1' })).not.toContain('data-app-badge');
+    expect(renderDock('dashboard')).not.toContain('data-app-badge');
+  });
+});

@@ -69,7 +69,8 @@
     if (!GW || typeof GW.classWorkCounts !== 'function') return null;
     var total = 0;
     var counted = 0;
-    Object.keys(w.COURSES || {}).forEach(function (cid) {
+    // COURSES is a `let` in shared/data.js: a global name, not a property of window.
+    Object.keys((typeof COURSES !== 'undefined' && COURSES) || {}).forEach(function (cid) {
       if (typeof w.isCourseArchived === 'function' && w.isCourseArchived(cid)) return;
       if (typeof w.isClassLoaded === 'function' && !w.isClassLoaded(cid)) return;
       counted++;

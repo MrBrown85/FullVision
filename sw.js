@@ -673,8 +673,9 @@ const pushScope = self;
 function pushOf(event) {
   try {
     const data = event.data ? event.data.json() : null;
-    const n = Number(data && data.count);
+    const n = data ? data.count : null;
     const kind = data && (data.kind === 'teacher' || data.kind === 'student') ? data.kind : PUSH_KIND;
+    // Only a whole number from 0 up is a count: null, words or a missing count are none.
     return { count: Number.isInteger(n) && n >= 0 ? n : null, kind };
   } catch {
     return { count: null, kind: PUSH_KIND };

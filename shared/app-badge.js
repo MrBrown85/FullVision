@@ -21,8 +21,10 @@
 /** @type {any} */ (window).AppBadge = (function () {
   'use strict';
 
-  /** @type {any} */
-  var nav = typeof navigator !== 'undefined' ? navigator : {};
+  /** @returns {any} the browser's navigator, read each time */
+  function nav() {
+    return typeof navigator !== 'undefined' ? navigator : {};
+  }
 
   // What the switch says when the phone has notifications off for FullVision.
   var DENIED = "Notifications are off for FullVision in your phone's Settings.";
@@ -35,7 +37,7 @@
   var shown = null;
 
   function canBadge() {
-    return typeof nav.setAppBadge === 'function' && typeof nav.clearAppBadge === 'function';
+    return typeof nav().setAppBadge === 'function' && typeof nav().clearAppBadge === 'function';
   }
 
   /** @returns {string} 'granted', 'denied', 'default', or '' where there are no notifications */
@@ -48,7 +50,7 @@
   }
 
   function standalone() {
-    if (nav.standalone === true) return true;
+    if (nav().standalone === true) return true;
     try {
       return typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
     } catch (e) {
@@ -60,7 +62,7 @@
      app, in a browser with notifications, push and the icon's number. */
   function offered() {
     if (typeof window === 'undefined' || !('Notification' in window) || !('PushManager' in window)) return false;
-    if (!nav.serviceWorker || !canBadge()) return false;
+    if (!nav().serviceWorker || !canBadge()) return false;
     return standalone();
   }
 
@@ -87,7 +89,7 @@
     if (count === shown) return;
     shown = count;
     try {
-      quietly(count ? nav.setAppBadge(count) : nav.clearAppBadge());
+      quietly(count ? nav().setAppBadge(count) : nav().clearAppBadge());
     } catch (e) {
       shown = null;
     }
@@ -98,7 +100,7 @@
     if (!canBadge() || shown === 0) return;
     shown = 0;
     try {
-      quietly(nav.clearAppBadge());
+      quietly(nav().clearAppBadge());
     } catch (e) {
       shown = null;
     }
