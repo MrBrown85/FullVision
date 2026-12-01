@@ -174,7 +174,7 @@
             _CLASS_RESULTS_ICON,
             'Class Results',
           )) + _cardPrintItem(cid, a);
-    html += ViewAsStudent.menuItemHtml(cid, a, _cardMenuItem);
+    html += ViewAsStudent.menuItemHtml(cid, a, _cardMenuItem) + TeamHooks.menuItem(cid, a, _cardMenuItem);
     // Work Wall (S14, shared/work-wall.js): every student's work side by side, only while the piece takes work.
     var workShown = !a.isDraft && !pageState.focusStudentId && GraderWork.workShown(cid, a);
     if (workShown && window.WorkWall)

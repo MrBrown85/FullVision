@@ -143,6 +143,9 @@ load('teacher-mobile/revision-sheet.js');
 load('teacher-mobile/settings-sheet.js');
 load('teacher-mobile/grade-look.js');
 load('teacher-mobile/grade-reader.js');
+load('teacher/team-model.js');
+load('teacher-mobile/team-phone.js');
+load('teacher-mobile/team-phone-change.js');
 load('teacher-mobile/tab-grade.js');
 load('teacher-mobile/level-sheet.js');
 // Bulletins (B1f): the fourth tab, shown only with the build flag on.

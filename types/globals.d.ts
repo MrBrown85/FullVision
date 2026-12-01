@@ -4,6 +4,7 @@
 /// <reference path="./rec-teacher.d.ts" />
 /// <reference path="./rec-phone.d.ts" />
 /// <reference path="./teams.d.ts" />
+/// <reference path="./teams-teacher.d.ts" />
 /// <reference path="./writing-marks.d.ts" />
 /// <reference path="./transcripts.d.ts" />
 // One file per slice of docs/plans/audio-submissions-plan.md, so two pull requests never edit the same lines here.

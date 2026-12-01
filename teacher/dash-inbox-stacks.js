@@ -293,7 +293,7 @@ window.DashInboxStacks = (function () {
       '<div class="dash-inbox-stacks' +
       (open ? ' has-open' : '') +
       '" id="dash-inbox-stacks"><div class="dash-inbox-stacks-row" id="dash-inbox-stacks-row">' +
-      ('<div class="dash-inbox-stacks-cards">' + cards + returns + coming + '</div>') +
+      ('<div class="dash-inbox-stacks-cards">' + TeamHooks.inboxCards(cid) + cards + returns + coming + '</div>') +
       '</div></div>'
     );
   }
