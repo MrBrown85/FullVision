@@ -250,7 +250,7 @@ public.get_student_profile(p_enrollment_id uuid) 32fdc89e09de01707c290d60ee3fed6
 public.get_submission_writing(p_submission_id uuid) ee84838d33a1add2cc9e61877b63045d 1783
 public.get_term_rating(p_enrollment_id uuid, p_term integer) a121736eebd08a499bf11341fbd967df 5829
 public.get_withdrawn_student_records(p_enrollment_id uuid) c0938a84a84fbff35e983a2138f69414 2707
-public.grade_return_repair_nightly() 6ebe0d37da619948d6a069fd5fbb1175 1492
+public.grade_return_repair_nightly() 42936da9b8bbf1d25eca30d1267cd099 1452
 public.import_json_restore(p_payload jsonb, p_idempotency_key uuid) 1c23aac8893f1c47a5b8f840f0e4648b 38483
 public.import_roster_csv(p_course_id uuid, p_rows jsonb, p_idempotency_key uuid) 58e0720ca12c8f09bbec775496cf67b1 3749
 public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) d2d083b6c33a2cf8991ca65234606169 1788
@@ -294,7 +294,7 @@ public.mark_student_cards_printed(p_card_ids uuid[], p_idempotency_key uuid) 2ee
 public.move_rubric_scores(p_assessment_id uuid, p_rubric_id uuid, p_criterion_map jsonb, p_check_map jsonb, p_idempotency_key uuid) eb9e161daa032f3b272435ec52a0bc7a 4442
 public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) 0c9431bb6ff130f8de2715f8315838f1 1125
 public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) 54963eeb8f241b3c902137f8fe02ac51 3067
-public.photo_lifecycle_nightly() 9d10506d4bfe6b73f412f59b497a6ee1 3120
+public.photo_lifecycle_nightly() 76aa51008badb967db9eec0ae138d570 3080
 public.photo_removal_call() 08b22d449cc3312b31b975ee057fbc08 2010
 public.photo_removal_due() 3faf3499da0753407687386407c8b01f 481
 public.post_bulletin(p_course_id uuid, p_bulletin jsonb, p_files jsonb, p_idempotency_key uuid) b383dee60c48bea8edf769bdfd2a4a41 3800
