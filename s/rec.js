@@ -160,11 +160,15 @@ window.RecStudent = (function () {
       enter(id, 'list');
       return true;
     }
-    window.RecFlow.leftOver(S, { aid: id, uploads: [] }).then(function (key) {
-      if (key) return enter(id, 'list');
-      through = id;
-      fallback();
-    });
+    var back = /** @type {any} */ (window).RecRecover;
+    // A take the device kept, or else one the safety copy brings back (s/rec-recover.js).
+    window.RecFlow.leftOver(S, { aid: id, uploads: [] })
+      .then((/** @type {string} */ key) => key || (back ? back.restore(S, { aid: id }) : ''))
+      .then(function (/** @type {string} */ key) {
+        if (key) return enter(id, 'list');
+        through = id;
+        fallback();
+      });
     return true;
   }
 
@@ -264,6 +268,7 @@ window.RecStudent = (function () {
   /** After every draw of a screen of this file. @param {Element} root */
   function drawn(root) {
     var R = S && S.rec;
+    if (on() && /** @type {any} */ (window).RecRecover) /** @type {any} */ (window).RecRecover.seen(S);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
     if (!R || S.screen !== 'rec') return window.RecScript.stop();
     window.RecRecord.drawn(R);
@@ -276,7 +281,8 @@ window.RecStudent = (function () {
     }
   }
 
-  /** What is left on this device when the student signs out: no recording of theirs stays for the next. */
+  /** What is left on this device when the student signs out: no recording of theirs stays for the next. With the safety
+      copy, its unsent pieces are first handed to TakeSync, which keeps them for that student alone for 24 hours. */
   function wipe() {
     var A = /** @type {any} */ (window).AudioRecorder;
     if (!A || !A.pending) return;
@@ -335,7 +341,9 @@ window.RecStudent = (function () {
         window.RecScript.stop();
         if (S.rec && S.rec.live) window.RecFlow.clear(S.rec.live);
         cache = null;
-        wipe();
+        var back = /** @type {any} */ (window).RecRecover;
+        if (on() && back) back.signOut(S).then(wipe, wipe);
+        else wipe();
       }
       S = state;
     },

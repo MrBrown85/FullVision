@@ -4,7 +4,8 @@
    holds the MediaRecorder, the level meter, the wake lock and the reasons a
    recording stops by itself. */
 (function () {
-  /** @typedef {{ key:string, onLevel?:(l:number)=>void, onSilent?:()=>void, onStopped?:(info:{ ms:number, reason:string })=>void }} RecOpts */
+  /** @typedef {{ key:string, onLevel?:(l:number)=>void, onSilent?:()=>void, onStopped?:(info:{ ms:number, reason:string })=>void,
+      onPiece?:(blob:Blob, n:number, ms:number)=>void }} RecOpts */
   /** @typedef {{ bits:number, pieceMs:number, levelMs:number, silentMs:number, quiet:number, levelOf:(f:Uint8Array)=>number }} RecConfig */
   /** @typedef {{ blob:Blob, mime:string, ms:number }} RecResult */
 
@@ -46,6 +47,12 @@
       this.done = null;
       /** @type {Promise<RecResult> | null} */
       this.stopping = null;
+      // Each piece is written to the device, then handed on (onPiece), one after another in order.
+      /** @type {Promise<any>} */
+      this.saving = Promise.resolve();
+      this.got = false; // any piece yet: a device that gives none until Stop is asked for them on a timer
+      /** @type {number | null} */
+      this.poke = null;
       this.onVisible = () => this._visible();
     }
 
@@ -80,8 +87,27 @@
     /** @param {BlobEvent} e */
     _piece(e) {
       if (!e.data || !e.data.size) return;
-      this.chunks.push(e.data);
-      window.AudioRecStore.put(this.opts.key, this.n++, e.data, this.mime, this.ms());
+      var blob = e.data;
+      var n = this.n++;
+      var ms = this.ms();
+      var hand = this.opts.onPiece;
+      this.got = true;
+      this.chunks.push(blob);
+      this.saving = this.saving
+        .then(() => window.AudioRecStore.put(this.opts.key, n, blob, this.mime, ms))
+        .then(() => hand && hand(blob, n, ms))
+        .catch(() => {});
+    }
+
+    /** Some Safari versions give no piece until Stop: with none after two pieces' time, they are asked for on a timer. */
+    _watch() {
+      var every = this.cfg.pieceMs;
+      window.setTimeout(() => {
+        if (this.got || this.state === 'stopped' || !this.rec) return;
+        this.poke = window.setInterval(() => {
+          if (this.rec && this.rec.state === 'recording') this.rec.requestData();
+        }, every);
+      }, every * 2);
     }
 
     _meter() {
@@ -115,6 +141,8 @@
     _cleanUp() {
       if (this.timer !== null) window.clearInterval(this.timer);
       this.timer = null;
+      if (this.poke !== null) window.clearInterval(this.poke);
+      this.poke = null;
       document.removeEventListener('visibilitychange', this.onVisible);
       if (this.stream)
         this.stream.getTracks().forEach(t => {
@@ -142,10 +170,14 @@
       return this.stopping;
     }
 
+    /** Done once every piece is on the device and handed on. */
     _settle() {
       this._cleanUp();
-      if (this.done) this.done({ blob: new Blob(this.chunks, { type: this.mime }), mime: this.mime, ms: this.kept });
+      var done = this.done;
       this.done = null;
+      this.saving.then(() => {
+        if (done) done({ blob: new Blob(this.chunks, { type: this.mime }), mime: this.mime, ms: this.kept });
+      });
     }
 
     /** @param {MediaStream} stream */
@@ -171,6 +203,7 @@
       this._meter();
       this._takeLock();
       document.addEventListener('visibilitychange', this.onVisible);
+      this._watch();
       return this.handle();
     }
 
