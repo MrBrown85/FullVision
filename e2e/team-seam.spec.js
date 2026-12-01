@@ -33,6 +33,8 @@ for (const [name, path] of [
   test(`${name}: TeamRequests asks, and OK and Say No move the piece's groups`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
+    // On by default since Dec 1 2026: this device has Work Together off for the first half.
+    await page.addInitScript(() => localStorage.setItem('fv-build-workTogether', '0'));
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
     if (path !== '/dashboard') await page.goto(path);
