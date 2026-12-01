@@ -133,7 +133,7 @@
   }
 
   /** A list row with every field the screens read. @param {any} x */
-  function row(x) {
+  function listRow(x) {
     x = x || {};
     var s = x.summary || {};
     return Object.assign({}, x, {
@@ -153,7 +153,7 @@
 
   /** A live answer, by call, in the seam's shape. @param {string} name @param {any} v */
   function answer(name, v) {
-    if (name === 'list') return (Array.isArray(v) ? v : []).map(row);
+    if (name === 'list') return (Array.isArray(v) ? v : []).map(listRow);
     if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink') return recording(v);
     if (name === 'addPart' || name === 'updatePart') return v ? part(v) : v;
     return v;
@@ -164,7 +164,7 @@
     code: code,
     refusal: refusal,
     recording: recording,
-    row: row,
+    row: listRow,
     part: part,
     answer: answer,
   };
