@@ -7,4 +7,4 @@ Built (slice G2 of `docs/plans/audio-submissions-plan.md`), behind the build fla
 - Join With a Code (60): four boxes, letters only, a pasted code works, plain sentences for wrong code, full, closed, too many tries and already sent; "You Already Have N Parts" when a recording is started.
 - The teacher said No: one line on the group's screen and on the block, each student keeps what they added.
 - Files: `s/team-model.js` (pure), `s/team-view.js` (HTML), `s/team.js` (wiring), `s/team.css`. Demo: `/s/#demo-card-team`, `-team-started`, `-team-waiting`, `-team-ok`, `-team-refused`, `-team-closed`.
-- Not built: Who's Speaking (56) and a group's parts list (55).
+- Who's Speaking (56) and a group's parts list (55): see `docs/status/recording-group-student.md`.

@@ -31,6 +31,7 @@ window.RecSheet = (function () {
     var rec = R.rec;
     var mine = p.by === rec.me;
     var rows = [action('rec-rename', 'rename', 'Rename')];
+    if (window.RecGroup && window.RecGroup.is(rec)) rows.push(window.RecGroup.sheetAction(R, p));
     if (mine && window.RecEdit) rows.push(action('rec-edit', 'edit', 'Edit (Trim and Cut)'));
     if (mine) rows.push(action('rec-redo', 'mic', 'Record It Again'));
     rows.push(action('rec-up', 'up', 'Move Up', { off: i === 0 }));
@@ -58,6 +59,7 @@ window.RecSheet = (function () {
     var i = rec.parts.findIndex((/** @type {any} */ x) => x.id === R.sheet);
     if (i < 0) return '';
     var p = rec.parts[i];
+    if (R.sheetAsk === 'who' && window.RecGroupWho) return window.RecGroupWho.html(R, p, i);
     var name = M.label(p, i + 1);
     var c = M.colour(rec.members, p.by, rec.me);
     var line =

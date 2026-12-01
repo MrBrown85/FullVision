@@ -363,6 +363,14 @@ window.RecHome = (function () {
   function screenHtml(R) {
     var rec = R.rec;
     if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
+    if (window.RecGroup && window.RecGroup.is(rec))
+      return window.RecGroup.html(R, {
+        open: isOpen,
+        foot: footHtml,
+        sent: sentHtml,
+        rename: renameRow,
+        upload: uploadRow,
+      });
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
       '<div class="sp-rec-body">' +

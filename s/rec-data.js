@@ -56,6 +56,19 @@
     ['What Changed', 'st5', ['st5'], 55],
     ['Closing', 'st10', ['st10'], 75],
   ];
+  // The stress test: twelve people (one with a long name), thirty parts, three new from others (`crowd`).
+  var CROWD = GROUP.concat([
+    mem('dm-li', 'Li Wei Zhang-Fernandez Okonkwo', 'LZ'),
+    mem('dm-ro', 'Rosa Delgado', 'RD'),
+    mem('dm-ta', 'Tariq Mansour', 'TM'),
+    mem('dm-mi', 'Mikayla Thunderbird', 'MT'),
+  ]);
+  var CROWD_PARTS = Array.from({ length: 30 }, function (_, i) {
+    var by = CROWD[i % 12].id;
+    var also = i % 5 === 0 ? [CROWD[(i + 1) % 12].id, CROWD[(i + 2) % 12].id] : [];
+    var name = i === 3 ? 'Reactions Across the Prairies' : 'Part ' + (i + 1);
+    return [name, by, [by].concat(also), 40 + ((i * 37) % 90), i >= 27];
+  });
   var CRITERIA = [
     { id: 'communicating', name: 'Communicating', level: 3 },
     { id: 'creative', name: 'Creative Thinking', level: 4 },
@@ -86,6 +99,7 @@
     late: [THREE.slice(0, 1), PAIR, 'draft', { window: 'late' }],
     closed: [THREE.slice(0, 1), PAIR, 'draft', { window: 'closed' }],
     group: [GROUP_PARTS, GROUP, 'draft', { group: true }],
+    crowd: [CROWD_PARTS, CROWD, 'draft', { group: true }],
   };
 
   /** @param {string} id @param {string} name @param {string} initials */
@@ -286,7 +300,7 @@
       var s = need(aid);
       editable(s.rec);
       var p = partOf(s.rec, id);
-      var edits = patch.keep !== undefined || patch.speakers !== undefined;
+      var edits = patch.keep !== undefined; // anyone in the group may tag who speaks (Who's Speaking)
       if (edits && p.by !== s.rec.me) throw new Error('not_yours');
       if (patch.name !== undefined) p.name = String(patch.name).slice(0, 30);
       if (patch.keep !== undefined) p.keep = copy(patch.keep);
