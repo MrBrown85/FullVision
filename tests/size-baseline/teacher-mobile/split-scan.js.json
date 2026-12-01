@@ -1,0 +1,13 @@
+{
+  "lines": 1270,
+  "functions": {
+    "_add": 56,
+    "_cardHtml": 85,
+    "_checkHtml": 102,
+    "_checkHtml > forEach callback 1": 57,
+    "_onClick": 61,
+    "_pickHtml": 65,
+    "_splitHtml": 66,
+    "_start": 60
+  }
+}

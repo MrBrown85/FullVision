@@ -1,0 +1,9 @@
+{
+  "lines": 1402,
+  "functions": {
+    "_onPointerMove": 52,
+    "_save": 52,
+    "handleAction": 106,
+    "render": 99
+  }
+}

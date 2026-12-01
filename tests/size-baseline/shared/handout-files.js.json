@@ -1,0 +1,9 @@
+{
+  "lines": 454,
+  "functions": {
+    "inlinePictures": 67,
+    "prepare": 103,
+    "prepare > then callback 1": 62,
+    "prepare > then callback 1 > reduce callback 1": 51
+  }
+}
