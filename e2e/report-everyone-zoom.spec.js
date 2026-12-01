@@ -155,9 +155,7 @@ test('a click on a student at 50% opens them, as it does at Whole Class; Hide Pa
   await expect(page.locator('#studio-fit')).toContainText('for ' + name.split(' ')[0]);
 });
 
-test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML @flaky', async ({
-  page,
-}) => {
+test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML', async ({ page }) => {
   await openEveryone(page);
   const printed = async () => {
     await page.emulateMedia({ media: 'print' });
@@ -247,7 +245,7 @@ test('print wins at once, with no frame between a zoom and the print media', asy
    recorder of the first three sheets at the instant it is called, under
    print media switched on just before the print starts (as the browser
    does). The same as at Whole Class. */
-test('Print Reports at 75% prints what it prints at Whole Class @flaky', async ({ page }) => {
+test('Print Reports at 75% prints what it prints at Whole Class', async ({ page }) => {
   await openEveryone(page);
   await page.evaluate(src => {
     const read = new Function('return (' + src + ')')();
