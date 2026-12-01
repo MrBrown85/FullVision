@@ -1,4 +1,4 @@
-# Recordings, Work Together, writing marks and kept files are on by default
+# Recordings, Work Together, writing marks and kept files are on by default (2026-12-01)
 
 Colin, Dec 1 2026: "i'm the only one who would use it, so flip those switches on." The four build flags `recordings`, `workTogether`, `writingMarks` and `keepFile` (`shared/build-flags.js`) default to true. After the next release every teacher and student sees the features.
 
