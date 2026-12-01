@@ -164,7 +164,8 @@ window.AssignAudioPlay = (function () {
       play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
     }
     var time = row.querySelector('.aa-time');
-    if (time) time.textContent = M.timeText(e.at, e.total);
+    var words = M.timeText(e.at, e.total);
+    if (time && time.textContent !== words) time.textContent = words;
     var rt = row.querySelector('.aa-rate');
     if (rt) rt.textContent = rate + '×';
     var wave = row.querySelector('.aa-wave');

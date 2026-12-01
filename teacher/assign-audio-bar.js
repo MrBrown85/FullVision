@@ -40,6 +40,12 @@ window.AssignAudioBar = (function () {
     if (el) el.remove();
   }
 
+  /** Text is written only when it changed, so a frame that changes nothing costs no layout. @param {Element} el @param {string} sel @param {string} text */
+  function setText(el, sel, text) {
+    var n = /** @type {any} */ (el.querySelector(sel));
+    if (n.textContent !== text) n.textContent = text;
+  }
+
   /** @param {{ playing:boolean, at:number, total:number, rec:any }} e @param {{ list:any[], i:number }} all */
   function paint(e, all) {
     var el = document.getElementById(ID);
@@ -52,9 +58,9 @@ window.AssignAudioBar = (function () {
       // html-safe: a fixed icon
       play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
     }
-    /** @type {any} */ (el.querySelector('.aa-bar-name')).textContent = M.whose(e.rec);
-    /** @type {any} */ (el.querySelector('.aa-bar-count')).textContent = all.i + 1 + ' of ' + all.list.length;
-    /** @type {any} */ (el.querySelector('.aa-bar-time')).textContent = M.timeText(e.at, e.total);
+    setText(el, '.aa-bar-name', M.whose(e.rec));
+    setText(el, '.aa-bar-count', all.i + 1 + ' of ' + all.list.length);
+    setText(el, '.aa-bar-time', M.timeText(e.at, e.total));
   }
 
   return { open: open, close: close, paint: paint };
