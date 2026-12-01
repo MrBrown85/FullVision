@@ -115,6 +115,10 @@
     REFUSALS: REFUSALS,
     LETTERS: LETTERS,
     cleanCode: cleanCode,
+    /** The student on screen (their enrollment id), for the live half's isMe; '' in Demo Mode or signed out. */
+    me: function () {
+      return S && !S.demo && S.page && S.page.student ? String(S.page.student.id || '') : '';
+    },
     initials: initials,
     get: function (/** @type {string} */ aid) {
       if (!flagOn()) return Promise.resolve(offAnswer());

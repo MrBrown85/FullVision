@@ -231,6 +231,10 @@ export const VALUES = {
   fv_idem_store: { p_key: 'gen_random_uuid()', p_endpoint: "'create_course'" },
   set_score_status: { p_status: "'EXC'" },
   save_markup: { p_marks: { v: 1, marks: [] }, p_base_rev: '1' },
+  // Recordings (2026120104): the seed's sent recording is on its first submission.
+  save_recording_comments: { p_comments: [{ id: 'a', at: 0, crit: null, text: 'rls test' }] },
+  save_recording_transcript: { p_transcript: { lang: 'en', lines: [{ at: 0, part: 'p', text: 'rls test' }] } },
+  set_assessment_recording: { p_patch: { takes_recording: true } },
   restore_grade_returns: {
     p_payload: { scores: [{ enrollment_id: '${enrollment2}', assessment_id: '${assessment}' }] },
   },

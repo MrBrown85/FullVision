@@ -11,7 +11,7 @@
  * structure there with scripts/db-rebuild.mjs --check, seeds two teachers
  * (tests/db/seed.sql), runs every test, and drops the database again
  * (KEEP_DB=1 keeps it). It refuses any host but this computer.
- * FV_DB_TEST_APPLY=<file.sql> loads one migration not yet applied, right
+ * FV_DB_TEST_APPLY=<file.sql>[,<file.sql>...] loads migrations not yet applied, in order, right
  * after the rebuild, so its functions are tested before it goes live.
  *
  * What it tests, all read from the catalogs at run time:
@@ -250,7 +250,8 @@ function setUp() {
     console.error('The rebuild failed, so the tests did not run.');
     process.exit(1);
   }
-  if (process.env.FV_DB_TEST_APPLY) psql(url, readFileSync(process.env.FV_DB_TEST_APPLY, 'utf-8'));
+  // One file, or several in order, comma-separated (a change in more than one migration, as 2026120101, 02 and 04).
+  for (const f of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean)) psql(url, readFileSync(f, 'utf-8'));
   return drop;
 }
 

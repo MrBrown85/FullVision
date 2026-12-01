@@ -59,10 +59,12 @@
 // Kept free of Deno and database imports, as handler.ts is.
 import { inspectJpeg, sha256Hex, type JpegOk } from '../_shared/jpeg-check.ts';
 import {
+  AUDIO_BUCKET,
   BUCKET,
   BULLETIN_BUCKET,
   FILE_BUCKET,
   ORIGINAL_BUCKET,
+  audioPathParts,
   bulletinPathParts,
   originalPathParts,
   handoutFilePathParts,
@@ -460,6 +462,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
         const files: { id: string; path: string }[] = [];
         const bulletinPages: { id: string; path: string }[] = [];
         const originals: { id: string; path: string }[] = [];
+        const audio: { id: string; path: string }[] = [];
         for (const it of list(r.items)) {
           const x = isObject(it) ? it : {};
           const id = typeof x.id === 'number' && Number.isSafeInteger(x.id) && x.id > 0 ? String(x.id) : null;
@@ -475,6 +478,9 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           } else if (id && x.bucket === ORIGINAL_BUCKET && originalPathParts(x.path)) {
             // A Word file's original, in its own bucket (2026113001).
             originals.push({ id, path: x.path as string });
+          } else if (id && x.bucket === AUDIO_BUCKET && audioPathParts(x.path)) {
+            // A recording's part, in its own bucket (2026120101).
+            audio.push({ id, path: x.path as string });
           } else skipped++;
         }
         // Each bucket's files deleted, then reported done, before the next bucket is
@@ -484,6 +490,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           [files, FILE_BUCKET],
           [bulletinPages, BULLETIN_BUCKET],
           [originals, ORIGINAL_BUCKET],
+          [audio, AUDIO_BUCKET],
         ] as const) {
           if (!batch.length) continue;
           if (bucket)

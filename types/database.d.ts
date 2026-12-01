@@ -73,11 +73,17 @@ export type Database = {
           is_draft: boolean
           max_points: number | null
           module_id: string | null
+          recording_minutes: number | null
+          recording_minutes_per: string
           rubric_id: string | null
           score_mode: string
+          self_group_max: number | null
+          self_groups: string
           students_see_factored: boolean
           students_see_markup: boolean
           students_send: string
+          takes_link: boolean
+          takes_recording: boolean
           title: string
           updated_at: string
           weight: number
@@ -103,11 +109,17 @@ export type Database = {
           is_draft?: boolean
           max_points?: number | null
           module_id?: string | null
+          recording_minutes?: number | null
+          recording_minutes_per?: string
           rubric_id?: string | null
           score_mode?: string
+          self_group_max?: number | null
+          self_groups?: string
           students_see_factored?: boolean
           students_see_markup?: boolean
           students_send?: string
+          takes_link?: boolean
+          takes_recording?: boolean
           title: string
           updated_at?: string
           weight?: number
@@ -132,11 +144,17 @@ export type Database = {
           is_draft?: boolean
           max_points?: number | null
           module_id?: string | null
+          recording_minutes?: number | null
+          recording_minutes_per?: string
           rubric_id?: string | null
           score_mode?: string
+          self_group_max?: number | null
+          self_groups?: string
           students_see_factored?: boolean
           students_see_markup?: boolean
           students_send?: string
+          takes_link?: boolean
+          takes_recording?: boolean
           title?: string
           updated_at?: string
           weight?: number
@@ -246,6 +264,115 @@ export type Database = {
             columns: ["tag_id"]
             referencedRelation: "tag"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_team: {
+        Row: {
+          answered_at: string | null
+          asked_at: string
+          assessment_id: string
+          code: string
+          course_id: string
+          created_at: string
+          id: string
+          started_by: string
+          state: string
+          synced: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          asked_at?: string
+          assessment_id: string
+          code: string
+          course_id: string
+          created_at?: string
+          id?: string
+          started_by: string
+          state: string
+          synced?: Json | null
+        }
+        Update: {
+          answered_at?: string | null
+          asked_at?: string
+          assessment_id?: string
+          code?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          started_by?: string
+          state?: string
+          synced?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_team_piece_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "assessment_team_started_by_fkey"
+            columns: ["started_by", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
+      assessment_team_member: {
+        Row: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id: number
+          joined_at: string
+          left_at: string | null
+          left_why: string | null
+          removed_by: string | null
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id?: never
+          joined_at?: string
+          left_at?: string | null
+          left_why?: string | null
+          removed_by?: string | null
+          team_id: string
+        }
+        Update: {
+          assessment_id?: string
+          course_id?: string
+          enrollment_id?: string
+          id?: never
+          joined_at?: string
+          left_at?: string | null
+          left_why?: string | null
+          removed_by?: string | null
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_team_member_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "assessment_team_member_removed_by_fkey"
+            columns: ["removed_by"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_team_member_team_fkey"
+            columns: ["team_id", "assessment_id"]
+            referencedRelation: "assessment_team"
+            referencedColumns: ["id", "assessment_id"]
           },
         ]
       }
@@ -1907,6 +2034,62 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscription: {
+        Row: {
+          auth: string
+          checked_at: string | null
+          claimed_at: string | null
+          created_at: string
+          due_count: number | null
+          due_since: string | null
+          endpoint: string
+          failures: number
+          id: string
+          last_count: number | null
+          last_pushed_at: string | null
+          p256dh: string
+          teacher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          checked_at?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          due_count?: number | null
+          due_since?: string | null
+          endpoint: string
+          failures?: number
+          id?: string
+          last_count?: number | null
+          last_pushed_at?: string | null
+          p256dh: string
+          teacher_id: string
+        }
+        Update: {
+          auth?: string
+          checked_at?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          due_count?: number | null
+          due_since?: string | null
+          endpoint?: string
+          failures?: number
+          id?: string
+          last_count?: number | null
+          last_pushed_at?: string | null
+          p256dh?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscription_teacher_id_fkey"
+            columns: ["teacher_id"]
+            referencedRelation: "teacher"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       question: {
         Row: {
           archived: boolean
@@ -2306,6 +2489,153 @@ export type Database = {
             columns: ["assessment_id"]
             referencedRelation: "quiz"
             referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
+      recording_comments: {
+        Row: {
+          comments: NonNullable<Json>
+          rev: number
+          submission_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comments?: NonNullable<Json>
+          rev?: number
+          submission_id: string
+          updated_at?: string
+        }
+        Update: {
+          comments?: NonNullable<Json>
+          rev?: number
+          submission_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_comments_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission_recording"
+            referencedColumns: ["submission_id"]
+          },
+        ]
+      }
+      recording_part: {
+        Row: {
+          assessment_id: string
+          bytes: number | null
+          course_id: string
+          created_at: string
+          declared_bytes: number
+          enrollment_id: string
+          id: string
+          keep: NonNullable<Json>
+          mime: string
+          ms: number
+          name: string | null
+          path: string
+          peaks: NonNullable<Json>
+          position: number
+          ready_at: string | null
+          removed_at: string | null
+          request_id: string
+          sha256: string | null
+          speakers: string[]
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          bytes?: number | null
+          course_id: string
+          created_at?: string
+          declared_bytes: number
+          enrollment_id: string
+          id: string
+          keep: NonNullable<Json>
+          mime: string
+          ms: number
+          name?: string | null
+          path: string
+          peaks?: NonNullable<Json>
+          position: number
+          ready_at?: string | null
+          removed_at?: string | null
+          request_id: string
+          sha256?: string | null
+          speakers: string[]
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          bytes?: number | null
+          course_id?: string
+          created_at?: string
+          declared_bytes?: number
+          enrollment_id?: string
+          id?: string
+          keep?: NonNullable<Json>
+          mime?: string
+          ms?: number
+          name?: string | null
+          path?: string
+          peaks?: NonNullable<Json>
+          position?: number
+          ready_at?: string | null
+          removed_at?: string | null
+          request_id?: string
+          sha256?: string | null
+          speakers?: string[]
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_part_assessment_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "recording_part_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recording_part_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
+      recording_transcript: {
+        Row: {
+          submission_id: string
+          transcript: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          submission_id: string
+          transcript: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          submission_id?: string
+          transcript?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recording_transcript_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission_recording"
+            referencedColumns: ["submission_id"]
           },
         ]
       }
@@ -3384,6 +3714,53 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_link: {
+        Row: {
+          added_at: string
+          course_id: string
+          request_id: string
+          sent_by: string | null
+          submission_id: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          course_id: string
+          request_id: string
+          sent_by?: string | null
+          submission_id: string
+          url: string
+        }
+        Update: {
+          added_at?: string
+          course_id?: string
+          request_id?: string
+          sent_by?: string | null
+          submission_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_link_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_link_sent_by_fkey"
+            columns: ["sent_by"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_link_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submission_original: {
         Row: {
           added_by: string
@@ -3428,6 +3805,62 @@ export type Database = {
           },
           {
             foreignKeyName: "submission_original_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submission_recording: {
+        Row: {
+          course_id: string
+          is_late: boolean
+          ms: number
+          parts: NonNullable<Json>
+          request_id: string
+          sent_at: string
+          sent_by: string | null
+          submission_id: string
+          transcript: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          is_late?: boolean
+          ms: number
+          parts: NonNullable<Json>
+          request_id: string
+          sent_at?: string
+          sent_by?: string | null
+          submission_id: string
+          transcript?: Json | null
+        }
+        Update: {
+          course_id?: string
+          is_late?: boolean
+          ms?: number
+          parts?: NonNullable<Json>
+          request_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          submission_id?: string
+          transcript?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_recording_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_recording_sent_by_fkey"
+            columns: ["sent_by"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_recording_submission_id_fkey"
             columns: ["submission_id"]
             referencedRelation: "submission"
             referencedColumns: ["id"]
@@ -4213,7 +4646,26 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _push_cell_graded: {
+        Args: {
+          p_assessment_id: string
+          p_course_id: string
+          p_enrollment_id: string
+          p_score_mode: string
+        }
+        Returns: boolean
+      }
+      _push_class_to_grade: {
+        Args: { p_assessment_id?: string; p_course_id: string }
+        Returns: number
+      }
+      _push_endpoint_ok: { Args: { p_endpoint: string }; Returns: boolean }
       _questionnaire_json: { Args: { p_id: string }; Returns: Json }
+      _rec_comment_list: { Args: { p_comments: Json }; Returns: Json }
+      _rec_keep_ok: { Args: { p_keep: Json; p_ms: number }; Returns: boolean }
+      _rec_kept_ms: { Args: { p_keep: Json }; Returns: number }
+      _rec_peaks_ok: { Args: { p_peaks: Json }; Returns: boolean }
+      _rec_transcript_ok: { Args: { p_t: Json }; Returns: boolean }
       _reflection_json: { Args: { p_reflection_id: string }; Returns: Json }
       _report_preset_defaults: { Args: { p_preset: string }; Returns: Json }
       _revision_json: { Args: { p_request_id: string }; Returns: Json }
@@ -4242,6 +4694,24 @@ export type Database = {
       }
       _student_card_json: { Args: { p_card_id: string }; Returns: Json }
       _submission_json: { Args: { p_submission_id: string }; Returns: Json }
+      _team_graded: {
+        Args: { p_assessment_id: string; p_enrollment_id: string }
+        Returns: boolean
+      }
+      _team_ids: { Args: { p_list: Json }; Returns: string[] }
+      _team_index: {
+        Args: { p_id: string; p_lists: Json; p_min: number }
+        Returns: number
+      }
+      _team_lists: { Args: { p_config: Json; p_mode: string }; Returns: Json }
+      _team_mates: { Args: { p_id: string; p_lists: Json }; Returns: string }
+      _team_plan: {
+        Args: { p_asked: Json; p_before: Json; p_graded: string[] }
+        Returns: Json
+      }
+      _team_same: { Args: { p_a: Json; p_b: Json }; Returns: boolean }
+      _team_sync: { Args: { p_assessment_id: string }; Returns: undefined }
+      _team_without: { Args: { p_ids: string[]; p_lists: Json }; Returns: Json }
       _term_rating_audit_field: {
         Args: { p_field: string; p_new: string; p_old: string; p_tr_id: string }
         Returns: undefined
@@ -4376,6 +4846,15 @@ export type Database = {
         }
         Returns: Json
       }
+      answer_team_request: {
+        Args: {
+          p_answer: string
+          p_asked_at: string
+          p_idempotency_key?: string
+          p_team_id: string
+        }
+        Returns: Json
+      }
       apply_report_preset: {
         Args: { p_course_id: string; p_preset: string }
         Returns: undefined
@@ -4398,6 +4877,14 @@ export type Database = {
       }
       cancel_revision: {
         Args: { p_idempotency_key?: string; p_request_id: string }
+        Returns: Json
+      }
+      change_groups: {
+        Args: {
+          p_assessment_id: string
+          p_groups: Json
+          p_idempotency_key?: string
+        }
         Returns: Json
       }
       clear_column_scores: {
@@ -4692,6 +5179,7 @@ export type Database = {
         Args: { p_course_id: string; p_enrollment_id: string }
         Returns: Json
       }
+      fv_teacher_to_grade: { Args: { p_teacher_id: string }; Returns: number }
       get_assessment_detail: {
         Args: { p_assessment_id: string }
         Returns: Json
@@ -4807,6 +5295,7 @@ export type Database = {
         Args: { p_course_id: string }
         Returns: Json
       }
+      list_course_recordings: { Args: { p_course_id: string }; Returns: Json }
       list_course_resources: { Args: { p_course_id: string }; Returns: Json }
       list_course_responses: { Args: { p_course_id: string }; Returns: Json }
       list_course_student_profiles: {
@@ -4881,6 +5370,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      list_team_requests: { Args: { p_course_id: string }; Returns: Json }
       mark_handed_in_paper: {
         Args: {
           p_assessment_id: string
@@ -5061,6 +5551,23 @@ export type Database = {
         }
         Returns: Json
       }
+      save_recording_comments: {
+        Args: {
+          p_base_rev?: number
+          p_comments: Json
+          p_idempotency_key?: string
+          p_submission_id: string
+        }
+        Returns: Json
+      }
+      save_recording_transcript: {
+        Args: {
+          p_idempotency_key?: string
+          p_submission_id: string
+          p_transcript: Json
+        }
+        Returns: Json
+      }
       save_report_config: {
         Args: { p_blocks_config: Json; p_course_id: string; p_preset?: string }
         Returns: undefined
@@ -5111,6 +5618,14 @@ export type Database = {
           p_comments: Json
           p_idempotency_key?: string
           p_submission_id: string
+        }
+        Returns: Json
+      }
+      set_assessment_recording: {
+        Args: {
+          p_assessment_id: string
+          p_idempotency_key?: string
+          p_patch: Json
         }
         Returns: Json
       }
