@@ -9,6 +9,7 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 - `docs/design.md`: for anything a teacher or student sees.
 - `docs/migrations.md`: for anything that touches SQL or an edge function.
 - The plan in `docs/plans/` and the decisions the brief names (`docs/DECISIONS.md` entries, or files in `docs/decisions/`). A new decision goes in its own file in `docs/decisions/` (its README), never at the end of `DECISIONS.md`. Follow them as written; if what you find disagrees with them, stop and say so rather than changing the plan to fit.
+- Where a new entry goes, so two pull requests never edit the same lines (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`): a feature's status in its own file in `docs/status/`, a release in `docs/releases/`, a migration's rehearsal in `migrations/local-test/sections/`, a file's globals in `types/globals/<its path>.d.ts`, a size limit in `tests/size-baseline/<its path>.json` (lowered by `npm run size -- --update`, raised only by hand with a reason). Never add to `docs/STATUS.md`, the end of `migrations/local-test/README.md` or `types/globals.d.ts`; `tests/docs-sync.test.js` and `tests/globals-split.test.js` fail if you do.
 
 ## How to work
 
