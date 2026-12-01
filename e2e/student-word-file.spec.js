@@ -355,6 +355,7 @@ test.describe('keep Pages and .doc (keepFile)', () => {
   test.use(PHONE);
 
   test('flag off: the card is as it was, with no Send Just the File', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
     await demo(page);
     await checkAndSend(page, false);
     await choose(page, 'Choose a File', PAGES_FILE);

@@ -17,7 +17,7 @@ async function openCard(page, { flag = true, wide = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '1'));
+  await page.addInitScript(on => localStorage.setItem('fv-build-keepFile', on ? '1' : '0'), flag);
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);

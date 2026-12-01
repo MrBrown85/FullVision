@@ -34,7 +34,9 @@ async function demoDesktop(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 19, null, { timeout: 15000 });
+  // The sample's 19 sent pieces of work, 3 recordings waiting and the page one group's member sent before it was made
+  // (recordings and Work Together are on by default since Dec 1 2026).
+  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
   await page.evaluate(sendWorkOn);
   await page.goto('/dashboard');
   await page.waitForFunction(() => GradeState.draftsWaiting('sci8') === 2, null, { timeout: 15000 });

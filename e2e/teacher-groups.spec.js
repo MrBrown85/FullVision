@@ -9,11 +9,12 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const AID = 'sci8a21';
 const ON = () => localStorage.setItem('fv-build-workTogether', '1');
+const OFF = () => localStorage.setItem('fv-build-workTogether', '0');
 
 async function setUp(page, { flag = true } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  if (flag) await page.addInitScript(ON);
+  await page.addInitScript(flag ? ON : OFF);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0, null, { timeout: 15000 });

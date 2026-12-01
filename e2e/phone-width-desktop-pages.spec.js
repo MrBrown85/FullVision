@@ -238,7 +238,9 @@ test('Progress Reports fits a phone', async ({ page }) => {
 test('the photos sentence fits a phone, and the Dashboard has no photo line', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-06-25T10:00:00'));
   await openDesktop(page, '/dashboard');
-  await page.waitForFunction(cid => getCourseSubmissions(cid).submissions.length === 19, 'sci8', { timeout: 15000 });
+  // The sample's 19 sent pieces of work, 3 recordings waiting and the page one group's member sent before it was made
+  // (recordings and Work Together are on by default since Dec 1 2026).
+  await page.waitForFunction(cid => getCourseSubmissions(cid).submissions.length === 23, 'sci8', { timeout: 15000 });
   await page.evaluate(cid => {
     setStudentPageSwitch(cid, true, 'on_return');
     var all = getCourseSubmissions(cid);

@@ -28,7 +28,9 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 19, null, { timeout: 15000 });
+  // The sample's 19 sent pieces of work, 3 recordings waiting and the page one group's member sent before it was made
+  // (recordings and Work Together are on by default since Dec 1 2026).
+  await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
   await page.evaluate(turnOn);
   // Demo Mode opened again: the class holds grades now, so the drafts are made.
   await page.goto('/dashboard');

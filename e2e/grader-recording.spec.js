@@ -18,8 +18,7 @@ test.use({
 async function openDemo(page, { flag = true } = {}) {
   await page.addInitScript(on => {
     try {
-      if (on) localStorage.setItem('fv-build-recordings', '1');
-      else localStorage.removeItem('fv-build-recordings');
+      localStorage.setItem('fv-build-recordings', on ? '1' : '0');
     } catch (e) {
       /* storage blocked */
     }

@@ -43,7 +43,7 @@ function addRecording() {
 
 async function open(page, { flag = true } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(f => f && localStorage.setItem('fv-build-recordings', '1'), flag);
+  await page.addInitScript(f => localStorage.setItem('fv-build-recordings', f ? '1' : '0'), flag);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//, { timeout: 20000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
