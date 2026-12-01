@@ -164,6 +164,33 @@ window.TeamModel = (function () {
     return { who: who, subj: subj || 'they', be: be, own: own };
   }
 
+  /** What putting students who each started together does to their work.
+   * @param {any} ctx @param {string[]} order */
+  function joinNote(ctx, order) {
+    var names = firsts(ctx, order);
+    var rec = order.every(function (sid) {
+      return ctx.parts(sid) > 0;
+    });
+    var what = rec ? 'a recording' : 'their own work';
+    var join = rec ? 'joins their parts' : 'shares what they sent';
+    var after = rec ? 'move them' : 'change it';
+    return {
+      kind: 'join',
+      html:
+        '<b>' +
+        ctx.esc(listNames(names)) +
+        '</b> each started ' +
+        what +
+        '. Putting them together ' +
+        join +
+        ', ' +
+        ctx.esc(names[0]) +
+        "'s first. They can " +
+        after +
+        ' after.',
+    };
+  }
+
   /** @param {any} ctx { before, draft, locked, started, parts, first, pronoun, esc } */
   function notes(ctx) {
     var E = ctx.esc;
@@ -173,28 +200,7 @@ window.TeamModel = (function () {
       return !!ctx.locked[sid];
     });
     window.TeamGroups.joinedParts(ctx.before, plan.groups, ctx.started).forEach(function (j) {
-      var names = firsts(ctx, j.order);
-      var rec = j.order.every(function (/** @type {string} */ sid) {
-        return ctx.parts(sid) > 0;
-      });
-      var what = rec ? 'a recording' : 'their own work';
-      var join = rec ? 'joins their parts' : 'shares what they sent';
-      var after = rec ? 'move them' : 'change it';
-      out.push({
-        kind: 'join',
-        html:
-          '<b>' +
-          E(listNames(names)) +
-          '</b> each started ' +
-          what +
-          '. Putting them together ' +
-          join +
-          ', ' +
-          E(names[0]) +
-          "'s first. They can " +
-          after +
-          ' after.',
-      });
+      out.push(joinNote(ctx, j.order));
     });
     var locked = Object.keys(ctx.locked).filter(function (sid) {
       return ctx.locked[sid];

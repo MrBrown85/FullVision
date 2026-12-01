@@ -22,7 +22,12 @@ async function setUp(page, { flag = true } = {}) {
 async function openCard(page) {
   await page.goto('/assignments?course=sci8');
   const card = page.locator(`#ac-${AID}`);
-  await card.locator('[data-action="toggleAssess"]').first().click();
+  // Not in the middle of the header, where the card's own button sits.
+  await card
+    .locator('[data-action="toggleAssess"]')
+    .first()
+    .click({ position: { x: 24, y: 8 } });
+  await expect(card).toHaveClass(/open/);
   return card;
 }
 
@@ -65,6 +70,8 @@ test('Groups Asking: OK one, say no to one, OK All; the card button goes', async
   const dlg = page.getByRole('dialog', { name: '3 Groups Asking to Work Together' });
   await expect(dlg).toBeVisible();
   await expect(dlg.locator('.team-ask-row')).toHaveCount(3);
+  // The button does not also close the card it sits in.
+  await expect(card).toHaveClass(/open/);
   await expect(dlg.locator('.team-ask-row').first()).toContainText('Priya');
   await expect(dlg.locator('.team-ask-note').first()).toContainText(/^Asked \w{3} \d{1,2}:\d{2} · /);
   await dlg.locator('.team-ask-row').first().getByRole('button', { name: 'OK', exact: true }).click();
@@ -150,3 +157,49 @@ test('Change Groups: Cancel changes nothing; Change on a group asking opens it',
   await expect(page.getByRole('dialog', { name: '3 Groups Asking to Work Together' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+const WIDE =
+  '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
+
+// Both dialogs fit the window they open in, in the page's own font and in the wide stand-in: inside the
+// window, the foot's buttons in reach, and no word spilling out of its box.
+for (const [w, h] of [
+  [1366, 640],
+  [1536, 740],
+  [1920, 950],
+]) {
+  for (const wide of [false, true]) {
+    test(`dialogs fit at ${w} x ${h}${wide ? ' in the wide font' : ''}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const errors = await setUp(page);
+      const card = await openCard(page);
+      if (wide) await page.addStyleTag({ content: WIDE });
+      const check = async name => {
+        const dlg = page.getByRole('dialog', { name });
+        await expect(dlg).toBeVisible();
+        const bad = await page.evaluate(() => {
+          const box = document.querySelector('.team-dialog').getBoundingClientRect();
+          const out = [];
+          if (box.top < 0 || box.left < 0 || box.bottom > innerHeight + 1 || box.right > innerWidth + 1)
+            out.push('outside');
+          document.querySelectorAll('.team-dialog button, .team-member-name, .team-title').forEach(el => {
+            if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'hidden')
+              out.push(el.textContent);
+          });
+          document.querySelectorAll('.team-foot button').forEach(b => {
+            const r = b.getBoundingClientRect();
+            if (r.bottom > innerHeight || r.right > innerWidth) out.push('foot ' + b.textContent);
+          });
+          return out;
+        });
+        expect(bad).toEqual([]);
+      };
+      await card.getByRole('button', { name: '3 Groups Asking' }).click();
+      await check('3 Groups Asking to Work Together');
+      await page.getByRole('button', { name: 'Later' }).click();
+      await openChange(page, card);
+      await check('Change Groups');
+      expect(errors).toEqual([]);
+    });
+  }
+}

@@ -193,14 +193,21 @@ window.TeamHooks = (function () {
     if (result && page && document.querySelector('#main .assess-card')) page.render();
   }
 
-  document.addEventListener('click', function (e) {
-    var el = /** @type {HTMLElement | null} */ (e.target && /** @type {any} */ (e.target).closest('[data-team-act]'));
-    if (!el || !on()) return;
-    var cid = el.getAttribute('data-cid') || '';
-    var aid = el.getAttribute('data-aid') || '';
-    if (el.getAttribute('data-team-act') === 'asking') void TeamAsking.open(cid, aid);
-    else TeamChangeDialog.open(cid, aid);
-  });
+  // Captured, so a tap on the card's button does not also open or close the card it sits in.
+  document.addEventListener(
+    'click',
+    function (e) {
+      var el = /** @type {HTMLElement | null} */ (e.target && /** @type {any} */ (e.target).closest('[data-team-act]'));
+      if (!el || !on()) return;
+      var cid = el.getAttribute('data-cid') || '';
+      var aid = el.getAttribute('data-aid') || '';
+      if (el.getAttribute('data-team-act') === 'asking') {
+        e.stopPropagation();
+        void TeamAsking.open(cid, aid);
+      } else TeamChangeDialog.open(cid, aid);
+    },
+    true,
+  );
 
   return { menuItem: menuItem, cardButton: cardButton, inboxCards: inboxCards, changed: changed };
 })();
