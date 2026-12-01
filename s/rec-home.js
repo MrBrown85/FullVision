@@ -69,7 +69,7 @@ window.RecHome = (function () {
       '<span class="sp-rec-chip' +
       (rec.status === 'sent' ? ' sp-rec-chip-sent' : '') +
       '">' +
-      esc(/** @type {any} */ (STATUS)[rec.status] || STATUS.draft) +
+      esc(U.hook('RecTranscript', 'chip', R) || /** @type {any} */ (STATUS)[rec.status] || STATUS.draft) +
       '</span>' +
       (dev ? '<span class="sp-rec-device">' + U.icon(dev[0], 14, 2) + esc(dev[1]) + '</span>' : '') +
       '</div></div>'
@@ -330,7 +330,8 @@ window.RecHome = (function () {
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
       partList(R) +
       more +
-      (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title }))
+      (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title })) +
+      U.hook('RecTranscript', 'homeHtml', R)
     );
   }
 
