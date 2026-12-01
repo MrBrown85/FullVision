@@ -39,11 +39,13 @@ extension pgcrypto 1.3 in schema extensions
 extension plpgsql 1.0 in schema pg_catalog
 extension supabase_vault 0.3.1 in schema vault
 extension uuid-ossp 1.1 in schema extensions
+identity column (made in 50-table-extras.sql): public.assessment_team_member.id identity=a generated=
 identity column (made in 50-table-extras.sql): public.grade_return_repair_log.id identity=a generated=
 identity column (made in 50-table-extras.sql): public.photo_check_log.id identity=a generated=
 identity column (made in 50-table-extras.sql): public.submission_file_removal.id identity=a generated=
 identity column (made in 50-table-extras.sql): student_submit.attempt.id identity=a generated=
 identity column (made in 50-table-extras.sql): student_submit.send_log.id identity=a generated=
+identity column (made in 50-table-extras.sql): student_submit.team_try.id identity=a generated=
 identity column (made in 50-table-extras.sql): student_submit.write_log.id identity=a generated=
 policy outside the app schemas: cron_job_policy on cron.job
 policy outside the app schemas: cron_job_run_details_policy on cron.job_run_details
@@ -57,10 +59,14 @@ policy outside the app schemas: fv_handout_files_teachers_only on storage.object
 policy outside the app schemas: fv_handout_files_upload on storage.objects
 policy outside the app schemas: fv_handouts_read on storage.objects
 policy outside the app schemas: fv_handouts_upload on storage.objects
+policy outside the app schemas: fv_student_audio_fence on storage.objects
+policy outside the app schemas: fv_student_audio_read on storage.objects
+policy outside the app schemas: fv_student_audio_teachers_only on storage.objects
 policy outside the app schemas: fv_student_photos_fence on storage.objects
 policy outside the app schemas: fv_student_photos_read on storage.objects
 policy outside the app schemas: fv_student_photos_teachers_only on storage.objects
 policy outside the app schemas: fv_student_photos_upload on storage.objects
+policy outside the app schemas: fv_student_takes_closed on storage.objects
 policy outside the app schemas: fv_work_originals_closed on storage.objects
 publication supabase_realtime has public.course_sync_cursor
 publication supabase_realtime_messages_publication has realtime.messages

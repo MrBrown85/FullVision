@@ -702,9 +702,9 @@ window.PageReports = (function () {
     _lastSummarySet = '';
     _bankLevels(activeCourse);
     var preview = document.getElementById('rb-preview');
-    // Kept by the canvas's classes too (report-sheets-on, set by the first draw, reaches no part).
-    var where = studioView + (preview && preview.className.replace(' report-sheets-on', ''));
-    var lay = _kept.layout('sheet', ReportOne.layoutWith(_oneModel()), where);
+    // The class fit's own layouts: since #2163 the canvas measures off the canvas too, on the page, as the
+    // fit does, so a student laid out for the fit line is not laid out again for Everyone, nor the reverse.
+    var lay = _kept.layout('fit', ReportOne.layoutWith(_oneModel()), '');
     Preview.renderReportPreview({
       cid: activeCourse,
       students: _previewStudents(),

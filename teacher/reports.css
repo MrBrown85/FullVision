@@ -1163,6 +1163,17 @@
 .report-fitmap .sheet-zoom .report-sheet {
   box-shadow: 0 0 0 8px rgba(0, 0, 0, 0.12);
 }
+/* A class's sheets out of view are not styled, laid out or painted until
+   they scroll near: a zoom, a paper or the print dialog closing restyled
+   every sheet, 13 to 19 s each on a slow laptop (issues 1880, 2012). A sheet
+   is a fixed size (8.5 by 11 or 14 in) and already clips its contents, so
+   nothing it shows changes, and its own shadow and outline are drawn
+   outside it as before. Screen only: print lays out every sheet. */
+@media screen {
+  .report-fitmap .sheet-zoom > .report-sheet {
+    content-visibility: auto;
+  }
+}
 .tb-toggle-btn.active {
   background: rgba(10, 108, 255, 0.1);
   color: var(--active);

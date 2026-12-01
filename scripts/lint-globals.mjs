@@ -115,7 +115,8 @@ function parse(rel) {
         allowHashBang: true,
       });
     } catch (e) {
-      console.error('parse failed', rel, e.message);
+      // A vendored library may be a module (the transcript engine's glue uses import.meta): not ours to check.
+      if (!rel.startsWith('vendor/')) console.error('parse failed', rel, e.message);
     }
   }
   asts.set(rel, ast);

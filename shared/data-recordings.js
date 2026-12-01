@@ -138,6 +138,48 @@
     Object.assign(i, fields);
   }
 
+  /**
+   * An opened part whose file came with it ({ url, blob, release }): the player is told which file the
+   * URL stands for (AudioPlayer.remember), so a device that cannot play its type can still decode it,
+   * and release() forgets it. @param {any} r
+   */
+  function kept(r) {
+    var AP = /** @type {any} */ (window).AudioPlayer;
+    if (!r || !r.blob || !AP || !AP.remember) return r;
+    AP.remember(r.url, r.blob);
+    var release = r.release;
+    return {
+      url: r.url,
+      blob: r.blob,
+      release: function () {
+        AP.forget(r.url);
+        if (typeof release === 'function') release();
+      },
+    };
+  }
+
+  /**
+   * Demo Mode opens a sample the way the live half opens a sent file: fetched whole, played from an
+   * object URL, so Demo Mode runs the same path. When it cannot be fetched it plays from its address.
+   * @param {string} path
+   */
+  function demoPart(path) {
+    var none = { url: path, release: function () {} };
+    if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function') return Promise.resolve(none);
+    return fetch(path)
+      .then(function (r) {
+        if (!r.ok) throw new Error('load');
+        return r.blob();
+      })
+      .then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        return kept({ url: url, blob: blob, release: () => URL.revokeObjectURL(url) });
+      })
+      .catch(function () {
+        return none;
+      });
+  }
+
   var api = {
     /** The sent recording of one student for one piece, or null. */
     of: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
@@ -149,13 +191,15 @@
       if (demo()) return Promise.resolve();
       return Promise.resolve(live() && live().refresh ? live().refresh(cid) : undefined);
     },
+    /** { url, release } for a part's sound: an object URL, as the live half gives one. */
     openPart: function (/** @type {string} */ cid, /** @type {any} */ part) {
       if (!demo()) {
         var l = live();
-        return l && l.openPart ? Promise.resolve(l.openPart(cid, part)) : Promise.reject(new Error('not_ready'));
+        return l && l.openPart
+          ? Promise.resolve(l.openPart(cid, part)).then(kept)
+          : Promise.reject(new Error('not_ready'));
       }
-      var url = part && part.url ? part.url : SAMPLE + ((part && part.sample) || 1) + '.wav';
-      return Promise.resolve({ url: url, release: function () {} });
+      return demoPart(part && part.url ? part.url : SAMPLE + ((part && part.sample) || 1) + '.wav');
     },
     comments: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
       if (!demo()) return viaLive('comments', [])(cid, aid, sid);

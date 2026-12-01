@@ -31,9 +31,14 @@ async function openDemo(page) {
   });
 }
 
-async function openGrader(page, sid) {
+// `slow`: the CPU is slowed this many times once the gradebook is loaded, before the grader opens.
+async function openGrader(page, sid, slow = 1) {
   await page.goto('/gradebook');
   await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+  if (slow > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+  }
   const cell = page.locator('.gb-scores-cell[data-sid="' + sid + '"][data-aid="' + LAB + '"]');
   await cell.scrollIntoViewIfNeeded();
   await cell.click();
@@ -134,15 +139,13 @@ for (const slow of [1, 5]) {
   test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})${slow === 1 ? ' @flaky' : ''}`, async ({
     page,
   }) => {
-    // Slowed once the page is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s (CI run 46371672416).
+    // Slowed once the gradebook is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s
+    // (CI run 46371672416), and reloading the gradebook at x5 ran past its 10 s wait (CI run 46685707275, PR 2156;
+    // 6.9 s of the 10 on a run that passed). What is tested here is the grader, not the page load.
     test.setTimeout(slow > 1 ? 90000 : 30000);
     await openDemo(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    if (slow > 1) {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
-    }
-    const dialog = await openGrader(page, JORDAN);
+    const dialog = await openGrader(page, JORDAN, slow);
     const sheet = dialog.locator('.grader-work-sheet').first();
     await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
     const scroll = dialog.locator('.grader-work-scroll');

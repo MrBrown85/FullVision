@@ -29,10 +29,13 @@
     <link rel="stylesheet" href="send.css" />
     <link rel="stylesheet" href="rec.css" />
     <link rel="stylesheet" href="rec-list.css" />
+    <link rel="stylesheet" href="rec-file-squeeze.css" />
+    <link rel="stylesheet" href="rec-group.css" />
     <link rel="stylesheet" href="rec-live.css" />
     <link rel="stylesheet" href="rec-edit.css" />
     <link rel="stylesheet" href="rec-wide.css" />
     <link rel="stylesheet" href="rec-card.css" />
+    <link rel="stylesheet" href="rec-transcript.css" />
     <link rel="stylesheet" href="team.css" />
     <link rel="stylesheet" href="writing.css" />
     <link rel="stylesheet" href="../shared/writing-marks.css" />
@@ -44,25 +47,37 @@
     <script>
       window.__ENV = { SUPABASE_URL: '__SUPABASE_URL__' };
     </script>
+    <script src="../shared/motion-safety.js"></script>
     <script src="../shared/html.js"></script>
     <script src="../shared/build-flags.js"></script>
     <script src="../shared/loading-screen.js"></script>
     <script src="student-data.js"></script>
     <script src="../shared/recording-model.js"></script>
+    <script src="rec-data-files.js"></script>
     <script src="rec-data.js"></script>
     <script src="rec-shape.js"></script>
     <script src="rec-words.js"></script>
+    <script src="rec-data-live.js"></script>
     <script src="../shared/rubric-scale.js"></script>
     <script src="../shared/student-view.js"></script>
     <!-- Recordings: the audio engine (docs/plans/audio-submissions-plan.md) -->
     <script src="../shared/audio-timeline.js"></script>
     <script src="../shared/audio-peaks.js"></script>
     <script src="../shared/audio-output.js"></script>
+    <script src="../shared/audio-squeeze-pcm.js"></script>
+    <script src="../shared/audio-squeeze-stream.js"></script>
+    <script src="../shared/audio-squeeze.js"></script>
     <script src="../shared/audio-player.js"></script>
     <script src="../shared/audio-rec-store.js"></script>
     <script src="../shared/audio-rec-session.js"></script>
     <script src="../shared/audio-recorder.js"></script>
     <script src="../shared/audio-wave.js"></script>
+    <!-- Recordings: a take saved to the server as it is recorded (docs/plans/audio-submissions-plan.md) -->
+    <script src="take-sync-device.js"></script>
+    <script src="take-sync-queue.js"></script>
+    <script src="take-sync.js"></script>
+    <script src="take-sync-demo.js"></script>
+    <script src="take-sync-live.js"></script>
     <script src="rubric-whole.js"></script>
     <script src="page-work.js"></script>
     <script src="page-view.js"></script>
@@ -74,6 +89,8 @@
     <script src="team-model.js"></script>
     <script src="team-view.js"></script>
     <script src="team.js"></script>
+    <script src="team-data-live.js"></script>
+    <script src="send-kept.js"></script>
     <script src="question-kinds.js"></script>
     <script src="quiz-model.js"></script>
     <script src="quiz-view.js"></script>
@@ -100,8 +117,13 @@
     <script src="rec-sheet.js"></script>
     <script src="rec-drag.js"></script>
     <script src="rec-flow.js"></script>
+    <script src="rec-safety.js"></script>
+    <script src="rec-recover.js"></script>
     <script src="rec-actions.js"></script>
     <script src="rec-press.js"></script>
+    <script src="rec-group-model.js"></script>
+    <script src="rec-group.js"></script>
+    <script src="rec-group-who.js"></script>
     <script src="rec.js"></script>
     <!-- Recordings, slice A3: Edit a Part, silence trimmed, an audio file, a link, the computer and the iPad -->
     <script src="rec-icons.js"></script>
@@ -114,6 +136,7 @@
     <script src="rec-trim.js"></script>
     <script src="rec-file-kind.js"></script>
     <script src="rec-file-read.js"></script>
+    <script src="rec-file-squeeze.js"></script>
     <script src="rec-file.js"></script>
     <script src="rec-link-check.js"></script>
     <script src="rec-link.js"></script>
@@ -128,6 +151,11 @@
     <script src="rec-feedback.js"></script>
     <script src="rec-revise-view.js"></script>
     <script src="rec-revise.js"></script>
+    <script src="../shared/transcribe.js"></script>
+    <script src="rec-transcript-model.js"></script>
+    <script src="rec-transcript-run.js"></script>
+    <script src="rec-transcript-view.js"></script>
+    <script src="rec-transcript.js"></script>
     <script src="../shared/writing-model.js"></script>
     <script src="../shared/writing-marks-rule.js"></script>
     <script src="../shared/writing-rule.js"></script>

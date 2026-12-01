@@ -1086,7 +1086,7 @@ window.ReportSheets = (function () {
     var preview = opts.preview;
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';
     var lay = opts.layout;
-    var stage = _stage(preview, ROW_W);
+    var stage = _stage(document.body, ROW_W); // as classSummary: measured inside the old preview, a class took 8 s
     var summary = _summary(opts.students);
     summary.sideHeight = sideHeight(paper);
     var html = opts.students
@@ -1159,14 +1159,14 @@ window.ReportSheets = (function () {
     var stopped = false;
     var piece = function () {
       var stage = _stage(document.body, ROW_W);
-      var t0 = Date.now();
+      var t0 = performance.now(); // not Date.now: a date held still made one long piece of the whole class
       try {
         do {
           var st = students[made.length];
           var r = lay(cid, st, ctx, { paper: paper, stage: stage });
           if (r.hash === undefined) r.hash = ReportIssuesHash(r.html);
           made.push(r);
-        } while (made.length < students.length && Date.now() - t0 < 8);
+        } while (made.length < students.length && performance.now() - t0 < 8);
       } finally {
         stage.remove();
       }

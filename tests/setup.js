@@ -267,6 +267,7 @@ load('teacher/team-asking.js');
 load('teacher/team-change-move.js');
 load('teacher/team-change.js');
 load('teacher/team-hooks.js');
+load('shared/data-teams-live.js');
 load('shared/data-reflect.js');
 load('shared/data-bulletins.js');
 load('shared/bulletins-refusals.js');
@@ -459,6 +460,7 @@ load('shared/writing-marks-rule.js');
 load('shared/writing-rule.js');
 load('shared/writing-html.js');
 load('shared/writing-work.js');
+load('shared/kept-file.js');
 load('shared/work-glance.js');
 load('shared/work-wall.js');
 load('teacher/student-overrides.js');
@@ -566,6 +568,7 @@ load('teacher/gradebook-name-width.js');
 load('teacher/gradebook-student-menu.js');
 load('teacher/gradebook-toolbar.js');
 load('teacher/top-bar.js');
+load('teacher/router-held-press.js');
 load('teacher/router.js');
 
 // Restore real setTimeout after loading (tests may need it)

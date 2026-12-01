@@ -117,6 +117,8 @@ window.SendWordView = (function () {
     if (!c) return '';
     var says = CANT[/** @type {keyof typeof CANT} */ (c.reason)] || NOT_WORD;
     var copy = cantSteps(c.reason);
+    // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
+    var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
         ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
@@ -130,11 +132,11 @@ window.SendWordView = (function () {
       '</span><span class="sp-wd-file-what sp-wd-cant-what">' +
       esc(says[1]) +
       '</span></span></div><p class="sp-wd-cant-how">' +
-      esc(says[2] + copy) +
+      esc(kept ? kept.how : says[2] + copy) +
       '</p><button type="button" class="sp-btn sp-btn-primary sp-wd-paste" data-act="word-paste">' +
       icon(COPY) +
       '<span>Paste It Here</span></button>' +
-      second +
+      (kept ? kept.second : second) +
       '</section>'
     );
   }

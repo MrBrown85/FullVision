@@ -55,9 +55,8 @@ async function open(page, { model = true } = {}) {
       : r.fulfill({ status: 404, body: '' }),
   );
   await page.goto('/s/');
-  // Nothing on the page loads the engine yet (the screens arrive with the recordings flag).
-  expect(await page.evaluate(() => typeof window.Transcriber)).toBe('undefined');
-  await page.addScriptTag({ url: '/shared/transcribe.js' });
+  // The student page loads the engine itself now (s/rec-transcript.js uses it behind the recordings flag).
+  expect(await page.evaluate(() => typeof window.Transcriber)).toBe('object');
   return { outside, csp };
 }
 

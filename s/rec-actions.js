@@ -118,8 +118,10 @@ window.RecActions = (function () {
     window.RecPlay.stop();
     R.msg = '';
     if (window.RecordingModel.uploading(R.rec.parts)) return Promise.resolve(said(R, { code: 'uploading' }));
-    return window.RecData.send(R.aid, {}).then(
+    var opts = window.RecTranscript ? window.RecTranscript.sendOpts(R) : {};
+    return window.RecData.send(R.aid, opts).then(
       function (/** @type {any} */ rec) {
+        if (window.RecTranscript) window.RecTranscript.clear(R);
         R.rec = rec;
         R.step = 'done';
         window.RecStudent.paint('#sp-rec-title');

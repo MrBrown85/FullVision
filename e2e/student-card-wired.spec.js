@@ -201,7 +201,7 @@ for (const size of [
 test.describe('a real card: the keyboard alone', () => {
   test.use(CHROMEBOOK);
 
-  test('the code, the check, the list and Log Out, without a mouse @flaky', async ({ page, browserName }) => {
+  test('the code, the check, the list and Log Out, without a mouse', async ({ page, browserName }) => {
     // WebKit on a Mac does not stop on buttons with Tab (Safari's own setting, off by default).
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
     const fn = school();
@@ -253,6 +253,61 @@ test.describe('a real card: the keyboard alone', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Card Code')).toBeFocused();
     expect((await stored(page)).local).toEqual({});
+  });
+});
+
+/* Issue 1935: Reflections' list (`forms`) is asked once the page is up, and its answer draws the page again.
+   An answer that landed while a sheet was open took the focus off the sheet's heading, or off Log Out?'s Cancel,
+   so a keyboard user on a slow Chromebook was left on nothing. The answer is held here until the sheet is open. */
+test.describe('a real card: a late answer and an open sheet', () => {
+  test.use(CHROMEBOOK);
+
+  test('the focus stays on Settings when Reflections’ list arrives', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
+    let release;
+    const held = new Promise(r => (release = r));
+    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
+    await page.goto('/s/#P3R8-WDK4');
+    await page.getByLabel('Student Number').fill('0123456');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
+    release();
+    await answered;
+    // The page is drawn again on the next turn of the page's own loop: wait for it, then look.
+    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+  });
+
+  // Log Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
+  test('the focus stays on Log Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
+    let release;
+    const held = new Promise(r => (release = r));
+    await serve(page, school(), { answer: async body => (body.route === 'forms' ? (await held, null) : null) });
+    await page.goto('/s/#P3R8-WDK4');
+    await page.getByLabel('Student Number').fill('0123456');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Log Out?' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const cancel = page.locator('.sp-logout [data-act="logout-cancel"]');
+    await expect(cancel).toBeFocused();
+    const answered = page.waitForResponse(r => r.request().postDataJSON()?.route === 'forms');
+    release();
+    await answered;
+    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
+    await expect(cancel).toBeFocused();
   });
 });
 

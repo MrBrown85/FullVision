@@ -1934,11 +1934,13 @@
     return f && state.page && f.student === state.page.student.id ? { questionnaires: f.questionnaires } : null;
   }
 
-  // The page drawn again where the student is, the focus kept on what had it.
+  // The page drawn again where the student is, the focus kept on what had it: a sheet's heading too, and the same
+  // one of its kind (a sheet's backdrop shares its Cancel's data-act, and comes first).
   function repaintPage() {
     if (!S || S.screen !== 'assignments' || S.sendAsk || StudentPage.later(repaintPage)) return;
     var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var sel = '';
+    var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
+    var sel = title ? (el.id ? '#' + el.id : '.sp-page-title') : '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
       var form = el.getAttribute('data-form-id');
       sel =
@@ -1946,12 +1948,10 @@
         String(el.getAttribute('data-act')).replace(/["\\]/g, '') +
         '"]' +
         (form ? '[data-form-id="' + String(form).replace(/["\\]/g, '') + '"]' : '');
-    } else if (el && el.classList && el.classList.contains('sp-page-title')) {
-      sel = '.sp-page-title';
     }
+    var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     paint();
-    var back = sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null;
-    if (back && back.focus) back.focus({ preventScroll: true });
+    if (sel) document.querySelectorAll('#app ' + sel)[Math.max(0, nth)]?.focus({ preventScroll: true });
   }
 
   function loadForms() {
@@ -2289,7 +2289,7 @@
   /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
-  var CLASS_ROUTES = {
+  var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {
     work: 1,
     'send-start': 1,
     replace: 1,
@@ -2333,7 +2333,8 @@
     'writing-send': 1,
     'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
-  };
+  });
+  Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });

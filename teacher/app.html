@@ -73,6 +73,7 @@
     <link rel="stylesheet" href="/teacher/tablet.css" />
     <!-- login.css omitted: only needed on login.html, its body{} rules conflict with SPA layout -->
     <script src="/shared/sentry-init.js"></script>
+    <script src="/shared/motion-safety.js"></script>
     <script src="/shared/device.js"></script>
     <script src="/shared/html.js"></script>
     <script src="/shared/seg-glide.js"></script>
@@ -166,7 +167,9 @@
     <script src="/shared/recording-model.js"></script>
     <script src="/shared/data-recordings.js"></script>
     <script src="/shared/data-recordings-shape.js"></script>
+    <script src="/shared/data-recordings-live.js"></script>
     <script src="/shared/seed-recordings.js"></script>
+    <script src="/shared/seed-kept-file.js"></script>
     <script src="/shared/rubric-scale.js"></script>
     <script src="/shared/core-self.js"></script>
     <script src="/shared/student-view.js"></script>
@@ -174,6 +177,7 @@
     <script src="/shared/audio-timeline.js"></script>
     <script src="/shared/audio-peaks.js"></script>
     <script src="/shared/audio-output.js"></script>
+    <script src="/shared/audio-squeeze.js"></script>
     <script src="/shared/audio-player.js"></script>
     <script src="/shared/audio-rec-store.js"></script>
     <script src="/shared/audio-rec-session.js"></script>
@@ -189,6 +193,7 @@
     <script src="/teacher/team-change-move.js"></script>
     <script src="/teacher/team-change.js"></script>
     <script src="/teacher/team-hooks.js"></script>
+    <script src="/shared/data-teams-live.js"></script>
     <!-- Photos: shrinking and the queue that keeps them (Add Work in the grader) -->
     <script src="/shared/photo-shrink.js"></script>
     <script src="/shared/photo-queue.js"></script>
@@ -356,6 +361,7 @@
     <script src="/shared/writing-rule.js"></script>
     <script src="/shared/writing-html.js"></script>
     <script src="/shared/writing-work.js"></script>
+    <script src="/shared/kept-file.js"></script>
     <script src="/shared/work-glance.js"></script>
     <script src="/shared/work-wall.js"></script>
     <script src="/teacher/student-overrides.js"></script>
@@ -486,6 +492,7 @@
     <!-- Reports and its own scripts (report-sheets.js to page-reports.js) load when
          Reports is first opened: _onDemand in router.js. -->
     <script src="/teacher/top-bar.js"></script>
+    <script src="/teacher/router-held-press.js"></script>
     <script src="/teacher/router.js"></script>
     <script>
       if ('serviceWorker' in navigator) {

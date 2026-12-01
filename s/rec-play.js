@@ -67,8 +67,8 @@ window.RecPlay = (function () {
     };
   }
 
-  /** Starts or pauses the source with this key. `source()` gives { segments, urlOf }, and is called only to start. @param {string} key @param {() => { segments: any[], urlOf: (p: any) => string }} source */
-  function toggle(key, source) {
+  /** Starts or pauses the source with this key. `source()` gives { segments, urlOf }, and is called only to start. `from` (ms) is where a new start begins. @param {string} key @param {() => { segments: any[], urlOf: (p: any) => string }} source @param {number} [from] */
+  function toggle(key, source, from) {
     if (cur && cur.key === key) {
       cur.player.toggle();
       show(key, cur.player.time(), cur.player.playing());
@@ -104,10 +104,19 @@ window.RecPlay = (function () {
       },
     };
     player.rate(rate);
+    if (from) player.seek(from);
     Promise.resolve(player.play()).then(null, function () {
       if (cur && cur.player === player) show(key, 0, false);
     });
     show(key, 0, true);
+  }
+
+  /** Plays the source with this key from `ms` (the transcript's line pressed): started, or moved and kept playing. @param {string} key @param {() => { segments: any[], urlOf: (p: any) => string }} source @param {number} ms */
+  function playFrom(key, source, ms) {
+    if (!cur || cur.key !== key) return toggle(key, source, ms);
+    cur.player.seek(ms);
+    if (!cur.player.playing()) Promise.resolve(cur.player.play()).then(null, function () {});
+    show(key, cur.player.time(), true);
   }
 
   /** The speed of what is playing and of the next thing: 1 or 1.5. @param {number} r */
@@ -125,6 +134,10 @@ window.RecPlay = (function () {
 
   return {
     toggle: toggle,
+    playFrom: playFrom,
+    time: function () {
+      return cur ? cur.player.time() : 0;
+    },
     stop: stop,
     apply: apply,
     oneSource: oneSource,

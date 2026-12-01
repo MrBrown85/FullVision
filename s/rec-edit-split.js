@@ -26,6 +26,9 @@ window.RecEditSplit = (function () {
     if (copies[id]) return Promise.resolve(copies[id]);
     var url = R.urls[id];
     if (!url) return Promise.reject(new Error('unreadable'));
+    // The page may not fetch a blob: address back: take the file it stands for (AudioOutput.remember).
+    var known = window.AudioOutput && window.AudioOutput.blobOf(url);
+    if (known) return Promise.resolve(known);
     return fetch(url).then(function (res) {
       if (!res.ok) throw new Error('unreadable');
       return res.blob();
