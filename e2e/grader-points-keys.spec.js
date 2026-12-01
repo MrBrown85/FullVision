@@ -104,9 +104,12 @@ test('dialog: Enter saves and moves to the next student with the box selected', 
   await expect(input).toBeFocused();
 });
 
-test('Assignments focus card: Escape and typos keep the saved points @flaky', async ({ page }) => {
+test('Assignments focus card: Escape and typos keep the saved points', async ({ page }) => {
   await setup(page, '/dashboard');
   await page.evaluate(() => window.Router.navigate('/assignments'));
+  // Assignments loads its rubric scripts the first time it opens, and the student list stays on screen meanwhile:
+  // a click on it then is not the page's yet (issue #2115; a 1.5 s wait on rubric-bank.js fails it every time).
+  await expect(page.locator('#ac-assess-pk')).toBeVisible();
   await page.locator('#gb-roster-list .student-row[data-sid="stu-001"]').click();
   const input = page.locator('#ac-assess-pk .grader-inline .grdp-input');
   await expect(input).toBeFocused();

@@ -37,21 +37,55 @@ async function editForm(page, aid) {
   await expect(page.locator('#af-desc')).toBeVisible();
 }
 
-test('a teacher adds a handout and a link, and the student sees them on the card @flaky', async ({ page }) => {
+// What the page logs: errors, and anything sent to Supabase (nothing should be: Demo Mode).
+function watch(page) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   const posts = [];
   page.on('request', r => {
     if (r.method() === 'POST' && /supabase/.test(r.url())) posts.push(r.url());
   });
+  return { errors, posts };
+}
+
+// + Add a PDF on the form: two pages, named from the file.
+async function addPdf(page, field) {
+  const chooser = page.waitForEvent('filechooser');
+  await field.getByRole('button', { name: '+ Add a File' }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: 'Density Lab Instructions.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(pagesPdf(2)),
+  });
+  await expect(field.locator('.af-res-item')).toHaveCount(1, { timeout: 20000 });
+  await expect(field.locator('.af-res-item').first()).toContainText('Density Lab Instructions · PDF · 2 pages');
+}
+
+// Saved with the assessment.
+async function save(page, aid, count) {
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await page.waitForFunction(
+    ({ cid, aid, count }) => getAssessmentResources(cid, aid).length === count,
+    { cid: CID, aid, count },
+    { timeout: 15000 },
+  );
+}
+
+/* One test was the form and the card together, and on a GitHub runner it ran out of its 30 s near the end, in
+   Save to Phone or Back (issue #2049): about 25 to 31 s of work there, 5 s on a Mac. Each half is its own test. */
+test('a teacher adds a handout and a link on the form, takes one off, and they are saved with the assessment', async ({
+  page,
+}) => {
+  const { errors, posts } = watch(page);
   await page.setViewportSize({ width: 1366, height: 900 });
   await demo(page);
 
   // Off while the class's Student Page is off.
-  const { sid, aid, segment } = await toDoPiece(page);
+  const { aid, segment } = await toDoPiece(page);
   expect(aid).not.toBe('');
   expect(['outstanding', 'upcoming']).toContain(segment);
-  const segmentName = new RegExp('^' + (segment === 'upcoming' ? 'Upcoming' : 'Outstanding') + ' \\d+$');
   await page.evaluate(cid => setStudentPageSwitch(cid, false), CID);
   await editForm(page, aid);
   await expect(page.locator('#af-res')).toHaveCount(0);
@@ -66,18 +100,7 @@ test('a teacher adds a handout and a link, and the student sees them on the card
   expect(box.y).toBeGreaterThan(hint.y);
   expect(box.y - (hint.y + hint.height)).toBeLessThan(24);
 
-  // + Add a PDF: two pages, named from the file.
-  const chooser = page.waitForEvent('filechooser');
-  await field.getByRole('button', { name: '+ Add a File' }).click();
-  await (
-    await chooser
-  ).setFiles({
-    name: 'Density Lab Instructions.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from(pagesPdf(2)),
-  });
-  await expect(field.locator('.af-res-item')).toHaveCount(1, { timeout: 20000 });
-  await expect(field.locator('.af-res-item').first()).toContainText('Density Lab Instructions · PDF · 2 pages');
+  await addPdf(page, field);
 
   // + Add a Link: a web address only, then its name.
   await field.getByRole('button', { name: '+ Add a Link' }).click();
@@ -108,17 +131,30 @@ test('a teacher adds a handout and a link, and the student sees them on the card
   await expect(field.locator('.af-res-item').nth(1)).toContainText('Density · britannica.com');
   if (SHOTS) await page.locator('.af-card-what').screenshot({ path: SHOTS + '/handouts-links-form-1366.png' });
 
-  // Saved with the assessment.
-  await page.locator('[data-action="saveEditAssess"]').click();
-  await page.waitForFunction(
-    ({ cid, aid }) => getAssessmentResources(cid, aid).length === 2,
-    { cid: CID, aid },
-    { timeout: 15000 },
-  );
+  await save(page, aid, 2);
   // Opened again, the form shows them as saved.
   await editForm(page, aid);
   await expect(page.locator('#af-res .af-res-item')).toHaveCount(2);
   await page.locator('[data-action="cancelAssessForm"]').click();
+  expect(posts).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the student sees the handout and the link on the card; the handout opens, prints and saves', async ({ page }) => {
+  const { errors, posts } = watch(page);
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await demo(page);
+  const { sid, aid, segment } = await toDoPiece(page);
+  const segmentName = new RegExp('^' + (segment === 'upcoming' ? 'Upcoming' : 'Outstanding') + ' \\d+$');
+  await editForm(page, aid);
+  const field = page.locator('.af-card-what #af-res');
+  await addPdf(page, field);
+  await field.getByRole('button', { name: '+ Add a Link' }).click();
+  await field.getByRole('textbox', { name: 'Web Address' }).fill('https://www.britannica.com/science/density');
+  await field.getByRole('textbox', { name: 'Name Students See (optional)' }).fill('Density');
+  await field.getByRole('textbox', { name: 'Name Students See (optional)' }).press('Enter');
+  await expect(field.locator('.af-res-item')).toHaveCount(2);
+  await save(page, aid, 2);
 
   // Preview as Student: For This Assignment on the card.
   await page.goto('/dashboard?manage=student-page');

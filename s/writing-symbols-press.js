@@ -133,9 +133,14 @@
 
   if (typeof document !== 'undefined') {
     /** The page's selection kept, for a press from the keyboard to put back. */
-    var keep = function () {
+    var keep = function (/** @type {any} */ e) {
       var sheet = sheetOf();
-      if (!sheet || document.activeElement !== sheet) return;
+      if (!sheet) return;
+      // A selectionchange is delivered after the keystrokes that made it, so the last one can still be on its
+      // way when the focus leaves. By focusout the page's selection is final but activeElement is already the
+      // body, so a focusout from the page is read whatever the active element says.
+      var leaving = !!e && e.type === 'focusout' && e.target === sheet;
+      if (!leaving && document.activeElement !== sheet) return;
       var sel = document.getSelection();
       if (!sel || !sel.rangeCount) return;
       var r = sel.getRangeAt(0);

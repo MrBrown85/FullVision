@@ -369,13 +369,13 @@ window.Router = (function () {
       var title = _titles[path];
       document.title = 'FullVision — ' + title;
       _showPageLoading(title);
-      return _loadPage(path).then(
-        function () {
-          if (seq === _routeSeq) _onRoute();
-        },
-        function () {
+      return RouterHeldPress.wait(
+        _loadPage(path),
+        () => seq === _routeSeq,
+        _onRoute,
+        () => {
           SidebarKeep.settle();
-          if (seq === _routeSeq) _showPageLoadFailed(title);
+          _showPageLoadFailed(title);
         },
       );
     }
