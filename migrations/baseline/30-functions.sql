@@ -8558,7 +8558,6 @@ $function$;
 
 CREATE OR REPLACE PROCEDURE public.grade_return_repair_nightly()
  LANGUAGE plpgsql
- SET search_path TO 'public', 'pg_temp'
 AS $procedure$
 declare
     _course uuid;
@@ -10492,7 +10491,6 @@ end; $function$;
 
 CREATE OR REPLACE PROCEDURE public.photo_lifecycle_nightly()
  LANGUAGE plpgsql
- SET search_path TO 'public', 'pg_temp'
 AS $procedure$
 declare
     _course uuid;
