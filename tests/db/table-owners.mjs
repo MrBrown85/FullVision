@@ -19,6 +19,8 @@ export const OWNERS = {
   'public.assessment': 'rls_test.of_course(t.course_id)',
   'public.assessment_resource': 'rls_test.of_course(t.course_id)',
   'public.assessment_tag': 'rls_test.of_assessment(t.assessment_id)',
+  'public.assessment_team': 'rls_test.of_course(t.course_id)',
+  'public.assessment_team_member': 'rls_test.of_course(t.course_id)',
   'public.attendance': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.bulletin': 'rls_test.of_course(t.course_id)',
   'public.bulletin_file': 'rls_test.of_course(t.course_id)',
@@ -113,6 +115,7 @@ export const OWNERS = {
   'student_submit.device_session': 'rls_test.of_device_session(t.id)',
   'student_submit.device_session_enrollment': 'rls_test.of_enrollment(t.enrollment_id)',
   'student_submit.send_log': 'rls_test.of_card(t.card_id)',
+  'student_submit.team_try': 'rls_test.of_card(t.card_id)',
   'student_submit.write_log': 'rls_test.of_card(t.card_id)',
 };
 
@@ -135,10 +138,4 @@ export const NO_TEACHER = {
 /* Tables that a file in migrations/ adds and live does not have yet. Each is tested only when it is
    there (FV_DB_TEST_APPLY naming that file); until then it is expected to be missing. Take the line
    out once the file is applied and migrations/baseline/ is refreshed. */
-export const NOT_YET_APPLIED = {
-  'public.recording_part': 'migrations/2026120101_audio.sql',
-  'public.submission_recording': 'migrations/2026120101_audio.sql',
-  'public.recording_comments': 'migrations/2026120101_audio.sql',
-  'public.recording_transcript': 'migrations/2026120101_audio.sql',
-  'public.submission_link': 'migrations/2026120101_audio.sql',
-};
+export const NOT_YET_APPLIED = {};

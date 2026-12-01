@@ -217,6 +217,16 @@ begin
                  values ($1, $2, ''https://example.com/'' || md5($4), $3, gen_random_uuid())'
            using sub, c, e1, p_mark;
     end if;
+    -- A group students made on the proficiency piece, its member and a join try, once 2026120103 is applied
+    -- (until then the tables are missing). Asking, so the piece's own groups are left as they are.
+    if to_regclass('public.assessment_team') is not null then
+        execute 'with t as (insert into public.assessment_team (assessment_id, course_id, code, state, started_by)
+                            values ($1, $2, ''BCDF'', ''asking'', $3) returning id, assessment_id, course_id)
+                 insert into public.assessment_team_member (team_id, assessment_id, course_id, enrollment_id)
+                 select t.id, t.assessment_id, t.course_id, $3 from t'
+           using a_prof, c, e1;
+        execute 'insert into student_submit.team_try (card_id) values ($1)' using card;
+    end if;
     -- When the class was last opened, once 2026111704 is applied (until then the table is missing).
     if to_regclass('public.course_opened') is not null then
         execute 'insert into public.course_opened (course_id) values ($1) on conflict do nothing' using c;
