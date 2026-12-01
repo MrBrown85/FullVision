@@ -11,7 +11,13 @@ import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 
 const load = f => runInThisContext(readFileSync(new URL('../' + f, import.meta.url), 'utf-8'), { filename: f });
-['shared/audio-timeline.js', 'shared/audio-output.js', 'shared/audio-player.js', 's/rec-data.js'].forEach(load);
+[
+  'shared/audio-timeline.js',
+  'shared/audio-output.js',
+  'shared/audio-player.js',
+  's/rec-data-files.js',
+  's/rec-data.js',
+].forEach(load);
 
 const AP = () => window.AudioPlayer;
 let seen = [];
