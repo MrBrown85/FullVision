@@ -67,7 +67,10 @@ window.RecFileKind = (function () {
   function sizeText(bytes) {
     var mb = bytes / (1024 * 1024);
     if (mb >= 10) return Math.round(mb) + ' MB';
-    if (mb >= 1) return mb.toFixed(1) + ' MB';
+    if (mb >= 1) {
+      var tenths = Math.round(mb * 10);
+      return Math.floor(tenths / 10) + '.' + (tenths % 10) + ' MB';
+    }
     return Math.max(1, Math.round(bytes / 1024)) + ' KB';
   }
 

@@ -222,7 +222,10 @@ window.RecWide = (function () {
   }
 
   if (typeof window.matchMedia === 'function') {
-    [TABLET, DESKTOP].forEach(q => window.matchMedia(q).addEventListener('change', repaint));
+    [TABLET, DESKTOP].forEach(function (q) {
+      var mq = window.matchMedia(q);
+      if (mq && typeof mq.addEventListener === 'function') mq.addEventListener('change', repaint);
+    });
   }
   wireDrop();
   wireSpace();

@@ -39,12 +39,12 @@ window.RecWideMic = (function () {
     );
   }
 
-  /** Lights the first segments of the meter. @param {number} level 0-1 */
-  function show(level) {
+  /** Lights the first segments of the meter. @param {number} loud 0-1 */
+  function show(loud) {
     var meter = document.querySelector('[data-meter]');
     if (!meter) return;
-    var on = Math.round(Math.min(1, level * 1.6) * SEGMENTS);
-    meter.setAttribute('aria-valuenow', String(Math.round((on / SEGMENTS) * 100)));
+    var on = Math.round(Math.min(1, loud * 1.6) * SEGMENTS);
+    meter.setAttribute('aria-valuenow', String(on * (100 / SEGMENTS)));
     for (var i = 0; i < meter.children.length; i++) meter.children[i].classList.toggle('on', i < on);
     var test = /** @type {HTMLElement | null} */ (document.querySelector('[data-test]'));
     if (test) test.hidden = true;
