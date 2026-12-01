@@ -21,10 +21,15 @@ window.GraderAudioComments = (function () {
     return c ? c.name : '';
   }
 
-  /** @param {any} s */
+  /** The list saved. RecordingData holds a live save that fails and tries it again (the sync dot shows it); a save
+      it refuses outright leaves the list unsaved here, so the next change or letting the recording go sends it again.
+      @param {any} s */
   function save(s) {
     s.dirty = false;
-    window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(s.comments)).catch(() => {});
+    var list = s.comments;
+    window.RecordingData.saveComments(s.cid, s.aid, s.sid, M.kept(list)).then(null, function () {
+      if (s.comments === list) s.dirty = true;
+    });
   }
   /** @param {any} s */
   function schedule(s) {

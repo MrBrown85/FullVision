@@ -1209,14 +1209,14 @@ function _workLook(cid) {
   return JSON.stringify(_workServerView(cid));
 }
 
-/* Read the class's work from the server, unless it was read in the last
-   30 seconds (opts.force reads it anyway; a read under way is joined). A
-   Promise of { changed } or { error }; never rejects. A screen that
-   changes is redrawn. Nothing for any class but a live one, and nothing
-   while its Send Work is off (_workReadWanted) unless opts.anyway. */
+/* Read the class's work from the server, unless it was read in the last 30 seconds (opts.force reads it
+   anyway; a read under way is joined). A Promise of { changed } or { error }; never rejects. A screen that
+   changes is redrawn. Nothing for any class but a live one, and nothing while its Send Work is off
+   (_workReadWanted) unless opts.anyway. */
 function refreshStudentWork(cid, opts) {
-  // The class's marks and reflections are read with its work (S9-W1, S10-W1); not waited for.
+  // The class's marks, reflections (S9-W1, S10-W1) and recordings are read with its work; not waited for.
   refreshCourseFeedback(cid, opts);
+  if (window.RecordingData) RecordingData.sync(cid, opts);
   if (!_workOnServer(cid)) return Promise.resolve({ changed: false });
   if (!(opts && opts.anyway) && !_workReadWanted(cid)) return Promise.resolve({ changed: false });
   var st = _workRead[cid] || (_workRead[cid] = {});
@@ -1377,7 +1377,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
   };
-  if (window.AssignFormRec) Object.assign(row, window.AssignFormRec.rowKeys(w, now, _isDemoSession()));
+  if (window.AssignFormRec) Object.assign(row, window.AssignFormRec.rowKeys(w, now, _isDemoSession(), cid, aid));
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
     work.assessments = (work.assessments || [])

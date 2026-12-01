@@ -18,6 +18,8 @@
     not_allowed: "Your teacher hasn't turned on groups for this assignment.",
     already_sent: 'You already sent this. Unsend it first to work together.',
     not_in_group: 'You are not in that group any more.',
+    graded: "Your teacher has started grading this group's work, so the group can't change now.",
+    off: "Groups aren't turned on for this page.",
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
     network: "Couldn't reach FullVision. Check your internet and try again.",
   };
