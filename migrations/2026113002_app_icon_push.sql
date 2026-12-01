@@ -49,6 +49,15 @@
 --   A login, fv_badge_push, that can run badge_push_due and badge_push_done and nothing else (as
 --   2026112402 made fv_student_submit). It has no password until Colin sets one.
 --
+-- == The student binding (open: Colin is deciding) ==
+-- A student's row is bound to the device's session (device_session_id), which ends at the class's midnight or
+-- on Done, so a student's subscription lasts until then. Binding it to the card on that device instead (kept
+-- past the session; gone on card sign-out, card replaced or the switch off) is being decided. Everything that
+-- binding touches is here, and nothing else depends on it: the column device_session_id and its foreign key;
+-- student_submit.push_subscribe and push_unsubscribe (who the row belongs to); student_submit._device_new_count
+-- (whose number); in badge_push_call and badge_push_check, the "session not expired" test and the devices CTE.
+-- The teacher side does not change either way.
+--
 -- == A. To Grade, as the app counts it ==
 -- GraderWork.classWorkCounts(cid).tograde (shared/grader.js, workStateOf and workCounts) over every class the
 -- teacher owns that is not deleted and not archived. For one student and one piece, in this order:
