@@ -302,6 +302,8 @@ load('s/bulletins-view.js');
 load('teacher/focus-back.js');
 load('teacher/keep-dom.js');
 load('teacher/sidebar-keep.js');
+load('shared/app-badge.js');
+load('shared/app-badge-teacher.js');
 load('teacher/ui.js');
 load('teacher/markup.js');
 load('teacher/report-scores.js');

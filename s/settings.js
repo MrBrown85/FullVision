@@ -2,8 +2,9 @@
 /* Settings on the student page (the gear; s/page-view.js draws it, s/app.js
    answers it): the parts that are not the session's. Text Size's words and
    the classes on <html> that draw the page at that size (s/student.css),
-   and the keys for Settings and Log Out? over the page. Nothing here is
-   stored or sent: the size is kept with the session, in s/app.js. */
+   the App Icon Count's row (s/icon-count.js answers it), and the keys for
+   Settings and Log Out? over the page. Nothing here is stored or sent: the
+   size and the switch are kept with the session, in s/app.js. */
 window.StudentSettings = (function () {
   'use strict';
 
@@ -50,5 +51,26 @@ window.StudentSettings = (function () {
     });
   }
 
-  return { sizeOf: sizeOf, apply: apply, keys: keys };
+  /* App Icon Count, under Text Size: its name on the left and a switch on
+     the right, what it does under it, and why it is off when the phone has
+     notifications off. `v` is s/icon-count.js's
+     iconCountView: { on, busy, line }. html-safe: fixed words; the line
+     through esc. */
+  /** @param {{ on: boolean, busy: boolean, line: string }} v */
+  function iconCountHtml(v) {
+    /** @type {any} */
+    var w = window;
+    return (
+      '<button type="button" class="sp-set-row sp-set-switch" role="switch" data-act="icon-count" aria-checked="' +
+      (v.on ? 'true' : 'false') +
+      '"' +
+      (v.busy ? ' aria-disabled="true"' : '') +
+      ' aria-describedby="sp-set-badge-hint"><span>App Icon Count</span>' +
+      '<span class="sp-set-track" aria-hidden="true"><span class="sp-set-knob"></span></span></button>' +
+      '<p class="sp-set-hint" id="sp-set-badge-hint">Shows how much is new for you on your home-screen icon each time you open FullVision.</p>' +
+      (v.line ? '<p class="sp-set-hint sp-set-badge-line" role="status">' + w.esc(v.line) + '</p>' : '')
+    );
+  }
+
+  return { sizeOf: sizeOf, apply: apply, keys: keys, iconCountHtml: iconCountHtml };
 })();

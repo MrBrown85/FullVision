@@ -1240,7 +1240,7 @@ document.addEventListener('keydown', function (e) {
   openKeyboardShortcuts();
 });
 
-// html-safe: TB_PAGES, OFFLINE_BANNER_COPY and the icons are fixed; the only caller (router.js) passes no rightHTML.
+// html-safe: TB_PAGES, OFFLINE_BANNER_COPY, the icons and AppBadgeTeacher.row are fixed; router.js passes no rightHTML.
 function renderDock(activePage, rightHTML) {
   _ensureSyncStatusUI();
   // The router draws the dock on every route change; the Help panel then
@@ -1269,7 +1269,7 @@ function renderDock(activePage, rightHTML) {
       <span class="tb-user-name" id="tb-user-name"></span>
     </button>
     <div class="tb-user-dropdown">
-      <button class="tb-user-item tb-user-help" data-action="openHelpFromMenu">Help</button><button class="tb-user-item" data-action="openReportProblem">Report a Problem</button><button class="tb-user-item" data-action="exportAllData">Download All My Data</button>${resetDemo}<button class="tb-user-signout" data-action="signOut">Sign Out</button>
+      <button class="tb-user-item tb-user-help" data-action="openHelpFromMenu">Help</button><button class="tb-user-item" data-action="openReportProblem">Report a Problem</button><button class="tb-user-item" data-action="exportAllData">Download All My Data</button>${window.AppBadgeTeacher ? AppBadgeTeacher.row('desktop') : ''}${resetDemo}<button class="tb-user-signout" data-action="signOut">Sign Out</button>
     </div>
   </div>`;
 

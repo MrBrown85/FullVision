@@ -231,6 +231,9 @@ export function openStudentPage(opts = {}) {
     // A handout file's text is read as a browser reads it (shared/handout-viewer.js).
     sandbox.TextDecoder = TextDecoder;
   }
+  // openStudentPage({ device }): what the browser offers beyond the page (navigator, Notification,
+  // PushManager, matchMedia for the installed app), as the App Icon Count reads it.
+  Object.assign(sandbox, opts.device || {});
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   pageNow = () => vm.runInContext('Date.now()', ctx);

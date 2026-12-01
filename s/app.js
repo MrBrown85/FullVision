@@ -1195,10 +1195,10 @@
 
   /* ── The session on this device ────────────────────────────── */
 
-  /* { token, expires, enrollment, active, size, kept }: the session this tab is showing. `active`
-     is when the student last touched the page; `size` the Text Size chosen in Settings, which goes
-     with the session. `kept` is true once it is in localStorage, where the next visit and the
-     device's other tabs read it. Nothing else of the card path is stored. */
+  /* { token, expires, enrollment, active, size, badge, kept }: the session this tab is showing. `active`
+     is when the student last touched the page; `size` the Text Size and `badge` the App Icon Count chosen
+     in Settings, which go with the session. `kept` is true once it is in localStorage, where the next
+     visit and the device's other tabs read it. Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
   // No touch, key, pointer or scroll for this long ends the session, as Done does (Colin, Nov 10).
   var IDLE_MS = 15 * 60 * 1000;
@@ -1232,6 +1232,7 @@
       if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
       var stored = { token: v.t, expires: String(v.x || ''), enrollment: v.e, active: Number(v.a) || 0, kept: true };
       stored.size = sizeOf(v.z);
+      stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
       return endsAt(stored) == null ? null : stored;
     } catch (e) {
       return null; // no storage (a private window): the session lasts while this tab is open
@@ -1283,7 +1284,8 @@
   function write(s) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
     var z = sizeOf(s.size) || undefined;
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z }));
+    var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
     wrote = s.active || 0;
   }
 
@@ -2385,10 +2387,10 @@
     }
     adding = null;
     if (res.session_token) {
-      // The same student, so the Text Size they chose stays.
-      var size = session.size;
+      // The same student, so the Text Size and the App Icon Count they chose stay.
+      var chose = { size: session.size, badge: session.badge };
       session = { token: String(res.session_token), expires: '', enrollment: e, active: Date.now(), kept: false };
-      session.size = size;
+      Object.assign(session, chose);
     }
     session.enrollment = e;
     if (res.expires_at) session.expires = String(res.expires_at);
@@ -2623,6 +2625,14 @@
   StudentPage.formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   StudentPage.sessionRefused = pageRefused;
+  // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
+  StudentPage.iconCount = function (on) {
+    if (session && typeof on === 'boolean') {
+      session.badge = on;
+      keepSize();
+    }
+    return session ? session.badge : null;
+  };
 
   StudentPage.addScreens({
     file: 'app',
