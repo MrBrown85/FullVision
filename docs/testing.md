@@ -74,11 +74,32 @@ Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 
 - linkedom has no capture phase, so a menu opened inside a click handler is closed by its own click-away. Open it with `contextmenu` in a unit test and test the click in Playwright.
 - A CSS `var()` does not work in an SVG `stroke` attribute; use `style`.
 
-## Flaky tests
+## More than one pull request
 
-A test that fails at random is set aside, not chased: add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking), open an issue labelled `flaky-test` naming the spec and the failure, and fix it in its own pull request. A unit test set aside the same way uses `it.skipIf(!process.env.FV_FLAKY)` with `@flaky` in its title; `FV_FLAKY=1 npx vitest run` runs it.
+GitHub's merge queue is not available here (the repository belongs to a personal account), so the order is kept by hand. Whoever starts the builders keeps one ordered list of open pull requests, in lanes. Ask them for your place before you open a pull request.
 
-A test that fails twice under load is a lead before it is noise. Run it alone, then trace what the app did: more than one "flake" has turned out to be a real bug (a menu closed by a late redraw; the phone grader naming a passed student).
+- **Lanes.** The live database is one lane: one migration pull request at a time, applied and merged before the next is applied. Pull requests that edit the same file are one lane: the later one is not pushed until the earlier has merged. Everything else runs side by side.
+- **A push is expected to be green.** Before the first push, run on the Mac the whole unit suite, both type checks, Prettier, the size and audit tests, your browser spec, and every browser spec that loads a file you changed. Never use GitHub to find out.
+- **Never push to a pull request whose run is still going.** Each push cancels that run and costs 15 minutes. If a run has failed, read every failing job's log, reproduce each failure on the Mac at that commit, fix them all, prove them, then push once.
+- **A migration pull request is a draft until its migration is applied.** It carries the schema snapshot as it will be after the migration, so one re-run of `checks` after the apply turns it green with no new commit. Apply it only when it is next to merge and green but for `checks`. Then re-run `checks` alone (`gh run rerun <run> --job <id>`, or `--failed`) and merge it. No other pull request merges in those minutes. A pull request that touches no database file does not run the snapshot step, so an apply does not turn it red.
+- **When `origin/main` has moved in files you touch,** merge it in once, right before your final run, not after every merge.
+- **When main's run is red, the line stops.** Nothing else merges. Whoever keeps the list turns auto-merge off on the queued pull requests (`gh pr merge N --disable-auto`) and back on when main is green. The fix goes to the front.
+- **Two fix pull requests that each fail on the other's fault** are combined into one.
+
+## A red check
+
+Do these in order. Do not touch the code until step 3.
+
+1. Read the failing job's log (`gh run view <id> --log-failed`) before anything else. Read every failing job, not the first.
+2. Reproduce it on the Mac at that commit.
+3. Sort it into one of four kinds:
+   - **This change broke it.** Fix the code, and add a test.
+   - **The test is wrong.** Fix the test, and say why in the commit.
+   - **It fails on `origin/main` too.** Stop. Tell whoever keeps the list. Change nothing: the line stops and one fix goes to the front.
+   - **It cannot be reproduced and passes on one re-run.** Re-run once, no more. Then add `@flaky` to its title (`playwright.config.js` leaves those out of the gating run, and the `e2e-flaky` job runs them without blocking) and open an issue labelled `flaky-test` with the log and what you tried. The issue must record the attempt to find the cause. A unit test set aside the same way uses `it.skipIf(!process.env.FV_FLAKY)` with `@flaky` in its title; `FV_FLAKY=1 npx vitest run` runs it. Fixing it is its own pull request.
+4. Never: re-run until green, raise a timeout to pass, weaken or delete an assertion, or tag a test `@flaky` before looking for the cause.
+
+A test that fails twice under load is a lead before it is noise. Run it alone, then trace what the app did: more than one "flake" has turned out to be a real bug (a menu closed by a late redraw; the phone grader naming a passed student; a test server without Range support; an old clock).
 
 ## Reading the results
 
@@ -89,7 +110,7 @@ A test that fails twice under load is a lead before it is noise. Run it alone, t
 
 ## A pull request with a migration
 
-Rehearse it locally first (`docs/migrations.md`) and push it once, with the live schema snapshot, so the database drift check runs once and passes.
+Rehearse it locally first (`docs/migrations.md`) and push it once, with the live schema snapshot. The order for applying it is in "More than one pull request".
 
 ## Hooks
 

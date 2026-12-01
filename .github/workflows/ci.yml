@@ -115,11 +115,23 @@ jobs:
 
       # Fails when docs/schema.generated.sql no longer matches the live
       # database; the live snapshot is uploaded so it can be committed.
+      # On a pull request it runs only when the diff touches a database file.
+      # Before, every migration applied to the live database turned every
+      # open pull request red here until a "main matches live" pull request
+      # merged. A pull request that changes no database file cannot make the
+      # snapshot wrong, and main still runs this on every push.
       - name: Check the schema snapshot matches the live database
         id: schema-snapshot
         env:
           DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
         run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            if ! git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" \
+              | grep -Eq '^(migrations/|docs/schema\.generated\.sql$|schema\.sql$|scripts/schema-snapshot\.mjs$|scripts/db-baseline\.sql$)'; then
+              echo "::notice::Schema snapshot check skipped: this pull request changes no migration, schema or snapshot file. Main checks it after every merge."
+              exit 0
+            fi
+          fi
           if [ -z "$DATABASE_URL" ]; then
             echo "::notice::Schema snapshot check skipped: the FV_SCHEMA_READER_URL secret is not set."
             exit 0
