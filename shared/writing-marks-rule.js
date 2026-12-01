@@ -58,6 +58,10 @@ window.WritingMarkRule = (function () {
     red: [255, 0, 0],
     orange: [255, 165, 0],
     purple: [128, 0, 128],
+    navy: [0, 0, 128],
+    teal: [0, 128, 128],
+    maroon: [128, 0, 0],
+    olive: [128, 128, 0],
     white: [255, 255, 255],
     black: [0, 0, 0],
   };
@@ -169,8 +173,9 @@ window.WritingMarkRule = (function () {
       var named = /\bwm-hl-([ygbp])\b/.exec(cls);
       if (named) return named[1];
     }
+    // Word's clipboard names its highlight by a CSS colour (lime, aqua, silver…): grey is still a highlight.
     var mso = styleValue(st, 'mso-highlight');
-    if (mso) return wordColour(mso.replace(/[^a-z]/g, ''));
+    if (mso) return wordColour(mso) || nearest(mso) || (/^(none|white|transparent)$/.test(mso) ? '' : 'y');
     if (!INLINE.test(tag)) return null;
     var bg = styleValue(st, 'background-color');
     if (bg === null) {

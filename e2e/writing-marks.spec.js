@@ -11,7 +11,41 @@ const SHOTS = process.env.FV_SHOTS || '';
 const WIDE_FONT =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
-async function demo(page, marks = true) {
+// eslint-disable-next-line no-undef
+const fflate = require('../vendor/fflate/fflate.min.js');
+const enc = s => new TextEncoder().encode(s);
+/* A Word file with these paragraphs' XML (as e2e/student-word-file.spec.js builds them). */
+const wordFile = (name, body) => ({
+  name,
+  mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  buffer: Buffer.from(
+    fflate.zipSync({
+      '[Content_Types].xml': enc(
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      ),
+      '_rels/.rels': enc(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      ),
+      'word/document.xml': enc(
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
+          body +
+          '</w:body></w:document>',
+      ),
+    }),
+  ),
+});
+const mr = t => `<m:r><m:t>${t}</m:t></m:r>`;
+const LAB = wordFile(
+  'Density Lab.docx',
+  '<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>The density was 2.7 g/cm</w:t></w:r>' +
+    '<w:r><w:rPr><w:highlight w:val="yellow"/><w:vertAlign w:val="superscript"/></w:rPr><w:t>3</w:t></w:r></w:p>' +
+    `<w:p><w:r><w:t xml:space="preserve">So </w:t></w:r><m:oMath><m:sSup><m:e>${mr('x')}</m:e><m:sup>${mr('2')}</m:sup></m:sSup>${mr('+3x−4=0')}</m:oMath></w:p>` +
+    `<w:p><m:oMath><m:m><m:mr><m:e>${mr('1')}</m:e><m:e>${mr('0')}</m:e></m:mr></m:m></m:oMath></w:p>`,
+);
+
+async function demo(page, marks = true, write = true) {
   const posts = [];
   page.on('request', req => {
     if (/functions\/v1\//.test(req.url())) posts.push(req.url());
@@ -35,6 +69,7 @@ async function demo(page, marks = true) {
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
     .getByRole('button', { name: 'Send My Work' })
     .click();
+  if (!write) return { posts, errors };
   await page.getByRole('button', { name: 'Write It Here' }).click();
   const sheet = page.getByRole('textbox', { name: 'Your writing' });
   await expect(sheet).toBeFocused();
@@ -309,5 +344,24 @@ test.describe('pastes and how marks look', () => {
       hl: 'rgb(255, 241, 118)',
       ink: 'rgb(29, 29, 31)',
     });
+  });
+
+  test('Check Your Writing from Word (64): the highlight and cm³ come across, x² + 3x − 4 = 0 as text, a matrix named with Send a PDF', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { errors } = await demo(page, true, false);
+    await page.locator('label', { hasText: 'Choose a File' }).locator('input').first().setInputFiles(LAB);
+    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
+    await expect(page.locator('.sp-wd-warn-words')).toHaveText('1 equation didn’t come across.');
+    await expect(page.locator('.sp-wd-warn').getByText('Send a PDF')).toBeVisible();
+    const words = page.locator('.sp-wd-sheet-words');
+    await expect(words.locator('mark.wm-hl-y')).toHaveText(['The density was 2.7 g/cm', '3']);
+    await expect(words.locator('mark.wm-hl-y sup')).toHaveText('3');
+    await expect(words.locator('p').nth(1)).toHaveText('So x2+3x−4=0');
+    await expect(words.locator('p').nth(1).locator('sup')).toHaveText('2');
+    await fits(page);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/64-word-check.png` });
+    expect(errors).toEqual([]);
   });
 });
