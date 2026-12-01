@@ -24,7 +24,10 @@ const live = readFileSync(new URL('rec-data-live.js', dir), 'utf-8');
 const liveBlock = live.slice(live.indexOf('ROUTES: {'), live.indexOf('},', live.indexOf('ROUTES: {')));
 // And a take's, beside s/take-sync-live.js (TakeSyncLive.ROUTES, 2026120107).
 const takeLive = readFileSync(new URL('take-sync-live.js', dir), 'utf-8');
-const takeBlock = takeLive.slice(takeLive.indexOf('ROUTES: {'), takeLive.indexOf('}', takeLive.indexOf('ROUTES: {')));
+const takeBlock = takeLive.slice(
+  takeLive.indexOf('TL_ROUTES = {'),
+  takeLive.indexOf('}', takeLive.indexOf('TL_ROUTES = {')),
+);
 const listed = new Set(
   [
     ...block.matchAll(/^\s*'?([a-z-]+)'?: 1,/gm),
@@ -79,15 +82,18 @@ describe("the student page's class routes", () => {
     expect(page.indexOf('src="send-kept.js"')).toBeLessThan(page.indexOf('src="app.js"'));
   });
 
-  it('takes in the five rec-take routes (take-routes.ts), through TakeSyncLive.ROUTES, loaded before app.js', () => {
+  it('takes in the five rec-take routes (take-routes.ts), added to RecDataLive.ROUTES, loaded before app.js', () => {
     const take = readFileSync(new URL('take-sync-live.js', dir), 'utf-8');
-    const routes = take.slice(take.indexOf('ROUTES: {'), take.indexOf('}', take.indexOf('ROUTES: {')));
+    const routes = take.slice(take.indexOf('TL_ROUTES = {'), take.indexOf('}', take.indexOf('TL_ROUTES = {')));
     const named = new Set([...routes.matchAll(/'([a-z-]+)': 1/g)].map(m => m[1]));
     expect([...named].sort()).toEqual(Object.keys(TAKE_ROUTES).sort());
     for (const m of take.matchAll(/ask(?:Class)?\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
-    expect(app).toContain('(window).TakeSyncLive?.ROUTES');
+    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
+    expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
+    expect(app).toContain('(window).RecDataLive?.ROUTES');
     const page = readFileSync(new URL('index.html', dir), 'utf-8');
     expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="take-sync.js"'));
+    expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="rec-data-live.js"'));
     expect(page.indexOf('src="take-sync-live.js"')).toBeLessThan(page.indexOf('src="app.js"'));
   });
 });

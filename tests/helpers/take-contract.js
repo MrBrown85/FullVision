@@ -10,7 +10,9 @@
  *
  * A harness (what describeTakeContract's `make()` returns) wraps one half:
  *   sync                 a TakeSync signed in as student STUDENT
- *   reopen(student?)     a new TakeSync on the SAME device store, as a new session or reload (memory empty)
+ *   reopen(student?)     a new TakeSync on the SAME device (its store and its device id), as a new session or reload
+ *                        (memory empty)
+ *   other(student?)      a new TakeSync on ANOTHER device: its own empty store and its own device id
  *   otherDevice()        a new TakeSync for STUDENT with its OWN empty device store (the server's copy is shared)
  *   network(on)          every call to the server fails when off ('network')
  *   expireLinks()        every upload link handed out so far has run out
@@ -125,7 +127,8 @@ export function describeTakeContract(name, make) {
       expect(h.server.pieces(AID, STUDENT)).toEqual([0, 1, 2]);
       const u = await h.sync.unfinished(AID);
       checkUnfinished(u);
-      expect(u).toMatchObject({ pieces: 3, ms: 30000, mime: MIME, elsewhere: true });
+      // The device that recorded it: never elsewhere (Colin, Dec 1 2026: elsewhere means ANOTHER device).
+      expect(u).toMatchObject({ pieces: 3, ms: 30000, mime: MIME, elsewhere: false });
       const rec = await h.sync.recover(AID);
       expect(rec).toMatchObject({ mime: MIME, ms: 30000 });
       expect(await read(rec.blob)).toEqual([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
@@ -293,6 +296,25 @@ export function describeTakeContract(name, make) {
       checkUnfinished(u);
       expect(u.elsewhere).toBe(false);
       expect(u.lastAt).toBe('2026-12-01T18:00:00.000Z');
+    });
+
+    it('the same device reopening within 60 seconds gets its take back; another device then sees it is elsewhere', async () => {
+      const take = begin();
+      pushAll(h.sync, take, [0, 1, 2]);
+      await h.advance(0);
+      h.sync.signedOut(); // the app dropped
+      await h.advance(5000);
+      const again = h.reopen();
+      expect(again.deviceId).toBe(h.sync.deviceId);
+      const mine = await again.unfinished(AID);
+      checkUnfinished(mine);
+      expect(mine).toMatchObject({ pieces: 3, elsewhere: false });
+      expect((await again.recover(AID)).ms).toBe(30000);
+      const other = h.other();
+      expect(other.deviceId).not.toBe(h.sync.deviceId);
+      expect((await other.unfinished(AID)).elsewhere).toBe(true);
+      await h.advance(LIMITS.elsewhereMs);
+      expect((await other.unfinished(AID)).elsewhere).toBe(false);
     });
 
     it('nothing unfinished is null, from any device, and a lost device loses nothing the server holds', async () => {

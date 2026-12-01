@@ -6,6 +6,8 @@ interface TakeSyncTake {
   mime: string;
   student: string;
   startedAt: number;
+  // this device's id (TakeSync.deviceId): random, made once, kept on the device
+  device?: string;
 }
 interface TakeSyncUnfinished {
   takeId: string;
@@ -39,6 +41,7 @@ interface TakeSyncApi {
   useDemo(on: boolean | null): void;
   lose(): Promise<void>;
   device: any;
+  deviceId: string;
   limits: {
     intervalMs: number;
     pieceMaxBytes: number;
@@ -66,12 +69,12 @@ interface TakeSyncHalf {
     opts?: { keepalive?: boolean },
   ): Promise<void>;
   drop(take: TakeSyncTake): Promise<void>;
-  list(aid: string, student: string): Promise<TakeSyncUnfinished | null>;
-  read(aid: string, student: string): Promise<{ mime: string; ms: number; pieces: Blob[] } | null>;
+  list(aid: string, student: string, device?: string): Promise<TakeSyncUnfinished | null>;
+  read(aid: string, student: string, device?: string): Promise<{ mime: string; ms: number; pieces: Blob[] } | null>;
 }
 interface Window {
   TakeSync: TakeSyncApi;
-  TakeSyncMake(opts?: { store?: any; student?: string; demo?: boolean | null }): TakeSyncApi;
+  TakeSyncMake(opts?: { store?: any; student?: string; demo?: boolean | null; deviceId?: string }): TakeSyncApi;
   TakeSyncLive?: TakeSyncHalf;
   TakeSyncDemo: { half: TakeSyncHalf; sim: any; server: any };
   TakeSyncQueue: { create(env: any): any; BATCH: number };

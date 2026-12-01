@@ -32,7 +32,6 @@ export function fakeTakeWorld() {
   };
   const course = uuid('course');
   const w = { takes: new Map(), objects: new Map(), online: true, epoch: 0, puts: [], linkCalls: 0 };
-  const sessionOf = token => 'session-of-' + token;
   const prefix = t => [course, t.aid, t.enrollment, t.id].join('/') + '/';
 
   function landed(t) {
@@ -45,7 +44,7 @@ export function fakeTakeWorld() {
     }
     return out.sort((a, b) => a.seq - b.seq);
   }
-  function takeJson(t) {
+  function takeJson(t, device) {
     const l = landed(t);
     let run = 0;
     while (l[run] && l[run].seq === run) run++;
@@ -62,7 +61,7 @@ export function fakeTakeWorld() {
       landed: l.length,
       bytes: l.reduce((n, x) => n + x.bytes, 0),
       ms,
-      elsewhere: last !== null && last > Date.now() - 60000,
+      elsewhere: last !== null && last > Date.now() - 60000 && t.device !== device,
     };
   }
   const mine = (id, e) => {
@@ -74,17 +73,17 @@ export function fakeTakeWorld() {
     for (const p of [...w.objects.keys()]) if (p.startsWith(prefix(t))) w.objects.delete(p);
   };
 
-  function start([s, e, a, mime, id, replace]) {
+  function start([, e, a, mime, id, replace, device]) {
     const had = w.takes.get(id);
     if (had) {
       if (had.enrollment !== e || had.aid !== a || had.mime !== mime) return { ok: false, error: 'not_found' };
-      return { ok: true, replayed: true, take: takeJson(had) };
+      return { ok: true, replayed: true, take: takeJson(had, device) };
     }
     const old = [...w.takes.values()].find(t => t.aid === a && t.enrollment === e);
     if (old) {
       const l = landed(old);
       const lastAt = Math.max(old.startedAt, ...l.map(x => x.at));
-      if (old.session !== sessionOf(s) && lastAt > Date.now() - 60000) return { ok: false, error: 'elsewhere' };
+      if (old.device !== device && lastAt > Date.now() - 60000) return { ok: false, error: 'elsewhere' };
       if (replace !== old.id)
         return { ok: false, error: 'take_exists', take_id: old.id, started_at: iso(old.startedAt) };
       drop(old);
@@ -94,16 +93,16 @@ export function fakeTakeWorld() {
       aid: a,
       enrollment: e,
       mime,
-      session: sessionOf(s),
+      device,
       startedAt: Date.now(),
       pieceMs: [],
       linksTo: 0,
     };
     w.takes.set(id, t);
-    return { ok: true, replayed: false, take: takeJson(t) };
+    return { ok: true, replayed: false, take: takeJson(t, device) };
   }
 
-  function links([s, e, id, from, count, ms]) {
+  function links([, e, id, from, count, ms, device]) {
     const t = mine(id, e);
     if (!t) return { ok: false, error: 'gone' };
     const n = Number(count);
@@ -113,12 +112,12 @@ export function fakeTakeWorld() {
     const paths = [];
     for (let seq = f; n > 0 && seq < Math.min(f + n, 1100); seq++) paths.push({ seq, path: prefix(t) + seq });
     t.linksTo = Math.max(t.linksTo, f + n);
-    t.session = sessionOf(s);
+    t.device = device;
     const hi = f + Math.max(n, 1);
     return {
       ok: true,
       bucket: 'student-takes',
-      take: takeJson(t),
+      take: takeJson(t, device),
       paths,
       landed: landed(t)
         .filter(x => x.seq >= f && x.seq < hi)
@@ -126,14 +125,14 @@ export function fakeTakeWorld() {
     };
   }
 
-  function read([, e, id, from]) {
+  function read([, e, id, from, device]) {
     const t = mine(id, e);
     if (!t) return { ok: false, error: 'gone' };
     const l = landed(t).filter(x => x.seq >= Number(from));
     return {
       ok: true,
       bucket: 'student-takes',
-      take: takeJson(t),
+      take: takeJson(t, device),
       pieces: l.slice(0, 200).map(x => ({ seq: x.seq, bytes: x.bytes, path: prefix(t) + x.seq })),
       more: l.length > 200,
     };
@@ -146,9 +145,9 @@ export function fakeTakeWorld() {
       if (sql === SQL.links) return links(params);
       if (sql === SQL.read) return read(params);
       if (sql === SQL.list) {
-        const [, e, a] = params;
+        const [, e, a, device] = params;
         const takes = [...w.takes.values()].filter(t => t.enrollment === e && (a === null || t.aid === a));
-        return { ok: true, takes: takes.map(takeJson) };
+        return { ok: true, takes: takes.map(t => takeJson(t, device)) };
       }
       if (sql === SQL.drop) {
         const t = mine(params[2], params[1]);

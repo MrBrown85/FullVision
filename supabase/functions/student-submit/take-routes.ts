@@ -4,7 +4,11 @@
 // piece goes straight from the device to Storage through an upload link signed here, and back only through a
 // download link signed here: the bucket student-takes is closed to every role but this function's service key.
 //
-//   {route: 'rec-take-start', session, enrollment_id, assessment_id, take_id, mime, replace_take?}
+// Every route but the drop carries `device`, the device's own random id (made once and kept on it, never a fingerprint):
+// it goes to the database only as its SHA-256, and says which device a take's newest piece came from, so another
+// device is told the take is going on elsewhere and the same one reopening is not.
+//
+//   {route: 'rec-take-start', session, enrollment_id, device, assessment_id, take_id, mime, replace_take?}
 //        -> rec_take_start: the take (its id is the device's). { ok, replayed, take }
 //   {route: 'rec-take-links', ..., take_id, from, count, ms?: [[seq, ms], ...]}
 //        -> rec_take_links; then one upload link for each name the database gave, after its parts are checked to be
@@ -26,6 +30,7 @@
 //
 // Kept free of Deno and database imports, as handler.ts is.
 import { isAudioType } from '../_shared/audio-check.ts';
+import { sha256Hex } from '../_shared/jpeg-check.ts';
 import { TAKE_BUCKET, takePathParts } from '../_shared/storage-rest.ts';
 import {
   CHANGE_ERRORS,
@@ -72,11 +77,11 @@ const SIGN_AT_ONCE = 10;
 // The caller's hashed address is last, as every student_submit function takes it. JSON goes as text cast to jsonb.
 export const SQL = {
   start:
-    'select student_submit.rec_take_start($1::text, $2::uuid, $3::uuid, $4::text, $5::uuid, $6::uuid, $7::text) as r',
+    'select student_submit.rec_take_start($1::text, $2::uuid, $3::uuid, $4::text, $5::uuid, $6::uuid, $7::text, $8::text) as r',
   links:
-    'select student_submit.rec_take_links($1::text, $2::uuid, $3::uuid, $4::text::integer, $5::text::integer, $6::text::jsonb, $7::text) as r',
-  list: 'select student_submit.rec_take_list($1::text, $2::uuid, $3::uuid, $4::text) as r',
-  read: 'select student_submit.rec_take_read($1::text, $2::uuid, $3::uuid, $4::text::integer, $5::text) as r',
+    'select student_submit.rec_take_links($1::text, $2::uuid, $3::uuid, $4::text::integer, $5::text::integer, $6::text::jsonb, $7::text, $8::text) as r',
+  list: 'select student_submit.rec_take_list($1::text, $2::uuid, $3::uuid, $4::text, $5::text) as r',
+  read: 'select student_submit.rec_take_read($1::text, $2::uuid, $3::uuid, $4::text::integer, $5::text, $6::text) as r',
   drop: 'select student_submit.rec_take_drop($1::text, $2::uuid, $3::uuid, $4::text) as r',
 };
 
@@ -101,6 +106,12 @@ export const ERRORS: Record<string, readonly string[]> = {
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$/;
 const time = (v: unknown): string | null => (typeof v === 'string' && ISO.test(v) ? v : null);
 const count = (v: unknown, hi: number): number => (whole(v, 0, hi) ? v : 0);
+const DEVICE = /^[A-Za-z0-9-]{8,64}$/;
+
+/** The device's id as the database is given it: its SHA-256, or null when the request has none of the right shape. */
+export async function deviceHash(v: unknown): Promise<string | null> {
+  return typeof v === 'string' && DEVICE.test(v) ? sha256Hex(new TextEncoder().encode(v)) : null;
+}
 
 /** A take as the page reads it, rebuilt from the keys the SQL sends. */
 export function takeShape(v: unknown): Json {
@@ -164,24 +175,24 @@ export function makeTakeRoutes(opts: TakeOptions) {
   const { db, store } = opts;
   const now = opts.now || Date.now;
 
-  async function start(body: Json, s: string, e: string, hash: string): Promise<SendAnswer> {
+  async function start(body: Json, s: string, e: string, hash: string, device: string): Promise<SendAnswer> {
     const a = uuid(body.assessment_id);
     const t = uuid(body.take_id);
     const replace = body.replace_take == null ? null : uuid(body.replace_take);
     if (!a || !t || typeof body.mime !== 'string' || !isAudioType(body.mime)) return bad();
     if (body.replace_take != null && !replace) return bad();
-    const r = await db.call(SQL.start, [s, e, a, body.mime, t, replace, hash]);
+    const r = await db.call(SQL.start, [s, e, a, body.mime, t, replace, device, hash]);
     if (!good(r)) return ok(refuse(r, ERRORS['rec-take-start']));
     return ok({ ok: true, replayed: r.replayed === true, take: takeShape(r.take) });
   }
 
-  async function links(body: Json, s: string, e: string, hash: string): Promise<SendAnswer> {
+  async function links(body: Json, s: string, e: string, hash: string, device: string): Promise<SendAnswer> {
     const t = uuid(body.take_id);
     const report = lengths(body.ms);
     if (!t || !whole(body.from, 0, MAX_PIECES) || !whole(body.count, 0, LINK_BATCH) || report === undefined)
       return bad();
     if (!store) return server();
-    const r = await db.call(SQL.links, [s, e, t, String(body.from), String(body.count), report, hash]);
+    const r = await db.call(SQL.links, [s, e, t, String(body.from), String(body.count), report, device, hash]);
     if (!good(r)) return ok(refuse(r, ERRORS['rec-take-links']));
     const want = names(r, e, t);
     const urls: string[] = new Array(want.length);
@@ -199,12 +210,12 @@ export function makeTakeRoutes(opts: TakeOptions) {
     });
   }
 
-  async function read(body: Json, s: string, e: string, hash: string): Promise<SendAnswer> {
+  async function read(body: Json, s: string, e: string, hash: string, device: string): Promise<SendAnswer> {
     const t = uuid(body.take_id);
     const from = body.from == null ? 0 : body.from;
     if (!t || !whole(from, 0, MAX_PIECES)) return bad();
     if (!store) return server();
-    const r = await db.call(SQL.read, [s, e, t, String(from), hash]);
+    const r = await db.call(SQL.read, [s, e, t, String(from), device, hash]);
     if (!good(r)) return ok(refuse(r, ERRORS['rec-take-read']));
     const want = names(r, e, t);
     const sizes = new Map(list(r.pieces).map(x => [(x as Json).seq, (x as Json).bytes]));
@@ -233,14 +244,6 @@ export function makeTakeRoutes(opts: TakeOptions) {
     const s = session(body);
     const e = uuid(body.enrollment_id);
     if (!s || !e) return bad();
-    if (route === 'rec-take-start') return start(body, s, e, hash);
-    if (route === 'rec-take-links') return links(body, s, e, hash);
-    if (route === 'rec-take-read') return read(body, s, e, hash);
-    if (route === 'rec-take-list') {
-      const a = body.assessment_id == null ? null : uuid(body.assessment_id);
-      if (body.assessment_id != null && !a) return bad();
-      return simple(route, SQL.list, [s, e, a, hash]);
-    }
     if (route === 'rec-take-drop') {
       const t = uuid(body.take_id);
       if (!t) return bad();
@@ -248,6 +251,16 @@ export function makeTakeRoutes(opts: TakeOptions) {
       // A take deleted queues its pieces: the worker runs after the answer.
       await opts.removal.after(route);
       return out;
+    }
+    const device = await deviceHash(body.device);
+    if (!device) return bad();
+    if (route === 'rec-take-start') return start(body, s, e, hash, device);
+    if (route === 'rec-take-links') return links(body, s, e, hash, device);
+    if (route === 'rec-take-read') return read(body, s, e, hash, device);
+    if (route === 'rec-take-list') {
+      const a = body.assessment_id == null ? null : uuid(body.assessment_id);
+      if (body.assessment_id != null && !a) return bad();
+      return simple(route, SQL.list, [s, e, a, device, hash]);
     }
     return bad();
   };

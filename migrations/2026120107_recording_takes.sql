@@ -16,7 +16,7 @@
 --      functions below have named the file. A second bucket because student-audio takes audio types only.
 --   2. public.recording_take: a student's unfinished take of one piece. One per student per piece (unique). Its id
 --      is the device's (made when the recording began), its audio type, when it began and when names were last
---      given, the device session that last asked, what landed (sizes: piece n's bytes at sizes[n + 1], 0 where none)
+--      given, the device its newest piece came from (a SHA-256 of that device's random id, never the id), what landed (sizes: piece n's bytes at sizes[n + 1], 0 where none)
 --      and each piece's length as the device said it (piece_ms, the same way); at most 1,100 pieces. A row is a take
 --      not yet finished: it is deleted when the take ends, so it needs no state. Row security on, no grant to any API
 --      role, reached only through functions. A piece's file is <class>/<piece>/<student>/<take>/<n>, n from 0 to
@@ -26,7 +26,9 @@
 --        student_submit.rec_take_links   rec-take-links   names for the next pieces (60 at a time), what of them landed,
 --                                                         and each piece's length as the device says it
 --        student_submit.rec_take_list    rec-take-list    the student's unfinished takes, and whether one is going on
---                                                         another device
+--                                                         another device (elsewhere: its newest piece came from
+--                                                         ANOTHER device in the last 60 seconds; the same device
+--                                                         reopening always gets its take back, Colin, Dec 1 2026)
 --        student_submit.rec_take_read    rec-take-read    the names of the pieces that landed, 200 at a time
 --        student_submit.rec_take_drop    rec-take-drop    the take deleted (Start Over, Cancel, kept as a part)
 --      Helpers no role may call: public._take_prefix, _take_landed, _take_last_at, _take_expire,
@@ -45,13 +47,16 @@
 --   keeps taking pieces until it ends, even if the piece closes meanwhile; whether the part can then be sent is the
 --   send rules' to decide.
 --   One unfinished take per student per piece. A second start for the same piece is refused: elsewhere when the
---   take had a piece (or began) in the last 60 seconds on another device session, else take_exists with its id; the
+--   take had a piece (or began) in the last 60 seconds on another device, else take_exists with its id; the
 --   device replaces it only by naming that id (p_replace_take), never by accident. Starting the same take id again
 --   (the device after a sign-in, carrying its unsent pieces) answers the same take.
 --   Pieces: numbered 0 to 1099 (10 seconds each: 3 hours), at most 256 KB each (the bucket's limit). Names are given
 --   at most 60 at a time and again when a link may have run out; an upload never overwrites a piece that landed.
 --   What landed is read from storage's own table, never from what a device says; the device says only each piece's
 --   length, for the time a recovery shows.
+--   Each device has its own random id, made once and kept on it (never a fingerprint); the edge function gives the
+--   database only its SHA-256. The take keeps the device its newest piece came from: another device is told the take
+--   is going on elsewhere for 60 seconds after a piece; the same device reopening always gets its take back.
 --   Limits: start and links count as the student's recording writes (600 an hour a card, with the part writes). A
 --   take's bytes count against the student's own hourly upload of 1 GB (with their parts started that hour: pieces
 --   landed in the hour, and each name given in the last two hours and not yet used counted at 256 KB), never
@@ -164,13 +169,13 @@ begin
             ('public._take_expire(uuid)', '4c493d051285510ccef057b9be7f74ec'),
             ('public._recording_take_removed()', '4dc3f3d52877a001cee13d8aa14e0475'),
             ('public._recording_take_left()', '1565ec17048d74df7047699a6a9391a0'),
-            ('student_submit._take_json(public.recording_take)', '6d36d9ec5b0b3e8728810c541111b6f7'),
+            ('student_submit._take_json(public.recording_take,text)', '78860ae1a58e498746a902173c6e0354'),
             ('student_submit._take_paths(public.recording_take,integer,integer)', '035f2c80f304a6eb1002335cd38690c0'),
             ('student_submit._take_hour_bytes(uuid)', '049f5412935f70910e0ac2020b7611f9'),
-            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)', '8f71a000458634e431bc1813f927382a'),
-            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)', '0ffa10a26e40fee7d1472879d71d57e0'),
-            ('student_submit.rec_take_list(text,uuid,uuid,text)', 'cf01736f6f2e775379fa686d86702cf5'),
-            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', '7d3806d9a9fa6578fe511a1650c2f9f1'),
+            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '0b1c06779335cbbd5537193c93a0d6e9'),
+            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', 'a7c3a5188d02d8a24e4ce7b295671316'),
+            ('student_submit.rec_take_list(text,uuid,uuid,text,text)', 'e1b5762bc51a1ad2579320cdd5af4176'),
+            ('student_submit.rec_take_read(text,uuid,uuid,integer,text,text)', 'b6772bb0c34cfbf145ecb9a67595620a'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
@@ -191,13 +196,13 @@ begin
                       ('public._take_expire(uuid)'),
                       ('public._recording_take_removed()'),
                       ('public._recording_take_left()'),
-                      ('student_submit._take_json(public.recording_take)'),
+                      ('student_submit._take_json(public.recording_take,text)'),
                       ('student_submit._take_paths(public.recording_take,integer,integer)'),
                       ('student_submit._take_hour_bytes(uuid)'),
-                      ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)'),
-                      ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)'),
-                      ('student_submit.rec_take_list(text,uuid,uuid,text)'),
-                      ('student_submit.rec_take_read(text,uuid,uuid,integer,text)'),
+                      ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)'),
+                      ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)'),
+                      ('student_submit.rec_take_list(text,uuid,uuid,text,text)'),
+                      ('student_submit.rec_take_read(text,uuid,uuid,integer,text,text)'),
                       ('student_submit.rec_take_drop(text,uuid,uuid,text)')
                       -- FINGERPRINTS-END
                   ) as v(fn))) then
@@ -209,7 +214,7 @@ begin
               from pg_attribute a where a.attrelid = to_regclass('public.recording_take') and a.attnum > 0 and not a.attisdropped)
            is distinct from
            -- FINGERPRINTS-BEGIN columns
-           'id uuid, course_id uuid, assessment_id uuid, enrollment_id uuid, mime text, links_to integer, sizes integer[], piece_ms integer[], session_id uuid, started_at timestamp with time zone, links_at timestamp with time zone, last_piece_at timestamp with time zone'
+           'id uuid, course_id uuid, assessment_id uuid, enrollment_id uuid, mime text, links_to integer, sizes integer[], piece_ms integer[], device_hash text, started_at timestamp with time zone, links_at timestamp with time zone, last_piece_at timestamp with time zone'
            -- FINGERPRINTS-END
     then
         raise exception 'public.recording_take is there and is not as this file makes it. Nothing was changed.';
@@ -266,7 +271,7 @@ create table if not exists public.recording_take (
     links_to      integer not null default 0 check (links_to between 0 and 1100),
     sizes         integer[] not null default '{}',
     piece_ms      integer[] not null default '{}',
-    session_id    uuid,
+    device_hash   text check (device_hash is null or device_hash collate "C" ~ '^[0-9a-f]{64}$'),
     started_at    timestamptz not null default now(),
     links_at      timestamptz not null default now(),
     last_piece_at timestamptz,
@@ -447,7 +452,7 @@ end
 $triggers$;
 
 -- == 5. The routes' helpers ==
-create or replace function student_submit._take_json(p_take public.recording_take)
+create or replace function student_submit._take_json(p_take public.recording_take, p_device text)
  returns jsonb
  language plpgsql
  stable security definer
@@ -456,8 +461,9 @@ as $function$
 -- A take as the student's page reads it (2026120107). pieces is the unbroken run from piece 0 (all a recovery can
 -- join) and ms its length: each piece's length as the device said it (rec_take_links), or 10 seconds, the device's
 -- interval, for a piece whose length never reached here (the last one, sent as a page closed). last_at is when the
--- newest piece landed; elsewhere, a piece landed in the last 60 seconds: a device is recording it now, so another
--- offers neither recovery nor Start Over.
+-- newest piece landed; elsewhere, its newest piece landed in the last 60 seconds from ANOTHER device than the one
+-- asking (p_device, a hash of that device's random id): that device is recording it now, so this one offers neither
+-- recovery nor Start Over. The same device reopening (the app dropped) always gets its own take back.
 declare
     _l    jsonb := public._take_landed(p_take);
     _run  int := (_l->>'run')::int;
@@ -469,7 +475,8 @@ begin
                               'ms', (select coalesce(sum(case when coalesce(p_take.piece_ms[g + 1], 0) > 0 then p_take.piece_ms[g + 1]
                                                               else 10000 end), 0)::bigint
                                        from generate_series(0, _run - 1) g),
-                              'elsewhere', coalesce(_last > now() - interval '60 seconds', false));
+                              'elsewhere', coalesce(_last > now() - interval '60 seconds', false)
+                                           and p_take.device_hash is distinct from p_device);
 end;
 $function$;
 
@@ -512,7 +519,7 @@ $function$;
 
 -- == 6. The routes ==
 create or replace function student_submit.rec_take_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_mime text,
-                                                         p_take_id uuid, p_replace_take uuid, p_ip_hash text)
+                                                         p_take_id uuid, p_replace_take uuid, p_device text, p_ip_hash text)
  returns jsonb
  language plpgsql
  security definer
@@ -521,23 +528,21 @@ as $function$
 -- A new take of this piece, where a part could be started (rec_part_start's rules). Its id is the device's (made
 -- when the recording began), so the same take started again, from this session or a later one of the same student,
 -- answers the same take. A take the student already has for the piece is replaced only when the device names it,
--- and never while a piece of it landed, or it began, in the last 60 seconds from another of the student's devices.
+-- and never while a piece of it landed, or it began, in the last 60 seconds from another device.
 declare
     _in  jsonb;
     _ctx jsonb;
     _t   recording_take%rowtype;
     _old recording_take%rowtype;
     _lim jsonb;
-    _ses uuid;
 begin
-    if p_take_id is null or p_mime is null
+    if p_take_id is null or p_mime is null or p_device is null or p_device collate "C" !~ '^[0-9a-f]{64}$'
        or p_mime not in ('audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav',
                          'audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac') then
-        raise exception 'a take is its id and audio type' using errcode = '22023';
+        raise exception 'a take is its id, audio type and device' using errcode = '22023';
     end if;
     _in := _send_session(p_session_token, p_enrollment_id);
     if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
-    _ses := (_in->>'session_id')::uuid;
     -- The piece's row, then the class (in _rec_ctx), the order Work Together's writes and a teacher's save or delete
     -- of the piece take them in. For no key update: it never waits on a key-share lock a row pointing at the piece takes.
     perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for no key update;
@@ -548,7 +553,7 @@ begin
         if _t.enrollment_id <> p_enrollment_id or _t.assessment_id <> p_assessment_id or _t.mime <> p_mime then
             return jsonb_build_object('ok', false, 'error', 'not_found');
         end if;
-        return jsonb_build_object('ok', true, 'replayed', true, 'take', _take_json(_t));
+        return jsonb_build_object('ok', true, 'replayed', true, 'take', _take_json(_t, p_device));
     end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
     if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
@@ -560,7 +565,7 @@ begin
     end if;
     select * into _old from recording_take where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id for update;
     if _old.id is not null then
-        if _old.session_id is distinct from _ses
+        if _old.device_hash is distinct from p_device
            and greatest(_old.started_at, (public._take_landed(_old)->>'last_at')::timestamptz) > now() - interval '60 seconds' then
             return jsonb_build_object('ok', false, 'error', 'elsewhere');
         end if;
@@ -575,20 +580,20 @@ begin
         delete from recording_take where id = _old.id;
         perform set_config('fv.work_removal_reason', '', true);
     end if;
-    insert into recording_take (id, course_id, assessment_id, enrollment_id, mime, session_id)
-    values (p_take_id, (_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id, p_mime, _ses)
+    insert into recording_take (id, course_id, assessment_id, enrollment_id, mime, device_hash)
+    values (p_take_id, (_ctx->>'course_id')::uuid, p_assessment_id, p_enrollment_id, p_mime, p_device)
     on conflict (id) do nothing
     returning * into _t;
     if _t.id is null then
         -- The same id taken a moment ago by another student or piece (never two devices' own: each makes its own).
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
-    return jsonb_build_object('ok', true, 'replayed', false, 'take', _take_json(_t));
+    return jsonb_build_object('ok', true, 'replayed', false, 'take', _take_json(_t, p_device));
 end;
 $function$;
 
 create or replace function student_submit.rec_take_links(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer,
-                                                         p_count integer, p_ms jsonb, p_ip_hash text)
+                                                         p_count integer, p_ms jsonb, p_device text, p_ip_hash text)
  returns jsonb
  language plpgsql
  security definer
@@ -596,7 +601,8 @@ create or replace function student_submit.rec_take_links(p_session_token text, p
 as $function$
 -- The student's take: names for pieces p_from to p_from + p_count - 1 (at most 60, below 1,100), what of those
 -- landed (from storage's own record, kept on the row), and the length of each piece the device reports (p_ms:
--- [[seq, ms], ...]). With p_count 0 it only reports. A take that began keeps taking pieces though its piece has
+-- [[seq, ms], ...]). With p_count 0 it only reports (the device does, after each piece it sends). The device asking
+-- is recorded as the one the newest piece came from. A take that began keeps taking pieces though its piece has
 -- closed since. Only the take's row is locked: nothing here waits on the piece or the class.
 declare
     _in    jsonb;
@@ -609,13 +615,14 @@ declare
     _x     jsonb;
 begin
     if p_take_id is null or p_from is null or p_from not between 0 and 1100 or p_count is null or p_count not between 0 and 60
+       or p_device is null or p_device collate "C" !~ '^[0-9a-f]{64}$'
        or (p_ms is not null and (jsonb_typeof(p_ms) <> 'array' or jsonb_array_length(p_ms) > 120
            or exists (select 1 from jsonb_array_elements(p_ms) x
                        where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 2
                           or jsonb_typeof(x->0) <> 'number' or jsonb_typeof(x->1) <> 'number'
                           or (x->>0) collate "C" !~ '^[0-9]{1,4}$' or (x->>1) collate "C" !~ '^[0-9]{1,6}$'
                           or (x->>0)::int > 1099 or (x->>1)::int not between 1 and 600000))) then
-        raise exception 'links are a take, a piece number from 0 to 1100, up to 60 pieces, and [piece, ms] pairs' using errcode = '22023';
+        raise exception 'links are a take, a piece number from 0 to 1100, up to 60 pieces, [piece, ms] pairs and a device' using errcode = '22023';
     end if;
     _in := _send_session(p_session_token, p_enrollment_id);
     if _in ? 'error' then return jsonb_build_object('ok', false, 'error', _in->>'error'); end if;
@@ -647,17 +654,18 @@ begin
            piece_ms = _ms,
            links_to = greatest(links_to, coalesce(_top, 0)),
            links_at = case when jsonb_array_length(_paths) > 0 then now() else links_at end,
-           session_id = (_in->>'session_id')::uuid
+           device_hash = p_device
      where id = _t.id
     returning * into _t;
-    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t), 'paths', _paths,
+    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t, p_device), 'paths', _paths,
                               'landed', coalesce((select jsonb_agg(jsonb_build_array(n - 1, s) order by n)
                                                     from unnest(_t.sizes) with ordinality as u(s, n)
                                                    where s > 0 and n - 1 >= p_from and n - 1 < p_from + greatest(p_count, 1)), '[]'::jsonb));
 end;
 $function$;
 
-create or replace function student_submit.rec_take_list(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
+create or replace function student_submit.rec_take_list(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_device text,
+                                                        p_ip_hash text)
  returns jsonb
  language plpgsql
  stable security definer
@@ -672,13 +680,14 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     return jsonb_build_object('ok', true, 'takes', coalesce((
-        select jsonb_agg(_take_json(t) order by t.started_at, t.id)
+        select jsonb_agg(_take_json(t, p_device) order by t.started_at, t.id)
           from recording_take t
          where t.enrollment_id = p_enrollment_id and (p_assessment_id is null or t.assessment_id = p_assessment_id)), '[]'::jsonb));
 end;
 $function$;
 
-create or replace function student_submit.rec_take_read(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer, p_ip_hash text)
+create or replace function student_submit.rec_take_read(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer,
+                                                        p_device text, p_ip_hash text)
  returns jsonb
  language plpgsql
  stable security definer
@@ -701,7 +710,7 @@ begin
     select * into _t from recording_take where id = p_take_id and enrollment_id = p_enrollment_id;
     if _t.id is null then return jsonb_build_object('ok', false, 'error', 'gone'); end if;
     _l := public._take_landed(_t);
-    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t),
+    return jsonb_build_object('ok', true, 'bucket', 'student-takes', 'take', _take_json(_t, p_device),
         'pieces', coalesce((select jsonb_agg(jsonb_build_object('seq', x.n - 1, 'bytes', x.s::int, 'path', public._take_prefix(_t) || (x.n - 1)::text) order by x.n)
                               from (select s, n from jsonb_array_elements_text(_l->'sizes') with ordinality as u(s, n)
                                      where s::int > 0 and n - 1 >= p_from order by n limit 200) x), '[]'::jsonb),
@@ -741,15 +750,15 @@ begin
     for _f in select unnest(array[
         'public._take_prefix(public.recording_take)', 'public._take_landed(public.recording_take)',
         'public._take_last_at(public.recording_take)', 'public._take_expire(uuid)', 'public._recording_take_removed()',
-        'public._recording_take_left()', 'student_submit._take_json(public.recording_take)',
+        'public._recording_take_left()', 'student_submit._take_json(public.recording_take,text)',
         'student_submit._take_paths(public.recording_take,integer,integer)', 'student_submit._take_hour_bytes(uuid)'
     ]) loop
         execute format('revoke all on function %s from public, anon, authenticated, service_role', to_regprocedure(_f));
     end loop;
     for _f in select unnest(array[
-        'student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)',
-        'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)',
-        'student_submit.rec_take_list(text,uuid,uuid,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text)',
+        'student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)',
+        'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)',
+        'student_submit.rec_take_list(text,uuid,uuid,text,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text,text)',
         'student_submit.rec_take_drop(text,uuid,uuid,text)'
     ]) loop
         execute format('revoke all on function %s from public, anon, authenticated, service_role', to_regprocedure(_f));
@@ -835,13 +844,13 @@ begin
             ('public._take_expire(uuid)', '4c493d051285510ccef057b9be7f74ec'),
             ('public._recording_take_removed()', '4dc3f3d52877a001cee13d8aa14e0475'),
             ('public._recording_take_left()', '1565ec17048d74df7047699a6a9391a0'),
-            ('student_submit._take_json(public.recording_take)', '6d36d9ec5b0b3e8728810c541111b6f7'),
+            ('student_submit._take_json(public.recording_take,text)', '78860ae1a58e498746a902173c6e0354'),
             ('student_submit._take_paths(public.recording_take,integer,integer)', '035f2c80f304a6eb1002335cd38690c0'),
             ('student_submit._take_hour_bytes(uuid)', '049f5412935f70910e0ac2020b7611f9'),
-            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)', '8f71a000458634e431bc1813f927382a'),
-            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)', '0ffa10a26e40fee7d1472879d71d57e0'),
-            ('student_submit.rec_take_list(text,uuid,uuid,text)', 'cf01736f6f2e775379fa686d86702cf5'),
-            ('student_submit.rec_take_read(text,uuid,uuid,integer,text)', '7d3806d9a9fa6578fe511a1650c2f9f1'),
+            ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '0b1c06779335cbbd5537193c93a0d6e9'),
+            ('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)', 'a7c3a5188d02d8a24e4ce7b295671316'),
+            ('student_submit.rec_take_list(text,uuid,uuid,text,text)', 'e1b5762bc51a1ad2579320cdd5af4176'),
+            ('student_submit.rec_take_read(text,uuid,uuid,integer,text,text)', 'b6772bb0c34cfbf145ecb9a67595620a'),
             ('student_submit.rec_take_drop(text,uuid,uuid,text)', 'd1cd4c885b93395f2229c32dda869cec'),
             ('public._work_drop_expired(uuid)', 'a4691034dafbb0a15df4654e15655852'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', '9865a1574ac02c32ec82a7d22a904a54'),
@@ -863,14 +872,14 @@ begin
             raise exception '% can be called by a role that should not. Nothing was changed.', _f.fn;
         end if;
     end loop;
-    if not has_function_privilege('service_role', to_regprocedure('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)'), 'execute') then
+    if not has_function_privilege('service_role', to_regprocedure('student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)'), 'execute') then
         raise exception 'the grants did not come out as written. Nothing was changed.';
     end if;
     if (select string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ', ' order by a.attnum)
           from pg_attribute a where a.attrelid = to_regclass('public.recording_take') and a.attnum > 0 and not a.attisdropped)
        is distinct from
        -- FINGERPRINTS-BEGIN columns
-       'id uuid, course_id uuid, assessment_id uuid, enrollment_id uuid, mime text, links_to integer, sizes integer[], piece_ms integer[], session_id uuid, started_at timestamp with time zone, links_at timestamp with time zone, last_piece_at timestamp with time zone'
+       'id uuid, course_id uuid, assessment_id uuid, enrollment_id uuid, mime text, links_to integer, sizes integer[], piece_ms integer[], device_hash text, started_at timestamp with time zone, links_at timestamp with time zone, last_piece_at timestamp with time zone'
        -- FINGERPRINTS-END
     then
         raise exception 'the table did not come out as written. Nothing was changed.';

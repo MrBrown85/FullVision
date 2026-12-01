@@ -28,11 +28,11 @@ RELIED = ['student_submit._send_session(text,uuid)', 'student_submit._session_cl
 PATCHED = ['public._work_drop_expired(uuid)', 'public._photo_keep_class(uuid,timestamp with time zone)', 'public.photo_lifecycle_nightly()']
 HELPERS = ['public._take_prefix(public.recording_take)', 'public._take_landed(public.recording_take)',
            'public._take_last_at(public.recording_take)', 'public._take_expire(uuid)', 'public._recording_take_removed()',
-           'public._recording_take_left()', 'student_submit._take_json(public.recording_take)',
+           'public._recording_take_left()', 'student_submit._take_json(public.recording_take,text)',
            'student_submit._take_paths(public.recording_take,integer,integer)', 'student_submit._take_hour_bytes(uuid)']
-ROUTES = ['student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)',
-          'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)',
-          'student_submit.rec_take_list(text,uuid,uuid,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text)',
+ROUTES = ['student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)',
+          'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text,text)',
+          'student_submit.rec_take_list(text,uuid,uuid,text,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text,text)',
           'student_submit.rec_take_drop(text,uuid,uuid,text)']
 NEW = HELPERS + ROUTES
 COLUMNS_SQL = """select string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ', ' order by a.attnum)
@@ -90,25 +90,31 @@ def world(tag, with_file=True):
 
 # == The edge function's calls ==
 def tok_of(w, e, tok): return tok or w.tok[e]
-def START(w, e=None, a=None, mime='audio/webm', replace=None, take=None, tok=None):
+def dev_of(w, e, tok, dev=None):
+    """The device a call comes from: given, or one device per session (so Cece's second session is her second
+    device). A SHA-256 of a device's random id, as the edge function sends it."""
+    import hashlib
+    return dev or hashlib.sha256(('device-' + tok_of(w, e, tok)).encode()).hexdigest()
+def START(w, e=None, a=None, mime='audio/webm', replace=None, take=None, tok=None, dev=None):
     """rec_take_start, and (as the live half does) the names for pieces 0 to 59 in 'paths'."""
     e = e or w.cece
-    r = S(w.d, "student_submit.rec_take_start(:t, :e, :a, :m, :k, :r, 'ip')", t=tok_of(w, e, tok), e=e, a=a or w.a, m=mime,
-          k=take or nid(), r=replace)
+    r = S(w.d, "student_submit.rec_take_start(:t, :e, :a, :m, :k, :r, :dv, 'ip')", t=tok_of(w, e, tok), e=e, a=a or w.a, m=mime,
+          k=take or nid(), r=replace, dv=dev_of(w, e, tok, dev))
     if r.get('ok'):
-        r['paths'] = S(w.d, "student_submit.rec_take_links(:t, :e, :k, 0, 60, null, 'ip')", t=tok_of(w, e, tok), e=e,
-                       k=r['take']['take_id']).get('paths')
+        r['paths'] = S(w.d, "student_submit.rec_take_links(:t, :e, :k, 0, 60, null, :dv, 'ip')", t=tok_of(w, e, tok), e=e,
+                       k=r['take']['take_id'], dv=dev_of(w, e, tok, dev)).get('paths')
     return r
-def LINKS(w, take, frm=0, count=60, ms=None, e=None, tok=None):
+def LINKS(w, take, frm=0, count=60, ms=None, e=None, tok=None, dev=None):
     e = e or w.cece
-    return S(w.d, "student_submit.rec_take_links(:t, :e, :k, :f, :n, :ms::text::jsonb, 'ip')", t=tok_of(w, e, tok), e=e, k=take,
-             f=frm, n=count, ms=None if ms is None else J(ms))
-def LIST(w, a=None, e=None, tok=None, every=False):
+    return S(w.d, "student_submit.rec_take_links(:t, :e, :k, :f, :n, :ms::text::jsonb, :dv, 'ip')", t=tok_of(w, e, tok), e=e, k=take,
+             f=frm, n=count, ms=None if ms is None else J(ms), dv=dev_of(w, e, tok, dev))
+def LIST(w, a=None, e=None, tok=None, every=False, dev=None):
     e = e or w.cece
-    return S(w.d, "student_submit.rec_take_list(:t, :e, :a, 'ip')", t=tok_of(w, e, tok), e=e, a=None if every else (a or w.a))
-def READ(w, take, frm=0, e=None, tok=None):
+    return S(w.d, "student_submit.rec_take_list(:t, :e, :a, :dv, 'ip')", t=tok_of(w, e, tok), e=e, a=None if every else (a or w.a),
+             dv=dev_of(w, e, tok, dev))
+def READ(w, take, frm=0, e=None, tok=None, dev=None):
     e = e or w.cece
-    return S(w.d, "student_submit.rec_take_read(:t, :e, :k, :f, 'ip')", t=tok_of(w, e, tok), e=e, k=take, f=frm)
+    return S(w.d, "student_submit.rec_take_read(:t, :e, :k, :f, :dv, 'ip')", t=tok_of(w, e, tok), e=e, k=take, f=frm, dv=dev_of(w, e, tok, dev))
 def DROP(w, take, e=None, tok=None):
     e = e or w.cece
     return S(w.d, "student_submit.rec_take_drop(:t, :e, :k, 'ip')", t=tok_of(w, e, tok), e=e, k=take)

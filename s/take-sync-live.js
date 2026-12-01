@@ -17,6 +17,8 @@
      closes). Then one rec-take-links call with no new names tells the server the piece's length and answers whether
      it landed and with what size: a repeat of a landed piece with the same size succeeds, another size is
      piece_conflict. The server never reads a piece; the length is only for the time a recovery shows.
+   - Every call but the drop carries this device's own id (TakeSync.deviceId, on each take): the server keeps only
+     its SHA-256 and answers elsewhere only to ANOTHER device, so the same phone reopening gets its take back at once.
    - The student TakeSync is told (TakeSync.as) is the enrollment the page is signed in as: every call names it, and
      askClass refuses a call for anyone else (other_student, answered here as session_ended).
    - A recovery reads the pieces' 60-second download links 200 at a time and fetches each once. */
@@ -32,7 +34,7 @@
   CODES.card_expired = 'session_ended';
 
   /** A take's id on the server: the device's UUID, or a UUID made from its other kind of id. @param {string} id */
-  function liveId(id) {
+  function tlLiveId(id) {
     var s = String(id || '').toLowerCase();
     if (UUID.test(s)) return s;
     var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a];
@@ -46,7 +48,7 @@
   }
 
   /** One route as the student; a good answer, or a rejection with the seam's code. @param {string} route @param {any} body @param {string} student */
-  function ask(route, body, student) {
+  function tlAsk(route, body, student) {
     var page = /** @type {any} */ (window).StudentPage;
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass(route, body, student || undefined)).then(
@@ -62,16 +64,16 @@
   }
 
   /** The take begun on the server, replacing the student's older take of the piece by naming it. @param {any} take */
-  function startLive(take) {
+  function tlStart(take) {
     var page = /** @type {any} */ (window).StudentPage;
-    var body = { assessment_id: take.aid, take_id: liveId(take.id), mime: take.mime };
+    var body = { assessment_id: take.aid, take_id: tlLiveId(take.id), mime: take.mime, device: take.device };
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(
       function (/** @type {any} */ r) {
         if (r && r.ok === true) return { takeId: body.take_id };
         if (r && r.error === 'take_exists' && r.take_id) {
           var again = Object.assign({ replace_take: r.take_id }, body);
-          return ask('rec-take-start', again, take.student).then(() => ({ takeId: body.take_id }));
+          return tlAsk('rec-take-start', again, take.student).then(() => ({ takeId: body.take_id }));
         }
         var code = (r && r.error) || 'network';
         throw new Error(CODES[code] || code);
@@ -83,10 +85,10 @@
   }
 
   /** @param {any} take @param {number} from @param {number} count */
-  function links(take, from, count) {
+  function tlLinks(take, from, count) {
     if (from >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
-    var body = { take_id: liveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) };
-    return ask('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+    var body = { take_id: tlLiveId(take.id), from: from, count: Math.max(0, Math.min(60, count)), device: take.device };
+    return tlAsk('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
       /** @type {string[]} */
       var out = [];
       (r.links || []).forEach(function (/** @type {any} */ l) {
@@ -101,9 +103,10 @@
   }
 
   /** The piece's length told, and whether it landed with this size. @param {any} take @param {number} seq @param {Blob} blob @param {number} ms */
-  function confirm(take, seq, blob, ms) {
-    var body = { take_id: liveId(take.id), from: seq, count: 0, ms: ms > 0 ? [[seq, Math.min(600000, ms)]] : null };
-    return ask('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+  function tlConfirm(take, seq, blob, ms) {
+    var body = { take_id: tlLiveId(take.id), from: seq, count: 0, device: take.device };
+    if (ms > 0) body.ms = [[seq, Math.min(600000, ms)]];
+    return tlAsk('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
       var got = (r.landed || []).filter((/** @type {number[]} */ x) => x[0] === seq)[0];
       if (!got) throw new Error('network');
       if (got[1] !== blob.size) throw new Error('piece_conflict');
@@ -111,7 +114,7 @@
   }
 
   /** What Storage's answer to an upload means: landed (or a repeat), expired, too big, or try again. @param {Response} res @param {string} text */
-  function uploadCode(res, text) {
+  function tlUploadCode(res, text) {
     if (res.ok || res.status === 409 || /already exists|duplicate|"409"/i.test(text)) return '';
     if (res.status === 413 || /payload too large|maximum allowed size|"413"/i.test(text)) return 'piece_too_big';
     if (res.status === 400 || res.status === 401 || res.status === 403) return 'link_expired';
@@ -119,7 +122,7 @@
   }
 
   /** @param {any} take @param {number} seq @param {string} link @param {Blob} blob @param {number} ms @param {{ keepalive?: boolean }} [opts] */
-  function put(take, seq, link, blob, ms, opts) {
+  function tlPut(take, seq, link, blob, ms, opts) {
     if (!blob || blob.size > MAX_PIECE) return Promise.reject(new Error('piece_too_big'));
     if (seq >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
     if (!/^https:\/\//.test(String(link || ''))) return Promise.reject(new Error('link_expired'));
@@ -141,9 +144,9 @@
             () => '',
           )
           .then(function (text) {
-            var code = uploadCode(res, text);
+            var code = tlUploadCode(res, text);
             if (code) throw new Error(code);
-            return confirm(take, seq, blob, ms);
+            return tlConfirm(take, seq, blob, ms);
           });
       },
       function () {
@@ -153,12 +156,12 @@
   }
 
   /** @param {any} take */
-  function drop(take) {
-    return ask('rec-take-drop', { take_id: liveId(take.id) }, take.student).then(function () {});
+  function tlDrop(take) {
+    return tlAsk('rec-take-drop', { take_id: tlLiveId(take.id) }, take.student).then(function () {});
   }
 
   /** The student's take of the piece, as the seam gives it, or null when it has no run from piece 0. @param {any} t */
-  function unfinished(t) {
+  function tlUnfinished(t) {
     if (!t || !t.take_id || !(t.pieces > 0)) return null;
     return {
       takeId: String(t.take_id),
@@ -170,15 +173,17 @@
     };
   }
 
-  /** @param {string} aid @param {string} student */
-  function list(aid, student) {
-    return ask('rec-take-list', { assessment_id: aid }, student).then(function (/** @type {any} */ r) {
-      return unfinished((r.takes || []).filter((/** @type {any} */ t) => t && t.assessment_id === aid)[0]);
-    });
+  /** elsewhere: its newest piece came from ANOTHER device in the last 60 seconds. @param {string} aid @param {string} student @param {string} [device] */
+  function tlList(aid, student, device) {
+    return tlAsk('rec-take-list', { assessment_id: aid, device: device }, student).then(
+      function (/** @type {any} */ r) {
+        return tlUnfinished((r.takes || []).filter((/** @type {any} */ t) => t && t.assessment_id === aid)[0]);
+      },
+    );
   }
 
   /** One piece through its download link. @param {string} url */
-  function fetchPiece(url) {
+  function tlFetchPiece(url) {
     if (!/^https:\/\//.test(String(url || ''))) return Promise.reject(new Error('network'));
     return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
       function (res) {
@@ -191,37 +196,50 @@
     );
   }
 
-  /** The run's pieces, 200 names at a time, each fetched once, in order. @param {any} u @param {string} student */
-  async function pieces(u, student) {
+  /** The run's pieces, 200 names at a time, each fetched once, in order. @param {any} u @param {string} student @param {string} [device] */
+  async function tlPieces(u, student, device) {
     /** @type {Blob[]} */
     var out = [];
     while (out.length < u.pieces) {
-      var r = await ask('rec-take-read', { take_id: u.takeId, from: out.length }, student);
+      var r = await tlAsk('rec-take-read', { take_id: u.takeId, from: out.length, device: device }, student);
       var run = (r.pieces || []).filter((/** @type {any} */ p, /** @type {number} */ i) => p.seq === out.length + i);
       if (!run.length) throw new Error('network');
-      var got = await Promise.all(run.slice(0, u.pieces - out.length).map((/** @type {any} */ p) => fetchPiece(p.url)));
+      var got = await Promise.all(
+        run.slice(0, u.pieces - out.length).map((/** @type {any} */ p) => tlFetchPiece(p.url)),
+      );
       out = out.concat(got);
     }
     return out;
   }
 
-  /** @param {string} aid @param {string} student */
-  function read(aid, student) {
-    return list(aid, student).then(function (u) {
+  /** The run joined from its pieces, or null. @param {string} aid @param {string} student @param {string} [device] */
+  function tlRead(aid, student, device) {
+    return tlList(aid, student, device).then(function (u) {
       if (!u) return null;
-      return pieces(u, student).then(blobs => ({ mime: u.mime, ms: u.ms, pieces: blobs }));
+      return tlPieces(u, student, device).then(blobs => ({ mime: u.mime, ms: u.ms, pieces: blobs }));
     });
   }
 
+  /** The routes this module asks. s/app.js's CLASS_ROUTES takes in RecDataLive.ROUTES when it loads (after this
+      file), so they are added to that list here rather than growing app.js. */
+  var TL_ROUTES = {
+    'rec-take-start': 1,
+    'rec-take-links': 1,
+    'rec-take-list': 1,
+    'rec-take-read': 1,
+    'rec-take-drop': 1,
+  };
+  var recLive = /** @type {any} */ (window).RecDataLive;
+  if (recLive && recLive.ROUTES) Object.assign(recLive.ROUTES, TL_ROUTES);
+
   /** @type {any} */ (window).TakeSyncLive = {
-    start: startLive,
-    links: links,
-    put: put,
-    drop: drop,
-    list: list,
-    read: read,
-    liveId: liveId,
-    /** The routes this module asks, for the page's allow-list (s/app.js, CLASS_ROUTES). */
-    ROUTES: { 'rec-take-start': 1, 'rec-take-links': 1, 'rec-take-list': 1, 'rec-take-read': 1, 'rec-take-drop': 1 },
+    start: tlStart,
+    links: tlLinks,
+    put: tlPut,
+    drop: tlDrop,
+    list: tlList,
+    read: tlRead,
+    liveId: tlLiveId,
+    ROUTES: TL_ROUTES,
   };
 })();

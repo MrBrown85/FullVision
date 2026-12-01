@@ -89,13 +89,14 @@ function page() {
 function liveHarness() {
   page();
   const store = dev().memoryStore();
-  const mk = (student, st) => window.TakeSyncMake({ demo: false, store: st, student });
-  const sync = mk(STUDENT, store);
+  let devices = 0;
+  const mk = (student, st, deviceId) => window.TakeSyncMake({ demo: false, store: st, student, deviceId });
+  const sync = mk(STUDENT, store, 'device-one-0001');
   return {
     sync,
-    reopen: student => mk(student || STUDENT, store),
-    other: student => mk(student || STUDENT, dev().memoryStore()),
-    otherDevice: () => mk(STUDENT, dev().memoryStore()),
+    reopen: student => mk(student || STUDENT, store, 'device-one-0001'),
+    other: student => mk(student || STUDENT, dev().memoryStore(), 'device-other-' + ++devices),
+    otherDevice: () => mk(STUDENT, dev().memoryStore(), 'device-other-' + ++devices),
     network: on => world.sim.network(on),
     expireLinks: () => world.sim.expireLinks(),
     server: world.server,
@@ -128,6 +129,8 @@ describe('what only the live half does', () => {
       new Set(['rec-take-start', 'rec-take-links', 'rec-take-list', 'rec-take-read', 'rec-take-drop']),
     );
     expect(asked.every(a => a.student === STUDENT)).toBe(true);
+    // Every call but the drop names this device, so the server can tell it from another.
+    expect(asked.filter(a => a.route !== 'rec-take-drop').every(a => a.body.device === h.sync.deviceId)).toBe(true);
     expect(Object.keys(live.ROUTES).sort()).toEqual([
       'rec-take-drop',
       'rec-take-links',

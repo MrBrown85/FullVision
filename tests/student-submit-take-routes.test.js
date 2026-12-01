@@ -14,7 +14,8 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { SQL as SEND_SQL } from '../supabase/functions/student-submit/send-routes.ts';
-import { SQL, TAKE_ROUTES, takeShape } from '../supabase/functions/student-submit/take-routes.ts';
+import { SQL, TAKE_ROUTES, deviceHash, takeShape } from '../supabase/functions/student-submit/take-routes.ts';
+import { sha256 } from './helpers/session-hash.js';
 import { TAKE_PATH, takePathParts } from '../supabase/functions/_shared/storage-rest.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 
@@ -41,6 +42,8 @@ const A_TAKE = {
   elsewhere: false,
 };
 const NOW = Date.parse('2026-12-01T18:01:00.000Z');
+const DEVICE = 'd0d0d0d0-0000-4000-8000-000000000001';
+const DEV = sha256(DEVICE);
 
 function setup(answer, opts = {}) {
   const calls = [];
@@ -83,7 +86,7 @@ function setup(answer, opts = {}) {
           origin: 'https://fullvision.ca',
           'cf-connecting-ip': '203.0.113.7',
         },
-        body: JSON.stringify({ session: PHONE, enrollment_id: ME, ...body }),
+        body: JSON.stringify({ session: PHONE, enrollment_id: ME, device: DEVICE, ...body }),
       }),
     );
     return { status: res.status, body: await res.json() };
@@ -113,7 +116,7 @@ describe('the take routes', () => {
     const t = setup(() => ({ ok: true, replayed: false, take: { ...A_TAKE, extra: 'x' } }));
     const r = await t.send({ route: 'rec-take-start', assessment_id: PIECE, take_id: TAKE, mime: 'audio/webm' });
     expect(r.body).toEqual({ ok: true, replayed: false, take: A_TAKE });
-    expect(t.calls).toEqual([[SQL.start, [PHONE, ME, PIECE, 'audio/webm', TAKE, null, expect.any(String)]]]);
+    expect(t.calls).toEqual([[SQL.start, [PHONE, ME, PIECE, 'audio/webm', TAKE, null, DEV, expect.any(String)]]]);
     await t.send({
       route: 'rec-take-start',
       assessment_id: PIECE,
@@ -136,6 +139,9 @@ describe('the take routes', () => {
       { replace_take: 'x' },
       { enrollment_id: 'x' },
       { session: '' },
+      { device: undefined },
+      { device: 'short' },
+      { device: 'has a space in it' },
     ]) {
       expect((await t.send({ ...base, ...bad })).body.error).toBe('bad_request');
     }
@@ -197,7 +203,7 @@ describe('the take routes', () => {
       landed: LINKS.landed,
       expires_at: '2026-12-01T18:16:00.000Z',
     });
-    expect(t.calls).toEqual([[SQL.links, [PHONE, ME, TAKE, '0', '3', '[[0,10000]]', expect.any(String)]]]);
+    expect(t.calls).toEqual([[SQL.links, [PHONE, ME, TAKE, '0', '3', '[[0,10000]]', DEV, expect.any(String)]]]);
     expect(t.storeCalls).toEqual([0, 1, 2].map(seq => ['signUpload', path(seq), 'student-takes']));
   });
 
@@ -275,7 +281,7 @@ describe('the take routes', () => {
       pieces: [0, 1, 3].map(seq => ({ seq, bytes: 40000, url: 'https://dl.example/' + path(seq) })),
       more: true,
     });
-    expect(t.calls).toEqual([[SQL.read, [PHONE, ME, TAKE, '0', expect.any(String)]]]);
+    expect(t.calls).toEqual([[SQL.read, [PHONE, ME, TAKE, '0', DEV, expect.any(String)]]]);
     expect(t.storeCalls).toEqual([['signDownloads', [0, 1, 3].map(seq => path(seq)), 60, 'student-takes']]);
   });
 
@@ -297,11 +303,22 @@ describe('the take routes', () => {
     const l = await t.send({ route: 'rec-take-list', assessment_id: PIECE });
     expect(l.body).toEqual({ ok: true, takes: [A_TAKE] });
     await t.send({ route: 'rec-take-list' });
-    expect(t.calls[1]).toEqual([SQL.list, [PHONE, ME, null, expect.any(String)]]);
+    expect(t.calls[1]).toEqual([SQL.list, [PHONE, ME, null, DEV, expect.any(String)]]);
     expect((await t.send({ route: 'rec-take-drop', take_id: TAKE })).body).toEqual({ ok: true, dropped: true });
     expect(t.calls[2]).toEqual([SQL.drop, [PHONE, ME, TAKE, expect.any(String)]]);
     expect((await t.send({ route: 'rec-take-list', assessment_id: 'x' })).body.error).toBe('bad_request');
     expect((await t.send({ route: 'rec-take-drop' })).body.error).toBe('bad_request');
+  });
+
+  it('the device reaches the database only as its SHA-256, and the drop needs none', async () => {
+    expect(await deviceHash(DEVICE)).toBe(DEV);
+    expect(await deviceHash('x')).toBe(null);
+    const t = setup(() => ({ ok: true, dropped: false }));
+    await t.send({ route: 'rec-take-drop', take_id: TAKE, device: undefined });
+    expect(t.calls).toEqual([[SQL.drop, [PHONE, ME, TAKE, expect.any(String)]]]);
+    const l = setup(() => ({ ok: true, takes: [] }));
+    await l.send({ route: 'rec-take-list' });
+    expect(JSON.stringify(l.calls)).not.toContain(DEVICE);
   });
 
   it('a take answer keeps only its fields, each of its type', () => {
@@ -341,6 +358,7 @@ describe('the take routes', () => {
     await t.send(linksBody);
     await t.send({ route: 'rec-take-read', take_id: TAKE });
     const said = JSON.stringify(t.logs);
-    for (const s of [TAKE, ME, COURSE, PIECE, 'up.example', 'dl.example', PHONE]) expect(said).not.toContain(s);
+    for (const s of [TAKE, ME, COURSE, PIECE, 'up.example', 'dl.example', PHONE, DEVICE, DEV])
+      expect(said).not.toContain(s);
   });
 });

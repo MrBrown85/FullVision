@@ -23,9 +23,16 @@
    TakeSync.kick()                   try every queued take now (a live half has arrived, the network is back)
    TakeSync.useDemo(on)              force the Demo half (true), the live half (false), or decide by the address (null)
    TakeSync.lose()                   Demo Mode and specs: the device is lost; its memory and unsent pieces are gone
-   unfinished() and recover() reject with Error(code) only for 'network' or 'session_ended'. */
+   unfinished() and recover() reject with Error(code) only for 'network' or 'session_ended'.
+   Each device has its own random id (TakeSync.deviceId), made once and kept in the device's own storage, never a
+   fingerprint of the device; every take and every call to a half carries it, so `elsewhere` (a piece landed in the
+   last 60 seconds) is said only to ANOTHER device: the same phone reopening after the app dropped gets its own take
+   back at once (Colin, Dec 1 2026). */
 (function () {
   var DAY_MS = 24 * 60 * 60 * 1000;
+  var DEVICE_KEY = 'fv-take-device';
+  /** @type {string} this page's device id when the device's storage keeps nothing */
+  var memoDevice = '';
   var CODES = ['network', 'session_ended'];
   var LIMITS = {
     intervalMs: 10000,
@@ -41,6 +48,20 @@
     var c = /** @type {any} */ (globalThis).crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     return 'take-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  }
+
+  /** This device's id: given (specs), or made once and kept in localStorage; in memory when that fails. @param {any} o */
+  function tsDeviceId(o) {
+    if (o.deviceId) return String(o.deviceId);
+    try {
+      var kept = localStorage.getItem(DEVICE_KEY);
+      if (kept) return kept;
+      var made = uuid();
+      localStorage.setItem(DEVICE_KEY, made);
+      return made;
+    } catch (e) {
+      return memoDevice || (memoDevice = uuid());
+    }
   }
 
   /** @param {any} e */
@@ -82,6 +103,7 @@
       mime: String((opt && opt.mime) || ''),
       student: c.student,
       startedAt: Date.now(),
+      device: c.deviceId,
     };
     quiet(() => c.engine.add(take));
     return take;
@@ -100,7 +122,7 @@
     return (c.carrying || Promise.resolve()).then(function () {
       var h = tsHalf(c);
       if (!h) return null;
-      return Promise.resolve(h[call](String(aid), c.student)).then(shape, e => Promise.reject(refusal(e)));
+      return Promise.resolve(h[call](String(aid), c.student, c.deviceId)).then(shape, e => Promise.reject(refusal(e)));
     });
   }
 
@@ -127,7 +149,15 @@
     }
     Object.keys(groups).forEach(function (id) {
       var g = groups[id];
-      c.engine.adopt({ id: id, aid: g[0].aid, mime: g[0].mime, student: c.student, startedAt: Date.now() }, g);
+      var take = {
+        id: id,
+        aid: g[0].aid,
+        mime: g[0].mime,
+        student: c.student,
+        startedAt: Date.now(),
+        device: c.deviceId,
+      };
+      c.engine.adopt(take, g);
       out.queued += g.length;
     });
     return out;
@@ -155,7 +185,7 @@
     return c.device.scan().then((/** @type {any[]} */ rows) => Promise.all(rows.map(r => c.device.forgetRow(r))));
   }
 
-  /** @param {{ store?: any, student?: string, demo?: boolean | null }} [opts] */
+  /** @param {{ store?: any, student?: string, demo?: boolean | null, deviceId?: string }} [opts] */
   function make(opts) {
     var o = opts || {};
     var c = /** @type {any} */ ({
@@ -163,6 +193,9 @@
       forced: o.demo === undefined ? null : o.demo,
       carrying: null,
     });
+    // Made the first time it is needed, not as the page loads: a page that never records keeps nothing.
+    c.devId = '';
+    Object.defineProperty(c, 'deviceId', { get: () => c.devId || (c.devId = tsDeviceId(o)) });
     c.device = window.TakeSyncDevice.make(() => o.store || /** @type {any} */ (window).AudioRecStore);
     c.engine = window.TakeSyncQueue.create({ half: () => tsHalf(c), device: c.device });
     var kept = (/** @type {any} */ take) => quiet(() => c.engine.drop(take));
@@ -190,6 +223,9 @@
       },
       lose: () => tsLose(c),
       device: c.device,
+      get deviceId() {
+        return c.deviceId;
+      },
       limits: LIMITS,
     };
   }

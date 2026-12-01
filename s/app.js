@@ -2335,7 +2335,6 @@
     'original-finish': 1,
   });
   Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
-  Object.assign(CLASS_ROUTES, /** @type {any} */ (window).TakeSyncLive?.ROUTES); // a take as it is recorded (2026120107)
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });

@@ -2617,6 +2617,7 @@ export type Database = {
         Row: {
           assessment_id: string
           course_id: string
+          device_hash: string | null
           enrollment_id: string
           id: string
           last_piece_at: string | null
@@ -2624,7 +2625,6 @@ export type Database = {
           links_to: number
           mime: string
           piece_ms: number[]
-          session_id: string | null
           sizes: number[]
           started_at: string
           _take_landed: Json | null
@@ -2635,6 +2635,7 @@ export type Database = {
         Insert: {
           assessment_id: string
           course_id: string
+          device_hash?: string | null
           enrollment_id: string
           id: string
           last_piece_at?: string | null
@@ -2642,13 +2643,13 @@ export type Database = {
           links_to?: number
           mime: string
           piece_ms?: number[]
-          session_id?: string | null
           sizes?: number[]
           started_at?: string
         }
         Update: {
           assessment_id?: string
           course_id?: string
+          device_hash?: string | null
           enrollment_id?: string
           id?: string
           last_piece_at?: string | null
@@ -2656,7 +2657,6 @@ export type Database = {
           links_to?: number
           mime?: string
           piece_ms?: number[]
-          session_id?: string | null
           sizes?: number[]
           started_at?: string
         }
