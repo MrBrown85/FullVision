@@ -85,6 +85,11 @@ const $ = (o, sel) => o.querySelector(sel);
 const text = el => el.textContent.replace(/\s+/g, ' ').trim();
 
 beforeEach(() => {
+  // The work is from Oct 30, 2026, and a date names its year once the school
+  // year turns (Aug 1); the clock is set inside 2026-27 so these labels do
+  // not age. They failed on the real clock from Aug 1, 2027.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-05T19:00:00Z'));
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => true;
   realOpen = globalThis.openStudentWorkPage;
@@ -98,6 +103,7 @@ afterEach(() => {
   localStorage.clear();
   window.isDemoMode = wasDemo;
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('Send Work off: the pane follows the work', () => {
