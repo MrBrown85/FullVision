@@ -187,11 +187,18 @@ window.TeamChangeMove = (function () {
     if (on) /** @type {HTMLElement} */ (on).focus({ preventScroll: true });
   }
 
+  /** What a drag event's target sits inside; a Text node (dragged selected text) has no closest(), so its parent stands in.
+   * @param {any} e @param {string} sel */
+  function teamClosest(e, sel) {
+    var t = e.target;
+    if (t && t.nodeType === 3) t = t.parentElement;
+    return /** @type {HTMLElement | null} */ (t && t.closest ? t.closest(sel) : null);
+  }
   /** @param {HTMLElement} el @param {any} S @param {() => void} draw */
   function dragWire(el, S, draw) {
     var drag = '';
     el.addEventListener('dragstart', function (e) {
-      var m = /** @type {HTMLElement | null} */ (/** @type {any} */ (e.target).closest('[data-team-sid]'));
+      var m = /** @type {any} */ (e.target).nodeType === 1 ? teamClosest(e, '[data-team-sid]') : null; // dragged text is the browser's
       if (!m || !e.dataTransfer) return;
       drag = m.getAttribute('data-team-sid') || '';
       e.dataTransfer.effectAllowed = 'move';
@@ -199,7 +206,7 @@ window.TeamChangeMove = (function () {
       closeMenu();
     });
     el.addEventListener('dragover', function (e) {
-      var col = /** @type {HTMLElement | null} */ (/** @type {any} */ (e.target).closest('[data-team-drop]'));
+      var col = teamClosest(e, '[data-team-drop]');
       if (!col || !drag) return;
       e.preventDefault();
       el.querySelectorAll('.is-over').forEach(function (x) {
@@ -208,7 +215,7 @@ window.TeamChangeMove = (function () {
       col.classList.add('is-over');
     });
     el.addEventListener('drop', function (e) {
-      var col = /** @type {HTMLElement | null} */ (/** @type {any} */ (e.target).closest('[data-team-drop]'));
+      var col = teamClosest(e, '[data-team-drop]');
       if (!col || !drag) return;
       e.preventDefault();
       var to = col.getAttribute('data-team-drop') || '';

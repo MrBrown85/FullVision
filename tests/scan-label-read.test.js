@@ -14,9 +14,8 @@ import { runInThisContext } from 'vm';
 
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-runInThisContext(readFileSync(resolvePath(root, 'shared/scan-label-read.js'), 'utf-8'), {
-  filename: 'shared/scan-label-read.js',
-});
+for (const f of ['shared/scan-label-look.js', 'shared/scan-label-read.js'])
+  runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
 const R = window.ScanLabelRead;
 
 /* A white page with QR codes drawn on it, as RGBA pixels. Each code is

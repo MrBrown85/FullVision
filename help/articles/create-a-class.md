@@ -27,6 +27,37 @@ labels:
   - Reporting Terms
   - Create Class
   - Students
+video: create-a-class.mp4
+length: 1:08
+# Narration and steps for the video: scripts/help-video/build.mjs
+scenes:
+  - say: 'Every class in FullVision is built from the BC curriculum. On the Dashboard, open Class Settings, then choose New Class.'
+    steps:
+      - click role=button[name="Class Settings"]
+      - click role=button[name=/New Class/]
+  - say: 'Pick the grade, Grade 8 here, then tick each course the class covers. Humanities 8 ticks English Language Arts 8 and Social Studies 8 together.'
+    steps:
+      - click role=radio[name="Grade 8"]
+      - click role=checkbox[name=/^Humanities 8/]
+  - say: 'Your Class, on the right, shows the class as it is made. When it looks right, choose Next.'
+    steps:
+      - point .cw-rail @made
+      - click role=button[name="Next"]
+  - say: 'The class name comes from the courses. Change it if you need to, then pick the block and when the class runs.'
+    steps:
+      - point role=textbox[name="Class Name"] @courses
+      - click role=radio[name="B"] @block
+      - point role=radio[name="Full Year"] @runs
+  - say: 'Grades Show As sets whether grades appear as proficiency levels, letters, or both.'
+    steps:
+      - point .cm-section:has(h2:text-is("Grades Show As")) @both
+  - say: 'Already Set for You lists what the class starts with: its competencies, how scores are combined, and the reporting terms. Choose Change beside any of them to adjust it.'
+    steps:
+      - point .cm-section:has(h2:text-is("Already Set for You")) @terms
+  - say: 'Choose Create Class. The new class opens on its Students tab, ready for your class list.'
+    steps:
+      - click role=button[name="Create Class"]
+      - point role=tab[name="Students"]
 next:
   - add-your-students
   - set-up-grading

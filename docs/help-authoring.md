@@ -96,6 +96,31 @@ It builds `dist/`, serves it through `scripts/e2e-server.mjs` (the production CS
 
 Steps are one per line, with Playwright selectors: `click <selector>`, `fill <selector> | <text>`, `select <selector> | <option label>`, `upload <selector> | <repo file>`, `hover <selector>`, `press <key>`, `scroll <selector>`, `wait <ms>`. Clicks and fills use the first matching element that is on screen.
 
+## Make a Video
+
+An article with `scenes:` gets a narrated video, built from Demo Mode like the pictures and rebuilt the same way after a UI change. Each scene is one line the narrator says and the steps shown while it is said:
+
+```yaml
+video: create-a-class.mp4 # the file in help/video/
+length: 1:08 # the build prints it
+scenes:
+  - say: 'Pick the grade, Grade 8 here, then tick each course the class covers.'
+    steps:
+      - click role=radio[name="Grade 8"]
+      - point .cw-rail @covers
+```
+
+```bash
+cd scripts/help-video && npm install && cd -    # once
+node scripts/help-video/build.mjs create-a-class --check        # run the steps fast, a still after each
+node scripts/help-video/build.mjs create-a-class                # the video
+node scripts/help-video/build.mjs create-a-class --render-only  # redraw from the last recording
+```
+
+Steps take the same verbs as the pictures, plus `point <selector>`, which zooms to an element and lights it without touching it. A step happens as the narrator finishes the word after `@`; without one it waits for the label in the selector's `name="…"`. Everything a step touches must be on screen in a 1440 by 900 window; `scroll <selector>` glides an element to the middle of it first. The narration is written like the steps, in plain spoken sentences, and says each label it points at; the captions set those labels in bold.
+
+The build has three stages, all on the Mac. Kokoro, an open text-to-speech model, reads the lines locally; nothing is sent anywhere. Playwright then plays the steps in Demo Mode in real time to the narration's clock, in a real 2x window: the mouse glides to each target so hover states show, clicks as its word is said, and types letter by letter, while Chrome's screencast keeps every frame the page paints. Remotion (`scripts/help-video/src/`) plays those frames on a 1920 by 1080 stage with a zooming camera, a drawn cursor, click sounds, the narration and captions, a title card and a Next card from the article's `next`, and writes `help/video/<name>.mp4` and a poster, `<name>.jpg`. On the help site the title, summary and player sit in a card across the top of the page, so the player is about 1080px wide on a laptop; the in-app Help panel, 400px wide, shows the poster as a link to that page. `scripts/build.sh` copies `help/video/` into the site, and the service worker leaves those files to the browser. Its packages live in `scripts/help-video/package.json`, apart from the app's, so CI never installs them. Remotion is free for individuals and companies of up to three people.
+
 ## What the Tests Check
 
 - `tests/help-labels.test.js` (the drift test): every `labels` entry appears word for word in `teacher/*.js`, `teacher/*.html`, `teacher-mobile/*.js`, `teacher-mobile/index.html`, `shared/*.js` or `login.html`, and every bold phrase in an article is one of its labels. Renaming a button fails this until the article is updated, and its `checked` date moved.

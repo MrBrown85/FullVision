@@ -569,6 +569,7 @@ load('teacher/gradebook-name-width.js');
 load('teacher/gradebook-student-menu.js');
 load('teacher/gradebook-toolbar.js');
 load('teacher/top-bar.js');
+load('teacher/router-held-press.js');
 load('teacher/router.js');
 
 // Restore real setTimeout after loading (tests may need it)

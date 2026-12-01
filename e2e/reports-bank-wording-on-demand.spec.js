@@ -74,7 +74,7 @@ test('the fit counts the class again when the bank wording arrives after it', as
   await expect.poll(() => page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('object');
   await page.evaluate(() => (window.__lastLayout = performance.now()));
   await quiet();
-  // The canvas and every student for the fit line.
+  // Every student, once: the canvas draws the fit line's own layout of its student (it was students + 1).
   const students = await page.evaluate(() => getStudents('sci8').length);
-  expect(await page.evaluate(() => window.__layouts)).toBe(students + 1);
+  expect(await page.evaluate(() => window.__layouts)).toBe(students);
 });

@@ -61,8 +61,9 @@ test('a tick lays the class out once, and the tick put back lays out nothing', a
   const students = await page.evaluate(() => getStudents('sci8').length);
   // A part turned off moves to Add a Part, folded shut: the button's own click.
   const tick = () => sw.evaluate(b => b.click());
-  // Off: the canvas and every student for the fit line.
-  expect(await counted(page, tick)).toBe(students + 1);
+  // Off: every student, once. The canvas's student is the fit line's own layout (one keeper since the
+  // canvas, like the fit, measures on the page, #2163): it used to be laid out twice, students + 1.
+  expect(await counted(page, tick)).toBe(students);
   const fitOff = await page.locator('#studio-fit').textContent();
   // On again. (The class's attendance and Student Voice arrive after it
   // opens and redraw the page: what was laid out before they came is not
@@ -78,8 +79,8 @@ test('a change for one student lays out that student only', async ({ page }) => 
   const errors = await open(page);
   await page.locator('#studio-palette [data-action="oneScope"][data-value="student"]').click();
   await quiet(page);
-  // Hidden for this student: their canvas and their line in the fit.
-  expect(await counted(page, () => part(page).click())).toBe(2);
+  // Hidden for this student: once, for their canvas and their line in the fit alike (it was 2).
+  expect(await counted(page, () => part(page).click())).toBe(1);
   await expect(page.locator('#studio-palette .one-scope-note')).toContainText('1 change for');
   expect(errors).toEqual([]);
 });
@@ -95,7 +96,8 @@ test('Next Student redraws the sheet, not the tab', async ({ page }) => {
   });
   const name = () => page.locator('#rb-preview .sheet-student').first().getAttribute('data-sid');
   const first = await name();
-  expect(await counted(page, () => page.getByRole('button', { name: 'Next Student' }).click())).toBe(1);
+  // The next student was laid out already, for the fit line: nothing is laid out (it was 1).
+  expect(await counted(page, () => page.getByRole('button', { name: 'Next Student' }).click())).toBe(0);
   await expect.poll(name).not.toBe(first);
   // Back: the layout kept from before.
   expect(await counted(page, () => page.getByRole('button', { name: 'Previous Student' }).click())).toBe(0);
@@ -104,21 +106,27 @@ test('Next Student redraws the sheet, not the tab', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-/* Everyone and One Student are changes of view: the class is laid out the
-   first time only. The Print dialog is not: what it shows is what prints. */
-test('Everyone a second time lays out no student again; the Print dialog lays out every one', async ({ page }) => {
+/* Everyone and One Student are changes of view: the class is laid out once,
+   by the fit line, and Everyone draws those layouts. The Print dialog is
+   not: what it shows is what prints, laid out afresh, and the same pages. */
+test('Everyone lays out no student the fit line laid out; the Print dialog lays out every one, the same', async ({
+  page,
+}) => {
   const errors = await open(page);
   const view = v => page.locator('[data-action="studioView"][data-view="' + v + '"]').click();
   const sheets = () => page.locator('#rb-preview .sheet-student').evaluateAll(els => els.map(e => e.outerHTML));
   const students = await page.evaluate(() => getStudents('sci8').length);
-  expect(await counted(page, () => view('all'))).toBe(students);
+  expect(await counted(page, () => view('all'))).toBe(0);
   const first = await sheets();
+  expect(first).toHaveLength(students);
   await counted(page, () => view('one'));
   expect(await counted(page, () => view('all'))).toBe(0);
   // The same pages as the first time.
   expect(await sheets()).toEqual(first);
   await counted(page, () => view('one'));
   expect(await counted(page, () => page.locator('#tb-print-btn').click())).toBeGreaterThanOrEqual(students);
+  // Laid out afresh from the data, the pages are the ones Everyone drew from the fit line's layouts.
+  expect(await sheets()).toEqual(first);
   // Opened from One Student it offers that student first; every student is laid out all the same.
   await expect(page.locator('#pb-who')).toHaveText(/^This Student · /);
   await page

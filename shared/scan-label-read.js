@@ -8,7 +8,12 @@
  * looked at in the browser, by jsQR (vendor/jsqr/, Apache-2.0), fetched the
  * first time read() is called and never on page load.
  *
- *   ScanLabelRead.read(picture) → Promise of { code, upsideDown, turn } or null
+ *   ScanLabelRead.read(picture, { signal }) → Promise of { code, upsideDown, turn } or null
+ *     The page is read in a background worker (shared/scan-label-worker.js),
+ *     so the screen stays live, or on the page's own thread when no worker
+ *     can be made; both run the same look (shared/scan-label-look.js) and
+ *     give the same answer. A page's read stops once its sticker is found;
+ *     only the check for a second sticker (below) follows.
  *     picture: a page from PhotoShrink.prepare ({ blob, width, height }), a
  *     Blob, raw pixels { width, height, data } (RGBA), or anything a canvas
  *     can draw. jsQR finds one code at a time, and none at all when two
@@ -22,7 +27,8 @@
  *     or 270 degrees, clockwise) worked out from where jsQR says its corners
  *     are; a sticker is stuck on the right way up, so 180 is a page scanned
  *     upside down (`upsideDown`). Rejects only when jsQR could not be
- *     fetched (reason 'no_reader').
+ *     fetched (reason 'no_reader'), or when `signal` stopped the read
+ *     (reason 'stopped': a scan closed or replaced mid-read).
  *
  *   ScanLabelRead.resolve(reads, labels, students) → pure
  *     reads: one entry per piece, null or { code } (as read() answers).
@@ -39,16 +45,17 @@
  *       'gone'     a live code of a student no longer on the list
  *     bySticker counts the named pieces, toType the rest.
  *
- * Everything here is window.ScanLabelRead.*; no other globals. */
+ * Everything here is window.ScanLabelRead.*; no other globals (the look is
+ * window.ScanLabelLook). */
 /** @type {any} */ (window).ScanLabelRead = (function () {
   'use strict';
 
   var LIBRARY_URL = '/vendor/jsqr/jsQR.js';
-  var STICKER_RE = /^FVS([23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12})$/;
-  var MAX_LOOKS = 4; // pictures looked at per page: the first, and after each code that was not a sticker
-  var TILES = 3; // the page is looked at whole, then in TILES × TILES overlapping parts
-  var SMALL = 4; // then in SMALL × SMALL smaller parts, drawn twice as big
-  var BLANK_GROW = 0.25; // a code that is not a sticker is blanked this much beyond its corners
+  var WORKER_URL = '/shared/scan-label-worker.js';
+  /* The looking itself (shared/scan-label-look.js), loaded by its own tag before this file. */
+  function Look() {
+    return /** @type {any} */ (window).ScanLabelLook;
+  }
 
   var WHY = { NONE: 'none', TWICE: 'twice', RETIRED: 'retired', OTHER: 'other', GONE: 'gone' };
 
@@ -97,270 +104,181 @@
     return _lib;
   }
 
-  /* A pause between two jsQR looks: a macrotask, so the page stays live (a
-     teacher typing names while stickers are read in the background). It
-     changes nothing about what is found. */
-  function _pause() {
-    return new Promise(function (resolve) {
-      setTimeout(resolve, 0);
-    });
-  }
+  /* ── The worker (shared/scan-label-worker.js) ──
+     One worker, started at the first read and kept for the next. Pages go to
+     it in the order they are asked for, each with its own id, and each answer
+     goes back to the read that asked for it by that id, never by the order
+     answers arrive. When no worker can be made (an old browser, a blocked
+     file) or it stops, every page it held, and every page after, is read on
+     the page's own thread instead: the same look, so the same answer. */
+  var _workerUrl = WORKER_URL;
+  var _noWorker = false;
+  var _started = false;
+  var _seq = 0;
+  /** @type {{ worker: Worker, jobs: any[] } | null} */
+  var _w = null;
 
-  /* ── The picture as pixels ── */
-
-  /** @param {number} w @param {number} h */
-  function _canvas(w, h) {
-    if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(w, h);
-    var el = document.createElement('canvas');
-    el.width = w;
-    el.height = h;
-    return el;
-  }
-  /** @param {any} source @param {number} w @param {number} h */
-  function _drawn(source, w, h) {
-    var c = _canvas(w, h);
-    var ctx = /** @type {any} */ (c.getContext('2d', { willReadFrequently: true }));
-    ctx.drawImage(source, 0, 0, w, h);
-    var img = ctx.getImageData(0, 0, w, h);
-    return { width: w, height: h, data: img.data };
-  }
-  /** @param {any} picture @returns {Promise<{ width: number, height: number, data: Uint8ClampedArray }>} */
-  async function _pixels(picture) {
-    if (!picture) throw new Error('nothing to read');
-    if (picture.data && picture.width > 0 && picture.height > 0) return picture;
-    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : picture.blob;
-    if (typeof Blob !== 'undefined' && blob instanceof Blob) {
-      var bitmap = await createImageBitmap(blob);
-      try {
-        return _drawn(bitmap, bitmap.width, bitmap.height);
-      } finally {
-        if (typeof bitmap.close === 'function') bitmap.close();
-      }
-    }
-    var w = picture.naturalWidth || picture.width;
-    var h = picture.naturalHeight || picture.height;
-    if (w > 0 && h > 0) return _drawn(picture, w, h);
-    throw new Error('nothing to read');
-  }
-
-  /* ── Where a code is, and which way up ── */
-
-  /* 0, 90, 180 or 270: how far the code is turned clockwise, from its top
-     edge (top-left corner to top-right corner) as the picture shows it. */
-  /** @param {any} loc */
-  function turnOf(loc) {
-    if (!loc || !loc.topLeftCorner || !loc.topRightCorner) return 0;
-    var dx = loc.topRightCorner.x - loc.topLeftCorner.x;
-    var dy = loc.topRightCorner.y - loc.topLeftCorner.y;
-    var deg = (Math.atan2(dy, dx) * 180) / Math.PI; // y grows downward: 90 is turned clockwise
-    return (((Math.round(deg / 90) * 90) % 360) + 360) % 360;
-  }
-
-  /* Paint a found code white, a little beyond its corners, so the next look finds another. */
-  /** @param {{ width: number, height: number, data: Uint8ClampedArray }} px @param {any} loc */
-  function _blank(px, loc) {
-    var pts = [loc.topLeftCorner, loc.topRightCorner, loc.bottomRightCorner, loc.bottomLeftCorner];
-    var cx = 0;
-    var cy = 0;
-    pts.forEach(function (p) {
-      cx += p.x / 4;
-      cy += p.y / 4;
-    });
-    var grown = pts.map(function (p) {
-      return { x: cx + (p.x - cx) * (1 + BLANK_GROW), y: cy + (p.y - cy) * (1 + BLANK_GROW) };
-    });
-    var xs = grown.map(function (p) {
-      return p.x;
-    });
-    var ys = grown.map(function (p) {
-      return p.y;
-    });
-    var x0 = Math.max(0, Math.floor(Math.min.apply(null, xs)));
-    var x1 = Math.min(px.width - 1, Math.ceil(Math.max.apply(null, xs)));
-    var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys)));
-    var y1 = Math.min(px.height - 1, Math.ceil(Math.max.apply(null, ys)));
-    /** @param {number} x @param {number} y */
-    function inside(x, y) {
-      var sign = 0;
-      for (var i = 0; i < 4; i++) {
-        var a = grown[i];
-        var b = grown[(i + 1) % 4];
-        var cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
-        if (cross === 0) continue;
-        var s = cross > 0 ? 1 : -1;
-        if (sign && s !== sign) return false;
-        sign = s;
-      }
-      return true;
-    }
-    for (var y = y0; y <= y1; y++) {
-      for (var x = x0; x <= x1; x++) {
-        if (!inside(x + 0.5, y + 0.5)) continue;
-        var i = (y * px.width + x) * 4;
-        px.data[i] = px.data[i + 1] = px.data[i + 2] = 255;
-      }
-    }
-  }
-
-  /* A sticker's code from a QR read, or '' when it is not one. */
-  /** @param {unknown} text */
-  function stickerCode(text) {
-    var m = typeof text === 'string' ? STICKER_RE.exec(text) : null;
-    return m ? m[1] : '';
-  }
-
-  /* The parts of the picture looked at, in order: the whole page; then
-     TILES × TILES overlapping parts each half its width and height; then
-     SMALL × SMALL overlapping parts each a third of its width and height,
-     drawn twice as big. jsQR finds one code per look and can find none when
-     a page holds two (a handout's QR and a sticker), so a part with only one
-     in it is looked at too. A sticker's squares are only three or four
-     pixels wide on a page of about 2000 pixels, and jsQR misses some at
-     that size; drawn twice as big it finds more of them (the read trial,
-     scripts/sticker-read-trial.mjs). */
-  /** @param {number} w @param {number} h */
-  function _regions(w, h) {
-    var out = [{ x: 0, y: 0, w: w, h: h, s: 1 }];
-    /** @param {number} n @param {number} part @param {number} scale */
-    function grid(n, part, scale) {
-      var tw = Math.ceil(w / part);
-      var th = Math.ceil(h / part);
-      for (var j = 0; j < n; j++) {
-        for (var i = 0; i < n; i++) {
-          out.push({
-            x: Math.round((i * (w - tw)) / (n - 1)),
-            y: Math.round((j * (h - th)) / (n - 1)),
-            w: tw,
-            h: th,
-            s: scale,
-          });
-        }
-      }
-    }
-    grid(TILES, 2, 1);
-    grid(SMALL, 3, 2);
-    return out;
-  }
-  /* A part of the picture drawn r.s times as big, smoothly (in grey, which is all jsQR reads). */
-  /** @param {{ width: number, height: number, data: Uint8ClampedArray }} px @param {{ x: number, y: number, w: number, h: number, s: number }} r */
-  function _enlarged(px, r) {
-    var W = r.w * r.s;
-    var H = r.h * r.s;
-    var src = px.data;
-    var pw = px.width;
-    var grey = new Float32Array(r.w * r.h);
-    for (var y = 0; y < r.h; y++) {
-      for (var x = 0; x < r.w; x++) {
-        var i = ((r.y + y) * pw + r.x + x) * 4;
-        grey[y * r.w + x] = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
-      }
-    }
-    var out = new Uint8ClampedArray(W * H * 4);
-    for (var Y = 0; Y < H; Y++) {
-      var sy = Math.min(r.h - 1, Math.max(0, (Y + 0.5) / r.s - 0.5));
-      var y0 = Math.floor(sy);
-      var y1 = Math.min(r.h - 1, y0 + 1);
-      var fy = sy - y0;
-      for (var X = 0; X < W; X++) {
-        var sx = Math.min(r.w - 1, Math.max(0, (X + 0.5) / r.s - 0.5));
-        var x0 = Math.floor(sx);
-        var x1 = Math.min(r.w - 1, x0 + 1);
-        var fx = sx - x0;
-        var top = grey[y0 * r.w + x0] * (1 - fx) + grey[y0 * r.w + x1] * fx;
-        var bottom = grey[y1 * r.w + x0] * (1 - fx) + grey[y1 * r.w + x1] * fx;
-        var o = (Y * W + X) * 4;
-        out[o] = out[o + 1] = out[o + 2] = top * (1 - fy) + bottom * fy;
-        out[o + 3] = 255;
-      }
-    }
-    return { width: W, height: H, data: out };
-  }
-  /** @param {{ width: number, height: number, data: Uint8ClampedArray }} px @param {{ x: number, y: number, w: number, h: number, s: number }} r */
-  function _crop(px, r) {
-    if (r.s !== 1) return _enlarged(px, r);
-    if (r.x === 0 && r.y === 0 && r.w === px.width && r.h === px.height) return px;
-    var data = new Uint8ClampedArray(r.w * r.h * 4);
-    for (var y = 0; y < r.h; y++) {
-      var from = ((r.y + y) * px.width + r.x) * 4;
-      data.set(px.data.subarray(from, from + r.w * 4), y * r.w * 4);
-    }
-    return { width: r.w, height: r.h, data: data };
-  }
-  /* A found code no wider than a third of the part it was found in: a real
-     code on a page, not one made of two codes' corner squares. */
-  /** @param {any} loc @param {{ width: number, height: number }} part */
-  function _plausible(loc, part) {
-    var most = Math.min(part.width, part.height) / 3;
-    var a = loc.topLeftCorner;
-    var b = loc.topRightCorner;
-    var c = loc.bottomLeftCorner;
-    var top = Math.hypot(b.x - a.x, b.y - a.y);
-    var left = Math.hypot(c.x - a.x, c.y - a.y);
-    return top <= most && left <= most && top >= left / 2 && left >= top / 2;
-  }
-  /* A code's corners in a part, as places on the whole picture. */
-  /** @param {any} loc @param {{ x: number, y: number, s: number }} r */
-  function _moved(loc, r) {
-    /** @type {any} */
-    var out = {};
-    ['topLeftCorner', 'topRightCorner', 'bottomRightCorner', 'bottomLeftCorner'].forEach(function (k) {
-      out[k] = { x: loc[k].x / r.s + r.x, y: loc[k].y / r.s + r.y };
-    });
-    return out;
-  }
-
+  /* What a page is sent to the worker as: its file, or a copy of its pixels.
+     Anything else (a picture element, a canvas) is read on the page's thread. */
   /** @param {any} picture */
-  async function read(picture) {
+  function _message(picture) {
+    if (!picture) return null;
+    var blob = typeof Blob !== 'undefined' && picture instanceof Blob ? picture : picture.blob;
+    if (typeof Blob !== 'undefined' && blob instanceof Blob) return { blob: blob };
+    if (picture.data && picture.width > 0 && picture.height > 0)
+      return { px: { width: picture.width, height: picture.height, data: picture.data } };
+    return null;
+  }
+
+  function _worker() {
+    if (_w) return _w;
+    var w = { worker: new Worker(_workerUrl), jobs: /** @type {any[]} */ ([]) };
+    _started = true;
+    w.worker.onmessage = function (e) {
+      _answer(w, e.data || {});
+    };
+    w.worker.onerror = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      _broken(w);
+    };
+    w.worker.onmessageerror = function () {
+      _broken(w);
+    };
+    _w = w;
+    return w;
+  }
+
+  /** @param {any} job */
+  function _send(job) {
+    var w;
+    try {
+      w = _worker();
+    } catch (e) {
+      _noWorker = true; // the browser would not make one (blocked by its policy, say)
+      return _here(job);
+    }
+    w.jobs.push(job);
+    w.worker.postMessage(Object.assign({ id: job.id }, job.msg));
+  }
+
+  /** @param {any} job */
+  function _here(job) {
+    _readHere(job.picture, job.signal).then(job.resolve, job.reject);
+  }
+
+  /* The worker could not start (its files could not be fetched) or stopped:
+     this page reads on its own thread from now on, the pages it held first. */
+  /** @param {{ worker: Worker, jobs: any[] }} w */
+  function _broken(w) {
+    _noWorker = true;
+    _end(w).forEach(_here);
+  }
+
+  /** @param {{ worker: Worker, jobs: any[] }} w */
+  function _end(w) {
+    w.worker.terminate();
+    if (_w === w) _w = null;
+    var jobs = w.jobs;
+    w.jobs = [];
+    return jobs;
+  }
+
+  /** @param {{ worker: Worker, jobs: any[] }} w @param {any} m */
+  function _answer(w, m) {
+    var job = w.jobs.find(function (j) {
+      return j.id === m.id;
+    });
+    if (!job) return;
+    if (m.needPixels) return _pixelsHere(w, job);
+    w.jobs.splice(w.jobs.indexOf(job), 1);
+    if (m.failed) _here(job);
+    else job.resolve(m.got || null);
+  }
+
+  /* This browser's worker cannot make the file into pixels: the page does, as it always did, and sends them. */
+  /** @param {{ worker: Worker, jobs: any[] }} w @param {any} job */
+  function _pixelsHere(w, job) {
+    Look()
+      .pixels(job.picture)
+      .then(
+        function (/** @type {any} */ px) {
+          job.msg = { px: { width: px.width, height: px.height, data: px.data } };
+          if (w.jobs.indexOf(job) >= 0) w.worker.postMessage({ id: job.id, px: job.msg.px });
+        },
+        function () {
+          if (w.jobs.indexOf(job) < 0) return;
+          w.jobs.splice(w.jobs.indexOf(job), 1);
+          job.resolve(null); // not a picture: no sticker, as before
+        },
+      );
+  }
+
+  /* A read stopped (its scan was closed or replaced): its work in the worker
+     ends at once, and the pages after it go to a fresh worker, in order. */
+  /** @param {any} job */
+  function _abort(job) {
+    var w = _w;
+    if (!w || w.jobs.indexOf(job) < 0) return; // already answered, or read on the page's thread (stops at its next pause)
+    var rest = _end(w).filter(function (j) {
+      return j !== job;
+    });
+    job.reject(_stopped());
+    rest.forEach(_send);
+  }
+
+  /* A pause between two jsQR looks on the page's own thread: a macrotask,
+     so the page stays live (a teacher typing names while stickers are read).
+     It changes nothing about what is found. A read that was stopped ends here. */
+  /** @param {AbortSignal | undefined} signal */
+  function _pause(signal) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        if (signal && signal.aborted) reject(_stopped());
+        else resolve(undefined);
+      }, 0);
+    });
+  }
+  function _stopped() {
+    var e = /** @type {any} */ (new Error('The sticker read was stopped'));
+    e.reason = 'stopped';
+    return e;
+  }
+
+  /* A page read on the page's own thread: before the worker, every read was this. */
+  /** @param {any} picture @param {AbortSignal} [signal] */
+  async function _readHere(picture, signal) {
     var jsQR = await library();
     /** @type {{ width: number, height: number, data: Uint8ClampedArray }} */
     var px;
     try {
-      px = await _pixels(picture);
+      px = await Look().pixels(picture);
     } catch (e) {
       return null;
     }
-    var copied = false;
-    function own() {
-      // Never paint over the caller's own pixels.
-      if (!copied) {
-        px = { width: px.width, height: px.height, data: new Uint8ClampedArray(px.data) };
-        copied = true;
-      }
-    }
-    /** @type {any} */
-    var found = null;
-    var regions = _regions(px.width, px.height);
-    for (var g = 0; g < regions.length && !found; g++) {
-      var r = regions[g];
-      for (var look = 0; look < MAX_LOOKS; look++) {
-        var part = _crop(px, r);
-        await _pause();
-        var got = jsQR(part.data, part.width, part.height, { inversionAttempts: 'dontInvert' });
-        if (!got || !got.location) break;
-        var loc = _moved(got.location, r);
-        var code = stickerCode(got.data);
-        if (code) {
-          found = { code: code, location: loc };
-          break;
-        }
-        // jsQR can make one "code" out of the corner squares of two (a handout's and a
-        // sticker's), and answers it with no text. Blanking that would paint over the
-        // sticker: the next part is looked at instead.
-        if (!got.data || !_plausible(got.location, part)) break;
-        own();
-        _blank(px, loc);
-      }
-    }
-    if (!found) return null;
-    // A second, different sticker on the same page names no one.
-    own();
-    _blank(px, found.location);
-    await _pause();
-    var other = jsQR(px.data, px.width, px.height, { inversionAttempts: 'dontInvert' });
-    var otherCode = other ? stickerCode(other.data) : '';
-    if (otherCode && otherCode !== found.code) return null;
-    var turn = turnOf(found.location);
-    return { code: found.code, upsideDown: turn === 180, turn: turn };
+    return Look().look(jsQR, px, function () {
+      return _pause(signal);
+    });
+  }
+
+  /** @param {any} picture @param {{ signal?: AbortSignal }} [opts] */
+  function read(picture, opts) {
+    var signal = opts && opts.signal;
+    if (signal && signal.aborted) return Promise.reject(_stopped());
+    var msg =
+      _workerUrl && !_noWorker && _load === _scriptLoad && typeof Worker === 'function' ? _message(picture) : null;
+    if (!msg) return _readHere(picture, signal);
+    return new Promise(function (resolve, reject) {
+      var job = { id: ++_seq, msg: msg, picture: picture, signal: signal, resolve: resolve, reject: reject };
+      if (signal)
+        signal.addEventListener(
+          'abort',
+          function () {
+            _abort(job);
+          },
+          { once: true },
+        );
+      _send(job);
+    });
   }
 
   /* ── Which student each piece names ── */
@@ -386,7 +304,7 @@
     });
     var codes = (reads || []).map(function (r) {
       var c = r && typeof r === 'object' ? r.code : r;
-      return typeof c === 'string' && stickerCode('FVS' + c) ? c : '';
+      return typeof c === 'string' && Look().stickerCode('FVS' + c) ? c : '';
     });
     /** @type {Record<string, number>} */
     var seen = {};
@@ -418,28 +336,38 @@
     return { pieces: pieces, bySticker: bySticker, toType: pieces.length - bySticker };
   }
 
-  /* Swap how jsQR is fetched (tests, the read trial). */
-  /** @param {{ load?: () => Promise<any> }} opts */
+  /* Swap how jsQR is fetched (tests, the read trial; a swapped jsQR is used on the
+     page's own thread), or the worker's address (null: no worker, as in a browser without one). */
+  /** @param {{ load?: () => Promise<any>, worker?: string | null }} opts */
   function configure(opts) {
     if (opts && 'load' in opts) {
       _load = opts.load || _scriptLoad;
       _lib = null;
+    }
+    if (opts && 'worker' in opts) {
+      if (_w) _end(_w).forEach(_here);
+      _workerUrl = opts.worker === undefined ? WORKER_URL : opts.worker || '';
+      _noWorker = false;
     }
   }
 
   return {
     read: read,
     resolve: resolve,
-    stickerCode: stickerCode,
-    turnOf: turnOf,
+    stickerCode: function (/** @type {unknown} */ text) {
+      return Look().stickerCode(text);
+    },
+    turnOf: function (/** @type {any} */ loc) {
+      return Look().turnOf(loc);
+    },
     library: library,
     loaded: function () {
-      return !!_lib;
+      return !!_lib || _started;
     },
     configure: configure,
     WHY: WHY,
-    MAX_LOOKS: MAX_LOOKS,
+    MAX_LOOKS: Look().MAX_LOOKS,
     // The most times jsQR looks at one page.
-    MAX_JSQR_CALLS: MAX_LOOKS * (1 + TILES * TILES + SMALL * SMALL) + 1,
+    MAX_JSQR_CALLS: Look().MAX_LOOKS * (1 + Look().TILES * Look().TILES + Look().SMALL * Look().SMALL) + 1,
   };
 })();

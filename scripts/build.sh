@@ -41,6 +41,8 @@ cp -r s dist/
 node scripts/build-help.mjs
 mkdir -p dist/help
 cp -r help/img help/fragments help/*.html help/index.json dist/help/
+# The tutorial videos and their posters (scripts/help-video/build.mjs).
+if [ -d help/video ]; then cp -r help/video dist/help/; fi
 
 # A fresh service-worker cache per deploy: name it after the commit Netlify
 # is building (COMMIT_REF), falling back to the build time elsewhere.
