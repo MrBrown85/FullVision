@@ -36,7 +36,8 @@ const countsAsRule = page => page.locator('.cm-rule-text', { hasText: 'Proficien
 async function gradebookOverall(page) {
   await gotoApp(page, '/gradebook?course=sci8');
   const head = page.locator('.gb-grid-rowhead', { hasText: 'Cece Adeyemi' }).locator('.gb-grid-rowhead-grade');
-  await expect(head).toBeVisible();
+  // A whole app load, as gotoApp allows for: 5 s was too little on a busy runner (main, Dec 1 2026).
+  await expect(head).toBeVisible({ timeout: 10_000 });
   return {
     cece: (await head.innerText()).split('\n').filter(Boolean),
     classOverall: await getText(page, '.gb-class-overall'),
@@ -72,6 +73,9 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
   test('Letter, Proficiency and Both each change how the gradebook shows Overall, and a reload keeps the choice', async ({
     page,
   }) => {
+    // Twelve whole app loads: 17–21 s on a green GitHub run, past 30 s when the runner is busy, on Nov 30's
+    // code as on Dec 1's (measured at CPU x6 with 8 workers). Its time, not its checks, is what changes.
+    test.slow();
     await openGrading(page);
     await expect(system(page, 'proficiency')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('.cm-lane-note', { hasText: 'Not used in a Proficiency class.' })).toBeVisible();

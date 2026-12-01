@@ -85,6 +85,8 @@ window.TeamPhone = (function () {
     return (
       '<div class="m-team-group" data-team-id="' +
       esc(g.id) +
+      '" data-team-asked="' +
+      esc(g.askedAt || '') +
       '"><div class="m-team-who"><span class="team-faces">' +
       faces +
       '</span><span class="m-team-text"><span class="m-team-names">' +
@@ -172,12 +174,16 @@ window.TeamPhone = (function () {
     var kind = btn.getAttribute('data-team');
     var row = /** @type {HTMLElement | null} */ (btn.closest('[data-team-id]'));
     var id = row ? row.getAttribute('data-team-id') || '' : '';
+    // The group as the teacher saw it: one that changed since is refused with `changed` and drawn again.
+    var asked = row ? row.getAttribute('data-team-asked') || '' : '';
     if (kind === 'change') {
       if (window.TeamPhoneChange) TeamPhoneChange.open(cid, aid, id);
       return;
     }
     var done =
-      kind === 'okall' ? TeamRequests.okAll(cid, aid) : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok');
+      kind === 'okall'
+        ? TeamRequests.okAll(cid, aid)
+        : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok', asked);
     done.then(
       function () {
         return redraw(cid, aid);

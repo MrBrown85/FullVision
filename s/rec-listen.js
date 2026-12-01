@@ -35,7 +35,7 @@ window.RecListen = (function () {
       '<span class="sp-rec-voice-time" data-ptime="' +
       key +
       '">' +
-      esc('0:00 / ' + fmt(take.ms)) +
+      esc('0:00 / ' + fmt(window.RecTrim ? window.RecTrim.lengthOf(take) : take.ms)) +
       '</span></div>' +
       '<button type="button" class="sp-rec-speed" data-act="rec-speed" aria-label="Playback speed, ' +
       (one ? '1 time' : '1.5 times') +
@@ -54,7 +54,7 @@ window.RecListen = (function () {
       '<div class="sp-rec-body sp-rec-listen"><h2 class="sp-rec-h1">Listen Back</h2>' +
       (take.pending
         ? '<p class="sp-rec-wait" role="status">Saving your recording…</p>'
-        : bubble(take, 'take', 'Part ' + n)) +
+        : bubble(take, 'take', 'Part ' + n) + U.hook('RecTrim', 'html', R)) +
       '</div>' +
       '<div class="sp-rec-foot-plain">' +
       U.btn('primary', 'rec-keep', 'check', 'Keep This Part', take.pending ? ' disabled' : '') +
