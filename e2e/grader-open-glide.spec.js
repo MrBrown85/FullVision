@@ -124,21 +124,28 @@ test('a page busy for 600 ms after the grader opens still plays the whole glide'
       while (performance.now() - start < 600) {
         /* busy */
       }
+      // Every frame from when the page is free, until the card has been drawn and then is gone.
       const frame = () => {
-        window.__frames.push({ at: performance.now(), card: !!document.querySelector('.open-glide-card') });
-        if (performance.now() - start < 1600) requestAnimationFrame(frame);
+        const card = !!document.querySelector('.open-glide-card');
+        window.__frames.push({ at: performance.now(), card });
+        const done = !card && window.__frames.some(f => f.card);
+        if (!done && performance.now() - start < 10000) requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
     }).observe(document.body, { childList: true });
   });
   const seen = await pressAndRead(page, cell);
   expect(seen.glides).toHaveLength(1);
-  await expect.poll(() => page.evaluate(() => window.__frames.length > 0 && !window.__frames.at(-1).card)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => window.__frames.some(f => f.card) && !window.__frames.at(-1).card))
+    .toBe(true);
   const frames = await page.evaluate(() => window.__frames);
-  const shown = frames.filter(f => f.card);
-  // Drawn in more than one frame, and for about the glide's 220 ms, not cut off after the first.
-  expect(shown.length).toBeGreaterThan(2);
-  expect(shown.at(-1).at - shown[0].at).toBeGreaterThan(150);
+  const first = frames.findIndex(f => f.card);
+  const gone = frames.findIndex((f, i) => i > first && !f.card);
+  // The card stays on screen for the glide's 220 ms from the first frame that draws it, however few frames a slow
+  // machine draws in that time: the old net took it off in the very next frame, about 20 ms later. Counting frames
+  // (more than two) failed on a GitHub runner that drew only two in the glide (runs 46738943606, 46739368943).
+  expect(frames[gone].at - frames[first].at).toBeGreaterThanOrEqual(200);
   await expect
     .poll(() => page.locator('#grader-overlay .grader-dialog').evaluate(d => getComputedStyle(d).opacity))
     .toBe('1');
