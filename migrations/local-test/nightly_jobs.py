@@ -21,7 +21,8 @@ file (the two call jobs stop at their first COMMIT) and passes after it.
             tested stops it with nothing changed; another procedure with a SET clause stops it; the undo puts the
             catalog back exactly and runs twice.
 
-The database named by PGDATABASE is only a template; each scenario runs on its own copy. Never against gradebook-prod.
+The database named by PGDATABASE is only a template; each scenario runs on its own copy, first put back as live has it
+before the file (migrations/baseline/ is as live will be after it). Never against gradebook-prod.
 """
 import os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,8 +60,17 @@ def as_cron(d, command, *before, options=None):
     r = subprocess.run(args, capture_output=True, text=True, env=env)
     return r.returncode == 0, (r.stderr.strip().splitlines() or [''])[0]
 
+def live_before(d):
+    """The procedures as live has them before this file. migrations/baseline/ is kept as live will be after it (so
+    CI's rebuild matches live once it is applied); the undo puts the SET clause back, byte for byte as before."""
+    r = d.file(UNDO)
+    if r != 'ok': sys.exit('the undo did not apply: ' + r)
+    if d.one("select md5(pg_get_functiondef('public.photo_lifecycle_nightly()'::regprocedure))") != '9d10506d4bfe6b73f412f59b497a6ee1':
+        sys.exit('the undo did not give live\'s procedure back')
+
 def scen_cron():
     d = Db('nj_cron')
+    live_before(d)
     jobs = cron_jobs()
     ok('cron: the migrations schedule the six fv_* jobs', sorted(jobs) == ['fv_badge_push', 'fv_badge_push_check', 'fv_grade_return_repair_daily',
        'fv_idempotency_cleanup', 'fv_photo_lifecycle_daily', 'fv_photo_removal'], sorted(jobs))
@@ -82,6 +92,7 @@ def scen_cron():
 
 def scen_hostile():
     d = Db('nj_hostile')
+    live_before(d)
     ok('hostile: the file applies', d.file(FILE) == 'ok')
     d.run("insert into public.photo_check_log (at, kind, n) values (now() - interval '100 days', 'expired', 1)")
     d.run("insert into public.grade_return_repair_log (at, course_id, sqlstate, message) values (now() - interval '100 days', null, 'x', 'old')")
@@ -107,6 +118,7 @@ def scen_hostile():
 
 def scen_apply():
     d = Db('nj_apply')
+    live_before(d)
     d.run('alter table cron.job add column if not exists database text, add column if not exists username text, '
           'add column if not exists active boolean')
     text = text_of(FILE)
