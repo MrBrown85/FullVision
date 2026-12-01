@@ -30,6 +30,8 @@ import { REVISION_ROUTES, makeRevisionRoutes } from './revision-routes.ts';
 import { FORM_ROUTES, makeFormRoutes } from './forms-routes.ts';
 // Handouts and Links: a teacher's handout's pages, signed (handout-routes.ts).
 import { HANDOUT_ROUTES, makeHandoutRoutes } from './handout-routes.ts';
+// Work Together: groups students make with a code (team-routes.ts).
+import { TEAM_ROUTES, makeTeamRoutes } from './team-routes.ts';
 // Bulletins: the class's one-way feed, Seen and reactions, a bulletin's pages signed (bulletin-routes.ts).
 import { BULLETIN_ROUTES, makeBulletinRoutes } from './bulletin-routes.ts';
 // Quizzes: list the quizzes, open one, save each answer, send the try, the returned view (quiz-routes.ts).
@@ -243,6 +245,7 @@ export function makeHandler(opts: Options) {
   const handoutRoute = makeHandoutRoutes({ db: opts.db, store: opts.store || null });
   const bulletinRoute = makeBulletinRoutes({ db: opts.db, store: opts.store || null });
   const quizRoute = makeQuizRoutes({ db: opts.db });
+  const teamRoute = makeTeamRoutes({ db: opts.db });
   const writingRoute = makeWritingRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const originalRoute = makeOriginalRoutes({
     db: opts.db,
@@ -326,7 +329,9 @@ export function makeHandler(opts: Options) {
                         ? writingRoute
                         : Object.hasOwn(ORIGINAL_ROUTES, route)
                           ? originalRoute
-                          : null;
+                          : Object.hasOwn(TEAM_ROUTES, route)
+                            ? teamRoute
+                            : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
       return reply(500, { ok: false, error: 'server' }, origin);
