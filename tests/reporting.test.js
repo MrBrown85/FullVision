@@ -353,18 +353,45 @@ describe('reporting-terms-calc', () => {
       expect(assessmentInYearToDate(CID, { date: '2026-10-05' })).toBe(true);
     });
 
+    // The override takes its date from the class's clock, and a report applies
+    // it only from that date on (DECISIONS, Reporting periods 4). So the clock
+    // is set to a day inside Term 1 (Sep 1 – Nov 30); this test used the real
+    // day and failed when it passed Nov 30.
+    function overrideOn(day) {
+      const was = globalThis.courseToday;
+      try {
+        globalThis.courseToday = () => day;
+        setSectionOverride(CID, SID, SEC, 4, 'Showed it in conversation');
+      } finally {
+        globalThis.courseToday = was;
+      }
+    }
+
     it('a competency override applies year to date', () => {
       seed({
         assessments: [level('a1', '2026-10-05'), level('a2', '2027-01-20')],
         scores: [score('a1', 1, '2026-10-05'), score('a2', 2, '2027-01-20')],
       });
-      setSectionOverride(CID, SID, SEC, 4, 'Showed it in conversation');
+      overrideOn('2026-11-15');
       expect(getSectionProficiency(CID, SID, SEC)).toBe(4);
       setActiveTerm(CID, 1);
       expect(getSectionProficiency(CID, SID, SEC)).toBe(4);
       setActiveTerm(CID, 2);
       expect(getSectionProficiency(CID, SID, SEC)).toBe(4);
       expect(getSectionProficiencyRaw(CID, SID, SEC)).toBe(1.5); // both pieces, the year to date
+    });
+
+    it('an override set after a report ends does not rewrite that report', () => {
+      seed({
+        assessments: [level('a1', '2026-10-05'), level('a2', '2027-01-20')],
+        scores: [score('a1', 1, '2026-10-05'), score('a2', 2, '2027-01-20')],
+      });
+      overrideOn('2026-12-01');
+      expect(getSectionProficiency(CID, SID, SEC)).toBe(4);
+      setActiveTerm(CID, 1);
+      expect(getSectionProficiency(CID, SID, SEC)).toBe(1); // Report 1 keeps the work's level
+      setActiveTerm(CID, 2);
+      expect(getSectionProficiency(CID, SID, SEC)).toBe(4);
     });
 
     it('a Term 1 piece marked Missing still counts on Report 2', () => {
