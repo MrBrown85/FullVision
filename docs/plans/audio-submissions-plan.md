@@ -145,28 +145,24 @@ Work Together's screens (G2 on the student page, G3 for the teacher) are written
 **`s/team-data.js` → `window.TeamData`** (student; every call returns a Promise):
 
 ```js
-/** @typedef {{ id:string, name:string, initials:string, joinedAt:string|null, isMe:boolean, startedIt:boolean, invited:boolean }} TeamMember
+/** @typedef {{ id:string, name:string, initials:string, joinedAt:string, isMe:boolean, startedIt:boolean }} TeamMember
  * @typedef {{ state:'none'|'asking'|'ok'|'no', code:string|null, members:TeamMember[], canStart:boolean,
  *   needsOk:boolean, max:number|null, byTeacher:boolean, alreadySent:boolean,
- *   invite:{ from:{ id, name, initials }, members:{ id, name, initials }[] }|null,
- *   last:{ members:{ id, name, initials }[], fromTitle:string }|null }} TeamState
+ *   }} TeamState
  *  state 'asking': the group works now and waits for the teacher's OK; 'no': the teacher said No, the group is gone
  *  (members are who was in it, code is null, canStart is true again). byTeacher: a group the teacher made (no code).
- *  last: the student's last group in the class, offered as Same Group as Last Time while they are in none. */
+ *  alreadySent: the student has sent work on the piece and cannot start or join until they Unsend. */
 TeamData.get(aid); // TeamState
 TeamData.start(aid); // TeamState with a new code; refusals closed, already_in_group, already_sent, not_allowed
 TeamData.join(aid, code); // TeamState; wrong_code, full, closed, too_many_tries, already_in_group, already_sent, not_allowed
 TeamData.leave(aid); // TeamState ('none'); not_in_group, closed, graded
 TeamData.remove(aid, memberId); // TeamState; not_in_group (also for the student's own id: they Leave), closed, graded
-TeamData.again(aid); // TeamState: Same Group as Last Time, the starter alone, the others invited; no_last_group, closed, already_in_group, already_sent
-TeamData.accept(aid); // TeamState: join the group that invited this student, no code; the refusals of a join, not_invited
-TeamData.decline(aid); // TeamState; not_invited
 TeamData.cleanCode(text); // what was typed, as a code: capitals, code letters only, four at most
 TeamData.LETTERS; // 'BCDFGHJKMNPQRSTVWXYZ': no vowels, no I, O or L
-TeamData.demo(preset); // Demo Mode: 'none' | 'started' (59) | 'waiting' (70) | 'ok' | 'refused' | 'closed' | 'invited' | 'sent'
+TeamData.demo(preset); // Demo Mode: 'none' | 'started' (59) | 'waiting' (70) | 'ok' | 'refused' | 'closed' | 'sent'
 ```
 
-Invited members (`invited: true`) are listed after the members and are not in the group: nobody is put in a group without their own act (`docs/decisions/2026-12-01-work-together-privacy.md`). A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls over the `student-submit` routes `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`, `team-accept`, `team-decline`. Demo Mode's world is in memory (`s/team-data-demo.js`): Cece; in `none`, KTVM is Noor and Sam's group to join, HZPN is full (the piece allows four), and Same Group as Last Time offers Jordan and Liam from Light Refraction Lab (69); in `started`, `waiting`, `ok` and `refused`, KTVM is Cece's own with Jordan and Liam (59, 70). Ten join tries an hour, right or wrong. A sign-out forgets it.
+Nobody is put in a group without their own act, and there is no Same Group as Last Time (Colin, Dec 1; `docs/decisions/2026-12-01-work-together-privacy.md`). A real card asks `window.TeamDataLive` (`s/team-data-live.js`), the same calls over the `student-submit` routes `team`, `team-start`, `team-join`, `team-leave`, `team-remove`. Demo Mode's world is in memory (`s/team-data-demo.js`): Cece; in `none`, KTVM is Noor and Sam's group to join, HZPN is full (the piece allows four); in `sent` Cece has sent work already; in `started`, `waiting`, `ok` and `refused`, KTVM is Cece's own with Jordan and Liam (59, 70). Ten join tries an hour, right or wrong. A sign-out forgets it.
 
 **`shared/data-teams.js` → `window.TeamRequests`** (teacher, desktop and phone):
 
@@ -200,7 +196,7 @@ A group students make is one of the piece's groups like any other (`assessment.g
 All additive. Existing functions are patched only where there is no other way, behind md5 guards (`docs/migrations.md`).
 
 - **`audio`**: a private bucket `student-audio` (audio mime types, 100 MB); `recording_part` (owner enrollment, name, order key, length, keep ranges, peaks, speakers, mime, bytes, sha256, status, the submission that sent it); `submission_recording` (the sent snapshot and the students' transcript); `recording_comments` (teacher pins at a time, with a criterion); `recording_transcript` (teacher-made); `submission_link`; the six assessment columns; the student functions behind the `rec-*` routes; the teacher RPCs above; file removal through `submission_file_removal`; the 365-day rule and class deletion cover the new bucket; a `recording` rate-limit kind; class byte totals count audio.
-- **`teams`**: `assessment_team` (assessment, code, members, state `asking` | `ok` | `no`, made by students, who removed whom) feeding `collab_config` so grading units and `_group_members` work unchanged; the student functions behind `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`; teacher RPCs `list_team_requests`, `answer_team_request`, `change_groups` (keeps each student's parts, graded students stay on their own); join tries limited per hour; a code works only in its class and assignment and stops when the piece closes.
+- **`teams`**: `assessment_team` (assessment, code, members, state `asking` | `ok` | `no`, made by students, who removed whom) feeding `collab_config` so grading units and `_group_members` work unchanged; the student functions behind `team`, `team-start`, `team-join`, `team-leave`, `team-remove`; teacher RPCs `list_team_requests`, `answer_team_request`, `change_groups` (keeps each student's parts, graded students stay on their own); join tries limited per hour; a code works only in its class and assignment and stops when the piece closes.
 - **`writing_marks`**: `_writing_runs` accepts `h` (`y` | `g` | `b` | `p`), `sup` and `sub` (never both); every mirror of the rule changes with it (`shared/writing-rule.js`, `writing-model.js`, `writing-html.js`, the paste cleaner, `word-writing.js`, the editor, `writing-routes.ts`, the fixture).
 
 ### Slices

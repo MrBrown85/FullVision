@@ -3,24 +3,19 @@
    (docs/plans/audio-submissions-plan.md, "The teams seam"). Behind the build flag workTogether.
 
    Every call returns a Promise. TeamData.get(aid) answers
-     { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent,
-       invite, last }
-   members: [{ id, name, initials, joinedAt, isMe, startedIt, invited }], in the order they joined, then those asked
-   in by Same Group as Last Time who have not accepted (invited: true; not in the group, they see and share nothing).
-   invite: { from, members } when a group has asked this student in: TeamData.accept(aid) joins it (the limits and
-   refusals of a join), TeamData.decline(aid) says no. Nobody is put in a group without their own act (decision
-   docs/decisions/2026-12-01-work-together-privacy.md).
-   alreadySent: the student has sent work on the piece, so cannot start, join or accept (already_sent): Unsend first.
+     { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent }
+   members: [{ id, name, initials, joinedAt, isMe, startedIt }], in the order they joined.
+   alreadySent: the student has sent work on the piece, so cannot start or join (already_sent): Unsend first.
    state 'asking': the group works now and waits for the teacher's OK ('Yes, With My OK').
    state 'no': the teacher said No; the group is gone and each student keeps what they added.
    byTeacher: the student is in a group the teacher made (no code; nothing here changes it).
-   last: { members, fromTitle } — the student's last group in this class, for Same Group as Last Time.
    A refused call rejects with an Error whose `code` is one of TeamData.REFUSALS.
 
    A real card asks window.TeamDataLive (s/team-data-live.js, the student-submit routes team,
-   team-start, team-join, team-leave, team-remove, team-again). Demo Mode asks window.TeamDataDemo
+   team-start, team-join, team-leave, team-remove). Demo Mode asks window.TeamDataDemo
    (s/team-data-demo.js), a small made-up world in memory set by TeamData.demo(preset): none, started,
-   waiting, ok, refused, closed, invited (Jordan's group has asked Cece in), sent (Cece has sent work). */
+   waiting, ok, refused, closed, sent (Cece has sent work). Nobody is put in a group without their own act
+   (docs/decisions/2026-12-01-work-together-privacy.md). */
 (function () {
   'use strict';
   var LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no vowels, no I, O or L: a code nobody misreads
@@ -35,9 +30,7 @@
     'already_in_group',
     'not_in_group',
     'not_allowed',
-    'no_last_group',
     'already_sent',
-    'not_invited',
     'graded',
     'off',
     'signed_out',
@@ -103,8 +96,6 @@
       max: null,
       byTeacher: false,
       alreadySent: false,
-      invite: null,
-      last: null,
     };
   }
 
@@ -141,17 +132,7 @@
     remove: function (/** @type {string} */ aid, /** @type {string} */ memberId) {
       return call('remove', [aid, memberId]);
     },
-    again: function (/** @type {string} */ aid) {
-      return call('again', [aid]);
-    },
-    /** Join the group that asked this student in (Same Group as Last Time), without typing its code. */
-    accept: function (/** @type {string} */ aid) {
-      return call('accept', [aid]);
-    },
-    decline: function (/** @type {string} */ aid) {
-      return call('decline', [aid]);
-    },
-    /** Demo Mode: start every piece again from a preset (none, started, waiting, ok, refused, closed). */
+    /** Demo Mode: start every piece again from a preset (none, started, waiting, ok, refused, closed, sent). */
     demo: function (/** @type {string} */ preset) {
       D().reset(preset || 'none');
     },

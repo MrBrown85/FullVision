@@ -2,14 +2,14 @@
 /* team-data-demo.js — Work Together on the student's page in Demo Mode (s/team-data.js answers through it). A
    small made-up world kept in memory, never sent anywhere: Cece and her classmates, the code KTVM (Noor and Sam's
    group to join, or Cece's own with Jordan and Liam in the presets where she is in one, as on artboards 59 and
-   70), a full group HZPN on a piece that allows four, and Jordan and Liam as her group on Light Refraction Lab (Same Group as Last Time, artboard 69).
+   70), a full group HZPN on a piece that allows four.
    Every piece starts from the preset the first time it is asked; TeamData.demo(preset) starts them all again.
    Join tries are counted per hour, right or wrong, as the server counts them. */
 (function () {
   'use strict';
 
-  /** @typedef {{ id: string, name: string, initials: string, joinedAt: string | null, isMe: boolean, startedIt: boolean, invited: boolean }} TeamMember */
-  /** @typedef {{ id: string, code: string, state: string, startedBy: string, members: { id: string, at: string }[], removed: { id: string, by: string, at: string }[], invited: string[] }} DemoTeam */
+  /** @typedef {{ id: string, name: string, initials: string, joinedAt: string, isMe: boolean, startedIt: boolean }} TeamMember */
+  /** @typedef {{ id: string, code: string, state: string, startedBy: string, members: { id: string, at: string }[], removed: { id: string, by: string, at: string }[] }} DemoTeam */
 
   var LETTERS = 'BCDFGHJKMNPQRSTVWXYZ';
   var TRIES_PER_HOUR = 10;
@@ -52,7 +52,6 @@
         return { id: id, at: ago(ids.length + 2 - i) };
       }),
       removed: [],
-      invited: [],
     };
   }
 
@@ -67,23 +66,16 @@
     var teams = [fullTeam()];
     if (mine) teams.push(team('KTVM', mine, [ME, 'demo-jordan', 'demo-liam']));
     else teams.push(team('KTVM', 'asking', ['demo-noor', 'demo-sam']));
-    // invited: Jordan made Same Group as Last Time; Cece is asked, and is not in it until she accepts.
-    if (preset === 'invited') {
-      var asked = team('QWRT', 'asking', ['demo-jordan']);
-      asked.invited = [ME, 'demo-liam'];
-      teams.push(asked);
-    }
     return {
       preset: preset,
       needsOk: preset !== 'started',
       max: 4,
       closed: preset === 'closed',
-      // sent: Cece has sent work on every piece already, so she cannot start, join or accept (she Unsends first).
+      // sent: Cece has sent work on every piece already, so she cannot start or join (she Unsends first).
       sent: preset === 'sent',
       teams: teams,
       byAid: {},
       tries: [],
-      last: { members: ['demo-jordan', 'demo-liam'], fromTitle: 'Light Refraction Lab' },
     };
   }
 
@@ -130,49 +122,9 @@
       id: m.id,
       name: name,
       initials: initials(name),
-      joinedAt: m.at || null,
+      joinedAt: m.at,
       isMe: m.id === ME,
       startedIt: m.id === t.startedBy,
-      invited: !!m.invited,
-    };
-  }
-
-  /** The members, then those asked who have not accepted (invited: true). */
-  function listOut(t) {
-    return t.members
-      .concat(
-        (t.invited || []).map(function (/** @type {string} */ id) {
-          return { id: id, at: null, invited: true };
-        }),
-      )
-      .map(function (m) {
-        return memberOut(t, m);
-      });
-  }
-
-  function person(id) {
-    var name = NAMES[id] || 'A Student';
-    return { id: id, name: name, initials: initials(name) };
-  }
-
-  /** A group on the piece that has asked this student in (Same Group as Last Time), or null. */
-  function inviteOn(aid) {
-    return (
-      teamsOf(aid).filter(function (t) {
-        return t.state !== 'no' && (t.invited || []).indexOf(ME) >= 0;
-      })[0] || null
-    );
-  }
-
-  function lastOut() {
-    var last = demoWorld().last;
-    if (!last) return null;
-    return {
-      members: last.members.map(function (id) {
-        var name = NAMES[id] || 'A Student';
-        return { id: id, name: name, initials: initials(name) };
-      }),
-      fromTitle: last.fromTitle,
     };
   }
 
@@ -180,25 +132,19 @@
     var w = demoWorld();
     var t = mineOn(aid);
     var working = !!t && t.state !== 'no';
-    var asked = working ? null : inviteOn(aid);
     return {
       state: t ? t.state : 'none',
       code: working && t ? t.code : null,
-      members: t ? listOut(t) : [],
+      members: t
+        ? t.members.map(function (m) {
+            return memberOut(t, m);
+          })
+        : [],
       canStart: !working && !w.closed && !w.sent,
       needsOk: w.needsOk,
       max: w.max,
       byTeacher: false,
       alreadySent: !!w.sent,
-      invite: asked
-        ? {
-            from: person(asked.startedBy),
-            members: asked.members.map(function (m) {
-              return person(m.id);
-            }),
-          }
-        : null,
-      last: working ? null : lastOut(),
     };
   }
 
@@ -239,7 +185,6 @@
         return { id: id, at: new Date(clock()).toISOString() };
       }),
       removed: [],
-      invited: [],
     });
     teamsOf(aid).push(t);
     return t;
@@ -307,51 +252,6 @@
     return Promise.resolve(demoGet(aid));
   }
 
-  function demoAgain(aid) {
-    var why = cannotGroup(aid);
-    if (why) return refuse(why);
-    var last = demoWorld().last;
-    if (!last || !last.members.length) return refuse('no_last_group');
-    // A groupmate already in another group on this piece stays there.
-    var busy = function (id) {
-      return teamsOf(aid).some(function (t) {
-        return t.state !== 'no' && hasMember(t, id);
-      });
-    };
-    // Only Cece is in it: the others are asked, and each joins by accepting (nobody is put in a group without their own act).
-    var w = demoWorld();
-    newTeam(aid, [ME]).invited = last.members
-      .filter(function (/** @type {string} */ id) {
-        return !busy(id);
-      })
-      .slice(0, w.max ? w.max - 1 : undefined);
-    return Promise.resolve(demoGet(aid));
-  }
-
-  function demoAccept(aid) {
-    var why = cannotGroup(aid);
-    if (why) return refuse(why);
-    var t = inviteOn(aid);
-    if (!t) return refuse('not_invited');
-    var w = demoWorld();
-    if (w.max && t.members.length >= w.max) return refuse('full');
-    t.invited = t.invited.filter(function (/** @type {string} */ id) {
-      return id !== ME;
-    });
-    t.members.push({ id: ME, at: new Date(clock()).toISOString() });
-    if (w.needsOk && t.state === 'ok') t.state = 'asking';
-    return Promise.resolve(demoGet(aid));
-  }
-
-  function demoDecline(aid) {
-    var t = inviteOn(aid);
-    if (!t) return refuse('not_invited');
-    t.invited = t.invited.filter(function (/** @type {string} */ id) {
-      return id !== ME;
-    });
-    return Promise.resolve(demoGet(aid));
-  }
-
   function cleanCode(text) {
     return /** @type {any} */ (window).TeamData.cleanCode(text);
   }
@@ -364,9 +264,6 @@
     join: demoJoin,
     leave: demoLeave,
     remove: demoRemove,
-    again: demoAgain,
-    accept: demoAccept,
-    decline: demoDecline,
     /** Every piece starts again from a preset; null forgets the world (a new student). */
     reset: function (/** @type {string | null} */ preset) {
       world = preset ? makeWorld(preset) : null;

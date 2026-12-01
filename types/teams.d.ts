@@ -5,10 +5,9 @@ interface TeamMember {
   id: string;
   name: string;
   initials: string;
-  joinedAt: string | null;
+  joinedAt: string;
   isMe: boolean;
   startedIt: boolean;
-  invited: boolean;
 }
 /** The student's group on one piece, as TeamData.get answers it. */
 interface TeamState {
@@ -20,11 +19,6 @@ interface TeamState {
   max: number | null;
   byTeacher: boolean;
   alreadySent: boolean;
-  invite: {
-    from: { id: string; name: string; initials: string };
-    members: { id: string; name: string; initials: string }[];
-  } | null;
-  last: { members: { id: string; name: string; initials: string }[]; fromTitle: string } | null;
 }
 type TeamRefusal =
   | 'wrong_code'
@@ -34,9 +28,7 @@ type TeamRefusal =
   | 'already_in_group'
   | 'not_in_group'
   | 'not_allowed'
-  | 'no_last_group'
   | 'already_sent'
-  | 'not_invited'
   | 'graded'
   | 'changed'
   | 'off'
@@ -47,9 +39,6 @@ interface TeamDataApi {
   join(aid: string, code: string): Promise<TeamState>;
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
-  again(aid: string): Promise<TeamState>;
-  accept(aid: string): Promise<TeamState>;
-  decline(aid: string): Promise<TeamState>;
 }
 /** A group asking for the teacher's OK (shared/data-teams.js). */
 interface TeamAsk {
@@ -97,7 +86,7 @@ interface Window {
     LETTERS: string;
     cleanCode(text: string): string;
     initials(name: string): string;
-    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'invited' | 'sent'): void;
+    demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
   TeamDataLive?: TeamDataApi;
   // Demo Mode's made-up world on the student page (s/team-data-demo.js).

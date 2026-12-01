@@ -35,15 +35,14 @@ describe('TeamData with the flag off', () => {
 });
 
 describe('TeamData in Demo Mode', () => {
-  it('none (69): no group, Same Group as Last Time offers Jordan and Liam from Light Refraction Lab', async () => {
+  it('none (69): no group, and nothing offers a group from before (Colin, Dec 1)', async () => {
     const T = page();
     const got = await T.get(AID);
     expect(got.state).toBe('none');
     expect(got.canStart).toBe(true);
     expect(got.needsOk).toBe(true);
-    expect(got.last.fromTitle).toBe('Light Refraction Lab');
-    expect(got.last.members.map(m => m.name)).toEqual(['Jordan Kim', 'Liam Chen']);
-    expect(got.last.members.map(m => m.initials)).toEqual(['JK', 'LC']);
+    expect('last' in got).toBe(false);
+    expect(T.again).toBe(undefined);
   });
 
   it('started (59): code KTVM, Cece started it, Jordan and Liam joined after', async () => {
@@ -61,7 +60,6 @@ describe('TeamData in Demo Mode', () => {
     const times = got.members.map(m => Date.parse(m.joinedAt));
     expect(times[0] < times[1] && times[1] < times[2]).toBe(true);
     expect(got.canStart).toBe(false);
-    expect(got.last).toBe(null);
   });
 
   it('waiting (70), ok and refused', async () => {
@@ -136,50 +134,13 @@ describe('TeamData in Demo Mode', () => {
     expect(kept.members.map(m => m.id)).toEqual(['demo-jordan', 'demo-liam']);
   });
 
-  it('Same Group as Last Time puts only the starter in; the others are asked, not added', async () => {
-    const T = page();
-    const again = await T.again(AID);
-    expect(again.members.map(m => [m.name, m.invited])).toEqual([
-      ['Cece Adeyemi', false],
-      ['Jordan Kim', true],
-      ['Liam Chen', true],
-    ]);
-    expect(again.members[0].startedIt).toBe(true);
-    expect(again.members[1].joinedAt).toBe(null);
-    const team = ctx.TeamDataDemo.world().byAid[AID].find(t => t.startedBy === 'demo-cece');
-    expect(team.members.map(m => m.id)).toEqual(['demo-cece']);
-  });
-
-  it('invited: the invite names who asked and who is in; accept joins without a code, decline says no', async () => {
-    const T = page();
-    T.demo('invited');
-    const got = await T.get(AID);
-    expect(got.state).toBe('none');
-    expect(got.invite.from.name).toBe('Jordan Kim');
-    expect(got.invite.members.map(m => m.name)).toEqual(['Jordan Kim']);
-    const joined = await T.accept(AID);
-    expect(joined.state).toBe('asking');
-    expect(joined.members.map(m => [m.name, m.invited])).toEqual([
-      ['Jordan Kim', false],
-      ['Cece Adeyemi', false],
-      ['Liam Chen', true],
-    ]);
-    expect(joined.invite).toBe(null);
-    expect(await refusal(T.accept(AID))).toBe('already_in_group');
-    const other = 'demo-poster';
-    expect(await refusal(T.decline(AID))).toBe('not_invited');
-    expect((await T.decline(other)).invite).toBe(null);
-    expect(await refusal(T.accept(other))).toBe('not_invited');
-  });
-
-  it('sent: a student who has sent work cannot start, join or accept until they Unsend', async () => {
+  it('sent: a student who has sent work cannot start or join until they Unsend', async () => {
     const T = page();
     T.demo('sent');
     const got = await T.get(AID);
     expect(got).toMatchObject({ canStart: false, alreadySent: true });
     expect(await refusal(T.start(AID))).toBe('already_sent');
     expect(await refusal(T.join(AID, 'KTVM'))).toBe('already_sent');
-    expect(await refusal(T.again(AID))).toBe('already_sent');
   });
 
   it('each piece has its own group', async () => {
