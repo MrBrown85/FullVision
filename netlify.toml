@@ -53,6 +53,15 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# The transcript model's weights (scripts/fetch-transcribe-model.mjs) are
+# never changed in place: a new model is a new version folder. The app keeps
+# its own copy in Cache Storage (shared/transcribe.js); a year here spares the
+# CDN. Only the onnx/ folder, so no rule here meets the *.json one below.
+[[headers]]
+  for = "/models/transcribe/*/onnx/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 [[headers]]
   for = "/**/*.json"
   [headers.values]
@@ -143,6 +152,7 @@
     "/*.csv",
     "/*.txt",
     "/vendor/*",
+    "/models/*",
     "/assets/*",
     "/help/img/*",
   ]

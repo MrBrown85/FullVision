@@ -81,9 +81,13 @@ export default async function handler(request, context) {
   // from the browser, with no key: only that page may reach api.github.com.
   const path = new URL(request.url).pathname;
   const github = path === '/health' || path === '/health.html' ? ' https://api.github.com' : '';
+  // 'wasm-unsafe-eval' lets WebAssembly compile, and nothing else: no eval,
+  // no new Function. The transcript engine (shared/transcribe.js, A10) runs
+  // Whisper as WebAssembly from this site's own files; a browser that holds
+  // a worker to its page's policy needs it there too.
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://js-de.sentry-cdn.com https://browser.sentry-cdn.com`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://js-de.sentry-cdn.com https://browser.sentry-cdn.com`,
     `style-src 'self' 'unsafe-inline'`,
     "img-src 'self' data: blob:",
     "font-src 'self'",
