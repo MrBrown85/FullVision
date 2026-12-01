@@ -71,7 +71,11 @@ describe('Listen to All', () => {
     expect(q.map(x => x.sid)).toEqual(['s1', 's4']);
   });
   it('leaves out work that no longer waits', () => {
-    const q = M().queue(order, sid => recs[sid], sid => sid !== 's1');
+    const q = M().queue(
+      order,
+      sid => recs[sid],
+      sid => sid !== 's1',
+    );
     expect(q.map(x => x.sid)).toEqual(['s3', 's4']);
   });
   it('goes on to the next, then ends', () => {
