@@ -133,3 +133,14 @@ describe('same', () => {
     expect(E().same([[0, 5]], [])).toBe(false);
   });
 });
+
+describe('bars', () => {
+  it('keeps the loudest of each slice, and never more than asked for', () => {
+    const peaks = Array.from({ length: 240 }, (_, i) => (i % 10 === 3 ? 90 : 20));
+    const b = E().bars(peaks, 72);
+    expect(b).toHaveLength(72);
+    expect(Math.max(...b)).toBe(90);
+    expect(E().bars([5, 6, 7], 72)).toEqual([5, 6, 7]);
+    expect(E().bars([], 72)).toEqual([0]);
+  });
+});

@@ -5,6 +5,10 @@
 }
 
 @media (min-width: 640px) {
+  .sp-rec-nav > .sp-rec-chip {
+    margin-left: auto;
+    flex: none;
+  }
   .sp-app:has(.sp-rec-wide),
   .sp-main.sp-rec:has(.sp-rec-wide) {
     max-width: none;

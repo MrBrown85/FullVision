@@ -147,8 +147,23 @@ window.RecEditMath = (function () {
     return { keep: [[Math.round(a), Math.round(b)]], gone: Math.round(gone) };
   }
 
+  /** At most `n` bars: each is the loudest of its slice, so a wide waveform still fits a narrow screen. @param {number[]} peaks @param {number} n */
+  function bars(peaks, n) {
+    var src = peaks && peaks.length ? peaks : [0];
+    if (src.length <= n) return src.slice();
+    /** @type {number[]} */
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var a = Math.floor((i * src.length) / n);
+      var b = Math.max(a + 1, Math.floor(((i + 1) * src.length) / n));
+      out.push(Math.max.apply(null, src.slice(a, b)));
+    }
+    return out;
+  }
+
   return {
     MIN: MIN,
+    bars: bars,
     ranges: ranges,
     span: span,
     setStart: setStart,

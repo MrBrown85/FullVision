@@ -101,7 +101,7 @@ window.RecEdit = (function () {
     var before = snapshot(E);
     var why = fn();
     E.msg = why || '';
-    if (!why && JSON.stringify(snapshot(E)) !== JSON.stringify(before)) remember(E, before);
+    if (!why && JSON.stringify([E.keep, E.split]) !== JSON.stringify([before.keep, before.split])) remember(E, before);
     sync();
   }
 

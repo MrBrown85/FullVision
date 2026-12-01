@@ -13,6 +13,7 @@ window.RecEditView = (function () {
   'use strict';
   var I = window.RecIcons;
   var HEIGHT = 150;
+  var BARS = 72; // the artboard draws 70 bars 3 px wide; more would shrink to nothing between their 2 px gaps
   var fmt = function (/** @type {number} */ ms) {
     return window.RecordingModel.fmt(ms);
   };
@@ -94,7 +95,7 @@ window.RecEditView = (function () {
       '<div class="sp-rec-body sp-rec-ed"><div class="sp-rec-ed-top"><span class="sp-rec-ed-time" data-ed="time" role="timer" aria-live="off">0:00</span>' +
       '<span class="sp-rec-ed-keeps" data-ed="keeps"></span></div>' +
       '<div class="sp-rec-ed-card"><div class="sp-rec-ed-wave" data-ed="wave" tabindex="0" role="slider" aria-label="Playhead" aria-orientation="horizontal">' +
-      window.AudioWave.html(E.part.peaks, { height: HEIGHT }) +
+      window.AudioWave.html(window.RecEditMath.bars(E.part.peaks, BARS), { height: HEIGHT }) +
       handle('start') +
       handle('end') +
       '</div><div class="sp-rec-ed-axis" aria-hidden="true"><span>' +

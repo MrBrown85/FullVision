@@ -10,9 +10,7 @@
   flex: 1;
   min-width: 0;
   text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sp-rec-ed-more {
   width: 40px;
@@ -131,7 +129,10 @@
 .sp-rec-ed-handle::before {
   content: '';
   position: absolute;
-  inset: 0 -18px;
+  inset: 0 -4px 0 -26px;
+}
+.sp-rec-ed-h-end::before {
+  inset: 0 -26px 0 -4px;
 }
 .sp-rec-ed-h-start {
   transform: translateX(-100%);
@@ -319,8 +320,16 @@
   gap: 10px;
 }
 
-/* A file chooser drawn as a button, and a refused file */
+/* A file chooser drawn as a button (the input hides itself, as s/send.css's does), and a refused file */
+.sp-rec-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
 .sp-rec-pick {
+  position: relative;
   cursor: pointer;
 }
 .sp-rec-pick:focus-within {

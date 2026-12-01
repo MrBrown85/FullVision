@@ -26,7 +26,7 @@ window.RecFile = (function () {
       ' sp-rec-pick">' +
       window.RecIcons.icon(ic, size, 2) +
       esc(label) +
-      '<input type="file" class="sp-send-input" data-rec-file data-aid="' +
+      '<input type="file" class="sp-rec-file-input" data-rec-file data-aid="' +
       esc(aid) +
       '" accept="' +
       esc(window.RecFileKind.ACCEPT) +
@@ -118,6 +118,7 @@ window.RecFile = (function () {
           key: '',
           ready: Promise.resolve(),
         };
+        window.RecStudent.paint();
         return window.RecFlow.upload(S, R, up);
       },
       function (/** @type {any} */ err) {

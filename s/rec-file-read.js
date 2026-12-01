@@ -14,6 +14,7 @@ window.RecFileRead = (function () {
   var FLAT = 20;
   var BARS = 240;
   var WAIT = 8000;
+  var SLOW = 10000;
 
   /** @param {string} message */
   function fail(message) {
@@ -52,18 +53,46 @@ window.RecFileRead = (function () {
     });
   }
 
-  /** The file as it is: decoded for its bars, or flat with its own length. @param {File} file */
+  /** A file the device cannot decode, or is slow to: flat bars and the length its media element reports. @param {File} file @param {string} mime */
+  function flat(file, mime) {
+    return probe(file, 'audio').then(function (info) {
+      if (!info || !info.ms) throw fail('unreadable');
+      return { blob: file, mime: mime, ms: info.ms, peaks: new Array(48).fill(FLAT) };
+    });
+  }
+
+  /** The file as it is: decoded for its bars. A decode that fails, or that has not answered in SLOW ms (a device can leave one waiting), gives flat bars instead. @param {File} file */
   function asIs(file) {
     var mime = window.RecFileKind.mimeOf(file);
-    return window.AudioPeaks.fromBlob(file, BARS).then(
-      p => ({ blob: file, mime: mime, ms: p.ms, peaks: p.peaks }),
-      function () {
-        return probe(file, 'audio').then(function (info) {
-          if (!info || !info.ms) throw fail('unreadable');
-          return { blob: file, mime: mime, ms: info.ms, peaks: new Array(48).fill(FLAT) };
-        });
-      },
-    );
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      /** @param {Promise<any>} p */
+      var settle = p =>
+        p.then(
+          v => {
+            if (!done) resolve(v);
+            done = true;
+          },
+          e => {
+            if (!done) reject(e);
+            done = true;
+          },
+        );
+      var timer = setTimeout(() => !done && settle(flat(file, mime)), SLOW);
+      window.AudioPeaks.fromBlob(file, BARS).then(
+        p => {
+          clearTimeout(timer);
+          if (!done) {
+            done = true;
+            resolve({ blob: file, mime: mime, ms: p.ms, peaks: p.peaks });
+          }
+        },
+        () => {
+          clearTimeout(timer);
+          if (!done) settle(flat(file, mime));
+        },
+      );
+    });
   }
 
   /** The sound of a video, as a WAV. @param {File} file */
