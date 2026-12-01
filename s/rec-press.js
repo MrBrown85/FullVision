@@ -74,6 +74,7 @@ window.RecPress = (function () {
   /** @param {any} S @param {any} R @param {string} act @param {Element} el */
   function press(S, R, act, el) {
     if (act.indexOf('rec-script') === 0) return window.RecScript.control(act, el, R);
+    if (act.indexOf('rec-group') === 0 && window.RecGroup) return window.RecGroup.press(S, R, act, el);
     var fn = table(S, R, act, el) || changes(S, R, act, el);
     if (fn) fn();
   }
