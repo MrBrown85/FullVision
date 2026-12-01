@@ -1,0 +1,3 @@
+# The App Icon Count
+
+The App Icon Count (`docs/plans/badge-push-plan.md`, DECISIONS "The App Icon Count"): PR 1 with PR 3 folded in (#2083). In the installed home-screen app, an App Icon Count switch (the desktop's account menu, the phone's Settings, the student page's Settings) asks for notifications and then puts To Grade (teacher) or everything new (student) on the icon while the app is open. A teacher's switch also subscribes the device to push (`save_push_subscription`), and `sw.js` shows "N to grade" and sets the icon when badge-push sends; students are never pushed (Colin, Nov 30). The server (PR 2: migration applied, badge-push deployed) is live. On `main`, not released.

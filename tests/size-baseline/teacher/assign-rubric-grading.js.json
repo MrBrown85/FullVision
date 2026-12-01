@@ -1,0 +1,10 @@
+{
+  "lines": 1128,
+  "functions": {
+    "_rubricCriterionRowHtml": 102,
+    "fillRubricScores": 62,
+    "renderRubricGradingView": 57,
+    "renderTagGrid": 66,
+    "renderTagGrid > forEach callback 1": 60
+  }
+}

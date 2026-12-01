@@ -17,6 +17,7 @@ describe('which files start the check', () => {
       'teacher-mobile/shell.js',
       's/app.js',
       'types/globals.d.ts',
+      'types/globals/teacher/grader-view.d.ts',
       'tsconfig.json',
       'scripts/typecheck-ratchet.json',
     ])

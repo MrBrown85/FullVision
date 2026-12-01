@@ -1,0 +1,10 @@
+{
+  "lines": 1312,
+  "functions": {
+    "classSummaryLater": 51,
+    "keptLayouts": 53,
+    "normalizeForm": 115,
+    "pack": 230,
+    "pack > forEach callback 1": 151
+  }
+}
