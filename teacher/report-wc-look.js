@@ -4,8 +4,9 @@
    reasons come only from what the page already knows: the approve checks
    (an IE with no deadline, a sentence that no longer matches the
    gradebook), a habit sentence that disagrees with the missing work, four
-   or more sentences shared with a classmate's comment, no next step in the
-   comment, and Needs Approval. A student's reason is worked out once and
+   or more sentences shared with a classmate's comment, no next step in a
+   comment not yet approved (approving it clears that one: Colin, Dec 1),
+   and Needs Approval. A student's reason is worked out once and
    kept until their comment, ratings or marks change; the others are filled
    in one at a time after the page is drawn. */
 window.ReportWcLook = (function () {
@@ -80,7 +81,8 @@ window.ReportWcLook = (function () {
       var has = meta.sentences.some(function (x) {
         return NEXT_STEPS.test(x.step || '');
       });
-      if (!has) return 'No Next Step';
+      // Approving a comment is the teacher's word that it is done without one (Colin, Dec 1).
+      if (!has && !approved) return 'No Next Step';
     }
     return '';
   }
@@ -151,5 +153,5 @@ window.ReportWcLook = (function () {
     _queue = [];
   }
 
-  return { configure: configure, reason: reason, basic: basic, reset: reset };
+  return { configure: configure, reason: reason, basic: basic, reset: reset, work: work };
 })();
