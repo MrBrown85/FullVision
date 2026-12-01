@@ -192,3 +192,47 @@
   font: inherit;
   font-size: 17px;
 }
+
+/* A .doc or Pages file handed in as it is (teacher-mobile/grade-kept.js): what it is, a plain line, its download. */
+.m-kept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.m-kept-what {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+}
+.m-kept-icon {
+  display: inline-flex;
+  color: var(--link);
+}
+.m-kept-line {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.m-kept-get {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--active-fill);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+.m-kept-get:disabled {
+  opacity: 0.6;
+}

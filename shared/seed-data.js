@@ -4271,6 +4271,7 @@ function seedIfNeeded() {
   // Sample student work, for a class seeded now or before it existed.
   seedDemoStudentWork();
   if (typeof seedDemoRecordings === 'function') seedDemoRecordings('sci8');
+  if (typeof seedDemoKeptFile === 'function') seedDemoKeptFile('sci8');
   seedDemoMarkup();
   seedDemoReflections();
   seedDemoRevisions();

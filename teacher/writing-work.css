@@ -134,3 +134,24 @@
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   box-shadow: var(--shadow-sm);
 }
+
+/* A .doc or Pages file a student handed in as it is (shared/kept-file.js, behind keepFile): what it is, a plain
+   line, and its download, in the grader's work pane where pages would be. */
+.kept-file-what {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kept-file-icon {
+  display: inline-flex;
+  color: var(--link);
+}
+.kept-file-get {
+  gap: var(--space-2);
+  border: none;
+  font-family: inherit;
+}
+.kept-file-get:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
