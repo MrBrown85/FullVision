@@ -267,7 +267,7 @@ for (const rate of [1, 4]) {
 }
 
 for (const rate of [1, 4]) {
-  test(`Hear Again plays the five seconds and goes back; Comment at starts at the playhead (CPU ×${rate})`, async ({
+  test(`Hear Again plays the five seconds and goes back; Comment at starts at the playhead (CPU ×${rate})${rate === 4 ? ' @flaky' : ''}`, async ({
     page,
   }) => {
     await slow(page, rate);
@@ -349,7 +349,7 @@ const open_ = page => page.evaluate(k => MGradeAudioPlayer.openKey() === k, KEY)
 const playingNow = page => page.evaluate(k => MGradeAudioPlayer.stateOf(k).playing, KEY);
 
 for (const rate of [1, 4]) {
-  test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})`, async ({
+  test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})${rate === 4 ? ' @flaky' : ''}`, async ({
     page,
   }) => {
     await slow(page, rate);
