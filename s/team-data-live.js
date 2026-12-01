@@ -68,6 +68,8 @@
   }
 
   /** @type {any} */ (window).TeamDataLive = {
+    // The routes s/app.js lets askClass ask (its CLASS_ROUTES takes these when it loads, after this file).
+    ROUTES: { team: 1, 'team-start': 1, 'team-join': 1, 'team-leave': 1, 'team-remove': 1, 'team-again': 1 },
     get: function (/** @type {string} */ aid) {
       return ask('team', aid);
     },
