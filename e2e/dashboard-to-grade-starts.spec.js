@@ -52,8 +52,11 @@ test('To Grade opens the grader on the first work waiting; closing it is the Das
 
 test('with nothing to grade To Grade shows the Inbox and rings it; no grader opens', async ({ page }) => {
   await open(page);
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const cid = getActiveCourse();
+    // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
+    // would before the Inbox is quiet. OK All keeps them on the piece.
+    await TeamRequests.okAll(cid, 'sci8a21');
     const ids = getStudents(cid).map(s => s.id);
     getAssessments(cid).forEach(a =>
       GraderWork.workCounts(cid, a.id, ids).ids.tograde.forEach(sid =>

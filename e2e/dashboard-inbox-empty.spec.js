@@ -60,8 +60,11 @@ async function open(page, { tile = true } = {}) {
     await page.evaluate(() => {
       DashBulletins.html = () => '';
     });
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const cid = getActiveCourse();
+    // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
+    // would before the Inbox is quiet. OK All keeps them on the piece.
+    await TeamRequests.okAll(cid, 'sci8a21');
     setStudentPageSwitch(cid, true, 'on_return');
     const work = getCourseSubmissions(cid);
     work.course.send_work = true;

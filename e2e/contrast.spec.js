@@ -46,7 +46,7 @@ async function expectReadable(page) {
    `caughtUp` assesses everything waiting; `view` picks a view from the
    switch; `stack` opens a stack. */
 async function openInbox(page, { view = null, caughtUp = false, stack = false } = {}) {
-  await page.evaluate(caughtUp => {
+  await page.evaluate(async caughtUp => {
     const cid = getActiveCourse();
     setStudentPageSwitch(cid, true, 'on_return');
     const work = getCourseSubmissions(cid);
@@ -54,6 +54,9 @@ async function openInbox(page, { view = null, caughtUp = false, stack = false } 
     saveDemoStudentWork(cid, work);
     localStorage.setItem('fv-dash-inbox-seen:' + cid, '2000-01-01T00:00:00.000Z');
     if (caughtUp) {
+      // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
+      // would before the Inbox is quiet. OK All keeps them on the piece.
+      await TeamRequests.okAll(cid, 'sci8a21');
       // Nothing waiting includes no question (a question is a line in the Inbox, Nov 27).
       setCourseFeedbackOptions(cid, { reflect_on_feedback: false }, _newEntryId());
       const ids = getStudents(cid).map(s => s.id);
