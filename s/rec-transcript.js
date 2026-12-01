@@ -93,7 +93,7 @@ window.RecTranscript = (function () {
   }
 
   /** Back to Your Recording. @param {any} R */
-  function home(R) {
+  function backToRecording(R) {
     stopTick();
     S.screen = 'rec';
     R.step = 'home';
@@ -117,7 +117,7 @@ window.RecTranscript = (function () {
   /** @param {any} R @param {any} v @param {any} err */
   function failedRun(R, v, err) {
     if (R.trv !== v || S.rec !== R) return;
-    if (err && err.code === 'cancelled') return mine(R) ? showMade(R) : home(R);
+    if (err && err.code === 'cancelled') return mine(R) ? showMade(R) : backToRecording(R);
     v.phase = 'failed';
     v.err = (err && err.message) || engine().message('failed');
     v.again = RETRY.indexOf(err && err.code) >= 0;
@@ -132,7 +132,15 @@ window.RecTranscript = (function () {
     var parts = Run.partsFor(R);
     var heard = parts.filter(/** @param {any} p */ p => p.blob || p.url);
     /** @type {any} */
-    var v = { phase: 'making', parts: heard, warm: false, fetched: false, downloading: false, index: 1, count: heard.length };
+    var v = {
+      phase: 'making',
+      parts: heard,
+      warm: false,
+      fetched: false,
+      downloading: false,
+      index: 1,
+      count: heard.length,
+    };
     R.trv = v;
     S.screen = 'rec-tr';
     window.RecStudent.paint('#sp-rec-title');
@@ -145,11 +153,14 @@ window.RecTranscript = (function () {
     Run.go(heard, lang, function (/** @type {any} */ p) {
       Object.assign(v, X.fold(v, p));
       moved(R, v);
-    }).then(function (/** @type {any} */ t) {
-      if (R.trv !== v || S.rec !== R) return;
-      R.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
-      showMade(R);
-    }, (/** @type {any} */ err) => failedRun(R, v, err));
+    }).then(
+      function (/** @type {any} */ t) {
+        if (R.trv !== v || S.rec !== R) return;
+        R.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
+        showMade(R);
+      },
+      (/** @type {any} */ err) => failedRun(R, v, err),
+    );
   }
 
   /** The default language: the class's own. */
@@ -178,7 +189,7 @@ window.RecTranscript = (function () {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
       'rec-tr-open': () => (mine(R) ? showMade(R) : start(R, classLang())),
       'rec-tr-cancel': () => engine().cancel(),
-      'rec-tr-back': () => home(R),
+      'rec-tr-back': () => backToRecording(R),
       'rec-tr-send': () => {
         var tr = mine(R);
         if (!tr) return;

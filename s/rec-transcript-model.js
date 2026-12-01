@@ -44,9 +44,7 @@ window.RecTranscriptModel = (function () {
 
   /** A part's sound and cuts as one string: when it changes, a transcript made before it no longer fits. @param {any[]} parts */
   function signature(parts) {
-    return JSON.stringify(
-      (parts || []).map(p => [p.id, p.keep, p.ms]),
-    );
+    return JSON.stringify((parts || []).map(p => [p.id, p.keep, p.ms]));
   }
 
   /** The state of a run after one progress report from the engine. @param {any} st @param {any} p */
@@ -77,9 +75,9 @@ window.RecTranscriptModel = (function () {
 
   /** How full the bar is, 0 to 100: bytes while the tools come down, then the parts finished. @param {any} st */
   function percent(st) {
-    if (st.downloading && st.total) return Math.min(100, Math.floor((st.loaded / st.total) * 100));
+    if (st.downloading && st.total) return Math.min(100, Math.trunc((st.loaded / st.total) * 100));
     if (!st.count) return 0;
-    return Math.min(100, Math.floor(((st.index - 1) / st.count) * 100));
+    return Math.min(100, Math.trunc(((st.index - 1) / st.count) * 100));
   }
 
   /** The transcript by part, in play order: [{ part, n, start, lines }]. @param {any} rec @param {any} t @param {any} M RecordingModel */

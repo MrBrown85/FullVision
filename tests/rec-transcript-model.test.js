@@ -142,7 +142,11 @@ describe('the screens', () => {
     const html = V.making(v, [part('a', 100, { name: 'Opening' })], 'T');
     expect(html).toContain('31 of 94 MB · First Time Only');
     expect(html).toContain('aria-valuenow="32"');
-    const after = V.making({ ...v, downloading: false, loaded: 94e6, fetched: true }, [part('a', 1, { name: 'Opening' })], 'T');
+    const after = V.making(
+      { ...v, downloading: false, loaded: 94e6, fetched: true },
+      [part('a', 1, { name: 'Opening' })],
+      'T',
+    );
     expect(after).toContain('94 MB · First Time Only');
     expect(after).toContain('Writing Out Opening');
     expect(after).toContain('Part 1 of 3');

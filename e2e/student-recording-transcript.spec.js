@@ -21,7 +21,6 @@ const WIDE =
 
 test.use({
   launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
-  userAgent: IPHONE,
   viewport: { width: 390, height: 844 },
   hasTouch: true,
 });
@@ -61,7 +60,7 @@ const release = (page, name) =>
   }, name);
 
 /** Opens Your Recording at a demo preset, the engine answered by the stand-in. */
-async function open(page, preset, { hold = [], model = true, width = 390, supported = true } = {}) {
+async function open(page, preset, { hold = [], model = true, supported = true } = {}) {
   const errors = [];
   const outside = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -69,7 +68,6 @@ async function open(page, preset, { hold = [], model = true, width = 390, suppor
     const u = new URL(r.url());
     if (!['blob:', 'data:'].includes(u.protocol) && u.hostname !== 'localhost') outside.push(r.url());
   });
-  await page.setViewportSize({ width, height: 844 });
   await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
   if (!supported) await page.addInitScript(() => Object.defineProperty(window, 'caches', { value: undefined }));
   await page.route('**/shared/transcribe-worker.js', r =>
@@ -102,7 +100,11 @@ const lit = page => page.locator('.sp-trs-line.is-lit');
 async function noClip(page) {
   await fits(page);
   const clipped = await page.evaluate(() =>
-    [...document.querySelectorAll('.sp-trs-chip, .sp-trs-only, .sp-trm-name, .sp-trm-note, .sp-trm-of, .sp-btn, .sp-trs-send label')]
+    [
+      ...document.querySelectorAll(
+        '.sp-trs-chip, .sp-trs-only, .sp-trm-name, .sp-trm-note, .sp-trm-of, .sp-btn, .sp-trs-send label',
+      ),
+    ]
       .filter(el => el.offsetParent !== null)
       .filter(el => {
         const r = el.getBoundingClientRect();
@@ -115,18 +117,21 @@ async function noClip(page) {
 
 for (const width of [320, 390, 430]) {
   test.describe('at ' + width + ' px', () => {
+    test.use({ viewport: { width, height: 844 } });
     test('start, getting ready with real bytes, writing out, made, the lit line, tap a line', async ({ page }) => {
       test.setTimeout(90_000);
-      const { errors, outside } = await open(page, 'partner', { hold: ['model', 'seg'], width });
+      const { errors, outside } = await open(page, 'partner', { hold: ['model', 'seg'] });
       await expect(check(page)).toBeVisible();
       await noClip(page);
 
       // Making it: the bytes so far come from the engine, the part being written is named.
       await check(page).click();
       await expect(page.getByText('Getting Ready')).toBeVisible();
-      await expect(page.getByText('Stays on This Phone')).toBeVisible();
+      await expect(page.getByText(/^Stays on This (Phone|iPad|Computer)$/)).toBeVisible();
       await expect(page.locator('[data-trm-note]')).toHaveText(HALF_MB + ' of ' + TOTAL_MB + ' · First Time Only');
-      expect(await page.locator('[data-trm-meter]').getAttribute('aria-valuenow')).toBe(String(Math.floor((Math.floor(BYTES / 2) / BYTES) * 100)));
+      expect(await page.locator('[data-trm-meter]').getAttribute('aria-valuenow')).toBe(
+        String(Math.floor((Math.floor(BYTES / 2) / BYTES) * 100)),
+      );
       await noClip(page);
       await release(page, 'model');
       await expect(page.locator('[data-trm-note]')).toHaveText(TOTAL_MB + ' · First Time Only');
@@ -137,14 +142,12 @@ for (const width of [320, 390, 430]) {
 
       // Made: sections by part, each in its person's colour and with its start time.
       await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
-      await expect(page.getByText('This Phone Only')).toBeVisible();
+      await expect(page.getByText(/^This (Phone|iPad|Computer) Only$/)).toBeVisible();
       await expect(page.locator('.sp-trs-chip')).toHaveText(['Part 1 · You', 'Part 2 · Your Partner']);
       await expect(page.locator('.sp-trs-time')).toHaveText(['0:00', '3:40']);
       await expect(lines(page)).toHaveCount(6);
       await expect(lines(page).first()).toContainText('(en) segment 0 line 1.');
-      const colours = await page
-        .locator('.sp-trs-chip')
-        .evaluateAll(els => els.map(e => getComputedStyle(e).color));
+      const colours = await page.locator('.sp-trs-chip').evaluateAll(els => els.map(e => getComputedStyle(e).color));
       expect(colours[0]).not.toBe(colours[1]);
       await noClip(page);
       await named(page);
@@ -302,6 +305,20 @@ test.describe('Send With My Recording', () => {
 });
 
 test.describe('the words for the device', () => {
+  test.describe('on a phone', () => {
+    test.use({ userAgent: IPHONE });
+    test('say This Phone', async ({ page }) => {
+      test.skip(
+        test.info().project.name.startsWith('webkit'),
+        'WebKit shows its own Add to Home Screen card to an iPhone',
+      );
+      await open(page, 'draft', { hold: ['model'] });
+      await check(page).click();
+      await expect(page.getByText('Stays on This Phone')).toBeVisible();
+      await release(page, 'model');
+      await expect(page.getByText('This Phone Only')).toBeVisible();
+    });
+  });
   test.describe('on a computer', () => {
     test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' });
     test('say This Computer', async ({ page }) => {
@@ -316,30 +333,33 @@ test.describe('the words for the device', () => {
 });
 
 for (const mode of ['the page’s own font', 'a wide font']) {
-  test('every screen fits in ' + mode + ' at 320 px, and the pictures are saved when asked', async ({ page }) => {
-    test.setTimeout(90_000);
-    await open(page, 'partner', { hold: ['model', 'seg'], width: 320 });
-    if (mode === 'a wide font') await page.addStyleTag({ content: WIDE });
-    const shot = async n => {
-      if (process.env.FV_SHOTS) await page.screenshot({ path: `${process.env.FV_SHOTS}/${n}-${mode.length}.png` });
-    };
-    await shot('35');
-    await noClip(page);
-    await check(page).click();
-    await expect(page.locator('[data-trm-note]')).toContainText('First Time Only');
-    await noClip(page);
-    await release(page, 'model');
-    await expect(page.locator('[data-trm-what]')).toHaveText('Writing Out The Conscription Crisis');
-    await noClip(page);
-    await release(page, 'seg');
-    await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
-    await noClip(page);
-    await lines(page).nth(1).click();
-    await expect(lit(page)).toHaveCount(1);
-    await noClip(page);
-    // The Done Checking button stays inside the screen.
-    const box = await page.getByRole('button', { name: 'Done Checking' }).boundingBox();
-    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  test.describe('narrowest, in ' + mode, () => {
+    test.use({ viewport: { width: 320, height: 844 } });
+    test('every screen fits in ' + mode + ' at 320 px, and the pictures are saved when asked', async ({ page }) => {
+      test.setTimeout(90_000);
+      await open(page, 'partner', { hold: ['model', 'seg'] });
+      if (mode === 'a wide font') await page.addStyleTag({ content: WIDE });
+      const shot = async n => {
+        if (process.env.FV_SHOTS) await page.screenshot({ path: `${process.env.FV_SHOTS}/${n}-${mode.length}.png` });
+      };
+      await shot('35');
+      await noClip(page);
+      await check(page).click();
+      await expect(page.locator('[data-trm-note]')).toContainText('First Time Only');
+      await noClip(page);
+      await release(page, 'model');
+      await expect(page.locator('[data-trm-what]')).toHaveText('Writing Out The Conscription Crisis');
+      await noClip(page);
+      await release(page, 'seg');
+      await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
+      await noClip(page);
+      await lines(page).nth(1).click();
+      await expect(lit(page)).toHaveCount(1);
+      await noClip(page);
+      // The Done Checking button stays inside the screen.
+      const box = await page.getByRole('button', { name: 'Done Checking' }).boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(844);
+    });
   });
 }
 

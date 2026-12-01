@@ -48,7 +48,8 @@ window.RecTranscriptView = (function () {
 
   /** The words of the first row's right side. @param {any} v the run's state */
   function readyNote(v) {
-    if (v.downloading) return Math.round(v.loaded / 1e6) + ' of ' + X.mb(v.total) + ' · First Time Only';
+    if (v.downloading)
+      return (v.loaded ? X.mb(v.loaded).replace(' MB', '') : '0') + ' of ' + X.mb(v.total) + ' · First Time Only';
     if (v.fetched) return X.mb(v.total) + ' · First Time Only';
     return v.warm ? 'Already on This ' + device() : 'First Time Only';
   }
@@ -56,7 +57,11 @@ window.RecTranscriptView = (function () {
   /** @param {boolean} done */
   function ring(done) {
     return (
-      '<span class="sp-trm-dot ' + (done ? 'sp-trm-done' : 'sp-trm-ring') + '" aria-hidden="true">' + U.icon('check', 16, 2.6) + '</span>'
+      '<span class="sp-trm-dot ' +
+      (done ? 'sp-trm-done' : 'sp-trm-ring') +
+      '" aria-hidden="true">' +
+      U.icon('check', 16, 2.6) +
+      '</span>'
     );
   }
 
