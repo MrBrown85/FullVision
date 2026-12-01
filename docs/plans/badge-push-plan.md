@@ -23,7 +23,7 @@ Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade 
 - `shared/app-badge.js`: `AppBadge.set(n)` / `clear()`, a no-op where `navigator.setAppBadge` is missing or the permission is not granted. Never throws.
 - Teacher (desktop and phone): set after the class bundles load and whenever To Grade changes (the phone's `syncTabBadge` is the existing hook; summing needs every class's counts, so use what is loaded and say in the PR what a not-yet-loaded class does).
 - Student page: set from the page's own counts after sign-in, each time the page is drawn, and when the student leaves it.
-- **The switch.** Teacher: in Settings (the phone's Settings, the desktop's account menu), "App Icon Count" with the hint "Shows how much is waiting to grade on your home-screen icon." Student: in the student page's Settings, with the hint "Shows how much is new for you on your home-screen icon each time you open FullVision." The switch is drawn only where it can work: an installed home-screen app (`display-mode: standalone`) with `Notification` and the badge, and for the teacher's `PushManager` too. Turning it on asks the permission (on the tap); a teacher's then subscribes (PR 3's call; in PR 1 it only asks and sets the number). A student's only asks; once the permission is given it is On at every sign-in, and Off is kept for that session only. Denied: the switch goes back off with the plain line "Notifications are off for FullVision in your phone's Settings."
+- **The switch.** Teacher: in Settings (the phone's Settings, the desktop's account menu), "App Icon Count" with the hint "Shows how much is waiting to grade on your home-screen icon." Student: in the student page's Settings, with the hint "Shows how much is new for you on your home-screen icon each time you open FullVision." The switch is drawn only where it can work: an installed home-screen app (`display-mode: standalone`) with `Notification` and the badge, and for the teacher's `PushManager` too. Turning it on asks the permission (on the tap); a teacher's then subscribes (PR 3, folded into PR 1). A student's only asks; once the permission is given it is On at every sign-in, and Off is kept for that session only. Denied: the switch goes back off with the plain line "Notifications are off for FullVision in your phone's Settings."
 - No student page service worker (call 5). The root `sw.js` gets the push and notification-click handlers.
 - Push handler: inside `event.waitUntil`, with no branch that can skip it, `showNotification('FullVision', { body: 'N to grade', tag: 'fv-count', badge, icon })` and `setAppBadge(count)` (or clear at 0). Click opens or focuses the app at its start URL.
 - Demo Mode: the on-open number works; the teacher's switch is drawn but says push needs a signed-in account (no server in Demo).
@@ -37,9 +37,15 @@ Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade 
 - **Keys**: VAPID private key a function secret (`BADGE_PUSH_VAPID_PRIVATE`), public key a constant in the client. Web Push library pinned and named in the PR.
 - **Privacy**: rows stay in ca-central-1. The payload is encrypted to the phone's own key (RFC 8291), so Apple's and Google's push services carry it without reading it; they see only that a push went to a device. `docs/` privacy wording gets a line.
 
-### PR 3: Wire the switch to the server
+### PR 3: Wire the switch to the server (folded into PR 1, #2083, Nov 30)
 
-The teacher's switch on/off calls PR 2's subscribe and unsubscribe (`AppBadge.subscribePush` / `unsubscribePush` in `shared/app-badge.js`); resubscribe on `pushsubscriptionchange` and when the app opens with permission granted but no row.
+Colin approved the whole of it for one release on Nov 30, so this went into PR 1's pull request instead of its own. The server's public VAPID key is one constant in `shared/app-badge.js` (`VAPID_PUBLIC_KEY`).
+
+- On: after the permission, `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })` on the site's worker (`sw.js`), then `save_push_subscription` through the data layer's write path (the outbox, `p_idempotency_key`, CLAUDE.md rules 5 and 7). A subscription made with another key is replaced.
+- Off: unsubscribe, then `delete_push_subscription`.
+- Each open with the switch on and the permission given: a missing subscription is made, and one the server has not accepted (missing, changed, or turned down) is saved again. `fv-app-badge-sent` holds the one last accepted.
+- `pushsubscriptionchange` in `sw.js` subscribes again with the old subscription's key; the next open saves it, and the old address is deleted when its push service answers 410.
+- Sign-out (`shared/supabase.js`) unsubscribes and queues the delete before it waits for the outbox (at most 3 seconds for the worker). Demo Mode subscribes nothing.
 
 ## Tests
 

@@ -5,8 +5,17 @@
    notifications permission at `permission`, answers the question with
    `answer` once asked, and records what the page
    puts on the icon in window.__icon. Where the browser has no Notification
-   or PushManager (Playwright's WebKit), stand-ins are put in their place. */
-export function installedApp({ answer = 'granted', standalone = true, permission: start = 'default' } = {}) {
+   or PushManager (Playwright's WebKit), stand-ins are put in their place.
+   With `push`, the site's worker's pushManager is a stand-in too (a
+   headless browser has no push service): window.__push records each
+   subscribe and unsubscribe, and window.__pushSeen (a binding a spec may
+   expose, which outlives a page) hears each unsubscribe. */
+export function installedApp({
+  answer = 'granted',
+  standalone = true,
+  permission: start = 'default',
+  push = false,
+} = {}) {
   const w = window;
   w.__icon = [];
   w.__asked = 0;
@@ -35,6 +44,35 @@ export function installedApp({ answer = 'granted', standalone = true, permission
     return Promise.resolve(permission);
   };
   if (!w.PushManager) w.PushManager = function PushManager() {};
+  if (push && navigator.serviceWorker) {
+    w.__push = { made: [], unsubscribed: [], current: null };
+    const pushManager = {
+      getSubscription: () => Promise.resolve(w.__push.current),
+      subscribe: opts => {
+        const endpoint = 'https://fcm.googleapis.com/fcm/send/e2e-' + (w.__push.made.length + 1);
+        w.__push.made.push({
+          userVisibleOnly: opts.userVisibleOnly,
+          key: Array.from(new Uint8Array(opts.applicationServerKey)),
+        });
+        w.__push.current = {
+          endpoint,
+          options: { applicationServerKey: opts.applicationServerKey },
+          toJSON: () => ({ endpoint, keys: { p256dh: 'P'.repeat(87), auth: 'A'.repeat(22) } }),
+          unsubscribe: () => {
+            w.__push.unsubscribed.push(endpoint);
+            if (w.__pushSeen) w.__pushSeen('unsubscribe ' + endpoint);
+            w.__push.current = null;
+            return Promise.resolve(true);
+          },
+        };
+        return Promise.resolve(w.__push.current);
+      },
+    };
+    Object.defineProperty(navigator.serviceWorker, 'ready', {
+      configurable: true,
+      get: () => Promise.resolve({ pushManager }),
+    });
+  }
   navigator.setAppBadge = n => {
     w.__icon.push(n);
     return Promise.resolve();

@@ -29,6 +29,7 @@ function worker(file, o = {}) {
   const opened = [];
   const focused = [];
   const order = [];
+  const subscribed = [];
   const nav = {};
   if (o.badge !== false) {
     nav.setAppBadge = n => {
@@ -55,6 +56,13 @@ function worker(file, o = {}) {
         shown.push({ title, ...options });
         // The phone takes a moment to show it: waitUntil must wait for it.
         return new Promise(resolve => setTimeout(() => (order.push('shown done'), resolve()), 5));
+      },
+      pushManager: {
+        subscribe: options => {
+          subscribed.push(options);
+          if (o.subscribeFails) return Promise.reject(new Error('no'));
+          return Promise.resolve({ endpoint: 'https://fcm.googleapis.com/fcm/send/new' });
+        },
       },
     },
     clients: {
@@ -87,7 +95,12 @@ function worker(file, o = {}) {
     await waited;
     return closed;
   }
-  return { listeners, shown, icon, opened, focused, order, push, tap };
+  async function changed(oldSubscription) {
+    let waited = null;
+    listeners.pushsubscriptionchange({ oldSubscription, waitUntil: p => (waited = p) });
+    await waited;
+  }
+  return { listeners, shown, icon, opened, focused, order, subscribed, push, tap, changed };
 }
 
 const one = (body, start) => ({
@@ -172,6 +185,32 @@ describe('the push handler', () => {
       const w = worker(file);
       await w.push({ count: 1, title: 'Cell Lab', name: 'Cece', class: 'Science 8' });
       expect(JSON.stringify(w.shown)).not.toMatch(/Cell Lab|Cece|Science 8/);
+    });
+  });
+
+  describe(file + ': what badge-push sends', () => {
+    it('reads {count, kind: teacher}, the payload supabase/functions/badge-push sends', async () => {
+      const w = worker(file);
+      await w.push({ count: 7, kind: 'teacher' });
+      expect(w.shown).toEqual([one(said(7), start)]);
+      expect(w.icon).toEqual([7]);
+    });
+  });
+
+  describe(file + ': the browser replaces the subscription', () => {
+    it("subscribes again with the old one's server key; the app tells the server when it opens", async () => {
+      const key = new Uint8Array([4, 1, 2]).buffer;
+      const w = worker(file);
+      await w.changed({ options: { applicationServerKey: key } });
+      expect(w.subscribed).toEqual([{ userVisibleOnly: true, applicationServerKey: key }]);
+    });
+
+    it('with no old key, or a subscribe that fails, it ends quietly', async () => {
+      const w = worker(file, { subscribeFails: true });
+      await w.changed(null);
+      expect(w.subscribed).toEqual([]);
+      await w.changed({ options: { applicationServerKey: new Uint8Array([4]).buffer } });
+      expect(w.subscribed).toHaveLength(1);
     });
   });
 

@@ -657,7 +657,7 @@ self.addEventListener('message', event => {
 // Teachers only (Colin, Nov 30): a student's icon number is set when they
 // open their page, and the student page has no worker.
 //
-// A push carries { count } and nothing else: no name, class or title. Every
+// A push carries { count, kind: 'teacher' } and nothing else: no name, class or title. Every
 // push shows a notification, whatever it carries: iPhone ends a subscription
 // after three pushes that show nothing, so no branch here may skip
 // showNotification. Each has the same tag, so the phone holds one at a time,
@@ -667,7 +667,8 @@ const PUSH_START = '/launch.html';
 /** @type {any} */
 const pushScope = self;
 
-/** @param {any} event @returns {number | null} the count, or null when there is none to read */
+/** The payload is {count, kind: 'teacher'} (supabase/functions/badge-push); only the count is read.
+ * @param {any} event @returns {number | null} the count, or null when there is none to read */
 function pushCountOf(event) {
   try {
     const data = event.data ? event.data.json() : null;
@@ -714,5 +715,24 @@ async function openFromPush() {
 pushScope.addEventListener('notificationclick', (/** @type {any} */ event) => {
   event.notification.close();
   event.waitUntil(openFromPush());
+});
+
+// The browser replaced or ended this device's subscription (it expired, or
+// the push service rotated it): subscribe again with the same server key. The
+// server is told the next time the app opens (shared/app-badge-teacher.js
+// connect), and the old address is deleted when the push service refuses it.
+async function resubscribe(event) {
+  const old = event.oldSubscription;
+  const key = old && old.options ? old.options.applicationServerKey : null;
+  if (!key) return;
+  try {
+    await pushScope.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  } catch {
+    // The app subscribes again when it opens.
+  }
+}
+
+pushScope.addEventListener('pushsubscriptionchange', (/** @type {any} */ event) => {
+  event.waitUntil(resubscribe(event));
 });
 // ── End of the App Icon Count ──

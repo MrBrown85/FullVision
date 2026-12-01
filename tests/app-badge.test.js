@@ -16,7 +16,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
+import { U, seedClass, clearClass, signIn } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const CID2 = U(2);
@@ -216,22 +216,10 @@ describe('AppBadge: where the switch is drawn', () => {
 });
 
 describe('AppBadge: turning it on and off', () => {
-  it("on asks the permission, then subscribes a teacher's device (PR 3), and answers on", async () => {
+  it('on asks the permission and answers on', async () => {
     device({ permission: 'default', answer: 'granted' });
-    const subscribe = vi.spyOn(AppBadge, 'subscribePush');
-    await expect(AppBadge.turnOn('teacher')).resolves.toBe('on');
+    await expect(AppBadge.turnOn()).resolves.toBe('on');
     expect(asked).toBe(1);
-    expect(subscribe).toHaveBeenCalledTimes(1);
-    subscribe.mockRestore();
-  });
-
-  it("a student's only asks the permission: never subscribed", async () => {
-    device({ permission: 'default', answer: 'granted' });
-    const subscribe = vi.spyOn(AppBadge, 'subscribePush');
-    await expect(AppBadge.turnOn('student')).resolves.toBe('on');
-    expect(asked).toBe(1);
-    expect(subscribe).not.toHaveBeenCalled();
-    subscribe.mockRestore();
   });
 
   it('a no answers denied; a sheet closed without an answer answers off', async () => {
@@ -241,15 +229,10 @@ describe('AppBadge: turning it on and off', () => {
     await expect(AppBadge.turnOn('student')).resolves.toBe('off');
   });
 
-  it("off clears the number; a teacher's device is unsubscribed (PR 3), a student's has nothing to undo", async () => {
+  it('off clears the number', async () => {
     AppBadge.set(6);
-    const unsubscribe = vi.spyOn(AppBadge, 'unsubscribePush');
-    await AppBadge.turnOff('student');
+    await AppBadge.turnOff();
     expect(icon).toEqual([6, 'clear']);
-    expect(unsubscribe).not.toHaveBeenCalled();
-    await AppBadge.turnOff('teacher');
-    expect(unsubscribe).toHaveBeenCalledTimes(1);
-    unsubscribe.mockRestore();
   });
 
   it("says why when the phone has notifications off, and Demo Mode's limit", () => {
@@ -423,5 +406,169 @@ describe('the teacher: the App Icon Count switch', () => {
     device({ standalone: false });
     expect(MSettingsSheet.html({ version: '1' })).not.toContain('data-app-badge');
     expect(renderDock('dashboard')).not.toContain('data-app-badge');
+  });
+});
+
+/* Push (PR 3 of the plan, in this PR): the site's worker's pushManager is a
+   stand-in that records subscribe and unsubscribe, and the server is the
+   recording Supabase client behind the data layer's real write path (the
+   outbox, the idempotency key). */
+describe('the teacher: push', () => {
+  // The server's key as the browser holds it on a subscription.
+  const serverKey = () => new Uint8Array(Buffer.from(AppBadge.VAPID_PUBLIC_KEY, 'base64url')).buffer;
+  let push;
+  let server;
+
+  // A browser push subscription as PushSubscription.toJSON() gives it.
+  function subscription(endpoint, key) {
+    const sub = {
+      endpoint,
+      options: { applicationServerKey: key || serverKey() },
+      toJSON: () => ({ endpoint, keys: { p256dh: 'P'.repeat(87), auth: 'A'.repeat(22) } }),
+      unsubscribe: () => {
+        push.unsubscribed.push(endpoint);
+        push.current = null;
+        return Promise.resolve(true);
+      },
+    };
+    return sub;
+  }
+
+  function withWorker() {
+    push = { current: null, made: [], unsubscribed: [], n: 0 };
+    const reg = {
+      pushManager: {
+        getSubscription: () => Promise.resolve(push.current),
+        subscribe: opts => {
+          push.made.push(opts);
+          push.current = subscription(
+            'https://fcm.googleapis.com/fcm/send/device-' + ++push.n,
+            opts.applicationServerKey,
+          );
+          return Promise.resolve(push.current);
+        },
+      },
+    };
+    navigator.serviceWorker = { ready: Promise.resolve(reg) };
+  }
+
+  const pushCalls = () => server.sent().filter(([name]) => /push_subscription$/.test(name));
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 0));
+  };
+
+  beforeEach(() => {
+    withWorker();
+    window.isDemoMode = () => false;
+    server = signIn();
+  });
+  afterEach(() => server.signOut());
+
+  async function turnOnBySwitch() {
+    const d = parseHTML('<div>' + AppBadgeTeacher.row('phone') + '</div>').document;
+    const input = d.querySelector('input');
+    input.checked = true;
+    await AppBadgeTeacher.flipped(input);
+    await settle();
+    return input;
+  }
+
+  it("on subscribes with the server's key and saves the subscription, with an idempotency key", async () => {
+    device({ permission: 'default', answer: 'granted' });
+    withWorker();
+    await turnOnBySwitch();
+    expect(push.made).toHaveLength(1);
+    expect(push.made[0].userVisibleOnly).toBe(true);
+    // The key's bytes: 65, an uncompressed P-256 point.
+    expect(Array.from(push.made[0].applicationServerKey)).toEqual(Array.from(new Uint8Array(serverKey())));
+    expect(push.made[0].applicationServerKey).toHaveLength(65);
+    expect(pushCalls()).toEqual([
+      [
+        'save_push_subscription',
+        {
+          p_endpoint: 'https://fcm.googleapis.com/fcm/send/device-1',
+          p_p256dh: 'P'.repeat(87),
+          p_auth: 'A'.repeat(22),
+          p_idempotency_key: '<key>',
+        },
+      ],
+    ]);
+  });
+
+  it('opened again with the same subscription told: nothing sent; changed or missing: subscribed and told again', async () => {
+    server.fake.on('save_push_subscription', () => ({ data: { ok: true }, error: null }));
+    await turnOnBySwitch();
+    expect(localStorage.getItem(AppBadgeTeacher.SENT_KEY)).toContain('device-1');
+    await AppBadgeTeacher.connect();
+    expect(pushCalls()).toHaveLength(1);
+    // The browser replaced it (pushsubscriptionchange in sw.js resubscribed).
+    push.current = subscription('https://fcm.googleapis.com/fcm/send/device-new');
+    await AppBadgeTeacher.connect();
+    await settle();
+    expect(pushCalls().map(c => c[1].p_endpoint)).toEqual([
+      'https://fcm.googleapis.com/fcm/send/device-1',
+      'https://fcm.googleapis.com/fcm/send/device-new',
+    ]);
+    // Gone altogether: subscribed again.
+    push.current = null;
+    await AppBadgeTeacher.connect();
+    await settle();
+    expect(push.made).toHaveLength(2);
+    expect(pushCalls()).toHaveLength(3);
+  });
+
+  it('a subscription the server turned down is told again at the next open', async () => {
+    server.fake.on('save_push_subscription', () => ({ data: { ok: false, error: 'too_many' }, error: null }));
+    await turnOnBySwitch();
+    expect(localStorage.getItem(AppBadgeTeacher.SENT_KEY)).toBe(null);
+    await AppBadgeTeacher.connect();
+    await settle();
+    expect(pushCalls()).toHaveLength(2);
+  });
+
+  it('a subscription made with another key is replaced', async () => {
+    push.current = subscription('https://fcm.googleapis.com/fcm/send/old', new Uint8Array(65).fill(9));
+    await turnOnBySwitch();
+    expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/old']);
+    expect(pushCalls().map(c => c[1].p_endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
+  });
+
+  it('off unsubscribes and the server forgets this device', async () => {
+    server.fake.on('save_push_subscription', () => ({ data: { ok: true }, error: null }));
+    const input = await turnOnBySwitch();
+    input.checked = false;
+    await AppBadgeTeacher.flipped(input);
+    await settle();
+    expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
+    expect(pushCalls()[1]).toEqual([
+      'delete_push_subscription',
+      { p_endpoint: 'https://fcm.googleapis.com/fcm/send/device-1', p_idempotency_key: '<key>' },
+    ]);
+    expect(localStorage.getItem(AppBadgeTeacher.SENT_KEY)).toBe(null);
+  });
+
+  it('sign-out takes this device off push and clears the icon', async () => {
+    await turnOnBySwitch();
+    AppBadge.set(3);
+    await AppBadgeTeacher.signingOut();
+    await settle();
+    expect(push.unsubscribed).toEqual(['https://fcm.googleapis.com/fcm/send/device-1']);
+    expect(pushCalls().map(c => c[0])).toEqual(['save_push_subscription', 'delete_push_subscription']);
+    expect(icon[icon.length - 1]).toBe('clear');
+  });
+
+  it('Demo Mode subscribes nothing and tells no server', async () => {
+    window.isDemoMode = () => true;
+    await turnOnBySwitch();
+    await AppBadgeTeacher.connect();
+    await AppBadgeTeacher.signingOut();
+    expect(push.made).toEqual([]);
+    expect(pushCalls()).toEqual([]);
+  });
+
+  it('switched off, opening the app subscribes nothing', async () => {
+    await AppBadgeTeacher.connect();
+    expect(push.made).toEqual([]);
+    expect(pushCalls()).toEqual([]);
   });
 });

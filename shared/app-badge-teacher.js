@@ -23,13 +23,25 @@
    server nothing.
 
    The switch is kept on this device under `fv-app-badge`, which sign-out
-   wipes with the rest of the fv- keys (shared/supabase.js). */
+   wipes with the rest of the fv- keys (shared/supabase.js).
+
+   Push (signed in only; Demo Mode has no server): turned on, this device
+   subscribes on the site's worker (AppBadge.pushSubscription) and the
+   server is told (save_push_subscription, through the outbox like every
+   write: offline it waits, and a failure shows only on the sync dot).
+   Turned off, it unsubscribes and the server forgets it
+   (delete_push_subscription). Each time the app opens with the switch on
+   and the permission given, a missing or changed subscription (the
+   browser's pushsubscriptionchange, handled in sw.js) is made and told
+   again; `fv-app-badge-sent` remembers the one the server last accepted.
+   Sign-out takes the device off before the wipe (signingOut). */
 /** @type {any} */ (window).AppBadgeTeacher = (function () {
   'use strict';
 
   /** @type {any} */
   var w = window;
   var KEY = 'fv-app-badge';
+  var SENT_KEY = 'fv-app-badge-sent'; // the subscription the server last accepted: endpoint and keys
   var SOON_MS = 1500;
   var EVERY_MS = 60000;
   var HINT = 'Shows how much is waiting to grade on your home-screen icon.';
@@ -137,7 +149,78 @@
     said.hidden = !words;
   }
 
-  /** The switch was flipped: on asks the permission (on the tap) and counts; off clears the icon.
+  /* ── Push: keeping the server told ─────────────────────────── */
+
+  /** @param {string} k @param {string | null} v */
+  function remember(k, v) {
+    try {
+      if (v == null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch (e) {
+      /* told again at the next open */
+    }
+  }
+  function sent() {
+    try {
+      return localStorage.getItem(SENT_KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Signed in, with the data layer's server calls: Demo Mode and local-only use push nothing.
+  function live() {
+    return !demo() && typeof w._rpcOrNoop === 'function' && typeof w.getSupabase === 'function' && !!w.getSupabase();
+  }
+
+  /* This device subscribed and the server told, when the switch is on and
+     the subscription is missing, changed, or not yet accepted. Never rejects. */
+  function connect() {
+    if (!on() || !live()) return Promise.resolve();
+    return w.AppBadge.pushSubscription(true)
+      .then(function (/** @type {any} */ sub) {
+        var s = w.AppBadge.subscriptionOf(sub);
+        var mark = s ? s.endpoint + ' ' + s.p256dh + ' ' + s.auth : '';
+        if (!s || sent() === mark) return;
+        return _rpcOrNoop(
+          'save_push_subscription',
+          { p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth },
+          { key: 'app-badge-push' },
+        ).then(function (res) {
+          var d = /** @type {any} */ (res && res.data);
+          if (res && !res.error && d && d.ok === true) remember(SENT_KEY, mark);
+        });
+      })
+      .catch(function () {});
+  }
+
+  /* This device off push: unsubscribed, and the server told to forget it
+     (queued like any write; a phone it never hears about stops on its own,
+     the push service answers 410 and the server deletes the row). */
+  function disconnect() {
+    remember(SENT_KEY, null);
+    return w.AppBadge.pushUnsubscribe()
+      .then(function (/** @type {any} */ sub) {
+        var s = w.AppBadge.subscriptionOf(sub);
+        if (!s || !live()) return;
+        return _rpcOrNoop('delete_push_subscription', { p_endpoint: s.endpoint }, { key: 'app-badge-push' });
+      })
+      .catch(function () {});
+  }
+
+  /* Sign-out (shared/supabase.js), before it waits for the outbox: the icon
+     cleared, and this device off push while the session can still say so. */
+  function signingOut() {
+    if (w.AppBadge) w.AppBadge.clear();
+    if (demo() || !w.AppBadge) return Promise.resolve();
+    // Never holds sign-out up for long: a worker that does not answer is left to the push service's 410.
+    var late = new Promise(function (done) {
+      setTimeout(done, 3000);
+    });
+    return Promise.race([disconnect(), late]);
+  }
+
+  /** The switch was flipped: on asks the permission (on the tap), counts and subscribes; off clears and unsubscribes.
    * @param {HTMLInputElement} input */
   function flipped(input) {
     input.disabled = true;
@@ -147,13 +230,16 @@
     };
     if (!input.checked) {
       keep(false);
-      return w.AppBadge.turnOff('teacher').then(done, done);
+      w.AppBadge.turnOff();
+      done();
+      return disconnect();
     }
     // Asked now, inside the tap: iPhone asks only then.
-    return w.AppBadge.turnOn('teacher').then(function (/** @type {string} */ said) {
+    return w.AppBadge.turnOn().then(function (/** @type {string} */ said) {
       keep(said === 'on');
       if (said === 'on') sync();
       done();
+      return said === 'on' ? connect() : undefined;
     }, done);
   }
 
@@ -178,10 +264,23 @@
     window.addEventListener('pagehide', sync);
     // Opened: switched off (or notifications turned off in the phone's Settings), no number is left behind.
     window.addEventListener('pageshow', function () {
-      if (on()) soon();
-      else if (w.AppBadge) w.AppBadge.clear();
+      if (on()) {
+        soon();
+        connect();
+      } else if (w.AppBadge) w.AppBadge.clear();
     });
   }
 
-  return { soon: soon, sync: sync, toGrade: toGrade, row: row, flipped: flipped, KEY: KEY, HINT: HINT };
+  return {
+    soon: soon,
+    sync: sync,
+    toGrade: toGrade,
+    row: row,
+    flipped: flipped,
+    connect: connect,
+    signingOut: signingOut,
+    KEY: KEY,
+    SENT_KEY: SENT_KEY,
+    HINT: HINT,
+  };
 })();

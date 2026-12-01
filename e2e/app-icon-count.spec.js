@@ -13,6 +13,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { installedApp, lastOnIcon, WIDE_FONT } from './installed-app.js';
+import { mockAuth, seedCourse, seedStudents, seedAssessments, gotoApp } from './helpers.js';
 
 // The build switch and Send Work on, as Class Settings › Student Page turns them on.
 const sendWorkOn = () => {
@@ -195,4 +196,111 @@ test.describe('the phone, 375 wide', () => {
       },
     );
   }
+});
+
+/* Signed in (e2e/helpers.js mockAuth: the app's real write path to a fake
+   server), with a stand-in push service: the switch subscribes with the
+   server's key and saves the subscription; off unsubscribes and deletes it;
+   sign-out does the same before the device is wiped. Every RPC and every
+   unsubscribe is also told to the test through bindings, which outlive the
+   page sign-out leaves. */
+test.describe('the desktop, signed in: push', () => {
+  test.use({ viewport: { width: 1366, height: 900 } });
+
+  const SERVER_KEY = Array.from(
+    Buffer.from('BBHgWzqUfZMoJMFL9lKg9bTVrspS8SncyWIodzJzBJvnknKnbVhJIuAea3t6HtX-W8Bwrd1aTGNBu2DzRoAEgOI', 'base64url'),
+  );
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+  async function signedIn(page, app = {}) {
+    const seen = { rpc: [], push: [] };
+    await page.exposeFunction('__rpcSeen', (name, params) => seen.rpc.push({ name, params }));
+    await page.exposeFunction('__pushSeen', what => seen.push.push(what));
+    // Every RPC the fake server is asked for (mockAuth's window.__e2eRpcLog), told to the test as well.
+    await page.addInitScript(() => {
+      let log = [];
+      Object.defineProperty(window, '__e2eRpcLog', {
+        configurable: true,
+        get: () => log,
+        set: list => {
+          log = list;
+          const push = list.push.bind(list);
+          list.push = entry => {
+            if (window.__rpcSeen) window.__rpcSeen(entry.name, entry.params);
+            return push(entry);
+          };
+        },
+      });
+    });
+    await mockAuth(page);
+    await seedCourse(page);
+    await seedStudents(page);
+    await seedAssessments(page);
+    await page.addInitScript(installedApp, { answer: 'granted', push: true, ...app });
+    await gotoApp(page, '/dashboard');
+    return seen;
+  }
+  const pushRpcs = seen => seen.rpc.filter(c => /push_subscription$/.test(c.name));
+
+  test("on subscribes with the server's key and saves it; off unsubscribes and deletes it", async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    const seen = await signedIn(page);
+    await page.locator('.tb-user-btn').click();
+    const sw = page.locator('.tb-badge-row').getByRole('switch');
+    // Signed in, the switch has no Demo Mode line.
+    await expect(page.locator('.tb-user-dropdown [data-app-badge-line]')).toBeHidden();
+    await sw.click();
+    await expect(sw).toBeChecked();
+    await expect.poll(() => pushRpcs(seen).length).toBe(1);
+    const made = await page.evaluate(() => window.__push.made);
+    expect(made).toEqual([{ userVisibleOnly: true, key: SERVER_KEY }]);
+    const save = pushRpcs(seen)[0];
+    expect(save.name).toBe('save_push_subscription');
+    expect(save.params).toMatchObject({
+      p_endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-1',
+      p_p256dh: 'P'.repeat(87),
+      p_auth: 'A'.repeat(22),
+    });
+    expect(save.params.p_idempotency_key).toMatch(UUID);
+
+    await sw.click();
+    await expect(sw).not.toBeChecked();
+    await expect.poll(() => pushRpcs(seen).length).toBe(2);
+    const del = pushRpcs(seen)[1];
+    expect(del.name).toBe('delete_push_subscription');
+    expect(del.params).toMatchObject({ p_endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-1' });
+    expect(del.params.p_idempotency_key).toMatch(UUID);
+    expect(seen.push).toEqual(['unsubscribe https://fcm.googleapis.com/fcm/send/e2e-1']);
+    expect(errors).toEqual([]);
+  });
+
+  test('sign-out takes the device off push before it signs out', async ({ page }) => {
+    const seen = await signedIn(page);
+    await page.locator('.tb-user-btn').click();
+    await page.locator('.tb-badge-row').getByRole('switch').click();
+    await expect.poll(() => pushRpcs(seen).length).toBe(1);
+    await page.locator('.tb-user-dropdown [data-action="signOut"]').click();
+    await page.waitForURL(/login\.html/);
+    expect(seen.push).toEqual(['unsubscribe https://fcm.googleapis.com/fcm/send/e2e-1']);
+    expect(pushRpcs(seen).map(c => c.name)).toEqual(['save_push_subscription', 'delete_push_subscription']);
+  });
+
+  test('opened with the switch on and the permission given, a device with no subscription subscribes and saves it', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => localStorage.setItem('fv-app-badge', '1'));
+    const seen = await signedIn(page, { permission: 'granted' });
+    await expect.poll(() => pushRpcs(seen).map(c => c.name)).toEqual(['save_push_subscription']);
+    expect(await page.evaluate(() => window.__asked)).toBe(0);
+  });
+
+  test('Demo Mode subscribes nothing', async ({ page }) => {
+    await page.addInitScript(installedApp, { answer: 'granted', push: true });
+    await demoDesktop(page);
+    await page.locator('.tb-user-btn').click();
+    await page.locator('.tb-badge-row').getByRole('switch').click();
+    await expect.poll(() => lastOnIcon(page)).not.toBe(undefined);
+    expect(await page.evaluate(() => window.__push.made)).toEqual([]);
+  });
 });
