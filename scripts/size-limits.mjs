@@ -7,6 +7,13 @@
 // when the code does. tests/file-size.test.js and tests/function-size.test.js
 // hold the code to them.
 //
+// The baseline is one small file per source file, in tests/size-baseline/ at
+// the source's own path plus .json (tests/size-baseline/teacher/ui.js.json):
+// { "lines": the file's limit, "functions": { name: limit } }, either part
+// left out when it has none. Two pull requests that change limits in two
+// different source files never touch the same file here
+// (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
+//
 // Lines are counted as ESLint's max-lines and max-lines-per-function count
 // them: every line, comments and blank lines included. A function invoked
 // where it is written (the `(function () { … })()` that wraps a page file) is
@@ -31,8 +38,7 @@ export const FUNCTION_LIMIT = 50;
    left the listed files: scripts/split/cut.mjs writes wiring, and each new file
    has a header. Class Settings' split (PR 1844) came to 1.17. */
 export const MOVED_ALLOWANCE = 1.25;
-export const FILE_BASELINE = 'tests/file-size-baseline.json';
-export const FUNCTION_BASELINE = 'tests/function-size-baseline.json';
+export const BASELINE_DIR = 'tests/size-baseline';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..');
@@ -173,8 +179,74 @@ export function measure(root = ROOT) {
   return { files, functions };
 }
 
-export function readBaseline(rel, root = ROOT) {
-  return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+/* The baseline folder read back into two flat lists: files by path, and
+   functions by `path :: name`, the shape the checks below compare. */
+export function readBaselines(root = ROOT) {
+  const files = {};
+  const functions = {};
+  const dir = path.join(root, BASELINE_DIR);
+  const walk = rel => {
+    for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const sub = rel ? rel + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(sub);
+      else if (entry.name.endsWith('.js.json')) {
+        const src = sub.slice(0, -'.json'.length);
+        const one = JSON.parse(fs.readFileSync(path.join(dir, sub), 'utf8'));
+        if (one.lines !== undefined) files[src] = one.lines;
+        for (const [name, limit] of Object.entries(one.functions || {})) functions[src + ' :: ' + name] = limit;
+      }
+    }
+  };
+  if (fs.existsSync(dir)) walk('');
+  return { files, functions };
+}
+
+/* One source file's entry as its file holds it, or null when it has none. */
+export function baselineEntry(src, files, functions) {
+  const one = {};
+  if (src in files) one.lines = files[src];
+  const prefix = src + ' :: ';
+  const fns = Object.keys(functions)
+    .filter(k => k.startsWith(prefix))
+    .sort()
+    .map(k => [k.slice(prefix.length), functions[k]]);
+  if (fns.length) one.functions = Object.fromEntries(fns);
+  return Object.keys(one).length ? one : null;
+}
+
+/* Writes the folder from the two flat lists: a file for each source file that
+   has a limit, and none for one that has none. Only files whose text changes
+   are written, so an update touches only the source files it is about. */
+export function writeBaselines(files, functions, root = ROOT) {
+  const dir = path.join(root, BASELINE_DIR);
+  const sources = new Set([...Object.keys(files), ...Object.keys(functions).map(k => k.split(' :: ')[0])]);
+  const want = new Map();
+  for (const src of sources)
+    want.set(src + '.json', JSON.stringify(baselineEntry(src, files, functions), null, 2) + '\n');
+  const have = [];
+  const walk = rel => {
+    if (!fs.existsSync(path.join(dir, rel))) return;
+    for (const entry of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const sub = rel ? rel + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(sub);
+      else if (entry.name.endsWith('.js.json')) have.push(sub);
+    }
+  };
+  walk('');
+  for (const sub of have) if (!want.has(sub)) fs.rmSync(path.join(dir, sub));
+  for (const [sub, text] of want) {
+    const file = path.join(dir, sub);
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) continue;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  const prune = rel => {
+    const abs = path.join(dir, rel);
+    for (const entry of fs.readdirSync(abs, { withFileTypes: true }))
+      if (entry.isDirectory()) prune(rel ? rel + '/' + entry.name : entry.name);
+    if (rel && fs.readdirSync(abs).length === 0) fs.rmdirSync(abs);
+  };
+  if (fs.existsSync(dir)) prune('');
 }
 
 const fmt = n => n.toLocaleString('en-US');
@@ -277,16 +349,15 @@ export function updated(now, fileBase, fnBase) {
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const now = measure();
-  const fileBase = readBaseline(FILE_BASELINE);
-  const fnBase = readBaseline(FUNCTION_BASELINE);
+  const base = readBaselines();
   if (process.argv.includes('--update')) {
-    const u = updated(now, fileBase, fnBase);
-    fs.writeFileSync(path.join(ROOT, FILE_BASELINE), JSON.stringify(u.files, null, 2) + '\n');
-    fs.writeFileSync(path.join(ROOT, FUNCTION_BASELINE), JSON.stringify(u.functions, null, 2) + '\n');
+    const u = updated(now, base.files, base.functions);
+    writeBaselines(u.files, u.functions);
     u.followed.forEach(m => console.log('followed: ' + m));
     u.moved.forEach(m => console.log('listed, holds moved code: ' + m));
   }
-  const left = problems(now, readBaseline(FILE_BASELINE), readBaseline(FUNCTION_BASELINE));
+  const after = readBaselines();
+  const left = problems(now, after.files, after.functions);
   const overFiles = Object.values(now.files).filter(n => n > FILE_LIMIT).length;
   console.log(
     `${Object.keys(now.files).length} files: ${overFiles} over ${FILE_LIMIT} lines. ` +

@@ -1,0 +1,15 @@
+{
+  "lines": 1225,
+  "functions": {
+    "_cmColumnNote": 65,
+    "_cmFieldMenuHtml": 55,
+    "_cmImportColumnsHtml": 94,
+    "_cmImportColumnsHtml > map callback 3": 56,
+    "_cmImportGroupsHtml": 112,
+    "_cmImportProblemsHtml": 105,
+    "_cmImportProblemsHtml > map callback 4": 56,
+    "_cmImportStudentListHtml": 72,
+    "_cmRenderImportReview": 145,
+    "cmConfirmImport": 90
+  }
+}

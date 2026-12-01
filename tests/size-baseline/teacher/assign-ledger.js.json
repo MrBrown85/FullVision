@@ -1,0 +1,8 @@
+{
+  "lines": 715,
+  "functions": {
+    "refreshLedgerSummary": 81,
+    "renderPointsGrid": 56,
+    "toggleStudentStatus": 57
+  }
+}

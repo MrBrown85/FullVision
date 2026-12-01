@@ -1,0 +1,14 @@
+{
+  "lines": 1891,
+  "functions": {
+    "_compareRow": 98,
+    "_completeBody": 72,
+    "_dibelsBody": 147,
+    "_onPanelClick": 92,
+    "_resultsGrid": 87,
+    "_scoreSpread": 200,
+    "_studentList": 78,
+    "_summaryComplete": 68,
+    "cardHtml": 71
+  }
+}
