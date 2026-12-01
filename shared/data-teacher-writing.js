@@ -94,10 +94,8 @@ function _serverTeacherWriting(
   if (mode === 'new' && sent) return Promise.resolve({ result: 'already_sent', submission: sent });
   if (mode === 'add' && !sent) return Promise.resolve({ result: 'nothing_sent' });
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve({ result: 'offline' });
-  // Not in types/database.d.ts until 2026113001 is applied and the types are made again from live.
-  var rpc = /** @type {any} */ (_callRpcWithAuthGuard);
   return Promise.resolve(
-    rpc(
+    _callRpcWithAuthGuard(
       'add_student_writing',
       { p_assessment_id: aid, p_enrollment_id: sid, p_body: doc, p_mode: mode, p_idempotency_key: _newEntryId() },
       { suppressSessionExpiredModal: true },

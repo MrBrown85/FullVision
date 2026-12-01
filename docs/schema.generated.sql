@@ -1552,6 +1552,30 @@ table public.submission_file_removal (rls on)
   CREATE UNIQUE INDEX submission_file_removal_path_key ON public.submission_file_removal USING btree (bucket, path)
   CREATE UNIQUE INDEX submission_file_removal_pkey ON public.submission_file_removal USING btree (id)
   CREATE INDEX submission_file_removal_todo ON public.submission_file_removal USING btree (queued_at) WHERE (NOT done)
+table public.submission_original (rls on)
+  submission_id uuid not null
+  course_id uuid not null
+  path text not null
+  status text not null
+  bytes bigint not null
+  sha256 text
+  added_by text not null
+  started_at timestamp with time zone not null default now()
+  ready_at timestamp with time zone
+  constraint submission_original_added_by_check CHECK ((added_by = ANY (ARRAY['student'::text, 'teacher'::text])))
+  constraint submission_original_bytes_check CHECK (((bytes >= 1) AND (bytes <= 20971520)))
+  constraint submission_original_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
+  constraint submission_original_path_key UNIQUE (path)
+  constraint submission_original_path_shape CHECK ((path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.docx'::text)))
+  constraint submission_original_pkey PRIMARY KEY (submission_id)
+  constraint submission_original_ready CHECK (((status = 'ready'::text) = ((sha256 IS NOT NULL) AND (ready_at IS NOT NULL))))
+  constraint submission_original_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
+  constraint submission_original_status_check CHECK ((status = ANY (ARRAY['uploading'::text, 'ready'::text])))
+  constraint submission_original_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES public.submission(id) ON DELETE CASCADE
+  CREATE INDEX submission_original_course ON public.submission_original USING btree (course_id)
+  CREATE UNIQUE INDEX submission_original_path_key ON public.submission_original USING btree (path)
+  CREATE UNIQUE INDEX submission_original_pkey ON public.submission_original USING btree (submission_id)
+  CREATE TRIGGER submission_original_removed AFTER DELETE ON public.submission_original FOR EACH ROW EXECUTE FUNCTION public._submission_original_removed()
 table public.submission_writing (rls on)
   submission_id uuid not null
   body jsonb not null
@@ -1940,6 +1964,7 @@ function public._student_card_json(p_card_id uuid) returns jsonb security define
 function public._submission_file_removed() returns trigger security definer
 function public._submission_gone() returns trigger security definer
 function public._submission_json(p_submission_id uuid) returns jsonb security definer
+function public._submission_original_removed() returns trigger security definer
 function public._submission_same_class() returns trigger security definer
 function public._submission_target_gone() returns trigger security definer
 function public._submission_truncated() returns trigger security definer
@@ -1974,6 +1999,7 @@ function public._writing_take(p_enrollment_id uuid, p_assessment_id uuid, p_draf
 function public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text, p_idempotency_key uuid) returns jsonb security definer
 function public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) returns jsonb
 function public.add_rubric_overall_comment(p_rubric_id uuid, p_text text, p_idempotency_key uuid) returns jsonb
+function public.add_student_writing(p_assessment_id uuid, p_enrollment_id uuid, p_body jsonb, p_mode text, p_idempotency_key uuid) returns jsonb security definer
 function public.answer_reflection(p_reflection_id uuid, p_answer text, p_idempotency_key uuid, p_only_me boolean) returns jsonb security definer
 function public.apply_report_preset(p_course_id uuid, p_preset text) returns void
 function public.archive_course(p_course_id uuid, p_archived boolean) returns void
@@ -2201,6 +2227,12 @@ function student_submit._listed(p_assessment public.assessment, p_today date) re
 function student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) returns void security definer
 function student_submit._midnight(p_tz text) returns timestamp with time zone
 function student_submit._norm(p text) returns text
+function student_submit._original_begin(p_submission_id uuid, p_bytes bigint, p_by text) returns jsonb security definer
+function student_submit._original_drop(p_submission_id uuid) returns void security definer
+function student_submit._original_end(p_submission_id uuid, p_bytes bigint, p_sha256 text) returns jsonb security definer
+function student_submit._original_mine(p_session_token text, p_enrollment_id uuid, p_submission_id uuid) returns jsonb security definer
+function student_submit._original_teachers(p_teacher_id uuid, p_submission_id uuid) returns boolean security definer
+function student_submit._original_uploading(p_submission_id uuid) returns jsonb security definer
 function student_submit._part(p_id uuid) returns jsonb security definer
 function student_submit._quiz_new_order(p_assessment_id uuid) returns jsonb security definer
 function student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) returns jsonb security definer
@@ -2231,6 +2263,9 @@ function student_submit.handout_links(p_session_token text, p_enrollment_id uuid
 function student_submit.handout_original(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid) returns jsonb security definer
 function student_submit.markup(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.original_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text) returns jsonb security definer
+function student_submit.original_start(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_ip_hash text) returns jsonb security definer
+function student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) returns jsonb security definer
 function student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
@@ -2249,6 +2284,10 @@ function student_submit.seen(p_session_token text, p_enrollment_id uuid, p_asses
 function student_submit.send_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_files jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.send_paths(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.send_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.teacher_original_finish(p_teacher_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text) returns jsonb security definer
+function student_submit.teacher_original_link(p_teacher_id uuid, p_submission_id uuid) returns jsonb security definer
+function student_submit.teacher_original_start(p_teacher_id uuid, p_submission_id uuid, p_bytes bigint) returns jsonb security definer
+function student_submit.teacher_original_where(p_teacher_id uuid, p_submission_id uuid) returns jsonb security definer
 function student_submit.unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.verify_card(p_code_hmac text, p_key_id text, p_birthday text, p_student_number text, p_password_hmac text, p_session_token text, p_ip_hash text, p_add boolean, p_new_session_hash text) returns jsonb security definer
 function student_submit.work(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
