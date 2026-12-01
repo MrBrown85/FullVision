@@ -141,8 +141,11 @@ window.GraderAudio = (function () {
     });
     var base = [cid, a.id, st.id].join('|');
     var added = again ? null : newParts(base, rec);
+    var grp = window.GraderAudioGroup.on(rec);
     return (
-      '<div class="gra" data-key="' +
+      '<div class="gra' +
+      (grp ? ' is-group' : '') +
+      '" data-key="' +
       esc(rec.viewKey) +
       '">' +
       (again ? window.GraderAudioAgain.graBarHtml(again) : '') +
@@ -150,17 +153,18 @@ window.GraderAudio = (function () {
       (again && again.version === 'first' ? ' is-first' : '') +
       '">' +
       (added ? H.graBannerHtml(added.words, added.id) : '') +
-      H.graTalkHtml(peopleOf(rec)) +
-      H.graStripHtml(rows) +
+      (grp ? window.GraderAudioGroup.headHtml(rec) : H.graTalkHtml(peopleOf(rec)) + H.graStripHtml(rows)) +
       '<div class="gra-wave" data-gra-wave>' +
       window.AudioWave.html(
         M.barsOf(RM.segments(rec.parts), RM.total(rec.parts), BARS).map(b => b.h),
-        { height: 120 },
+        { height: grp ? 96 : 120 },
       ) +
       '</div><div class="gra-ticks" data-gra-ticks></div>' +
       H.graTransportHtml() +
       '<section class="gra-comments" aria-label="Comments on the Recording"><div data-gra-list></div></section>' +
-      '</div></div>'
+      '</div>' +
+      (grp ? window.GraderAudioGroup.whoHtml(rec) : '') +
+      '</div>'
     );
   }
 
