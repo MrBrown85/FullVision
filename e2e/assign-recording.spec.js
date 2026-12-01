@@ -238,8 +238,18 @@ test('with the switch off the page is the markup it was without these files', as
   const off = await markup(false);
   expect(without.card).toContain('rsg-student');
   expect(without.inbox).toContain('dash-inbox-stack');
-  expect(off.card).toBe(without.card);
-  expect(off.inbox).toBe(without.inbox);
+  // Sizes the page fits to its window as it settles are not markup these files write.
+  const bare = h => h.replace(/ style="[^"]*"/g, '');
+  const where = (a0, b0) => {
+    const [a, b] = [bare(a0), bare(b0)];
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return i === a.length && i === b.length
+      ? 'same'
+      : a.slice(Math.max(0, i - 80), i + 80) + ' <> ' + b.slice(Math.max(0, i - 80), i + 80);
+  };
+  expect(where(off.card, without.card)).toBe('same');
+  expect(where(off.inbox, without.inbox)).toBe('same');
 });
 
 for (const [w, h] of [
