@@ -1,0 +1,226 @@
+/* Check With a Transcript (s/rec-transcript*.js; artboards 35, 36, 37; values
+   from artboard 15). Phone first: 44 px targets, the actions pinned at the
+   bottom. Nothing here is animated. */
+.sp-rec-tr {
+  display: contents;
+}
+
+/* 35: the button on Your Recording */
+.sp-trh-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  background: #fff;
+  border: 2px solid var(--sp-blue-fill);
+  color: var(--sp-said-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 36: making it */
+.sp-trm-body {
+  padding-top: 24px;
+  gap: 16px;
+}
+.sp-trm-card {
+  padding: 18px;
+  gap: 12px;
+}
+.sp-trm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sp-trm-dot {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-trm-done {
+  background: var(--sp-green-deep);
+  color: #fff;
+}
+.sp-trm-ring {
+  border: 3px solid var(--sp-blue-fill);
+  border-right-color: #d6e4f5;
+}
+.sp-trm-ring svg {
+  display: none;
+}
+.sp-trm-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-trm-note {
+  font-size: 14px;
+  color: var(--rec-sub);
+  text-align: right;
+  max-width: 45%;
+}
+.sp-trm-of {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sp-said-text);
+  text-align: right;
+  white-space: nowrap;
+}
+.sp-trm-rule {
+  height: 1px;
+  background: #e5e5ea;
+}
+.sp-trm-stay {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 37: your transcript */
+.sp-trs-only {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3a3c;
+  background: #ececf0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+.sp-rec-tr .sp-rec-nav-words {
+  flex: 1;
+}
+.sp-trs-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--rec-sub);
+}
+.sp-trs-lang select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--sp-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--sp-text);
+  font: inherit;
+  font-weight: 500;
+  padding: 0 10px;
+}
+.sp-trs-card {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.sp-trs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sp-trs-chip {
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.sp-trs-time {
+  font-size: 13px;
+  color: var(--rec-sub);
+  font-variant-numeric: tabular-nums;
+}
+.sp-trs-line {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rec-sub);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.sp-trs-line.is-lit {
+  background: var(--sp-said);
+  color: var(--sp-text);
+  font-weight: 600;
+}
+.sp-trs-none {
+  margin: 0;
+  padding: 0 10px;
+  font-size: 15px;
+  color: var(--rec-sub);
+}
+.sp-trs-send {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: var(--sp-shadow);
+}
+.sp-trs-send label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  min-width: 0;
+}
+.sp-trs-sw {
+  flex: none;
+  width: 51px;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+}
+.sp-trs-sw i {
+  width: 51px;
+  height: 31px;
+  border-radius: 16px;
+  background: var(--sp-fill);
+  position: relative;
+  display: block;
+}
+.sp-trs-sw i::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.sp-trs-sw[aria-checked='true'] i {
+  background: var(--sp-blue-fill);
+}
+.sp-trs-sw[aria-checked='true'] i::after {
+  left: 22px;
+}
