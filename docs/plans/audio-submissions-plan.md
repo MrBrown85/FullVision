@@ -1,0 +1,192 @@
+# Audio submissions, groups of any size, Work Together, and writing marks
+
+Build plan for the Audio Submissions Board (Colin, Nov 30 – Dec 1 2026). Students record or upload a recording in named parts, alone or as a group; the teacher plays it in the grader and pins comments to a moment; students can form their own groups with a code; Write It Here gains highlight, superscript, subscript and a symbols panel.
+
+- **Board:** https://claude.ai/artifact/WjKmyqrpsx794VAiHLJsHS ("Audio Submissions Board", 74 artboards). Each artboard is one `.dc.html` file; a builder reads the file for exact sizes, colours and words. The numbers below are the board's.
+- **Graphic spec:** artboard 15 (tokens and components) and the redlines 16 (student) and 17 (grader). They win over any earlier artboard. Where the boards bend the rules, 15 says how to build it (gaps snap to the 4 px scale, rubric card radius is `--radius-lg`, pins and keys 12 px).
+- Never the word "podcast" on a screen. Screens say Recording / Your Recording and the assignment's own name.
+- Students use phones, iPads and computers. No Chromebook layouts.
+- Audio only. No video is stored: a video file keeps only its sound.
+
+## Which artboard is the screen
+
+The board keeps its history. The latest artboard for each screen is the one to build; the others are earlier drafts.
+
+| Screen                                                            | Build this                                                   | Earlier drafts         |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
+| Student: how to send                                              | 27                                                           | 1                      |
+| Student: Record Here (script switch; prompter controls from 11)   | 28                                                           | 2, 11                  |
+| Student: Listen Back, silence trimmed with Undo                   | 12, 42                                                       |                        |
+| Student: Your Recording (cover, length bar, Keep Going, Play All) | 41, with Check With a Transcript from 35                     | 3, 29, 9 for uploading |
+| Student: a part opened (sheet), rename                            | 30, 26                                                       | 3's row menu           |
+| Student: Edit a Part (Split behind ⋯)                             | 31                                                           | 4                      |
+| Student: things go wrong                                          | 6, 7, 8, 9, 10                                               |                        |
+| Student: Assignments cards                                        | 18, 19, 20, 23, 24, 25                                       |                        |
+| Student: feedback                                                 | 32, 33, 22                                                   | 21                     |
+| Student: transcript                                               | 35, 36, 37, 43                                               |                        |
+| Student: computer, iPad                                           | 51, 52                                                       |                        |
+| Student: group of any size                                        | 55, 56                                                       |                        |
+| Student: Work Together                                            | 69, 59, 60, 70                                               |                        |
+| Student: Word files                                               | 63–67                                                        |                        |
+| Student: Write It Here tools                                      | 74                                                           |                        |
+| Grader: a recording                                               | 44 (the quiet layout of 34: keys behind ?, colour by person) | 5, 14                  |
+| Grader: transcript                                                | 38, 39, 40                                                   |                        |
+| Grader: a link, sent again, a group                               | 53, 54, 57                                                   |                        |
+| Assignments row, inline player                                    | 49                                                           | 45, 47, 48             |
+| Dashboard Inbox                                                   | 46, 73                                                       |                        |
+| New Assessment rows and preview                                   | 50, 68                                                       |                        |
+| Change Groups, Groups Asking                                      | 58, 71                                                       |                        |
+| Teacher phone                                                     | 61, 62, 72, 13                                               |                        |
+
+## Colin's rulings
+
+- Parts can be recorded over several days; draft parts are saved to the server so the 15-minute idle sign-out never loses one.
+- Partners share one recording. Anyone in the group can move, rename or Unsend; only the person who recorded a part edits or deletes it. Unsend stops when grading starts.
+- Parts are edited as start and end times (trim, cut, split). The sound is never re-encoded.
+- No phone notifications. Partner activity shows in the page only.
+- Names for parts: 30 characters; unnamed stays "Part N".
+- Every button and menu item has a line icon before its words.
+- No limit on group size. Colour by person stays for any size: eight colours (`#0066cc`, `#7c4dcc`, `#00838f`, `#ad1457`, `#795548`, `#546e7a`, `#424242`, `#827717`), none of them a level colour, paired with initials; a ninth person repeats a colour. On a student's own phone, they are always blue.
+- Students can group after an assignment is made (teacher: Change Groups; students: a 4-letter code).
+- Work Together works on any assignment that takes work when the teacher allows it, with the teacher's OK. Not on quizzes: the row does not show on a quiz.
+- Transcripts are made on the device only (Whisper in the browser, model files served from fullvision.ca). Audio and text never go to an outside service. A student may send theirs with the recording; a teacher may make one in the grader, saved with the submission for the teacher only, labelled "Made on Your Computer · Not Checked by the Students".
+- Word files become writing anywhere work can be sent; the .docx, .doc or .pages original is kept as a teacher-only download (built, PRs 2078–2082).
+- Highlight (four colours: yellow, green, blue, pink), superscript, subscript and a Symbols panel are part of writing.
+
+## Calls made in planning (Colin can overrule)
+
+Each was weighed against the councils' published views (changing software safely: Beck, Fowler, Humble, Nygard; databases: Kleppmann; privacy: OWASP, the BC Privacy Commissioner; clarity: Krug, Nielsen; accessibility: WCAG 2.2).
+
+1. **A recording is stored as the device makes it**, at about 32 kbps: WebM or Ogg with Opus where the browser records it, MP4 with AAC on an older iPhone. Older Safari plays Opus unevenly, so the player decodes with `decodeAudioData` and plays the result when `canPlayType` says no. One format for all devices (a WASM Opus encoder) is slice A12, after the core works. (Nygard: do not put an unproven encoder between a student and their saved work.)
+2. **A recording rides on the piece's existing Student Work rules.** "Can They Send a Recording?" Yes on a piece set to No turns the first row to "Yes, Photos or PDFs", so late, closed, Unsend and revision rules are the ones already proven. Photos, a PDF or writing sent beside the recording are its "Also Sent" items (artboard 49). (Kleppmann, Beck: no new openness rule patched into fifteen live functions overnight.)
+3. **Parts belong to whoever recorded them**; the group's recording is its members' parts in one shared order. A sent recording stays with the group that sent it.
+4. **Comments at a moment reach the student when the piece is returned**, read at that moment; there is no separate "given" copy in the first build.
+5. **Chosen audio files** (mp3, m4a, wav, ogg, webm, aac, flac; a video keeps only its sound where the device can decode it) upload as they are up to 100 MB until slice A12 squeezes them on the device.
+6. **Say No to a student-made group** dissolves it; each student keeps what they added themselves. Copying shared work to every member is slice G6.
+7. **Everything is behind build flags** (`recordings`, `workTogether`, `writingMarks`), off by default. A device turns one on with `?fv-build=<name>` in the address. A default turns true only in its own pull request, after the database is applied and the flow is checked on production.
+8. **Demo Mode** gets one short sample recording by one made-up student (two parts, made with the Mac's speech voice, never a real student).
+9. **Printing** a returned recording prints "Recording · 8:57 · 3 Parts", the comments with their times, and the student's transcript if sent. No QR code or link.
+10. **Not in this build:** spoken comments from the teacher; a full equation editor; notifications.
+
+## How it is built
+
+### The seam
+
+Every screen is written against two small data modules that work fully in Demo Mode. The live halves call the database and arrive with the migrations, so the screens can merge before any migration is applied (CI's drift check refuses a call to an RPC the live database lacks).
+
+**`shared/recording-model.js` → `window.RecordingModel`** (pure, unit tested):
+
+```js
+/** @typedef {{ id:string, name:string, by:string, speakers:string[], ms:number,
+ *   keep:number[][], peaks:number[], mime:string, at:string, state:'ready'|'uploading', isNew?:boolean }} RecPart
+ *  by / speakers are enrollment ids; keep is kept [startMs,endMs] ranges, default [[0,ms]];
+ *  peaks is at most 400 numbers 0–100.
+ * @typedef {{ id:string, name:string, initials:string }} RecMember
+ * @typedef {{ assessmentId:string, parts:RecPart[], members:RecMember[], me:string,
+ *   status:'none'|'draft'|'sent'|'returned'|'revise', sentAt:string|null, sentBy:string|null,
+ *   link:{url:string, at:string}|null, transcript:RecTranscript|null,
+ *   targetMs:number|null, targetPer:'all'|'each', canUnsend:boolean, lastDevice:'phone'|'computer'|null }} Recording
+ * @typedef {{ by:'students'|'teacher', lang:string, lines:{ at:number, part:string, text:string }[] }} RecTranscript
+ * @typedef {{ id:string, at:number, crit:string|null, text:string }} RecComment   at = ms into the whole recording */
+RecordingModel.partMs(part)            // kept length
+RecordingModel.total(parts)            // ms
+RecordingModel.fmt(ms)                 // "8:57", "1:02:10"
+RecordingModel.label(part, n)          // name or "Part 3"
+RecordingModel.segments(parts)         // [{ part, from, to, offset }] in play order
+RecordingModel.locate(parts, ms)       // { index, part, within }
+RecordingModel.offsetOf(parts, id)     // ms where a part starts
+RecordingModel.move(parts, id, dir)    // new array
+RecordingModel.talkTime(parts, members) // [{ id, ms, parts }], a part with n speakers gives each ms/n
+RecordingModel.colour(members, id, me) // { solid, soft, text } from the eight; me is always blue on a student's device
+RecordingModel.cut(part, a, b) / .trim(part, a, b) / .split(part, at)   // edits as keep ranges
+RecordingModel.minutesToGrade(recordings) // listening time for a button
+```
+
+**`s/rec-data.js` → `window.RecData`** (student): every call returns a Promise.
+
+```js
+RecData.list(); // [{ assessmentId, settings, summary:{ status, parts, ms, lastAt, newFromPartner } }]
+RecData.load(aid); // Recording
+RecData.addPart(aid, { blob, mime, ms, peaks, name }, onProgress); // RecPart
+RecData.updatePart(aid, id, { name, keep, speakers });
+RecData.movePart(aid, id, beforeId); // beforeId null = to the end
+RecData.deletePart(aid, id);
+RecData.urls(aid); // { [partId]: url }  (object URLs in Demo Mode)
+RecData.send(aid, { transcript }); // transcript optional
+RecData.unsend(aid);
+RecData.sendLink(aid, url);
+RecData.feedback(aid); // { comments:RecComment[], criteria:[{ id, name, level }] }
+```
+
+Live, these are `student-submit` routes: `rec-list`, `rec`, `rec-part-start` (returns `{ part_id, upload_url }`), `rec-part-finish`, `rec-part-update`, `rec-part-move`, `rec-part-delete`, `rec-links`, `rec-send`, `rec-unsend`, `rec-link`, `rec-feedback`. Request bodies stay under the function's 120,000-byte cap.
+
+**`shared/data-recordings.js` → `window.RecordingData`** (teacher, desktop and phone):
+
+```js
+RecordingData.of(cid, aid, sid); // Recording | null, from the cache, like getStudentSubmission
+RecordingData.refresh(cid); // Promise
+RecordingData.openPart(cid, part); // Promise<{ url, release }>
+RecordingData.comments(cid, aid, sid); // RecComment[]
+RecordingData.saveComments(cid, aid, sid, list); // Promise
+RecordingData.transcript(cid, aid, sid); // RecTranscript | null (students' first, else the teacher's)
+RecordingData.saveTranscript(cid, aid, sid, t); // teacher-made only
+RecordingData.minutes(cid, aid); // listening minutes still to grade
+RecordingData.settings(cid, aid); // { takesRecording, minutes, per, takesLink, selfGroups, groupMax }
+```
+
+Demo Mode keeps these in `localStorage` under `gb-student-recordings-<cid>`, seeded by `seedDemoRecordings`. The live half is `shared/data-recordings-live.js` (RPCs `list_course_recordings`, `save_recording_comments`, `save_recording_transcript`, `set_assessment_recording`), which arrives with the migration.
+
+Assessment settings are stored with the piece's Student Work answers: `takes_recording` (boolean), `recording_minutes` (whole number or null), `recording_minutes_per` (`all` | `each`), `takes_link` (boolean), `self_groups` (`no` | `yes` | `ok`), `self_group_max` (whole number or null).
+
+### The audio engine (shared, no data)
+
+- `shared/audio-recorder.js` → `AudioRecorder`: picks the mime the device records, keeps chunks in IndexedDB every few seconds (so "Recording Stopped at 4:12 · Saved up to 4:12" is true after a phone call or a crash), pause and resume, a level callback, "We Can't Hear You" after quiet, the wake lock, the microphone list for a computer.
+- `shared/audio-peaks.js` → `AudioPeaks.fromBlob(blob)`: `{ ms, peaks, silences, lead, tail }`.
+- `shared/audio-player.js` → `AudioPlayer.create({ segments, urlOf })`: plays kept ranges of several files as one timeline; `play`, `pause`, `seek`, `rate` (1, 1.5, 2, pitch kept), `skipSilence`, `boost` (a compressor and gain, also evens partners' loudness), `loop(a, b)`, `on('time' | 'part' | 'end')`; the playhead moves at constant speed; decodes to a WAV when the device cannot play the file.
+- `shared/audio-wave.js` → `AudioWave`: bars from peaks (2 px gap, radius 2), played and ahead colours, part boundaries, pins, the loop band, per artboard 15.
+- The Content-Security-Policy gains `media-src 'self' blob:` (pages only play object URLs they fetched). The transcript slice adds `'wasm-unsafe-eval'`.
+
+### The database (migrations, each applied only on Colin's OK)
+
+All additive. Existing functions are patched only where there is no other way, behind md5 guards (`docs/migrations.md`).
+
+- **`audio`**: a private bucket `student-audio` (audio mime types, 100 MB); `recording_part` (owner enrollment, name, order key, length, keep ranges, peaks, speakers, mime, bytes, sha256, status, the submission that sent it); `submission_recording` (the sent snapshot and the students' transcript); `recording_comments` (teacher pins at a time, with a criterion); `recording_transcript` (teacher-made); `submission_link`; the six assessment columns; the student functions behind the `rec-*` routes; the teacher RPCs above; file removal through `submission_file_removal`; the 365-day rule and class deletion cover the new bucket; a `recording` rate-limit kind; class byte totals count audio.
+- **`teams`**: `assessment_team` (assessment, code, members, state `asking` | `ok` | `no`, made by students, who removed whom) feeding `collab_config` so grading units and `_group_members` work unchanged; the student functions behind `team`, `team-start`, `team-join`, `team-leave`, `team-remove`, `team-again`; teacher RPCs `list_team_requests`, `answer_team_request`, `change_groups` (keeps each student's parts, graded students stay on their own); join tries limited per hour; a code works only in its class and assignment and stops when the piece closes.
+- **`writing_marks`**: `_writing_runs` accepts `h` (`y` | `g` | `b` | `p`), `sup` and `sub` (never both); every mirror of the rule changes with it (`shared/writing-rule.js`, `writing-model.js`, `writing-html.js`, the paste cleaner, `word-writing.js`, the editor, `writing-routes.ts`, the fixture).
+
+### Slices
+
+One pull request per slice, one writer per file. A slice lists the files it owns; anything else it needs, it asks for.
+
+| Slice | What                                                                                                                        | Owns                                                                                                                                                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A0    | The seam: model, both data modules with Demo Mode, the demo recording, flags and the `?fv-build=` switch                    | `shared/recording-model.js`, `s/rec-data.js`, `shared/data-recordings.js`, `shared/seed-recordings.js`, `shared/build-flags.js`, `assets/sample-audio/`             |
+| A1    | The audio engine and the CSP line                                                                                           | `shared/audio-*.js`, `netlify/edge-functions/inject-env.js`                                                                                                         |
+| A2    | Student: send choice, Record Here, Listen Back, Your Recording, part sheet, rename, send, Unsend, things go wrong           | `s/rec-*.js` (new), `s/rec.css`, the hooks in `s/send.js` and `s/app.js`                                                                                            |
+| A3    | Student: Edit a Part, silence trim, choose a file, paste a link, computer and iPad layouts                                  | `s/rec-edit*.js`, `s/rec-file*.js`, `s/rec-wide.css` (after A2)                                                                                                     |
+| A4    | Student: Assignments cards, feedback, Listen to Your Work, Returned for Revision                                            | `s/rec-card*.js`, `s/rec-feedback*.js`, the hooks in `s/page-view.js` (after A2)                                                                                    |
+| A5    | Grader: player, part strip, waveform, pins, comments at a moment, keys behind ?, resume, talk time, a link, sent again      | `teacher/grader-audio*.js`, `teacher/grader-audio.css`, the hooks in `assign-grader-work.js`, `grader-view.js`, `grader-tools.js`                                   |
+| A6    | Assignments row (chip, inline player, Listen to All, listening time) and the Inbox recording stack                          | `teacher/assign-audio*.js`, the hooks in `assign-grader-queue.js`, `dash-inbox-queue.js`, `dash-inbox-stacks.js`                                                    |
+| A7    | New Assessment rows and preview (50, 68), behind the flags                                                                  | `teacher/assign-form-rec.js`, the hooks in `assign-form-work.js`                                                                                                    |
+| A8    | Teacher phone: grading a recording, comment at a moment, lock-screen controls                                               | `teacher-mobile/grade-audio*.js`, the hook in `grade-photos.js`                                                                                                     |
+| A9    | Database and routes for audio, the live data halves, the edge function                                                      | `migrations/…_audio.sql`, `supabase/functions/student-submit/recording-routes.ts`, `_shared/audio-check.ts`, `shared/data-recordings-live.js`, `s/rec-data-live.js` |
+| A10   | Transcripts: the on-device model, student screens, the grader's pane                                                        | `shared/transcribe*.js`, `vendor/transformers/`, `s/rec-transcript*.js`, `teacher/grader-transcript*.js`                                                            |
+| A11   | Print line, help article, STATUS and ARCHITECTURE                                                                           | `help/articles/recordings.md`, docs                                                                                                                                 |
+| A12   | One format on every device (WASM Opus), big files squeezed before upload                                                    | `shared/audio-squeeze*.js`, `vendor/opus/`                                                                                                                          |
+| G1    | Database and routes for teams                                                                                               | `migrations/…_teams.sql`, `team-routes.ts`, live halves                                                                                                             |
+| G2    | Student: Work Together, the code, joining, waiting, Who's Speaking, a group's parts                                         | `s/team*.js`, `s/rec-group*.js`                                                                                                                                     |
+| G3    | Teacher: Change Groups, Groups Asking, the row's "3 Groups Asking", the Inbox card, the phone sheet, the grader for a group | `teacher/team*.js`, `teacher-mobile/team*.js`, `teacher/grader-audio-group.js`                                                                                      |
+| W1    | Writing marks end to end, and the Word file's highlights, superscripts and equations as text                                | the writing files named above, `migrations/…_writing_marks.sql`, `s/writing-symbols.js`                                                                             |
+
+Merge order: A0 and A1 first (everything stands on them); A2, A5, A6, A7, A8 and W1's screens in any order; A3 and A4 after A2; the three migrations are applied together at one moment, then one pull request carries the live schema snapshot and every open pull request takes `main` again.
+
+## Checks every slice owes
+
+`docs/testing.md` in full, and for this work:
+
+- Recording and playback specs run with Chromium's fake microphone (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`) and at 4× slowed CPU. Test audio is WebM, Ogg or WAV: GitHub's Chromium cannot play AAC or MP3.
+- Student screens also run in WebKit at 320 to 430 px.
+- Every drag has a tap way (Move Up, Move Down, Start Here, End Here). Recording state is a word and a dot, not colour alone. Pins and keys are real buttons with names.
+- New files stay under 400 lines and functions under 50 (`tests/file-size.test.js`, `tests/function-size.test.js`).
+- Screenshots of each built screen at the artboard's own size, saved for the review against the artboard.
+- A real iPhone and iPad are the only proof of recording there. Until Colin has tried it on his own phone, the flags stay off.

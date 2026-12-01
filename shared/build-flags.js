@@ -23,7 +23,18 @@
 
    studentWriting (Write Your Work, docs/plans/student-writing-plan.md) is
    on since W9 (Nov 30 2026). The screens still ask for it; a default that is
-   on wins over what a device has, as for the others. */
+   on wins over what a device has, as for the others.
+
+   recordings (audio submissions), workTogether (students make their own
+   groups) and writingMarks (highlight, superscript, subscript and symbols in
+   Write It Here) are off: docs/plans/audio-submissions-plan.md. Each turns on
+   in its own pull request, after its migration is applied and the flow is
+   checked on production.
+
+   A device can also turn a flag on from the address: ?fv-build=recordings
+   (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
+   a phone with no developer tools can try unfinished work. ?fv-build-off=
+   clears it. Only names in DEFAULTS are taken. */
 (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
@@ -34,7 +45,31 @@
     phoneLook: true,
     commentBank: true,
     studentWriting: true,
+    recordings: false,
+    workTogether: false,
+    writingMarks: false,
   };
+
+  /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
+  function fromAddress(key, value) {
+    var names = '';
+    try {
+      names = new URLSearchParams(location.search).get(key) || '';
+    } catch (e) {
+      return;
+    }
+    names.split(',').forEach(function (name) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULTS, name)) return;
+      try {
+        if (value === null) localStorage.removeItem('fv-build-' + name);
+        else localStorage.setItem('fv-build-' + name, value);
+      } catch (e) {
+        /* private browsing: the flag stays off */
+      }
+    });
+  }
+  fromAddress('fv-build', '1');
+  fromAddress('fv-build-off', null);
 
   /** @param {string} name */
   function on(name) {

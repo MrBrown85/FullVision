@@ -1,3 +1,12 @@
+/// <reference path="./audio-engine.d.ts" />
+/// <reference path="./recordings-seam.d.ts" />
+/// <reference path="./rec-student.d.ts" />
+/// <reference path="./rec-teacher.d.ts" />
+/// <reference path="./rec-phone.d.ts" />
+/// <reference path="./teams.d.ts" />
+/// <reference path="./writing-marks.d.ts" />
+/// <reference path="./transcripts.d.ts" />
+// One file per slice of docs/plans/audio-submissions-plan.md, so two pull requests never edit the same lines here.
 // Globals other files set with window.X = ..., which TypeScript can't see.
 declare function getReturnedScores(cid: string): Record<string, Score[]> | null;
 interface Window {
