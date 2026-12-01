@@ -1934,11 +1934,13 @@
     return f && state.page && f.student === state.page.student.id ? { questionnaires: f.questionnaires } : null;
   }
 
-  // The page drawn again where the student is, the focus kept on what had it.
+  // The page drawn again where the student is, the focus kept on what had it: a sheet's heading too, and the same
+  // one of its kind (a sheet's backdrop shares its Cancel's data-act, and comes first).
   function repaintPage() {
     if (!S || S.screen !== 'assignments' || S.sendAsk || StudentPage.later(repaintPage)) return;
     var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var sel = '';
+    var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
+    var sel = title ? (el.id ? '#' + el.id : '.sp-page-title') : '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
       var form = el.getAttribute('data-form-id');
       sel =
@@ -1946,12 +1948,10 @@
         String(el.getAttribute('data-act')).replace(/["\\]/g, '') +
         '"]' +
         (form ? '[data-form-id="' + String(form).replace(/["\\]/g, '') + '"]' : '');
-    } else if (el && el.classList && el.classList.contains('sp-page-title')) {
-      sel = '.sp-page-title';
     }
+    var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     paint();
-    var back = sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null;
-    if (back && back.focus) back.focus({ preventScroll: true });
+    if (sel) document.querySelectorAll('#app ' + sel)[Math.max(0, nth)]?.focus({ preventScroll: true });
   }
 
   function loadForms() {
