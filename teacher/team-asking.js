@@ -21,7 +21,7 @@ window.TeamAsking = (function () {
     var chips = g.members
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
         return (
-          '<span class="team-chip"><span class="team-face ' +
+          '<span class="team-chip"><span class="tt-face ' +
           TeamTeacherModel.faceClass(i) +
           '">' +
           esc(m.initials) +
@@ -42,13 +42,13 @@ window.TeamAsking = (function () {
       '</span>' +
       (marked ? '<span class="team-ask-changed">Changed · Check Again</span>' : '') +
       '</div>' +
-      '<button type="button" class="team-btn team-btn-no" data-team="no">' +
+      '<button type="button" class="tt-btn team-btn-no" data-team="no">' +
       CROSS +
       'Say No</button>' +
-      '<button type="button" class="team-btn" data-team="change">' +
+      '<button type="button" class="tt-btn" data-team="change">' +
       PENCIL +
       'Change</button>' +
-      '<button type="button" class="team-btn team-btn-ok" data-team="ok">' +
+      '<button type="button" class="tt-btn team-btn-ok" data-team="ok">' +
       CHECK +
       'OK</button></div>'
     );
@@ -75,8 +75,8 @@ window.TeamAsking = (function () {
         .join('') +
       '</div>' +
       '<div class="team-foot"><span class="team-grow"></span>' +
-      '<button type="button" class="team-btn team-btn-quiet" data-team="later">Later</button>' +
-      '<button type="button" class="team-btn team-btn-primary" data-team="okall" data-team-first>' +
+      '<button type="button" class="tt-btn tt-btn-quiet" data-team="later">Later</button>' +
+      '<button type="button" class="tt-btn tt-btn-primary" data-team="okall" data-team-first>' +
       CHECK +
       (n === 1 ? 'OK' : 'OK All ' + n) +
       '</button></div>'
