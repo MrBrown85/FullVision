@@ -1,4 +1,6 @@
--- The App Icon Count, the server (2026-11-30). NOT APPLIED. Plan: docs/plans/badge-push-plan.md, PR 2.
+-- The App Icon Count, the server (2026-11-30).
+-- APPLIED Dec 1 2026 on Colin's OK, as migration app_icon_push (relied fingerprints matched; its final check passed).
+-- Plan: docs/plans/badge-push-plan.md, PR 2.
 -- The home-screen icon carries a number: a teacher's To Grade. Colin chose live push, count only (Nov 30): a push
 -- says a number and nothing else, at most one a phone every 15 minutes, only when the number went up, and only for
 -- a phone whose teacher turned it on. Push is for teachers only (Colin, Nov 30): students get no push and this
