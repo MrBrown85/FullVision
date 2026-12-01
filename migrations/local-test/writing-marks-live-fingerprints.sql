@@ -1,4 +1,4 @@
--- Read-only. Before 2026120102_writing_marks.sql: public._writing_runs as it was tested against.
+-- Read-only. Before 2026120105_writing_marks.sql: public._writing_runs as it was tested against.
 -- Expected: no rows. A row names what differs: stop, nothing is applied.
 select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') as live, v.md5 as tested
   from (values

@@ -11,7 +11,7 @@
  * cleaner and Word files keep none, and nothing is drawn. So a browser with the flag off never sends a run
  * the live database would refuse, and no screen changes. writing-rule.js, writing-html.js, the paste
  * cleaner and word-writing.js each ask this file; the database's rule changes with it in
- * migrations/2026120102_writing_marks.sql.
+ * migrations/2026120105_writing_marks.sql.
  *
  * Symbols (× ÷ ± √ π …) are plain characters: no mark at all.
  */

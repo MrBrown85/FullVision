@@ -239,7 +239,7 @@ describe('the writing’s rule, as the database keeps it', () => {
     });
   }
 
-  // Highlight, superscript and subscript (2026120102_writing_marks.sql): the fixture's marks, as the database answers them.
+  // Highlight, superscript and subscript (2026120105_writing_marks.sql): the fixture's marks, as the database answers them.
   const MARKS = JSON.parse(readFileSync(new URL('./fixtures/writing-rule.json', import.meta.url), 'utf-8')).marks;
   for (const g of MARKS.good) {
     it('keeps ' + g.name + ', the body unchanged, with its plain text counted', () => {

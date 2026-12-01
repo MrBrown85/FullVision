@@ -1,4 +1,4 @@
-"""Highlight, superscript and subscript: migrations/2026120102_writing_marks.sql on a database rebuilt from the repo
+"""Highlight, superscript and subscript: migrations/2026120105_writing_marks.sql on a database rebuilt from the repo
 and proved equal to live (scripts/db-rebuild.mjs --check; README.md, "Writing marks"). Built on student_writing.py's
 world (its file applied, as live has it).
 
@@ -33,14 +33,14 @@ sw.applied = lambda d: False
 _world = world
 world = lambda tag: _world(tag, with_file=False)
 
-MARKS = '../2026120102_writing_marks.sql'
+MARKS = '../2026120105_writing_marks.sql'
 UNDO = 'writing-marks-undo.sql'
 FPS = 'writing-marks-live-fingerprints.sql'
 POST = 'writing-marks-live-postcheck.sql'
 FIX = json.load(open(os.path.join(HERE, '..', '..', 'tests', 'fixtures', 'writing-rule.json')))
 RUNS = 'public._writing_runs(jsonb)'
 BEFORE = '04fc22dfbf4abd15a9cd0fb4d0ff2d2d'
-AFTER = '82abd44054df9e2a0d700ed8f25e8f25'
+AFTER = 'd624a01f71eac86a4f4fe867306864ba'
 
 
 def plain(d, b): return d.one('select public._writing_plain(:b::text::jsonb)', b=J(b))

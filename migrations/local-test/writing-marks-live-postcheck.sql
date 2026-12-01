@@ -1,6 +1,6 @@
--- Read-only. After 2026120102_writing_marks.sql: every row ok.
+-- Read-only. After 2026120105_writing_marks.sql: every row ok.
 select 'public._writing_runs is as written' as what,
-       md5(pg_get_functiondef(to_regprocedure('public._writing_runs(jsonb)'))) = '82abd44054df9e2a0d700ed8f25e8f25' as ok
+       md5(pg_get_functiondef(to_regprocedure('public._writing_runs(jsonb)'))) = 'd624a01f71eac86a4f4fe867306864ba' as ok
 union all
 select 'public._writing_plain is unchanged',
        md5(pg_get_functiondef(to_regprocedure('public._writing_plain(jsonb)'))) = 'a3879b9da077187277c9b3a882f6ebab'

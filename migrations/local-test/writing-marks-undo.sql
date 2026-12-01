@@ -1,4 +1,4 @@
--- Undo 2026120102_writing_marks.sql: public._writing_runs back as it was, byte for byte.
+-- Undo 2026120105_writing_marks.sql: public._writing_runs back as it was, byte for byte.
 -- Refuses, with nothing changed, while any draft or sent writing holds a highlight, a superscript or a
 -- subscript (those rows would no longer meet the rule). Safe to run twice; harmless before the file.
 begin;
@@ -11,8 +11,8 @@ declare
     _md5 text := coalesce(md5(pg_get_functiondef(to_regprocedure('public._writing_runs(jsonb)'))), 'absent');
     _n   bigint;
 begin
-    if _md5 not in ('04fc22dfbf4abd15a9cd0fb4d0ff2d2d', '82abd44054df9e2a0d700ed8f25e8f25') then
-        raise exception 'public._writing_runs(jsonb) is neither as 2026120102 left it nor as before it (found %). Nothing was changed.', _md5;
+    if _md5 not in ('04fc22dfbf4abd15a9cd0fb4d0ff2d2d', 'd624a01f71eac86a4f4fe867306864ba') then
+        raise exception 'public._writing_runs(jsonb) is neither as 2026120105 left it nor as before it (found %). Nothing was changed.', _md5;
     end if;
     select (select count(*) from public.writing_draft where body::text ~ '([{]|, )"(h|sup|sub)": ')
          + (select count(*) from public.submission_writing where body::text ~ '([{]|, )"(h|sup|sub)": ')

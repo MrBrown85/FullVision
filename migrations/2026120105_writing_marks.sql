@@ -1,4 +1,4 @@
--- 2026120102_writing_marks.sql: highlight, superscript and subscript in a student's writing.
+-- 2026120105_writing_marks.sql: highlight, superscript and subscript in a student's writing.
 -- NOT APPLIED. Waits for Colin's OK (CLAUDE.md rule 1).
 --
 -- == Why ==
@@ -63,7 +63,7 @@ begin
         raise exception 'This file was tested on PostgreSQL 17 only (this is %). Nothing was changed.', current_setting('server_version');
     end if;
     -- As live has it, or as this file leaves it (a second run).
-    if _md5 not in ('04fc22dfbf4abd15a9cd0fb4d0ff2d2d', '82abd44054df9e2a0d700ed8f25e8f25') then
+    if _md5 not in ('04fc22dfbf4abd15a9cd0fb4d0ff2d2d', 'd624a01f71eac86a4f4fe867306864ba') then
         raise exception 'public._writing_runs(jsonb) is not the definition this migration was written against (found %). Nothing was changed.', _md5;
     end if;
 end
@@ -75,7 +75,7 @@ create or replace function public._writing_runs(p_runs jsonb)
  immutable
  set search_path to 'pg_catalog', 'pg_temp'
 as $function$
--- One line's runs, checked, as plain text (the header's rule; 2026120102 adds h, sup and sub). Stops with 22023 on anything else.
+-- One line's runs, checked, as plain text (the header's rule; 2026120105 adds h, sup and sub). Stops with 22023 on anything else.
 begin
     if jsonb_typeof(p_runs) is distinct from 'array' or jsonb_array_length(p_runs) > 2000 then
         raise exception 'a line''s runs must be a list of at most 2000' using errcode = '22023';
@@ -111,7 +111,7 @@ $function$;
 
 do $lastcheck$
 begin
-    if md5(pg_get_functiondef(to_regprocedure('public._writing_runs(jsonb)'))) <> '82abd44054df9e2a0d700ed8f25e8f25' then
+    if md5(pg_get_functiondef(to_regprocedure('public._writing_runs(jsonb)'))) <> 'd624a01f71eac86a4f4fe867306864ba' then
         raise exception 'public._writing_runs(jsonb) did not come out as written. Nothing was changed.';
     end if;
     if has_function_privilege('anon', to_regprocedure('public._writing_runs(jsonb)'), 'execute')

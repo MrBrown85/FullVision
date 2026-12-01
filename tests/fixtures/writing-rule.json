@@ -902,7 +902,7 @@
     }
   },
   "marks": {
-    "_about": "Highlight, superscript and subscript (2026120102_writing_marks.sql; shared/writing-marks-rule.js with the build flag writingMarks on). tests/writing-marks.test.js checks the browser with the flag on; migrations/local-test/writing_marks.py checks the database with the file applied. With the flag off the browser refuses every good case here, as live does before the file.",
+    "_about": "Highlight, superscript and subscript (2026120105_writing_marks.sql; shared/writing-marks-rule.js with the build flag writingMarks on). tests/writing-marks.test.js checks the browser with the flag on; migrations/local-test/writing_marks.py checks the database with the file applied. With the flag off the browser refuses every good case here, as live does before the file.",
     "good": [
       {
         "name": "the four colours",

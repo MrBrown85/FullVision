@@ -327,7 +327,7 @@ describe('Word equations as one line (WordEquations)', () => {
   });
 });
 
-/* The database's rule with 2026120102_writing_marks.sql applied, written down: migrations/local-test/writing_marks.py
+/* The database's rule with 2026120105_writing_marks.sql applied, written down: migrations/local-test/writing_marks.py
    checks the same cases against PostgreSQL 17. With the flag off the browser refuses the good ones, as live does
    before the file. */
 describe('the fixture’s marks, as the database answers them', () => {
