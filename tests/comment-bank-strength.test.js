@@ -11,7 +11,7 @@
 import './setup.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { syntheticClass as fixtureClass, STUDENTS } from './eval-fixture.js';
 import { loadClass } from '../scripts/eval/app.mjs';
 import { syntheticClass } from '../scripts/eval/synthetic.mjs';
@@ -147,6 +147,14 @@ describe('bankStrength on a small class', () => {
 
 describe('bankStrength on a synthetic History 12 class', () => {
   let cid, termId, r;
+  // The synthetic class is a 2026-27 class (its Term 1 ends Nov 20, 2026) and
+  // its facts read the clock, so this test's day is inside that term; it
+  // failed on the real clock from Jan 30, 2027.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T19:00:00Z'));
+  });
+  afterAll(() => vi.useRealTimers());
   beforeAll(() => {
     ({ cid, termId } = loadClass(syntheticClass('history12'), 1));
     r = CommentBank.bankStrength(cid, { termId });
