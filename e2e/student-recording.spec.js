@@ -111,7 +111,15 @@ for (const slow of [false, true]) {
             .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
             .map(e => e.textContent.trim()),
         );
-      expect(order).toEqual(['Record Here', 'Choose a File', 'Use the Camera', 'Write It Here']);
+      // Slice A3 adds Choose an Audio File and Paste a Link (s/rec-file.js, s/rec-link.js) under Record Here.
+      expect(order).toEqual([
+        'Record Here',
+        'Choose an Audio File',
+        'Paste a Link',
+        'Choose a File',
+        'Use the Camera',
+        'Write It Here',
+      ]);
       await fits(page);
 
       // Part 1: recorded, listened to at 1.5×, kept.

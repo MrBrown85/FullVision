@@ -70,7 +70,6 @@ const chromiumOnly = () => test.skip(test.info().project.name.startsWith('webkit
 async function canRecord(page) {
   const ok = await page.evaluate(() => window.AudioRecorder.support().record);
   test.skip(!ok, 'this browser cannot record with a fake microphone');
-  test.skip(!process.env.FV_SYNTH_MIC, 'needs FV_SYNTH_MIC=1 (Chromium fake device hangs on this Mac)');
   test.skip(test.info().project.name.startsWith('webkit'), 'WebKit: layout only, no recording with a fake microphone');
 }
 
