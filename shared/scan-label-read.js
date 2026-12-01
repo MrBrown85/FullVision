@@ -259,6 +259,6 @@
     WHY: WHY,
     MAX_LOOKS: Look().MAX_LOOKS,
     // The most times jsQR looks at one page.
-    MAX_JSQR_CALLS: Look().MAX_LOOKS * (1 + Look().TILES * Look().TILES + Look().SMALL * Look().SMALL) + 1,
+    MAX_JSQR_CALLS: 2 * Look().MAX_LOOKS * (1 + Look().TILES * Look().TILES + Look().SMALL * Look().SMALL),
   };
 })();

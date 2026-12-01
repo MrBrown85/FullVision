@@ -247,11 +247,12 @@
     return out;
   }
 
-  /* The first sticker found, part by part in order; the parts after the
-     part it is found in are never looked at. A code that is not a sticker is
-     blanked (on a copy) and that part looked at again. */
-  /** @param {any} jsQR @param {{ px: any, own: () => void }} pic @param {(() => any) | null | undefined} pause */
-  async function _first(jsQR, pic, pause) {
+  /* The first sticker found, part by part in order, other than `seen`; the
+     parts after the part it is found in are never looked at. A code that is
+     not a sticker, or the sticker `seen` found again, is blanked (on a copy)
+     and that part looked at again. */
+  /** @param {any} jsQR @param {{ px: any, own: () => void }} pic @param {(() => any) | null | undefined} pause @param {string} [seen] */
+  async function _first(jsQR, pic, pause, seen) {
     var regions = _regions(pic.px.width, pic.px.height);
     for (var g = 0; g < regions.length; g++) {
       var r = regions[g];
@@ -262,11 +263,11 @@
         if (!got || !got.location) break;
         var loc = _moved(got.location, r);
         var code = stickerCode(got.data);
-        if (code) return { code: code, location: loc };
+        if (code && code !== seen) return { code: code, location: loc };
         // jsQR can make one "code" out of the corner squares of two (a handout's and a
         // sticker's), and answers it with no text. Blanking that would paint over the
         // sticker: the next part is looked at instead.
-        if (!got.data || !_plausible(got.location, part)) break;
+        if (!code && (!got.data || !_plausible(got.location, part))) break;
         pic.own();
         _blank(pic.px, loc);
       }
@@ -289,13 +290,13 @@
     };
     var found = await _first(jsQR, pic, pause);
     if (!found) return null;
-    // A second, different sticker on the same page names no one.
+    // A second, different sticker anywhere on the page names no one: with the first
+    // blanked out, the page is looked at again, part by part, as for the first. The
+    // same sticker found again (in a part that overlaps, or stuck on twice) is one
+    // sticker; a code that is not a sticker is not a second sticker.
     pic.own();
     _blank(pic.px, found.location);
-    if (pause) await pause();
-    var other = jsQR(pic.px.data, pic.px.width, pic.px.height, { inversionAttempts: 'dontInvert' });
-    var otherCode = other ? stickerCode(other.data) : '';
-    if (otherCode && otherCode !== found.code) return null;
+    if (await _first(jsQR, pic, pause, found.code)) return null;
     var turn = turnOf(found.location);
     return { code: found.code, upsideDown: turn === 180, turn: turn };
   }

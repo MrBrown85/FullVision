@@ -179,8 +179,65 @@ test('when the worker cannot load, pages are read on the page with the same answ
   expect(out.pageLooks).toBeGreaterThan(0);
 });
 
+/* Two different stickers on one page name no one (DECISIONS, Add Work for the Class 4: a doubtful read is never
+   taken). Each pair's two stickers are also read alone: when today's reader finds each alone, the page with both
+   must name no one; when it finds only one alone, the page names that one or no one, never the other. One sticker
+   seen in parts that overlap is one sticker: those pages read as before. Worker and page thread agree. */
+async function twoRows(page, kind) {
+  return page.evaluate(async kind => {
+    const pages = await window.StickerPages.two(kind);
+    const R = window.ScanLabelRead;
+    const now = await Promise.all(pages.map(p => R.read(p.picture)));
+    const before = [];
+    for (const p of pages) before.push(await window.ScanLabelReadBefore.read(p.picture));
+    R.configure({ worker: null });
+    const here = [];
+    for (const p of pages) here.push(await R.read(p.picture));
+    R.configure({ worker: undefined });
+    return pages.map((p, i) => ({ name: p.name, pair: p.pair, now: now[i], here: here[i], before: before[i] }));
+  }, kind);
+}
+
+function twoRules(rows) {
+  const changed = [];
+  for (const r of rows) {
+    expect(r.here, r.name + ' (page thread)').toEqual(r.now);
+    if (!r.name.startsWith('two: ')) expect(r.now, r.name + ' reads as before').toEqual(r.before);
+    if (JSON.stringify(r.now) !== JSON.stringify(r.before)) changed.push(r.name);
+  }
+  for (const r of rows.filter(x => x.name.startsWith('two: '))) {
+    const a = rows.find(x => x.name === 'alone A: ' + r.pair).now;
+    const b = rows.find(x => x.name === 'alone B: ' + r.pair).now;
+    if (a && b) expect(r.now, r.name + ': both read alone, so no one').toBeNull();
+    else if (r.now) expect(r.now, r.name + ': only the one read alone').toEqual(a || b);
+  }
+  const overlaps = rows.filter(x => x.name.startsWith('overlap: '));
+  expect(
+    overlaps.filter(x => x.now && x.now.code).length,
+    'one sticker over overlapping parts is still named',
+  ).toBeGreaterThan(0);
+  return changed;
+}
+
+test('two different stickers on a small page name no one; one sticker over overlapping parts is one sticker', async ({
+  page,
+}) => {
+  await open(page);
+  const rows = await twoRows(page, 'small');
+  const changed = twoRules(rows);
+  console.log('Changed from before: ' + (changed.join('; ') || 'none'));
+  // Each pair here has both stickers readable alone, in Chromium and WebKit.
+  expect(rows.filter(r => r.name.startsWith('two: ')).map(r => r.now)).toEqual(Array(5).fill(null));
+});
+
 test.describe('full-size pages (STICKER_COMPARE=all)', () => {
   test.skip(!ALL, 'full-size pages run on the Mac: STICKER_COMPARE=all');
+
+  test('two different stickers on a scanned letter page name no one', async ({ page }) => {
+    await open(page);
+    const changed = twoRules(await twoRows(page, 'letter'));
+    console.log('Changed from before: ' + (changed.join('; ') || 'none'));
+  });
 
   test('the Add Work spec’s 12-page scan reads the same', async ({ page }) => {
     await open(page);

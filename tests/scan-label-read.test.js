@@ -124,6 +124,55 @@ describe('ScanLabelRead.read', { timeout: 30000 }, () => {
     });
   });
 
+  describe('a second sticker is looked for in every part, as the first is', () => {
+    // A stand-in jsQR answering from a script, one answer a look: the first look finds `first`; each later look
+    // answers the next entry (null: nothing). Corners as a small code in the top-left, so blanking is harmless.
+    const loc = {
+      topLeftCorner: { x: 10, y: 10 },
+      topRightCorner: { x: 30, y: 10 },
+      bottomRightCorner: { x: 30, y: 30 },
+      bottomLeftCorner: { x: 10, y: 30 },
+    };
+    function scripted(answers) {
+      let i = 0;
+      return () => {
+        const a = answers[i++];
+        return a === undefined || a === null ? null : { data: a, location: loc };
+      };
+    }
+    async function readWith(answers) {
+      const real = require('../vendor/jsqr/jsQR.js');
+      R.configure({ load: () => Promise.resolve(scripted(answers)) });
+      try {
+        return await R.read(page(600, 600, []));
+      } finally {
+        R.configure({ load: () => Promise.resolve(real) });
+      }
+    }
+
+    it('a different sticker seen only in a part, not on the whole page, names no one', async () => {
+      // The whole page finds A; looked at again, the whole page finds nothing, the first part nothing, the second B.
+      expect(await readWith(['FVSAAAAAAAAAAAA', null, null, 'FVSBBBBBBBBBBBB'])).toBeNull();
+    });
+
+    it('the same sticker seen again in an overlapping part is one sticker', async () => {
+      const got = await readWith(['FVSAAAAAAAAAAAA', null, 'FVSAAAAAAAAAAAA', null, 'FVSAAAAAAAAAAAA']);
+      expect(got).toMatchObject({ code: 'AAAAAAAAAAAA' });
+    });
+
+    it('a read that is not a sticker is not a second sticker', async () => {
+      const got = await readWith([
+        'FVSAAAAAAAAAAAA',
+        'FVSBBBBBBBBBB',
+        null,
+        'https://example.com',
+        null,
+        'FVSBBBBBBBBBBBI',
+      ]);
+      expect(got).toMatchObject({ code: 'AAAAAAAAAAAA' });
+    });
+  });
+
   it('never takes a read that is not exactly FVS and 12 characters of the alphabet', async () => {
     for (const text of [
       'FVSABCDEFGHJKL', // 11
