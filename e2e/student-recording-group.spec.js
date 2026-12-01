@@ -32,7 +32,8 @@ async function start(page, preset, { flag = true, slow = false, wide = false } =
 const open = async page => {
   await page
     .locator('.sp-piece', { hasText: 'The Conscription Crisis' })
-    .getByRole('button', { name: 'Send My Work' })
+    .locator('button[data-act="send-open"], button[data-act="rc-open"]')
+    .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
 };
