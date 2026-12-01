@@ -63,6 +63,12 @@
     });
   }
 
+  /** How long the worker has spent on a job, in ms. @param {any} job */
+  function sqElapsed(job) {
+    var end = performance.now();
+    return end - job.t0;
+  }
+
   /** Starts a job's pipeline: resampler → frames → encoder → WebM pieces. @param {any} job */
   function sqOpen(job) {
     job.writer = new Webm.WebmWriter(function (/** @type {Uint8Array} */ piece) {
@@ -112,7 +118,7 @@
       peaks: job.levels.bars(BARS),
       encoder: job.enc.kind,
       bytesOut: job.writer.bytes,
-      workMs: Math.round(performance.now() - job.t0),
+      workMs: Math.round(sqElapsed(job)),
     });
   }
 
