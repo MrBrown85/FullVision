@@ -356,6 +356,10 @@ def scen_teacher():
                      ('takes_recording as text', {'takes_recording': 'yes'}), ('self groups maybe', {'self_groups': 'maybe'}), ('a group of 1', {'self_group_max': 1}),
                      ('a list', [])):
         ok('teacher: settings with %s are 22023' % label, code(lambda: T(d, "set_assessment_recording(:a, :p::text::jsonb, null)", a=w.essay, p=J(p))) == '22023')
+    sw = {x['id']: x for x in T(d, 'list_course_submissions(:c)', c=w.c)['assessments']}
+    ok("teacher: the class's Student Work answers carry the six settings", sw[w.essay]['self_groups'] == 'ok'
+       and sw[w.essay]['takes_recording'] is True and sw[w.essay]['recording_minutes_per'] == 'each'
+       and set(sw[w.essay]) >= {'takes_link', 'recording_minutes', 'self_group_max'}, sw[w.essay])
     ok("teacher: B cannot change A's piece (P0002)", code(lambda: T(d, "set_assessment_recording(:a, '{}'::jsonb, null)", B, a=w.essay)) == 'P0002')
     e = err(lambda: d.role('anon', "select set_assessment_recording(:a, '{}'::jsonb, null)", a=w.essay))
     ok('teacher: a visitor cannot call it (42501)', e and e[1] == '42501', e)
@@ -468,7 +472,7 @@ def scen_race():
     d.close()
 
 # == apply ==
-EXPECTED = ('rec', 'recording', 'audio', '_work_drop_expired', '_photo_keep_class', '_work_class_full', 'photo_lifecycle_nightly',
+EXPECTED = ('_assessment_work_json', 'rec', 'recording', 'audio', '_work_drop_expired', '_photo_keep_class', '_work_class_full', 'photo_lifecycle_nightly',
             'write_log', 'takes_recording', 'recording_minutes', 'takes_link', 'self_group', 'submission_link', 'student-audio')
 def scen_apply():
     w = world('apply', with_file=False); d = w.d

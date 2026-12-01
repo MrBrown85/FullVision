@@ -7,7 +7,7 @@
 --
 -- The full removal refuses, with nothing changed, while any part, sent recording or link is kept, or any piece has
 -- a recording setting that is not its default: those are students' work and teachers' choices, and the parts'
--- storage files would be left with nothing to delete them. Then it takes back the four patched functions' edits (each
+-- storage files would be left with nothing to delete them. Then it takes back the five patched functions' edits (each
 -- again byte for byte as live had it), drops what the three files made, the six settings, the bucket (only if it is
 -- empty: Supabase removes a bucket's files only through the Storage API) and its policies, and puts write_log's check
 -- back (deleting its 'recording' rows first: they are counts kept a day, for the hour's limit). Safe to run twice.
@@ -92,6 +92,15 @@ declare
      cross join lateral (select u0.pages,
                                 u0.bytes + (select coalesce(sum(coalesce(p.bytes, p.declared_bytes)), 0)
                                               from recording_part p where p.course_id = p_course_id)::bigint as bytes) u,
+'],
+    array['public._assessment_work_json(uuid)',
+          '                              ''students_see_markup'', a.students_see_markup)
+',
+          '                              ''students_see_markup'', a.students_see_markup,
+                              -- 2026120101: the six recording settings, read by the teacher''s app with the others
+                              ''takes_recording'', a.takes_recording, ''recording_minutes'', a.recording_minutes,
+                              ''recording_minutes_per'', a.recording_minutes_per, ''takes_link'', a.takes_link,
+                              ''self_groups'', a.self_groups, ''self_group_max'', a.self_group_max)
 '],
     array['public.photo_lifecycle_nightly()',
           '        select r.course_id from public.assessment_resource r where r.status = ''uploading'' or r.original_status = ''uploading''

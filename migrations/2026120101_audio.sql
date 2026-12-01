@@ -48,6 +48,8 @@
 --   public._photo_keep_class         Keep Photos Until (a class not opened for 365 days): its parts go with its pages.
 --   public._work_class_full          a class's bytes count its recordings' parts (5 GB for photos and audio together).
 --   public.photo_lifecycle_nightly   the nightly run also visits every class that has a part.
+--   public._assessment_work_json     a piece's Student Work answers (list_course_submissions, set_assessment_student_work)
+--                                    also say its six recording settings.
 -- Each function is patched by exact edits, only if it is exactly as live has it (migrations/baseline).
 --
 -- == What it does to existing rows ==
@@ -136,7 +138,8 @@ begin
             ('public._work_drop_expired(uuid)', '0cc9377e8d263f9ce991a04e0d970266', '694264f09b79854092646b1746612da1'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', '08b8b08fa78b80de514b4358cecab1fd', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
             ('public._work_class_full(uuid,jsonb)', '5ba6a4c79d6862b3b9543be420bca532', '7ca7e68694ba24db901a896389df8e8c'),
-            ('public.photo_lifecycle_nightly()', '02e987d7a5a8759031be114b90465854', '9d10506d4bfe6b73f412f59b497a6ee1')
+            ('public.photo_lifecycle_nightly()', '02e987d7a5a8759031be114b90465854', '9d10506d4bfe6b73f412f59b497a6ee1'),
+            ('public._assessment_work_json(uuid)', 'e281660216f4186fe3f374eeacaf2fe6', '7d6c4ec11842c13d6d1c2da74f2e868b')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -557,7 +560,7 @@ begin
 end
 $fence$;
 
--- == 8. Four existing functions, each patched by exact edits from the body the guard checked ==
+-- == 8. Five existing functions, each patched by exact edits from the body the guard checked ==
 do $patch$
 declare
   _edits text[][] := array[
@@ -586,6 +589,15 @@ declare
                                 u0.bytes + (select coalesce(sum(coalesce(p.bytes, p.declared_bytes)), 0)
                                               from recording_part p where p.course_id = p_course_id)::bigint as bytes) u,
 '],
+    array['public._assessment_work_json(uuid)',
+          '                              ''students_see_markup'', a.students_see_markup)
+',
+          '                              ''students_see_markup'', a.students_see_markup,
+                              -- 2026120101: the six recording settings, read by the teacher''s app with the others
+                              ''takes_recording'', a.takes_recording, ''recording_minutes'', a.recording_minutes,
+                              ''recording_minutes_per'', a.recording_minutes_per, ''takes_link'', a.takes_link,
+                              ''self_groups'', a.self_groups, ''self_group_max'', a.self_group_max)
+'],
     array['public.photo_lifecycle_nightly()',
           '        select r.course_id from public.assessment_resource r where r.status = ''uploading'' or r.original_status = ''uploading''
 ',
@@ -607,7 +619,8 @@ begin
         ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
         ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
         ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
-        ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1')
+        ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1'),
+        ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b')
         -- FINGERPRINTS-END
         ) as v(fn, becomes) where v.fn = _fn) then
       continue;   -- a second run: already as this file leaves it
@@ -644,7 +657,8 @@ begin
             ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
             ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
             ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
-            ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1')
+            ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1'),
+            ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

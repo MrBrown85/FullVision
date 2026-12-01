@@ -26,7 +26,7 @@ AUDIO = 'student-audio'
 RELIED1 = ['public.fv_owns_course(uuid)', 'public._work_hold()', 'public._work_class_max_bytes()', 'public._work_class_max_pages()',
            'public._work_max_bytes()']
 PATCHED1 = ['public._work_drop_expired(uuid)', 'public._photo_keep_class(uuid,timestamp with time zone)',
-            'public._work_class_full(uuid,jsonb)', 'public.photo_lifecycle_nightly()']
+            'public._work_class_full(uuid,jsonb)', 'public.photo_lifecycle_nightly()', 'public._assessment_work_json(uuid)']
 NEW1 = ['public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)', 'public._rec_transcript_ok(jsonb)', 'public._rec_kept_ms(jsonb)',
         'public._recording_part_removed()', 'public._submission_recording_removed()', 'fv_private.audio_read_allowed(text)']
 RELIED2 = ['student_submit._send_session(text,uuid)', 'student_submit._session_class(text,uuid)', 'public._grade_return_lock_first(uuid)',

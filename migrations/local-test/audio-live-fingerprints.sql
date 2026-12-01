@@ -3,6 +3,7 @@
 select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') as live, v.md5 as tested
   from (values
             -- FINGERPRINTS-BEGIN live
+            ('public._assessment_work_json(uuid)', 'e281660216f4186fe3f374eeacaf2fe6'),
             ('public._fv_timezone(text)', '028dfb6cb7ab9cf43e29b0267a65d8d6'),
             ('public._grade_return_holds(uuid)', '51d6525109333424405e826bbc303b90'),
             ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
@@ -20,7 +21,7 @@ select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') 
             ('public.photo_lifecycle_nightly()', '02e987d7a5a8759031be114b90465854'),
             ('student_submit._grading_started(uuid,uuid)', '059a3ce924808dc33421cee5912b0066'),
             ('student_submit._group_members(uuid,uuid)', 'b38b1af6f2dc142c94ce1cca454fd0fb'),
-            ('student_submit._listed(assessment,date)', 'ee5745a778e8ac1cb56f013d1c3e034e'),
+            ('student_submit._listed(public.assessment,date)', 'ee5745a778e8ac1cb56f013d1c3e034e'),
             ('student_submit._returned_grade(uuid,uuid)', '21706ae9eec783107d9da24e52e1855a'),
             ('student_submit._send_session(text,uuid)', 'c39242f54850eeeada19945ac8123644'),
             ('student_submit._session_class(text,uuid)', '1ae94981ff32f804d12079a24bd7b41a'),

@@ -91,7 +91,7 @@ begin
             ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
             ('public._work_hold()', 'e0479f5f0ab703fd3cd77f677ec34eb2'),
             ('public._fv_timezone(text)', '028dfb6cb7ab9cf43e29b0267a65d8d6'),
-            ('student_submit._listed(assessment,date)', 'ee5745a778e8ac1cb56f013d1c3e034e'),
+            ('student_submit._listed(public.assessment,date)', 'ee5745a778e8ac1cb56f013d1c3e034e'),
             ('student_submit._returned_grade(uuid,uuid)', '21706ae9eec783107d9da24e52e1855a'),
             ('public._rec_keep_ok(jsonb,integer)', '1d9eaeb330b119f84e90956baf9efee0'),
             ('public._rec_peaks_ok(jsonb)', 'b9d72f497f527a8532bc8b4a4a83a449'),

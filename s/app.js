@@ -2332,6 +2332,19 @@
     'writing-send': 1,
     'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
+    // Recordings (2026120101-03; s/rec-data-live.js): parts, Send, Unsend, a link, the teacher's comments.
+    'rec-list': 1,
+    rec: 1,
+    'rec-part-start': 1,
+    'rec-part-finish': 1,
+    'rec-part-update': 1,
+    'rec-part-move': 1,
+    'rec-part-delete': 1,
+    'rec-links': 1,
+    'rec-send': 1,
+    'rec-unsend': 1,
+    'rec-link': 1,
+    'rec-feedback': 1,
   };
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
