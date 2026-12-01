@@ -50,12 +50,6 @@ table public.assessment (rls on)
   students_see_markup boolean not null default true
   is_draft boolean not null default false
   students_see_factored boolean not null default false
-  takes_recording boolean not null default false
-  recording_minutes integer
-  recording_minutes_per text not null default 'all'::text
-  takes_link boolean not null default false
-  self_groups text not null default 'no'::text
-  self_group_max integer
   constraint assessment_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
   constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text])))
   constraint assessment_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.category(id) ON DELETE SET NULL
@@ -67,12 +61,8 @@ table public.assessment (rls on)
   constraint assessment_max_points_check CHECK (((max_points IS NULL) OR (max_points > (0)::numeric)))
   constraint assessment_module_id_fkey FOREIGN KEY (module_id) REFERENCES public.module(id) ON DELETE SET NULL
   constraint assessment_pkey PRIMARY KEY (id)
-  constraint assessment_recording_minutes_check CHECK (((recording_minutes IS NULL) OR ((recording_minutes >= 1) AND (recording_minutes <= 600))))
-  constraint assessment_recording_minutes_per_check CHECK ((recording_minutes_per = ANY (ARRAY['all'::text, 'each'::text])))
   constraint assessment_rubric_id_fkey FOREIGN KEY (rubric_id) REFERENCES public.rubric(id) ON DELETE SET NULL
   constraint assessment_score_mode_check CHECK ((score_mode = ANY (ARRAY['proficiency'::text, 'points'::text, 'complete'::text, 'dibels'::text])))
-  constraint assessment_self_group_max_check CHECK (((self_group_max IS NULL) OR ((self_group_max >= 2) AND (self_group_max <= 99))))
-  constraint assessment_self_groups_check CHECK ((self_groups = ANY (ARRAY['no'::text, 'yes'::text, 'ok'::text])))
   constraint assessment_students_send_check CHECK ((students_send = ANY (ARRAY['nothing'::text, 'photos'::text, 'photos_files'::text])))
   constraint assessment_weight_check CHECK ((weight >= (0)::numeric))
   CREATE INDEX assessment_category_idx ON public.assessment USING btree (category_id)
@@ -1080,72 +1070,6 @@ table public.quiz_question (rls on)
   CREATE UNIQUE INDEX quiz_question_pkey ON public.quiz_question USING btree (id)
   CREATE UNIQUE INDEX quiz_question_position_key ON public.quiz_question USING btree (assessment_id, "position")
   CREATE INDEX quiz_question_tag_idx ON public.quiz_question USING btree (assessment_id, tag_id) WHERE (tag_id IS NOT NULL)
-table public.recording_comments (rls on)
-  submission_id uuid not null
-  comments jsonb not null default '[]'::jsonb
-  rev integer not null default 0
-  updated_at timestamp with time zone not null default now()
-  constraint recording_comments_list CHECK (((jsonb_typeof(comments) = 'array'::text) AND (jsonb_array_length(comments) <= 300) AND (octet_length((comments)::text) <= 1000000)))
-  constraint recording_comments_pkey PRIMARY KEY (submission_id)
-  constraint recording_comments_rev_check CHECK ((rev >= 0))
-  constraint recording_comments_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES public.submission_recording(submission_id) ON DELETE CASCADE
-  CREATE UNIQUE INDEX recording_comments_pkey ON public.recording_comments USING btree (submission_id)
-table public.recording_part (rls on)
-  id uuid not null
-  course_id uuid not null
-  assessment_id uuid not null
-  enrollment_id uuid not null
-  position integer not null
-  name text
-  ms integer not null
-  keep jsonb not null
-  peaks jsonb not null default '[]'::jsonb
-  speakers uuid[] not null
-  mime text not null
-  declared_bytes bigint not null
-  bytes bigint
-  sha256 text
-  status text not null
-  path text not null
-  request_id uuid not null
-  removed_at timestamp with time zone
-  created_at timestamp with time zone not null default now()
-  updated_at timestamp with time zone not null default now()
-  ready_at timestamp with time zone
-  constraint recording_part_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
-  constraint recording_part_bytes_check CHECK (((bytes >= 1) AND (bytes <= 104857600)))
-  constraint recording_part_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
-  constraint recording_part_declared_bytes_check CHECK (((declared_bytes >= 1) AND (declared_bytes <= 104857600)))
-  constraint recording_part_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
-  constraint recording_part_keep CHECK (public._rec_keep_ok(keep, ms))
-  constraint recording_part_mime_check CHECK ((mime = ANY (ARRAY['audio/webm'::text, 'audio/ogg'::text, 'audio/mp4'::text, 'audio/x-m4a'::text, 'audio/mpeg'::text, 'audio/wav'::text, 'audio/x-wav'::text, 'audio/wave'::text, 'audio/aac'::text, 'audio/flac'::text, 'audio/x-flac'::text])))
-  constraint recording_part_ms_check CHECK (((ms >= 1) AND (ms <= 10800000)))
-  constraint recording_part_name_check CHECK (((name IS NULL) OR (((char_length(name) >= 1) AND (char_length(name) <= 30)) AND (name = btrim(name)) AND ((name COLLATE "C") !~ '[[:cntrl:]]'::text))))
-  constraint recording_part_path_key UNIQUE (path)
-  constraint recording_part_path_shape CHECK ((path = (((((((course_id)::text || '/'::text) || (assessment_id)::text) || '/'::text) || (enrollment_id)::text) || '/'::text) || (id)::text)))
-  constraint recording_part_peaks CHECK (public._rec_peaks_ok(peaks))
-  constraint recording_part_pkey PRIMARY KEY (id)
-  constraint recording_part_position_check CHECK ((("position" >= 1) AND ("position" <= 100000)))
-  constraint recording_part_ready CHECK (((status = 'ready'::text) = ((bytes IS NOT NULL) AND (ready_at IS NOT NULL))))
-  constraint recording_part_removed_ready CHECK (((removed_at IS NULL) OR (status = 'ready'::text)))
-  constraint recording_part_request UNIQUE (enrollment_id, request_id)
-  constraint recording_part_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
-  constraint recording_part_speakers CHECK ((((cardinality(speakers) >= 1) AND (cardinality(speakers) <= 60)) AND (array_position(speakers, NULL::uuid) IS NULL)))
-  constraint recording_part_status_check CHECK ((status = ANY (ARRAY['uploading'::text, 'ready'::text])))
-  CREATE INDEX recording_part_course ON public.recording_part USING btree (course_id)
-  CREATE UNIQUE INDEX recording_part_path_key ON public.recording_part USING btree (path)
-  CREATE INDEX recording_part_piece ON public.recording_part USING btree (assessment_id, enrollment_id)
-  CREATE UNIQUE INDEX recording_part_pkey ON public.recording_part USING btree (id)
-  CREATE UNIQUE INDEX recording_part_request ON public.recording_part USING btree (enrollment_id, request_id)
-  CREATE TRIGGER recording_part_removed AFTER DELETE ON public.recording_part FOR EACH ROW EXECUTE FUNCTION public._recording_part_removed()
-table public.recording_transcript (rls on)
-  submission_id uuid not null
-  transcript jsonb not null
-  updated_at timestamp with time zone not null default now()
-  constraint recording_transcript_pkey PRIMARY KEY (submission_id)
-  constraint recording_transcript_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES public.submission_recording(submission_id) ON DELETE CASCADE
-  constraint recording_transcript_transcript_check CHECK (public._rec_transcript_ok(transcript))
-  CREATE UNIQUE INDEX recording_transcript_pkey ON public.recording_transcript USING btree (submission_id)
 table public.reflection (rls on)
   id uuid not null default gen_random_uuid()
   enrollment_id uuid not null
@@ -1652,21 +1576,6 @@ table public.submission_file_removal (rls on)
   CREATE UNIQUE INDEX submission_file_removal_path_key ON public.submission_file_removal USING btree (bucket, path)
   CREATE UNIQUE INDEX submission_file_removal_pkey ON public.submission_file_removal USING btree (id)
   CREATE INDEX submission_file_removal_todo ON public.submission_file_removal USING btree (queued_at) WHERE (NOT done)
-table public.submission_link (rls on)
-  submission_id uuid not null
-  course_id uuid not null
-  url text not null
-  sent_by uuid
-  request_id uuid not null
-  added_at timestamp with time zone not null default now()
-  constraint submission_link_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
-  constraint submission_link_pkey PRIMARY KEY (submission_id)
-  constraint submission_link_sent_by_fkey FOREIGN KEY (sent_by) REFERENCES public.enrollment(id) ON DELETE SET NULL
-  constraint submission_link_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES public.submission(id) ON DELETE CASCADE
-  constraint submission_link_url_check CHECK ((((char_length(url) >= 12) AND (char_length(url) <= 2000)) AND ((url COLLATE "C") ~ '^https://[!-~]+$'::text)))
-  CREATE INDEX submission_link_course ON public.submission_link USING btree (course_id)
-  CREATE UNIQUE INDEX submission_link_pkey ON public.submission_link USING btree (submission_id)
-  CREATE INDEX submission_link_sent_by ON public.submission_link USING btree (sent_by)
 table public.submission_original (rls on)
   submission_id uuid not null
   course_id uuid not null
@@ -1691,28 +1600,6 @@ table public.submission_original (rls on)
   CREATE UNIQUE INDEX submission_original_path_key ON public.submission_original USING btree (path)
   CREATE UNIQUE INDEX submission_original_pkey ON public.submission_original USING btree (submission_id)
   CREATE TRIGGER submission_original_removed AFTER DELETE ON public.submission_original FOR EACH ROW EXECUTE FUNCTION public._submission_original_removed()
-table public.submission_recording (rls on)
-  submission_id uuid not null
-  course_id uuid not null
-  parts jsonb not null
-  ms bigint not null
-  transcript jsonb
-  sent_by uuid
-  request_id uuid not null
-  is_late boolean not null default false
-  sent_at timestamp with time zone not null default now()
-  constraint submission_recording_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
-  constraint submission_recording_ms_check CHECK (((ms >= 1) AND (ms <= 648000000)))
-  constraint submission_recording_parts CHECK (((jsonb_typeof(parts) = 'array'::text) AND ((jsonb_array_length(parts) >= 1) AND (jsonb_array_length(parts) <= 60)) AND (octet_length((parts)::text) <= 200000)))
-  constraint submission_recording_pkey PRIMARY KEY (submission_id)
-  constraint submission_recording_sent_by_fkey FOREIGN KEY (sent_by) REFERENCES public.enrollment(id) ON DELETE SET NULL
-  constraint submission_recording_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES public.submission(id) ON DELETE CASCADE
-  constraint submission_recording_transcript CHECK (((transcript IS NULL) OR public._rec_transcript_ok(transcript)))
-  CREATE INDEX submission_recording_course ON public.submission_recording USING btree (course_id)
-  CREATE UNIQUE INDEX submission_recording_pkey ON public.submission_recording USING btree (submission_id)
-  CREATE INDEX submission_recording_request ON public.submission_recording USING btree (request_id)
-  CREATE INDEX submission_recording_sent_by ON public.submission_recording USING btree (sent_by)
-  CREATE TRIGGER submission_recording_removed AFTER DELETE ON public.submission_recording FOR EACH ROW EXECUTE FUNCTION public._submission_recording_removed()
 table public.submission_writing (rls on)
   submission_id uuid not null
   body jsonb not null
@@ -2025,7 +1912,7 @@ table student_submit.write_log (rls on)
   card_id uuid not null
   kind text not null
   at timestamp with time zone not null default now()
-  constraint write_log_kind_check CHECK ((kind = ANY (ARRAY['reflect'::text, 'seen'::text, 'finish'::text, 'answer'::text, 'bulletin'::text, 'quiz'::text, 'writing'::text, 'recording'::text])))
+  constraint write_log_kind_check CHECK ((kind = ANY (ARRAY['reflect'::text, 'seen'::text, 'finish'::text, 'answer'::text, 'bulletin'::text, 'quiz'::text, 'writing'::text])))
   constraint write_log_pkey PRIMARY KEY (id)
   CREATE INDEX write_log_at ON student_submit.write_log USING btree (at)
   CREATE INDEX write_log_card_kind_at ON student_submit.write_log USING btree (card_id, kind, at)
@@ -2090,11 +1977,6 @@ function public._questionnaire_json(p_id uuid) returns jsonb
 function public._quiz_attempt_same_class() returns trigger security definer
 function public._quiz_draft_guard() returns trigger security definer
 function public._quiz_tag_gone() returns trigger security definer
-function public._rec_keep_ok(p_keep jsonb, p_ms integer) returns boolean
-function public._rec_kept_ms(p_keep jsonb) returns bigint
-function public._rec_peaks_ok(p_peaks jsonb) returns boolean
-function public._rec_transcript_ok(p_t jsonb) returns boolean
-function public._recording_part_removed() returns trigger security definer
 function public._reflection_json(p_reflection_id uuid) returns jsonb security definer
 function public._report_preset_defaults(p_preset text) returns jsonb
 function public._revision_gone() returns trigger security definer
@@ -2110,7 +1992,6 @@ function public._submission_file_removed() returns trigger security definer
 function public._submission_gone() returns trigger security definer
 function public._submission_json(p_submission_id uuid) returns jsonb security definer
 function public._submission_original_removed() returns trigger security definer
-function public._submission_recording_removed() returns trigger security definer
 function public._submission_same_class() returns trigger security definer
 function public._submission_target_gone() returns trigger security definer
 function public._submission_truncated() returns trigger security definer
