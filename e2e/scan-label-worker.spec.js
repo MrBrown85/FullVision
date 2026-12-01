@@ -1,0 +1,181 @@
+/**
+ * The sticker reader in its worker gives exactly the answers it gave on the page's own thread
+ * (shared/scan-label-read.js, shared/scan-label-worker.js, shared/scan-label-look.js; issue 1881).
+ *
+ * Every page is read three ways and the three answers must be the same, page by page:
+ *   before    the reader as it was before the worker (e2e/fixtures/scan-label-read-before.js)
+ *   worker    ScanLabelRead.read as the app calls it: in the background worker
+ *   here      ScanLabelRead.read with no worker: the fallback, on the page's own thread
+ * A page sorted to the wrong student shows one student's work under another's name, so a sticker
+ * read must be read exactly as before and a sticker found before must still be found.
+ *
+ * Here: the unit tests' pages and small JPEG pages (a sticker, turned 90° and 270°, upside down, beside a
+ * handout's QR, two different stickers, the same twice, lightly marked, torn, none). With
+ * STICKER_COMPARE=all, also e2e/add-work-stickers.spec.js's 12-page scan and
+ * scripts/sticker-read-trial.mjs's pages (every size and scan, its six cases, STICKER_COMPARE_TRIALS of
+ * each, default 2): those are full-size pages, minutes on GitHub's runners, so they run on the Mac before
+ * a change to the reader (`STICKER_COMPARE=all npx playwright test e2e/scan-label-worker.spec.js --timeout 0`).
+ */
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { installStickerPages } from './sticker-pages.js';
+
+const root = resolve(__dirname, '..');
+const ALL = process.env.STICKER_COMPARE === 'all';
+const TRIALS = Number(process.env.STICKER_COMPARE_TRIALS) || 2;
+const FILES = [
+  'vendor/qrcode.js',
+  'vendor/jsqr/jsQR.js',
+  'shared/photo-shrink.js',
+  'shared/scan-label-look.js',
+  'shared/scan-label-read.js',
+  'e2e/fixtures/scan-label-read-before.js',
+];
+
+/* A bare page on the test server's own address, so the worker loads from the site as it does in the app.
+   jsQR on the page counts its looks: the worker's reads must make none here. */
+async function open(page) {
+  await page.route('**/__sticker-compare', r =>
+    r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }),
+  );
+  await page.goto('/__sticker-compare');
+  for (const f of FILES) await page.addScriptTag({ content: readFileSync(resolve(root, f), 'utf-8') });
+  await page.evaluate(() => {
+    const real = window.jsQR;
+    window.__pageLooks = 0;
+    window.jsQR = function () {
+      window.__pageLooks++;
+      return real.apply(this, arguments);
+    };
+  });
+  await installStickerPages(page);
+}
+
+/* Each page read before, in the worker (all at once: answers must come back to their own page), and here. */
+async function compare(page, set, args) {
+  return page.evaluate(
+    async ({ set, args }) => {
+      const pages = await window.StickerPages[set](...args);
+      const answer = p =>
+        p.then(
+          g => g,
+          e => 'rejected: ' + (e && (e.reason || e.message)),
+        );
+      const R = window.ScanLabelRead;
+      const before = [];
+      for (const p of pages) before.push(await answer(window.ScanLabelReadBefore.read(p.picture)));
+      R.configure({ worker: undefined });
+      const looks0 = window.__pageLooks;
+      const worker = await Promise.all(pages.map(p => answer(R.read(p.picture))));
+      const workerPageLooks = window.__pageLooks - looks0;
+      R.configure({ worker: null });
+      const here = [];
+      for (const p of pages) here.push(await answer(R.read(p.picture)));
+      R.configure({ worker: undefined });
+      return {
+        workerPageLooks,
+        rows: pages.map((p, i) => ({ name: p.name, before: before[i], worker: worker[i], here: here[i] })),
+      };
+    },
+    { set, args },
+  );
+}
+
+function same(out) {
+  expect(out.workerPageLooks, 'the worker read every page itself').toBe(0);
+  for (const r of out.rows) {
+    expect(r.worker, r.name + ' (worker)').toEqual(r.before);
+    expect(r.here, r.name + ' (page thread)').toEqual(r.before);
+  }
+  return out.rows;
+}
+
+test('the unit tests’ pages read the same before, in the worker and on the page', async ({ page }) => {
+  await open(page);
+  const rows = same(await compare(page, 'unit', []));
+  const by = Object.fromEntries(rows.map(r => [r.name, r.before]));
+  // What the yardstick says, so a reader that finds nothing anywhere cannot pass.
+  expect(by['a sticker']).toEqual({ code: 'K7M4QX2PABCD', upsideDown: false, turn: 0 });
+  expect(by['upside down']).toEqual({ code: '23456789ABCD', upsideDown: true, turn: 180 });
+  expect(by['two different stickers']).toBeNull();
+  expect(by['the same sticker twice']).toMatchObject({ code: 'ZZZZYYYYXXXX' });
+  expect(by['no code']).toBeNull();
+});
+
+test('small scanned pages read the same: turned, upside down, damaged, two stickers, none', async ({ page }) => {
+  await open(page);
+  const rows = same(await compare(page, 'small', []));
+  const by = Object.fromEntries(rows.map(r => [r.name, r.before]));
+  expect(by['small: a sticker']).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 0 });
+  expect(by['small: turned 90°']).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 90 });
+  expect(by['small: turned 270°']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: false, turn: 270 });
+  expect(by['small: upside down']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: true, turn: 180 });
+  expect(by['small: a handout QR and a sticker']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
+  // Today's reader looks for a second sticker on the whole page only, and on a scanned page it can miss a
+  // small one: here it names the first. Kept exactly (the worker must not change an answer); see issue 1881.
+  expect(by['small: two different stickers']).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 0 });
+  expect(by['small: the same sticker twice']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
+  expect(by['small: a torn sticker']).toBeNull();
+  expect(by['small: no sticker']).toBeNull();
+  expect(by['small: a handout QR only']).toBeNull();
+});
+
+test('a stopped read ends its work in the worker and never answers for the next page', async ({ page }) => {
+  await open(page);
+  const out = await page.evaluate(async () => {
+    const [a, b] = await window.StickerPages.small();
+    const R = window.ScanLabelRead;
+    const ctl = new AbortController();
+    // A page with no sticker takes longest: it is stopped mid-read.
+    const none = (await window.StickerPages.small()).find(p => p.name === 'small: no sticker');
+    const stopped = R.read(none.picture, { signal: ctl.signal }).then(
+      () => 'answered',
+      e => e.reason,
+    );
+    const next = R.read(b.picture);
+    ctl.abort();
+    const after = R.read(a.picture);
+    return { stopped: await stopped, next: await next, after: await after };
+  });
+  expect(out.stopped).toBe('stopped');
+  expect(out.next).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 90 });
+  expect(out.after).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 0 });
+});
+
+test('when the worker cannot load, pages are read on the page with the same answers', async ({ page }) => {
+  await open(page);
+  await page.route('**/shared/scan-label-worker.js', r => r.fulfill({ status: 404, body: '' }));
+  const out = await page.evaluate(async () => {
+    const pages = await window.StickerPages.small();
+    const R = window.ScanLabelRead;
+    R.configure({ worker: undefined });
+    const looks0 = window.__pageLooks;
+    const got = await Promise.all(pages.map(p => R.read(p.picture)));
+    const before = [];
+    for (const p of pages) before.push(await window.ScanLabelReadBefore.read(p.picture));
+    return { got, before, pageLooks: window.__pageLooks - looks0 };
+  });
+  expect(out.got).toEqual(out.before);
+  expect(out.pageLooks).toBeGreaterThan(0);
+});
+
+test.describe('full-size pages (STICKER_COMPARE=all)', () => {
+  test.skip(!ALL, 'full-size pages run on the Mac: STICKER_COMPARE=all');
+
+  test('the Add Work spec’s 12-page scan reads the same', async ({ page }) => {
+    await open(page);
+    const rows = same(await compare(page, 'scan', []));
+    expect(rows.filter(r => r.before && r.before.code)).toHaveLength(5);
+    console.log(rows.map(r => r.name + ': ' + JSON.stringify(r.before)).join('\n'));
+  });
+
+  for (const size of [0.25, 0.3, 0.35, 0.4, 0.44])
+    for (const dpi of [200, 300])
+      test('trial pages, ' + size + ' in at ' + dpi + ' dpi, read the same', async ({ page }) => {
+        await open(page);
+        const rows = same(await compare(page, 'trial', [size, dpi, TRIALS]));
+        const found = rows.filter(r => r.before && r.before.code).length;
+        console.log('TRIAL ' + size + ' in ' + dpi + ' dpi: ' + found + '/' + rows.length + ' found by all three');
+      });
+});

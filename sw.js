@@ -129,8 +129,9 @@ const PRECACHE_URLS = [
   '/teacher/grade-report.js',
   '/teacher/report-preview.js',
   '/vendor/qrcode.js',
-  // Sticker sheets (B4): jsQR, fetched only when a scan is read.
+  // Sticker sheets (B4): jsQR and the worker that reads with it, fetched only when a scan is read.
   '/vendor/jsqr/jsQR.js',
+  '/shared/scan-label-worker.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
   '/teacher/report-feedback-recording.js',
