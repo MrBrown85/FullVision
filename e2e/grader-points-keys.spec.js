@@ -104,7 +104,7 @@ test('dialog: Enter saves and moves to the next student with the box selected', 
   await expect(input).toBeFocused();
 });
 
-test('Assignments focus card: Escape and typos keep the saved points', async ({ page }) => {
+test('Assignments focus card: Escape and typos keep the saved points @flaky', async ({ page }) => {
   await setup(page, '/dashboard');
   await page.evaluate(() => window.Router.navigate('/assignments'));
   await page.locator('#gb-roster-list .student-row[data-sid="stu-001"]').click();
