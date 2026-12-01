@@ -18,7 +18,13 @@ const ASSESSMENT = {
   created: new Date('2026-10-03').toISOString(),
 };
 
+// The table and the card open on the window of today's date (Aug–Nov
+// Beginning, Dec–Mar Middle, Apr–Jul End: `dibelsPeriodFor`), and the cut
+// points differ by window. These tests enter Beginning of Year scores, so
+// the page's clock starts in October; they failed on the real clock from
+// Dec 1, when the page rightly opened on Middle of Year.
 async function seed(page) {
+  await page.clock.install({ time: new Date('2026-10-15T09:00:00-07:00') });
   await mockAuth(page);
   await seedCourse(page);
   await seedStudents(page);
