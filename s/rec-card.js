@@ -53,7 +53,10 @@ window.RecCard = (function () {
     var go = () => {
       if (!S || S.screen !== 'assignments' || S.sendAsk) return;
       var sel = focusedSel();
+      // Drawn again on whatever tab is showing (the badge is in the bar): the page stays where it was scrolled to.
+      var y = window.scrollY || 0;
       StudentPage.paint('');
+      if (y && window.scrollTo) window.scrollTo(0, y);
       var back = sel ? document.querySelector('#app ' + sel) : null;
       if (back && /** @type {any} */ (back).focus) /** @type {any} */ (back).focus({ preventScroll: true });
     };
