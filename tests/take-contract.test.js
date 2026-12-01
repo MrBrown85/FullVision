@@ -18,13 +18,14 @@ const dev = () => window.TakeSyncDevice;
 function demoHarness() {
   D().sim.reset();
   const store = dev().memoryStore();
-  const mk = (student, st) => window.TakeSyncMake({ demo: true, store: st, student });
-  const sync = mk(STUDENT, store);
+  let devices = 0;
+  const mk = (student, st, deviceId) => window.TakeSyncMake({ demo: true, store: st, student, deviceId });
+  const sync = mk(STUDENT, store, 'device-1');
   return {
     sync,
-    reopen: student => mk(student || STUDENT, store),
-    // The server's copy is shared; this device's store is its own. The same student unless another is named.
-    other: student => mk(student || STUDENT, dev().memoryStore()),
+    reopen: student => mk(student || STUDENT, store, 'device-1'),
+    // The server's copy is shared; this device's store and id are its own. The same student unless another is named.
+    other: student => mk(student || STUDENT, dev().memoryStore(), 'device-other-' + ++devices),
     otherDevice: () => D().sim.secondDevice(STUDENT),
     network: on => D().sim.network(on),
     expireLinks: () => D().sim.expireLinks(),

@@ -15,11 +15,12 @@
   var LINK_MS = 900000;
   var ELSEWHERE_MS = 60000;
 
-  /** @type {{ takes: Record<string, any>, epoch: number, online: boolean, puts: any[], linkCalls: number }} */
-  var db = { takes: {}, epoch: 0, online: true, puts: [], linkCalls: 0 };
+  /** @type {{ takes: Record<string, any>, gone: Record<string, boolean>, epoch: number, online: boolean, puts: any[], linkCalls: number }} */
+  var db = { takes: {}, gone: {}, epoch: 0, online: true, puts: [], linkCalls: 0 };
 
   function reset() {
     db.takes = {};
+    db.gone = {};
     db.epoch = 0;
     db.online = true;
     db.puts = [];
@@ -67,7 +68,12 @@
     start: async function (take) {
       demoDown();
       var old = demoTakeOf(take.student || 'demo', take.aid);
-      if (old && old.id !== take.id) delete db.takes[old.id];
+      // A take replaced or deleted never comes back; a carried take never replaces a newer one (as the server).
+      if (db.gone[take.id] || (take.carried && old && old.id !== take.id)) throw new Error('take_gone');
+      if (old && old.id !== take.id) {
+        delete db.takes[old.id];
+        db.gone[old.id] = true;
+      }
       if (!db.takes[take.id])
         db.takes[take.id] = {
           id: take.id,
@@ -106,14 +112,19 @@
         throw new Error('piece_conflict');
       }
       t.pieces[seq] = { blob: blob, ms: ms, bytes: blob.size, at: Date.now() };
+      t.lastDevice = take.device || '';
     },
     /** @param {any} take */
     drop: async function (take) {
       demoDown();
+      // Only the student's own take, as the server: a drop for another's changes nothing.
+      var mine = db.takes[take.id];
+      if (!mine || mine.student !== (take.student || 'demo')) return;
+      db.gone[take.id] = true;
       delete db.takes[take.id];
     },
-    /** @param {string} aid @param {string} student */
-    list: async function (aid, student) {
+    /** elsewhere: the newest piece came from ANOTHER device in the last 60 seconds. @param {string} aid @param {string} student @param {string} [device] */
+    list: async function (aid, student, device) {
       demoDown();
       var t = demoTakeOf(student || 'demo', aid);
       var r = t && demoRun(t);
@@ -130,7 +141,7 @@
         ms: r.ms,
         mime: t.mime,
         lastAt: new Date(last).toISOString(),
-        elsewhere: Date.now() - last < ELSEWHERE_MS,
+        elsewhere: Date.now() - last < ELSEWHERE_MS && t.lastDevice !== (device || ''),
       };
     },
     /** @param {string} aid @param {string} student */
@@ -161,7 +172,8 @@
     /** @param {string} student */
     secondDevice: function (student) {
       var w = /** @type {any} */ (window);
-      return w.TakeSyncMake({ demo: true, store: w.TakeSyncDevice.memoryStore(), student: student });
+      var other = 'demo-device-' + Math.random().toString(36).slice(2);
+      return w.TakeSyncMake({ demo: true, store: w.TakeSyncDevice.memoryStore(), student: student, deviceId: other });
     },
   };
 

@@ -426,6 +426,7 @@ table public.course (rls on)
   CREATE TRIGGER course_sync_cursor_course_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.course FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
   CREATE TRIGGER grade_return_release AFTER UPDATE OF student_page_enabled, return_grades ON public.course FOR EACH ROW WHEN ((old.student_page_enabled AND (NOT (old.return_grades IS DISTINCT FROM 'on_return'::text)) AND (NOT (new.student_page_enabled AND (NOT (new.return_grades IS DISTINCT FROM 'on_return'::text)))))) EXECUTE FUNCTION public._grade_return_release()
   CREATE TRIGGER markup_given_on_release AFTER UPDATE OF student_page_enabled, return_grades ON public.course FOR EACH ROW WHEN ((old.student_page_enabled AND (NOT (old.return_grades IS DISTINCT FROM 'on_return'::text)) AND (NOT (new.student_page_enabled AND (NOT (new.return_grades IS DISTINCT FROM 'on_return'::text)))))) EXECUTE FUNCTION public._markup_on_release()
+  CREATE TRIGGER recording_take_left AFTER UPDATE OF deleted_at ON public.course FOR EACH ROW WHEN (((old.deleted_at IS NULL) AND (new.deleted_at IS NOT NULL))) EXECUTE FUNCTION public._recording_take_left()
   policy course_owner for all to public using ((teacher_id = ( SELECT auth.uid() AS uid))) with check ((teacher_id = ( SELECT auth.uid() AS uid)))
 table public.course_opened (rls on)
   course_id uuid not null
@@ -578,6 +579,7 @@ table public.enrollment (rls on)
   CREATE TRIGGER course_sync_cursor_enrollment_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.enrollment FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'course')
   CREATE TRIGGER grade_return_gone AFTER DELETE ON public.enrollment FOR EACH ROW EXECUTE FUNCTION public._grade_return_gone()
   CREATE TRIGGER grade_return_truncate AFTER TRUNCATE ON public.enrollment FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_truncated()
+  CREATE TRIGGER recording_take_left AFTER UPDATE OF withdrawn_at ON public.enrollment FOR EACH ROW WHEN (((old.withdrawn_at IS NULL) AND (new.withdrawn_at IS NOT NULL))) EXECUTE FUNCTION public._recording_take_left()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF course_id, student_id ON public.enrollment FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('course_id:course', 'student_id:student')
   CREATE TRIGGER submission_gone AFTER DELETE ON public.enrollment FOR EACH ROW EXECUTE FUNCTION public._submission_gone()
   CREATE TRIGGER submission_truncate AFTER TRUNCATE ON public.enrollment FOR EACH STATEMENT EXECUTE FUNCTION public._submission_truncated()
@@ -1186,6 +1188,33 @@ table public.recording_part (rls on)
   CREATE UNIQUE INDEX recording_part_pkey ON public.recording_part USING btree (id)
   CREATE UNIQUE INDEX recording_part_request ON public.recording_part USING btree (enrollment_id, request_id)
   CREATE TRIGGER recording_part_removed AFTER DELETE ON public.recording_part FOR EACH ROW EXECUTE FUNCTION public._recording_part_removed()
+table public.recording_take (rls on)
+  id uuid not null
+  course_id uuid not null
+  assessment_id uuid not null
+  enrollment_id uuid not null
+  mime text not null
+  links_to integer not null default 0
+  sizes integer[] not null default '{}'::integer[]
+  piece_ms integer[] not null default '{}'::integer[]
+  device_hash text
+  started_at timestamp with time zone not null default now()
+  links_at timestamp with time zone not null default now()
+  last_piece_at timestamp with time zone
+  constraint recording_take_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
+  constraint recording_take_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
+  constraint recording_take_device_hash_check CHECK (((device_hash IS NULL) OR ((device_hash COLLATE "C") ~ '^[0-9a-f]{64}$'::text)))
+  constraint recording_take_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
+  constraint recording_take_links_to_check CHECK (((links_to >= 0) AND (links_to <= 1100)))
+  constraint recording_take_mime_check CHECK ((mime = ANY (ARRAY['audio/webm'::text, 'audio/ogg'::text, 'audio/mp4'::text, 'audio/x-m4a'::text, 'audio/mpeg'::text, 'audio/wav'::text, 'audio/x-wav'::text, 'audio/wave'::text, 'audio/aac'::text, 'audio/flac'::text, 'audio/x-flac'::text])))
+  constraint recording_take_one UNIQUE (assessment_id, enrollment_id)
+  constraint recording_take_piece_ms CHECK (((cardinality(piece_ms) <= 1100) AND (array_position(piece_ms, NULL::integer) IS NULL) AND (0 <= ALL (piece_ms)) AND (15000 >= ALL (piece_ms))))
+  constraint recording_take_pkey PRIMARY KEY (id)
+  constraint recording_take_sizes CHECK (((cardinality(sizes) <= 1100) AND (array_position(sizes, NULL::integer) IS NULL) AND (0 <= ALL (sizes)) AND (262144 >= ALL (sizes))))
+  CREATE INDEX recording_take_course ON public.recording_take USING btree (course_id)
+  CREATE UNIQUE INDEX recording_take_one ON public.recording_take USING btree (assessment_id, enrollment_id)
+  CREATE UNIQUE INDEX recording_take_pkey ON public.recording_take USING btree (id)
+  CREATE TRIGGER recording_take_removed AFTER DELETE ON public.recording_take FOR EACH ROW EXECUTE FUNCTION public._recording_take_removed()
 table public.recording_transcript (rls on)
   submission_id uuid not null
   transcript jsonb not null
@@ -2155,6 +2184,8 @@ function public._rec_kept_ms(p_keep jsonb) returns bigint
 function public._rec_peaks_ok(p_peaks jsonb) returns boolean
 function public._rec_transcript_ok(p_t jsonb) returns boolean
 function public._recording_part_removed() returns trigger security definer
+function public._recording_take_left() returns trigger security definer
+function public._recording_take_removed() returns trigger security definer
 function public._reflection_json(p_reflection_id uuid) returns jsonb security definer
 function public._report_preset_defaults(p_preset text) returns jsonb
 function public._revision_gone() returns trigger security definer
@@ -2174,6 +2205,10 @@ function public._submission_recording_removed() returns trigger security definer
 function public._submission_same_class() returns trigger security definer
 function public._submission_target_gone() returns trigger security definer
 function public._submission_truncated() returns trigger security definer
+function public._take_expire(p_course_id uuid) returns integer security definer
+function public._take_landed(p_take public.recording_take) returns jsonb security definer
+function public._take_last_at(p_take public.recording_take) returns timestamp with time zone security definer
+function public._take_prefix(p_take public.recording_take) returns text
 function public._team_graded(p_enrollment_id uuid, p_assessment_id uuid) returns boolean security definer
 function public._team_guard() returns trigger security definer
 function public._team_ids(p_list jsonb) returns text[]
@@ -2482,6 +2517,9 @@ function student_submit._send_begin(p_intent text, p_session_token text, p_enrol
 function student_submit._send_session(p_session_token text, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._session_class(p_session_token text, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._session_classes(p_session_id uuid) returns jsonb security definer
+function student_submit._take_hour_bytes(p_enrollment_id uuid) returns bigint security definer
+function student_submit._take_json(p_take public.recording_take, p_device text) returns jsonb security definer
+function student_submit._take_paths(p_take public.recording_take, p_from integer, p_count integer) returns jsonb
 function student_submit._team_answer(p_enrollment_id uuid, p_assessment_id uuid, p_route text, p_ip_hash text, p_course_id uuid) returns jsonb security definer
 function student_submit._team_begin(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_route text, p_ip_hash text, p_write boolean) returns jsonb security definer
 function student_submit._team_members(p_team_id uuid, p_why text) returns jsonb security definer
@@ -2539,6 +2577,11 @@ function student_submit.rec_part_start(p_session_token text, p_enrollment_id uui
 function student_submit.rec_part_update(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_patch jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_where(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_transcript jsonb, p_request_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_take_drop(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_take_links(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer, p_count integer, p_ms jsonb, p_device text, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_take_list(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_device text, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_take_read(p_session_token text, p_enrollment_id uuid, p_take_id uuid, p_from integer, p_device text, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_take_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_mime text, p_take_id uuid, p_replace_take uuid, p_device text, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.reflect(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_reflection jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.removal_batch(p_limit integer) returns jsonb security definer

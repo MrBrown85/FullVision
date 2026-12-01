@@ -7,12 +7,21 @@
    Each take is kept on the device under a key of its own until its part is up,
    so starting another one never clears one still going up, and a take a phone
    call or a reload cut short is found again by key. A kept take's blob is held
-   in memory too, so a failed upload can be tried again. */
+   in memory too, so a failed upload can be tried again.
+
+   Behind the same flag, each take is also a safety copy on the server as it is
+   recorded (s/rec-safety.js, s/rec-recover.js): the take's key ends with its
+   TakeSync id, and a take neither the device nor this page holds is brought
+   back from there onto the same Recording Stopped screen. */
 window.RecFlow = (function () {
   'use strict';
   var seq = 0;
   function A() {
     return /** @type {any} */ (window).AudioRecorder;
+  }
+  /** The safety copy (s/rec-safety.js), when it is there. @returns {any} */
+  function Safe() {
+    return /** @type {any} */ (window).RecSafety || null;
   }
   /** @param {any} S */
   function prefix(S, R) {
@@ -85,9 +94,12 @@ window.RecFlow = (function () {
       });
   }
 
-  /** A cut-short recording from an earlier visit, if there is one: shown first. @param {any} S @param {any} R */
+  /** A cut-short recording from an earlier visit, if there is one: shown first. Without one on the device, the safety copy's. @param {any} S @param {any} R */
   function check(S, R) {
-    return leftOver(S, R).then(key => (key ? toStopped(S, R, key) : false));
+    var back = /** @type {any} */ (window).RecRecover;
+    return leftOver(S, R)
+      .then(key => key || (back ? back.restore(S, R) : ''))
+      .then(key => (key ? toStopped(S, R, key) : false));
   }
 
   /** @param {any} S @param {any} R @param {any} live @param {{ms:number, reason:string}} info */
@@ -95,6 +107,7 @@ window.RecFlow = (function () {
     if (R.live !== live) return;
     clear(live);
     R.live = null;
+    if (live.handle && Safe()) live.handle.stop().then(() => Safe().end(live));
     toStopped(S, R, live.key).then(function (found) {
       if (!found) window.RecStudent.exit();
     });
@@ -115,6 +128,7 @@ window.RecFlow = (function () {
 
   /** The microphone would not open: the screen that says why. @param {any} R @param {any} live @param {any} err */
   function refused(R, live, err) {
+    if (Safe()) Safe().cancel(live);
     clear(live);
     R.live = null;
     R.step = 'mic';
@@ -125,7 +139,7 @@ window.RecFlow = (function () {
   /** The Record Here screen, and the microphone behind it. @param {any} S @param {any} R */
   function launch(S, R) {
     var live = {
-      key: prefix(S, R) + Date.now().toString(36) + seq++,
+      key: '',
       handle: null,
       state: 'starting',
       quiet: false,
@@ -135,6 +149,7 @@ window.RecFlow = (function () {
       lines: window.RecScript.linesOf(S, R),
       script: window.RecScript.fresh(),
     };
+    live.key = prefix(S, R) + ((Safe() && Safe().begin(R, live)) || Date.now().toString(36) + seq++);
     R.live = live;
     R.step = 'record';
     R.take = null;
@@ -153,6 +168,8 @@ window.RecFlow = (function () {
         onLevel: (/** @type {number} */ l) => window.RecRecord.level(R, l),
         onSilent: () => window.RecRecord.showQuiet(R),
         onStopped: (/** @type {any} */ info) => interrupted(S, R, live, info),
+        onPiece: (/** @type {Blob} */ b, /** @type {number} */ n, /** @type {number} */ ms) =>
+          Safe() && Safe().piece(live, b, ms),
       })
       .then(
         (/** @type {any} */ handle) => started(S, R, live, handle),
@@ -178,6 +195,7 @@ window.RecFlow = (function () {
     window.RecStudent.paint('#sp-rec-title');
     stopping.then(
       function (/** @type {any} */ res) {
+        if (Safe()) Safe().end(live);
         var take = takeFrom(res, live.key);
         R.take = take;
         if (R.step === 'listen') window.RecStudent.paint('#sp-rec-title');
@@ -186,6 +204,7 @@ window.RecFlow = (function () {
         });
       },
       function () {
+        if (Safe()) Safe().end(live);
         toStopped(S, R, live.key);
       },
     );
@@ -202,14 +221,15 @@ window.RecFlow = (function () {
     }
     clear(live);
     R.live = null;
+    if (Safe()) Safe().cancel(live);
     var done = live.handle ? live.handle.stop() : Promise.resolve();
     Promise.resolve(done).then(() => A().discard(live.key));
     R.replacing = null;
     window.RecStudent.exit();
   }
 
-  /** Throws a take away: its object address and what the device kept. @param {any} take */
-  function drop(take) {
+  /** Throws a take away, or lets it go once it is a part (`kept`): its object address, what the device kept and the server's safety copy. @param {any} take @param {boolean} [kept] */
+  function drop(take, kept) {
     if (!take || take.pending) return;
     try {
       URL.revokeObjectURL(take.url);
@@ -218,6 +238,7 @@ window.RecFlow = (function () {
       /* gone */
     }
     if (take.key) A().discard(take.key);
+    if (take.key && Safe()) Safe().release(take.key, !!kept);
   }
 
   /** Record It Again, on Listen Back: this take goes, a new one starts. @param {any} S @param {any} R */
@@ -265,7 +286,7 @@ window.RecFlow = (function () {
       })
       .then(
         function () {
-          drop(take);
+          drop(take, true);
           R.uploads = (R.uploads || []).filter((/** @type {any} */ u) => u !== up);
           return window.RecStudent.reload(R);
         },

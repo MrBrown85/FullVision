@@ -61,6 +61,7 @@ export const OWNERS = {
   'public.push_subscription': 't.teacher_id',
   'public.recording_comments': 'rls_test.of_submission(t.submission_id)',
   'public.recording_part': 'rls_test.of_course(t.course_id)',
+  'public.recording_take': 'rls_test.of_course(t.course_id)',
   'public.recording_transcript': 'rls_test.of_submission(t.submission_id)',
   'public.question': 'rls_test.of_questionnaire(t.questionnaire_id)',
   'public.quiz': 'rls_test.of_assessment(t.assessment_id)',
