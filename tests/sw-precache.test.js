@@ -88,6 +88,12 @@ describe('service worker precache list', () => {
     const excused = {
       // Read only when the precached /curriculum_by_course.json fails to load.
       '/curriculum_data.js': 'fallback',
+      // The transcript engine (shared/transcribe.js): fetched only when a transcript is made, then
+      // kept like any file used once. The model it needs is never precached (90 MB), so precaching
+      // these alone would not make a first transcript work offline.
+      '/shared/transcribe-worker.js': 'on first transcript',
+      '/vendor/transformers/transformers.min.js': 'on first transcript',
+      '/vendor/transformers/ort-wasm-simd-threaded.js': 'on first transcript',
     };
     const named = new Set();
     for (const dir of ['teacher', 'teacher-mobile', 'shared']) {

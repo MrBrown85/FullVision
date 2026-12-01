@@ -1,0 +1,674 @@
+/* Grading a recording in the grader (docs/plans/audio-submissions-plan.md, A5; boards 44, 34, 53, 54 and the
+   redlines 17). Every gap is a --space-N step and every size a token, as artboard 15's "Where the boards bend
+   the rules" says; the board's own values are named where they differ. teacher/grader-audio*.js draw it. */
+.gra {
+  --gra-tint: color-mix(in srgb, var(--active) 12%, transparent);
+  --gra-tint-text: #0058d0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+@media (prefers-color-scheme: dark) {
+  .gra {
+    --gra-tint-text: var(--link-inverse);
+  }
+}
+/* The work card: 760 wide at most, 20 round, 24 in, 12 between rows. */
+.gra-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.gra-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.gra-grow {
+  flex: 1;
+}
+
+/* Part added after grading began. */
+.gra-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--notice-bg);
+  box-shadow: inset 0 0 0 1px var(--notice-edge);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.gra-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--notice-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Talk time, one dot a person. */
+.gra-talk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.gra-talk-one {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gra-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* The part strip: each part as wide as its share, in its person's wash, the playing one ringed. */
+.gra-strip {
+  display: flex;
+  gap: var(--space-1);
+}
+.gra-part {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #1d1d1f;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gra-part.is-playing {
+  box-shadow: inset 0 0 0 2px var(--active-fill);
+}
+.gra-part-name,
+.gra-part-who {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gra-part-name {
+  font-weight: 700;
+}
+.gra-part-who {
+  color: #48484a;
+}
+
+/* The waveform (shared/audio-wave.css): pins sit 18 above it, 24 high. */
+.gra-wave {
+  margin-top: var(--space-8);
+  cursor: pointer;
+}
+.gra .aw-pin {
+  top: -42px;
+}
+.gra-ticks {
+  position: relative;
+  height: 16px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.gra-tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.gra-tick.is-first {
+  transform: none;
+}
+.gra-tick.is-last {
+  transform: translateX(-100%);
+}
+
+/* The transport. */
+.gra-transport {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.gra-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--divider-subtle);
+  color: var(--text);
+  cursor: pointer;
+}
+.gra-round:hover {
+  background: var(--overlay-pressed);
+}
+.gra-play {
+  width: 52px;
+  height: 52px;
+  background: var(--active-fill);
+  color: #fff;
+}
+.gra-play:hover {
+  background: var(--btn-hover-blue);
+}
+.gra-time {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.gra-resumed {
+  padding: var(--space-1) var(--space-2);
+  border-radius: 6px;
+  background: var(--divider-medium);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.gra-resumed[hidden],
+.gra-loop[hidden] {
+  display: none;
+}
+.gra-comment-btn,
+.gra-loop,
+.gra-ask-btn,
+.gra-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 10px;
+  background: var(--gra-tint);
+  color: var(--gra-tint-text);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  cursor: pointer;
+}
+.gra-loop {
+  background: var(--notice-bg);
+  box-shadow: inset 0 0 0 1px var(--notice-edge);
+  color: var(--notice-text);
+}
+
+/* The criterion picker: 280 wide, rows 36 high. */
+.gra-picker {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--divider-medium),
+    var(--shadow-lg);
+}
+.gra-picker[hidden] {
+  display: none;
+}
+.gra-pick-head {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.gra-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+}
+.gra-pick:hover,
+.gra-pick:focus-visible {
+  background: var(--overlay-hover);
+}
+.gra-pick.is-last {
+  background: var(--gra-tint);
+  font-weight: 600;
+}
+.gra-pick-none {
+  color: var(--text-3);
+}
+
+/* Comments: a time pin, the criterion's chip, the words. */
+.gra-card.is-first .gra-comment-btn {
+  display: none;
+}
+.gra-ask-btn {
+  flex: none;
+  white-space: nowrap;
+}
+.gra-comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider-medium);
+}
+.gra-h {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.gra-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.gra-pin,
+.gra-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.gra-pin {
+  background: var(--active-fill);
+  color: #fff;
+  cursor: pointer;
+}
+.gra-chip {
+  background: var(--gra-tint);
+  color: var(--gra-tint-text);
+}
+.gra-text,
+.gra-at,
+.gra-crit-sel {
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--divider-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+}
+.gra-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  line-height: 20px;
+  resize: none;
+}
+.gra-del {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.gra-del:hover {
+  background: var(--overlay-pressed);
+}
+.gra-empty {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+/* The keys, behind "?". */
+.gra-keys {
+  position: absolute;
+  top: calc(var(--bar-h, 40px) + var(--space-6));
+  right: var(--space-6);
+  z-index: 6;
+  box-sizing: border-box;
+  width: 320px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--divider-medium),
+    var(--shadow-lg);
+}
+.gra-keys-h {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.gra-keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.gra-keys-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.gra-keys-k {
+  flex: none;
+  min-width: 112px;
+}
+.gra kbd,
+.gra-keys kbd {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--divider-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* The player's bar: Skip Silence and Voice Boost are switches, 32 high with the speeds. */
+.grader-work-bar .gra-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.gra-switch-ui {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--border-2);
+  transition: background var(--motion-fast) var(--ease-out);
+}
+.gra-switch-ui::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.gra-switch[aria-checked='true'] .gra-switch-ui {
+  background: var(--active);
+}
+.gra-switch[aria-checked='true'] .gra-switch-ui::after {
+  transform: translateX(14px);
+}
+.gra-switch:focus-visible,
+.gra-pin:focus-visible,
+.gra-round:focus-visible,
+.gra-part:focus-visible,
+.gra-comment-btn:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+/* A criterion's ▶ moment, on its rubric card; the earlier levels outlined for a recording sent again. */
+.grader-dialog .grdr-head .gra-moment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--chip-h);
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: var(--active-fill);
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  cursor: pointer;
+}
+.grader-dialog .grdr-head .gra-moment + .rsg-crit-comment {
+  margin-left: var(--space-2);
+}
+.grader-dialog .grdl-level.gra-was {
+  box-shadow: inset 0 0 0 2px var(--text-3);
+}
+
+/* A link in place of a recording (board 53). */
+.gra-link-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.gra-cover {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius);
+  background: #1d1d1f;
+  color: #fff;
+}
+.gra-link-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.gra-link-title {
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gra-link-sub {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gra-open {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  background: var(--active-fill);
+  color: #fff;
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-decoration: none;
+}
+.gra-add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gra-add-l {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.gra-at {
+  width: 64px;
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  text-align: center;
+}
+.gra-crit-sel {
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  background: var(--gra-tint);
+  color: var(--gra-tint-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.gra-add-btn {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.gra-bad {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+.gra-bad[hidden] {
+  display: none;
+}
+.gra-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+.gra-ask-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+}
+.gra-ask-h {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.gra-ask-btn {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+/* Sent again (board 54): First Time | Sent Again, Play What Changed, Same or Redone on each part. */
+.gra-versions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.gra-versions .seg {
+  padding: var(--space-1);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.gra-versions .seg-btn[aria-pressed='true'] {
+  background: var(--active-fill);
+  color: #fff;
+}
+.gra-changed-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.gra-part.is-redone {
+  background: var(--gra-tint) !important;
+}
+.gra-part.is-same {
+  background: var(--divider-subtle) !important;
+}
+.gra-state {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 6px;
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.gra-state.is-redone {
+  background: var(--gra-tint);
+  color: var(--gra-tint-text);
+}
+.gra-outlined {
+  align-self: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 6px;
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
