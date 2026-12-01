@@ -30,7 +30,7 @@ The model (Whisper base, multilingual, 8-bit: about 77 MB) is not here either. `
 
 ## How it runs under the Content Security Policy
 
-Same-origin files only. The worker is a same-origin file (`worker-src 'self'`); it imports the library with `import()` and the library imports the loader the same way. The worker hands the library the runtime's bytes itself (`wasmBinary`), from the device's own copy, and turns the library's own caching off, so the library never makes a blob or fetches anything. Its `fetch` is replaced by one that refuses any other host, so a default pointing at a CDN or at huggingface.co fails rather than reaching out. WebAssembly needs `'wasm-unsafe-eval'` in `script-src`; that allows compiling WebAssembly and nothing else (no `eval`, no `new Function`). The library has neither.
+Same-origin files only. The worker is a same-origin file (`worker-src 'self'`); it imports the library with `import()` and the library imports the loader the same way. The worker hands the library the runtime's bytes itself (`wasmBinary`), from the device's own copy, and turns the library's own caching off, so the library never makes a blob or fetches anything. Its `fetch` is replaced by one that refuses any other host, so a default pointing at a CDN or at huggingface.co fails rather than reaching out. The page's policy carries no `'wasm-unsafe-eval'`: the worker file is served without a policy of its own and compiles the WebAssembly itself, and a real run of the model under the live policy (Chromium and WebKit, `e2e/grader-transcript-real.spec.js`) needed none. If a browser ever refuses the compile, the fix is that one word in `script-src` (`netlify/edge-functions/inject-env.js`), which allows compiling WebAssembly and nothing else.
 
 ## Offline
 

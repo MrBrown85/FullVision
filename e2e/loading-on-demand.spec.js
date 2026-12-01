@@ -46,6 +46,7 @@ const REPORTS = [
   '/teacher/report-preview.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
+  '/teacher/report-feedback-recording.js',
   '/teacher/report-one.js',
   '/teacher/report-one-panel.js',
   '/teacher/report-one-page.js',

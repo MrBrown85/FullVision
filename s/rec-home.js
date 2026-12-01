@@ -166,6 +166,7 @@ window.RecHome = (function () {
           esc(name) +
           '">' +
           rowWords(R, p, i) +
+          U.hook('RecWide', 'wave', p) +
           U.icon('chevron', 16, 2.2) +
           '</button>') +
       '</li>'
@@ -321,15 +322,15 @@ window.RecHome = (function () {
         ? U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"')
         : keepGoing
           ? U.btn('primary', 'rec-record', 'mic', 'Keep Going: Record Part ' + n, ' style="min-height:56px"')
-          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"') +
-            U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title });
+          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
       coverHtml(R) +
       lateHtml(R) +
       lengthCard(rec) +
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
       partList(R) +
-      more
+      more +
+      (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title }))
     );
   }
 
@@ -360,6 +361,7 @@ window.RecHome = (function () {
   /** The whole screen. @param {any} R */
   function screenHtml(R) {
     var rec = R.rec;
+    if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     if (window.RecGroup && window.RecGroup.is(rec))
       return window.RecGroup.html(R, {
         open: isOpen,
@@ -372,11 +374,12 @@ window.RecHome = (function () {
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
       '<div class="sp-rec-body">' +
       (R.msg ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' : '') +
+      U.hook('RecFile', 'noticeHtml', R) +
       (isOpen(rec) ? bodyHtml(R) : sentHtml(R)) +
       '</div>' +
       (isOpen(rec) ? footHtml(R) : '')
     );
   }
 
-  return { html: screenHtml, open: isOpen, playBtn: playBtn };
+  return { html: screenHtml, open: isOpen, playBtn: playBtn, list: partList, foot: footHtml, lengthCard: lengthCard };
 })();

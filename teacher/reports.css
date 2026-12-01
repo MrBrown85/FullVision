@@ -3795,6 +3795,21 @@ body.qn-roster #gb-sidebar .student-row-note {
   background: #fff;
   break-inside: avoid;
 }
+/* A recording: its line, the comments at their times, the transcript the students sent (report-feedback-recording.js). */
+.fb-card .fb-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-top: 1px solid #000;
+  padding-top: 5px;
+}
+.fb-card .fb-rec-line,
+.fb-card .fb-rec-head {
+  font-weight: 700;
+}
+.fb-card .fb-rec-row b {
+  font-variant-numeric: tabular-nums;
+}
 .fb-card .fb-head {
   display: flex;
   justify-content: space-between;

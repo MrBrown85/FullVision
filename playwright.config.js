@@ -42,7 +42,7 @@ export default defineConfig({
           {
             name: 'webkit-student',
             testMatch:
-              /(student-settings|student-home-screen|student-card-[\w-]+|student-carousel|student-handout-out|student-handout-original|student-text-size-sweep|student-see-work|bulletins-student|quiz-student|quiz-returned|student-reflect|student-page-keeps-place|student-writing|student-word-file|student-icon-count|student-recording(?:-feedback|-group)?|writing-marks|transcribe|student-work-together)\.spec\.js$/,
+              /(student-settings|student-home-screen|student-card-[\w-]+|student-carousel|student-handout-out|student-handout-original|student-text-size-sweep|student-see-work|bulletins-student|quiz-student|quiz-returned|student-reflect|student-page-keeps-place|student-writing|student-word-file|student-icon-count|student-recording(?:-feedback|-more|-group)?|writing-marks|transcribe|student-work-together)\.spec\.js$/,
             use: {
               browserName: 'webkit',
               viewport: { width: 390, height: 844 },
@@ -56,7 +56,8 @@ export default defineConfig({
              test --project=webkit-teacher */
           {
             name: 'webkit-teacher',
-            testMatch: /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand)\.spec\.js$/,
+            testMatch:
+              /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand|grader-transcript-real)\.spec\.js$/,
             use: { browserName: 'webkit' },
           },
           /* Teachers' phones are mostly iPhones: the phone's grader, Students
