@@ -22,10 +22,10 @@ export type DocxCheck = { ok: true } | { ok: false; why: string };
 const u16 = (b: Uint8Array, at: number) => b[at] | (b[at + 1] << 8);
 const u32 = (b: Uint8Array, at: number) => (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
 
-type Entry = { name: string; method: number; size: number; packed: number; local: number };
+export type Entry = { name: string; method: number; size: number; packed: number; local: number };
 
-/* The central directory's entries, or a reason it cannot be read. */
-function directory(b: Uint8Array): Entry[] | string {
+/* The central directory's entries, or a reason it cannot be read. Also read by kept-file-check.ts (a Pages file). */
+export function directory(b: Uint8Array): Entry[] | string {
   // The end record is 22 bytes plus a comment of up to 65,535.
   let end = -1;
   for (let at = b.length - 22; at >= Math.max(0, b.length - 22 - 65_535); at--) {

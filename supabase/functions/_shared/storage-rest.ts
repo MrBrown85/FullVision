@@ -100,19 +100,22 @@ export function handoutFilePathParts(path: unknown): { course: string; resource:
   return m ? { course: m[1], resource: m[2], kind: m[3] } : null;
 }
 
-/** The Word files writing came from (2026113001): private, 20 MB, the Word document type only, closed to every
-    role but this function's service key. */
+/** The Word files writing came from (2026113001), and .doc and Pages files handed in as they are (2026120106):
+    private, 20 MB, those three types only, closed to every role but this function's service key. */
 export const ORIGINAL_BUCKET = 'work-originals';
 export const ORIGINAL_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** A Word file's original in ORIGINAL_BUCKET: <course>/<submission>.docx. */
-export const ORIGINAL_PATH = new RegExp(`^(${ID})/(${ID})\\.docx$`);
+/** A file kept in ORIGINAL_BUCKET: <course>/<submission>.docx, a Word file's original (2026113001), or .doc or
+    .pages, a file handed in as it is (2026120106). */
+export const ORIGINAL_PATH = new RegExp(`^(${ID})/(${ID})\\.(docx|doc|pages)$`);
 
-/** An original's parts, or null when it is not one. */
-export function originalPathParts(path: unknown): { course: string; submission: string } | null {
+/** A kept file's parts, or null when it is not one. */
+export function originalPathParts(
+  path: unknown,
+): { course: string; submission: string; kind: 'docx' | 'doc' | 'pages' } | null {
   if (typeof path !== 'string') return null;
   const m = ORIGINAL_PATH.exec(path);
-  return m ? { course: m[1], submission: m[2] } : null;
+  return m ? { course: m[1], submission: m[2], kind: m[3] as 'docx' | 'doc' | 'pages' } : null;
 }
 
 /** Students' recordings (2026120101): private, 100 MB, audio types only; a teacher reads a sent part through its

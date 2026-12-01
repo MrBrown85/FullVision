@@ -66,7 +66,8 @@ const COMPARED = PARTS.filter(p => p !== 'checks.txt');
 /* Lines of docs/schema.generated.sql a rebuild cannot give back exactly.
    Live stores these checks with a nested AND (they were written with
    BETWEEN; bulletin_file_page_count_check by 2026111801, the last three by
-   2026120101). Printed and loaded
+   2026120101), or a nested OR (submission_original_path_shape, written with
+   IN by 2026120106). Printed and loaded
    again, PostgreSQL flattens it. The two allow the same rows. A difference is
    accepted only for these constraints, and only when the two lines are equal
    once every bracket is taken out. */
@@ -77,6 +78,7 @@ export const KNOWN_DIFFERENCES = [
   'recording_part_name_check',
   'recording_part_speakers',
   'submission_link_url_check',
+  'submission_original_path_shape',
 ];
 
 export const HEADER =
