@@ -12,9 +12,10 @@
 -- == What it adds ==
 --   1. The bucket work-originals also takes the Pages type (application/vnd.apple.pages) and the older Word type
 --      (application/msword). Still private, still 20 MB, still closed to every role by fv_work_originals_closed.
---   2. public.submission_original.kind: 'docx' (every row there now, and every Word file 2026113001's functions
---      keep), 'doc' or 'pages'. The stored name ends with it (<class>/<submission>.<kind>), and the shape check
---      says so.
+--   2. A kept file's kind is the ending of its stored name, <class>/<submission>.<kind>: docx (every row there
+--      now, and every Word file 2026113001's functions keep), doc or pages. The table's shape check takes the
+--      three endings. No new column: the kind is read as split_part(path, '.', 2) (a class's and a submission's
+--      ids hold no full stop).
 --   3. For the edge function only (service_role, and the login fv_student_submit where it exists):
 --        student_submit.file_start(session, enrollment, assessment, intent, kind, bytes, note, followed_plan,
 --                                  request_id, ip)
@@ -40,11 +41,11 @@
 --   public._submission_json            the teacher's list says kept: {kind, bytes} for a ready .doc or Pages file
 --   student_submit.work                the student's list says sent.kept: 'doc' or 'pages'
 --   student_submit.teacher_original_link   also answers kind, so the download is named .doc or .pages
--- The bucket's allowed types; submission_original gains a column, and its path check is replaced.
+-- The bucket's allowed types; submission_original's path check is replaced by one that takes the three endings.
 --
 -- == What it does to existing rows ==
--- Nothing changes in any row's values. submission_original has no rows on live (pre-check below); the new
--- column's default 'docx' is what any row there would be, and the new path check passes every such row.
+-- Nothing. submission_original has no rows on live (pre-check below), and the new path check passes every row the
+-- old one did.
 --
 -- == Pre-checks, read-only, on live (Dec 1 2026, 09:20 UTC) ==
 --   select count(*) from public.submission_original;                                  -> 0
@@ -66,7 +67,7 @@
 -- explicitly, and the file has no backslash and no non-ASCII character.
 --
 -- == Locks ==
--- submission_original (access exclusive, for the column and the check: it has no rows) and the bucket's row, for
+-- submission_original (access exclusive, to replace the check: it has no rows) and the bucket's row, for
 -- a moment. It gives up after five seconds with nothing applied if a long transaction holds one: run it again.
 -- One transaction. No lock on assessment.
 --
@@ -124,10 +125,10 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '3fb68d3590a8d265c9343d3743589131', 'ac971be89e84e18103eea2e7be220ab6'),
-            ('public._work_check_send_files(uuid,jsonb)', '69c4c4be2414afec4c99b428846a2cf3', 'c727f6a2f2454dd7aed66d68cb9de36b'),
-            ('public._submission_json(uuid)', 'fe00bc0b12796163e57c273831213cae', 'a2551992f40f9a336bf217a376e2ead4'),
-            ('student_submit.work(text,uuid,text)', '2f8c6e8f284e051320620700bc6b054d', 'fa61e13368ccbf042ff8329b464654b7'),
-            ('student_submit.teacher_original_link(uuid,uuid)', '7625badf0a9f01c17cf8b1881965976c', 'e845976bb74601e3679eafdd01e244a8')
+            ('public._work_check_send_files(uuid,jsonb)', '69c4c4be2414afec4c99b428846a2cf3', '14dbca114cd45cbf7e0a462fd8e21c15'),
+            ('public._submission_json(uuid)', 'fe00bc0b12796163e57c273831213cae', '23f9fc6b3022f46b88ee2733c2b2adc2'),
+            ('student_submit.work(text,uuid,text)', '2f8c6e8f284e051320620700bc6b054d', '99e40fcbb96e14a007e674d99adc0f31'),
+            ('student_submit.teacher_original_link(uuid,uuid)', '7625badf0a9f01c17cf8b1881965976c', 'a714a04ebd64eef0459b4fab7a9acf8d')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -140,10 +141,10 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('student_submit._kept_class_full(uuid,bigint)', 'fad1658a40ed2edebdac15ff755ae9f3'),
-            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '93ce070c2bbee2b36eed1b6f12e80e61'),
-            ('student_submit.file_where(text,uuid,uuid,text)', 'baca3fd649af6f1b5304820143ed2a48'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', 'dee980faf34fb931fc095cd4e5f319b1')
+            ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
+            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
+            ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '22b91d0355c938af9675c7d2a8ff97f8')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -161,21 +162,22 @@ begin
                       'student_submit.file_finish(text,uuid,uuid,bigint,text,text)']) s)) then
         raise exception 'a function with one of this file''s names and other arguments is there. Nothing was changed.';
     end if;
-    -- The table: as 2026113001 made it, or as this file leaves it (kind added at the end).
+    -- The table: as 2026113001 made it (its columns, by name and type, in order; the path check below).
     if (select string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ', ' order by a.attnum)
           from pg_attribute a where a.attrelid = to_regclass('public.submission_original') and a.attnum > 0 and not a.attisdropped)
-       not in ('submission_id uuid, course_id uuid, path text, status text, bytes bigint, sha256 text, added_by text, started_at timestamp with time zone, ready_at timestamp with time zone',
-               'submission_id uuid, course_id uuid, path text, status text, bytes bigint, sha256 text, added_by text, started_at timestamp with time zone, ready_at timestamp with time zone, kind text') then
+       is distinct from 'submission_id uuid, course_id uuid, path text, status text, bytes bigint, sha256 text, added_by text, started_at timestamp with time zone, ready_at timestamp with time zone' then
         raise exception 'public.submission_original is not as 2026113001 made it. Nothing was changed.';
     end if;
     if (select pg_get_constraintdef(c.oid) from pg_constraint c
          where c.conrelid = to_regclass('public.submission_original') and c.conname = 'submission_original_path_shape')
        not in ('CHECK ((path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.docx''::text)))',
-               'CHECK ((path = (((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.''::text) || kind)))') then
+               'CHECK ((((path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.docx''::text)) OR (path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.doc''::text))) OR (path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.pages''::text))))') then
         raise exception 'submission_original_path_shape is not as 2026113001 made it. Nothing was changed.';
     end if;
-    -- The bucket: as 2026113001 made it, or as this file leaves it.
-    if not exists (select 1 from storage.buckets b where b.id = 'work-originals' and not b.public
+    -- The bucket: as 2026113001 made it, or as this file leaves it. (Absent only on a database rebuilt from the
+    -- repo, where Storage's rows are not made: then there is nothing to change.)
+    if exists (select 1 from storage.buckets b where b.id = 'work-originals')
+       and not exists (select 1 from storage.buckets b where b.id = 'work-originals' and not b.public
                      and b.file_size_limit = 20971520
                      and b.allowed_mime_types in (
                          array['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -198,22 +200,12 @@ update storage.buckets
    and allowed_mime_types is distinct from array['application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                                                  'application/msword', 'application/vnd.apple.pages'];
 
--- == 2. What kind of file each kept original is ==
-alter table public.submission_original add column if not exists kind text not null default 'docx';
-do $kind$
-begin
-    if not exists (select 1 from pg_constraint where conrelid = 'public.submission_original'::regclass
-                    and conname = 'submission_original_kind_check') then
-        alter table public.submission_original
-            add constraint submission_original_kind_check check (kind in ('docx', 'doc', 'pages'));
-    end if;
-end
-$kind$;
+-- == 2. A kept file's name ends with its kind: .docx, .doc or .pages ==
 alter table public.submission_original drop constraint if exists submission_original_path_shape;
 alter table public.submission_original
-    add constraint submission_original_path_shape check (path = course_id::text || '/' || submission_id::text || '.' || kind);
-comment on column public.submission_original.kind is
-    'docx: the Word file a piece of writing came from (2026113001). doc or pages: a file that cannot become writing, handed in alone and kept as it is for the teacher to download (2026120106).';
+    add constraint submission_original_path_shape check (path in (course_id::text || '/' || submission_id::text || '.docx',
+                                                                  course_id::text || '/' || submission_id::text || '.doc',
+                                                                  course_id::text || '/' || submission_id::text || '.pages'));
 
 -- == 3. A send of a kept file alone, for the edge function only (service_role) ==
 -- The edge function checks the stored bytes before a finish: an OLE compound file holding a WordDocument stream
@@ -230,7 +222,7 @@ as $function$
     -- start declared (the most it may be), so files on their way up cannot fill a class past it.
     select coalesce(sum(o.bytes), 0) + p_bytes > 2147483648
       from submission_original o
-     where o.course_id = p_course_id and o.kind <> 'docx';
+     where o.course_id = p_course_id and split_part(o.path, '.', 2) <> 'docx';
 $function$;
 
 create or replace function student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid,
@@ -294,11 +286,11 @@ begin
             -- A request id already used for a send of pages or writing.
             return jsonb_build_object('ok', false, 'error', 'not_found');
         end if;
-        insert into submission_original (submission_id, course_id, path, status, bytes, added_by, kind)
+        insert into submission_original (submission_id, course_id, path, status, bytes, added_by)
         values (_id, _sub.course_id, _sub.course_id::text || '/' || _id::text || '.' || p_kind, 'uploading', p_bytes,
-                'student', p_kind)
+                'student')
         returning * into _o;
-    elsif _o.kind <> p_kind then
+    elsif split_part(_o.path, '.', 2) <> p_kind then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     return jsonb_build_object('ok', true, 'replayed', coalesce((_r->>'replayed')::boolean, false), 'submission_id', _id,
@@ -328,12 +320,12 @@ begin
     if _in ? 'error' then
         return jsonb_build_object('ok', false, 'error', _in->>'error');
     end if;
-    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'kind', o.kind)
+    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'kind', split_part(o.path, '.', 2))
       into _r
       from submission s join submission_original o on o.submission_id = s.id
      where s.id = p_submission_id and s.enrollment_id = p_enrollment_id and s.course_id = (_in->>'course_id')::uuid
        and s.sent_by = 'student' and s.state = 'sending' and s.created_at >= now() - _work_hold()
-       and o.status = 'uploading' and o.kind <> 'docx';
+       and o.status = 'uploading' and split_part(o.path, '.', 2) <> 'docx';
     if _r is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -374,7 +366,7 @@ begin
     select * into _s from submission
      where id = p_submission_id and enrollment_id = p_enrollment_id and course_id = (_in->>'course_id')::uuid
        and sent_by = 'student';
-    select * into _o from submission_original where submission_id = _s.id and kind <> 'docx';
+    select * into _o from submission_original where submission_id = _s.id and split_part(path, '.', 2) <> 'docx';
     if _s.id is null or _o.submission_id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -389,8 +381,12 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_kept');
     end if;
     if _s.created_at < now() - _work_hold() then
-        -- send_finish says expired, and drops it.
-        return student_submit.send_finish(p_session_token, p_enrollment_id, _s.id, '[]'::jsonb, p_ip_hash);
+        -- It could be finished for two hours after its start and no longer: it goes, with the class's other
+        -- expired sends, and its file is queued. Start again.
+        perform set_config('fv.work_removal_reason', 'expired', true);
+        delete from submission where id = _s.id and state = 'sending';
+        perform set_config('fv.work_removal_reason', '', true);
+        return jsonb_build_object('ok', false, 'error', 'expired');
     end if;
     update submission_original set status = 'ready', bytes = p_bytes, sha256 = p_sha256, ready_at = now()
      where submission_id = _s.id;
@@ -438,26 +434,26 @@ declare
     end if;
     -- 2026120106: nor for a send holding a ready kept file (a .doc or Pages file sent alone).
     if p_files = ''[]''::jsonb and exists (select 1 from submission_original o
-                                            where o.submission_id = p_submission_id and o.status = ''ready'' and o.kind <> ''docx'') then'],
+                                            where o.submission_id = p_submission_id and o.status = ''ready'' and split_part(o.path, ''.'', 2) <> ''docx'') then'],
     array['public._submission_json(uuid)',
           '                             from submission_writing sw where sw.submission_id = s.id),
 ',
           '                             from submission_writing sw where sw.submission_id = s.id),
                -- 2026120106: a .doc or Pages file handed in and kept as it is, for the teacher to download
-               ''kept'', (select jsonb_build_object(''kind'', o.kind, ''bytes'', o.bytes) from submission_original o
-                          where o.submission_id = s.id and o.status = ''ready'' and o.kind <> ''docx''),
+               ''kept'', (select jsonb_build_object(''kind'', split_part(o.path, ''.'', 2), ''bytes'', o.bytes) from submission_original o
+                          where o.submission_id = s.id and o.status = ''ready'' and split_part(o.path, ''.'', 2) <> ''docx''),
 '],
     array['student_submit.work(text,uuid,text)',
           '                                   ''writing'', (select sw.chars from submission_writing sw where sw.submission_id = s.id),
 ',
           '                                   ''writing'', (select sw.chars from submission_writing sw where sw.submission_id = s.id),
                                    -- 2026120106: a .doc or Pages file sent alone: its kind, or null
-                                   ''kept'', (select o.kind from submission_original o
-                                             where o.submission_id = s.id and o.status = ''ready'' and o.kind <> ''docx''),
+                                   ''kept'', (select split_part(o.path, ''.'', 2) from submission_original o
+                                             where o.submission_id = s.id and o.status = ''ready'' and split_part(o.path, ''.'', 2) <> ''docx''),
 '],
     array['student_submit.teacher_original_link(uuid,uuid)',
           '''path'', o.path, ''bytes'', o.bytes,',
-          '''path'', o.path, ''bytes'', o.bytes, ''kind'', o.kind,']
+          '''path'', o.path, ''bytes'', o.bytes, ''kind'', split_part(o.path, ''.'', 2),']
   ];
   _fn   text;
   _def  text;
@@ -469,10 +465,10 @@ begin
     if md5(_def) = (select v.becomes from (values
         -- FINGERPRINTS-BEGIN patched
         ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
-        ('public._work_check_send_files(uuid,jsonb)', 'c727f6a2f2454dd7aed66d68cb9de36b'),
-        ('public._submission_json(uuid)', 'a2551992f40f9a336bf217a376e2ead4'),
-        ('student_submit.work(text,uuid,text)', 'fa61e13368ccbf042ff8329b464654b7'),
-        ('student_submit.teacher_original_link(uuid,uuid)', 'e845976bb74601e3679eafdd01e244a8')
+        ('public._work_check_send_files(uuid,jsonb)', '14dbca114cd45cbf7e0a462fd8e21c15'),
+        ('public._submission_json(uuid)', '23f9fc6b3022f46b88ee2733c2b2adc2'),
+        ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31'),
+        ('student_submit.teacher_original_link(uuid,uuid)', 'a714a04ebd64eef0459b4fab7a9acf8d')
         -- FINGERPRINTS-END
         ) as v(fn, becomes) where v.fn = _fn) then
       continue;   -- a second run: already as this file leaves it
@@ -499,15 +495,15 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('student_submit._kept_class_full(uuid,bigint)', 'fad1658a40ed2edebdac15ff755ae9f3'),
-            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '93ce070c2bbee2b36eed1b6f12e80e61'),
-            ('student_submit.file_where(text,uuid,uuid,text)', 'baca3fd649af6f1b5304820143ed2a48'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', 'dee980faf34fb931fc095cd4e5f319b1'),
+            ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
+            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
+            ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '22b91d0355c938af9675c7d2a8ff97f8'),
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
-            ('public._work_check_send_files(uuid,jsonb)', 'c727f6a2f2454dd7aed66d68cb9de36b'),
-            ('public._submission_json(uuid)', 'a2551992f40f9a336bf217a376e2ead4'),
-            ('student_submit.work(text,uuid,text)', 'fa61e13368ccbf042ff8329b464654b7'),
-            ('student_submit.teacher_original_link(uuid,uuid)', 'e845976bb74601e3679eafdd01e244a8')
+            ('public._work_check_send_files(uuid,jsonb)', '14dbca114cd45cbf7e0a462fd8e21c15'),
+            ('public._submission_json(uuid)', '23f9fc6b3022f46b88ee2733c2b2adc2'),
+            ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31'),
+            ('student_submit.teacher_original_link(uuid,uuid)', 'a714a04ebd64eef0459b4fab7a9acf8d')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -523,12 +519,15 @@ begin
        or not has_function_privilege('service_role', to_regprocedure('student_submit.file_finish(text,uuid,uuid,bigint,text,text)'), 'execute') then
         raise exception 'the grants did not come out as written. Nothing was changed.';
     end if;
-    if not exists (select 1 from storage.buckets b where b.id = 'work-originals' and not b.public and b.file_size_limit = 20971520
+    if exists (select 1 from storage.buckets b where b.id = 'work-originals')
+       and not exists (select 1 from storage.buckets b where b.id = 'work-originals' and not b.public and b.file_size_limit = 20971520
                      and b.allowed_mime_types = array['application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                                                       'application/msword', 'application/vnd.apple.pages'])
        or not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects'
                        and policyname = 'fv_work_originals_closed' and permissive = 'RESTRICTIVE')
-       or exists (select 1 from public.submission_original where path <> course_id::text || '/' || submission_id::text || '.' || kind)
+       or (select pg_get_constraintdef(c.oid) from pg_constraint c
+            where c.conrelid = 'public.submission_original'::regclass and c.conname = 'submission_original_path_shape')
+          is distinct from 'CHECK ((((path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.docx''::text)) OR (path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.doc''::text))) OR (path = ((((course_id)::text || ''/''::text) || (submission_id)::text) || ''.pages''::text))))'
        or has_table_privilege('authenticated', 'public.submission_original', 'select') then
         raise exception 'the bucket, its policy or the table did not come out as written. Nothing was changed.';
     end if;
