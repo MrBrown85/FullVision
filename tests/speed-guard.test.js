@@ -25,7 +25,7 @@
  *   class     whole-class copies of the student work (_studentWorkSubmissions).
  *
  * The limits are the numbers in tests/speed-baseline.json, as
- * tests/file-size-baseline.json holds line counts. A count may stay or come
+ * tests/size-baseline/ holds line counts. A count may stay or come
  * down. It may not grow past its number (2% and 200 are allowed for a clock
  * or an id changing length). When a change brings a count down by a fifth
  * or more, the test asks for the number to be lowered, so the gain is kept.

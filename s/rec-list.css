@@ -1,0 +1,346 @@
+/* Your Recording's parts: the list and its rows, rename, upload, and a part's sheet (s/rec-home.js, s/rec-sheet.js). */
+.sp-rec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: var(--sp-shadow);
+  display: flex;
+  flex-direction: column;
+}
+.sp-rec-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 6px;
+  border-bottom: 1px solid #e5e5ea;
+  background: #fff;
+}
+.sp-rec-row:first-child {
+  border-radius: 16px 16px 0 0;
+}
+.sp-rec-row:last-child {
+  border-bottom: 0;
+  border-radius: 0 0 16px 16px;
+}
+.sp-rec-row:only-child {
+  border-radius: 16px;
+}
+.sp-rec-row.is-new,
+.sp-rec-row.is-acted,
+.sp-rec-renaming,
+.sp-rec-uploading {
+  background: var(--rec-soft);
+}
+.sp-rec-row.is-drag {
+  z-index: 2;
+  background: var(--rec-soft);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.sp-rec-pad {
+  width: 6px;
+}
+.sp-rec-handle {
+  width: 28px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: none;
+  color: #8e8e93;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.sp-rec-play {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* A partner's part still uploading: shown, not played. */
+.sp-rec-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sp-rec-play-white {
+  background: #fff;
+  color: var(--sp-blue-fill);
+}
+.sp-rec-play-big {
+  width: 52px;
+  height: 52px;
+}
+.sp-rec-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  color: inherit;
+}
+.sp-rec-open > svg {
+  flex: none;
+  color: #8e8e93;
+}
+.sp-rec-row-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rec-row-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-rec-row-line {
+  font-size: 15px;
+  color: var(--rec-sub);
+}
+.sp-rec-who {
+  font-weight: 600;
+}
+.sp-rec-new {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--sp-blue-fill);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.sp-rec-renaming,
+.sp-rec-uploading {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px;
+}
+.sp-rec-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-rec-rename-top,
+.sp-rec-up-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-rec-rename-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sp-rec-rename-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rec-sub);
+}
+.sp-rec-name {
+  height: 44px;
+  width: 100%;
+  border: 2px solid var(--sp-blue-fill);
+  border-radius: 12px;
+  padding: 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  background: #fff;
+}
+.sp-rec-rename-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sp-rec-rename .sp-rec-rename-btns {
+  padding-left: 54px;
+}
+.sp-rec-up-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-fill);
+  color: var(--sp-text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rec-pct {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0058d0;
+  font-variant-numeric: tabular-nums;
+}
+.sp-rec-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: #d6e4f5;
+  overflow: hidden;
+}
+.sp-rec-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--sp-blue-fill);
+}
+
+/* A part's sheet (artboard 30) */
+.sp-rec-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.sp-rec-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(29, 29, 31, 0.45);
+}
+.sp-rec-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92%;
+  overflow-y: auto;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  padding: 10px 16px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
+}
+.sp-rec-grab {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--sp-line);
+}
+.sp-rec-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-rec-sheet-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rec-sheet-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sp-rec-x {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rec-x svg {
+  width: 36px;
+  height: 36px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--sp-fill);
+}
+.sp-rec-wave,
+.sp-rec-wave-small,
+.sp-rec-voice-bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sp-rec-wave {
+  height: 44px;
+  padding: 0 4px;
+}
+.sp-rec-wave i,
+.sp-rec-wave-small i {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: #8fb8e8;
+}
+.sp-rec-wave i.on,
+.sp-rec-wave-small i.on {
+  background: var(--sp-blue-fill);
+}
+.sp-rec-acts {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px #e5e5ea;
+  overflow: hidden;
+}
+.sp-rec-act {
+  min-height: 52px;
+  border: 0;
+  border-bottom: 1px solid #e5e5ea;
+  background: #fff;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  color: var(--sp-text);
+  text-align: left;
+}
+.sp-rec-act:last-child {
+  border-bottom: 0;
+}
+.sp-rec-act:disabled {
+  color: #8e8e93;
+}
+.sp-rec-act.is-danger {
+  color: var(--sp-red);
+}
+.sp-rec-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-rec-ask-q {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+@media (max-width: 360px) {
+  .sp-rec .sp-rec-rename .sp-rec-rename-btns {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+}

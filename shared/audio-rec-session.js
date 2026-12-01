@@ -1,0 +1,224 @@
+// @ts-check
+/* One recording in progress, for AudioRecorder.start (shared/audio-recorder.js
+   says what it does and why). Split out so each file stays small: this one
+   holds the MediaRecorder, the level meter, the wake lock and the reasons a
+   recording stops by itself. */
+(function () {
+  /** @typedef {{ key:string, onLevel?:(l:number)=>void, onSilent?:()=>void, onStopped?:(info:{ ms:number, reason:string })=>void }} RecOpts */
+  /** @typedef {{ bits:number, pieceMs:number, levelMs:number, silentMs:number, quiet:number, levelOf:(f:Uint8Array)=>number }} RecConfig */
+  /** @typedef {{ blob:Blob, mime:string, ms:number }} RecResult */
+
+  class Session {
+    /** @param {RecOpts} opts @param {string} mime @param {RecConfig} cfg */
+    constructor(opts, mime, cfg) {
+      this.opts = opts;
+      this.mime = mime;
+      this.cfg = cfg;
+      // The level meter's context is made now, inside the tap that started
+      // the recording: iOS lets audio start only from a tap.
+      var w = /** @type {any} */ (window);
+      var Ctx = w.AudioContext || w.webkitAudioContext;
+      /** @type {AudioContext | null} */
+      this.ctx = null;
+      try {
+        this.ctx = Ctx ? new Ctx() : null;
+      } catch (e) {
+        this.ctx = null;
+      }
+      /** @type {'starting'|'recording'|'paused'|'stopped'} */
+      this.state = 'starting';
+      /** @type {MediaStream | null} */
+      this.stream = null;
+      /** @type {MediaRecorder | null} */
+      this.rec = null;
+      /** @type {Blob[]} */
+      this.chunks = [];
+      this.n = 0;
+      this.kept = 0; // ms recorded up to the last pause or the stop
+      this.since = 0; // performance.now() at the last start or resume
+      this.quietSince = 0;
+      this.warned = false;
+      /** @type {any} */
+      this.lock = null;
+      /** @type {number | null} */
+      this.timer = null;
+      /** @type {((v: RecResult) => void) | null} */
+      this.done = null;
+      /** @type {Promise<RecResult> | null} */
+      this.stopping = null;
+      this.onVisible = () => this._visible();
+    }
+
+    /** ms recorded so far, not counting pauses. */
+    ms() {
+      return Math.round(this.kept + this._running());
+    }
+
+    /** ms since the last start or resume, while recording. */
+    _running() {
+      return this.state === 'recording' ? performance.now() - this.since : 0;
+    }
+
+    _takeLock() {
+      var wl = /** @type {any} */ (navigator).wakeLock;
+      if (!wl || this.state === 'stopped' || document.visibilityState !== 'visible') return;
+      wl.request('screen').then(
+        (/** @type {any} */ lock) => {
+          if (this.state === 'stopped') lock.release().catch(() => {});
+          else this.lock = lock;
+        },
+        () => {},
+      );
+    }
+
+    _visible() {
+      if (document.visibilityState === 'visible') this._takeLock();
+      // Leaving the page: save what is recorded so far right away.
+      else if (this.rec && this.rec.state === 'recording') this.rec.requestData();
+    }
+
+    /** @param {BlobEvent} e */
+    _piece(e) {
+      if (!e.data || !e.data.size) return;
+      this.chunks.push(e.data);
+      window.AudioRecStore.put(this.opts.key, this.n++, e.data, this.mime, this.ms());
+    }
+
+    _meter() {
+      var ctx = this.ctx;
+      if (!ctx || !this.stream) return;
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(this.stream).connect(analyser);
+      var frame = new Uint8Array(analyser.fftSize);
+      this.quietSince = performance.now();
+      this.timer = window.setInterval(() => {
+        if (this.state !== 'recording') return;
+        analyser.getByteTimeDomainData(frame);
+        this._level(this.cfg.levelOf(frame));
+      }, this.cfg.levelMs);
+    }
+
+    /** @param {number} level */
+    _level(level) {
+      var now = performance.now();
+      if (level >= this.cfg.quiet) {
+        this.quietSince = now;
+        this.warned = false;
+      } else if (!this.warned && now - this.quietSince >= this.cfg.silentMs) {
+        this.warned = true;
+        if (this.opts.onSilent) this.opts.onSilent();
+      }
+      if (this.opts.onLevel) this.opts.onLevel(level);
+    }
+
+    _cleanUp() {
+      if (this.timer !== null) window.clearInterval(this.timer);
+      this.timer = null;
+      document.removeEventListener('visibilitychange', this.onVisible);
+      if (this.stream)
+        this.stream.getTracks().forEach(t => {
+          t.onended = t.onmute = null;
+          t.stop();
+        });
+      if (this.lock) this.lock.release().catch(() => {});
+      this.lock = null;
+      if (this.ctx) this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
+
+    /** Stops for a reason, or (reason null) because the screen asked. @param {string | null} reason */
+    finish(reason) {
+      if (this.stopping) return this.stopping;
+      this.kept = this.ms();
+      this.state = 'stopped';
+      this.stopping = new Promise(resolve => {
+        this.done = resolve;
+      });
+      var rec = this.rec;
+      if (rec && rec.state !== 'inactive') rec.stop();
+      else this._settle();
+      if (reason && this.opts.onStopped) this.opts.onStopped({ ms: this.kept, reason: reason });
+      return this.stopping;
+    }
+
+    _settle() {
+      this._cleanUp();
+      if (this.done) this.done({ blob: new Blob(this.chunks, { type: this.mime }), mime: this.mime, ms: this.kept });
+      this.done = null;
+    }
+
+    /** @param {MediaStream} stream */
+    begin(stream) {
+      this.stream = stream;
+      var rec = new MediaRecorder(stream, { mimeType: this.mime, audioBitsPerSecond: this.cfg.bits });
+      this.rec = rec;
+      rec.ondataavailable = e => this._piece(e);
+      // The browser stopped it by itself (an interruption): keep what was saved.
+      rec.onstop = () => {
+        if (this.state !== 'stopped') this.finish('interrupted');
+        this._settle();
+      };
+      rec.onerror = () => void this.finish('error');
+      stream.getAudioTracks().forEach(t => {
+        t.onended = () => void this.finish('ended');
+        t.onmute = () => void this.finish('muted');
+      });
+      rec.start(this.cfg.pieceMs);
+      this.state = 'recording';
+      this.since = performance.now();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      this._meter();
+      this._takeLock();
+      document.addEventListener('visibilitychange', this.onVisible);
+      return this.handle();
+    }
+
+    /** What AudioRecorder.start resolves with. */
+    handle() {
+      var self = this;
+      return {
+        get state() {
+          return self.state;
+        },
+        mime: this.mime,
+        /** ms recorded so far, not counting pauses. */
+        time: () => this.ms(),
+        pause: () => this.pause(),
+        resume: () => this.resume(),
+        /** @returns {Promise<RecResult>} */
+        stop: () => this.finish(null),
+      };
+    }
+
+    pause() {
+      if (this.state !== 'recording' || !this.rec) return;
+      this.kept = this.ms();
+      this.state = 'paused';
+      this.rec.pause();
+      this.rec.requestData();
+    }
+
+    resume() {
+      if (this.state !== 'paused' || !this.rec) return;
+      this.since = performance.now();
+      this.quietSince = this.since;
+      this.state = 'recording';
+      this.rec.resume();
+    }
+
+    /** The microphone never opened: let go of the meter's context. */
+    abandon() {
+      this.state = 'stopped';
+      if (this.ctx) this.ctx.close().catch(() => {});
+      this.ctx = null;
+    }
+  }
+
+  /** @param {RecOpts} opts @param {string} mime @param {RecConfig} cfg */
+  function create(opts, mime, cfg) {
+    return new Session(opts, mime, cfg);
+  }
+
+  window.AudioRecSession = { create: create };
+})();

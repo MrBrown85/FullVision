@@ -18,7 +18,10 @@ describe('docs/ARCHITECTURE.md', () => {
       arch.indexOf('Shared runtime modules load'),
       arch.indexOf('The phone loads the same list'),
     );
-    const listed = [...section.matchAll(/^\d+\. .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
+    // A bullet each, not numbered: a script added in the middle adds one line
+    // instead of renumbering every line after it.
+    const listed = [...section.matchAll(/^- .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
+    expect(section).not.toMatch(/^\d+\. /m);
     // Every shared script up to rubric-comments.js; later ones belong to features.
     const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.js') + 1);
     expect(listed).toEqual(core);
@@ -101,5 +104,66 @@ describe('the work list', () => {
     ['README.md', 'CLAUDE.md', 'docs/ARCHITECTURE.md'].forEach(rel => {
       expect(read(rel)).not.toMatch(/only (?:active|live) work list/i);
     });
+  });
+});
+
+/* Lists that every pull request used to add to, split so two of them never
+   edit the same lines (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
+   Each folder is the list; these hold that nothing is added back to the old
+   single file, and that each entry is named and titled the same way. */
+const mdFiles = dir =>
+  readdirSync(new URL('../' + dir + '/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'README.md');
+const firstLine = rel => read(rel).split('\n')[0];
+
+describe('docs/STATUS.md is closed to entries', () => {
+  it('keeps only the two pointers: a feature goes in docs/status/, a release in docs/releases/', () => {
+    const status = read('docs/STATUS.md');
+    const bullets = status.split('\n').filter(l => /^\s*[-*] /.test(l));
+    expect(bullets.map(l => l.split(':**')[0])).toEqual(['- **What is built', '- **What is released']);
+    expect(status).not.toMatch(/The last release|merged into `production` was/);
+  });
+});
+
+describe('docs/status/', () => {
+  it('is one file per feature, named in lowercase with hyphens and titled on its first line', () => {
+    const bad = mdFiles('docs/status').filter(
+      f => !/^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(f) || !/^# \S/.test(firstLine('docs/status/' + f)),
+    );
+    expect(bad).toEqual([]);
+    expect(mdFiles('docs/status').length).toBeGreaterThan(0);
+  });
+});
+
+describe('docs/releases/', () => {
+  it('is one file per release, named by its day and pull request and titled with both', () => {
+    const files = mdFiles('docs/releases');
+    const bad = files.filter(f => {
+      const m = /^(\d{4}-\d{2}-\d{2})-(\d+)\.md$/.exec(f);
+      return !m || firstLine('docs/releases/' + f) !== `# Release #${m[2]} (${m[1]})`;
+    });
+    expect(bad).toEqual([]);
+    expect(files.length).toBeGreaterThan(0);
+  });
+});
+
+describe('migrations/local-test/README.md is closed to sections', () => {
+  it('gains no section: a migration’s rehearsal is its own file in migrations/local-test/sections/', () => {
+    let fence = false;
+    const sections = read('migrations/local-test/README.md')
+      .split('\n')
+      .filter(l => {
+        if (/^```/.test(l)) fence = !fence;
+        return !fence && /^## /.test(l);
+      });
+    expect(sections).toEqual(["## One file per migration's tests"]);
+  });
+
+  it('names each file by its day, titled on its first line', () => {
+    const bad = mdFiles('migrations/local-test/sections').filter(
+      f =>
+        !/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(f) ||
+        !/^# \S/.test(firstLine('migrations/local-test/sections/' + f)),
+    );
+    expect(bad).toEqual([]);
   });
 });

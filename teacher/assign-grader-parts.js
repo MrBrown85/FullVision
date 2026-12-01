@@ -346,6 +346,7 @@
           esc(grade.text) +
           '</span>') +
       '</div>' +
+      (window.AssignAudio ? AssignAudio.rowHtml(cid, a.id, st) : '') +
       _graderHtml(cid, a, tagObjs, [st], scores, true) +
       _inlineReturnRowHtml(cid, a, st.id) +
       '</div>'
@@ -1074,6 +1075,7 @@
     _refreshGraderHead(_graderPart(dialog, 'head'), cid, a, sid, view);
     var foot = _graderPart(dialog, 'foot');
     _refreshGraderReturn(dialog, cid, a, sid, view);
+    if (view) GraderAudioGroup.words(dialog, cid, a, sid, view);
     // A revision's card and its "Was …" lines (S11-F3), on one student's own piece.
     var own = view ? null : _workStudent(cid, sid);
     if (own) _refreshGraderRevision(dialog, cid, a, own);

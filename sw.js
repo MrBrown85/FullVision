@@ -75,6 +75,7 @@ const PRECACHE_URLS = [
   // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
   // still becomes writing.
   '/shared/word-writing.js',
+  '/shared/word-equations.js',
   '/vendor/mammoth/mammoth.browser.min.js',
   '/s/feedback.js',
   '/s/handouts.js',
@@ -122,6 +123,7 @@ const PRECACHE_URLS = [
   '/vendor/jsqr/jsQR.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
+  '/teacher/report-feedback-recording.js',
   '/teacher/report-one.js',
   '/teacher/report-one-panel.js',
   '/teacher/report-one-opts.js',
@@ -628,6 +630,12 @@ self.addEventListener('fetch', event => {
   // Never cache Supabase API calls — these are live data
   if (url.hostname.includes('supabase.co')) {
     return; // Let the browser handle it normally
+  }
+
+  // The transcript model and its runtime (shared/transcribe.js) keep their
+  // own copy in Cache Storage; a second 90 MB copy here would be waste.
+  if (url.pathname.startsWith('/models/') || url.pathname.endsWith('/ort-wasm-simd-threaded.wasm')) {
+    return;
   }
 
   // Never cache POST/PUT/DELETE requests

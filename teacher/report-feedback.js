@@ -196,6 +196,13 @@ window.ReportFeedback = (function () {
     return item;
   }
 
+  /* The recording a card prints (teacher/report-feedback-recording.js), or null; behind the recordings flag. The call
+     goes by name, so the scores-memory guard does not follow it into the recordings code. */
+  function _recording(cid, student, aid) {
+    var mod = window['ReportFeedbackRecording'];
+    return mod ? mod['forItem'](cid, student, aid) : null;
+  }
+
   /* One student's feedback items, the year to date as of the report's end
      (Colin, 2026-11-03). opts.order: 'oldest' (default) or 'newest'. */
   function forStudent(cid, student, opts) {
@@ -217,7 +224,10 @@ window.ReportFeedback = (function () {
     if (opts && opts.order === 'newest') list.reverse();
     return list
       .map(function (x) {
-        return _item(cid, student, x.a, x.d, cats);
+        var item = _item(cid, student, x.a, x.d, cats);
+        // A recording prints one line, the comments at their times and the students' transcript (call 9).
+        var rec = item ? _recording(cid, student, String(x.a.id)) : null;
+        return rec ? Object.assign({}, item, { recording: rec }) : item;
       })
       .filter(Boolean);
   }

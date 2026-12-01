@@ -14,7 +14,16 @@
  *    the basis and the deadline save together.
  */
 import './setup.js';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The school year's last day is a deadline that can stand only until it
+// passes (`deadlineOk`), so the day is pinned inside the 2026-27 year; the
+// file failed on the real clock from Jul 1, 2027.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-01T19:00:00Z'));
+});
+afterAll(() => vi.useRealTimers());
 
 const RQ = ReportQuestionnaire;
 let CID = 'course-approval-state';

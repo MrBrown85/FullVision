@@ -1,0 +1,7 @@
+{
+  "lines": 823,
+  "functions": {
+    "_persistLearningMapToCanonical": 203,
+    "_persistLearningMapToCanonical > then callback 1": 188
+  }
+}

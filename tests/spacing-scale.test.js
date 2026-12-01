@@ -8,7 +8,13 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 
-const ON_SCALE = ['teacher/gradebook.css', 'teacher/assignments.css', 'teacher/grader.css'];
+const ON_SCALE = [
+  'teacher/gradebook.css',
+  'teacher/assignments.css',
+  'teacher/grader.css',
+  'teacher/grader-audio.css',
+  'teacher/grader-audio-group.css',
+];
 
 // Positioning geometry, not spacing: the column resize handle's line is
 // drawn from its centre.

@@ -132,7 +132,7 @@ window.DashInboxQuestions = (function () {
   /** Whether the Inbox steps back to one line: nothing to grade or return,
    * and no question waiting. @param {any} view @param {any} queue @param {string} cid @param {boolean} targets */
   function quiet(view, queue, cid, targets) {
-    var caughtUp = queue.on && queue.caughtUp && !(queue.returns && queue.returns.length);
+    var caughtUp = queue.on && queue.caughtUp && !(queue.returns && queue.returns.length) && !TeamHooks.inboxCards(cid);
     return !!(view.key === 'stacks' && caughtUp && targets && !rows(cid).length);
   }
 

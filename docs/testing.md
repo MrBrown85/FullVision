@@ -25,10 +25,22 @@ The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a ch
 
 - A new JavaScript file starts with `// @ts-check`. That is all the type check needs: `tsconfig.json` reads the folders, not a list of files, and `scripts/typecheck-ratchet.json` lists only the files not yet checked (a list that only shrinks).
 - A file a page loads by a tag is precached by the build (`scripts/sw-precache.mjs`), so it needs no line in `sw.js`. Only a file no page names by a tag (one loaded on demand, a picture, a font) is written into `sw.js`'s list; `tests/sw-precache.test.js` fails if one is missing, or if `sw.js` repeats a page's file.
-- A new script tag also goes in `tests/setup.js` when the unit tests load it, and in `docs/ARCHITECTURE.md`'s list in `teacher/app.html`'s order (`tests/docs-sync.test.js` checks it). For the phone: `teacher-mobile/index.html` and `tests/setup-mobile.js`. For the student page: the list of scripts in `tests/student-card.test.js`.
+- A new script tag also goes in `tests/setup.js` when the unit tests load it, and in `docs/ARCHITECTURE.md`'s list in `teacher/app.html`'s order, as a bullet, not a number, so nothing after it is renumbered (`tests/docs-sync.test.js` checks it). For the phone: `teacher-mobile/index.html` and `tests/setup-mobile.js`. For the student page: the list of scripts in `tests/student-card.test.js`.
 - A new `Grader` action is listed in `tests/grader.test.js`, `tests/grade-return-data.test.js` and `scripts/differential/writers.mjs`.
-- File and function size limits (`tests/file-size.test.js`, `tests/function-size.test.js`; DECISIONS "Size limits for new code") only shrink. A file at its limit means the new code goes in a new file. Raising a number is a visible edit with a reason (`npm run size -- --update`).
+- File and function size limits (`tests/file-size.test.js`, `tests/function-size.test.js`; DECISIONS "Size limits for new code") only shrink. A file at its limit means the new code goes in a new file. Each source file's limits are in its own small file, `tests/size-baseline/<its path>.json`; `npm run size -- --update` lowers them. Raising a number is a visible edit to that file with a reason in the pull request.
+- A module's globals for the type check go in `types/globals/<its path>.d.ts` (`teacher/grader-view.js` → `types/globals/teacher/grader-view.d.ts`), never in `types/globals.d.ts` (`tests/globals-split.test.js`).
 - Two pull requests that each add a file still both touch the page that loads it (`teacher/app.html`, in load order) and, when tested, `tests/setup.js`. Those lists stay by hand because their order is the load order.
+
+### Where a new entry goes
+
+A list every pull request adds to makes two of them conflict, and each conflict costs a full CI run. These are one file per entry, so two pull requests never edit the same lines (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`); `tests/docs-sync.test.js` fails if an entry is added to the old single file:
+
+- A decision: `docs/decisions/YYYY-MM-DD-short-name.md`.
+- What a feature is and where it stands: `docs/status/short-name.md`, the feature's own file, updated in the same pull request as the change.
+- A release: `docs/releases/YYYY-MM-DD-N.md`, added by the next pull request to `main` after the release merges.
+- A migration's rehearsal on the local harness: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
+- A file's globals and its size limits: `types/globals/<its path>.d.ts` and `tests/size-baseline/<its path>.json`, as above.
+- A spec that runs in WebKit: a file `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name on one line (a pattern such as `student-card-[\w-]+` is allowed), not an edit to `playwright.config.js`. `tests/webkit-specs.test.js` fails on a file that names no spec.
 
 ### Layout and fit tests run in a wide font too
 
