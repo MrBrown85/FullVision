@@ -300,6 +300,10 @@
   width: 72%;
   max-width: 100px;
 }
+.aa-sheet .aw-head,
+.aa-sheet .aw-marks {
+  display: none;
+}
 .dash-inbox-stack-cap:has(.aa-min) {
   flex-wrap: wrap;
   row-gap: 0;
