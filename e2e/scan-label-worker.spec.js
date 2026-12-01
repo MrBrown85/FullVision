@@ -230,6 +230,22 @@ test('two different stickers on a small page name no one; one sticker over overl
   expect(rows.filter(r => r.name.startsWith('two: ')).map(r => r.now)).toEqual(Array(5).fill(null));
 });
 
+// Expected to fail (issue 2185): a single sticker lying where the page's parts meet is not found, before and
+// after the two-sticker change, in Chromium and WebKit. Kept so the gap is not lost: when a fix makes these pages
+// read, this test reports an unexpected pass and `test.fail` comes off.
+test('a single sticker where the page’s parts meet is found (expected to fail: issue 2185)', async ({ page }) => {
+  test.fail(true, 'issue 2185: a sticker where the parts meet is missed');
+  await open(page);
+  const got = await page.evaluate(async () => {
+    const pages = (await window.StickerPages.two('small')).filter(p =>
+      ['overlap: small 96 px at 300,390', 'overlap: small 72 px at 200,260'].includes(p.name),
+    );
+    return Promise.all(pages.map(p => window.ScanLabelRead.read(p.picture)));
+  });
+  expect(got).toHaveLength(2);
+  for (const g of got) expect(g).toMatchObject({ code: 'TWAAAAAAAAAA' });
+});
+
 test.describe('full-size pages (STICKER_COMPARE=all)', () => {
   test.skip(!ALL, 'full-size pages run on the Mac: STICKER_COMPARE=all');
 
