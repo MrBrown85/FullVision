@@ -1,0 +1,554 @@
+/* The recording's cards on Assignments, its feedback and Returned for Revision (s/rec-card*.js,
+   s/rec-feedback*.js, s/rec-revise*.js; Audio Submissions board artboards 18, 20, 22 to 25, 32, 33;
+   values from artboard 15). Phone first: 44 px targets, one column. Nothing here is animated. */
+
+/* ── Cards on Assignments ── */
+.sp-rc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-rc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--sp-bg);
+}
+.sp-rc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sp-rc-row-play {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.sp-rc-lead {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sp-rc-num {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-rc-bar {
+  display: flex;
+  gap: 4px;
+  height: 8px;
+}
+.sp-rc-bar span {
+  min-width: 4px;
+  border-radius: 4px;
+}
+.sp-rc-note {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #48484a;
+}
+.sp-rc-chip {
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a3a3c;
+  background: #ececf0;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.sp-rc-news {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sp-said);
+  color: var(--sp-text);
+  text-align: left;
+  font: inherit;
+}
+.sp-rc-news-ok {
+  background: var(--sp-green-tint);
+}
+.sp-rc-dot {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sp-blue-fill);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rc-news-ok .sp-rc-dot {
+  background: var(--sp-green-deep);
+}
+.sp-rc-news-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rc-news-h {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sp-said-text);
+}
+.sp-rc-news-ok .sp-rc-news-h {
+  color: var(--sp-green-deep);
+}
+.sp-rc-news-s {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sp-rc-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #e5e5ea;
+}
+.sp-rc-part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e5ea;
+}
+.sp-rc-part:last-child {
+  border-bottom: 0;
+}
+.sp-rc-part-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sp-rc-part-line {
+  font-size: 15px;
+  color: #58585d;
+  text-align: right;
+}
+.sp-rc .sp-rec-play,
+.sp-rcr .sp-rec-play {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+}
+.sp-rc-parts .sp-rec-play {
+  width: 36px;
+  height: 36px;
+}
+.sp-rc-row-play .sp-rec-play {
+  width: 40px;
+  height: 40px;
+}
+.sp-rc-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sp-rc-two .sp-btn {
+  min-height: 48px;
+  font-size: 16px;
+  padding: 0 8px;
+  gap: 8px;
+}
+.sp-rc-all {
+  gap: 8px;
+}
+.sp-rc-all .sp-rec-play-on,
+.sp-rc-all .sp-rec-play-off {
+  display: flex;
+}
+.sp-rc-all .sp-rec-play-off {
+  display: none;
+}
+.sp-rc-all.is-playing .sp-rec-play-on {
+  display: none;
+}
+.sp-rc-all.is-playing .sp-rec-play-off {
+  display: flex;
+}
+.sp-rc-late {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sp-amber-soft);
+  box-shadow: inset 0 0 0 1px #f5c88a;
+  color: var(--sp-amber-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-rc-late svg {
+  flex: none;
+}
+.sp-rc-late-words {
+  display: flex;
+  flex-direction: column;
+}
+.sp-rc-late-words b {
+  font-size: 16px;
+}
+.sp-rc-late-words span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6b3a00;
+}
+.sp-rc-said {
+  margin: 0;
+}
+
+/* ── Your Feedback: Listen to Your Work and the ▶ moments (artboard 32) ── */
+.sp-rcf-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+  color: var(--sp-text);
+  text-align: left;
+  font: inherit;
+}
+.sp-rcf-card > svg:first-child {
+  flex: none;
+  color: var(--sp-blue-text);
+}
+.sp-rcf-card > svg:last-child {
+  flex: none;
+  color: #8e8e93;
+}
+.sp-rcf-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rcf-h {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sp-blue-text);
+}
+.sp-rcf-s {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sp-rcf-moment {
+  height: 28px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  margin-left: auto;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Listen to Your Work (artboard 33) and Returned for Revision (artboard 22) ── */
+.sp-main.sp-rcl,
+.sp-main.sp-rcr {
+  padding: 16px;
+  gap: 12px;
+}
+.sp-rcl-back {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sp-blue-text);
+  font: inherit;
+  font-size: 17px;
+}
+.sp-rcl-h {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.sp-rcr-h {
+  font-size: 28px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.sp-rcl-player {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+}
+.sp-rcl-strip {
+  display: flex;
+  gap: 4px;
+}
+.sp-rcl-tag {
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-rcl-wave {
+  position: relative;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.sp-rcl .aw-pin {
+  top: -18px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin-left: -8px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--sp-blue-fill);
+  font-size: 0;
+  line-height: 0;
+  overflow: visible;
+}
+.sp-rcl .aw-pin::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+.sp-rcl-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-rcl-play {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sp-blue-fill);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-rcl-play .sp-rec-play-on,
+.sp-rcl-play .sp-rec-play-off {
+  display: flex;
+}
+.sp-rcl-play .sp-rec-play-off,
+.sp-rcl-play.is-playing .sp-rec-play-on {
+  display: none;
+}
+.sp-rcl-play.is-playing .sp-rec-play-off {
+  display: flex;
+}
+.sp-rcl-time {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-rcl-speed {
+  margin-left: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sp-fill);
+  color: var(--sp-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sp-rcl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-rcl-comment,
+.sp-rcr-comment {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+  color: var(--sp-text);
+  text-align: left;
+  font: inherit;
+  width: 100%;
+}
+.sp-rcl-comment.is-on {
+  background: var(--sp-said);
+  box-shadow: inset 0 0 0 2px var(--sp-blue-fill);
+}
+.sp-rcr-comment {
+  padding: 12px 14px;
+  background: var(--sp-said);
+  box-shadow: none;
+}
+.sp-rcl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-rcl-t {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--sp-blue-fill);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-rcl-crit {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sp-said-text);
+}
+.sp-rcl-now {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sp-said-text);
+}
+.sp-rcl-text {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.sp-rcl-reflect {
+  margin-top: auto;
+  width: 100%;
+  font-size: 17px;
+}
+
+/* Returned for Revision */
+.sp-rcr-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--sp-amber-soft);
+  box-shadow: inset 0 0 0 1px #f5c88a;
+  color: var(--sp-amber-text);
+}
+.sp-rcr-notice > svg {
+  flex: none;
+}
+.sp-rcr-notice-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sp-rcr-notice-h {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sp-rcr-notice-s {
+  font-size: 14px;
+  color: #6b3a00;
+  overflow-wrap: anywhere;
+}
+.sp-rcr-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-rcr-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--sp-card);
+  box-shadow: var(--sp-shadow);
+}
+.sp-rcr-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-rcr-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-rcr-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.sp-rcr-redone {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--sp-green-tint);
+  color: var(--sp-green-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sp-rcr-line {
+  font-size: 15px;
+  color: #58585d;
+}
+.sp-rcr-count {
+  flex: none;
+  font-size: 13px;
+  color: #58585d;
+}
+.sp-rcr-count.is-some {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--sp-said);
+  color: var(--sp-said-text);
+  font-weight: 700;
+}
+.sp-rcr-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #48484a;
+}
+.sp-rcr .sp-rec-foot-plain {
+  margin: 0 -16px -16px;
+}
