@@ -250,13 +250,15 @@ window.TeamChangeDialog = (function () {
 
   /** @param {string} cid @param {string} aid @param {{ focusTeam?: string, then?: (r: any) => void }} [opts] */
   function open(cid, aid, opts) {
+    // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
+    var made = TeamRequests.madeByStudents(cid, aid);
     var a = (getAssessments(cid) || []).find(function (/** @type {any} */ x) {
       return x && x.id === aid;
     });
     var S = a ? build(cid, aid, a) : null;
     if (!S || !a) return false;
     var o = opts || {};
-    var mine = TeamRequests.madeByStudents(cid, aid).find(function (t) {
+    var mine = made.find(function (t) {
       return t.id === o.focusTeam;
     });
     S.focus = mine ? keyOf(mine.members) : '';
