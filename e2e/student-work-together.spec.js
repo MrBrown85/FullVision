@@ -5,8 +5,7 @@ import { fits } from './student-card-fake.js';
 /* Work Together on the student's page (audio submissions plan, slice G2; artboards 69, 59, 60, 70), in Demo Mode
    at 320, 390 and 430 px, with the live site's CSP. Nothing leaves the browser. */
 
-const SHOTS =
-  '/private/tmp/claude-504/-Users-brown-colin-FullVision/829c2323-1b9b-4712-8b8d-6e4340b4e758/scratchpad/shots/teamstudent';
+const SHOTS = process.env.TEAM_SHOTS || '';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
@@ -53,7 +52,7 @@ for (const width of [320, 390, 430]) {
       await expect(block.getByText('Your teacher says OK first.')).toBeVisible();
       await expect(page.getByText('Same Group as Last Time')).toHaveCount(0);
       await fits(page);
-      if (width === 390) await page.screenshot({ path: SHOTS + '/69.png' });
+      if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/69.png' });
       await block.getByRole('button', { name: 'Start a Group' }).click();
       await expect(code(page)).toBeVisible();
       await expect(code(page).locator('.sp-tm-box')).toHaveCount(4);
@@ -111,7 +110,7 @@ for (const width of [320, 390, 430]) {
       await expect(page.locator('.sp-tm-box')).toHaveText(['B', 'K', 'T', 'V']);
       await expect(join).toBeEnabled();
       await fits(page);
-      if (width === 390) await page.screenshot({ path: SHOTS + '/60.png' });
+      if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/60.png' });
       await join.click();
       await expect(page.getByRole('alert')).toHaveText(/doesn't match a group/);
       await typeCode(page, 'KT');
@@ -150,7 +149,7 @@ for (const width of [320, 390, 430]) {
       await expect(page.getByRole('heading', { name: 'You Can Start Now' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Add Our Work' })).toBeVisible();
       await fits(page);
-      if (width === 390) await page.screenshot({ path: SHOTS + '/70.png' });
+      if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/70.png' });
       await page.evaluate(() => {
         Object.values(window.TeamDataDemo.world().byAid)[0].forEach(t => {
           if (t.members.some(m => m.id === 'demo-cece')) t.state = 'ok';
@@ -158,7 +157,7 @@ for (const width of [320, 390, 430]) {
       });
       await expect(page.getByText('Waiting for Your Teacher’s OK')).toHaveCount(0, { timeout: 6000 });
       await expect(page.getByRole('heading', { name: 'Your Group’s Code' })).toBeVisible();
-      if (width === 390) await page.screenshot({ path: SHOTS + '/59.png' });
+      if (SHOTS && width === 390) await page.screenshot({ path: SHOTS + '/59.png' });
       await page.evaluate(() => {
         Object.values(window.TeamDataDemo.world().byAid)[0].forEach(t => {
           if (t.members.some(m => m.id === 'demo-cece')) t.state = 'no';
