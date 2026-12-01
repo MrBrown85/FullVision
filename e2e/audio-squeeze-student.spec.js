@@ -235,6 +235,57 @@ test('a WAV over 100 MB is no longer refused: it is squeezed and goes up', async
   expect(Math.round(up.ms / 1000)).toBe(1311); // (120 MB - 44) / 96,000 bytes a second
 });
 
+test('a video keeps only its sound: it goes up as Opus audio, without its picture', async ({ page }) => {
+  test.skip(
+    test.info().project.name.startsWith('webkit'),
+    'WebKit records MP4 video, which this Chromium-made clip stands in for',
+  );
+  await start(page);
+  const b64 = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 240 });
+    const g = canvas.getContext('2d');
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const dest = ctx.createMediaStreamDestination();
+    osc.connect(dest);
+    osc.start();
+    const stream = new MediaStream([...canvas.captureStream(15).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8,opus' });
+    const chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    const done = new Promise(r => (rec.onstop = r));
+    const draw = setInterval(
+      () => ((g.fillStyle = '#' + Math.floor(Math.random() * 4095).toString(16)), g.fillRect(0, 0, 320, 240)),
+      60,
+    );
+    rec.start(500);
+    await new Promise(r => setTimeout(r, 2500));
+    rec.stop();
+    await done;
+    clearInterval(draw);
+    const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
+    let bin = '';
+    bytes.forEach(b => (bin += String.fromCharCode(b)));
+    return btoa(bin);
+  });
+  const buffer = Buffer.from(b64, 'base64');
+  await choose(page, { name: 'class-clip.webm', mimeType: 'video/webm', buffer });
+  await expect(page.locator('.sp-rec-row[data-part]')).toHaveCount(1);
+  const [up] = await added(page);
+  expect(up.mime).toBe('audio/webm');
+  expect(up.ms).toBeGreaterThan(2000);
+  const tracks = await page.evaluate(async () => {
+    const list = await window.RecData.list();
+    const urls = await window.RecData.urls(list.find(r => r.summary.parts).assessmentId);
+    const v = document.createElement('video');
+    v.muted = true;
+    v.src = Object.values(urls)[0];
+    await new Promise(r => (v.onloadedmetadata = r));
+    return { width: v.videoWidth, duration: v.duration };
+  });
+  expect(tracks.width).toBe(0); // no picture went up
+});
+
 test('a take already in Opus goes up exactly as recorded', async ({ page }) => {
   test.skip(test.info().project.name.startsWith('webkit'), 'WebKit has no fake microphone here');
   await start(page);
