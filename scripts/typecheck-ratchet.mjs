@@ -27,7 +27,7 @@ export const EXEMPT = [
   /\.min\.js$/,
 ];
 // tsconfig.json's "include" and "exclude", the same folders and exempt files as above.
-export const TSCONFIG_INCLUDE = ['types/globals.d.ts', ...DIRS.map(d => d + '/**/*.js')];
+export const TSCONFIG_INCLUDE = ['types/**/*.d.ts', ...DIRS.map(d => d + '/**/*.js')];
 export const TSCONFIG_EXCLUDE = ['shared/bank-*.js', 'shared/comment-bank.js', 'shared/seed-data.js', '**/*.min.js'];
 
 const hasTsCheck = firstLine => firstLine.replace(/^﻿/, '').trim() === '// @ts-check';

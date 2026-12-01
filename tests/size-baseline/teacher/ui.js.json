@@ -1,0 +1,12 @@
+{
+  "lines": 2807,
+  "functions": {
+    "_helpSync": 63,
+    "addEventListener callback 14": 124,
+    "openColorPop": 97,
+    "openReportProblem": 153,
+    "queueSessionExpiredRetry": 89,
+    "renderStudentHeader": 108,
+    "showConfirm": 57
+  }
+}

@@ -6,26 +6,31 @@
  * ESLint's max-lines-per-function counts them. A function invoked where it is
  * written, such as the closure that wraps a page file, does not count.
  *
- * Functions already longer are listed in tests/function-size-baseline.json by
- * file and name (`teacher/page-assignments.js :: render > forEach callback 2`)
- * with their length: a listed function may not grow, and when it shrinks its
+ * Functions already longer are listed in tests/size-baseline/, by name in
+ * their source file's own small file (`"functions"` in
+ * tests/size-baseline/teacher/page-assignments.js.json, such as
+ * `render > forEach callback 2`), with their length: a listed function may not grow, and when it shrinks its
  * number comes down (`node scripts/size-limits.mjs --update`). A function cut
  * to another file keeps its entry: --update follows it.
  */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  FUNCTION_BASELINE,
+  BASELINE_DIR,
   fileProblems,
   functionProblems,
   longFunctions,
   measure,
-  readBaseline,
+  readBaselines,
   updated,
+  writeBaselines,
 } from '../scripts/size-limits.mjs';
 
 describe('function size limit', () => {
   it('no function is over its limit, and every listed number matches its function', () => {
-    expect(functionProblems(measure(), readBaseline(FUNCTION_BASELINE)).join('\n')).toBe('');
+    expect(functionProblems(measure(), readBaselines().functions).join('\n')).toBe('');
   });
 
   it('names a function by where it sits, and leaves out a closure invoked in place', () => {
@@ -67,5 +72,57 @@ describe('function size limit', () => {
     // New code slipped in beside a move: together they outgrow what left, so none is listed.
     const both = { files: { 'a.js': 2100, 'a-part.js': 1100, 'new.js': 900 }, functions: {} };
     expect(Object.keys(updated(both, { 'a.js': 3000 }, {}).files)).toEqual(['a.js']);
+  });
+
+  it('keeps the baseline as one small file per source file, so two limits in two files never touch the same lines', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-size-'));
+    const dir = path.join(root, BASELINE_DIR);
+    const files = { 'teacher/a.js': 900 };
+    const functions = { 'teacher/a.js :: render': 80, 'teacher/b.js :: big > forEach callback 1': 70 };
+    writeBaselines(files, functions, root);
+    expect(fs.readFileSync(path.join(dir, 'teacher/a.js.json'), 'utf8')).toBe(
+      '{\n  "lines": 900,\n  "functions": {\n    "render": 80\n  }\n}\n',
+    );
+    expect(readBaselines(root)).toEqual({ files, functions });
+    // A limit raised in b.js rewrites b.js's file only.
+    const before = fs.statSync(path.join(dir, 'teacher/a.js.json')).mtimeMs;
+    writeBaselines(files, { ...functions, 'teacher/b.js :: big > forEach callback 1': 75 }, root);
+    expect(fs.statSync(path.join(dir, 'teacher/a.js.json')).mtimeMs).toBe(before);
+    expect(readBaselines(root).functions['teacher/b.js :: big > forEach callback 1']).toBe(75);
+    // A source file with no limit left has no file, and its empty folder goes.
+    writeBaselines({}, { 'teacher/b.js :: big > forEach callback 1': 75 }, root);
+    expect(fs.existsSync(path.join(dir, 'teacher/a.js.json'))).toBe(false);
+    writeBaselines({}, {}, root);
+    expect(fs.existsSync(path.join(dir, 'teacher'))).toBe(false);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('a grown file or function fails against the folder', () => {
+    const { files, functions } = readBaselines();
+    const [file, limit] = Object.entries(files)[0];
+    const [key, fnLimit] = Object.entries(functions)[0];
+    const [src, name] = key.split(' :: ');
+    const grown = {
+      files: { [file]: limit + 1 },
+      functions: { [key]: { lines: fnLimit + 1, line: 1, file: src, name } },
+    };
+    expect(fileProblems(grown, { [file]: limit })[0]).toContain('may not grow past');
+    expect(functionProblems(grown, { [key]: fnLimit })[0]).toContain('may not grow past');
+  });
+
+  it('the old one-file baselines are gone and stay gone', () => {
+    const root = path.resolve(import.meta.dirname, '..');
+    expect(fs.existsSync(path.join(root, 'tests/file-size-baseline.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'tests/function-size-baseline.json'))).toBe(false);
+    const stray = [];
+    const walk = rel => {
+      for (const e of fs.readdirSync(path.join(root, BASELINE_DIR, rel), { withFileTypes: true })) {
+        const sub = rel ? rel + '/' + e.name : e.name;
+        if (e.isDirectory()) walk(sub);
+        else if (!e.name.endsWith('.js.json')) stray.push(sub);
+      }
+    };
+    walk('');
+    expect(stray).toEqual([]);
   });
 });

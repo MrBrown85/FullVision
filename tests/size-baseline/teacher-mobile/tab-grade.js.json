@@ -1,0 +1,16 @@
+{
+  "lines": 3606,
+  "functions": {
+    "_checklistHtml": 51,
+    "_criterionGroupHtml": 74,
+    "_renderLiveFilterSheet": 70,
+    "_renderStudentCard": 111,
+    "_rowHtml": 64,
+    "_toReturnHtml": 61,
+    "openRowMenu": 75,
+    "readerModel": 60,
+    "renderPicker": 114,
+    "renderSwiper": 127,
+    "setupSwiper": 107
+  }
+}
