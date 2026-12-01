@@ -2333,6 +2333,7 @@
     'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
   });
+  Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES); // Work Together's routes (s/team-data-live.js)
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });
