@@ -8,10 +8,21 @@
      set_assessment_recording   a piece's six recording settings (saveSettings, for the New Assessment rows)
    A part's sound is read through the bucket's own rule (fv_private.audio_read_allowed: a part sent in a class of
    this teacher's): a 60-second link, fetched whole into this page, played from an object URL that release() lets go.
-   A piece's settings are read with its Student Work answers (RecordingData.settings), which carry them. */
+   A piece's settings are read with its Student Work answers (RecordingData.settings), which carry them.
+
+   What the list gives is put in RecordingData's shape here (shared/data-recordings-shape.js checks it again):
+   - of() is the newest sending of the student's (or their group's) piece; a piece sent as a link only has one too,
+     with no parts. Its status is 'returned' once the grade was returned after it was sent (the class's grade return
+     rows), else 'sent'. members are the student's group on the piece (getStudentWorkGroup) and whoever recorded or
+     speaks in a part, named from the class list.
+   - first.parts take their bars from the part of the same id now when its kept ranges are the same; else none.
+   - minutes() counts each student's newest sending once, and none that was returned.
+   - saveComments leaves out a comment with no words unless it is a mark (the database refuses the whole list for
+     one), and a criterion that is not a server id.
+   - refresh() answers { changed } so RecordingData.sync draws the screens again only when something came in. */
 (function () {
   var BUCKET = 'student-audio';
-  /** @type {Record<string, { recordings: any[], links: any[] }>} */
+  /** @type {Record<string, { recordings: any[], links: any[], all?: any[] | null }>} */
   var cache = {};
 
   function sb() {
@@ -39,18 +50,62 @@
     };
   }
 
-  /** The teacher's Recording for one sent recording. @param {any} r @param {any} link */
-  function recording(r, link) {
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /** A name and initials for a student of the class. @param {string} cid @param {string} sid */
+  function person(cid, sid) {
+    var st = (typeof getStudents === 'function' ? getStudents(cid) || [] : []).find(
+      (/** @type {any} */ x) => x && x.id === sid,
+    );
+    var name = st ? (typeof displayName === 'function' ? displayName(st) : st.firstName || '') : 'A Student';
+    var words = String(name || '?')
+      .trim()
+      .split(/\s+/);
+    var initials = (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase();
+    return { id: sid, name: name, initials: initials };
+  }
+
+  /** The student's group on the piece, and whoever recorded or speaks in a part. @param {string} cid @param {any} r */
+  function membersOf(cid, r) {
+    var ids = [r.enrollment_id];
+    var g =
+      typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, r.enrollment_id, r.assessment_id) : null;
+    ids = ids.concat((g && g.members) || []);
+    (r.parts || []).forEach((/** @type {any} */ p) => (ids = ids.concat([p.by], p.speakers || [])));
+    return ids.filter((id, i) => id && ids.indexOf(id) === i).map((/** @type {string} */ id) => person(cid, id));
+  }
+
+  /** Returned: the grade went back to the student after this sending. @param {string} cid @param {any} r */
+  function statusOf(cid, r) {
+    var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, r.enrollment_id, r.assessment_id) : null;
+    var back = row && !row.is_draft && row.returned_at;
+    return back && (!r.sent_at || Date.parse(row.returned_at) >= Date.parse(r.sent_at)) ? 'returned' : 'sent';
+  }
+
+  /** The first sending's parts, each with this sending's bars where the part is the same. @param {any} r */
+  function firstParts(r) {
+    var now = (r.parts || []).map(partOf);
+    return (r.first.parts || []).map(function (/** @type {any} */ x) {
+      var p = partOf(x);
+      var same = now.find((/** @type {any} */ n) => n.id === p.id && JSON.stringify(n.keep) === JSON.stringify(p.keep));
+      p.peaks = same ? same.peaks : [];
+      if (!p.at && same) p.at = same.at;
+      return p;
+    });
+  }
+
+  /** The teacher's Recording for one sent recording. @param {string} cid @param {any} r @param {any} link */
+  function recording(cid, r, link) {
     return {
       assessmentId: r.assessment_id,
       submissionId: r.submission_id,
       parts: (r.parts || []).map(partOf),
       version: Number(r.version) || 1,
       // Sent Again: the first sending, to compare with this one (null for a first sending).
-      first: r.first ? { sentAt: r.first.sent_at || null, parts: (r.first.parts || []).map(partOf) } : null,
-      members: [],
+      first: r.first ? { sentAt: r.first.sent_at || null, parts: firstParts(r) } : null,
+      members: membersOf(cid, r),
       me: r.enrollment_id,
-      status: 'sent',
+      status: statusOf(cid, r),
       sentAt: r.sent_at || null,
       sentBy: r.sent_by || null,
       link: link ? { url: link.url, at: link.at } : null,
@@ -62,18 +117,48 @@
     };
   }
 
-  /* The class's recording for a student on a piece: theirs, or their group's (a part they recorded or speak in). */
+  /** Newest first: the higher version, then the later sending. @param {any} a @param {any} b */
+  function newer(a, b) {
+    return (
+      (Number(b.version) || 1) - (Number(a.version) || 1) || String(b.sent_at || '').localeCompare(a.sent_at || '')
+    );
+  }
+
+  /** Every piece's sendings, newest of each student first, with a link-only sending as one with no parts. @param {any} c */
+  function sendings(c) {
+    var recs = c.recordings.slice();
+    c.links.forEach(function (/** @type {any} */ l) {
+      if (recs.some((/** @type {any} */ r) => r.submission_id === l.submission_id)) return;
+      recs.push({
+        submission_id: l.submission_id,
+        assessment_id: l.assessment_id,
+        enrollment_id: l.enrollment_id,
+        sent_by: l.sent_by,
+        sent_at: l.at,
+        version: l.version || 1,
+        parts: [],
+        comments: [],
+      });
+    });
+    return recs.sort(newer);
+  }
+
+  /* The class's newest recording for a student on a piece: theirs, or their group's (a part they recorded or speak
+     in, or a group they are in). */
   function find(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
     var c = cache[cid];
     if (!c) return null;
-    var mine = c.recordings.filter((/** @type {any} */ r) => r.assessment_id === aid);
-    return (
+    var mine = (c.all || (c.all = sendings(c))).filter((/** @type {any} */ r) => r.assessment_id === aid);
+    var g = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
+    var group = (g && g.members) || [];
+    var hit =
       mine.find((/** @type {any} */ r) => r.enrollment_id === sid) ||
+      mine.find((/** @type {any} */ r) => group.indexOf(r.enrollment_id) >= 0) ||
       mine.find((/** @type {any} */ r) =>
         (r.parts || []).some((/** @type {any} */ p) => p.by === sid || (p.speakers || []).indexOf(sid) >= 0),
-      ) ||
-      null
-    );
+      );
+    // The newest sending of whoever sent it (mine is newest first).
+    return hit ? mine.find((/** @type {any} */ r) => r.enrollment_id === hit.enrollment_id) : null;
   }
 
   function linkOf(/** @type {string} */ cid, /** @type {string} */ subId) {
@@ -93,7 +178,7 @@
   var api = {
     of: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
       var r = find(cid, aid, sid);
-      return r ? recording(r, linkOf(cid, r.submission_id)) : null;
+      return r ? recording(cid, r, linkOf(cid, r.submission_id)) : null;
     },
     refresh: function (/** @type {string} */ cid) {
       if (typeof _callRpcWithAuthGuard !== 'function') return Promise.resolve();
@@ -105,8 +190,10 @@
       );
       return Promise.resolve(asked).then(function (/** @type {any} */ res) {
         var data = res && !res.error ? (typeof _rpcObject === 'function' ? _rpcObject(res.data) : res.data) : null;
-        if (!data || !Array.isArray(data.recordings)) return;
-        cache[cid] = { recordings: data.recordings, links: data.links || [] };
+        if (!data || !Array.isArray(data.recordings)) return { changed: false };
+        var was = cache[cid] ? JSON.stringify([cache[cid].recordings, cache[cid].links]) : null;
+        cache[cid] = { recordings: data.recordings, links: data.links || [], all: null };
+        return { changed: was !== JSON.stringify([cache[cid].recordings, cache[cid].links]) };
       });
     },
     openPart: function (/** @type {string} */ cid, /** @type {any} */ part) {
@@ -124,7 +211,8 @@
         })
         .then(function (/** @type {Blob} */ blob) {
           var url = URL.createObjectURL(blob);
-          return { url: url, release: () => URL.revokeObjectURL(url) };
+          // The file goes with its address, so the player can decode it on a device that cannot play its type.
+          return { url: url, blob: blob, release: () => URL.revokeObjectURL(url) };
         });
     },
     comments: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
@@ -139,12 +227,14 @@
     ) {
       var r = find(cid, aid, sid);
       if (!r) return Promise.reject(new Error('not_found'));
-      var clean = (list || []).map((/** @type {any} */ c) => ({
-        id: String(c.id),
-        at: Math.max(0, Math.round(c.at)),
-        crit: c.crit || null,
-        text: c.text,
-      }));
+      var clean = (list || [])
+        .filter((/** @type {any} */ c) => /^mk-/.test(String(c.id)) || String(c.text || '').trim())
+        .map((/** @type {any} */ c) => ({
+          id: String(c.id),
+          at: Math.max(0, Math.round(c.at)),
+          crit: UUID.test(String(c.crit || '')) ? c.crit : null,
+          text: String(c.text || ''),
+        }));
       r.comments = clean;
       var key = typeof _newEntryId === 'function' ? _newEntryId() : undefined;
       return write('save_recording_comments', {
@@ -179,9 +269,13 @@
     minutes: function (/** @type {string} */ cid, /** @type {string} */ aid) {
       var c = cache[cid];
       if (!c || !M()) return 0;
-      var recs = c.recordings
-        .filter((/** @type {any} */ r) => r.assessment_id === aid)
-        .map((/** @type {any} */ r) => recording(r, null));
+      // Each student's newest sending once: a group's is counted for the one who sent it.
+      var seen = /** @type {Record<string, boolean>} */ ({});
+      var recs = (c.all || (c.all = sendings(c)))
+        .filter(
+          (/** @type {any} */ r) => r.assessment_id === aid && !seen[r.enrollment_id] && (seen[r.enrollment_id] = true),
+        )
+        .map((/** @type {any} */ r) => ({ status: statusOf(cid, r), parts: (r.parts || []).map(partOf) }));
       return M().minutesToGrade(recs);
     },
     /** A piece's recording settings: { takes_recording, recording_minutes, recording_minutes_per, takes_link,
