@@ -22,6 +22,10 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 - Keep your work in one pull request for your area. Set auto-merge when it opens and confirm it (`gh pr view N --json autoMergeRequest`).
 - Never delete or loosen a test to make your change pass. When a redesign replaces a screen, port its behaviour tests to the new screen.
 
+## Several pull requests, and a red check
+
+Read "More than one pull request" and "A red check" in `docs/testing.md`. Ask for your place in the order before you open a pull request. Never push to a pull request whose run is still going.
+
 ## Before the pull request opens
 
 Run the whole of "Before a pull request opens" in `docs/testing.md`: the full unit suite, both type checks, your browser spec, the wide-font run for anything with layout, `TZ=UTC` for anything with dates, the slowed CPU for anything with timing, WebKit for the student page, and the registrations for any new file.
