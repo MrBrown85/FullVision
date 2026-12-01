@@ -231,6 +231,12 @@ function releasePrints() {
 let wasOpen;
 let realFetch;
 beforeEach(() => {
+  // The cards here are made in November 2026 and work until fixed days of
+  // that school year (Jan 29 and Jun 25, 2027); a card past its last day
+  // reads Past Its Last Day. The clock is set inside the year so none of
+  // these age; they failed on the real clock from Jan 30, 2027.
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-11-20T19:00:00Z'));
   localStorage.clear();
   sessionStorage.clear();
   StudentCards._reset();
@@ -252,6 +258,7 @@ afterEach(async () => {
   // test's stand-in window is still there, never after, whichever test printed last.
   await sheetOff();
   releasePrints();
+  vi.useRealTimers();
   document.querySelector = realQuery;
   DashClassManager.classManagerOpen = wasOpen.open;
   DashClassManager.renderClassManager = wasOpen.draw;
