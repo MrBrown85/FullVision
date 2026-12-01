@@ -1,0 +1,227 @@
+// @ts-check
+/* TakeSyncLive: the live half of TakeSync (s/take-sync.js; docs/plans/audio-submissions-plan.md, "A take is saved to
+   the server as it is recorded"). The queue (s/take-sync-queue.js) calls start, links, put, drop, list and read; each
+   asks the student-submit edge function's rec-take-* routes (supabase/functions/student-submit/take-routes.ts)
+   through StudentPage.askClass, with the student's own session, and the database holds every rule
+   (migrations/2026120107_recording_takes.sql). Every call resolves, or rejects with an Error whose message is one of
+   the seam's codes: piece_too_big, piece_conflict, too_many_pieces, link_expired, take_gone, session_ended, or
+   network for anything else (the queue waits and tries again).
+
+   - The take's id on the server is the device's own (TakeSync makes a UUID), so the same take started again after a
+     sign-in is the same take. A device without crypto.randomUUID makes another kind of id; it is turned into a UUID
+     the same way every time.
+   - A newer take replaces the student's older one for that piece, as the Demo half does: the server answers
+     take_exists naming the older, and the start is asked again naming it. Within 60 seconds of a piece of the older
+     landing from another device the server refuses (elsewhere) and the queue tries again later.
+   - A piece goes straight to its one-time upload link (PUT, application/octet-stream, with keepalive as the page
+     closes). Then one rec-take-links call with no new names tells the server the piece's length and answers whether
+     it landed and with what size: a repeat of a landed piece with the same size succeeds, another size is
+     piece_conflict. The server never reads a piece; the length is only for the time a recovery shows.
+   - The student TakeSync is told (TakeSync.as) is the enrollment the page is signed in as: every call names it, and
+     askClass refuses a call for anyone else (other_student, answered here as session_ended).
+   - A recovery reads the pieces' 60-second download links 200 at a time and fetches each once. */
+(function () {
+  var MAX_PIECE = 262144;
+  var MAX_PIECES = 1100;
+  var READ_BATCH = 200;
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  /** @type {Record<string, string>} what the routes say, as the seam's codes */
+  var CODES = { gone: 'take_gone', signed_out: 'session_ended', other_student: 'session_ended' };
+  CODES.card_locked = 'session_ended';
+  CODES.card_stopped = 'session_ended';
+  CODES.card_expired = 'session_ended';
+
+  /** A take's id on the server: the device's UUID, or a UUID made from its other kind of id. @param {string} id */
+  function liveId(id) {
+    var s = String(id || '').toLowerCase();
+    if (UUID.test(s)) return s;
+    var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a];
+    for (var i = 0; i < s.length; i++) {
+      for (var j = 0; j < 4; j++) h[j] = Math.imul(h[j] ^ s.charCodeAt(i), 0x5bd1e995 + j * 2) >>> 0;
+    }
+    var hex = h.map(n => ('00000000' + n.toString(16)).slice(-8)).join('');
+    return [hex.slice(0, 8), hex.slice(8, 12), '4' + hex.slice(13, 16), '8' + hex.slice(17, 20), hex.slice(20)].join(
+      '-',
+    );
+  }
+
+  /** One route as the student; a good answer, or a rejection with the seam's code. @param {string} route @param {any} body @param {string} student */
+  function ask(route, body, student) {
+    var page = /** @type {any} */ (window).StudentPage;
+    if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
+    return Promise.resolve(page.askClass(route, body, student || undefined)).then(
+      function (/** @type {any} */ r) {
+        if (r && r.ok === true) return r;
+        var code = (r && r.error) || 'network';
+        throw new Error(CODES[code] || code);
+      },
+      function () {
+        throw new Error('network');
+      },
+    );
+  }
+
+  /** The take begun on the server, replacing the student's older take of the piece by naming it. @param {any} take */
+  function startLive(take) {
+    var page = /** @type {any} */ (window).StudentPage;
+    var body = { assessment_id: take.aid, take_id: liveId(take.id), mime: take.mime };
+    if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
+    return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(
+      function (/** @type {any} */ r) {
+        if (r && r.ok === true) return { takeId: body.take_id };
+        if (r && r.error === 'take_exists' && r.take_id) {
+          var again = Object.assign({ replace_take: r.take_id }, body);
+          return ask('rec-take-start', again, take.student).then(() => ({ takeId: body.take_id }));
+        }
+        var code = (r && r.error) || 'network';
+        throw new Error(CODES[code] || code);
+      },
+      function () {
+        throw new Error('network');
+      },
+    );
+  }
+
+  /** @param {any} take @param {number} from @param {number} count */
+  function links(take, from, count) {
+    if (from >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
+    var body = { take_id: liveId(take.id), from: from, count: Math.max(0, Math.min(60, count)) };
+    return ask('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+      /** @type {string[]} */
+      var out = [];
+      (r.links || []).forEach(function (/** @type {any} */ l) {
+        if (l && l.seq >= from && typeof l.url === 'string') out[l.seq - from] = l.url;
+      });
+      return {
+        links: out,
+        landed: (r.landed || []).map((/** @type {number[]} */ x) => ({ seq: x[0], bytes: x[1] })),
+        expiresAt: String(r.expires_at || new Date(Date.now() + 900000).toISOString()),
+      };
+    });
+  }
+
+  /** The piece's length told, and whether it landed with this size. @param {any} take @param {number} seq @param {Blob} blob @param {number} ms */
+  function confirm(take, seq, blob, ms) {
+    var body = { take_id: liveId(take.id), from: seq, count: 0, ms: ms > 0 ? [[seq, Math.min(600000, ms)]] : null };
+    return ask('rec-take-links', body, take.student).then(function (/** @type {any} */ r) {
+      var got = (r.landed || []).filter((/** @type {number[]} */ x) => x[0] === seq)[0];
+      if (!got) throw new Error('network');
+      if (got[1] !== blob.size) throw new Error('piece_conflict');
+    });
+  }
+
+  /** What Storage's answer to an upload means: landed (or a repeat), expired, too big, or try again. @param {Response} res @param {string} text */
+  function uploadCode(res, text) {
+    if (res.ok || res.status === 409 || /already exists|duplicate|"409"/i.test(text)) return '';
+    if (res.status === 413 || /payload too large|maximum allowed size|"413"/i.test(text)) return 'piece_too_big';
+    if (res.status === 400 || res.status === 401 || res.status === 403) return 'link_expired';
+    return 'network';
+  }
+
+  /** @param {any} take @param {number} seq @param {string} link @param {Blob} blob @param {number} ms @param {{ keepalive?: boolean }} [opts] */
+  function put(take, seq, link, blob, ms, opts) {
+    if (!blob || blob.size > MAX_PIECE) return Promise.reject(new Error('piece_too_big'));
+    if (seq >= MAX_PIECES) return Promise.reject(new Error('too_many_pieces'));
+    if (!/^https:\/\//.test(String(link || ''))) return Promise.reject(new Error('link_expired'));
+    var init = /** @type {RequestInit} */ ({
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'false' },
+      body: blob,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      keepalive: !!(opts && opts.keepalive),
+    });
+    return fetch(link, init).then(
+      function (res) {
+        return res
+          .text()
+          .then(
+            t => t,
+            () => '',
+          )
+          .then(function (text) {
+            var code = uploadCode(res, text);
+            if (code) throw new Error(code);
+            return confirm(take, seq, blob, ms);
+          });
+      },
+      function () {
+        throw new Error('network');
+      },
+    );
+  }
+
+  /** @param {any} take */
+  function drop(take) {
+    return ask('rec-take-drop', { take_id: liveId(take.id) }, take.student).then(function () {});
+  }
+
+  /** The student's take of the piece, as the seam gives it, or null when it has no run from piece 0. @param {any} t */
+  function unfinished(t) {
+    if (!t || !t.take_id || !(t.pieces > 0)) return null;
+    return {
+      takeId: String(t.take_id),
+      pieces: t.pieces,
+      ms: Math.max(0, Math.round(t.ms || 0)),
+      mime: String(t.mime || ''),
+      lastAt: new Date(t.last_at || t.started_at).toISOString(),
+      elsewhere: t.elsewhere === true,
+    };
+  }
+
+  /** @param {string} aid @param {string} student */
+  function list(aid, student) {
+    return ask('rec-take-list', { assessment_id: aid }, student).then(function (/** @type {any} */ r) {
+      return unfinished((r.takes || []).filter((/** @type {any} */ t) => t && t.assessment_id === aid)[0]);
+    });
+  }
+
+  /** One piece through its download link. @param {string} url */
+  function fetchPiece(url) {
+    if (!/^https:\/\//.test(String(url || ''))) return Promise.reject(new Error('network'));
+    return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
+      function (res) {
+        if (!res.ok) throw new Error('network');
+        return res.blob();
+      },
+      function () {
+        throw new Error('network');
+      },
+    );
+  }
+
+  /** The run's pieces, 200 names at a time, each fetched once, in order. @param {any} u @param {string} student */
+  async function pieces(u, student) {
+    /** @type {Blob[]} */
+    var out = [];
+    while (out.length < u.pieces) {
+      var r = await ask('rec-take-read', { take_id: u.takeId, from: out.length }, student);
+      var run = (r.pieces || []).filter((/** @type {any} */ p, /** @type {number} */ i) => p.seq === out.length + i);
+      if (!run.length) throw new Error('network');
+      var got = await Promise.all(run.slice(0, u.pieces - out.length).map((/** @type {any} */ p) => fetchPiece(p.url)));
+      out = out.concat(got);
+    }
+    return out;
+  }
+
+  /** @param {string} aid @param {string} student */
+  function read(aid, student) {
+    return list(aid, student).then(function (u) {
+      if (!u) return null;
+      return pieces(u, student).then(blobs => ({ mime: u.mime, ms: u.ms, pieces: blobs }));
+    });
+  }
+
+  /** @type {any} */ (window).TakeSyncLive = {
+    start: startLive,
+    links: links,
+    put: put,
+    drop: drop,
+    list: list,
+    read: read,
+    liveId: liveId,
+    /** The routes this module asks, for the page's allow-list (s/app.js, CLASS_ROUTES). */
+    ROUTES: { 'rec-take-start': 1, 'rec-take-links': 1, 'rec-take-list': 1, 'rec-take-read': 1, 'rec-take-drop': 1 },
+  };
+})();
