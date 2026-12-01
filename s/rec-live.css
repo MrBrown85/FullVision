@@ -268,7 +268,7 @@
 .sp-rec-seg button::after {
   content: '';
   position: absolute;
-  inset: -6px -2px;
+  inset: -6px 0;
 }
 .sp-rec-size {
   width: 40px;
@@ -388,7 +388,7 @@
 .sp-rec-speed::after {
   content: '';
   position: absolute;
-  inset: -7px -4px;
+  inset: -7px 0;
 }
 .sp-rec-saved {
   width: 100%;

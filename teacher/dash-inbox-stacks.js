@@ -68,6 +68,7 @@ window.DashInboxStacks = (function () {
   /** What a stack's top sheet shows: the page, a paper hand-in, or a lined sheet.
    * @param {string} cid @param {string} aid @param {any} top */
   function _sheetInner(cid, aid, top) {
+    if (top && top.rec) return AssignAudioInbox.sheetHtml(top.rec);
     if (top && top.file)
       return (
         '<img class="dash-inbox-stack-img" draggable="false" data-work-pic data-dash-stack-pic="' +
@@ -114,7 +115,9 @@ window.DashInboxStacks = (function () {
       esc(s.aid) +
       '">' +
       esc(s.title) +
-      '</button></div></div>'
+      '</button>' +
+      (window.AssignAudioInbox ? AssignAudioInbox.minHtml(cid, s) : '') +
+      '</div></div>'
     );
   }
 
@@ -129,6 +132,7 @@ window.DashInboxStacks = (function () {
       : it.paper
         ? '<span class="dash-inbox-stack-note">' + esc(it.name) + '<span>Handed In on Paper</span></span>'
         : '<span class="dash-inbox-stack-lines" aria-hidden="true"></span>';
+    if (it.rec) face = AssignAudioInbox.sheetHtml(it.rec);
     var when = _when(cid, it.at);
     return (
       '<li><button type="button" class="dash-inbox-page" data-dash-inbox="stack-page" data-aid="' +

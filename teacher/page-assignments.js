@@ -2607,6 +2607,7 @@ window.PageAssignments = (function () {
     if (overlay) overlay.remove();
     CritComment.drop();
     if (window.RubricPrint) RubricPrint.destroy();
+    if (window.AssignAudioPlay) AssignAudioPlay.stop();
 
     // Remove globals
     delete window._pageSwitchCourse;
