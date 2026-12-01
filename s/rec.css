@@ -25,6 +25,13 @@
 .sp-rec-nav-mid {
   justify-content: space-between;
 }
+.sp-rec-nav-solo {
+  justify-content: center;
+}
+.sp-rec-nav-solo .sp-rec-nav-words {
+  align-items: center;
+  text-align: center;
+}
 .sp-rec-nav-words {
   display: flex;
   flex-direction: column;
@@ -139,6 +146,12 @@ div.sp-rec-center {
 .sp-rec-btn {
   width: 100%;
   gap: 8px;
+}
+.sp-rec-btn {
+  white-space: nowrap;
+}
+.sp-rec-rename-btns .sp-btn {
+  padding: 0 8px;
 }
 .sp-rec-danger {
   color: var(--sp-red);

@@ -264,5 +264,5 @@ window.RecFlow = (function () {
     return begin(S, R, true);
   }
 
-  return { begin: begin, stop: stop, cancel: cancel, again: again, keep: keep, keepSaved: keepSaved, startOver: startOver, check: check, upload: upload, drop: drop, clear: clear };
+  return { begin: begin, stop: stop, cancel: cancel, again: again, keep: keep, keepSaved: keepSaved, startOver: startOver, check: check, leftOver: leftOver, upload: upload, drop: drop, clear: clear };
 })();

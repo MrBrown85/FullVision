@@ -70,7 +70,7 @@ window.RecUi = (function () {
         ? '<button type="button" class="sp-head-icon sp-rec-back" data-act="' + o.back + '" aria-label="Back">' + icon('back', 22, 2.2) + '</button>'
         : '';
     return (
-      '<header class="sp-rec-nav' + (o.center ? ' sp-rec-nav-mid' : '') + '">' + left +
+      '<header class="sp-rec-nav' + (o.center ? (o.cancel ? ' sp-rec-nav-mid' : ' sp-rec-nav-solo') : '') + '">' + left +
       '<div class="sp-rec-nav-words"><h1 class="sp-rec-nav-title" id="sp-rec-title" tabindex="-1">' + esc(o.title) + '</h1>' +
       (o.sub ? '<span class="sp-rec-nav-sub">' + esc(o.sub) + '</span>' : '') + '</div>' +
       (o.right || (o.center && o.cancel ? '<span class="sp-rec-nav-gap"></span>' : '')) + '</header>'

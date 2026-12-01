@@ -119,16 +119,30 @@ window.RecStudent = (function () {
     });
   }
 
-  /** s/send.js opening a piece: a recording already started opens on Your Recording. True when handled here. @param {string} id @param {boolean} replace @param {() => void} fallback */
+  var through = ''; // a piece s/send.js is opening after this file let it through
+
+  /** s/send.js opening a piece: a recording already started, or one a call or a reload cut short, opens on its own screen. True when handled here. @param {string} id @param {boolean} replace @param {() => void} fallback */
   function open(id, replace, fallback) {
     if (!on() || replace) return false;
+    if (through === id) {
+      through = '';
+      return false;
+    }
     if (!cache) {
       warm(fallback);
       return true;
     }
     var e = entry(id);
-    if (!e || !e.settings.takesRecording || !e.summary || !e.summary.parts) return false;
-    enter(id, 'list');
+    if (!e || !e.settings.takesRecording) return false;
+    if (e.summary && e.summary.parts) {
+      enter(id, 'list');
+      return true;
+    }
+    window.RecFlow.leftOver(S, { aid: id, uploads: [] }).then(function (key) {
+      if (key) return enter(id, 'list');
+      through = id;
+      fallback();
+    });
     return true;
   }
 
