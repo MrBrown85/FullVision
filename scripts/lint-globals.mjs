@@ -149,6 +149,8 @@ function runtimeScriptsOf(htmlRel, tagged) {
       if (!m) continue;
       const rel = m[1].startsWith('/') ? m[1].slice(1) : path.posix.normalize(path.posix.join(dir, m[1]));
       if (seen.has(rel) || !fs.existsSync(path.join(root, rel))) continue;
+      // A worker (shared/transcribe-worker.js) runs in its own scope with its own modules, not in the page's.
+      if (/-worker\.js$/.test(rel) || rel.startsWith('vendor/transformers/')) continue;
       seen.add(rel);
       found.push(rel);
       queue.push(rel);
