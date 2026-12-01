@@ -151,8 +151,9 @@ test('nothing waiting: the tile is one 64 px line and Bulletins takes the column
   const taking = await page.evaluate(() => DashInboxQueue.build(getActiveCourse(), {}).taking.slice(0, 2));
   expect(taking.length).toBeGreaterThan(0);
   await page.setViewportSize({ width: 1700, height: 900 });
+  // How many chips fit depends on the data and the font: the rule itself is asserted below (the chip rule).
   const chips = page.locator('.dash-inbox-chip:visible');
-  await expect(chips).toHaveCount(taking.length);
+  await expect.poll(() => chips.count()).toBeGreaterThan(0);
   await expect(chips.first()).toContainText(taking[0].notin + ' Not In');
   await expect(chips.first()).toHaveAttribute('aria-label', new RegExp(taking[0].title));
   await shot(page, 'r5-wide');
@@ -294,6 +295,73 @@ for (const size of [
         };
       });
       expect(inside).toEqual({ across: true, targets: true });
+    });
+  }
+}
+
+/* The chip rule (teacher/dash-inbox.js fitChips), for any data and font: the chips share the row. A title is whole
+   whenever the row has room for it; short of room the longer title is cut with an ellipsis, down to a floor of about
+   nine letters, before a chip is left out; the count ("16 Not In") is never cut or wrapped; every chip shown lies inside
+   the row and nothing overflows. (Before Dec 1 2026 this was "two chips at 1700 wide", which was a fact about the old
+   Demo data in one font.) */
+async function chipRule(page) {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const head = document.querySelector('#dash-inbox .dash-inbox-head');
+    const row = head.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(head).columnGap) || 0;
+    const all = [...head.querySelectorAll('.dash-inbox-chip')];
+    const shown = all.filter(c => c.offsetParent);
+    const caught = head.querySelector('.dash-inbox-caught-up').getBoundingClientRect();
+    const next = shown.length
+      ? shown[0].getBoundingClientRect()
+      : head.querySelector('[data-dash-inbox="targets-open"]').getBoundingClientRect();
+    // Free space in the row: between All Caught Up and what follows it (the chips, or Add Work).
+    const free = next.left - caught.right - gap;
+    const out = [];
+    if (head.scrollWidth > head.clientWidth + 0.5) out.push('the row overflows');
+    for (const c of shown) {
+      const r = c.getBoundingClientRect();
+      const t = c.querySelector('.dash-inbox-chip-title');
+      const b = c.querySelector('b');
+      if (r.left < row.left - 0.5 || r.right > row.right + 0.5) out.push('a chip is outside the row');
+      if (b.scrollWidth > b.clientWidth + 0.5 || b.getBoundingClientRect().height > 24)
+        out.push('the count is cut or wraps');
+      // A title cut while the row still has room for its full width.
+      const missing = t.scrollWidth - t.clientWidth;
+      if (missing > 0.5 && free >= missing + gap) out.push('a title is cut though there is room: ' + t.textContent);
+    }
+    // A chip left out only when it could not fit even at its shortest.
+    const left = all.filter(c => !c.offsetParent);
+    if (left.length) {
+      const c = left[0];
+      const box = head.querySelector('.dash-inbox-chips');
+      const boxWasCut = box.classList.contains('is-cut');
+      box.classList.remove('is-cut');
+      c.classList.remove('is-cut');
+      c.classList.add('is-short');
+      const w = c.getBoundingClientRect().width;
+      c.classList.remove('is-short');
+      c.classList.add('is-cut');
+      if (boxWasCut) box.classList.add('is-cut');
+      if (free >= w + gap) out.push('a chip is left out though it fits at its shortest: ' + c.textContent);
+    }
+    return { out, shown: shown.length, pieces: all.length, free: Math.round(free) };
+  });
+}
+
+for (const width of [1366, 1536, 1700, 1920]) {
+  for (const font of FONTS) {
+    test(`the chips share the row: ${width} wide in the ${font} font`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      await useFont(page, font);
+      await page.waitForTimeout(400);
+      expect(await tileHeight(page)).toBe(64);
+      const got = await chipRule(page);
+      expect(got.out, JSON.stringify(got)).toEqual([]);
+      // With students not in on a piece, a chip shows whenever one fits at all; the widest rows show them all.
+      if (width >= 1920 && font === 'page') expect(got.shown, JSON.stringify(got)).toBeGreaterThan(0);
     });
   }
 }
