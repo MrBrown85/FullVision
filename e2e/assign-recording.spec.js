@@ -322,7 +322,9 @@ test('plays, seeks and goes on to the next at four times slower CPU', async ({ p
   await page.waitForTimeout(600);
   expect(Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(at);
   const heads = await page.evaluate(() => ((window.__playheadsDone = true), window.__playheads.slice()));
-  expect(heads.length).toBeGreaterThan(5);
+  // It moved on (a slow runner paints few frames), and never back.
+  expect(heads.length).toBeGreaterThan(1);
+  expect(heads[heads.length - 1]).toBeGreaterThan(heads[0]);
   expect(heads.filter((x, i) => i > 0 && x < heads[i - 1])).toEqual([]);
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Play');
