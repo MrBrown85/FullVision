@@ -265,11 +265,11 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     expect(page.calls).toEqual([]);
   });
 
-  it('a piece past its due date: Sending Late, and the work is marked Late; work on a graded piece is locked at once', async () => {
+  it('a piece past its due date: Sending Late shows only the due date, and the work is marked Late; work on a graded piece is locked at once', async () => {
     const { page } = await demo();
     await openSend(page, 'Disease Research Poster');
-    expect(text(page, '.sp-send-late')).toBe('This will be marked Late.');
-    expect(text(page, '.sp-send-due')).toMatch(/^Due \w{3}, \S+ \d+$/);
+    expect(text(page, '.sp-send-late-panel .sp-send-due')).toMatch(/^Due \w{3}, \S+ \d+$/);
+    expect(page.root().querySelector('.sp-send-late-panel').textContent).not.toMatch(/marked Late/);
     // It takes photos only.
     expect([...page.root().querySelectorAll('.sp-send-input')].map(i => i.getAttribute('accept'))).toEqual([
       'image/*',

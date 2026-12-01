@@ -101,14 +101,15 @@ for (const [where, device] of [
 test.describe('on a phone, late and closed', () => {
   test.use(PHONE);
 
-  test('a piece past its due date says it will be marked Late; a closed piece says to hand it in on paper', async ({
+  test('a piece past its due date shows its due date in the Sending Late panel; a closed piece says to hand it in on paper', async ({
     page,
   }) => {
     const { posts } = await demo(page);
     await expect(page.getByText('Hand this one in on paper')).toHaveCount(1);
     const poster = page.locator('.sp-piece', { hasText: 'Disease Research Poster' });
     await poster.getByRole('button', { name: 'Send My Work' }).click();
-    await expect(page.getByText('This will be marked Late.')).toBeVisible();
+    await expect(page.locator('.sp-send-late-panel .sp-send-due')).toBeVisible();
+    await expect(page.getByText('marked Late')).toHaveCount(0);
     await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
     await expect(page.getByRole('button', { name: 'Send Late' })).toBeEnabled();
     await shot(page, 'phone-s5f2-sending-late');
