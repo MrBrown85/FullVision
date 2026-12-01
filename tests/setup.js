@@ -450,6 +450,7 @@ load('shared/writing-marks-rule.js');
 load('shared/writing-rule.js');
 load('shared/writing-html.js');
 load('shared/writing-work.js');
+load('shared/kept-file.js');
 load('shared/work-glance.js');
 load('shared/work-wall.js');
 load('teacher/student-overrides.js');

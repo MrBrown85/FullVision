@@ -132,7 +132,8 @@ window.SendWord = (function () {
       send.busy = false;
       send.reading = '';
       if (!res.ok) {
-        send.wordCant = { name: name, reason: res.reason };
+        // The file stays with its card: a Pages or .doc file can be sent as it is (s/send-kept.js, keepFile).
+        send.wordCant = { name: name, reason: res.reason, file: file };
         return StudentPage.paint('.sp-wd-cant');
       }
       var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
@@ -224,6 +225,7 @@ window.SendWord = (function () {
 
   /** @param {string} act @param {any} send @param {any} host → true when the press was this file's. */
   function press(act, send, host) {
+    if (window.SendKept && window.SendKept.press(act, send, host)) return true;
     var from = /^word-from-(docs|word|pages)$/.exec(act);
     if (from) {
       send.wordFrom = from[1];

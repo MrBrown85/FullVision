@@ -31,6 +31,11 @@
    in its own pull request, after its migration is applied and the flow is
    checked on production.
 
+   keepFile (a .pages or older .doc file kept for the teacher as a download,
+   and Send Just the File on its card; docs/plans/word-files-plan.md,
+   migrations/2026120106_keep_pages_doc.sql) is off until that migration is
+   applied and the edge function deployed.
+
    A device can also turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -48,6 +53,7 @@
     recordings: false,
     workTogether: false,
     writingMarks: false,
+    keepFile: false,
   };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
