@@ -198,6 +198,13 @@
     };
   }
 
+  /** An object URL for a recorded part, with the player told which file it stands for (AudioPlayer.remember), so a device that cannot play Opus can still decode it. @param {Blob} blob */
+  function remembered(blob) {
+    var url = URL.createObjectURL(blob);
+    var AP = /** @type {any} */ (window).AudioPlayer;
+    return AP && AP.remember ? AP.remember(url, blob) : url;
+  }
+
   /** @param {any} v */
   function copy(v) {
     return JSON.parse(JSON.stringify(v));
@@ -242,7 +249,7 @@
         at: new Date().toISOString(),
         state: 'ready',
       };
-      s.urls[part.id] = file.blob ? URL.createObjectURL(file.blob) : SAMPLE + '1.wav';
+      s.urls[part.id] = file.blob ? remembered(file.blob) : SAMPLE + '1.wav';
       s.rec.parts.push(part);
       if (s.rec.status === 'none') s.rec.status = 'draft';
       if (typeof onProgress === 'function') onProgress(1);
