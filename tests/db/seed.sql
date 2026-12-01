@@ -189,6 +189,12 @@ begin
                          ''end'', 5, ''text'', $2::text))), 1, now())'
            using sub, p_mark || ' Comment';
     end if;
+    -- The Word file the sent writing came from, once 2026113001 is applied (until then the table is missing).
+    if to_regclass('public.submission_original') is not null then
+        execute 'insert into public.submission_original (submission_id, course_id, path, status, bytes, sha256, added_by, ready_at)
+                 values ($1, $2, $2::text || ''/'' || $1::text || ''.docx'', ''ready'', 1000, repeat(''c'', 64), ''student'', now())'
+           using sub, c;
+    end if;
     -- When the class was last opened, once 2026111704 is applied (until then the table is missing).
     if to_regclass('public.course_opened') is not null then
         execute 'insert into public.course_opened (course_id) values ($1) on conflict do nothing' using c;
@@ -224,6 +230,11 @@ begin
     insert into student_submit.device_session (token_hash, expires_at) values (md5(p_mark || 'device'), now() + interval '1 day')
     returning id into ds;
     insert into student_submit.device_session_enrollment (session_id, enrollment_id, card_id) values (ds, e1, card);
+    -- A teacher's phone asking for the App Icon Count, once 2026113002 is applied (until then the table is missing).
+    if to_regclass('public.push_subscription') is not null then
+        execute 'insert into public.push_subscription (teacher_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)'
+           using p_uid, 'https://fcm.googleapis.com/fcm/send/' || p_mark || '-teacher', 'B' || repeat('x', 86), repeat('a', 22);
+    end if;
     insert into student_submit.send_log (card_id) values (card);
     insert into student_submit.write_log (card_id, kind) values (card, 'reflect');
 
