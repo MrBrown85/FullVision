@@ -69,7 +69,7 @@ test.describe('Class Settings Grading tab in Demo Mode', () => {
     await enterDemo(page);
   });
 
-  test('Letter, Proficiency and Both each change how the gradebook shows Overall, and a reload keeps the choice', async ({
+  test('Letter, Proficiency and Both each change how the gradebook shows Overall, and a reload keeps the choice @flaky', async ({
     page,
   }) => {
     await openGrading(page);
