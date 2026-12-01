@@ -60,13 +60,13 @@ window.KeptFile = (function () {
     return (
       '<section class="grader-work-empty kept-file" aria-label="' +
       esc(says.what) +
-      '"><span class="kept-file-icon">' +
+      '"><h3 class="grader-addwork-title kept-file-what"><span class="kept-file-icon">' +
       icon(DOC_ICON) +
-      '</span><h3 class="kept-file-what">' +
+      '</span>' +
       esc(says.what) +
       '</h3><p class="kept-file-line">' +
       esc('It can’t be marked up in FullVision. Download it to read it in ' + says.app + '.') +
-      '</p><button type="button" class="grader-bar-btn kept-file-get" data-kept-cid="' +
+      '</p><button type="button" class="grader-addwork-choose kept-file-get" data-kept-cid="' +
       esc(cid) +
       '" data-kept-sub="' +
       esc(String(sub.id)) +

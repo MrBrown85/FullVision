@@ -183,7 +183,7 @@ window.SendKept = (function () {
 
   /** @param {string} act @param {any} send @param {any} host → true when the press was this file's. */
   function press(act, send, host) {
-    if (act !== 'word-keep-send') return false;
+    if (act !== 'word-keep-send' || !on()) return false;
     go(send, host);
     return true;
   }
