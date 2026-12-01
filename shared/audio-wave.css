@@ -54,6 +54,7 @@
   background: rgba(192, 122, 0, 0.14);
   border-left: 2px solid var(--aw-edge-c);
   border-right: 2px solid var(--aw-edge-c);
+  pointer-events: none;
 }
 
 .aw-loop[hidden] {
