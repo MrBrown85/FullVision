@@ -1,4 +1,4 @@
--- Undo for 2026120101_audio.sql, 2026120102_audio_routes.sql and 2026120103_audio_teacher.sql. Not applied anywhere.
+-- Undo for 2026120101_audio.sql, 2026120102_audio_routes.sql and 2026120104_audio_teacher.sql. Not applied anywhere.
 --
 -- PART 0 is the stop that deletes nothing: no student route and no teacher call for recordings can run (the edge
 -- function's calls are refused, so the student page shows its "try again" answer; the teacher's four calls are
@@ -56,7 +56,8 @@ begin
     end if;
     if exists (select 1 from pg_attribute where attrelid = 'public.assessment'::regclass and attname = 'takes_recording' and not attisdropped) then
         execute 'select count(*) from public.assessment where takes_recording or takes_link or recording_minutes is not null
-                    or recording_minutes_per <> ''all'' or self_groups <> ''no'' or self_group_max is not null' into _m;
+                    or recording_minutes_per <> ''all''' || case when to_regclass('public.assessment_team') is null
+                    then ' or self_groups <> ''no'' or self_group_max is not null' else '' end into _m;
     end if;
     if _m > 0 then
         raise exception '% pieces have a recording setting turned on. Nothing was changed.', _m;
@@ -186,7 +187,15 @@ drop function if exists public._rec_transcript_ok(jsonb);
 drop function if exists public._rec_kept_ms(jsonb);
 alter table public.assessment
     drop column if exists takes_recording, drop column if exists recording_minutes, drop column if exists recording_minutes_per,
-    drop column if exists takes_link, drop column if exists self_groups, drop column if exists self_group_max;
+    drop column if exists takes_link;
+do $selfgroups$
+begin
+    -- self_groups and self_group_max are the teams file's too (2026120103): they stay while its tables are there.
+    if to_regclass('public.assessment_team') is null then
+        alter table public.assessment drop column if exists self_groups, drop column if exists self_group_max;
+    end if;
+end
+$selfgroups$;
 delete from student_submit.write_log where kind = 'recording';
 do $kind$
 begin

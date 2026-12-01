@@ -250,7 +250,7 @@ function setUp() {
     console.error('The rebuild failed, so the tests did not run.');
     process.exit(1);
   }
-  // One file, or several in order, comma-separated (a change in more than one migration, as 2026120101-03).
+  // One file, or several in order, comma-separated (a change in more than one migration, as 2026120101, 02 and 04).
   for (const f of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean)) psql(url, readFileSync(f, 'utf-8'));
   return drop;
 }

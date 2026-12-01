@@ -1,4 +1,4 @@
-"""Recordings: migrations/2026120101_audio.sql, 2026120102_audio_routes.sql and 2026120103_audio_teacher.sql on a
+"""Recordings: migrations/2026120101_audio.sql, 2026120102_audio_routes.sql and 2026120104_audio_teacher.sql on a
 database rebuilt from the repo and proved equal to live (scripts/db-rebuild.mjs --check; README.md, "Recordings").
 
     PGPORT=<port> PGDATABASE=<db> python3 audio.py fingerprints   write the md5 lists the files carry
@@ -16,7 +16,7 @@ import student_writing as sw
 from student_writing import T, S, J, sign_in, A, B, W, put_list, q, tup, md5
 from card_codes_common import Db, ok, finish, nid, split, text_of, KEY_ID
 
-FILES = ['../2026120101_audio.sql', '../2026120102_audio_routes.sql', '../2026120103_audio_teacher.sql']
+FILES = ['../2026120101_audio.sql', '../2026120102_audio_routes.sql', '../2026120104_audio_teacher.sql']
 UNDO = 'audio-undo.sql'
 FPS = 'audio-live-fingerprints.sql'
 PRE = 'audio-live-precheck.sql'
@@ -195,7 +195,7 @@ def scen_fingerprints():
     rel3 = {s: md5(d, s) for s in RELIED3}
     t3 = fill(p3, {'relied': [tup(s, rel3[s]) for s in RELIED3], 'new': [tup(s, '-') for s in NEW3], 'check': [tup('-', '-')]})
     r = d.statements(split(without_last_check(t3)))
-    if r != 'ok': sys.exit('2026120103 without its last check did not apply: ' + r)
+    if r != 'ok': sys.exit('2026120104 without its last check did not apply: ' + r)
     after.update({s: md5(d, s) for s in NEW3})
     fill(p1, {'replaces': [tup(s, before[s], after[s]) for s in PATCHED1], 'new': [tup(s, after[s]) for s in NEW1],
               'patched': [tup(s, after[s]) for s in PATCHED1], 'columns': [q(cols)],

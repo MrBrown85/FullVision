@@ -262,6 +262,21 @@
       });
     },
     _baseType: baseType,
+    /** The routes this module asks, for the page's allow-list (s/app.js, CLASS_ROUTES). */
+    ROUTES: {
+      'rec-list': 1,
+      rec: 1,
+      'rec-part-start': 1,
+      'rec-part-finish': 1,
+      'rec-part-update': 1,
+      'rec-part-move': 1,
+      'rec-part-delete': 1,
+      'rec-links': 1,
+      'rec-send': 1,
+      'rec-unsend': 1,
+      'rec-link': 1,
+      'rec-feedback': 1,
+    },
   };
 
   /** @type {any} */ (window).RecDataLive = api;

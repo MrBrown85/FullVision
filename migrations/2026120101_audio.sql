@@ -1,12 +1,13 @@
 -- 2026120101_audio.sql: recordings, part 1 of 3: where a recording is kept, and the rules its rows keep.
--- NOT APPLIED. Apply only on Colin's OK, then 2026120102_audio_routes.sql and 2026120103_audio_teacher.sql straight after it.
+-- NOT APPLIED. Apply only on Colin's OK, then 2026120102_audio_routes.sql and 2026120104_audio_teacher.sql straight after it.
 --
 -- == Why ==
 -- docs/plans/audio-submissions-plan.md (Colin, Nov 30 - Dec 1 2026): students record or upload a recording in
 -- named parts, alone or as a group, and send it as their work; the teacher plays it in the grader and pins
 -- comments to a moment. This file makes the storage and the tables; 2026120102 makes the functions the
--- student-submit edge function calls, and 2026120103 the teacher's app's calls. Nothing here is reached by anyone until that file is
--- applied, the edge function deployed and the app released with its build flag on.
+-- student-submit edge function calls, and 2026120104 the teacher's app's calls (2026120103 is the teams file,
+-- which does not depend on these). Nothing here is reached by anyone until those files are applied, the edge
+-- function deployed and the app released with its build flag on.
 --
 -- == What it adds ==
 --   1. Six settings on public.assessment, kept with the piece's Student Work answers (all default to off):
@@ -16,6 +17,8 @@
 --        takes_link             boolean, default false. A student may send a link (to a recording kept elsewhere).
 --        self_groups            'no', 'yes' or 'ok' (students may group themselves; 'ok' asks the teacher), default 'no'.
 --        self_group_max         2 to 99 students in a group students make, or null (no limit).
+--      self_groups and self_group_max are defined exactly as 2026120103_teams.sql defines them, and each file adds
+--      them only if missing, so the two apply in either order.
 --   2. The bucket student-audio: private, 100 MB a file, audio types only (WebM, Ogg, MP4 and M4A, MP3, WAV, AAC,
 --      FLAC). A restrictive policy closes it to every role but a signed-in teacher; a teacher may read only a
 --      part that is in a recording sent in a class of theirs (fv_private.audio_read_allowed), and may write
@@ -58,7 +61,7 @@
 -- still allowed); no file is touched.
 --
 -- == What applying it accepts ==
--- Nothing changes for anyone until 2026120102 and 03 are applied, the edge function deployed and the app released with
+-- Nothing changes for anyone until 2026120102 and 04 are applied, the edge function deployed and the app released with
 -- the recordings flag on. After that, students' recordings are kept in this project's storage, in Canada, as
 -- their photos are; a part stays until its student deletes it (or, once sent, until the sent recording goes),
 -- or its piece, student or class goes, or the class is not opened for 365 days.
@@ -82,7 +85,7 @@
 --   1. local-test/audio-live-precheck.sql, read-only. Expected: only the count rows.
 --   2. This whole file as one migration named audio.
 --   3. 2026120102_audio_routes.sql as one migration named audio_routes.
---   4. 2026120103_audio_teacher.sql as one migration named audio_teacher.
+--   4. 2026120104_audio_teacher.sql as one migration named audio_teacher.
 --   5. local-test/audio-live-postcheck.sql. Every row ok.
 --   6. docs/schema.generated.sql and migrations/baseline/ refreshed from live, then types/database.d.ts.
 -- Undo: local-test/audio-undo.sql. PART 0 alone is the stop that deletes nothing.
@@ -197,19 +200,17 @@ begin
     then
         raise exception 'this file''s tables are there and are not as it makes them. Nothing was changed.';
     end if;
-    -- The six settings: all absent, or all this file's.
-    select count(*) into _n from pg_attribute a
-     where a.attrelid = 'public.assessment'::regclass and not a.attisdropped
-       and a.attname in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link', 'self_groups', 'self_group_max');
-    if _n not in (0, 6) then
-        raise exception 'some of the six recording settings are on public.assessment and some are not. Nothing was changed.';
-    end if;
-    if _n = 6 and (select string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull::text, ', ' order by a.attname collate "C")
-                     from pg_attribute a
-                    where a.attrelid = 'public.assessment'::regclass and not a.attisdropped
-                      and a.attname in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link', 'self_groups', 'self_group_max'))
-       <> 'recording_minutes integer false, recording_minutes_per text true, self_group_max integer false, self_groups text true, takes_link boolean true, takes_recording boolean true' then
-        raise exception 'the six recording settings on public.assessment are not as this file makes them. Nothing was changed.';
+    -- The six settings: each absent, or as this file makes it (2026120103_teams.sql adds self_groups and
+    -- self_group_max the same way; whichever runs first adds them).
+    if exists (select 1 from pg_attribute a
+                where a.attrelid = 'public.assessment'::regclass and not a.attisdropped
+                  and (a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull) not in
+                      (('takes_recording', 'boolean', true), ('recording_minutes', 'integer', false),
+                       ('recording_minutes_per', 'text', true), ('takes_link', 'boolean', true),
+                       ('self_groups', 'text', true), ('self_group_max', 'integer', false))
+                  and a.attname in ('takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link',
+                                    'self_groups', 'self_group_max')) then
+        raise exception 'a recording setting on public.assessment is there and is not as this file makes it. Nothing was changed.';
     end if;
     -- The bucket: absent, or exactly as this file makes it.
     if exists (select 1 from storage.buckets b where b.id = 'student-audio'
@@ -246,17 +247,30 @@ end
 $kind$;
 
 -- == 2. The piece's six settings ==
+-- self_groups and self_group_max are defined exactly as 2026120103_teams.sql defines them: whichever file runs first
+-- adds them, the other finds them.
+alter table public.assessment add column if not exists takes_recording boolean not null default false;
+alter table public.assessment add column if not exists recording_minutes integer;
+alter table public.assessment add column if not exists recording_minutes_per text not null default 'all';
+alter table public.assessment add column if not exists takes_link boolean not null default false;
+alter table public.assessment add column if not exists self_groups text not null default 'no';
+alter table public.assessment add column if not exists self_group_max integer;
 do $settings$
 begin
-    if not exists (select 1 from pg_attribute where attrelid = 'public.assessment'::regclass and attname = 'takes_recording' and not attisdropped) then
-        alter table public.assessment
-            add column takes_recording boolean not null default false,
-            add column recording_minutes integer constraint assessment_recording_minutes_check check (recording_minutes between 1 and 600),
-            add column recording_minutes_per text not null default 'all'
-                constraint assessment_recording_minutes_per_check check (recording_minutes_per in ('all', 'each')),
-            add column takes_link boolean not null default false,
-            add column self_groups text not null default 'no' constraint assessment_self_groups_check check (self_groups in ('no', 'yes', 'ok')),
-            add column self_group_max integer constraint assessment_self_group_max_check check (self_group_max between 2 and 99);
+    if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_recording_minutes_check') then
+        alter table public.assessment add constraint assessment_recording_minutes_check
+            check (recording_minutes is null or recording_minutes between 1 and 600);
+    end if;
+    if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_recording_minutes_per_check') then
+        alter table public.assessment add constraint assessment_recording_minutes_per_check
+            check (recording_minutes_per in ('all', 'each'));
+    end if;
+    if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_self_groups_check') then
+        alter table public.assessment add constraint assessment_self_groups_check check (self_groups in ('no', 'yes', 'ok'));
+    end if;
+    if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_self_group_max_check') then
+        alter table public.assessment add constraint assessment_self_group_max_check
+            check (self_group_max is null or self_group_max between 2 and 99);
     end if;
 end
 $settings$;

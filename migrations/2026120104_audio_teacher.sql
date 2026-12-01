@@ -1,4 +1,4 @@
--- 2026120103_audio_teacher.sql: recordings, part 3 of 3: the teacher's four recording calls.
+-- 2026120104_audio_teacher.sql: recordings, part 3 of 3: the teacher's four recording calls.
 -- NOT APPLIED. Apply only on Colin's OK, straight after 2026120102_audio_routes.sql.
 --
 -- == What it adds ==

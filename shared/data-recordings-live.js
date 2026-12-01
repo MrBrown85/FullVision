@@ -1,7 +1,7 @@
 // @ts-check
 /* RecordingDataLive: recordings students sent, as a signed-in teacher reads them (docs/plans/audio-submissions-plan.md,
    slice A9). shared/data-recordings.js (RecordingData) sends a signed-in class's calls here; the method names and
-   answers are RecordingData's. The database side is migrations/2026120103_audio_teacher.sql:
+   answers are RecordingData's. The database side is migrations/2026120104_audio_teacher.sql:
      list_course_recordings     every recording and link sent in the class (refresh)
      save_recording_comments    the comments at a moment, the whole list (through the outbox, with a key)
      save_recording_transcript  a transcript made on this computer, for the teacher only

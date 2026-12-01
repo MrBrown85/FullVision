@@ -34,7 +34,7 @@
   undo       PART 0 refuses every recording call and leaves photo sends working; the full removal refuses while a
              part or a setting is kept, then leaves the catalog as before the files; a second run changes nothing.
 """
-import json, threading, time
+import json, re, threading, time
 import audio
 from audio import (world, settings, apply_all, START, STORE, FINISH, PART, UPDATE, MOVE, DELETE, SEND, UNSEND, LINK, REC,
                    LIST, LINKS, FEEDBACK, order, queued, part_path, err, FILES, UNDO, FPS, PRE, POST, TABLES)
@@ -509,6 +509,27 @@ def scen_apply():
     stopped('g4', "create table public.submission_link (x int)", label='one of the tables already there')
     stopped('g5', "create function student_submit.rec_send(int) returns int language sql as $f$ select 1 $f$", f=1, label='a rec function with other arguments')
     stopped('g6', "create function public.list_course_recordings(int) returns int language sql as $f$ select 1 $f$", f=2, label='a teacher function with other arguments')
+    # The teams file (2026120103) adds self_groups and self_group_max the same way: either order gives one catalog.
+    TEAMS = ["alter table public.assessment add column if not exists self_groups text not null default 'no'",
+             "alter table public.assessment add column if not exists self_group_max integer",
+             "do $s$ begin if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_self_groups_check') then "
+             "alter table public.assessment add constraint assessment_self_groups_check check (self_groups in ('no', 'yes', 'ok')); end if; "
+             "if not exists (select 1 from pg_constraint where conrelid = 'public.assessment'::regclass and conname = 'assessment_self_group_max_check') then "
+             "alter table public.assessment add constraint assessment_self_group_max_check check (self_group_max is null or self_group_max between 2 and 99); end if; end $s$"]
+    w = world('teams_first', with_file=False); d = w.d
+    for s in TEAMS: d.run(s)
+    r = apply_all(d); first = catalog(d.c)
+    ok("apply: after the teams file's two columns, the files apply", r == 'ok', r)
+    d.close()
+    w = world('teams_after', with_file=False); d = w.d
+    apply_all(d)
+    for s in TEAMS: d.run(s)
+    # The columns' places on the table follow the order the two files ran in; nothing reads them.
+    place = lambda lines: sorted(re.sub(r'\{pg_attver=\d+\}', '', re.sub(r'^(column public\.assessment \| )\d+ \| ', r'\1', l))
+                                 for l in lines if 'cron.job' not in l)
+    ok('apply: the teams file after these: the same catalog either way, but for the columns\' places',
+       place(first) == place(catalog(d.c)), [x for x in place(catalog(d.c)) if x not in place(first)][:3])
+    d.close()
     # the photo routes answer as before
     w = world('released'); d = w.d
     ph = sw_photos(w, w.cece, w.essay)
