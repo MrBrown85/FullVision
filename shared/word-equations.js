@@ -228,10 +228,40 @@ window.WordEquations = (function () {
       .join('');
   }
 
+  var OPERATOR = /[=+\-−±×÷<>≤≥≈≠→⇌]/;
+
+  /** Spaces around the operators between terms, as the equation is laid out (x² + 3x − 4 = 0); none after a
+      sign that starts a term (−4, (−b), x = −1), none inside raised or lowered text. @param {any[]} runs */
+  function spaced(runs) {
+    var prev = ''; // the last character written, spaces aside
+    var space = true; // whether a space was just written (or nothing yet)
+    return runs.map(function (r) {
+      if (isRaised(r)) {
+        prev = 'x';
+        space = false;
+        return r;
+      }
+      var out = '';
+      Array.from(r.x).forEach(function (ch) {
+        if (/\s/.test(ch) || (OPERATOR.test(ch) && prev && !/[([{|]/.test(prev) && !OPERATOR.test(prev))) {
+          if (!space) out += ' ';
+          space = true;
+          if (/\s/.test(ch)) return;
+          out += ch + ' ';
+        } else {
+          out += ch;
+          space = false;
+        }
+        prev = ch;
+      });
+      return Object.assign({}, r, { x: out });
+    });
+  }
+
   /** One equation's XML as Word runs, or null when it can't be one line. @param {string} xml */
   function one(xml) {
     try {
-      var runs = lin(parse(xml), '');
+      var runs = spaced(lin(parse(xml), ''));
       return text(runs).trim() ? wordRuns(runs) : null;
     } catch (e) {
       if (e === NO) return null;

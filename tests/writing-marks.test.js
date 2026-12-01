@@ -256,7 +256,7 @@ describe('a Word file’s highlights, superscripts and equations', () => {
           { x: 'O' },
         ],
       },
-      { t: 'p', c: [{ x: 'Solve x' }, { x: '2', sup: true }, { x: '+3x−4=0' }] },
+      { t: 'p', c: [{ x: 'Solve x' }, { x: '2', sup: true }, { x: ' + 3x − 4 = 0' }] },
     ]);
     expect(Rule.validate(got.doc)).toBeNull();
   });
@@ -272,17 +272,19 @@ describe('Word equations as one line (WordEquations)', () => {
   };
 
   it('superscripts, subscripts, small fractions, roots, brackets, sums, functions and accents', () => {
-    expect(line(QUADRATIC)).toBe('x^2+3x−4=0');
+    expect(line(QUADRATIC)).toBe('x^2 + 3x − 4 = 0');
     expect(
       line(`<m:oMath>${mr('H')}<m:sSub><m:e>${mr('')}</m:e><m:sub>${mr('2')}</m:sub></m:sSub>${mr('O')}</m:oMath>`),
     ).toBe('H_2O');
-    expect(line(`<m:oMath><m:f><m:num>${mr('a+b')}</m:num><m:den>${mr('2')}</m:den></m:f></m:oMath>`)).toBe('(a+b)/2');
+    expect(line(`<m:oMath><m:f><m:num>${mr('a+b')}</m:num><m:den>${mr('2')}</m:den></m:f></m:oMath>`)).toBe(
+      '(a + b)/2',
+    );
     expect(line(`<m:oMath><m:rad><m:deg>${mr('3')}</m:deg><m:e>${mr('8')}</m:e></m:rad></m:oMath>`)).toBe('∛8');
     expect(
       line(
         `<m:oMath><m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${mr('x+1')}</m:e></m:rad></m:oMath>`,
       ),
-    ).toBe('√(x+1)');
+    ).toBe('√(x + 1)');
     expect(
       line(
         `<m:oMath><m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>${mr('a')}</m:e><m:e>${mr('b')}</m:e></m:d></m:oMath>`,
@@ -300,6 +302,11 @@ describe('Word equations as one line (WordEquations)', () => {
       line(`<m:oMath><m:acc><m:accPr><m:chr m:val="&#x305;"/></m:accPr><m:e>${mr('x')}</m:e></m:acc></m:oMath>`),
     ).toBe('x̅');
     expect(line(`<m:oMath>${mr('a &lt; b &amp; c')}</m:oMath>`)).toBe('a &lt; b &amp; c');
+  });
+
+  it('a sign that starts a term keeps no space after it', () => {
+    expect(line(`<m:oMath>${mr('x=−1')}</m:oMath>`)).toBe('x = −1');
+    expect(line(`<m:oMath>${mr('−b±(−c)')}</m:oMath>`)).toBe('−b ± (−c)');
   });
 
   it('a big fraction, a matrix, a superscript in a superscript, stacked lines and an unknown part stay out', () => {

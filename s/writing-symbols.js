@@ -1,7 +1,7 @@
 // @ts-check
 /* writing-symbols.js — Write It Here's Highlight, Superscript, Subscript and Symbols (W1 of
    docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks: with it off, the
-   toolbar is drawn exactly as before (barHtml and toolsHtml give nothing new).
+   toolbar is drawn exactly as before (withPanels and toolsHtml give nothing new).
 
    The four buttons sit in the toolbar after the headings. Highlight opens a row of four colours and No
    Highlight; Symbols opens the panel under the toolbar, with tabs Math, Greek, Arrows and Recent. Each symbol
@@ -243,7 +243,7 @@ window.WritingSymbols = (function () {
   }
 
   /** The toolbar with its row and panel under it, all kept in view together; the toolbar alone with the flag off. @param {string} bar */
-  function barHtml(bar) {
+  function withPanels(bar) {
     if (!on()) return bar;
     return (
       '<div class="sp-wr-bar">' +
@@ -300,7 +300,7 @@ window.WritingSymbols = (function () {
   return {
     on: on,
     toolsHtml: toolsHtml,
-    barHtml: barHtml,
+    withPanels: withPanels,
     keysHtml: keysHtml,
     recent: recent,
     remember: remember,

@@ -30,18 +30,41 @@ html.wm-marks-on :is(.sp-wr-sheet, .m-wr-sheet, .grader-work-writing) :is(sup, s
 }
 
 /* A teacher's comment on writing is an outline, never a fill, so it is never taken for a student's highlight
-   (Colin, Dec 1 2026). #8a4b00 is 6.8:1 on white and 5.8:1 on the yellow. */
+   (Colin, Dec 1 2026): a line above and below every piece of its words, and the sides where it starts and ends
+   (teacher/writing-marks.js marks those pieces), so the pieces read as one box. #8a4b00 is 6.8:1 on white and
+   5.8:1 on the yellow. */
 html.wm-marks-on .wc-mark,
 html.wm-marks-on .m-wr-sheet .wc-mark,
 html.wm-marks-on .sp-wr-returned .wc-mark {
+  --wc-line: 2px;
   background: transparent;
-  outline: 2px solid #8a4b00;
-  outline-offset: 1px;
-  border-radius: 2px;
+  border-radius: 0;
+  box-shadow:
+    inset 0 var(--wc-line) #8a4b00,
+    inset 0 calc(-1 * var(--wc-line)) #8a4b00;
+}
+html.wm-marks-on .wc-mark.is-start {
+  border-top-left-radius: 2px;
+  border-bottom-left-radius: 2px;
+  box-shadow:
+    inset 0 var(--wc-line) #8a4b00,
+    inset 0 calc(-1 * var(--wc-line)) #8a4b00,
+    inset var(--wc-line) 0 #8a4b00;
+}
+html.wm-marks-on .wc-mark.is-end {
+  border-top-right-radius: 2px;
+  border-bottom-right-radius: 2px;
+  box-shadow:
+    inset 0 var(--wc-line) #8a4b00,
+    inset 0 calc(-1 * var(--wc-line)) #8a4b00,
+    inset calc(-1 * var(--wc-line)) 0 #8a4b00;
+}
+html.wm-marks-on .wc-mark.is-start.is-end {
+  box-shadow: inset 0 0 0 var(--wc-line) #8a4b00;
 }
 html.wm-marks-on .wc-mark.is-lit {
+  --wc-line: 3px;
   background: transparent;
-  outline-width: 3px;
 }
 
 /* Write It Here: the toolbar, its colour row and the Symbols panel stay in view together. */
@@ -155,4 +178,11 @@ html.wm-marks-on .wc-mark.is-lit {
   .sp-wr-sym-keys {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+}
+
+/* A pressed or open tool: the blue tint with its blue line (artboard 74; tint text on 12% blue, artboard 15). */
+.sp-wr-bar .sp-wr-tool[aria-pressed='true'],
+.sp-wr-bar .sp-wr-tool[aria-expanded='true'] {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
 }

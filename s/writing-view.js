@@ -86,7 +86,7 @@ window.WritingView = (function () {
         );
       }).join('') +
       '</div>';
-    return X ? X.barHtml(bar) : bar;
+    return X ? X.withPanels(bar) : bar;
   }
 
   /** @param {any} w */
