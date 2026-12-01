@@ -641,6 +641,11 @@ export function fakeStudentSubmit(opts = {}) {
           const found = inSession(params[0], params[1]);
           return found.error ? no(found.error) : clone(state.bulletins || { ok: true, bulletins: [], new: [] });
         }
+        // Write Your Work (2026112702): what state.writing holds, else no draft and nothing sent with writing.
+        if (fn === 'writing') {
+          const found = inSession(params[0], params[1]);
+          return found.error ? no(found.error) : clone(state.writing || { ok: true, draft: null, sent: [] });
+        }
         // Quizzes (Q3a, deployed, on since Q6): what state.quizList holds, else a class with no quiz marked.
         if (fn === 'quiz_list') {
           const found = inSession(params[0], params[1]);
