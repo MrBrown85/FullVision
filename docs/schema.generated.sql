@@ -866,6 +866,30 @@ table public.photo_keep_check (rls on)
   at timestamp with time zone not null default now()
   constraint photo_keep_check_pkey PRIMARY KEY (course_id)
   CREATE UNIQUE INDEX photo_keep_check_pkey ON public.photo_keep_check USING btree (course_id)
+table public.push_subscription (rls on)
+  id uuid not null default gen_random_uuid()
+  teacher_id uuid not null
+  endpoint text not null
+  p256dh text not null
+  auth text not null
+  created_at timestamp with time zone not null default now()
+  last_count integer
+  last_pushed_at timestamp with time zone
+  failures integer not null default 0
+  due_count integer
+  due_since timestamp with time zone
+  claimed_at timestamp with time zone
+  checked_at timestamp with time zone
+  constraint push_subscription_auth_check CHECK (((auth COLLATE "C") ~ '^[A-Za-z0-9_-]{22}$'::text))
+  constraint push_subscription_counts_check CHECK (((failures >= 0) AND (COALESCE(last_count, 0) >= 0) AND (COALESCE(due_count, 0) >= 0)))
+  constraint push_subscription_endpoint_check CHECK (public._push_endpoint_ok(endpoint))
+  constraint push_subscription_endpoint_key UNIQUE (endpoint)
+  constraint push_subscription_p256dh_check CHECK (((p256dh COLLATE "C") ~ '^[A-Za-z0-9_-]{87}$'::text))
+  constraint push_subscription_pkey PRIMARY KEY (id)
+  constraint push_subscription_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.teacher(id) ON DELETE CASCADE
+  CREATE UNIQUE INDEX push_subscription_endpoint_key ON public.push_subscription USING btree (endpoint)
+  CREATE UNIQUE INDEX push_subscription_pkey ON public.push_subscription USING btree (id)
+  CREATE INDEX push_subscription_teacher ON public.push_subscription USING btree (teacher_id)
 table public.question (rls on)
   id uuid not null default gen_random_uuid()
   questionnaire_id uuid not null
@@ -1946,6 +1970,9 @@ function public._photo_missing(p_course_id uuid) returns jsonb security definer
 function public._photo_strays(p_course_id uuid, p_now timestamp with time zone) returns jsonb security definer
 function public._photo_stuck() returns jsonb security definer
 function public._piece_latest(p_assessment_id uuid, p_enrollment_id uuid) returns public.submission security definer
+function public._push_cell_graded(p_enrollment_id uuid, p_assessment_id uuid, p_course_id uuid, p_score_mode text) returns boolean
+function public._push_class_to_grade(p_course_id uuid, p_assessment_id uuid) returns integer
+function public._push_endpoint_ok(p_endpoint text) returns boolean
 function public._questionnaire_json(p_id uuid) returns jsonb
 function public._quiz_attempt_same_class() returns trigger security definer
 function public._quiz_draft_guard() returns trigger security definer
@@ -2034,6 +2061,7 @@ function public.delete_module(p_id uuid) returns void
 function public.delete_note(p_id uuid) returns void
 function public.delete_observation(p_id uuid) returns void
 function public.delete_observation_template(p_id uuid) returns void
+function public.delete_push_subscription(p_endpoint text, p_idempotency_key uuid) returns jsonb security definer
 function public.delete_questionnaire(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.delete_report_issue(p_issue_id uuid, p_idempotency_key uuid) returns jsonb
 function public.delete_report_template(p_id uuid, p_idempotency_key uuid) returns jsonb
@@ -2072,6 +2100,7 @@ function public.fv_q_to_percentage(q numeric) returns numeric
 function public.fv_retention_cleanup() returns jsonb security definer
 function public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) returns numeric
 function public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) returns jsonb
+function public.fv_teacher_to_grade(p_teacher_id uuid) returns integer
 function public.get_assessment_detail(p_assessment_id uuid) returns jsonb
 function public.get_class_bundle(p_course_id uuid, p_if_version bigint) returns jsonb security definer
 function public.get_class_dashboard(p_course_id uuid) returns jsonb
@@ -2156,6 +2185,7 @@ function public.save_collab(p_id uuid, p_mode text, p_config jsonb) returns void
 function public.save_comment_template(p_text text, p_slots jsonb, p_condition jsonb, p_id uuid, p_uses integer, p_idempotency_key uuid) returns jsonb
 function public.save_competency_descriptors(p_entries jsonb) returns integer
 function public.save_markup(p_file_id uuid, p_marks jsonb, p_base_rev integer, p_idempotency_key uuid) returns jsonb security definer
+function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_idempotency_key uuid) returns jsonb security definer
 function public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text) returns void
 function public.save_report_template(p_name text, p_form jsonb, p_id uuid, p_idempotency_key uuid) returns jsonb
