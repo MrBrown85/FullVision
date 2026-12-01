@@ -39,6 +39,33 @@ window.OpenGlide = (function () {
   // The glide is decoration: if the page's animation clock stalls, the card goes
   // and the dialog shows once this much longer than the glide has passed.
   var MARGIN = 80;
+  // A clock that is moving is waited for this many times at most.
+  var MAX_WAITS = 8;
+
+  /** The safety net: a clock that does not advance never fires finish, so the card is taken off after the
+   * glide's time and a look again. Judged by the clock, not the wall: a page busy drawing the dialog (no frame
+   * for half a second on a slow laptop) is only slow, and its glide plays when frames resume. Timed by the
+   * wall alone, the card showed for one frame at the cell and went (issue #2090).
+   * @param {() => boolean} ended @param {() => void} done @returns {() => void} the net taken down */
+  function net(ended, done) {
+    var timer = 0;
+    var waits = 0;
+    var t0 = document.timeline.currentTime;
+    /** @param {boolean} confirm */
+    function check(confirm) {
+      if (ended()) return;
+      var now = document.timeline.currentTime;
+      if (now !== t0 && waits++ < MAX_WAITS) {
+        t0 = now;
+        timer = window.setTimeout(check, MS + MARGIN, false);
+      } else if (now === t0 && !confirm) timer = window.setTimeout(check, MARGIN, true);
+      else done();
+    }
+    timer = window.setTimeout(check, MS + MARGIN, false);
+    return function () {
+      clearTimeout(timer);
+    };
+  }
 
   /** A usable animation clock and a visible page; otherwise no glide.
    * @returns {boolean} */
@@ -112,21 +139,23 @@ window.OpenGlide = (function () {
       { duration: MS, easing: EASE },
     );
     var hold = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS });
-    var timer = 0;
+    /** @type {(() => void) | null} */
+    var stop = null;
     var ended = false;
     function done() {
       if (ended) return;
       ended = true;
-      clearTimeout(timer);
+      if (stop) stop();
       card.remove();
       // Finished, not cancelled: code that waits on the page's animations sees it end, not fail.
       if (hold.playState !== 'finished') hold.finish();
     }
     glide.onfinish = done;
     glide.oncancel = done;
-    // The safety net: a clock that does not advance never fires finish.
     // The dialog's and overlay's own CSS animations are finished the same way by shared/motion-safety.js.
-    timer = setTimeout(done, MS + MARGIN);
+    stop = net(function () {
+      return ended;
+    }, done);
     return glide;
   }
 
