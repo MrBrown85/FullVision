@@ -1,4 +1,5 @@
 -- 2026113001_word_files.sql: Word files as writing, by the teacher too, and the original kept for the teacher.
+-- APPLIED Dec 1 2026 on Colin's OK, as migration word_files (fingerprints no rows; postcheck all ok).
 --
 -- == Why ==
 -- Colin, Nov 30 2026: "students should be able to upload a word file as a submission, anywhere, really, and it
