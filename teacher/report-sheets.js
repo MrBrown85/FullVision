@@ -1159,14 +1159,16 @@ window.ReportSheets = (function () {
     var stopped = false;
     var piece = function () {
       var stage = _stage(document.body, ROW_W);
-      var t0 = Date.now();
+      // The page's own clock, not the date: a date held still (a test's fixed clock, or the device's clock
+      // set back) made one piece of the whole class, a task of seconds no click could get past.
+      var t0 = performance.now();
       try {
         do {
           var st = students[made.length];
           var r = lay(cid, st, ctx, { paper: paper, stage: stage });
           if (r.hash === undefined) r.hash = ReportIssuesHash(r.html);
           made.push(r);
-        } while (made.length < students.length && Date.now() - t0 < 8);
+        } while (made.length < students.length && performance.now() - t0 < 8);
       } finally {
         stage.remove();
       }
