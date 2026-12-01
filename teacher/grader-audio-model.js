@@ -1,0 +1,147 @@
+// @ts-check
+/* grader-audio-model.js — the pure parts of grading a recording (docs/plans/audio-submissions-plan.md, A5): the
+   comments at a moment, the moment a level click marks, the part strip's shares, a typed time, and the next
+   speed. No page, no data layer: the controller (teacher/grader-audio.js) calls these and draws the answer.
+
+   A comment is RecordingModel's RecComment { id, at, crit, text }: `at` is milliseconds into the whole
+   recording, `crit` a criterion id or null. A level click made while the recording plays marks that criterion
+   with the moment: a comment with the id "mk-<criterion>" and no words (one per criterion), so the rubric
+   card's ▶ chip, the waveform's pin and the student's list all read the same row. */
+window.GraderAudioModel = (function () {
+  'use strict';
+
+  var RATES = [1, 1.5, 2];
+  var MARK = 'mk-';
+
+  /** A time as the teacher types it: "2:14", "1:02:10" or plain seconds. Milliseconds, or null.
+      @param {string} text */
+  function parseClock(text) {
+    var t = String(text || '').trim();
+    if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(t)) return null;
+    var p = t.split(':').map(Number);
+    if (p.length > 1 && p.slice(1).some(n => n > 59)) return null;
+    var s = p.reduce((sum, n) => sum * 60 + n, 0);
+    return s * 1000;
+  }
+
+  /** @param {{ at:number }[]} list */
+  function sorted(list) {
+    return list.slice().sort((x, y) => x.at - y.at);
+  }
+
+  /** @param {any} c */
+  function isMark(c) {
+    return !!c && String(c.id).indexOf(MARK) === 0;
+  }
+
+  function newId() {
+    return 'cm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  /** The list with a comment added, in time order. @param {any[]} list @param {{ at:number, crit?:string|null, text?:string, id?:string }} c */
+  function add(list, c) {
+    var row = { id: c.id || newId(), at: Math.max(0, Math.round(c.at)), crit: c.crit || null, text: c.text || '' };
+    return sorted(list.concat([row]));
+  }
+
+  /** @param {any[]} list @param {string} id @param {{ at?:number, crit?:string|null, text?:string }} patch */
+  function edit(list, id, patch) {
+    return sorted(
+      list.map(c => {
+        if (c.id !== id) return c;
+        var next = Object.assign({}, c, patch);
+        // Words typed into a mark make it an ordinary comment; the criterion's chip then follows the first one.
+        if (isMark(c) && String(next.text || '').trim()) next.id = newId();
+        return next;
+      }),
+    );
+  }
+
+  /** @param {any[]} list @param {string} id */
+  function remove(list, id) {
+    return list.filter(c => c.id !== id);
+  }
+
+  /** The criterion marked with the moment `at` (a level was chosen then). @param {any[]} list @param {string} crit @param {number} at */
+  function mark(list, crit, at) {
+    var id = MARK + crit;
+    var rest = list.filter(c => c.id !== id);
+    return add(rest, { id: id, at: at, crit: crit, text: '' });
+  }
+
+  /** Where a criterion's ▶ chip points: its mark, else its first comment; null when it has neither. @param {any[]} list @param {string} crit */
+  function momentFor(list, crit) {
+    var mine = sorted(list.filter(c => c.crit === crit));
+    var own = mine.find(isMark);
+    var at = own || mine[0];
+    return at ? at.at : null;
+  }
+
+  /** The criterion tagged last, for the picker to light. @param {any[]} list */
+  function lastCrit(list) {
+    for (var i = list.length - 1; i >= 0; i--) if (list[i].crit) return list[i].crit;
+    return null;
+  }
+
+  /** Comments left worth keeping: a mark keeps its place with no words, any other needs some. @param {any[]} list */
+  function kept(list) {
+    return list.filter(c => isMark(c) || String(c.text || '').trim());
+  }
+
+  /** The speeds one step either way. @param {number} rate @param {number} dir */
+  function stepRate(rate, dir) {
+    var i = RATES.indexOf(rate);
+    if (i < 0) i = 0;
+    return RATES[Math.max(0, Math.min(RATES.length - 1, i + dir))];
+  }
+
+  /** The part strip: each part with its share of the time, its words and its person's colour index.
+      @param {{ id:string, name?:string, by?:string, speakers?:string[], ms?:number, keep?:number[][] }[]} parts
+      @param {{ id:string, name:string, initials:string }[]} members
+      @param {(p:any)=>number} lenOf @param {(p:any, n:number)=>string} labelOf */
+  function strip(parts, members, lenOf, labelOf) {
+    var total = parts.reduce((s, p) => s + lenOf(p), 0) || 1;
+    return parts.map((p, i) => {
+      var ms = lenOf(p);
+      var ids = p.speakers && p.speakers.length ? p.speakers : p.by ? [p.by] : [];
+      var names = ids.map(id => (members.find(m => m.id === id) || { name: '' }).name).filter(Boolean);
+      return {
+        id: p.id,
+        n: i + 1,
+        label: labelOf(p, i + 1),
+        ms: ms,
+        share: ms / total,
+        who: names.join(' and '),
+        by: p.by || ids[0] || '',
+      };
+    });
+  }
+
+  /** The part holding `ms` of the whole recording, as its index; -1 for none. @param {{ ms:number }[]} spans (length of each part) @param {number} ms */
+  function partAt(spans, ms) {
+    var at = 0;
+    for (var i = 0; i < spans.length; i++) {
+      if (ms < at + spans[i].ms || i === spans.length - 1) return i;
+      at += spans[i].ms;
+    }
+    return -1;
+  }
+
+  return {
+    RATES: RATES,
+    MARK: MARK,
+    parseClock: parseClock,
+    sorted: sorted,
+    isMark: isMark,
+    add: add,
+    edit: edit,
+    remove: remove,
+    mark: mark,
+    momentFor: momentFor,
+    lastCrit: lastCrit,
+    kept: kept,
+    stepRate: stepRate,
+    strip: strip,
+    partAt: partAt,
+  };
+})();
