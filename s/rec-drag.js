@@ -19,7 +19,8 @@ window.RecDrag = (function () {
     var at = mids[from] + dy;
     var t = 0;
     mids.forEach(function (m, i) {
-      if (i !== from && m < at) t += 1;
+      // Rows above are passed once the middle is above them; rows below once it is level with them (the end of the list).
+      if (i !== from && (i > from ? m <= at : m < at)) t += 1;
     });
     return t;
   }
@@ -40,12 +41,12 @@ window.RecDrag = (function () {
     if (!li || !ul || (e.button && e.button > 0)) return;
     var rows = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(ul.querySelectorAll('li[data-part]')));
     var from = rows.indexOf(li);
-    var rects = rows.map((r) => r.getBoundingClientRect());
-    var mids = rects.map((r) => r.top + r.height / 2);
+    var rects = rows.map(r => r.getBoundingClientRect());
+    var mids = rects.map(r => r.top + r.height / 2);
     var h = rects[from].height;
     var y0 = e.clientY;
     var to = from;
-    var span = [rects[0].top - rects[from].top, rects[rows.length - 1].bottom - rects[from].bottom];
+    var span = [mids[0] - mids[from], mids[rows.length - 1] - mids[from]]; // the middle may reach the first and the last row's
     try {
       handle.setPointerCapture(e.pointerId);
     } catch (err) {
@@ -65,9 +66,9 @@ window.RecDrag = (function () {
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', up);
       li.classList.remove('is-drag');
-      rows.forEach((r) => lift(r, 0));
+      rows.forEach(r => lift(r, 0));
       if (u.type === 'pointercancel' || to === from) return;
-      var order = rows.map((r) => r.dataset.part || '');
+      var order = rows.map(r => r.dataset.part || '');
       var id = order.splice(from, 1)[0];
       order.splice(to, 0, id);
       onMove(id, order[to + 1] || null);

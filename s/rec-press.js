@@ -10,7 +10,6 @@ window.RecPress = (function () {
   function table(S, R, act, el) {
     var F = window.RecFlow;
     var A = window.RecActions;
-    var id = el.getAttribute('data-part') || R.sheet || '';
     /** @type {Record<string, () => any>} */
     var T = {
       'rec-back': () => window.RecStudent.exit(),
@@ -34,6 +33,16 @@ window.RecPress = (function () {
       'rec-stopped-over': () => F.startOver(S, R),
       'rec-mic-retry': () => F.begin(S, R, true),
       'rec-mic-back': () => window.RecStudent.exit(),
+    };
+    return T[act];
+  }
+
+  /** The presses on the list and a part's sheet. @param {any} S @param {any} R @param {string} act @param {Element} el */
+  function changes(S, R, act, el) {
+    var A = window.RecActions;
+    var id = el.getAttribute('data-part') || R.sheet || '';
+    /** @type {Record<string, () => any>} */
+    var T = {
       'rec-sheet': () => A.openSheet(R, id),
       'rec-sheet-close': () => A.closeSheet(R),
       'rec-rename': () => A.startRename(R),
@@ -65,7 +74,7 @@ window.RecPress = (function () {
   /** @param {any} S @param {any} R @param {string} act @param {Element} el */
   function press(S, R, act, el) {
     if (act.indexOf('rec-script') === 0) return window.RecScript.control(act, el, R);
-    var fn = table(S, R, act, el);
+    var fn = table(S, R, act, el) || changes(S, R, act, el);
     if (fn) fn();
   }
 

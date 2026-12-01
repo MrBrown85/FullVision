@@ -29,7 +29,8 @@ window.RecPlay = (function () {
   function show(key, ms, playing) {
     if (!host) return;
     var total = cur ? cur.total : 0;
-    var q = '[data-play="' + key + '"],[data-ptime="' + key + '"],[data-pbars="' + key + '"],[data-pwords="' + key + '"]';
+    var q =
+      '[data-play="' + key + '"],[data-ptime="' + key + '"],[data-pbars="' + key + '"],[data-pwords="' + key + '"]';
     host.querySelectorAll(q).forEach(function (/** @type {any} */ el) {
       if (el.dataset.play) el.classList.toggle('is-playing', playing);
       if (el.dataset.play) el.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + (el.dataset.name || ''));
@@ -37,7 +38,8 @@ window.RecPlay = (function () {
       if (el.dataset.pwords) el.textContent = playing ? 'Pause · ' + fmt(ms) : el.dataset.idle || '';
       if (el.dataset.pbars) {
         var on = Math.floor((total ? ms / total : 0) * el.children.length);
-        for (var i = 0; i < el.children.length; i++) el.children[i].classList.toggle('on', i < on && (playing || ms > 0));
+        for (var i = 0; i < el.children.length; i++)
+          el.children[i].classList.toggle('on', i < on && (playing || ms > 0));
       }
     });
   }
@@ -57,7 +59,12 @@ window.RecPlay = (function () {
 
   /** @param {any} part @param {Record<string,string>} urls */
   function oneSource(part, urls) {
-    return { segments: window.RecordingModel.segments([part]), urlOf: function (/** @type {any} */ p) { return urls[p.id]; } };
+    return {
+      segments: window.RecordingModel.segments([part]),
+      urlOf: function (/** @type {any} */ p) {
+        return urls[p.id];
+      },
+    };
   }
 
   /** Starts or pauses the source with this key. `source()` gives { segments, urlOf }, and is called only to start. @param {string} key @param {() => { segments: any[], urlOf: (p: any) => string }} source */

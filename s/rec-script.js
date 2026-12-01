@@ -55,14 +55,36 @@ window.RecScript = (function () {
     var speed = /** @type {Record<string,string>} */ ({ slow: 'Slow', medium: 'Medium', fast: 'Fast' });
     return (
       '<div class="sp-rec-script-head"><span class="sp-rec-script-title">Your Script</span><div class="sp-rec-sizes">' +
-      '<button type="button" class="sp-rec-size" data-act="rec-script-smaller" aria-label="Smaller text"' + (sc.size <= 0 ? ' disabled' : '') + '>A−</button>' +
-      '<button type="button" class="sp-rec-size sp-rec-size-big" data-act="rec-script-larger" aria-label="Larger text"' + (sc.size >= SIZES.length - 1 ? ' disabled' : '') + '>A+</button></div></div>' +
-      '<div class="sp-rec-script" id="sp-rec-script" tabindex="0" aria-label="Your script" style="font-size:' + SIZES[sc.size] + 'px">' +
-      lines.map((t) => '<p class="sp-rec-line">' + esc(t) + '</p>').join('') + '</div>' +
-      '<div class="sp-rec-script-foot"><button type="button" class="sp-rec-switch-row" role="switch" aria-checked="' + !!sc.auto + '" data-act="rec-script-auto">' +
-      '<span class="sp-rec-switch' + (sc.auto ? ' on' : '') + '" aria-hidden="true"></span>Scroll by Itself</button>' +
+      '<button type="button" class="sp-rec-size" data-act="rec-script-smaller" aria-label="Smaller text"' +
+      (sc.size <= 0 ? ' disabled' : '') +
+      '>A−</button>' +
+      '<button type="button" class="sp-rec-size sp-rec-size-big" data-act="rec-script-larger" aria-label="Larger text"' +
+      (sc.size >= SIZES.length - 1 ? ' disabled' : '') +
+      '>A+</button></div></div>' +
+      '<div class="sp-rec-script" id="sp-rec-script" tabindex="0" aria-label="Your script" style="font-size:' +
+      SIZES[sc.size] +
+      'px">' +
+      lines.map(t => '<p class="sp-rec-line">' + esc(t) + '</p>').join('') +
+      '</div>' +
+      '<div class="sp-rec-script-foot"><button type="button" class="sp-rec-switch-row" role="switch" aria-checked="' +
+      !!sc.auto +
+      '" data-act="rec-script-auto">' +
+      '<span class="sp-rec-switch' +
+      (sc.auto ? ' on' : '') +
+      '" aria-hidden="true"></span>Scroll by Itself</button>' +
       '<div class="sp-rec-seg" role="group" aria-label="Scroll speed">' +
-      Object.keys(speed).map((k) => '<button type="button" data-act="rec-script-speed" data-speed="' + k + '"' + (sc.speed === k ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + speed[k] + '</button>').join('') +
+      Object.keys(speed)
+        .map(
+          k =>
+            '<button type="button" data-act="rec-script-speed" data-speed="' +
+            k +
+            '"' +
+            (sc.speed === k ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+            '>' +
+            speed[k] +
+            '</button>',
+        )
+        .join('') +
       '</div></div>'
     );
   }
@@ -103,7 +125,10 @@ window.RecScript = (function () {
       if (!document.body.contains(box)) return;
       var sc = live.script;
       if (last && sc.auto && moving()) {
-        pos = Math.min(box.scrollHeight, pos + (SPEEDS[/** @type {'slow'} */ (sc.speed)] * (SIZES[sc.size] / 20) * (t - last)) / 1000);
+        pos = Math.min(
+          box.scrollHeight,
+          pos + (SPEEDS[/** @type {'slow'} */ (sc.speed)] * (SIZES[sc.size] / 20) * (t - last)) / 1000,
+        );
         box.scrollTop = pos;
         band(box);
       }
@@ -130,7 +155,9 @@ window.RecScript = (function () {
     }
     if (act === 'rec-script-speed') {
       sc.speed = el.getAttribute('data-speed') || 'medium';
-      document.querySelectorAll('[data-act="rec-script-speed"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+      document
+        .querySelectorAll('[data-act="rec-script-speed"]')
+        .forEach(b => b.setAttribute('aria-pressed', String(b === el)));
     }
     if (act === 'rec-script-smaller' || act === 'rec-script-larger') {
       sc.size = Math.max(0, Math.min(SIZES.length - 1, sc.size + (act === 'rec-script-larger' ? 1 : -1)));
@@ -148,5 +175,14 @@ window.RecScript = (function () {
     return { on: true, size: 2, auto: false, speed: 'medium' };
   }
 
-  return { control: control, linesOf: linesOf, prefetch: prefetch, html: html, run: run, stop: stop, fresh: fresh, SIZES: SIZES };
+  return {
+    control: control,
+    linesOf: linesOf,
+    prefetch: prefetch,
+    html: html,
+    run: run,
+    stop: stop,
+    fresh: fresh,
+    SIZES: SIZES,
+  };
 })();

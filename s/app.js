@@ -447,7 +447,7 @@
        is Proficient and Proficient (s/feedback.js keeps the request and the
        first version's grade). The Cell Microscope Lab is returned for
        revision there too. */
-    if (S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
+    if (S && S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
     // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
     if (demo && demo.feed && StudentPage.demoFeed) cls.work = cls.work.concat(StudentPage.demoFeed(isoDay));
     // The sample quiz (s/quiz.js), only with the quizzes switch on.

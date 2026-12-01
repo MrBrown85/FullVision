@@ -166,5 +166,20 @@ window.RecActions = (function () {
     window.RecStudent.paint();
   }
 
-  return { play: play, step: step, moveTo: moveTo, openSheet: openSheet, closeSheet: closeSheet, startRename: startRename, saveName: saveName, redo: redo, remove: remove, send: send, unsend: unsend, speed: speed, upload: upload, partIndex: partIndex };
+  return {
+    play: play,
+    step: step,
+    moveTo: moveTo,
+    openSheet: openSheet,
+    closeSheet: closeSheet,
+    startRename: startRename,
+    saveName: saveName,
+    redo: redo,
+    remove: remove,
+    send: send,
+    unsend: unsend,
+    speed: speed,
+    upload: upload,
+    partIndex: partIndex,
+  };
 })();

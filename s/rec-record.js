@@ -37,7 +37,9 @@ window.RecRecord = (function () {
   function waveHtml(live, n) {
     var h = live.hist.slice(-n);
     var out = '';
-    for (var i = 0; i < n; i++) out += i < h.length ? '<i class="on" style="height:' + Math.max(3, Math.round(h[i] * 116)) + 'px"></i>' : '<i></i>';
+    for (var i = 0; i < n; i++)
+      out +=
+        i < h.length ? '<i class="on" style="height:' + Math.max(3, Math.round(h[i] * 116)) + 'px"></i>' : '<i></i>';
     return out;
   }
 
@@ -50,12 +52,19 @@ window.RecRecord = (function () {
 
   /** The words that tell what is happening: a dot and a word, never colour alone. @param {any} live */
   function status(live) {
-    return '<span class="sp-rec-dot"></span><span data-rstatus>' + (live.state === 'paused' ? 'Paused' : 'Recording') + '</span>';
+    return (
+      '<span class="sp-rec-dot"></span><span data-rstatus>' +
+      (live.state === 'paused' ? 'Paused' : 'Recording') +
+      '</span>'
+    );
   }
 
   function quiet(/** @type {any} */ live) {
     return (
-      '<div class="sp-rec-warn" id="sp-rec-quiet" role="alert"' + (live.quiet ? '' : ' hidden') + '>' + U.icon('speakerOff', 22, 2) +
+      '<div class="sp-rec-warn" id="sp-rec-quiet" role="alert"' +
+      (live.quiet ? '' : ' hidden') +
+      '>' +
+      U.icon('speakerOff', 22, 2) +
       '<div><strong>We Can’t Hear You</strong><span>Check your microphone isn’t muted or covered, then keep talking.</span></div></div>'
     );
   }
@@ -63,37 +72,66 @@ window.RecRecord = (function () {
   function ask() {
     return (
       '<div class="sp-rec-warn sp-rec-ask-bar" id="sp-rec-ask" hidden><div><strong>Throw Away This Recording?</strong></div>' +
-      '<div class="sp-rec-rename-btns">' + U.btn('line', 'rec-cancel-no', 'mic', 'Keep Recording', ' style="min-height:44px"') +
-      U.btn('danger', 'rec-cancel-yes', 'trash', 'Throw It Away', ' style="min-height:44px"') + '</div></div>'
+      '<div class="sp-rec-rename-btns">' +
+      U.btn('line', 'rec-cancel-no', 'mic', 'Keep Recording', ' style="min-height:44px"') +
+      U.btn('danger', 'rec-cancel-yes', 'trash', 'Throw It Away', ' style="min-height:44px"') +
+      '</div></div>'
     );
   }
 
   /** @param {boolean} on */
   function switchRow(on) {
     return (
-      '<button type="button" class="sp-rec-switch-row sp-rec-script-switch" role="switch" aria-checked="' + on + '" data-act="rec-script-toggle">' +
-      '<span class="sp-rec-switch-label">' + U.icon('script', 20, 2) + 'Show My Script</span><span class="sp-rec-switch' + (on ? ' on' : '') + '" aria-hidden="true"></span></button>'
+      '<button type="button" class="sp-rec-switch-row sp-rec-script-switch" role="switch" aria-checked="' +
+      on +
+      '" data-act="rec-script-toggle">' +
+      '<span class="sp-rec-switch-label">' +
+      U.icon('script', 20, 2) +
+      'Show My Script</span><span class="sp-rec-switch' +
+      (on ? ' on' : '') +
+      '" aria-hidden="true"></span></button>'
     );
   }
 
   /** @param {boolean} big */
   function controls(big) {
     var pause =
-      '<button type="button" class="sp-btn sp-btn-quiet sp-rec-btn" data-act="rec-pause" style="' + (big ? '' : 'min-height:56px') + '">' +
-      '<span class="when-rec">' + U.icon('pause', 20, 2.2) + 'Pause</span><span class="when-paused">' + U.icon('mic', 20, 2) + 'Keep Going</span></button>';
+      '<button type="button" class="sp-btn sp-btn-quiet sp-rec-btn" data-act="rec-pause" style="' +
+      (big ? '' : 'min-height:56px') +
+      '">' +
+      '<span class="when-rec">' +
+      U.icon('pause', 20, 2.2) +
+      'Pause</span><span class="when-paused">' +
+      U.icon('mic', 20, 2) +
+      'Keep Going</span></button>';
     if (big) return '<div class="sp-rec-controls">' + pause + '</div>';
     return (
-      '<div class="sp-rec-controls">' + pause + '<button type="button" class="sp-btn sp-rec-stop-wide" data-act="rec-stop"><span class="sp-rec-sq"></span>Stop</button></div>'
+      '<div class="sp-rec-controls">' +
+      pause +
+      '<button type="button" class="sp-btn sp-rec-stop-wide" data-act="rec-stop"><span class="sp-rec-sq"></span>Stop</button></div>'
     );
   }
 
   /** The screen with its script showing (artboard 11). @param {any} R @param {any} live */
   function withScript(R, live) {
-    var title = '<span class="sp-rec-dot"></span><span class="sp-rec-nav-title sp-rec-num" id="sp-rec-title" tabindex="-1">' + esc('Part ' + numberOf(R)) + ' · <span data-rtime>0:00</span></span>';
+    var title =
+      '<span class="sp-rec-dot"></span><span class="sp-rec-nav-title sp-rec-num" id="sp-rec-title" tabindex="-1">' +
+      esc('Part ' + numberOf(R)) +
+      ' · <span data-rtime>0:00</span></span>';
     return (
       '<header class="sp-rec-nav sp-rec-nav-mid"><button type="button" class="sp-rec-cancel" data-act="rec-cancel">Cancel</button>' +
-      '<div class="sp-rec-nav-live">' + title + '</div>' + miniLevels(live) + '</header>' +
-      switchRow(true) + quiet(live) + ask() + '<div class="sp-rec-prompter">' + window.RecScript.html(live, live.lines) + '</div>' + controls(false)
+      '<div class="sp-rec-nav-live">' +
+      title +
+      '</div>' +
+      miniLevels(live) +
+      '</header>' +
+      switchRow(true) +
+      quiet(live) +
+      ask() +
+      '<div class="sp-rec-prompter">' +
+      window.RecScript.html(live, live.lines) +
+      '</div>' +
+      controls(false)
     );
   }
 
@@ -101,10 +139,16 @@ window.RecRecord = (function () {
   function plain(R, live) {
     return (
       U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) +
-      (live.lines ? switchRow(false) : '') + quiet(live) + ask() +
-      '<div class="sp-rec-stage"><div class="sp-rec-state">' + status(live) + '</div>' +
+      (live.lines ? switchRow(false) : '') +
+      quiet(live) +
+      ask() +
+      '<div class="sp-rec-stage"><div class="sp-rec-state">' +
+      status(live) +
+      '</div>' +
       '<div class="sp-rec-time" data-rtime role="timer" aria-live="off">0:00</div>' +
-      '<div class="sp-rec-wave-big" id="sp-rec-wave" aria-hidden="true">' + waveHtml(live, BARS) + '</div>' +
+      '<div class="sp-rec-wave-big" id="sp-rec-wave" aria-hidden="true">' +
+      waveHtml(live, BARS) +
+      '</div>' +
       '<div class="sp-rec-stop-wrap"><button type="button" class="sp-rec-stop" data-act="rec-stop" aria-label="Stop and save this part"><span></span></button><span class="sp-rec-stop-word">Stop</span></div></div>' +
       controls(true)
     );
@@ -114,10 +158,20 @@ window.RecRecord = (function () {
   function html(R) {
     var live = R.live;
     if (!live || live.state === 'starting') {
-      return U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) + '<p class="sp-rec-wait" role="status">Opening your microphone…</p>';
+      return (
+        U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) +
+        '<p class="sp-rec-wait" role="status">Opening your microphone…</p>'
+      );
     }
     var scripted = live.lines && live.script.on;
-    return '<div class="sp-rec-live' + (live.state === 'paused' ? ' is-paused' : '') + (scripted ? ' has-script' : '') + '" aria-live="off">' + (scripted ? withScript(R, live) : plain(R, live)) + '</div>';
+    return (
+      '<div class="sp-rec-live' +
+      (live.state === 'paused' ? ' is-paused' : '') +
+      (scripted ? ' has-script' : '') +
+      '" aria-live="off">' +
+      (scripted ? withScript(R, live) : plain(R, live)) +
+      '</div>'
+    );
   }
 
   /** Puts the time, bars and words where they are now. @param {any} R */
@@ -148,7 +202,9 @@ window.RecRecord = (function () {
     var mini = el('sp-rec-mini');
     if (mini) {
       var h = live.hist.slice(-5);
-      for (var k = 0; k < mini.children.length; k++) /** @type {HTMLElement} */ (mini.children[k]).style.height = Math.round(6 + (h[k - 5 + h.length] || 0) * 14) + 'px';
+      for (var k = 0; k < mini.children.length; k++)
+        /** @type {HTMLElement} */ (mini.children[k]).style.height =
+          Math.round(6 + (h[k - 5 + h.length] || 0) * 14) + 'px';
     }
     if (live.quiet && l > 0.05) {
       live.quiet = false;
@@ -192,5 +248,15 @@ window.RecRecord = (function () {
     if (live.lines && live.script.on) window.RecScript.run(live, () => live.state === 'recording');
   }
 
-  return { html: html, tick: tick, level: level, showQuiet: showQuiet, togglePause: togglePause, drawn: drawn, keyOf: keyOf, numberOf: numberOf, switchRow: switchRow };
+  return {
+    html: html,
+    tick: tick,
+    level: level,
+    showQuiet: showQuiet,
+    togglePause: togglePause,
+    drawn: drawn,
+    keyOf: keyOf,
+    numberOf: numberOf,
+    switchRow: switchRow,
+  };
 })();

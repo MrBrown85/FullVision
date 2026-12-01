@@ -31,7 +31,7 @@ window.RecStudent = (function () {
 
   /** @param {string} id */
   function entry(id) {
-    return (cache || []).filter((e) => e.assessmentId === id)[0] || null;
+    return (cache || []).filter(e => e.assessmentId === id)[0] || null;
   }
 
   /** Asks which pieces take a recording, once, and draws the screen again if it was waiting. @param {() => void} [then] */
@@ -73,8 +73,14 @@ window.RecStudent = (function () {
     var U = window.RecUi;
     return (
       '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">How do you want to send it?</h2>' +
-      '<button type="button" class="sp-rec-choice sp-rec-choice-primary" data-act="rec-start" data-piece="' + esc(p.id) + '">' + U.icon('mic', 30, 2) + 'Record Here</button>' +
-      U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) + U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) + '</section>'
+      '<button type="button" class="sp-rec-choice sp-rec-choice-primary" data-act="rec-start" data-piece="' +
+      esc(p.id) +
+      '">' +
+      U.icon('mic', 30, 2) +
+      'Record Here</button>' +
+      U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) +
+      U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) +
+      '</section>'
     );
   }
 
@@ -103,7 +109,23 @@ window.RecStudent = (function () {
 
   /** Opens the rec screen on a piece. `after(R)` says where it goes once loaded; the default is Your Recording. @param {string} id @param {string} from @param {(R: any) => void} [after] */
   function enter(id, from, after) {
-    var R = { aid: id, title: titleOf(id), from: from, step: 'loading', rec: null, urls: {}, uploads: [], sheet: '', renaming: '', msg: '', live: null, take: null, saved: null, replacing: null, micErr: '' };
+    var R = {
+      aid: id,
+      title: titleOf(id),
+      from: from,
+      step: 'loading',
+      rec: null,
+      urls: {},
+      uploads: [],
+      sheet: '',
+      renaming: '',
+      msg: '',
+      live: null,
+      take: null,
+      saved: null,
+      replacing: null,
+      micErr: '',
+    };
     S.rec = R;
     S.screen = 'rec';
     paint('#sp-rec-title');
@@ -166,9 +188,15 @@ window.RecStudent = (function () {
     var M = window.RecordingModel;
     var rec = R.rec;
     return (
-      '<section class="sp-send-center"><span class="sp-send-big sp-send-big-done" aria-hidden="true">' + U.icon('check', 40, 2.4) + '</span>' +
-      '<h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Sent to Your Teacher</h1><p class="sp-send-piece">' + esc(R.title) + '</p>' +
-      '<p class="sp-send-when">' + esc('Recording · ' + M.fmt(M.total(rec.parts)) + ' · ' + U.plural(rec.parts.length, 'Part', 'Parts')) + '</p>' +
+      '<section class="sp-send-center"><span class="sp-send-big sp-send-big-done" aria-hidden="true">' +
+      U.icon('check', 40, 2.4) +
+      '</span>' +
+      '<h1 class="sp-send-title" id="sp-rec-title" tabindex="-1">Sent to Your Teacher</h1><p class="sp-send-piece">' +
+      esc(R.title) +
+      '</p>' +
+      '<p class="sp-send-when">' +
+      esc('Recording · ' + M.fmt(M.total(rec.parts)) + ' · ' + U.plural(rec.parts.length, 'Part', 'Parts')) +
+      '</p>' +
       (rec.canUnsend ? U.btn('line', 'rec-unsend', 'undo', 'Unsend') : '') +
       '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="rec-done">Back to My Work</button></section>'
     );
@@ -185,16 +213,34 @@ window.RecStudent = (function () {
     if (R.step === 'home' && R.rec) return window.RecHome.html(R) + window.RecSheet.html(R);
     var U = window.RecUi;
     if (R.step === 'error') {
-      return U.nav({ back: 'rec-back', title: 'Your Recording' }) + '<div class="sp-rec-body"><p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' + U.btn('primary', 'rec-reload', 'redo', 'Try Again') + '</div>';
+      return (
+        U.nav({ back: 'rec-back', title: 'Your Recording' }) +
+        '<div class="sp-rec-body"><p class="sp-send-msg sp-msg" role="alert">' +
+        esc(R.msg) +
+        '</p>' +
+        U.btn('primary', 'rec-reload', 'redo', 'Try Again') +
+        '</div>'
+      );
     }
-    return U.nav({ back: 'rec-back', title: 'Your Recording' }) + '<p class="sp-rec-wait" role="status">Opening your recording…</p>';
+    return (
+      U.nav({ back: 'rec-back', title: 'Your Recording' }) +
+      '<p class="sp-rec-wait" role="status">Opening your recording…</p>'
+    );
   }
 
   /** @param {any} state */
   function render(state) {
     var R = state.rec;
-    if (!R) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
-    return '<main class="sp-main sp-rec">' + screen(R) + (state.demo && ['home', 'done', 'mic', 'error'].indexOf(R.step) >= 0 ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '') + '</main>';
+    if (!R)
+      return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
+    return (
+      '<main class="sp-main sp-rec">' +
+      screen(R) +
+      (state.demo && ['home', 'done', 'mic', 'error'].indexOf(R.step) >= 0
+        ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>'
+        : '') +
+      '</main>'
+    );
   }
 
   /** A press, as the act's name says. @param {string} act @param {Element} el */
@@ -232,7 +278,9 @@ window.RecStudent = (function () {
   function wipe() {
     var A = /** @type {any} */ (window).AudioRecorder;
     if (!A || !A.pending) return;
-    A.pending().then((/** @type {string[]} */ keys) => keys.filter((k) => k.indexOf('fvrec:') === 0).forEach((k) => A.discard(k)));
+    A.pending().then((/** @type {string[]} */ keys) =>
+      keys.filter(k => k.indexOf('fvrec:') === 0).forEach(k => A.discard(k)),
+    );
   }
 
   /** Demo Mode: #demo-card-rec[-preset] gives the sample class one more piece. @param {any} state @param {string} kind the hash after demo-card- */
@@ -291,5 +339,17 @@ window.RecStudent = (function () {
     },
   });
 
-  return { on: on, chooseHtml: chooseHtml, open: open, exit: exit, reload: reload, paint: paint, enter: enter, demoStart: demoStart, demoPiece: demoPiece, DEMO_ID: DEMO_ID, takes: takes };
+  return {
+    on: on,
+    chooseHtml: chooseHtml,
+    open: open,
+    exit: exit,
+    reload: reload,
+    paint: paint,
+    enter: enter,
+    demoStart: demoStart,
+    demoPiece: demoPiece,
+    DEMO_ID: DEMO_ID,
+    takes: takes,
+  };
 })();

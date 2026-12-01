@@ -38,7 +38,15 @@ window.RecFlow = (function () {
 
   /** A saved take from the device, ready to listen to or keep. @param {any} saved @param {string} key */
   function takeFrom(saved, key) {
-    var take = { blob: saved.blob, mime: saved.mime, ms: saved.ms, peaks: /** @type {number[]} */ ([]), url: URL.createObjectURL(saved.blob), key: key, ready: /** @type {any} */ (null) };
+    var take = {
+      blob: saved.blob,
+      mime: saved.mime,
+      ms: saved.ms,
+      peaks: /** @type {number[]} */ ([]),
+      url: URL.createObjectURL(saved.blob),
+      key: key,
+      ready: /** @type {any} */ (null),
+    };
     take.ready = /** @type {any} */ (window).AudioPeaks.fromBlob(saved.blob, 240).then(
       function (/** @type {any} */ p) {
         take.peaks = p.peaks || [];
@@ -70,13 +78,13 @@ window.RecFlow = (function () {
     return A()
       .pending()
       .then(function (/** @type {string[]} */ keys) {
-        return keys.filter((k) => k.indexOf(prefix(S, R)) === 0 && mine.indexOf(k) < 0)[0] || '';
+        return keys.filter(k => k.indexOf(prefix(S, R)) === 0 && mine.indexOf(k) < 0)[0] || '';
       });
   }
 
   /** A cut-short recording from an earlier visit, if there is one: shown first. @param {any} S @param {any} R */
   function check(S, R) {
-    return leftOver(S, R).then((key) => (key ? toStopped(S, R, key) : false));
+    return leftOver(S, R).then(key => (key ? toStopped(S, R, key) : false));
   }
 
   /** @param {any} S @param {any} R @param {any} live @param {{ms:number, reason:string}} info */
@@ -89,55 +97,69 @@ window.RecFlow = (function () {
     });
   }
 
+  /** The microphone opened: recording, timer and ping running. @param {any} S @param {any} R @param {any} live @param {any} handle */
+  function started(S, R, live, handle) {
+    if (R.live !== live) {
+      handle.stop();
+      return;
+    }
+    live.handle = handle;
+    live.state = 'recording';
+    live.timer = setInterval(() => window.RecRecord.tick(R), 200);
+    live.ping = setInterval(ping, 60000);
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /** The microphone would not open: the screen that says why. @param {any} R @param {any} live @param {any} err */
+  function refused(R, live, err) {
+    clear(live);
+    R.live = null;
+    R.step = 'mic';
+    R.micErr = (err && err.code) || 'busy';
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /** The Record Here screen, and the microphone behind it. @param {any} S @param {any} R */
+  function launch(S, R) {
+    var live = {
+      key: prefix(S, R) + Date.now().toString(36) + seq++,
+      handle: null,
+      state: 'starting',
+      quiet: false,
+      hist: [],
+      timer: 0,
+      ping: 0,
+      lines: window.RecScript.linesOf(S, R),
+      script: window.RecScript.fresh(),
+    };
+    R.live = live;
+    R.step = 'record';
+    R.take = null;
+    window.RecStudent.paint('#sp-rec-title');
+    if (!live.lines) {
+      window.RecScript.prefetch(S, R, function (lines) {
+        if (!lines || R.live !== live) return;
+        live.lines = lines;
+        if (live.handle) window.RecStudent.paint();
+      });
+    }
+    A()
+      .start({
+        key: live.key,
+        onLevel: (/** @type {number} */ l) => window.RecRecord.level(R, l),
+        onSilent: () => window.RecRecord.showQuiet(R),
+        onStopped: (/** @type {any} */ info) => interrupted(S, R, live, info),
+      })
+      .then(
+        (/** @type {any} */ handle) => started(S, R, live, handle),
+        (/** @type {any} */ err) => refused(R, live, err),
+      );
+  }
+
   /** Opens the microphone and starts. Without `force`, a take left on the device is shown first. @param {any} S @param {any} R @param {boolean} [force] */
   function begin(S, R, force) {
-    var go = function () {
-      var live = {
-        key: prefix(S, R) + Date.now().toString(36) + seq++,
-        handle: null, state: 'starting', quiet: false, hist: [], timer: 0, ping: 0,
-        lines: window.RecScript.linesOf(S, R), script: window.RecScript.fresh(),
-      };
-      R.live = live;
-      R.step = 'record';
-      R.take = null;
-      window.RecStudent.paint('#sp-rec-title');
-      if (!live.lines) {
-        window.RecScript.prefetch(S, R, function (lines) {
-          if (!lines || R.live !== live) return;
-          live.lines = lines;
-          if (live.handle) window.RecStudent.paint();
-        });
-      }
-      A()
-        .start({
-          key: live.key,
-          onLevel: (/** @type {number} */ l) => window.RecRecord.level(R, l),
-          onSilent: () => window.RecRecord.showQuiet(R),
-          onStopped: (/** @type {any} */ info) => interrupted(S, R, live, info),
-        })
-        .then(
-          function (/** @type {any} */ handle) {
-            if (R.live !== live) {
-              handle.stop();
-              return;
-            }
-            live.handle = handle;
-            live.state = 'recording';
-            live.timer = setInterval(() => window.RecRecord.tick(R), 200);
-            live.ping = setInterval(ping, 60000);
-            window.RecStudent.paint('#sp-rec-title');
-          },
-          function (/** @type {any} */ err) {
-            clear(live);
-            R.live = null;
-            R.step = 'mic';
-            R.micErr = (err && err.code) || 'busy';
-            window.RecStudent.paint('#sp-rec-title');
-          },
-        );
-    };
-    if (force) return go();
-    return check(S, R).then((found) => (found ? undefined : go()));
+    if (force) return launch(S, R);
+    return check(S, R).then(found => (found ? undefined : launch(S, R)));
   }
 
   /** Stop: the take is saved, and Listen Back opens. @param {any} S @param {any} R */
@@ -203,9 +225,11 @@ window.RecFlow = (function () {
 
   /** @param {any} R @param {any} up */
   function meter(R, up) {
-    var pct = Math.round((up.progress || 0) * 100);
+    var pct = Math.trunc((up.progress || 0) * 100);
     var bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) /** @type {HTMLElement} */ (bar).style.width = pct + '%';
+    var meterEl = bar && bar.parentElement;
+    if (meterEl) meterEl.setAttribute('aria-valuenow', String(pct));
     var num = document.querySelector('[data-pct="' + up.id + '"]');
     if (num) num.textContent = pct + '%';
   }
@@ -216,10 +240,21 @@ window.RecFlow = (function () {
     up.progress = 0;
     var take = up.take;
     return Promise.resolve(take.ready)
-      .then(() => window.RecData.addPart(R.aid, { blob: take.blob, mime: take.mime, ms: take.ms, peaks: take.peaks, name: '' }, (/** @type {number} */ p) => { up.progress = p; meter(R, up); }))
+      .then(() =>
+        window.RecData.addPart(
+          R.aid,
+          { blob: take.blob, mime: take.mime, ms: take.ms, peaks: take.peaks, name: '' },
+          (/** @type {number} */ p) => {
+            up.progress = p;
+            meter(R, up);
+          },
+        ),
+      )
       .then(function (/** @type {any} */ part) {
         if (!up.replaces) return part;
-        return window.RecData.movePart(R.aid, part.id, up.replaces).then(() => window.RecData.deletePart(R.aid, up.replaces));
+        return window.RecData.movePart(R.aid, part.id, up.replaces).then(() =>
+          window.RecData.deletePart(R.aid, up.replaces),
+        );
       })
       .then(
         function () {
@@ -239,7 +274,15 @@ window.RecFlow = (function () {
     var take = R.take;
     if (!take || take.pending) return;
     window.RecPlay.stop();
-    var up = { id: 'up' + seq++, n: window.RecRecord.numberOf(R), progress: 0, take: take, replaces: R.replacing || null, failed: false, what: 'Uploading' };
+    var up = {
+      id: 'up' + seq++,
+      n: window.RecRecord.numberOf(R),
+      progress: 0,
+      take: take,
+      replaces: R.replacing || null,
+      failed: false,
+      what: 'Uploading',
+    };
     R.uploads = (R.uploads || []).concat([up]);
     R.replacing = null;
     R.take = null;
@@ -264,5 +307,18 @@ window.RecFlow = (function () {
     return begin(S, R, true);
   }
 
-  return { begin: begin, stop: stop, cancel: cancel, again: again, keep: keep, keepSaved: keepSaved, startOver: startOver, check: check, leftOver: leftOver, upload: upload, drop: drop, clear: clear };
+  return {
+    begin: begin,
+    stop: stop,
+    cancel: cancel,
+    again: again,
+    keep: keep,
+    keepSaved: keepSaved,
+    startOver: startOver,
+    check: check,
+    leftOver: leftOver,
+    upload: upload,
+    drop: drop,
+    clear: clear,
+  };
 })();

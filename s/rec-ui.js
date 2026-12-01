@@ -24,12 +24,12 @@ window.RecUi = (function () {
     trash: '<path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path>',
     note: '<path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path>',
-    computer: '<rect x="2" y="4" width="20" height="13" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path>',
+    computer:
+      '<rect x="2" y="4" width="20" height="13" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path>',
     script:
       '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6"></path><path d="M8 13h8"></path><path d="M8 17h5"></path>',
-    speakerOff:
-      '<path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M22 9l-6 6"></path><path d="M16 9l6 6"></path>',
+    speakerOff: '<path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M22 9l-6 6"></path><path d="M16 9l6 6"></path>',
     clock: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
     undo: '<path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>',
   };
@@ -41,24 +41,52 @@ window.RecUi = (function () {
   function icon(name, size, stroke) {
     var n = size || 18;
     return (
-      '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
-      (stroke || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      /** @type {Record<string,string>} */ (P)[name] + '</svg>'
+      '<svg width="' +
+      n +
+      '" height="' +
+      n +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
+      (stroke || 2) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      /** @type {Record<string,string>} */ (P)[name] +
+      '</svg>'
     );
   }
 
   /** The filled play triangle. @param {number} [size] */
   function play(size) {
     var n = size || 18;
-    return '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + PLAY + '</svg>';
+    return (
+      '<svg width="' +
+      n +
+      '" height="' +
+      n +
+      '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      PLAY +
+      '</svg>'
+    );
   }
 
   /** A button with its icon first. @param {string} kind primary | tint | line | quiet | danger @param {string} act @param {string} ic @param {string} label @param {string} [extra] */
   function btn(kind, act, ic, label, extra) {
-    var cls = { primary: 'sp-btn-primary', tint: 'sp-btn-tint', line: 'sp-btn-line', quiet: 'sp-btn-quiet', danger: 'sp-btn-line sp-rec-danger' };
+    var cls = {
+      primary: 'sp-btn-primary',
+      tint: 'sp-btn-tint',
+      line: 'sp-btn-line',
+      quiet: 'sp-btn-quiet',
+      danger: 'sp-btn-line sp-rec-danger',
+    };
     return (
-      '<button type="button" class="sp-btn ' + /** @type {any} */ (cls)[kind] + ' sp-rec-btn" data-act="' + act + '"' + (extra || '') + '>' +
-      icon(ic, 18, 2) + esc(label) + '</button>'
+      '<button type="button" class="sp-btn ' +
+      /** @type {any} */ (cls)[kind] +
+      ' sp-rec-btn" data-act="' +
+      act +
+      '"' +
+      (extra || '') +
+      '>' +
+      icon(ic, 18, 2) +
+      esc(label) +
+      '</button>'
     );
   }
 
@@ -67,21 +95,35 @@ window.RecUi = (function () {
     var left = o.cancel
       ? '<button type="button" class="sp-rec-cancel" data-act="' + o.cancel + '">Cancel</button>'
       : o.back
-        ? '<button type="button" class="sp-head-icon sp-rec-back" data-act="' + o.back + '" aria-label="Back">' + icon('back', 22, 2.2) + '</button>'
+        ? '<button type="button" class="sp-head-icon sp-rec-back" data-act="' +
+          o.back +
+          '" aria-label="Back">' +
+          icon('back', 22, 2.2) +
+          '</button>'
         : '';
     return (
-      '<header class="sp-rec-nav' + (o.center ? (o.cancel ? ' sp-rec-nav-mid' : ' sp-rec-nav-solo') : '') + '">' + left +
-      '<div class="sp-rec-nav-words"><h1 class="sp-rec-nav-title" id="sp-rec-title" tabindex="-1">' + esc(o.title) + '</h1>' +
-      (o.sub ? '<span class="sp-rec-nav-sub">' + esc(o.sub) + '</span>' : '') + '</div>' +
-      (o.right || (o.center && o.cancel ? '<span class="sp-rec-nav-gap"></span>' : '')) + '</header>'
+      '<header class="sp-rec-nav' +
+      (o.center ? (o.cancel ? ' sp-rec-nav-mid' : ' sp-rec-nav-solo') : '') +
+      '">' +
+      left +
+      '<div class="sp-rec-nav-words"><h1 class="sp-rec-nav-title" id="sp-rec-title" tabindex="-1">' +
+      esc(o.title) +
+      '</h1>' +
+      (o.sub ? '<span class="sp-rec-nav-sub">' + esc(o.sub) + '</span>' : '') +
+      '</div>' +
+      (o.right || (o.center && o.cancel ? '<span class="sp-rec-nav-gap"></span>' : '')) +
+      '</header>'
     );
   }
 
   /** The bars of a sound level, five tall. @param {number[]} bars 0-1 each @param {string} [id] */
   function levelBars(bars, id) {
     return (
-      '<span class="sp-rec-level" aria-hidden="true"' + (id ? ' id="' + id + '"' : '') + '>' +
-      bars.map((b) => '<i style="height:' + Math.round(6 + b * 14) + 'px"></i>').join('') + '</span>'
+      '<span class="sp-rec-level" aria-hidden="true"' +
+      (id ? ' id="' + id + '"' : '') +
+      '>' +
+      bars.map(b => '<i style="height:' + Math.round(6 + b * 14) + 'px"></i>').join('') +
+      '</span>'
     );
   }
 
@@ -131,5 +173,18 @@ window.RecUi = (function () {
     return o && typeof o[fn] === 'function' ? String(o[fn](ctx) || '') : '';
   }
 
-  return { hook: hook, icon: icon, play: play, btn: btn, nav: nav, levelBars: levelBars, bars: bars, day: day, who: who, plural: plural, esc: esc, HANDLE: HANDLE };
+  return {
+    hook: hook,
+    icon: icon,
+    play: play,
+    btn: btn,
+    nav: nav,
+    levelBars: levelBars,
+    bars: bars,
+    day: day,
+    who: who,
+    plural: plural,
+    esc: esc,
+    HANDLE: HANDLE,
+  };
 })();

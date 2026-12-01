@@ -333,3 +333,9 @@
   line-height: 1.4;
 }
 
+@media (max-width: 360px) {
+  .sp-rec .sp-rec-rename .sp-rec-rename-btns {
+    grid-template-columns: 1fr;
+    padding-left: 0;
+  }
+}
