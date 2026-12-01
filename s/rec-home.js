@@ -206,6 +206,7 @@ window.RecHome = (function () {
 
   /** A part going up (artboard 9). @param {any} u */
   function uploadRow(u) {
+    if (u.squeeze && !u.failed && window.RecFileSqueeze) return window.RecFileSqueeze.rowHtml(u);
     var pct = Math.trunc((u.progress || 0) * 100);
     var failed = !!u.failed;
     return (

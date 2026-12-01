@@ -116,5 +116,5 @@ window.RecFileRead = (function () {
     return probe(file, 'video').then(info => (info && !info.picture && info.ms ? asIs(file) : soundOf(file)));
   }
 
-  return { read: read, probe: probe };
+  return { read: read, probe: probe, flat: flat };
 })();

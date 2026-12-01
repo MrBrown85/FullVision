@@ -1,0 +1,25 @@
+/* rec-file-squeeze.css — the line under a part's bar while it is made smaller, then uploaded
+   (s/rec-file-squeeze.js; artboard 9's row). */
+.sp-rec-squeeze-doing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.sp-rec-squeeze-doing .sp-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.sp-rec-squeezing {
+  gap: 10px;
+}
+.sp-rec-squeeze-doing .sp-rec-row-line {
+  flex: 1;
+  min-width: 0;
+}
+.sp-rec-squeeze-doing .sp-btn {
+  width: auto;
+}

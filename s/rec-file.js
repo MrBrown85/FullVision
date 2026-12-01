@@ -86,7 +86,7 @@ window.RecFile = (function () {
   /** Reads the file, then sends it up as the next part. @param {any} R @param {File} file */
   function take(R, file) {
     var K = window.RecFileKind;
-    var c = K.classify(file);
+    var c = window.RecFileSqueeze ? window.RecFileSqueeze.classify(file) : K.classify(file);
     if (['other', 'project', 'big', 'empty'].indexOf(c.kind) >= 0) return refuse(R, c.kind, file);
     if (!window.RecHome.open(R.rec)) {
       R.msg = 'This recording has already been sent. Unsend it to add a part.';
@@ -105,9 +105,10 @@ window.RecFile = (function () {
     };
     R.uploads = (R.uploads || []).concat([up]);
     window.RecStudent.paint();
-    return window.RecFileRead.read(file, c.kind).then(
+    var Q = window.RecFileSqueeze;
+    return (Q ? Q.read(up, file, c.kind) : window.RecFileRead.read(file, c.kind)).then(
       function (info) {
-        up.what = file.name + ' · ' + K.sizeText(info.blob.size);
+        up.what = file.name + ' · ' + K.sizeText(file.size);
         up.take = {
           blob: info.blob,
           mime: info.mime,
@@ -122,7 +123,8 @@ window.RecFile = (function () {
       },
       function (/** @type {any} */ err) {
         R.uploads = (R.uploads || []).filter((/** @type {any} */ u) => u !== up);
-        refuse(R, err && err.message === 'big' ? 'big' : err && err.message === 'video' ? 'video' : 'unreadable', file);
+        var why = String((err && err.message) || '');
+        refuse(R, ['big', 'video', 'long', 'phone', 'ipad'].indexOf(why) >= 0 ? why : 'unreadable', file);
       },
     );
   }
