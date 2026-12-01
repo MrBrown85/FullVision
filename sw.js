@@ -123,6 +123,7 @@ const PRECACHE_URLS = [
   '/vendor/jsqr/jsQR.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
+  '/teacher/report-feedback-recording.js',
   '/teacher/report-one.js',
   '/teacher/report-one-panel.js',
   '/teacher/report-one-opts.js',

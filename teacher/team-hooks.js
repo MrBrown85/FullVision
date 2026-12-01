@@ -95,14 +95,14 @@ window.TeamHooks = (function () {
     var first = piece.groups[0].members.slice(0, 3);
     var faces = first
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
-        return '<span class="team-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
+        return '<span class="tt-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
     var attrs = ' data-team-act="asking" data-cid="' + esc(cid) + '" data-aid="' + esc(piece.assessmentId) + '"';
     var layers = Math.min(2, n);
     var back = layers > 1 ? '<span class="dash-inbox-stack-layer" style="--k:2"></span>' : '';
     return (
-      '<div class="dash-inbox-stack-group team-ask-card" data-team-card="' +
+      '<div class="dash-inbox-stack-group tt-ask-card" data-team-card="' +
       esc(piece.assessmentId) +
       '">' +
       '<button type="button" class="dash-inbox-stack team-ask-stack"' +
@@ -180,7 +180,7 @@ window.TeamHooks = (function () {
     var tile = document.getElementById('dash-inbox');
     if (!tile || tile.querySelector('.dash-inbox-stacks.has-open')) return;
     var cards = tile.querySelector('.dash-inbox-stacks-cards');
-    var drawn = cards ? cards.querySelectorAll('.team-ask-card').length > 0 : false;
+    var drawn = cards ? cards.querySelectorAll('.tt-ask-card').length > 0 : false;
     var quiet = tile.classList.contains('is-quiet');
     if ((quiet && html) || (!html && drawn)) {
       if (page && page.render) page.render();
@@ -188,12 +188,12 @@ window.TeamHooks = (function () {
     }
     if (!cards) return;
     var now = Array.prototype.map
-      .call(cards.querySelectorAll('.team-ask-card'), function (c) {
+      .call(cards.querySelectorAll('.tt-ask-card'), function (c) {
         return c.outerHTML;
       })
       .join('');
     if (html === now) return;
-    cards.querySelectorAll('.team-ask-card').forEach(function (c) {
+    cards.querySelectorAll('.tt-ask-card').forEach(function (c) {
       c.remove();
     });
     // html-safe: built by inboxCard

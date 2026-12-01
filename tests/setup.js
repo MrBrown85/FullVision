@@ -481,6 +481,7 @@ load('teacher/add-work-two-classes.js');
 load('shared/competency-wording.js');
 load('teacher/report-feedback.js');
 load('teacher/report-feedback-cards.js');
+load('teacher/report-feedback-recording.js');
 load('teacher/grades-print.js');
 load('teacher/rubric-library.js');
 load('teacher/rubric-bank.js');

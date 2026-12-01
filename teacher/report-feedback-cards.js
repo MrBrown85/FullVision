@@ -228,7 +228,8 @@
     if (item.kind === 'points') body = _splitBody(_scoreBox(item), feedback);
     else if (item.kind === 'complete') body = _splitBody(_completeBox(item), feedback);
     else body = _rubricTable(item.rubric) + feedback;
-    return '<div class="fb-card fb-' + _e(item.kind || 'general') + '">' + bar + body + '</div>';
+    var rec = window.ReportFeedbackRecording ? ReportFeedbackRecording.html(item.recording) : '';
+    return '<div class="fb-card fb-' + _e(item.kind || 'general') + '">' + bar + body + rec + '</div>';
   }
 
   /* opts.continued: the later piece of a card split across columns. */
