@@ -46,7 +46,7 @@ window.WritingPasteLines = (function () {
     if (marks.i) r.i = true;
     if (marks.u) r.u = true;
     if (marks.a) r.a = marks.a;
-    return r;
+    return window.WritingMarkRule ? window.WritingMarkRule.copy(marks, r) : r;
   }
 
   /** @constructor @param {boolean} cell everything goes on one line (a table cell) */

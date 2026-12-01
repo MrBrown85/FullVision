@@ -1,0 +1,84 @@
+/* Assessment form: the recording rows and the group rows of the Student Work card (slice A7,
+   docs/plans/audio-submissions-plan.md; boards "Recordings Setting" and "Work Together Setting"). A block is a tinted
+   row of the card with its own lines under it; a line wraps rather than run out of the panel. */
+.af-rec-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 12px var(--space-4);
+  background: rgba(0, 122, 255, 0.035);
+}
+.af-work-row + .af-rec-block,
+.af-rec-block + .af-work-row,
+.af-rec-block + .af-rec-block {
+  border-top: 1px solid var(--divider-subtle);
+}
+.af-rec-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.af-rec-line.is-sub {
+  padding-left: var(--space-6);
+}
+.af-rec-ask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.af-rec-ask svg {
+  flex: none;
+}
+.af-rec-q {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+}
+.af-rec-new {
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--active-light);
+  color: var(--link);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.af-rec-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+.af-rec-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+.af-card .af-rec-num {
+  width: 48px;
+  height: 32px;
+  padding: 0;
+  text-align: center;
+}
+/* Work Together in the student's card (Cece Sees). */
+.af-peek-sub {
+  margin-top: var(--space-2);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.af-peek-btn svg {
+  flex: none;
+  margin-right: var(--space-2);
+}
+.af-peek-btn.is-line {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}

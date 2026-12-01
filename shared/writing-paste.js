@@ -38,7 +38,7 @@ window.WritingPaste = (function () {
 
   /** The marks inside el: its tag, then its style (Docs' outer bold is font-weight:normal). @param {any} el @param {any} marks */
   function marksOf(el, marks) {
-    var m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a };
+    var m = { b: marks.b, i: marks.i, u: marks.u, a: marks.a, h: marks.h, sup: marks.sup, sub: marks.sub };
     var tag = tagOf(el);
     var st = styleOf(el);
     if (tag === 'b' || tag === 'strong') m.b = true;
@@ -51,7 +51,8 @@ window.WritingPaste = (function () {
     if (/text-decoration(-line)?\s*:[^;]*underline/.test(st)) m.u = true;
     var href = tag === 'a' ? el.getAttribute('href') : el.getAttribute && el.getAttribute('data-wm-link');
     if (href) m.a = String(href).trim();
-    return m;
+    // Highlight, superscript and subscript, with the flag writingMarks on (writing-marks-rule.js).
+    return window.WritingMarkRule ? window.WritingMarkRule.fromElement(el, tag, st, m) : m;
   }
 
   /** What kind of line a block element starts. @param {any} el */

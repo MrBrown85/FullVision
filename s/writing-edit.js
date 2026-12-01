@@ -42,47 +42,54 @@ window.WritingEdit = (function () {
     return out;
   }
 
+  /** A point on the page as {line, offset}: the line's own text from its start to the point. @param {any} sheet @param {any} node @param {number} off */
+  function pointOf(sheet, node, off) {
+    var line = lineOf(node, sheet);
+    if (!line) return { line: 0, offset: 0 };
+    var pre = sheet.ownerDocument.createRange();
+    pre.setStart(line, 0);
+    pre.setEnd(node, off);
+    var offset = 0;
+    ownText(line).forEach(function (t) {
+      if (t === node) offset += off;
+      else if (pre.intersectsNode(t)) offset += t.data.length;
+    });
+    return { line: linesOf(sheet).indexOf(line), offset: offset };
+  }
+
   /** The caret as {line, offset}, or null when it is not on the page. @param {any} sheet */
   function caret(sheet) {
     var sel = sheet.ownerDocument.getSelection();
     if (!sel || !sel.rangeCount) return null;
     var r = sel.getRangeAt(0);
     if (!sheet.contains(r.startContainer)) return null;
-    var line = lineOf(r.startContainer, sheet);
-    if (!line) return { line: 0, offset: 0 };
-    // The line's own text from its start to the caret.
-    var pre = sheet.ownerDocument.createRange();
-    pre.setStart(line, 0);
-    pre.setEnd(r.startContainer, r.startOffset);
-    var offset = 0;
-    ownText(line).forEach(function (t) {
-      if (t === r.startContainer) offset += r.startOffset;
-      else if (pre.intersectsNode(t)) offset += t.data.length;
-    });
-    return { line: linesOf(sheet).indexOf(line), offset: offset };
+    return pointOf(sheet, r.startContainer, r.startOffset);
   }
 
-  /** The caret put back at {line, offset} (clamped to the page). @param {any} sheet @param {any} at */
-  function place(sheet, at) {
+  /** {line, offset} as a DOM point (clamped to the page): [node, offset], or null with no lines. @param {any} sheet @param {any} at */
+  function spot(sheet, at) {
     var lines = linesOf(sheet);
-    if (!lines.length || !at) return;
+    if (!lines.length || !at) return null;
     var line = lines[Math.max(0, Math.min(at.line, lines.length - 1))];
-    var doc = sheet.ownerDocument;
-    var range = doc.createRange();
     var left = Math.max(0, at.offset);
     var texts = ownText(line);
-    var put = false;
-    for (var i = 0; i < texts.length && !put; i++) {
-      if (left <= texts[i].data.length) {
-        range.setStart(texts[i], left);
-        put = true;
-      } else left -= texts[i].data.length;
+    for (var i = 0; i < texts.length; i++) {
+      if (left <= texts[i].data.length) return [texts[i], left];
+      left -= texts[i].data.length;
     }
-    if (!put) {
-      if (texts.length) range.setStart(texts[texts.length - 1], texts[texts.length - 1].data.length);
-      else range.setStart(line, 0);
-    }
-    range.collapse(true);
+    return texts.length ? [texts[texts.length - 1], texts[texts.length - 1].data.length] : [line, 0];
+  }
+
+  /** The selection put back from `at` to `to` (both {line, offset}); the caret alone with no `to`. @param {any} sheet @param {any} at @param {any} [to] */
+  function place(sheet, at, to) {
+    var a = spot(sheet, at);
+    if (!a) return;
+    var doc = sheet.ownerDocument;
+    var range = doc.createRange();
+    range.setStart(a[0], a[1]);
+    var b = to ? spot(sheet, to) : null;
+    if (b) range.setEnd(b[0], b[1]);
+    else range.collapse(true);
     var sel = doc.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
@@ -173,6 +180,8 @@ window.WritingEdit = (function () {
 
   /** Whether the caret's text is bold, italic or underlined. @param {any} sheet @param {string} mark */
   function marked(sheet, mark) {
+    var X = window.WritingMarkEdit; // Superscript and Subscript (s/writing-marks-edit.js)
+    if (X && X.has(mark)) return X.marked(sheet, mark);
     try {
       return !!sheet.ownerDocument.queryCommandState(mark === 'b' ? 'bold' : mark === 'i' ? 'italic' : 'underline');
     } catch (e) {
@@ -307,6 +316,7 @@ window.WritingEdit = (function () {
 
   return {
     caret: caret,
+    pointOf: pointOf,
     place: place,
     read: read,
     draw: draw,
