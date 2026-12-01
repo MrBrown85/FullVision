@@ -287,6 +287,7 @@ for (const font of FONTS) {
 for (const font of FONTS) {
   test(`the grader's recording bar: 32 px controls, nothing cut off (${font} font)`, async ({ page }) => {
     test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // the dialog's pop-in scales it while it opens
     await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
     await open(page, '/dashboard');
     await page.waitForFunction(

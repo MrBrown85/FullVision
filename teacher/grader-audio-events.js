@@ -43,6 +43,8 @@ window.GraderAudioEvents = (function () {
   function jump(s, ms, play) {
     s.resumed = null;
     window.GraderAudioPlay.paintResumed(s);
+    // A preview still under way would take the playhead back when it ends.
+    s.player.previewing = null;
     s.player.seek(ms);
     if (play) s.player.play();
   }

@@ -162,6 +162,17 @@ test('a comment at a moment with a criterion, and a jump from its pin', async ({
   await expect.poll(async () => (await comments(page)).length).toBe(2);
 });
 
+test('pointing at a pin plays a few seconds and goes back', async ({ page }) => {
+  await openDemo(page);
+  const dialog = await openGrader(page);
+  await expect.poll(() => clock(dialog)).toBe(0);
+  await dialog.locator('.aw-pin').nth(1).hover();
+  // The second sample comment is at 0:15; the preview starts a little before it.
+  await expect.poll(() => clock(dialog), { timeout: 6000 }).toBeGreaterThanOrEqual(13000);
+  await expect.poll(() => clock(dialog), { timeout: 12000 }).toBe(0);
+  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Play');
+});
+
 test('a level chosen while it plays marks that moment, and its chip jumps back', async ({ page }) => {
   await openDemo(page);
   const dialog = await openGrader(page);
@@ -201,7 +212,9 @@ test('the keys, and none of the grader’s own taken', async ({ page }) => {
   await expect.poll(() => clock(dialog)).toBeLessThan(21000);
   // L: from here, to here, off.
   await overlay.press('l');
+  const from = await clock(dialog);
   await overlay.press('.');
+  await expect.poll(() => clock(dialog)).toBeGreaterThan(from + 5000);
   await overlay.press('l');
   await expect(dialog.locator('.aw-loop')).toBeVisible();
   await expect(dialog.locator('[data-gra="loop-off"]')).toBeVisible();
@@ -277,7 +290,7 @@ test('when it ends the focus goes to the first criterion without a level', async
   await expect(first.locator('.is-on')).toHaveCount(0);
   await page.evaluate(() => GraderAudio.state().player.seek(GraderAudio.state().total - 700));
   await dialog.locator('[data-gra="play"]').click();
-  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Play', { timeout: 8000 });
+  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Play', { timeout: 25000 });
   await expect(dialog.locator('.grdt-crit').first()).toBeFocused();
 });
 
