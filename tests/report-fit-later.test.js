@@ -31,7 +31,8 @@ describe('the class fit in pieces', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     clock = 0;
-    vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    // The pieces are timed by the page's clock (performance.now), not the date.
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
     // The measuring stage, as tests/report-studio-model.test.js stubs it.
     createElement = document.createElement;
     document.createElement = () => ({ setAttribute() {}, style: {}, remove() {} });
@@ -62,6 +63,19 @@ describe('the class fit in pieces', () => {
     // The summary the whole class laid out at once gives.
     const once = S.classSummary('x', students, {}, { paper: 'letter', layout: (cid, st) => result(st) });
     expect(summary).toEqual(once);
+  });
+
+  it('still lays out in pieces when the date is held still (a fixed clock, as the browser tests set)', () => {
+    vi.spyOn(Date, 'now').mockImplementation(() => 0);
+    const calls = [];
+    const layout = (cid, st) => {
+      calls.push(st.id);
+      clock += 5;
+      return result(st);
+    };
+    S.classSummaryLater('x', students, {}, { paper: 'letter', layout, alive: () => true, done: () => {} });
+    vi.advanceTimersToNextTimer();
+    expect(calls).toEqual(['a', 'b']);
   });
 
   it('a slow student is a piece on its own, and a stopped or dead run lays out no more', () => {
