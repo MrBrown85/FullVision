@@ -11,6 +11,7 @@ window.MGradeAudioPlayer = (function () {
 
   var M = window.MGradeAudioModel;
   /** @type {any} */ var cur = null; // { key, rec, p, rels, total, time, rate, playing, part, meta }
+  /** @type {{ key: string, promise: Promise<any> } | null} */ var pending = null;
   /** @type {Array<() => void>} */ var listeners = [];
 
   /** @param {string} cid @param {string} aid @param {string} sid */
@@ -120,6 +121,8 @@ window.MGradeAudioPlayer = (function () {
   function open(cid, aid, sid, rec, meta) {
     var key = keyOf(cid, aid, sid);
     if (cur && cur.key === key) return Promise.resolve(cur);
+    // A second press while the files are still opening waits for the same opening, not a second player.
+    if (pending && pending.key === key) return pending.promise;
     release();
     var token = {};
     var opening = Promise.all(
@@ -161,6 +164,11 @@ window.MGradeAudioPlayer = (function () {
       titles();
       return cur;
     });
+    pending = { key: key, promise: opening };
+    var done = function () {
+      if (pending && pending.promise === opening) pending = null;
+    };
+    opening.then(done, done);
     return opening;
   }
 

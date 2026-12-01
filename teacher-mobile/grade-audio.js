@@ -222,9 +222,15 @@ window.MGradeAudio = (function () {
   function withOpen(box, then) {
     var s = sessionOf(box);
     if (!s) return;
-    P.open(s.cid, s.aid, s.sid, s.rec, { student: s.student, piece: s.piece }).then(then, function () {
-      /* a recording that would not open stays still: the play button stays Play */
-    });
+    P.open(s.cid, s.aid, s.sid, s.rec, { student: s.student, piece: s.piece }).then(
+      function () {
+        stopIfAway(); // the card may have gone while the files opened
+        if (P.openKey()) then();
+      },
+      function () {
+        /* a recording that would not open stays still: the play button stays Play */
+      },
+    );
   }
 
   /** @param {any} box */

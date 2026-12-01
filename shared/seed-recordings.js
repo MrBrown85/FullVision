@@ -78,43 +78,6 @@ function _demoRecordingSettings(cid) {
   saveDemoStudentWork(cid, stored);
 }
 
-/* A recording that was sent is work in, as a student's writing is: a submission with no pages. The counts, the
-   grader's lists and the phone's card all read it as work to grade (GraderWork.workStateOf), so each sent recording
-   gets that row, added only when it is not there. */
-/** @param {string} cid */
-function _demoRecordingSubmissions(cid) {
-  var data = /** @type {any} */ (window).RecordingData;
-  if (typeof peekStudentWork !== 'function' || typeof saveDemoStudentWork !== 'function') return;
-  var stored = JSON.parse(
-    JSON.stringify(peekStudentWork(cid) || { course: { send_work: false }, assessments: [], submissions: [] }),
-  );
-  var added = false;
-  ['st9', 'st4'].forEach(function (sid) {
-    var rec = data.of(cid, DEMO_RECORDING_PIECE, sid);
-    var has = (stored.submissions || []).some(function (/** @type {any} */ r) {
-      return r.assessment_id === DEMO_RECORDING_PIECE && r.enrollment_id === sid;
-    });
-    if (!rec || has) return;
-    added = true;
-    stored.submissions.push({
-      id: 'demo-sub-' + sid + '-' + DEMO_RECORDING_PIECE,
-      assessment_id: DEMO_RECORDING_PIECE,
-      enrollment_id: sid,
-      version: 1,
-      state: 'sent',
-      sent_by: 'student',
-      on_paper: false,
-      is_late: false,
-      note: null,
-      followed_plan: null,
-      created_at: rec.sentAt,
-      sent_at: rec.sentAt,
-      files: [],
-    });
-  });
-  if (added) saveDemoStudentWork(cid, stored);
-}
-
 /** @param {string} cid */
 function seedDemoRecordings(cid) {
   var data = /** @type {any} */ (window).RecordingData;
@@ -122,10 +85,7 @@ function seedDemoRecordings(cid) {
   if (typeof getAssessments !== 'function' || !(getAssessments(cid) || []).some(a => a.id === DEMO_RECORDING_PIECE))
     return false;
   _demoRecordingSettings(cid);
-  if (data._has(cid)) {
-    _demoRecordingSubmissions(cid);
-    return false;
-  }
+  if (data._has(cid)) return false;
   var roster = {};
   getStudents(cid).forEach(function (/** @type {any} */ s) {
     /** @type {any} */ (roster)[s.id] = s;
@@ -159,6 +119,5 @@ function seedDemoRecordings(cid) {
     },
     { aid: a, sid: 'st4', rec: _demoRecordingOf(cid, a, liam, [], link), comments: [], transcript: null },
   ]);
-  _demoRecordingSubmissions(cid);
   return true;
 }

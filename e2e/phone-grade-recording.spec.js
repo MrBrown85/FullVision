@@ -198,24 +198,19 @@ test('Cancel and an empty new comment save nothing', async ({ page }) => {
   expect((await page.evaluate(() => RecordingData.comments('sci8', 'sci8a21', 'st11'))).length).toBe(1);
 });
 
-test('a sent recording is work in: a submission the counts and the To Grade list read', async ({ page }) => {
+test('a recording sent beside photos is one piece of work to grade, and the list says Recording', async ({ page }) => {
   await open(page);
   const r = await page.evaluate(() => {
     const cid = 'sci8';
-    // Priya's recording in Plate Tectonics Presentation, as Demo Mode seeds it.
-    const sub = getStudentSubmission(cid, 'st9', 'sci8a5');
-    // Ines's, added by the spec beside her photos, is one piece of work to grade: the count does not move.
-    const before = GraderWork.workCounts(cid, 'sci8a21');
+    const sub = getStudentSubmission(cid, 'st11', 'sci8a21');
     return {
-      sub: !!sub && sub.files.length === 0,
       line: MGradePhotos.sentLine(sub, null, cid),
       ines: GraderWork.workStateOf(cid, 'sci8a21', 'st11'),
-      toGrade: before.ids.tograde.includes('st11'),
+      toGrade: GraderWork.workCounts(cid, 'sci8a21').ids.tograde.includes('st11'),
       classCount: MGradePhotos.classToGrade(cid) === GraderWork.classWorkCounts(cid).tograde,
     };
   });
-  expect(r.sub).toBe(true);
-  expect(r.line).toMatch(/Recording · 0:22$/);
+  expect(r.line).toMatch(/Recording · 0:22 · \d+ photos?$/);
   expect(r.ines).toBe('tograde');
   expect(r.toGrade).toBe(true);
   expect(r.classCount).toBe(true);
