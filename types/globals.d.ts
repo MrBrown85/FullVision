@@ -3,6 +3,7 @@
 /// <reference path="./rec-student.d.ts" />
 /// <reference path="./rec-teacher.d.ts" />
 /// <reference path="./rec-phone.d.ts" />
+/// <reference path="./rec-assign.d.ts" />
 /// <reference path="./teams.d.ts" />
 /// <reference path="./teams-student.d.ts" />
 /// <reference path="./writing-marks.d.ts" />
