@@ -185,6 +185,46 @@ describe('what the bytes say, not the name', () => {
   });
 });
 
+describe('what the writing has no place for, counted for Check Your Writing', () => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const MATH = 'http://schemas.openxmlformats.org/officeDocument/2006/math';
+  const raw = body =>
+    made(
+      fflate.zipSync({
+        '[Content_Types].xml': enc(TYPES),
+        '_rels/.rels': enc(RELS),
+        'word/document.xml': enc(
+          `<?xml version="1.0"?><w:document xmlns:w="${W}" xmlns:m="${MATH}"><w:body>${body}</w:body></w:document>`,
+        ),
+      }),
+      'counted.docx',
+    );
+
+  it('an equation (OMML) is left out whole by mammoth, and counted; a paragraph of them is one each', async () => {
+    const eq = '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>';
+    const got = await convert(
+      raw(
+        `<w:p><w:r><w:t xml:space="preserve">Solve </w:t></w:r>${eq}<w:r><w:t>.</w:t></w:r></w:p><w:p><m:oMathPara>${eq}${eq}</m:oMathPara></w:p>`,
+      ),
+    );
+    expect(M.plainText(got.doc)).toBe('Solve .');
+    expect(got.equations).toBe(3);
+  });
+
+  it('highlighting is noticed; the notes of a real Windows Word file are counted', async () => {
+    const got = await convert(
+      raw('<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>Marked</w:t></w:r></w:p>'),
+    );
+    expect(got).toMatchObject({ ok: true, highlight: true, notes: 0, equations: 0 });
+    expect((await convert(fixture('windows/footnotes.docx'))).notes).toBe(2);
+  });
+
+  it('the Mac Word letter has none of them', async () => {
+    const got = await convert(fixture('mac-word-letter.docx'));
+    expect([got.highlight, got.notes, got.equations]).toEqual([false, 0, 0]);
+  });
+});
+
 describe('the writing limit', () => {
   it('60,000 characters exactly fits; one more is too_long', async () => {
     // Two paragraphs make one line break: 59,999 + 1 = 60,000 characters in the plain text.

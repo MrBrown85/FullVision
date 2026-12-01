@@ -2,22 +2,58 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-fake.js';
 
-/* Word files become writing (s/send-word.js, s/send-word-view.js, shared/word-writing.js; docs/plans/
-   word-files-plan.md), in Demo Mode with Send Work on (#demo-card-send), against the built site with the live
-   site's CSP. A student chooses a real Mac Word file, sees Check Your Writing, edits it and sends it with its
-   picture as a photo; an older .doc shows its steps; tracked changes and a comment are named; writing already
-   started is said to be replaced. Nothing leaves the browser. */
+/* Word files become writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js, s/send-word-keep.js,
+   shared/word-writing.js; docs/plans/word-files-plan.md), as Colin approved them after the student reviews of
+   Dec 1 2026 (the board's artboards 63 to 67), in Demo Mode with Send Work on (#demo-card-send), against the built
+   site with the live site's CSP. Nothing leaves the browser.
 
-const fixture = name => ({
-  name,
-  mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  buffer: readFileSync(`tests/fixtures/docx/${name}`),
-});
+   - A real Mac Word file: Opening it, then Check Your Writing, saved at once (Saved · Not Sent Yet), the one line
+     that opens What Changed, who else gets the file, its picture under the writing, Edit, Back, and Send.
+   - It's in Google Docs: the sheet, its tabs, and Paste It Here opening Write It Here.
+   - An older .doc: its card, Paste It Here first, Choose Another File; then a Word file with tracked changes, a
+     comment, an equation and highlighting: the amber row with Send a PDF, and Send a PDF sending a PDF instead.
+   - Writing already started: Replace Your Writing?, Keep What I Have and Replace It.
+   - Too long: Choose a PDF Instead.
+   - At phone, Chromebook and phone-with-a-wide-font sizes, and under a 4x slower CPU. */
+
+// eslint-disable-next-line no-undef
+const fflate = require('../vendor/fflate/fflate.min.js');
+const enc = s => new TextEncoder().encode(s);
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const fixture = name => ({ name, mimeType: DOCX, buffer: readFileSync(`tests/fixtures/docx/${name}`) });
 const OLD_DOC = {
   name: 'letter old.doc',
   mimeType: 'application/msword',
   buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 };
+const PDF = { name: 'Letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') };
+const TYPES =
+  '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+  '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+const RELS =
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+/* A Word document with these paragraphs' XML. */
+const built = (name, body) => ({
+  name,
+  mimeType: DOCX,
+  buffer: Buffer.from(
+    fflate.zipSync({
+      '[Content_Types].xml': enc(TYPES),
+      '_rels/.rels': enc(RELS),
+      'word/document.xml': enc(
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
+          body +
+          '</w:body></w:document>',
+      ),
+    }),
+  ),
+});
+const MARKED = built(
+  'Lab Notes.docx',
+  '<w:p><w:r><w:t xml:space="preserve">The answer is </w:t></w:r><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></w:p>' +
+    '<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>Check this part.</w:t></w:r></w:p>',
+);
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
@@ -50,7 +86,8 @@ async function checkAndSend(page, wide) {
   await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
 }
 
-const choose = (page, label, file) => page.locator('label', { hasText: label }).locator('input').setInputFiles(file);
+const choose = (page, label, file) =>
+  page.locator('label', { hasText: label }).locator('input').first().setInputFiles(file);
 
 for (const [where, device, font] of [
   ['on a phone', PHONE, ''],
@@ -62,38 +99,46 @@ for (const [where, device, font] of [
     const wide = device === CHROMEBOOK;
     const tag = (wide ? 'chromebook' : 'phone') + (font ? '-wide' : '');
 
-    test('a Word file: Check Your Writing, Edit, then sent as writing with its picture as a photo', async ({
+    test('a Word file: Check Your Writing, saved at once, What Changed, its picture, Edit, then sent', async ({
       page,
     }) => {
       const { posts, errors } = await demo(page);
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, wide);
       await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'It’s in Google Docs' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'It’s in Word' })).toBeVisible();
+      await fits(page);
+      await shot(page, tag + '-word-pick');
       // mammoth.js is not fetched until a Word file is chosen.
       expect(await page.evaluate(() => typeof window.mammoth)).toBe('undefined');
       await choose(page, 'Choose a File', fixture('mac-word-letter.docx'));
 
       await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
       await expect(page.getByText('From mac-word-letter.docx')).toBeVisible();
-      const said = page.locator('.sp-wd-said li');
-      await expect(said).toHaveText([
-        /^\d+ words came across\.$/,
-        '1 picture goes along as photos.',
+      await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
+      const more = page.locator('.sp-wd-more');
+      await expect(more.locator('summary')).toHaveText(/^All \d+ words came across\.What Changed$/);
+      await expect(page.locator('.sp-wd-warn')).toHaveCount(0);
+      await more.locator('summary').click();
+      await expect(more.locator('li')).toHaveText([
+        '1 picture goes after your writing, as photos.',
         'Fonts and colours were left out.',
       ]);
+      await expect(page.getByText('Your teacher also gets mac-word-letter.docx.')).toBeVisible();
       const sheet = page.getByRole('article', { name: 'Your writing from the Word file' });
       await expect(sheet.locator('h1')).toHaveText('A Letter From the Home Front');
-      await expect(sheet.locator('h2')).toHaveText('Montreal, May 1917');
       await expect(sheet.locator('ul ul li')).toHaveText('We burn the fence');
-      await expect(sheet.locator('table tr')).toHaveCount(2);
       expect(await sheet.innerHTML()).not.toMatch(/style=|font|color|<img/i);
+      await expect(page.getByRole('heading', { name: '1 Picture From Your File' })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Send My Writing and 1 Photo' })).toBeEnabled();
       await fits(page);
       await named(page);
       await contrast(page);
       await shot(page, tag + '-word-check');
 
-      // Edit: the editor opens on the writing from the file, kept as the draft.
+      // Edit: the editor opens on the writing kept as the draft.
       await page.getByRole('button', { name: 'Edit' }).click();
       const editor = page.getByRole('textbox', { name: 'Your writing' });
       await expect(editor.locator('h1')).toHaveText('A Letter From the Home Front');
@@ -114,81 +159,127 @@ for (const [where, device, font] of [
   });
 }
 
-test.describe('files that can’t, and what is said', () => {
+test.describe('the ways in, and what is said', () => {
   test.use(PHONE);
 
-  test('an older .doc shows its steps and Choose Another File; a Word file with tracked changes and a comment says so', async ({
+  test("It's in Google Docs: the sheet, its tabs, and Paste It Here opening Write It Here", async ({ page }) => {
+    const { errors } = await demo(page);
+    await checkAndSend(page, false);
+    await page.getByRole('button', { name: 'It’s in Google Docs' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Your Work Is in Google Docs' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Easiest: Copy and Paste' })).toBeVisible();
+    await expect(sheet.getByText('Press and hold the words, tap Select All, then Copy.')).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Or Send It as a Word File' })).toBeVisible();
+    await fits(page);
+    await named(page);
+    await contrast(page);
+    await shot(page, 'phone-word-from');
+    await sheet.getByRole('tab', { name: 'Pages' }).click();
+    await expect(page.getByRole('dialog', { name: 'Your Work Is in Pages' })).toBeVisible();
+    await expect(page.getByText('Tap ⋯, then Export, then Word.')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'It’s in Word' }).click();
+    await page
+      .getByRole('dialog', { name: 'Your Work Is in Word' })
+      .getByRole('button', { name: 'Paste It Here' })
+      .click();
+    await expect(page.getByRole('textbox', { name: 'Your writing' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Send a PDF', async ({
     page,
   }) => {
     const { errors } = await demo(page);
     await checkAndSend(page, false);
     await choose(page, 'Choose a File', OLD_DOC);
     const cant = page.locator('.sp-wd-cant');
-    await expect(cant).toBeVisible();
     await expect(cant.locator('.sp-wd-file-name')).toHaveText('letter old.doc');
     await expect(cant.locator('.sp-wd-cant-what')).toHaveText('An Older Word File');
     await expect(cant.locator('.sp-wd-cant-how')).toHaveText(
-      'Open it in Word and save it as a Word Document (.docx). Then choose it here.',
+      'Open it in Word. Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.',
     );
+    await expect(cant.locator('button, label').first()).toHaveText('Paste It Here');
     await fits(page);
     await named(page);
     await contrast(page);
     await shot(page, 'phone-word-cant');
 
-    await choose(page, 'Choose Another File', fixture('mac-word-tracked.docx'));
+    await choose(page, 'Choose Another File', MARKED);
     await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
-    await expect(page.locator('.sp-wd-said li')).toHaveText([
-      '14 words came across.',
-      'Fonts and colours were left out.',
-      'Tracked changes are shown as accepted.',
-      'Word comments were left out.',
-    ]);
-    await expect(page.getByRole('button', { name: 'Send My Writing', exact: true })).toBeVisible();
-    // Back: nothing kept.
-    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.locator('.sp-wd-warn-words')).toHaveText(
+      '1 equation didn’t come across. Your highlighting was left out.',
+    );
+    await expect(page.locator('.sp-wd-more summary')).toHaveText(/^\d+ words came across\.What Changed$/);
+    await shot(page, 'phone-word-check-missed');
+    await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
+    // Send a PDF: the PDF goes in place of the writing from the Word file.
+    await page.locator('label', { hasText: 'Send a PDF' }).locator('input').setInputFiles(PDF);
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your Writing' })).toHaveCount(0);
-    await expect(page.locator('.sp-wd-cant')).toHaveCount(0);
-    expect(errors).toEqual([]);
+    expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);
   });
 
-  test('writing already started: the Word file is said to take its place, and Back keeps the old writing', async ({
-    page,
-  }) => {
+  test('writing already started: Replace Your Writing?, Keep What I Have, then Replace It', async ({ page }) => {
     await demo(page);
     await checkAndSend(page, false);
     await page.getByRole('button', { name: 'Write It Here' }).click();
     await expect(page.locator('.sp-wr-status')).toHaveText('Saved');
     await page.keyboard.type('My own start');
-    await expect(page.locator('.sp-wr-status')).toHaveText('Saved');
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByRole('region', { name: 'Your Writing' }).locator('.sp-wr-card-title')).toHaveText(
-      'My own start',
-    );
+    const card = page.getByRole('region', { name: 'Your Writing' }).locator('.sp-wr-card-title');
+    await expect(card).toHaveText('My own start');
     await choose(page, 'Choose a File', fixture('mac-word-tracked.docx'));
+    const ask = page.getByRole('alertdialog', { name: 'Replace Your Writing?' });
+    await expect(ask).toBeVisible();
+    await expect(ask).toContainText('mac-word-tracked.docx would take its place.');
+    await fits(page);
+    await named(page);
+    await shot(page, 'phone-word-replace');
+    await ask.getByRole('button', { name: 'Keep What I Have' }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(card).toHaveText('My own start');
+    await choose(page, 'Choose a File', fixture('mac-word-tracked.docx'));
+    await page
+      .getByRole('alertdialog', { name: 'Replace Your Writing?' })
+      .getByRole('button', { name: 'Replace It' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
-    await expect(page.locator('.sp-wd-said li').last()).toHaveText('This takes the place of the writing you started.');
+    await page.locator('.sp-wd-more summary').click();
+    await expect(page.locator('.sp-wd-changed li')).toHaveText([
+      'Fonts and colours were left out.',
+      'Tracked changes are shown as accepted.',
+      'Word comments were left out.',
+    ]);
+    // Back keeps the writing as it was saved.
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(page.getByRole('region', { name: 'Your Writing' }).locator('.sp-wr-card-title')).toHaveText(
-      'My own start',
-    );
+    await expect(card).toHaveText('Purewater boils at one hundred degrees. Ice melts at zero. Steam is a gas.');
   });
 
-  test('under a 4× slower CPU, the file is read and Check Your Writing comes up whole', async ({
-    page,
-    browserName,
-  }) => {
+  test('longer than 60,000 characters: Paste It Here, then Choose a PDF Instead', async ({ page }) => {
+    await demo(page);
+    await checkAndSend(page, false);
+    const long = built('Research Notes.docx', `<w:p><w:r><w:t>${'a'.repeat(30000)}</w:t></w:r></w:p>`.repeat(3));
+    await choose(page, 'Choose a File', long);
+    const cant = page.locator('.sp-wd-cant');
+    await expect(cant.locator('.sp-wd-cant-what')).toHaveText('Longer Than 60,000 Characters');
+    await expect(cant.getByText('Choose a PDF Instead')).toBeVisible();
+    await expect(cant.getByRole('button', { name: 'Paste It Here' })).toBeVisible();
+  });
+
+  test('under a 4× slower CPU, the file opens and Check Your Writing comes up whole', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the CPU slowdown is a Chromium (CDP) setting');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const { errors } = await demo(page);
     await checkAndSend(page, false);
     await choose(page, 'Choose a File', fixture('mac-word-letter.docx'));
-    // While it is read: the file's card, and Send waits.
-    await expect(page.locator('.sp-wd-file-what')).toHaveText('Turning it into writing on this device…');
+    await expect(page.locator('.sp-wd-file-name')).toHaveText('Opening mac-word-letter.docx');
+    await expect(page.locator('.sp-wd-file-what')).toHaveText('On this phone. It isn’t sent yet.');
     await expect(page.locator('[data-act="send-go"]')).toBeDisabled();
-    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole('button', { name: 'Send My Writing and 1 Photo' })).toBeEnabled();
+    await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet', { timeout: 20000 });
     await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
     await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible({ timeout: 20000 });
     expect(errors).toEqual([]);

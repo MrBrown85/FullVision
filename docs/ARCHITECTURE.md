@@ -131,7 +131,7 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
   A Home Screen app has its own storage, so the card comes before the sign-in.
 - Card screens that come with a piece of work: `s/send.js` (Check and Send: photographing and sending work, Unsend or Replace), with Write Your Work behind the build flag `studentWriting` (`s/send-writing.js` on Check and Send;
   the editor is `s/writing.js`, with `s/writing-view.js` drawing it, `s/writing-edit.js` keeping the page in the rule's shape, `s/writing-keys.js` its keys and pastes, and `s/writing-drafts.js` its drafts;
-  a Word file chosen becomes writing through `s/send-word.js`, with `s/send-word-view.js` drawing Check Your Writing, and `shared/word-writing.js`, fetched the first time a Word file is chosen, reading it with mammoth.js in `vendor/mammoth/`), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
+  a Word file chosen becomes writing through `s/send-word.js`, with `s/send-word-view.js` drawing Check Your Writing `s/send-word-keep.js` keeping its draft, pictures and file, and `s/send-word-from.js` the Google Docs, Word and Pages sheet, and `shared/word-writing.js`, fetched the first time a Word file is chosen, reading it with mammoth.js in `vendor/mammoth/`), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
 - `s/student-data.js` turns the student's page reply into the shape `shared/calc.js` reads, so a result on the student page is worked out by the same code as the teacher's gradebook cell.
   `calc.js` and `constants.js` are fetched only when the list is about to open, so a slip never loads them.
 - A real card asks the student-submit routes: `card-routes.ts` (card, verify, add-card, page, seen, done), `forms-routes.ts` (Reflect's questionnaires), `send-routes.ts`, `feedback-routes.ts`, `handout-routes.ts` and `revision-routes.ts`.
@@ -184,6 +184,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
 - `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 - `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
+- `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
 - `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
 - `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
 - `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
@@ -230,7 +231,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   an old `fv-build-quizzes` key changes nothing).
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
 - `teacher/preview-send.js`: Send My Work inside Preview as Student.
-  It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-view.js`, `s/send-word.js`, loaded in the teacher app;
+  It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, loaded in the teacher app;
   Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path;
   it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.
 - `s/quiz-model.js`, `s/quiz-view.js`, `s/quiz.js`, `s/quiz.css`: a quiz on the student's page, on since Q6 (the `quizzes` build switch;
