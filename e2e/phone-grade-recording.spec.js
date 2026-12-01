@@ -11,7 +11,8 @@ import { settled } from './phone-jump.js';
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
-test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+// FV_W=320 runs the whole file on the narrowest phone.
+test.use({ viewport: { width: Number(process.env.FV_W) || 390, height: 844 }, isMobile: true, hasTouch: true });
 
 const LIGHT = 'sci8a21';
 const INES = 'st11';
@@ -113,6 +114,13 @@ test('the card for a recording (61): parts, wave, time, controls and Comment at'
   expect(errors).toEqual([]);
 });
 
+// The page's CPU slowed `rate` times (GitHub's runners are several times slower than this Mac).
+async function slow(page, rate) {
+  if (rate <= 1) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 const sheet = page => page.locator('#m-sheet-container .m-ra-sheet');
 
 test('Comment at a moment (62): nudge, About a criterion, Save, then edit and delete', async ({ page }) => {
@@ -213,191 +221,288 @@ test('a sent recording is work in: a submission the counts and the To Grade list
   expect(r.classCount).toBe(true);
 });
 
-test('play, seek, speed and back or forward ten seconds', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  const card = await open(page);
-  const box = card.locator('.m-ra');
-  const play = box.locator('.m-ra-play');
-  await play.click();
-  await expect(play).toHaveAttribute('aria-label', 'Pause');
-  await expect.poll(() => ms(page)).toBeGreaterThan(500);
-  await expect(box.locator('.m-ra-part').first()).toHaveClass(/is-playing/);
-  await expect(box.locator('.m-ra-part').first()).toContainText('Playing');
-  // The playhead moves: the wave's played width follows the time.
-  const played = () => box.locator('.aw').evaluate(el => el.style.getPropertyValue('--aw-played'));
-  expect(parseFloat(await played())).toBeGreaterThan(0);
-  await play.click();
-  await expect(play).toHaveAttribute('aria-label', 'Play');
-  const stopped = await ms(page);
-  await page.waitForTimeout(400);
-  expect(await ms(page)).toBe(stopped);
-  // Speed goes 1.5×, 2×, 1×.
-  await box.locator('.m-ra-speed').click();
-  await expect(box.locator('.m-ra-speed')).toHaveText('1.5×');
-  await box.locator('.m-ra-speed').click();
-  await expect(box.locator('.m-ra-speed')).toHaveText('2×');
-  await box.locator('.m-ra-speed').click();
-  await expect(box.locator('.m-ra-speed')).toHaveText('1×');
-  // Seek by a tap on the wave: the middle is 0:11, the start of part 2.
-  const wave = await box.locator('.aw').boundingBox();
-  await page.mouse.click(wave.x + wave.width * 0.75, wave.y + wave.height / 2);
-  await expect.poll(() => ms(page)).toBeGreaterThan(16000);
-  expect(await ms(page)).toBeLessThan(17500);
-  await expect(box.locator('.m-ra-now')).toHaveText('0:16');
-  await expect(box.locator('.m-ra-comment')).toHaveText('Comment at 0:16');
-  await expect(box.locator('.m-ra-part').nth(1)).toHaveClass(/is-playing/);
-  // Back and forward ten seconds.
-  await box.getByRole('button', { name: 'Back 10 seconds' }).click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(6000);
-  expect(await ms(page)).toBeLessThan(7500);
-  await box.getByRole('button', { name: 'Forward 10 seconds' }).click();
-  await expect(box.locator('.m-ra-now')).toHaveText('0:16');
-  // A part chip goes to the start of that part.
-  await box.locator('.m-ra-part').first().click();
-  await expect(box.locator('.m-ra-now')).toHaveText('0:00');
-  await shot(page, '61-wave');
-  expect(errors).toEqual([]);
-});
-
-test('Hear Again plays the five seconds and goes back; Comment at starts at the playhead', async ({ page }) => {
-  const card = await open(page);
-  const box = card.locator('.m-ra');
-  const wave = await box.locator('.aw').boundingBox();
-  await box.locator('.m-ra-play').click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(300);
-  await page.mouse.click(wave.x + wave.width * 0.5, wave.y + wave.height / 2);
-  await expect.poll(() => ms(page)).toBeGreaterThan(10500);
-  // Comment at: the recording stops, and the sheet is at the time the card says.
-  await box.locator('.m-ra-comment').click();
-  await expect(sheet(page)).toBeVisible();
-  expect(await page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(false);
-  const at = await ms(page);
-  const when = await box.locator('.m-ra-now').textContent();
-  await expect(sheet(page).locator('.m-ra-sheet-title')).toHaveText('Comment at ' + when);
-  // Hear Again: five seconds up to the moment, then the playhead is back on it.
-  await sheet(page)
-    .getByRole('button', { name: /^Replay / })
-    .click();
-  await expect.poll(() => page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(true);
-  await expect
-    .poll(() => page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing), { timeout: 12000 })
-    .toBe(false);
-  expect(Math.abs((await ms(page)) - at)).toBeLessThan(1200);
-});
-
-test('the lock screen (13): the student and part over the piece, and its buttons work', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__ms = {};
-    const ms = navigator.mediaSession;
-    const set = ms.setActionHandler.bind(ms);
-    ms.setActionHandler = (name, fn) => {
-      window.__ms[name] = fn;
-      return set(name, fn);
-    };
+for (const rate of [1, 4]) {
+  test(`play, seek, speed and back or forward ten seconds (CPU ×${rate})`, async ({ page }) => {
+    await slow(page, rate);
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    const card = await open(page);
+    const box = card.locator('.m-ra');
+    const play = box.locator('.m-ra-play');
+    await play.click();
+    await expect(play).toHaveAttribute('aria-label', 'Pause');
+    await expect.poll(() => ms(page)).toBeGreaterThan(500);
+    await expect(box.locator('.m-ra-part').first()).toHaveClass(/is-playing/);
+    await expect(box.locator('.m-ra-part').first()).toContainText('Playing');
+    // The playhead moves: the wave's played width follows the time.
+    const played = () => box.locator('.aw').evaluate(el => el.style.getPropertyValue('--aw-played'));
+    expect(parseFloat(await played())).toBeGreaterThan(0);
+    await play.click();
+    await expect(play).toHaveAttribute('aria-label', 'Play');
+    const stopped = await ms(page);
+    await page.waitForTimeout(400);
+    expect(await ms(page)).toBe(stopped);
+    // Speed goes 1.5×, 2×, 1×.
+    await box.locator('.m-ra-speed').click();
+    await expect(box.locator('.m-ra-speed')).toHaveText('1.5×');
+    await box.locator('.m-ra-speed').click();
+    await expect(box.locator('.m-ra-speed')).toHaveText('2×');
+    await box.locator('.m-ra-speed').click();
+    await expect(box.locator('.m-ra-speed')).toHaveText('1×');
+    // Seek by a tap on the wave: the middle is 0:11, the start of part 2.
+    const wave = await box.locator('.aw').boundingBox();
+    await page.mouse.click(wave.x + wave.width * 0.75, wave.y + wave.height / 2);
+    await expect.poll(() => ms(page)).toBeGreaterThan(16000);
+    expect(await ms(page)).toBeLessThan(17500);
+    await expect(box.locator('.m-ra-now')).toHaveText('0:16');
+    await expect(box.locator('.m-ra-comment')).toHaveText('Comment at 0:16');
+    await expect(box.locator('.m-ra-part').nth(1)).toHaveClass(/is-playing/);
+    // Back and forward ten seconds.
+    await box.getByRole('button', { name: 'Back 10 seconds' }).click();
+    await expect.poll(() => ms(page)).toBeGreaterThan(6000);
+    expect(await ms(page)).toBeLessThan(7500);
+    await box.getByRole('button', { name: 'Forward 10 seconds' }).click();
+    await expect(box.locator('.m-ra-now')).toHaveText('0:16');
+    // A part chip goes to the start of that part.
+    await box.locator('.m-ra-part').first().click();
+    await expect(box.locator('.m-ra-now')).toHaveText('0:00');
+    await shot(page, '61-wave');
+    expect(errors).toEqual([]);
   });
-  const card = await open(page);
-  const box = card.locator('.m-ra');
-  await box.locator('.m-ra-play').click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(300);
-  const meta = () =>
-    page.evaluate(() => [navigator.mediaSession.metadata.title, navigator.mediaSession.metadata.artist]);
-  expect(await meta()).toEqual(['Ines Larsen · Part 1', 'Light Refraction Lab']);
-  // The screen locking changes nothing: the page is hidden and the recording plays on.
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
+}
+
+for (const rate of [1, 4]) {
+  test(`Hear Again plays the five seconds and goes back; Comment at starts at the playhead (CPU ×${rate})`, async ({
+    page,
+  }) => {
+    await slow(page, rate);
+    const card = await open(page);
+    const box = card.locator('.m-ra');
+    const wave = await box.locator('.aw').boundingBox();
+    await box.locator('.m-ra-play').click();
+    await expect.poll(() => ms(page)).toBeGreaterThan(300);
+    await page.mouse.click(wave.x + wave.width * 0.5, wave.y + wave.height / 2);
+    await expect.poll(() => ms(page)).toBeGreaterThan(10500);
+    // Comment at: the recording stops, and the sheet is at the time the card says.
+    await box.locator('.m-ra-comment').click();
+    await expect(sheet(page)).toBeVisible();
+    expect(await page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(false);
+    const at = await ms(page);
+    const when = await box.locator('.m-ra-now').textContent();
+    await expect(sheet(page).locator('.m-ra-sheet-title')).toHaveText('Comment at ' + when);
+    // Hear Again: five seconds up to the moment, then the playhead is back on it.
+    await sheet(page)
+      .getByRole('button', { name: /^Replay / })
+      .click();
+    await expect.poll(() => page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing), { timeout: 12000 })
+      .toBe(false);
+    expect(Math.abs((await ms(page)) - at)).toBeLessThan(1200);
   });
-  const before = await ms(page);
-  await expect.poll(() => ms(page)).toBeGreaterThan(before + 300);
-  expect(await page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(true);
-  // Pause and play from the lock screen.
-  await page.evaluate(() => window.__ms.pause());
-  await expect(box.locator('.m-ra-play')).toHaveAttribute('aria-label', 'Play');
-  await page.evaluate(() => window.__ms.play());
-  await expect(box.locator('.m-ra-play')).toHaveAttribute('aria-label', 'Pause');
-  // Next goes to the next part, and the lock screen says so.
-  await page.evaluate(() => window.__ms.nexttrack());
-  await expect.poll(() => meta()).toEqual(['Ines Larsen · Part 2', 'Light Refraction Lab']);
-  await expect(box.locator('.m-ra-part').nth(1)).toHaveClass(/is-playing/);
-  expect(await ms(page)).toBeGreaterThan(10900);
-  // Back ten seconds.
-  await page.evaluate(() => window.__ms.pause());
-  const at = await ms(page);
-  await page.evaluate(() => window.__ms.seekbackward());
-  await expect.poll(() => ms(page)).toBeLessThan(at - 9000);
-});
+}
+
+for (const rate of [1, 4]) {
+  test(`the lock screen (13): the student and part over the piece, and its buttons work (CPU ×${rate})`, async ({
+    page,
+  }) => {
+    await slow(page, rate);
+    await page.addInitScript(() => {
+      window.__ms = {};
+      const ms = navigator.mediaSession;
+      const set = ms.setActionHandler.bind(ms);
+      ms.setActionHandler = (name, fn) => {
+        window.__ms[name] = fn;
+        return set(name, fn);
+      };
+    });
+    const card = await open(page);
+    const box = card.locator('.m-ra');
+    await box.locator('.m-ra-play').click();
+    await expect.poll(() => ms(page)).toBeGreaterThan(300);
+    const meta = () =>
+      page.evaluate(() => [navigator.mediaSession.metadata.title, navigator.mediaSession.metadata.artist]);
+    expect(await meta()).toEqual(['Ines Larsen · Part 1', 'Light Refraction Lab']);
+    // The screen locking changes nothing: the page is hidden and the recording plays on.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const before = await ms(page);
+    await expect.poll(() => ms(page)).toBeGreaterThan(before + 300);
+    expect(await page.evaluate(() => MGradeAudioPlayer.stateOf('sci8|sci8a21|st11').playing)).toBe(true);
+    // Pause and play from the lock screen.
+    await page.evaluate(() => window.__ms.pause());
+    await expect(box.locator('.m-ra-play')).toHaveAttribute('aria-label', 'Play');
+    await page.evaluate(() => window.__ms.play());
+    await expect(box.locator('.m-ra-play')).toHaveAttribute('aria-label', 'Pause');
+    // Next goes to the next part, and the lock screen says so.
+    await page.evaluate(() => window.__ms.nexttrack());
+    await expect.poll(() => meta()).toEqual(['Ines Larsen · Part 2', 'Light Refraction Lab']);
+    await expect(box.locator('.m-ra-part').nth(1)).toHaveClass(/is-playing/);
+    expect(await ms(page)).toBeGreaterThan(10900);
+    // Back ten seconds.
+    await page.evaluate(() => window.__ms.pause());
+    const at = await ms(page);
+    await page.evaluate(() => window.__ms.seekbackward());
+    await expect.poll(() => ms(page)).toBeLessThan(at - 9000);
+  });
+}
 
 const KEY = 'sci8|sci8a21|st11';
 const open_ = page => page.evaluate(k => MGradeAudioPlayer.openKey() === k, KEY);
 const playingNow = page => page.evaluate(k => MGradeAudioPlayer.stateOf(k).playing, KEY);
 
-test('a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo', async ({
-  page,
-}) => {
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  const card = await open(page);
-  const box = card.locator('.m-ra');
-  await box.locator('.m-ra-play').click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(300);
-  const n = await card.locator('.m-crit-group').count();
-  for (let i = 0; i < n; i++)
-    await card.locator('.m-crit-group').nth(i).locator('.m-score-btn[data-score="3"]').click();
-  expect(await playingNow(page)).toBe(true);
-  const at = await ms(page);
-  await expect.poll(() => ms(page)).toBeGreaterThan(at + 200);
-  // Return and Next: the next card, the toast with Undo, and the recording stopped with its card.
-  const next = page.locator('[data-action="m-grade-return-next"]');
-  await next.click();
-  const toast = page.locator('#m-toast .m-toast-item');
-  await expect(toast).toContainText('Returned to Ines');
-  await expect(toast.locator('.m-toast-undo')).toBeVisible();
-  await expect.poll(() => open_(page)).toBe(false);
-  const drafts = () => page.evaluate(() => GraderWork.draftsIn('sci8', 'sci8a21', ['st11']).length);
-  expect(await drafts()).toBeGreaterThan(0);
-  // Undo brings Ines back, with her recording and its comment.
-  await toast.locator('.m-toast-undo').click();
-  await expect(page.locator('#m-nav-bar-grade-swiper .m-nav-title-text')).toHaveText('Ines Larsen');
-  await expect(next).toBeEnabled();
-  await settled(page);
-  await expect(page.locator('#m-swiper .m-swiper-card[data-sid="st11"] .m-ra .aw-pin')).toHaveCount(1);
-  // Left alone, it is sent when the seven seconds are up.
-  await next.click();
-  await expect(toast).toContainText('Returned to Ines');
-  expect(await drafts()).toBeGreaterThan(0);
-  await expect.poll(drafts, { timeout: 10000 }).toBe(0);
-  expect(errors).toEqual([]);
-});
+for (const rate of [1, 4]) {
+  test(`a level on a criterion does not stop the recording; Return and Next holds its seven-second Undo (CPU ×${rate})`, async ({
+    page,
+  }) => {
+    await slow(page, rate);
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    const card = await open(page);
+    const box = card.locator('.m-ra');
+    await box.locator('.m-ra-play').click();
+    await expect.poll(() => ms(page)).toBeGreaterThan(300);
+    const n = await card.locator('.m-crit-group').count();
+    for (let i = 0; i < n; i++)
+      await card.locator('.m-crit-group').nth(i).locator('.m-score-btn[data-score="3"]').click();
+    expect(await playingNow(page)).toBe(true);
+    const at = await ms(page);
+    await expect.poll(() => ms(page)).toBeGreaterThan(at + 200);
+    // Return and Next: the next card, the toast with Undo, and the recording stopped with its card.
+    const next = page.locator('[data-action="m-grade-return-next"]');
+    await next.click();
+    const toast = page.locator('#m-toast .m-toast-item');
+    await expect(toast).toContainText('Returned to Ines');
+    await expect(toast.locator('.m-toast-undo')).toBeVisible();
+    await expect.poll(() => open_(page)).toBe(false);
+    const drafts = () => page.evaluate(() => GraderWork.draftsIn('sci8', 'sci8a21', ['st11']).length);
+    expect(await drafts()).toBeGreaterThan(0);
+    // Undo brings Ines back, with her recording and its comment.
+    await toast.locator('.m-toast-undo').click();
+    await expect(page.locator('#m-nav-bar-grade-swiper .m-nav-title-text')).toHaveText('Ines Larsen');
+    await expect(next).toBeEnabled();
+    await settled(page);
+    await expect(page.locator('#m-swiper .m-swiper-card[data-sid="st11"] .m-ra .aw-pin')).toHaveCount(1);
+    // Left alone, it is sent when the seven seconds are up.
+    await next.click();
+    await expect(toast).toContainText('Returned to Ines');
+    expect(await drafts()).toBeGreaterThan(0);
+    await expect.poll(drafts, { timeout: 10000 }).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}
 
-test('swiping to the next student or leaving the tab stops the recording, and the cards still settle', async ({
-  page,
-}) => {
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  const card = await open(page);
-  await card.locator('.m-ra .m-ra-play').click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(300);
-  const index = await settled(page);
-  // A swipe to the card after it.
-  await page.evaluate(() => {
-    const s = document.getElementById('m-swiper');
-    s.scrollTo({ left: s.scrollLeft + s.clientWidth, behavior: 'smooth' });
+for (const rate of [1, 4]) {
+  test(`swiping to the next student or leaving the tab stops the recording, and the cards still settle (CPU ×${rate})`, async ({
+    page,
+  }) => {
+    await slow(page, rate);
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    const card = await open(page);
+    await card.locator('.m-ra .m-ra-play').click();
+    await expect.poll(() => ms(page)).toBeGreaterThan(300);
+    const index = await settled(page);
+    // A swipe to the card after it.
+    await page.evaluate(() => {
+      const s = document.getElementById('m-swiper');
+      s.scrollTo({ left: s.scrollLeft + s.clientWidth, behavior: 'smooth' });
+    });
+    await expect.poll(() => open_(page)).toBe(false);
+    expect(await settled(page)).toBe(index + 1);
+    // Back to Ines and play again, then leave the tab.
+    await page.evaluate(() => {
+      const s = document.getElementById('m-swiper');
+      s.scrollTo({ left: s.scrollLeft - s.clientWidth, behavior: 'instant' });
+    });
+    expect(await settled(page)).toBe(index);
+    await card.locator('.m-ra .m-ra-play').click();
+    await expect.poll(() => playingNow(page)).toBe(true);
+    await page.locator('.m-tab-item[data-tab="students"]').click();
+    await expect.poll(() => open_(page)).toBe(false);
+    expect(await page.evaluate(() => navigator.mediaSession.metadata && navigator.mediaSession.playbackState)).not.toBe(
+      'playing',
+    );
+    expect(errors).toEqual([]);
   });
-  await expect.poll(() => open_(page)).toBe(false);
-  expect(await settled(page)).toBe(index + 1);
-  // Back to Ines and play again, then leave the tab.
-  await page.evaluate(() => {
-    const s = document.getElementById('m-swiper');
-    s.scrollTo({ left: s.scrollLeft - s.clientWidth, behavior: 'instant' });
-  });
-  expect(await settled(page)).toBe(index);
-  await card.locator('.m-ra .m-ra-play').click();
-  await expect.poll(() => playingNow(page)).toBe(true);
-  await page.locator('.m-tab-item[data-tab="students"]').click();
-  await expect.poll(() => open_(page)).toBe(false);
-  expect(await page.evaluate(() => navigator.mediaSession.metadata && navigator.mediaSession.playbackState)).not.toBe(
-    'playing',
-  );
-  expect(errors).toEqual([]);
-});
+}
+
+// Everything fits at 390 and 320 wide, in the page's font and a wide one: no word cut inside its box, nothing
+// past the screen's edge, the sheet's controls on the screen.
+for (const width of [390, 320]) {
+  for (const font of FONTS) {
+    test(`fit: the card and the comment sheet at ${width} wide, ${font} font`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      const card = await open(page);
+      await useFont(page, font);
+      const box = card.locator('.m-ra');
+      await box.scrollIntoViewIfNeeded();
+      const textFits = sel =>
+        page.evaluate(
+          sel =>
+            [...document.querySelectorAll(sel)].flatMap(el => {
+              const t = document.createRange();
+              t.selectNodeContents(el);
+              const tr = t.getBoundingClientRect();
+              const r = el.getBoundingClientRect();
+              return tr.right > r.right + 1 || tr.left < r.left - 1 ? [el.className] : [];
+            }),
+          sel,
+        );
+      const fits = sel =>
+        page.evaluate(
+          ([sel, w]) =>
+            [...document.querySelectorAll(sel)]
+              .filter(el => el.getClientRects().length)
+              .map(el => {
+                const r = el.getBoundingClientRect();
+                const out = [];
+                const t = document.createRange();
+                t.selectNodeContents(el);
+                const tr = t.getBoundingClientRect();
+                if (tr.width && (tr.right > r.right + 1 || tr.left < r.left - 1)) out.push('text cut');
+                if (r.right > w + 0.5 || r.left < -0.5) out.push('past the edge');
+                return out.length ? el.className + ': ' + out.join(', ') : '';
+              })
+              .filter(Boolean),
+          [sel, width],
+        );
+      expect(await fits('.m-ra-comment, .m-ra-btn, .m-ra-times span')).toEqual([]);
+      // The chips scroll along their own row; each holds its own words.
+      expect(await textFits('.m-ra-part')).toEqual([]);
+      // The controls sit on one row and do not overlap.
+      const row = await box.locator('.m-ra-controls > *').evaluateAll(els =>
+        els.map(e => {
+          const r = e.getBoundingClientRect();
+          return [r.left, r.right, (r.top + r.bottom) / 2, r.height];
+        }),
+      );
+      const buttons = row.filter(r => r[3] > 0);
+      for (let i = 1; i < buttons.length; i++) {
+        expect(buttons[i][0]).toBeGreaterThanOrEqual(buttons[i - 1][1] - 0.5);
+        expect(Math.abs(buttons[i][2] - buttons[0][2])).toBeLessThan(2);
+      }
+      // Today's criteria and the moments under them.
+      await box.locator('.m-ra-comment').click();
+      await sheet(page).locator('.m-ra-chip').first().click();
+      await sheet(page).locator('.m-ra-text').fill('A long comment, so the field has words in it.');
+      await expect(sheet(page)).toBeVisible();
+      await page.waitForTimeout(400);
+      expect(
+        await fits(
+          '.m-ra-sheet-title, .m-ra-cancel, .m-ra-save, .m-ra-hear-line, .m-ra-nudge-btn, .m-ra-chip, .m-ra-delete',
+        ),
+      ).toEqual([]);
+      const top = await sheet(page).evaluate(el => el.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(0);
+      const hearText = await sheet(page).locator('.m-ra-hear-where').boundingBox();
+      const nudge = await sheet(page).locator('.m-ra-nudge').boundingBox();
+      expect(hearText.x + hearText.width).toBeLessThanOrEqual(nudge.x + 1 + (hearText.y !== nudge.y ? 400 : 0));
+      await sheet(page).getByRole('button', { name: 'Save' }).click();
+      await expect(card.locator('.m-ra-moment')).toHaveCount(1);
+      expect(await fits('.m-ra-moment, .m-swiper-card[data-sid="st11"] .m-crit-name')).toEqual([]);
+    });
+  }
+}

@@ -159,6 +159,16 @@ window.MGradeAudio = (function () {
     });
   }
 
+  /** The part playing is scrolled into view in the row of chips, moving only that row (never the cards). @param {any} row */
+  function showRinged(row) {
+    var on = row.querySelector('.is-playing');
+    if (!on) return;
+    var edge = 16;
+    if (on.offsetLeft < row.scrollLeft + edge) row.scrollLeft = on.offsetLeft - edge;
+    else if (on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth - edge)
+      row.scrollLeft = on.offsetLeft + on.offsetWidth - row.clientWidth + edge;
+  }
+
   /** The play button, the time, the speed, the part ringed: what the player says now. @param {any} box */
   function paint(box) {
     var s = sessionOf(box);
@@ -180,7 +190,9 @@ window.MGradeAudio = (function () {
     var ringed = st.open ? st.part : -1;
     if (box._part !== ringed) {
       box._part = ringed;
-      q('.m-ra-parts').innerHTML = partsHtml(s, ringed); // html-safe: partsHtml
+      var row = q('.m-ra-parts');
+      row.innerHTML = partsHtml(s, ringed); // html-safe: partsHtml
+      showRinged(row);
     }
     window.MGradeAudioWave.head(box, s, st.time);
   }
