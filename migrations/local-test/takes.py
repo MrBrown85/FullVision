@@ -28,10 +28,10 @@ RELIED = ['student_submit._send_session(text,uuid)', 'student_submit._session_cl
 PATCHED = ['public._work_drop_expired(uuid)', 'public._photo_keep_class(uuid,timestamp with time zone)', 'public.photo_lifecycle_nightly()']
 HELPERS = ['public._take_prefix(public.recording_take)', 'public._take_landed(public.recording_take)',
            'public._take_last_at(public.recording_take)', 'public._take_expire(uuid)', 'public._recording_take_removed()',
-           'public._recording_take_left()', 'student_submit._take_json(public.recording_take,uuid)',
-           'student_submit._take_paths(public.recording_take,integer,jsonb)', 'student_submit._take_hour_bytes(uuid)']
+           'public._recording_take_left()', 'student_submit._take_json(public.recording_take)',
+           'student_submit._take_paths(public.recording_take,integer,integer)', 'student_submit._take_hour_bytes(uuid)']
 ROUTES = ['student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)',
-          'student_submit.rec_take_links(text,uuid,uuid,integer,integer,boolean,text)',
+          'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)',
           'student_submit.rec_take_list(text,uuid,uuid,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text)',
           'student_submit.rec_take_drop(text,uuid,uuid,text)']
 NEW = HELPERS + ROUTES
@@ -90,13 +90,19 @@ def world(tag, with_file=True):
 
 # == The edge function's calls ==
 def tok_of(w, e, tok): return tok or w.tok[e]
-def START(w, e=None, a=None, mime='audio/webm', replace=None, req=None, tok=None):
+def START(w, e=None, a=None, mime='audio/webm', replace=None, take=None, tok=None):
+    """rec_take_start, and (as the live half does) the names for pieces 0 to 59 in 'paths'."""
     e = e or w.cece
-    return S(w.d, "student_submit.rec_take_start(:t, :e, :a, :m, :r, :q, 'ip')", t=tok_of(w, e, tok), e=e, a=a or w.a, m=mime,
-             r=replace, q=req or nid())
-def LINKS(w, take, frm=0, ms=None, stopped=None, e=None, tok=None):
+    r = S(w.d, "student_submit.rec_take_start(:t, :e, :a, :m, :k, :r, 'ip')", t=tok_of(w, e, tok), e=e, a=a or w.a, m=mime,
+          k=take or nid(), r=replace)
+    if r.get('ok'):
+        r['paths'] = S(w.d, "student_submit.rec_take_links(:t, :e, :k, 0, 60, null, 'ip')", t=tok_of(w, e, tok), e=e,
+                       k=r['take']['take_id']).get('paths')
+    return r
+def LINKS(w, take, frm=0, count=60, ms=None, e=None, tok=None):
     e = e or w.cece
-    return S(w.d, "student_submit.rec_take_links(:t, :e, :k, :f, :ms, :s, 'ip')", t=tok_of(w, e, tok), e=e, k=take, f=frm, ms=ms, s=stopped)
+    return S(w.d, "student_submit.rec_take_links(:t, :e, :k, :f, :n, :ms::text::jsonb, 'ip')", t=tok_of(w, e, tok), e=e, k=take,
+             f=frm, n=count, ms=None if ms is None else J(ms))
 def LIST(w, a=None, e=None, tok=None, every=False):
     e = e or w.cece
     return S(w.d, "student_submit.rec_take_list(:t, :e, :a, 'ip')", t=tok_of(w, e, tok), e=e, a=None if every else (a or w.a))

@@ -22,7 +22,7 @@ declare
 begin
     for _f in select unnest(array[
         'student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text)',
-        'student_submit.rec_take_links(text,uuid,uuid,integer,integer,boolean,text)',
+        'student_submit.rec_take_links(text,uuid,uuid,integer,integer,jsonb,text)',
         'student_submit.rec_take_list(text,uuid,uuid,text)', 'student_submit.rec_take_read(text,uuid,uuid,integer,text)',
         'student_submit.rec_take_drop(text,uuid,uuid,text)']) loop
         if to_regprocedure(_f) is not null then
@@ -105,7 +105,7 @@ $unpatch$;
 drop trigger if exists recording_take_left on public.enrollment;
 drop trigger if exists recording_take_left on public.course;
 drop function if exists student_submit.rec_take_start(text, uuid, uuid, text, uuid, uuid, text);
-drop function if exists student_submit.rec_take_links(text, uuid, uuid, integer, integer, boolean, text);
+drop function if exists student_submit.rec_take_links(text, uuid, uuid, integer, integer, jsonb, text);
 drop function if exists student_submit.rec_take_list(text, uuid, uuid, text);
 drop function if exists student_submit.rec_take_read(text, uuid, uuid, integer, text);
 drop function if exists student_submit.rec_take_drop(text, uuid, uuid, text);
@@ -115,8 +115,8 @@ do $rowtype$
 begin
     -- Their arguments are the table's row type: named through execute, so a second run (table gone) plans.
     if to_regclass('public.recording_take') is not null then
-        execute 'drop function if exists student_submit._take_json(public.recording_take, uuid)';
-        execute 'drop function if exists student_submit._take_paths(public.recording_take, integer, jsonb)';
+        execute 'drop function if exists student_submit._take_json(public.recording_take)';
+        execute 'drop function if exists student_submit._take_paths(public.recording_take, integer, integer)';
         execute 'drop function if exists public._take_last_at(public.recording_take)';
         execute 'drop function if exists public._take_landed(public.recording_take)';
         execute 'drop function if exists public._take_prefix(public.recording_take)';

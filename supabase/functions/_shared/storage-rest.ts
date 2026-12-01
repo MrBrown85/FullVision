@@ -134,6 +134,22 @@ export function audioPathParts(
   return m ? { course: m[1], assessment: m[2], enrollment: m[3], part: m[4] } : null;
 }
 
+/** A recording's safety copy as it is recorded (2026120107): private, 256 KB a piece, application/octet-stream only (a
+    type no browser renders), closed to every role but this function's service key. */
+export const TAKE_BUCKET = 'student-takes';
+
+/** A take's piece in TAKE_BUCKET: <course>/<assessment>/<enrollment>/<take>/<n>, n from 0 to 1099, no leading zero. */
+export const TAKE_PATH = new RegExp(`^(${ID})/(${ID})/(${ID})/(${ID})/(0|[1-9][0-9]{0,2}|10[0-9][0-9])$`);
+
+/** A piece's parts, or null when it is not one. */
+export function takePathParts(
+  path: unknown,
+): { course: string; assessment: string; enrollment: string; take: string; seq: number } | null {
+  if (typeof path !== 'string') return null;
+  const m = TAKE_PATH.exec(path);
+  return m ? { course: m[1], assessment: m[2], enrollment: m[3], take: m[4], seq: Number(m[5]) } : null;
+}
+
 /** The pages of the files on teachers' bulletins (2026111801): private, 2 MB a page, image/jpeg only. */
 export const BULLETIN_BUCKET = 'bulletin-files';
 
@@ -183,7 +199,7 @@ function checked(path: string): string {
 
 // A path signDownloads and remove take: in student-photos a student's page or thumbnail, or a
 // teacher's handout page; in handout-files a handout file; in bulletin-files a bulletin page; in
-// work-originals a Word file's original; in student-audio a recording's part; and nothing else. Any other bucket: none.
+// work-originals a Word file's original; in student-audio a recording's part; in student-takes a take's piece; and nothing else. Any other bucket: none.
 function checkedOrHandout(path: string, bucket: string): string {
   if (bucket === FILE_BUCKET) {
     if (!HANDOUT_FILE_PATH.test(path)) throw new StorageError('path', 0);
@@ -191,6 +207,8 @@ function checkedOrHandout(path: string, bucket: string): string {
     if (!ORIGINAL_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === AUDIO_BUCKET) {
     if (!AUDIO_PATH.test(path)) throw new StorageError('path', 0);
+  } else if (bucket === TAKE_BUCKET) {
+    if (!TAKE_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === BULLETIN_BUCKET) {
     if (!BULLETIN_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket !== BUCKET || (!PATH.test(path) && !HANDOUT_PATH.test(path))) {
@@ -239,7 +257,7 @@ export function storageRest(
   const auth = { Authorization: 'Bearer ' + serviceKey, apikey: serviceKey };
   // Every part of a path is an id, a slash or ".jpg"; nothing to encode. Checked again here.
   const object = (path: string, bucket = BUCKET) =>
-    bucket === ORIGINAL_BUCKET || bucket === AUDIO_BUCKET
+    bucket === ORIGINAL_BUCKET || bucket === AUDIO_BUCKET || bucket === TAKE_BUCKET
       ? `${bucket}/${checkedOrHandout(path, bucket)}`
       : `${BUCKET}/${checked(path)}`;
 

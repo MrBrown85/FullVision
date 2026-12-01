@@ -40,19 +40,23 @@ def path_ok(w, r, e, a):
 # == start ==
 def scen_start():
     w = world('start'); d = w.d
-    req = nid()
-    r = START(w, req=req)
-    ok('start: a take, recording, with names for pieces 0 to 59 in student-takes', r['ok'] and not r['replayed'] and r['bucket'] == TAKES
-       and [p['seq'] for p in r['paths']] == list(range(60)) and r['take']['state'] == 'recording' and r['take']['pieces'] == 0, r)
+    tid = nid()
+    r = START(w, take=tid)
+    ok('start: a take with the device\'s id, nothing landed; names for pieces 0 to 59 in student-takes', r['ok'] and not r['replayed']
+       and take_id(r) == tid and [p['seq'] for p in r['paths']] == list(range(60)) and r['take']['pieces'] == 0
+       and r['take']['last_at'] is None and r['take']['elsewhere'] is False, r)
     ok('start: each name is <class>/<piece>/<student>/<take>/<n>', path_ok(w, r, w.cece, w.a))
-    again = START(w, req=req)
-    ok('start: the same request replays the same take', again['ok'] and again['replayed'] and take_id(again) == take_id(r)
-       and d.one('select count(*) from recording_take') == 1, again)
-    ok('start: the same request for another piece is not_found', START(w, a=w.solo, req=req)['error'] == 'not_found')
+    again = START(w, take=tid)
+    ok('start: the same take started again replays it', again['ok'] and again['replayed'] and take_id(again) == tid and rows(w) == 1, again)
+    w.tok3 = __import__('takes').sign_in(d, w.code[w.cece])
+    ok('start: and from a later sign-in of the same student', START(w, take=tid, tok=w.tok3)['replayed'])
+    ok('start: the same id for another piece is not_found', START(w, a=w.solo, take=tid)['error'] == 'not_found')
+    ok('start: the same id with another type is not_found', START(w, take=tid, mime='audio/ogg')['error'] == 'not_found')
+    ok('start: the same id from another student is not_found', START(w, e=w.eli, a=w.solo, take=tid)['error'] == 'not_found')
     e = err(lambda: START(w, a=w.solo, mime='application/octet-stream'))
     ok('start: a type that is not audio is 22023', e and e[1] == '22023', e)
-    e = err(lambda: START(w, a=w.solo, req=None, mime=None))
-    ok('start: no type is 22023', e and e[1] == '22023', e)
+    e = err(lambda: S(d, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', null, null, 'ip')", t=w.tok[w.cece], e=w.cece, a=w.solo))
+    ok('start: no take id is 22023', e and e[1] == '22023', e)
     ok('start: a piece that takes no recording: not_taking_work', START(w, a=w.essay)['error'] == 'not_taking_work')
     ok('start: a piece that takes no work: not_taking_work', START(w, a=w.none)['error'] == 'not_taking_work')
     ok('start: another class\'s piece: not_found', START(w, a=w.ab)['error'] == 'not_found')
@@ -73,8 +77,8 @@ def scen_start():
     s = S(d, "student_submit.rec_send(:t, :e, :a, null, :q, 'ip')", t=w.tok[w.eli], e=w.eli, a=w.solo, q=nid())
     ok('start: (a recording sent)', f['ok'] and s['ok'], (f, s))
     ok('start: the recording sent: already_sent', START(w, e=w.eli, a=w.solo)['error'] == 'already_sent')
-    ok('start: signed out: signed_out', S(d, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', null, :q, 'ip')", t='0' * 64,
-                                          e=w.cece, a=w.solo, q=nid())['error'] == 'signed_out')
+    ok('start: signed out: signed_out', S(d, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', :k, null, 'ip')", t='0' * 64,
+                                          e=w.cece, a=w.solo, k=nid())['error'] == 'signed_out')
     d.close()
 
 # == links ==
@@ -82,23 +86,25 @@ def scen_links():
     w = world('links'); d = w.d
     r = START(w); t = take_id(r)
     land_seqs(w, r, range(0, 40))
-    x = LINKS(w, t, 40, ms=400000)
-    ok('links: what landed, by number and size', x['ok'] and x['landed'] == [[n, 40000] for n in range(40)], x.get('landed', x)[:3])
+    x = LINKS(w, t, 40, ms=[[n, 10000] for n in range(40)])
     ok('links: names for 40 to 99', [p['seq'] for p in x['paths']] == list(range(40, 100)), [p['seq'] for p in x['paths']][:3])
-    ok('links: the take says 40 pieces, the length the device gave', x['take']['pieces'] == 40 and x['take']['ms'] == 400000, x['take'])
-    ok('links: the row records what landed', d.one('select cardinality(sizes) from recording_take where id = :t', t=t) == 40
+    ok('links: the take: 40 pieces, 400 seconds as the device said each', x['take']['pieces'] == 40 and x['take']['ms'] == 400000, x['take'])
+    ok('links: the row records what landed and the names given', d.one('select cardinality(sizes) from recording_take where id = :t', t=t) == 40
        and d.one('select links_to from recording_take where id = :t', t=t) == 100)
+    y = LINKS(w, t, 0, count=50)
+    ok('links: what landed in the range asked, by number and size', y['landed'] == [[n, 40000] for n in range(40)], y['landed'][:3])
+    ok('links: names for pieces that landed too (an upload never overwrites)', [p['seq'] for p in y['paths']] == list(range(50)))
+    rep = LINKS(w, t, 40, count=0, ms=[[39, 7000], [45, 9000]])
+    ok('links: count 0 only reports: no names, the lengths kept', rep['paths'] == [] and rep['take']['ms'] == 397000
+       and d.one('select piece_ms[46] from recording_take where id = :t', t=t) == 9000, rep['take'])
     land_seqs(w, x, [41, 42])
-    y = LINKS(w, t, 0)
-    ok('links: asked again from 0: names only for pieces not landed (40, 43 ...), never past 120 beyond the newest',
-       [p['seq'] for p in y['paths']][:3] == [40, 43, 44] and max(p['seq'] for p in y['paths']) <= 42 + 120, [p['seq'] for p in y['paths']][:5])
-    z = LINKS(w, t, 300)
-    ok('links: 300 is past 120 beyond the newest piece: no names', z['ok'] and z['paths'] == [], z.get('paths'))
-    e = err(lambda: LINKS(w, t, 1101))
-    ok('links: a piece number past 1,100 is 22023', e and e[1] == '22023', e)
-    e = err(lambda: LINKS(w, t, 0, ms=12000000))
-    ok('links: a length past 3 hours and 5 minutes is 22023', e and e[1] == '22023', e)
-    # Pieces near the end of three hours.
+    ok('links: a piece with no length said counts the interval, 10 seconds', LINKS(w, t, 0, count=0)['take']['ms'] == 397000)
+    for bad in ([[1100, 10]], [[1, 0]], [[1, 600001]], [[1]], [['1', 10]], [[1.5, 10]], {'1': 10}, [[n, 1] for n in range(121)]):
+        e = err(lambda: LINKS(w, t, 0, count=0, ms=bad))
+        ok('links: a bad report %s is 22023' % J(bad)[:30], e and e[1] == '22023', e)
+    for f, n in ((1101, 1), (-1, 1), (0, 61), (0, -1)):
+        e = err(lambda: LINKS(w, t, f, count=n))
+        ok('links: from %d count %d is 22023' % (f, n), e and e[1] == '22023', e)
     d.run("update recording_take set links_to = 1100 where id = :t", t=t)
     base = '%s/%s/%s/%s/' % (w.c, w.a, w.cece, t)
     for n in range(43, 1090): LAND(w, base + str(n), 100)
@@ -108,17 +114,17 @@ def scen_links():
     LAND(w, base + '1100', 100); LAND(w, base + 'x', 100); LAND(w, base + '07', 100)
     g = LINKS(w, t, 1100)
     ok('links: a stored name that is not a piece number from 0 to 1099 is not counted', g['take']['landed'] == 40 + 2 + (1090 - 43), g['take'])
-    s = LINKS(w, t, 1100, stopped=True)
-    ok('links: Stop is kept', s['take']['state'] == 'stopped')
-    ok('links: and taken back when the device records again', LINKS(w, t, 1100, stopped=False)['take']['state'] == 'recording')
     # The piece closes mid-take: the take keeps taking pieces.
     r2 = START(w, a=w.solo); t2 = take_id(r2)
     d.run("update assessment set after_due = 'stop', due_date = current_date - 3 where id = :a", a=w.solo)
     c = LINKS(w, t2, 60)
-    ok('links: the piece closed mid-take: names still given', c['ok'] and len(c['paths']) > 0, c)
+    ok('links: the piece closed mid-take: names still given', c['ok'] and len(c['paths']) == 60, c)
     d.run('update course set send_work = false where id = :c', c=w.c)
     ok('links: and with Send Work off', LINKS(w, t2, 60)['ok'])
     d.run('update course set send_work = true where id = :c', c=w.c)
+    d.run('update student_card set locked_at = now() where enrollment_id = :e', e=w.cece)
+    ok('links: a locked card: card_locked', LINKS(w, t2, 60)['error'] == 'card_locked')
+    d.run('update student_card set locked_at = null where enrollment_id = :e', e=w.cece)
     ok('links: a dropped take answers gone', DROP(w, t2)['dropped'] and LINKS(w, t2, 0)['error'] == 'gone')
     d.close()
 
@@ -128,8 +134,9 @@ def scen_read():
     r = START(w); t = take_id(r)
     land_seqs(w, r, list(range(0, 10)) + [12])
     li = LIST(w)
-    ok('read: the list says the unbroken run (10), all that landed (11), its type', li['ok'] and len(li['takes']) == 1
-       and li['takes'][0]['pieces'] == 10 and li['takes'][0]['landed'] == 11 and li['takes'][0]['mime'] == 'audio/webm', li)
+    ok('read: the list says the unbroken run (10), its time (100 s), all that landed (11), its type', li['ok'] and len(li['takes']) == 1
+       and li['takes'][0]['pieces'] == 10 and li['takes'][0]['ms'] == 100000 and li['takes'][0]['landed'] == 11
+       and li['takes'][0]['mime'] == 'audio/webm' and li['takes'][0]['last_at'] is not None, li)
     ok('read: every piece\'s list is the same', LIST(w, every=True)['takes'] == li['takes'])
     ok('read: another piece has none', LIST(w, a=w.solo)['takes'] == [])
     x = READ(w, t)
@@ -190,7 +197,8 @@ def scen_limits():
     w = world('limits'); d = w.d
     r = START(w); t = take_id(r)
     x = START(w)
-    ok('limits: a second take of the same piece: take_exists, naming the first', x == {'ok': False, 'error': 'take_exists', 'take_id': t}, x)
+    ok('limits: a second take of the same piece: take_exists, naming the first', x['error'] == 'take_exists' and x['take_id'] == t
+       and x['started_at'], x)
     land_seqs(w, r, range(3))
     d.run("update recording_take set session_id = null, started_at = now() - interval '10 minutes'")
     d.run("update storage.objects set created_at = now() - interval '5 minutes' where bucket_id = 'student-takes'")
@@ -199,8 +207,8 @@ def scen_limits():
     ok('limits: replaced by naming it: a new take, the old one gone and its named pieces queued', y['ok'] and take_id(y) != t
        and rows(w) == 1 and queued(w, t) == 60 and reasons(w, t) == ['replaced'], (y, queued(w, t), reasons(w, t)))
     ok('limits: one take per student per piece, as the table holds it',
-       err(lambda: d.run("insert into recording_take (id, course_id, assessment_id, enrollment_id, mime, request_id) "
-                         "values (gen_random_uuid(), :c, :a, :e, 'audio/webm', gen_random_uuid())", c=w.c, a=w.a, e=w.cece))[1] == '23505')
+       err(lambda: d.run("insert into recording_take (id, course_id, assessment_id, enrollment_id, mime) "
+                         "values (gen_random_uuid(), :c, :a, :e, 'audio/webm')", c=w.c, a=w.a, e=w.cece))[1] == '23505')
     t = take_id(y)
     # The student's 1 GB an hour: parts started count; then names not used; then pieces landed.
     d.run("delete from student_submit.write_log")
@@ -213,8 +221,11 @@ def scen_limits():
     ok('limits: names past the hour\'s 1 GB (a part started, 60 names unused): too_many, retry after', z['error'] == 'too_many' and z['retry_after_s'] > 0, z)
     land_seqs(w, y, range(60), size=1000)
     ok('limits: once those pieces landed (small), names again', LINKS(w, t, 60)['ok'])
-    ok('limits: a new take is held to the same hour', START(w, a=w.solo)['error'] == 'too_many')
-    ok('limits: another student is not', START(w, e=w.eli, a=w.solo)['ok'])
+    n = START(w, a=w.solo)
+    ok('limits: a new take starts, and its names are held to the same hour', n['ok'] and LINKS(w, take_id(n), 0)['error'] == 'too_many')
+    o = START(w, e=w.eli, a=w.solo)
+    ok('limits: another student is not', o['ok'] and LINKS(w, take_id(o), 0, e=w.eli)['ok'], o)
+    ok('limits: a report (no names) is never held', LINKS(w, take_id(n), 0, count=0, ms=[[0, 10000]])['ok'])
     d.run("delete from recording_part")
     # 600 writes an hour, with the part writes.
     d.run("insert into student_submit.write_log (card_id, kind) select k.id, 'recording' from student_card k, generate_series(1, 600) "
@@ -222,7 +233,7 @@ def scen_limits():
     ok('limits: the 601st write in the hour: too_many', LINKS(w, t, 120)['error'] == 'too_many')
     d.run("delete from student_submit.write_log")
     # The class's room: a take's bytes never count.
-    land_seqs(w, LINKS(w, t, 120), range(120, 150), size=PIECE)
+    land_seqs(w, LINKS(w, t, 120, count=30), range(120, 150), size=PIECE)
     room = d.one("select public._work_class_full(:c, '[]'::jsonb)", c=w.c)
     ok('limits: the class\'s room counts no take', room is None and d.one(
        "select coalesce(sum(bytes), 0) from recording_part where course_id = :c", c=w.c) == 0, room)
@@ -233,22 +244,20 @@ def scen_devices():
     w = world('devices'); d = w.d
     r = START(w); t = take_id(r)
     land_seqs(w, r, range(4))
-    mine = LIST(w)['takes'][0]
     other = LIST(w, tok=w.tok2)['takes'][0]
-    ok('devices: on the device recording, not elsewhere', mine['elsewhere'] is False, mine)
-    ok('devices: on another device, a piece in the last 60 seconds: elsewhere', other['elsewhere'] is True, other)
-    ok('devices: the other device cannot start over', START(w, tok=w.tok2, replace=t)['error'] == 'elsewhere')
+    ok('devices: a piece landed in the last 60 seconds: elsewhere, on any device', other['elsewhere'] is True
+       and LIST(w)['takes'][0]['elsewhere'] is True, other)
+    ok('devices: another device cannot start over', START(w, tok=w.tok2, replace=t)['error'] == 'elsewhere')
     ok('devices: nor start another take', START(w, tok=w.tok2)['error'] == 'elsewhere')
+    ok('devices: the device recording may replace its own take (a new take there)', START(w, replace=t)['ok'] and rows(w) == 1)
+    t = take_id(LIST(w)['takes'][0] and {'take': LIST(w)['takes'][0]})
+    ok('devices: a take just begun on one device (no piece yet) is not taken by another', START(w, tok=w.tok2, replace=t)['error'] == 'elsewhere')
+    land_seqs(w, LINKS(w, t, 0), range(4))
     d.run("update storage.objects set created_at = now() - interval '61 seconds' where bucket_id = 'student-takes'")
     d.run("update recording_take set started_at = now() - interval '5 minutes'")
     other = LIST(w, tok=w.tok2)['takes'][0]
     ok('devices: after 60 seconds with no piece: not elsewhere, and its run to recover', other['elsewhere'] is False and other['pieces'] == 4, other)
     ok('devices: then the other device may start over, naming it', START(w, tok=w.tok2, replace=t)['ok'])
-    # The second device keeps the take going: names asked there make it the recording device.
-    t2 = take_id(LIST(w, tok=w.tok2)['takes'][0] and {'take': LIST(w, tok=w.tok2)['takes'][0]})
-    LINKS(w, t2, 0, tok=w.tok2)
-    ok('devices: the device that asked names last is the one recording', LIST(w, tok=w.tok2)['takes'][0]['elsewhere'] is False
-       and LIST(w)['takes'][0]['elsewhere'] is True)
     d.close()
 
 # == expiry ==
@@ -344,8 +353,8 @@ def scen_race():
     for i in range(20):
         r = START(w, a=w.a if i % 2 else w.solo); t = take_id(r)
         land_seqs(w, r, range(5))
-        def links_a(c): S(c, "student_submit.rec_take_links(:t, :e, :k, 5, 50000, null, 'ip')", t=tok, e=w.cece, k=t)
-        def links_b(c): S(c, "student_submit.rec_take_links(:t, :e, :k, 0, 60000, null, 'ip')", t=tok, e=w.cece, k=t)
+        def links_a(c): S(c, "student_submit.rec_take_links(:t, :e, :k, 5, 60, '[[5, 10000]]'::jsonb, 'ip')", t=tok, e=w.cece, k=t)
+        def links_b(c): S(c, "student_submit.rec_take_links(:t, :e, :k, 0, 30, '[[0, 9000]]'::jsonb, 'ip')", t=tok, e=w.cece, k=t)
         def drop(c): S(c, "student_submit.rec_take_drop(:t, :e, :k, 'ip')", t=tok, e=w.cece, k=t)
         run_all([(links_a, w), (links_b, w), (drop, w)], errors, stuck)
         if rows(w) != 0 or queued(w, t) < 60: bad.append((i, rows(w), queued(w, t)))
@@ -360,7 +369,7 @@ def scen_race():
         def pieces(c):
             for n in range(5, 25):
                 c.run("insert into storage.objects (bucket_id, name, metadata) values ('student-takes', :n, jsonb_build_object('size', 40000))", n=names[n])
-                if n % 5 == 0: S(c, "student_submit.rec_take_links(:t, :e, :k, :f, null, null, 'ip')", t=tok, e=w.cece, k=t, f=n)
+                if n % 5 == 0: S(c, "student_submit.rec_take_links(:t, :e, :k, :f, 0, :m::text::jsonb, 'ip')", t=tok, e=w.cece, k=t, f=n, m=J([[n, 10000]]))
         def keep(c):
             p = S(c, "student_submit.rec_part_start(:t, :e, :a, null, 60000, '[10]'::jsonb, 'audio/webm', 500, :q, 'ip')", t=tok, e=w.cece, a=w.solo, q=nid())
             if not p.get('ok'): raise Exception('part_start %s' % p)
@@ -380,8 +389,8 @@ def scen_race():
     for i in range(6):
         a = str(T(d, "create_assessment(:c, :t)", A, c=w.c, t='Gone %d' % i))
         d.run("update assessment set students_send = 'photos', takes_recording = true where id = :a", a=a)
-        def start_c(c): S(c, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', null, :q, 'ip')", t=w.tok[w.cece], e=w.cece, a=a, q=nid())
-        def start_e(c): S(c, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', null, :q, 'ip')", t=w.tok[w.eli], e=w.eli, a=a, q=nid())
+        def start_c(c): S(c, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', :k, null, 'ip')", t=w.tok[w.cece], e=w.cece, a=a, k=nid())
+        def start_e(c): S(c, "student_submit.rec_take_start(:t, :e, :a, 'audio/webm', :k, null, 'ip')", t=w.tok[w.eli], e=w.eli, a=a, k=nid())
         def delete(c): T(c, 'delete_assessment(:a)', A, a=a)
         run_all([(start_c, w), (delete, w), (start_e, w)], errors, stuck)
         d.run("delete from student_submit.write_log")
