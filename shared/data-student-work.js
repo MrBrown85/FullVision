@@ -24,7 +24,7 @@
        uploads: [] }
    getStudentSubmission(cid, sid, aid)   one student's submission for one
      assessment (the newest version), as in `submissions`, or null.
-   getAssessmentStudentWork(cid, aid)    one entry of `assessments`.
+   getAssessmentStudentWork(cid, aid)    one entry of `assessments` (data-work-until.js's rule; `true` third: as stored).
    getCourseSendWork(cid)                `course`.
    getStudentWork(cid, sid)              the student page's work(...):
      { ok, v, send_work, assessments: [{ id, students_send, open,
@@ -122,13 +122,13 @@ function getCourseSendWork(cid) {
   return { send_work: !!(course && course.send_work === true) };
 }
 
-function getAssessmentStudentWork(cid, aid) {
+function getAssessmentStudentWork(cid, aid, stored) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
   var own = ix && ix.settings.get(aid);
   var out = Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {});
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
-  return out;
+  return stored || out.after_due !== 'until' ? out : untilNotBeforeDue(cid, aid, out);
 }
 
 function _studentWorkSubmissions(cid) {
@@ -1369,14 +1369,14 @@ function setCourseSendWork(cid, patch) {
    students_see_markup }. Answers { ok } at once. */
 function saveAssessmentStudentWork(cid, aid, w) {
   if (!cid || !aid || !_plainObject(w)) return { ok: false };
-  var now = getAssessmentStudentWork(cid, aid);
-  var row = {
+  var now = getAssessmentStudentWork(cid, aid, true);
+  var row = untilNotBeforeDue(cid, aid, {
     students_send: w.students_send,
     after_due: w.after_due,
     accept_until: w.after_due === 'until' ? w.accept_until || null : null,
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
-  };
+  });
   if (window.AssignFormRec) Object.assign(row, window.AssignFormRec.rowKeys(w, now, _isDemoSession(), cid, aid));
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
