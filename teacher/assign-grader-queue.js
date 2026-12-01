@@ -45,11 +45,11 @@
   function _gradeSubmissionsHtml(cid, a, shownIds, tograde) {
     if (pageState.focusStudentId || !GraderWork.workOn(cid, a)) return '';
     if (!(tograde != null ? tograde : GraderWork.workCounts(cid, a.id, shownIds).tograde)) return '';
-    return (
+    var button =
       '<button type="button" class="assess-grade-work-btn" data-action="gradeSubmissions" data-aid="' +
       a.id +
-      '">Grade Submissions</button>'
-    );
+      '">Grade Submissions</button>';
+    return window.AssignAudio ? AssignAudio.gradeHtml(cid, a, button) : button;
   }
 
   /* The open card's header (AssignmentsPage board): Grade Submissions
@@ -174,7 +174,7 @@
             _CLASS_RESULTS_ICON,
             'Class Results',
           )) + _cardPrintItem(cid, a);
-    html += ViewAsStudent.menuItemHtml(cid, a, _cardMenuItem);
+    html += ViewAsStudent.menuItemHtml(cid, a, _cardMenuItem) + TeamHooks.menuItem(cid, a, _cardMenuItem);
     // Work Wall (S14, shared/work-wall.js): every student's work side by side, only while the piece takes work.
     var workShown = !a.isDraft && !pageState.focusStudentId && GraderWork.workShown(cid, a);
     if (workShown && window.WorkWall)

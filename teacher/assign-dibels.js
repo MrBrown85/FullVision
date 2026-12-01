@@ -751,8 +751,8 @@
           missingCount +
           ' missing</span>'
         : '') + AssignShow.toGradeChipHtml(cid, a, shownIds, tograde);
-    var out = { meta: meta, button: _gradeSubmissionsHtml(cid, a, shownIds, tograde) };
-    _drawnReturn('n' + a.id, meta + '|' + out.button);
+    var out = { meta: meta + TeamHooks.cardButton(cid, a), button: _gradeSubmissionsHtml(cid, a, shownIds, tograde) };
+    _drawnReturn('n' + a.id, out.meta + '|' + out.button);
     return out;
   }
   // One word of a card's data-has, in the order a redraw writes them.
@@ -942,6 +942,7 @@
           : '') +
         (window.AssessmentCopy ? AssessmentCopy.renderCardCopies(cid, a) : '') +
         AssignDraft.chipHtml(cid, a) +
+        (window.AssignAudio ? AssignAudio.chipHtml(cid, a) : '') +
         '<span class="assess-date">' +
         // Assigned \u2192 due. `date` is the assigned date (date_assigned on the
         // server); the due date is its own field.

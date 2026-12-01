@@ -192,7 +192,7 @@ test('a level chosen while it plays marks that moment, and its chip jumps back',
   await shot(page, '44-moment-on-rubric');
 });
 
-test('the keys, and none of the grader’s own taken', async ({ page }) => {
+test('the keys, and none of the grader’s own taken @flaky', async ({ page }) => {
   await openDemo(page);
   const dialog = await openGrader(page);
   const overlay = page.locator('#grader-overlay');

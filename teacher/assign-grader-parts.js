@@ -346,6 +346,7 @@
           esc(grade.text) +
           '</span>') +
       '</div>' +
+      (window.AssignAudio ? AssignAudio.rowHtml(cid, a.id, st) : '') +
       _graderHtml(cid, a, tagObjs, [st], scores, true) +
       _inlineReturnRowHtml(cid, a, st.id) +
       '</div>'

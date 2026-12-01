@@ -1,12 +1,12 @@
 {
-  "lines": 1180,
+  "lines": 1181,
   "functions": {
     "_dibelsCardHtml": 54,
     "_levelCardsHtml": 64,
     "_levelCardsHtml > map callback 1": 53,
     "printDibels": 85,
-    "renderAssessmentList": 334,
+    "renderAssessmentList": 335,
     "renderAssessmentList > forEach callback 3": 73,
-    "renderAssessmentList > renderAssessCard": 149
+    "renderAssessmentList > renderAssessCard": 150
   }
 }

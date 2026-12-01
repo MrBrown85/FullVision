@@ -73,6 +73,8 @@
     'demo-quick': { students_send: 'photos', after: 'stop' },
     // #demo-card-group only (S12-F1): a group piece; a group-mate's pages are in, Cece's are not.
     'demo-cell-model': { students_send: 'photos', after: 'keep' },
+    // #demo-card-rec (s/rec.js): a piece that takes a recording.
+    'demo-rec-1': { students_send: 'photos_files', after: 'keep' },
   };
 
   function today() {
@@ -289,6 +291,7 @@
     var going = !S.demo && !replace ? running[S.page.student.id + ':' + id] : null;
     if (going) return show(going);
     if (replace ? !(p.send.sent && p.send.sent.canChange) : !p.send.open) return;
+    if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.js)
     var draft = window.SendNote.kept(S.page.student.id, id, !!replace);
     if (draft) return show(draft);
     // Send My Revision (S11-F2): a piece returned for revision, or replacing the revision sent.
@@ -1774,6 +1777,7 @@
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
           '</div>'
         : '') +
+      (window.RecStudent ? window.RecStudent.chooseHtml(send, p) : '') +
       SW.cardHtml(send, p) +
       (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
       SWD.busyHtml(send) +
