@@ -169,11 +169,11 @@
           return (
             '<li class="sp-tm-person">' +
             face(st.members, r.id, r.badge, me, '') +
-            '<span class="sp-tm-name">' +
+            '<span class="sp-tm-who"><span class="sp-tm-name">' +
             esc(r.name) +
             '</span><span class="sp-tm-when">' +
             esc(r.when) +
-            '</span>' +
+            '</span></span>' +
             (r.canRemove
               ? '<button type="button" class="sp-tm-remove" data-act="team-remove" data-member="' +
                 esc(r.id) +

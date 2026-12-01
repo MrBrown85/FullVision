@@ -175,6 +175,55 @@ for (const width of [320, 390, 430]) {
       await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
     });
 
+    test('a long name stays on one line and Remove stays on the card, in both fonts', async ({ page }) => {
+      await toSend(page, 'started');
+      await page.getByRole('button', { name: /^Your Group/ }).click();
+      await page.evaluate(() => {
+        window.TeamDataDemo.world().byAid; // the piece's teams are made on first ask
+        const t = Object.values(window.TeamDataDemo.world().byAid)[0].find(x =>
+          x.members.some(m => m.id === 'demo-cece'),
+        );
+        t.members.push({ id: 'demo-long', at: new Date().toISOString() });
+      });
+      await page.evaluate(() => {
+        window.TeamData.get = (
+          get => aid =>
+            get(aid).then(st => ({
+              ...st,
+              members: st.members.map(m =>
+                m.id === 'demo-long' ? { ...m, name: 'Oluwaseun Adebayo-Richardson', initials: 'OA' } : m,
+              ),
+            }))
+        )(window.TeamData.get);
+      });
+      await expect(page.getByText('Oluwaseun Adebayo-Richardson')).toBeVisible({ timeout: 6000 });
+      for (const wide of [false, true]) {
+        if (wide) await page.addStyleTag({ content: WIDE });
+        await fits(page);
+        for (const row of await page.locator('.sp-tm-person').all()) {
+          const m = await row.evaluate(el => {
+            const card = el.closest('.sp-tm-card').getBoundingClientRect();
+            const name = el.querySelector('.sp-tm-name');
+            const rm = el.querySelector('.sp-tm-remove');
+            const r = rm ? rm.getBoundingClientRect() : null;
+            return {
+              lines: Math.round(
+                name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight || 20),
+              ),
+              nameH: name.getBoundingClientRect().height,
+              fs: parseFloat(getComputedStyle(name).fontSize),
+              right: r ? r.right : 0,
+              h: r ? r.height : 44,
+              cardRight: card.right,
+            };
+          });
+          expect(m.nameH).toBeLessThan(m.fs * 1.9);
+          expect(m.right).toBeLessThanOrEqual(m.cardRight);
+          expect(m.h).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+
     test('wide font: nothing spills', async ({ page }) => {
       await toSend(page, '');
       await page.addStyleTag({ content: WIDE });
