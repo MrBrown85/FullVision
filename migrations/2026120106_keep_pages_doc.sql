@@ -144,7 +144,7 @@ begin
             ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
             ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
             ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '22b91d0355c938af9675c7d2a8ff97f8')
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '7453ad9bd13ea406d56223554a944552')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -374,19 +374,19 @@ begin
         -- Ready already: send_finish hands it in, or answers the same finish again.
         return student_submit.send_finish(p_session_token, p_enrollment_id, _s.id, '[]'::jsonb, p_ip_hash);
     end if;
+    if _s.created_at < now() - _work_hold() then
+        -- It could be finished for two hours after its start and no longer: it goes, and its file is queued.
+        -- Start again.
+        perform set_config('fv.work_removal_reason', 'expired', true);
+        delete from submission where id = _s.id and state = 'sending';
+        perform set_config('fv.work_removal_reason', '', true);
+        return jsonb_build_object('ok', false, 'error', 'expired');
+    end if;
     if p_sha256 is null then
         perform set_config('fv.work_removal_reason', 'refused', true);
         delete from submission where id = _s.id and state = 'sending';
         perform set_config('fv.work_removal_reason', '', true);
         return jsonb_build_object('ok', false, 'error', 'not_kept');
-    end if;
-    if _s.created_at < now() - _work_hold() then
-        -- It could be finished for two hours after its start and no longer: it goes, with the class's other
-        -- expired sends, and its file is queued. Start again.
-        perform set_config('fv.work_removal_reason', 'expired', true);
-        delete from submission where id = _s.id and state = 'sending';
-        perform set_config('fv.work_removal_reason', '', true);
-        return jsonb_build_object('ok', false, 'error', 'expired');
     end if;
     update submission_original set status = 'ready', bytes = p_bytes, sha256 = p_sha256, ready_at = now()
      where submission_id = _s.id;
@@ -498,7 +498,7 @@ begin
             ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
             ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
             ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '22b91d0355c938af9675c7d2a8ff97f8'),
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '7453ad9bd13ea406d56223554a944552'),
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
             ('public._work_check_send_files(uuid,jsonb)', '14dbca114cd45cbf7e0a462fd8e21c15'),
             ('public._submission_json(uuid)', '23f9fc6b3022f46b88ee2733c2b2adc2'),

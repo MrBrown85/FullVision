@@ -4,7 +4,7 @@ select 'function as tested: ' || v.fn as what, md5(pg_get_functiondef(to_regproc
             ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
             ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
             ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '22b91d0355c938af9675c7d2a8ff97f8'),
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '7453ad9bd13ea406d56223554a944552'),
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
             ('public._work_check_send_files(uuid,jsonb)', '14dbca114cd45cbf7e0a462fd8e21c15'),
             ('public._submission_json(uuid)', '23f9fc6b3022f46b88ee2733c2b2adc2'),
