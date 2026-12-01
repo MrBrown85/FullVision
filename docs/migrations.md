@@ -2,7 +2,7 @@
 
 What must be true before a migration goes to Colin to apply, and how it reaches `gradebook-prod`. The rule itself is CLAUDE.md rule 1: never test against `gradebook-prod`, show Colin the SQL, apply only on his OK. Each item below was learned the hard way, most of them on the first migration batch (Batch A, PR 966) and the first Bulletins migration.
 
-Related: `docs/database-rebuild.md` (an empty PostgreSQL 17 loaded to live's structure) and `migrations/local-test/README.md` (the test harness).
+Related: `docs/database-rebuild.md` (an empty PostgreSQL 17 loaded to live's structure) and `migrations/local-test/README.md` (the test harness; each migration's rehearsal on it is its own file in `migrations/local-test/sections/`).
 
 ## Only through Supabase's own tools
 
