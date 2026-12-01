@@ -66,6 +66,11 @@
   align-items: center;
   justify-content: center;
 }
+/* A partner's part still uploading: shown, not played. */
+.sp-rec-play:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .sp-rec-play-white {
   background: #fff;
   color: var(--sp-blue-fill);

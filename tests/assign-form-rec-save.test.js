@@ -1,7 +1,9 @@
 /**
  * What saveAssessmentStudentWork sends for a signed-in teacher with the recording and group answers (slice A7,
  * docs/plans/audio-submissions-plan.md): with both flags off the call is what it was before (the same patch), with a
- * flag on only its own keys are added, and only when they differ from the defaults or the server already holds them.
+ * flag on only its own keys are sent, and only when they differ from the defaults or the server already holds them.
+ * They go through RecordingData.saveSettings (set_assessment_recording), never in set_assessment_student_work's patch,
+ * which refuses any key it does not know (2026111101) and would lose the whole save.
  * The harness is tests/student-work-server.test.js's, trimmed to the settings call.
  */
 import './setup.js';
@@ -24,6 +26,7 @@ const CAUSES = 'e0000000-0000-4000-8000-000000000300';
 
 let fake;
 let original;
+let settingsSent = [];
 let srv;
 const calls = () => fake.calls.filter(c => c.name === 'set_assessment_student_work').map(c => c.params);
 const flag = (name, on) =>
@@ -88,6 +91,13 @@ beforeEach(async () => {
     error: null,
   }));
   globalThis.getSupabase = () => fake;
+  settingsSent = [];
+  window.RecordingDataLive = {
+    saveSettings: (cid, aid, patch) => {
+      settingsSent.push([cid, aid, patch]);
+      return Promise.resolve();
+    },
+  };
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
   window.v2Queue.clear();
   _workQueueWired = false;
@@ -112,6 +122,7 @@ afterEach(() => {
   globalThis.__FV_CLASS_BUNDLE = false;
   flag('recordings', false);
   flag('workTogether', false);
+  delete window.RecordingDataLive;
   localStorage.clear();
   delete _cache.students[CID];
   delete _classVersion[CID];
@@ -124,22 +135,20 @@ describe('saving the Student Work answers, signed in', () => {
     await quiet();
     expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files' }]);
     expect(JSON.stringify(calls()[0].p_patch)).toBe('{"students_send":"photos_files"}');
+    expect(settingsSent).toEqual([]);
   });
 
-  it('with Recordings on adds only the recording keys, and only what differs', async () => {
+  it('with Recordings on sends only the recording keys, and only what differs, through saveSettings', async () => {
     flag('recordings', true);
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
     AssignFormRec.set('takes_recording', 'yes', w);
     AssignFormRec.set('rec_target', 'each', w);
     expect(saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w))).toEqual({ ok: true });
     await quiet();
-    expect(calls()[0].p_patch).toEqual({
-      students_send: 'photos_files',
-      takes_recording: true,
-      recording_minutes: 8,
-      recording_minutes_per: 'each',
-      takes_link: true,
-    });
+    expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
+    expect(settingsSent).toEqual([
+      [CID, WEEK1, { takes_recording: true, recording_minutes: 8, recording_minutes_per: 'each', takes_link: true }],
+    ]);
   });
 
   it('with Work Together on adds only the group keys', async () => {
@@ -149,7 +158,8 @@ describe('saving the Student Work answers, signed in', () => {
     AssignFormRec.set('group_cap', 'upto', w);
     saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
     await quiet();
-    expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files', self_groups: 'ok', self_group_max: 3 });
+    expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
+    expect(settingsSent).toEqual([[CID, WEEK1, { self_groups: 'ok', self_group_max: 3 }]]);
   });
 
   it('a flag on with nothing asked adds nothing', async () => {
@@ -159,5 +169,6 @@ describe('saving the Student Work answers, signed in', () => {
     saveAssessmentStudentWork(CID, CAUSES, AssignFormRec.forSave(w));
     await quiet();
     expect(calls()).toEqual([]);
+    expect(settingsSent).toEqual([]);
   });
 });
