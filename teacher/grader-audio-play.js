@@ -156,6 +156,7 @@ window.GraderAudioPlay = (function () {
     window.GraderAudioComments.decorate(s);
     window.GraderAudioAgain.decorate(s);
     window.GraderAudioGroup.decorate(s);
+    if (window.GraderTranscript) window.GraderTranscript.mount(s);
   }
 
   /** @param {any} s @param {string} sel @param {string} text */
@@ -172,6 +173,7 @@ window.GraderAudioPlay = (function () {
     window.AudioWave.paint(s.root, { played: s.total ? ms / s.total : 0 });
     setText(s, '[data-gra-now]', now);
     setText(s, '[data-gra-comment-label]', 'Comment at ' + now);
+    if (window.GraderTranscript) window.GraderTranscript.time(s, ms);
     var at = M.partAt(
       s.parts.map((/** @type {any} */ p) => ({ ms: RM.partMs(p) })),
       ms,

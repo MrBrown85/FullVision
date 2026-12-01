@@ -17,9 +17,10 @@
 
    The time event fires on every animation frame while playing (four times a
    second while the page is hidden), from a clock that runs at the playback
-   rate and is pulled back to the element's own time only when the two drift
-   more than DRIFT ms apart, so a playhead moves at constant speed. Every
-   public method is bound, so `button.onclick = p.toggle` works. */
+   rate: it goes back only on a seek, a loop, a preview's return or a play
+   from the start. While the sound loads or lags it holds; when the sound is
+   ahead it runs a quarter faster (AudioTimeline.pace). Every public method
+   is bound, so `button.onclick = p.toggle` works. */
 (function () {
   var DRIFT = 150;
   var END_SLACK = 30; // ms before a range's end that counts as its end
@@ -48,6 +49,7 @@
       this.cur = 0;
       this.pos = 0; // timeline ms when paused; the clock's anchor while playing
       this.wall = 0; // performance.now() at the anchor
+      this.pacing = 1; // the clock's pace as a share of the rate (AudioTimeline.pace)
       this.isPlaying = false;
       this.speed = 1;
       /** @type {number[][][]} */
@@ -141,6 +143,14 @@
     _anchor(t) {
       this.pos = t;
       this.wall = performance.now();
+      this.pacing = 1;
+    }
+
+    /** Runs the clock on from where it is now, at pace p. @param {number} p */
+    _steer(p) {
+      if (p === this.pacing) return;
+      this._anchor(this.time());
+      this.pacing = p;
     }
 
     _stopClock() {
@@ -200,7 +210,8 @@
     _next() {
       var n = this.cur + 1;
       if (n < this.segs.length) {
-        this._anchor(this.segs[n].offset);
+        // A clock a little ahead of the boundary holds there for the next file.
+        this._anchor(Math.max(this.segs[n].offset, this.time()));
         this._cue(n, this.segs[n].from);
         return;
       }
@@ -218,11 +229,14 @@
     _tick() {
       var el = this._current();
       var seg = this.segs[this.cur];
-      if (!el || !seg || el.readyState < 1) return this._emit('time', this.time());
+      if (!el || !seg || el.readyState < 1) {
+        this._steer(0); // no sound yet: the playhead waits for it
+        return this._emit('time', this.time());
+      }
       var f = el.currentTime * 1000;
       if (f >= seg.to - END_SLACK) return this._next();
       var actual = this.T.toTimeline(this.segs, this.cur, f);
-      if (!el.paused && !el.seeking && Math.abs(this.time() - actual) > DRIFT) this._anchor(actual);
+      this._steer(el.paused || el.seeking ? 0 : this.T.pace(this.time(), actual, DRIFT, this.pacing));
       var jump = this.skip ? this.T.skipTarget(this.silences[this.cur], f) : null;
       if (jump !== null) {
         el.currentTime = jump / 1000;
@@ -249,7 +263,7 @@
     /** Timeline ms now, on the steady clock. */
     time() {
       if (!this.isPlaying) return this.pos;
-      return Math.min(this.total, this.pos + (performance.now() - this.wall) * this.speed);
+      return Math.min(this.total, this.pos + (performance.now() - this.wall) * this.speed * this.pacing);
     }
 
     duration() {
@@ -374,5 +388,11 @@
     return new Player(opts);
   }
 
-  window.AudioPlayer = { create: create, RATES: RATES };
+  var O = () => window.AudioOutput; // remember/forget: which file an object URL stands for
+  window.AudioPlayer = {
+    create: create,
+    RATES: RATES,
+    remember: (u, b) => O().remember(u, b),
+    forget: u => O().forget(u),
+  };
 })();

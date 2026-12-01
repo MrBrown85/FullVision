@@ -43,13 +43,16 @@ window.RecFlow = (function () {
       mime: saved.mime,
       ms: saved.ms,
       peaks: /** @type {number[]} */ ([]),
-      url: URL.createObjectURL(saved.blob),
+      // The player is told which file this is, so a device that cannot play Opus can decode it (AudioPlayer.remember).
+      url: /** @type {any} */ (window).AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
       key: key,
       ready: /** @type {any} */ (null),
     };
     take.ready = /** @type {any} */ (window).AudioPeaks.fromBlob(saved.blob, 240).then(
       function (/** @type {any} */ p) {
         take.peaks = p.peaks || [];
+        take.lead = p.lead || 0;
+        take.tail = p.tail || 0;
         if (p.ms) take.ms = p.ms;
       },
       function () {
@@ -146,6 +149,7 @@ window.RecFlow = (function () {
     A()
       .start({
         key: live.key,
+        deviceId: R.deviceId || undefined,
         onLevel: (/** @type {number} */ l) => window.RecRecord.level(R, l),
         onSilent: () => window.RecRecord.showQuiet(R),
         onStopped: (/** @type {any} */ info) => interrupted(S, R, live, info),
@@ -209,6 +213,7 @@ window.RecFlow = (function () {
     if (!take || take.pending) return;
     try {
       URL.revokeObjectURL(take.url);
+      /** @type {any} */ (window).AudioPlayer.forget(take.url);
     } catch (e) {
       /* gone */
     }
@@ -250,6 +255,7 @@ window.RecFlow = (function () {
           },
         ),
       )
+      .then(part => (window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part))
       .then(function (/** @type {any} */ part) {
         if (!up.replaces) return part;
         return window.RecData.movePart(R.aid, part.id, up.replaces).then(() =>
@@ -295,6 +301,7 @@ window.RecFlow = (function () {
   /** The saved bit of a stopped recording, kept as it is. @param {any} S @param {any} R @param {{record?:boolean}} [o] */
   function keepSaved(S, R, o) {
     R.take = R.saved;
+    R.take.trimOff = true;
     R.saved = null;
     keep(S, R, o);
   }

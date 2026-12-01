@@ -298,11 +298,34 @@ test('plays, seeks and goes on to the next at four times slower CPU', async ({ p
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU || 4) });
   const card = await openCard(page);
   const row = card.locator('.aa-row').first();
+  // Every place the playhead is painted, from Play to Pause, read each frame from the row as it is now
+  // (the row is drawn again while it plays).
+  await row.evaluate(r => {
+    const row = '[data-aa-row][data-sid="' + r.dataset.sid + '"][data-aid="' + r.dataset.aid + '"] ';
+    const sel = row + '.aa-wave[style*="--aw-played"], ' + row + '.aa-wave [style*="--aw-played"]';
+    const seen = (window.__playheads = []);
+    const look = () => {
+      const w = document.querySelector(sel);
+      const v = w ? parseFloat(w.style.getPropertyValue('--aw-played')) : NaN;
+      if (!isNaN(v) && v !== seen[seen.length - 1]) seen.push(v);
+      if (!window.__playheadsDone) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Pause');
   await expect
     .poll(async () => Number(await row.locator('.aa-wave').getAttribute('aria-valuenow')), { timeout: 15000 })
     .toBeGreaterThanOrEqual(1);
+  // The playhead is a position, not a jump: while playing it only ever moves on.
+  const at = Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'));
+  await page.waitForTimeout(600);
+  expect(Number(await row.locator('.aa-wave').getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(at);
+  const heads = await page.evaluate(() => ((window.__playheadsDone = true), window.__playheads.slice()));
+  // It moved on (a slow runner paints few frames), and never back.
+  expect(heads.length).toBeGreaterThan(1);
+  expect(heads[heads.length - 1]).toBeGreaterThan(heads[0]);
+  expect(heads.filter((x, i) => i > 0 && x < heads[i - 1])).toEqual([]);
   await row.locator('.aa-play').click();
   await expect(row.locator('.aa-play')).toHaveAttribute('aria-label', 'Play');
   const bar = page.locator('#aa-bar');

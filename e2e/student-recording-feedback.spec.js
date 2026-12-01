@@ -52,7 +52,14 @@ async function start(page, preset, o = {}) {
   await page.setViewportSize({ width, height: 844 });
   if (process.env.FV_SYNTH_MIC) await synthMic(page);
   if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
-  if (o.edit) await page.addInitScript(() => (window.RecEdit = { open: a => (window.__edit = a) }));
+  // Edit a Part (slice A3) is real now: pin RecEdit to a stand-in, or to nothing, so the real one cannot replace it when s/rec-edit.js loads.
+  await page.addInitScript(edit => {
+    Object.defineProperty(window, 'RecEdit', {
+      value: edit ? { open: a => (window.__edit = a) } : undefined,
+      writable: false,
+      configurable: true,
+    });
+  }, !!o.edit);
   if (slow) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
