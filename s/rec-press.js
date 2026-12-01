@@ -1,0 +1,82 @@
+// @ts-check
+/* rec-press.js — which press does what on the recording screens
+   (s/rec.js hands every `rec-` press here once the screen is open). One table,
+   act name to a small function; the work is in s/rec-flow.js (the microphone and
+   the takes), s/rec-actions.js (changes to the recording) and s/rec-script.js. */
+window.RecPress = (function () {
+  'use strict';
+
+  /** @param {any} S @param {any} R @param {string} act @param {Element} el */
+  function table(S, R, act, el) {
+    var F = window.RecFlow;
+    var A = window.RecActions;
+    /** @type {Record<string, () => any>} */
+    var T = {
+      'rec-back': () => window.RecStudent.exit(),
+      'rec-done': () => window.RecStudent.exit(true),
+      'rec-reload': () => window.RecStudent.enter(R.aid, R.from),
+      'rec-record': () => F.begin(S, R, false),
+      'rec-cancel': () => F.cancel(S, R, false),
+      'rec-cancel-yes': () => F.cancel(S, R, true),
+      'rec-cancel-no': () => {
+        var box = document.getElementById('sp-rec-ask');
+        if (box) box.hidden = true;
+      },
+      'rec-pause': () => window.RecRecord.togglePause(R),
+      'rec-stop': () => F.stop(S, R),
+      'rec-play': () => A.play(R, el.getAttribute('data-key') || ''),
+      'rec-speed': () => A.speed(el),
+      'rec-keep': () => F.keep(S, R),
+      'rec-again': () => F.again(S, R),
+      'rec-stopped-keep': () => F.keepSaved(S, R, { record: true }),
+      'rec-stopped-save': () => F.keepSaved(S, R),
+      'rec-stopped-over': () => F.startOver(S, R),
+      'rec-mic-retry': () => F.begin(S, R, true),
+      'rec-mic-back': () => window.RecStudent.exit(),
+    };
+    return T[act];
+  }
+
+  /** The presses on the list and a part's sheet. @param {any} S @param {any} R @param {string} act @param {Element} el */
+  function changes(S, R, act, el) {
+    var A = window.RecActions;
+    var id = el.getAttribute('data-part') || R.sheet || '';
+    /** @type {Record<string, () => any>} */
+    var T = {
+      'rec-sheet': () => A.openSheet(R, id),
+      'rec-sheet-close': () => A.closeSheet(R),
+      'rec-rename': () => A.startRename(R),
+      'rec-rename-cancel': () => {
+        R.renaming = '';
+        window.RecStudent.paint();
+      },
+      'rec-redo': () => A.redo(S, R),
+      'rec-up': () => A.step(R, R.sheet, -1),
+      'rec-down': () => A.step(R, R.sheet, 1),
+      'rec-delete': () => {
+        R.sheetAsk = 'delete';
+        window.RecStudent.paint('#sp-rec-ask-q');
+      },
+      'rec-delete-yes': () => A.remove(R),
+      'rec-delete-no': () => {
+        R.sheetAsk = '';
+        window.RecStudent.paint('#sp-rec-sheet-title');
+      },
+      'rec-send': () => A.send(R),
+      'rec-unsend': () => A.unsend(R),
+      'rec-up-retry': () => A.upload(S, R, el.getAttribute('data-up') || '', true),
+      'rec-up-drop': () => A.upload(S, R, el.getAttribute('data-up') || '', false),
+      'rec-edit': () => /** @type {any} */ (window).RecEdit.open({ aid: R.aid, partId: R.sheet }),
+    };
+    return T[act];
+  }
+
+  /** @param {any} S @param {any} R @param {string} act @param {Element} el */
+  function press(S, R, act, el) {
+    if (act.indexOf('rec-script') === 0) return window.RecScript.control(act, el, R);
+    var fn = table(S, R, act, el) || changes(S, R, act, el);
+    if (fn) fn();
+  }
+
+  return press;
+})();
