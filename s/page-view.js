@@ -2282,6 +2282,7 @@ window.StudentPageView = (function () {
       }).join('') +
       '</div>' +
       '<p class="sp-set-hint" id="sp-set-size-hint">Makes everything on your page bigger on this device.</p>' +
+      (ui.iconCount ? /** @type {any} */ (window).StudentSettings.iconCountHtml(ui.iconCount) : '') +
       '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Log Out</button>' +
       '</div>'
     );

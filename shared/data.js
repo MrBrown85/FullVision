@@ -1574,6 +1574,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
 
 /** Shared cache invalidation + re-render for both Realtime and visibility refresh */
 function _invalidateAndRerender() {
+  if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // the server's changes can move To Grade on the icon
   if (typeof clearProfCache === 'function') clearProfCache();
   _allTagsCache = {};
   _tagToSectionCache = {};
@@ -1723,6 +1724,7 @@ async function initData(cid) {
   } finally {
     _classLoads[cid] = true;
     if (typeof noteClassOpenedSoon === 'function') noteClassOpenedSoon(cid); // the class on screen only (photos stay a year)
+    if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // the class counts on the home-screen icon now (shared/app-badge-teacher.js)
   }
 }
 

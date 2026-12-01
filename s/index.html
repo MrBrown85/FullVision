@@ -83,5 +83,17 @@
     <script src="reflect.js"></script>
     <script src="bulletins.js"></script>
     <script src="quiz.js"></script>
+    <script src="../shared/app-badge.js"></script>
+    <script src="icon-count.js"></script>
+    <script>
+      // The App Icon Count's worker (s/sw.js): pushes and their taps only, no saved copies. Only the
+      // installed home-screen app takes pushes, so a page in a browser tab registers nothing.
+      if (
+        'serviceWorker' in navigator &&
+        (navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches)
+      ) {
+        navigator.serviceWorker.register('/s/sw.js', { scope: '/s/' }).catch(function () {});
+      }
+    </script>
   </body>
 </html>

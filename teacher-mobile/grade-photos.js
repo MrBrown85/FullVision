@@ -432,6 +432,7 @@ window.MGradePhotos = (function () {
   /* The red count on the Grade tab's button: every piece of work waiting in
      the class. Hidden at 0, and in a class that takes no work. */
   function syncTabBadge(cid) {
+    if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // and the home-screen icon's, over every class
     var tab = document.querySelector('.m-tab-item[data-tab="grade"]');
     if (!tab) return;
     var n = on(cid) ? classToGrade(cid) : 0;
