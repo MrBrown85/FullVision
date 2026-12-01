@@ -37,7 +37,9 @@ and dropped here. Never against gradebook-prod: a throwaway PostgreSQL 17 only.
   race      two students joining the last place at once, twenty times: exactly one gets in, never a stuck call;
             joins, leaves, the teacher's No and Change Groups at once: no student in two standing groups, the
             piece's groups always what the teams say; a teacher's save_collab of the piece's groups against joins and
-            leaves at once: no deadlock (each takes the piece's row before any team row).
+            leaves at once: no deadlock (each takes the piece's row before any team row); a student's Unsend of
+            writing (the class, then a writing_draft row whose foreign key share-locks the piece) against another's
+            join on the same piece, forty rounds: no deadlock, no failed call (the row is locked FOR NO KEY UPDATE).
   apply     a second run refuses with nothing changed; no backslash or non-ASCII; the fingerprints file has no rows
             before and the postcheck every row ok after; only the new objects and the two columns differ.
   undo      the undo refuses while a group stands, then leaves the catalog as before the file, and runs twice.
@@ -45,7 +47,8 @@ and dropped here. Never against gradebook-prod: a throwaway PostgreSQL 17 only.
 import json, os, sys, threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from student_writing import T, S, sign_in, A, B
+from student_writing import T, S, sign_in, A, B, words
+import student_writing as SW
 from card_codes_common import Db, ok, finish, nid, split, text_of, connect, KEY_ID
 from catalog import catalog, differences
 
@@ -452,6 +455,44 @@ def scen_race():
     ok('race: save_collab against joins and leaves: no deadlock, nothing stuck', not errors2 and not any(t.is_alive() for t in ts), errors2[:3])
     twice = d.one('select count(*) from (select enrollment_id from assessment_team_member where left_at is null group by assessment_id, enrollment_id having count(*) > 1) x')
     ok('race: still no student in two standing groups', twice == 0)
+    # Unsend of writing against a join on the same piece. The Unsend holds the class and then inserts the draft
+    # back into writing_draft, whose foreign key takes a key-share lock on the piece's row; the join holds the
+    # piece's row (FOR NO KEY UPDATE, which that lock does not wait for) and then waits for the class.
+    d.run('delete from assessment_team'); d.run('delete from student_submit.team_try')
+    d.run("update assessment set collab_mode = 'none', collab_config = null where id = :a", a=w.a)
+    w.cece = s['Cece']
+    code = START(w, s['Cece'])['team']['code']
+    errors3 = []
+    for n in range(40):
+        rev = (SW.draft_row(w, s['Jo'])[0] if SW.draft_row(w, s['Jo']) else 0)
+        rev = SW.SAVE(w, words('Round %d of the lab write-up.' % n), rev, e=s['Jo'])['rev']
+        sent = SW.START(w, rev, e=s['Jo'])
+        if not sent.get('ok'): errors3.append(('send', n, sent)); break
+        gate = threading.Barrier(2)
+        def unsend():
+            c = connect(w.d.name)
+            try:
+                c.run('set role service_role'); gate.wait()
+                r = c.run("select student_submit.unsend(:t, :e, :a, 'ip')", t=w.tok[s['Jo']], e=s['Jo'], a=w.a)[0][0]
+                if not r.get('ok'): errors3.append(('unsend', n, r))
+            except Exception as x: errors3.append(('unsend', n, str(x)[:200]))
+            finally: c.close()
+        def join():
+            c = connect(w.d.name)
+            try:
+                c.run('set role service_role'); gate.wait()
+                r = c.run("select student_submit.team_join(:t, :e, :a, :c, 'ip')", t=w.tok[s['Ivy']], e=s['Ivy'], a=w.a, c=code)[0][0]
+                if not r.get('ok'): errors3.append(('join', n, r))
+                c.run("select student_submit.team_leave(:t, :e, :a, 'ip')", t=w.tok[s['Ivy']], e=s['Ivy'], a=w.a)
+            except Exception as x: errors3.append(('join', n, str(x)[:200]))
+            finally: c.close()
+        ts = [threading.Thread(target=unsend), threading.Thread(target=join)]
+        [t.start() for t in ts]; [t.join(60) for t in ts]
+        if any(t.is_alive() for t in ts): errors3.append(('stuck', n)); break
+        d.run('delete from student_submit.team_try')
+        d.run('delete from student_submit.write_log'); d.run('delete from student_submit.send_log')  # the send limits, not under test here
+    ok('race: Unsend of writing against a join on the same piece, forty rounds: no deadlock, no failed call',
+       not errors3, errors3[:3])
 
 # == apply ==
 def scen_apply():

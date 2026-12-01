@@ -72,7 +72,8 @@
 -- == Locks ==
 -- assessment for a moment while the columns, constraints and trigger are added (no rewrite: the defaults are
 -- constants); it gives up after five seconds with nothing applied if a long transaction holds it: run it again.
--- One transaction. At run time every write locks the piece's row and then the class (_grade_return_lock_first), the
+-- One transaction. At run time every write locks the piece's row (FOR NO KEY UPDATE, so an insert into a table with a
+-- foreign key to it, such as writing_draft, is never held up) and then the class (_grade_return_lock_first), the
 -- order save_collab and update_assessment take them in (the row, then its trigger's sync cursor), so two students
 -- joining the last place, a join and the teacher's answer or save of the groups, take turns and never deadlock.
 --
@@ -312,7 +313,7 @@ declare
     _mode  text;
     _conf  jsonb;
 begin
-    select * into _a from assessment where id = p_assessment_id for update;
+    select * into _a from assessment where id = p_assessment_id for no key update;
     if _a.id is null then return; end if;
     _lists := _team_lists(_a.collab_mode, _a.collab_config);
     -- Each team that stands or last wrote a group: its students now (an empty list when it no longer stands or has
@@ -579,9 +580,12 @@ begin
     end if;
     -- A write locks the piece's row first, then the class: the order save_collab and update_assessment take them in
     -- (the row, then the class's sync cursor from the row's trigger), so a join and a teacher's save of the piece
-    -- wait for each other and never deadlock. Two joins wait here for each other too.
+    -- wait for each other and never deadlock. Two joins wait here for each other too. FOR NO KEY UPDATE, not FOR
+    -- UPDATE: it waits for those saves (their UPDATE takes the same mode) but not for the key-share lock a row
+    -- inserted into writing_draft (a foreign key to assessment) takes, so an Unsend of writing, which holds the
+    -- class and then writes the draft, never waits on a join that holds this row.
     if p_write then
-        perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for update;
+        perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_in->>'course_id')::uuid for no key update;
         perform _grade_return_lock_first((_in->>'course_id')::uuid);
     end if;
     _piece := _team_piece((_in->>'course_id')::uuid, p_assessment_id);
@@ -885,7 +889,7 @@ begin
     select t.course_id into _course from assessment_team t where t.id = p_team_id and fv_owns_course(t.course_id);
     if _course is null then raise exception 'group not found' using errcode = 'P0002'; end if;
     -- The piece's row, then the class, then the team: the order every path takes them in.
-    perform 1 from assessment a join assessment_team t on t.assessment_id = a.id where t.id = p_team_id for update of a;
+    perform 1 from assessment a join assessment_team t on t.assessment_id = a.id where t.id = p_team_id for no key update of a;
     perform _grade_return_lock_first(_course);
     _cached := fv_idem_check(p_idempotency_key, 'answer_team_request');
     if _cached is not null then return _cached; end if;
@@ -1046,7 +1050,7 @@ begin
         raise exception 'student not found' using errcode = 'P0002';
     end if;
     -- The piece's row, then the class: the order every path takes them in.
-    select * into _a from assessment where id = p_assessment_id for update;
+    select * into _a from assessment where id = p_assessment_id for no key update;
     perform _grade_return_lock_first(_a.course_id);
     _cached := fv_idem_check(p_idempotency_key, 'change_groups');
     if _cached is not null then return _cached; end if;
