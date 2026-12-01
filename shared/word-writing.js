@@ -3,7 +3,8 @@
  *
  * convert(file) reads a .docx on the student's own device and answers the
  * same JSON writing Write It Here makes ({v: 1, blocks}), or why it can't.
- * Nothing about the file is sent anywhere, and the file itself is not kept.
+ * The conversion sends nothing anywhere. (The file itself may then be kept for the teacher, Dec 1 2026:
+ * s/send-word.js handedIn and shared/data-teacher-writing.js, through the edge function.)
  *
  *   1. The bytes say what the file is, not its name: a zip with
  *      word/document.xml is a Word document; word/vbaProject.bin or a

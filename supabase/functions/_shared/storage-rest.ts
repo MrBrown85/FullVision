@@ -100,6 +100,21 @@ export function handoutFilePathParts(path: unknown): { course: string; resource:
   return m ? { course: m[1], resource: m[2], kind: m[3] } : null;
 }
 
+/** The Word files writing came from (2026113001): private, 20 MB, the Word document type only, closed to every
+    role but this function's service key. */
+export const ORIGINAL_BUCKET = 'work-originals';
+export const ORIGINAL_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** A Word file's original in ORIGINAL_BUCKET: <course>/<submission>.docx. */
+export const ORIGINAL_PATH = new RegExp(`^(${ID})/(${ID})\\.docx$`);
+
+/** An original's parts, or null when it is not one. */
+export function originalPathParts(path: unknown): { course: string; submission: string } | null {
+  if (typeof path !== 'string') return null;
+  const m = ORIGINAL_PATH.exec(path);
+  return m ? { course: m[1], submission: m[2] } : null;
+}
+
 /** The pages of the files on teachers' bulletins (2026111801): private, 2 MB a page, image/jpeg only. */
 export const BULLETIN_BUCKET = 'bulletin-files';
 
@@ -125,10 +140,11 @@ export function pathParts(path: unknown): PathParts | null {
 export type Read = { bytes: Uint8Array<ArrayBuffer> } | 'missing' | 'too_large';
 
 export type Store = {
-  signUpload: (path: string) => Promise<string>;
+  // bucket: ORIGINAL_BUCKET for a Word file's original; left out, student-photos.
+  signUpload: (path: string, bucket?: string) => Promise<string>;
   // bucket: FILE_BUCKET for a handout file, BULLETIN_BUCKET for a bulletin page; left out, student-photos.
   signDownloads: (paths: string[], seconds: number, bucket?: string) => Promise<Record<string, string>>;
-  read: (path: string, maxBytes: number) => Promise<Read>;
+  read: (path: string, maxBytes: number, bucket?: string) => Promise<Read>;
   overwrite: (path: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
   remove: (paths: string[], bucket?: string) => Promise<void>;
 };
@@ -146,11 +162,13 @@ function checked(path: string): string {
 }
 
 // A path signDownloads and remove take: in student-photos a student's page or thumbnail, or a
-// teacher's handout page; in handout-files a handout file; in bulletin-files a bulletin page; and nothing
-// else. Any other bucket: none.
+// teacher's handout page; in handout-files a handout file; in bulletin-files a bulletin page; in
+// work-originals a Word file's original; and nothing else. Any other bucket: none.
 function checkedOrHandout(path: string, bucket: string): string {
   if (bucket === FILE_BUCKET) {
     if (!HANDOUT_FILE_PATH.test(path)) throw new StorageError('path', 0);
+  } else if (bucket === ORIGINAL_BUCKET) {
+    if (!ORIGINAL_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === BULLETIN_BUCKET) {
     if (!BULLETIN_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket !== BUCKET || (!PATH.test(path) && !HANDOUT_PATH.test(path))) {
@@ -198,7 +216,8 @@ export function storageRest(
   const api = supabaseUrl.replace(/\/+$/, '') + '/storage/v1';
   const auth = { Authorization: 'Bearer ' + serviceKey, apikey: serviceKey };
   // Every part of a path is an id, a slash or ".jpg"; nothing to encode. Checked again here.
-  const object = (path: string) => `${BUCKET}/${checked(path)}`;
+  const object = (path: string, bucket = BUCKET) =>
+    bucket === ORIGINAL_BUCKET ? `${bucket}/${checkedOrHandout(path, bucket)}` : `${BUCKET}/${checked(path)}`;
 
   async function json(res: Response, step: string): Promise<unknown> {
     if (!res.ok) {
@@ -215,8 +234,8 @@ export function storageRest(
   }
 
   return {
-    async signUpload(path) {
-      const url = `${api}/object/upload/sign/${object(path)}`;
+    async signUpload(path, bucket = BUCKET) {
+      const url = `${api}/object/upload/sign/${object(path, bucket)}`;
       return deadline('sign-upload', ms, async signal => {
         const res = await fetcher(url, {
           method: 'POST',
@@ -252,8 +271,8 @@ export function storageRest(
       return out;
     },
 
-    async read(path, maxBytes) {
-      const url = `${api}/object/authenticated/${object(path)}`;
+    async read(path, maxBytes, bucket = BUCKET) {
+      const url = `${api}/object/authenticated/${object(path, bucket)}`;
       return deadline('read', ms, async (signal): Promise<Read> => {
         const res = await fetcher(url, { method: 'GET', headers: auth, signal });
         // The Storage service answers a file that is not there with 404, or with 400 and a body saying 404.

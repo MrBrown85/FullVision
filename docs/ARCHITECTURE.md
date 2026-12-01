@@ -106,33 +106,34 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 22. `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
 23. `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 24. `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
-25. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
-26. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
-27. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
-28. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
-29. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
-30. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
-31. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
-32. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
-33. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
-34. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
-35. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
-36. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
-37. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
-38. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
-39. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
-40. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
-41. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
-42. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
-43. `shared/offline-queue.js`
-44. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
-45. `shared/auto-update.js`
-46. `shared/calc.js`
-47. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
-48. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
-49. `shared/rubric-draft.js`
-50. `shared/rubric-checks.js`
-51. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
+25. `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
+26. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
+27. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
+28. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
+29. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
+30. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
+31. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
+32. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
+33. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
+34. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
+35. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
+36. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
+37. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
+38. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
+39. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
+40. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
+41. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
+42. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
+43. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
+44. `shared/offline-queue.js`
+45. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
+46. `shared/auto-update.js`
+47. `shared/calc.js`
+48. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
+49. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+50. `shared/rubric-draft.js`
+51. `shared/rubric-checks.js`
+52. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
 The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`; it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list; and it adds `shared/sign-in.js` right after `shared/supabase.js`. It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
 

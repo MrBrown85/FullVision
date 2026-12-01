@@ -148,9 +148,12 @@ window.SendWriting = (function () {
     if (!S.demoWriting[key]) S.demoWriting[key] = { doc: rec.writing.doc, rev: 1 };
   }
 
-  /** Handed in: the draft is not this device's to show any more. @param {any} send */
+  /** Handed in: the draft is not this device's to show any more; a Word file it came from is kept for the
+      teacher (s/send-word.js). @param {any} send */
   function sent(send) {
     if (writing()) W.sent(send);
+    var word = /** @type {any} */ (window).SendWord;
+    if (word) word.handedIn(send);
   }
 
   /** Write It Here or Edit, pressed: the editor, for the send Check and Send drew last. @param {any} send */

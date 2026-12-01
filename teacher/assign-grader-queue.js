@@ -354,7 +354,7 @@
         ? item('attachWorkLink', LINE_ICONS.link, 'Link…')
         : '') +
       '</div>' +
-      '<input type="file" class="rsg-attach-file" multiple accept="image/*,.heic,.heif,application/pdf" hidden tabindex="-1" aria-hidden="true" data-action-change="attachWorkFile"' +
+      '<input type="file" class="rsg-attach-file" multiple accept="image/*,.heic,.heif,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden tabindex="-1" aria-hidden="true" data-action-change="attachWorkFile"' +
       ids +
       '>'
     );
@@ -405,15 +405,15 @@
     if (!files.length || !window.PhotoShrink || !cid || !aid || !sid || _attachBusy[key]) return;
     _attachBusy[key] = true;
     render();
-    AddWorkFiles.prepare(files)
+    AddWorkFiles.prepare(files, { word: true })
       .then(function (got) {
-        if (got.said || !got.pages.length) return { result: 'refused', said: got.said };
-        return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
+        if (got.said || (!got.pages.length && !got.writing)) return { result: 'refused', said: got.said };
+        return AddWorkFiles.hand(cid, sid, aid, got);
       })
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res) {
+      .then(function (/** @type {any} */ res) {
         delete _attachBusy[key];
         if (res.result !== 'sent') _attachSay(res.said || AddWorkFiles.answer(res));
         if (pageState.activeCourse !== cid) return;

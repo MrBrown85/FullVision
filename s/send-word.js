@@ -4,7 +4,8 @@
 
    Wherever writing is taken (SendWriting.on), Choose a File and Add Page or File also take a Word file.
    shared/word-writing.js turns it into Write Your Work writing on this device, fetched the first time a
-   Word file is chosen; nothing about the file is sent anywhere, and the file itself is not kept.
+   Word file is chosen; the conversion sends nothing anywhere. Once the writing is in, the file itself is kept
+   for the teacher to download (Colin, Dec 1 2026; handedIn below).
 
    - While it is read, a card with the file's name: "Turning it into writing on this device…".
    - Check Your Writing (send.step 'word'): what came across and what was left out, the writing on its
@@ -101,7 +102,7 @@ window.SendWord = (function () {
         return StudentPage.paint('.sp-wd-cant');
       }
       var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'replaces'];
-      send.word = { name: name, saving: false, message: '' };
+      send.word = { name: name, file: files[0], saving: false, message: '' };
       keys.forEach(function (k) {
         send.word[k] = res[k];
       });
@@ -235,6 +236,8 @@ window.SendWord = (function () {
         return;
       }
       send.pages = send.pages.concat(word.pages);
+      // The Word file goes with the send, to be kept for the teacher once the writing is in (handedIn).
+      send.wordFile = word.file;
       send.word = null;
       send.step = 'check';
       if (then === 'edit') {
@@ -244,6 +247,36 @@ window.SendWord = (function () {
       StudentPage.paint('#sp-send-title');
       return host.go();
     });
+  }
+
+  /** Handed in (SendWriting.sent): a real send whose writing came from a Word file keeps that file for the
+      teacher (Colin, Dec 1 2026), through original-start, the file to its one-time link, and original-finish;
+      the edge function checks it is a Word document before it is kept. Quietly: the writing is in either way,
+      and nothing of the file stays on this device. @param {any} send */
+  function handedIn(send) {
+    var file = send.wordFile;
+    send.wordFile = null;
+    if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();
+    var ask = function (/** @type {string} */ route, /** @type {any} */ body) {
+      return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
+    };
+    return ask('original-start', { bytes: file.size })
+      .then(function (/** @type {any} */ r) {
+        if (!r || r.ok !== true || typeof r.upload_url !== 'string' || !/^https:\/\//.test(r.upload_url)) return null;
+        return fetch(r.upload_url, {
+          method: 'PUT',
+          body: file,
+          headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer',
+          cache: 'no-store',
+        }).then(function (/** @type {any} */ res) {
+          return res.ok ? ask('original-finish', {}) : null;
+        });
+      })
+      .then(null, function () {
+        return null;
+      });
   }
 
   /** Back from Check Your Writing: nothing kept, the pictures not added. @param {any} send */
@@ -277,6 +310,7 @@ window.SendWord = (function () {
     onFiles: onFiles,
     choose: choose,
     press: press,
+    handedIn: handedIn,
     clear: clear,
     busyHtml: V.busyHtml,
     /** @param {any} send @param {string} acceptAll @param {any} host */
