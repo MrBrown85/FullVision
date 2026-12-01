@@ -1046,6 +1046,7 @@ revoke all on routine student_submit._closed_reason(p_q public.questionnaire, p_
 revoke all on routine student_submit._device_session(p_token text) from public;
 revoke all on routine student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid) from public;
 revoke all on routine student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) from public;
+revoke all on routine student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) from public;
 revoke all on routine student_submit._listed(p_assessment public.assessment, p_today date) from public;
 revoke all on routine student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) from public;
 revoke all on routine student_submit._midnight(p_tz text) from public;
@@ -1110,8 +1111,14 @@ revoke all on routine student_submit.done(p_session_token text, p_ip_hash text) 
 grant execute on routine student_submit.done(p_session_token text, p_ip_hash text) to service_role;
 revoke all on routine student_submit.feedback(p_session_token text, p_enrollment_id uuid, p_ip_hash text) from public;
 grant execute on routine student_submit.feedback(p_session_token text, p_enrollment_id uuid, p_ip_hash text) to service_role;
+revoke all on routine student_submit.file_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text) from public;
+grant execute on routine student_submit.file_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text) to service_role;
 revoke all on routine student_submit.file_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) from public;
 grant execute on routine student_submit.file_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) to service_role;
+revoke all on routine student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_kind text, p_bytes bigint, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) from public;
+grant execute on routine student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_kind text, p_bytes bigint, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) to service_role;
+revoke all on routine student_submit.file_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) from public;
+grant execute on routine student_submit.file_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) to service_role;
 revoke all on routine student_submit.form(p_session_token text, p_enrollment_id uuid, p_questionnaire_id uuid, p_ip_hash text) from public;
 grant execute on routine student_submit.form(p_session_token text, p_enrollment_id uuid, p_questionnaire_id uuid, p_ip_hash text) to service_role;
 revoke all on routine student_submit.forms(p_session_token text, p_enrollment_id uuid, p_ip_hash text) from public;

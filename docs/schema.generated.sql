@@ -1726,7 +1726,7 @@ table public.submission_original (rls on)
   constraint submission_original_bytes_check CHECK (((bytes >= 1) AND (bytes <= 20971520)))
   constraint submission_original_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
   constraint submission_original_path_key UNIQUE (path)
-  constraint submission_original_path_shape CHECK ((path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.docx'::text)))
+  constraint submission_original_path_shape CHECK ((((path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.docx'::text)) OR (path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.doc'::text))) OR (path = ((((course_id)::text || '/'::text) || (submission_id)::text) || '.pages'::text))))
   constraint submission_original_pkey PRIMARY KEY (submission_id)
   constraint submission_original_ready CHECK (((status = 'ready'::text) = ((sha256 IS NOT NULL) AND (ready_at IS NOT NULL))))
   constraint submission_original_sha256_check CHECK ((sha256 ~ '^[0-9a-f]{64}$'::text))
@@ -2443,6 +2443,7 @@ function student_submit._closed_reason(p_q public.questionnaire, p_tz text) retu
 function student_submit._device_session(p_token text) returns student_submit.device_session security definer
 function student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid) returns boolean security definer
 function student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) returns uuid[] security definer
+function student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) returns text security definer
 function student_submit._listed(p_assessment public.assessment, p_today date) returns boolean
 function student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) returns void security definer
 function student_submit._midnight(p_tz text) returns timestamp with time zone
@@ -2498,7 +2499,10 @@ function student_submit.bulletins(p_session_token text, p_enrollment_id uuid, p_
 function student_submit.card(p_code_hmac text, p_key_id text, p_ip_hash text) returns jsonb security definer
 function student_submit.done(p_session_token text, p_ip_hash text) returns jsonb security definer
 function student_submit.feedback(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.file_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text) returns jsonb security definer
 function student_submit.file_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_intent text, p_kind text, p_bytes bigint, p_note text, p_followed_plan text, p_request_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.file_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.form(p_session_token text, p_enrollment_id uuid, p_questionnaire_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.forms(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.group_file_links(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
