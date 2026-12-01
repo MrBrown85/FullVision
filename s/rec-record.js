@@ -117,7 +117,7 @@ window.RecRecord = (function () {
       return U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) + '<p class="sp-rec-wait" role="status">Opening your microphone…</p>';
     }
     var scripted = live.lines && live.script.on;
-    return '<div class="sp-rec-live' + (live.state === 'paused' ? ' is-paused' : '') + '" aria-live="off">' + (scripted ? withScript(R, live) : plain(R, live)) + '</div>';
+    return '<div class="sp-rec-live' + (live.state === 'paused' ? ' is-paused' : '') + (scripted ? ' has-script' : '') + '" aria-live="off">' + (scripted ? withScript(R, live) : plain(R, live)) + '</div>';
   }
 
   /** Puts the time, bars and words where they are now. @param {any} R */

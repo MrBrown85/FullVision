@@ -240,6 +240,10 @@
 }
 .sp-rec-script-foot {
   padding-top: 4px;
+  flex-wrap: wrap;
+}
+.sp-rec-script-foot .sp-rec-switch-row {
+  white-space: nowrap;
 }
 .sp-rec-script-title {
   font-size: 15px;
@@ -288,7 +292,7 @@
   border-radius: 6px;
   font-size: 14px;
   font-weight: 600;
-  padding: 0 10px;
+  padding: 0 9px;
 }
 .sp-rec-seg button[aria-pressed='true'] {
   background: #fff;

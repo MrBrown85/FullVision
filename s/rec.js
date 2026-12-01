@@ -194,7 +194,7 @@ window.RecStudent = (function () {
   function render(state) {
     var R = state.rec;
     if (!R) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
-    return '<main class="sp-main sp-rec">' + screen(R) + (state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '') + '</main>';
+    return '<main class="sp-main sp-rec">' + screen(R) + (state.demo && ['home', 'done', 'mic', 'error'].indexOf(R.step) >= 0 ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '') + '</main>';
   }
 
   /** A press, as the act's name says. @param {string} act @param {Element} el */
