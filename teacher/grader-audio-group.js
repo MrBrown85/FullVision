@@ -5,7 +5,7 @@
    each part's first speaker, and under the card Who Spoke, one row a person in the group's order. The player,
    the transport and Comment at are A5's (teacher/grader-audio*.js); this file only draws the header, the list
    and Who Spoke, and follows the part that is playing. Grading a group stays AssignGraderParts': the line under
-   the rubric and "Return 8" only get new words (`hint`, `relabelReturn`). Nobody is ranked or compared. */
+   the rubric and "Return 8" only get new words (`words`). Nobody is ranked or compared. */
 window.GraderAudioGroup = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
@@ -216,27 +216,40 @@ window.GraderAudioGroup = (function () {
 
   /* ── Grading a group of recordings: only the words around the controls ── */
 
-  /** The line under the rubric: "One grade for all 8." and who has not recorded. @param {HTMLElement} card @param {string} cid @param {any} a @param {string} sid @param {any} view */
-  function hint(card, cid, a, sid, view) {
-    var hintEl = card && card.querySelector('.grader-members-hint');
-    var rec = view && window.GraderAudio && window.GraderAudio.recOf(cid, a.id, sid);
-    if (!hintEl || !rec || !on(rec)) return;
+  /** The line under the rubric: "One grade for all 8." and who has not recorded. @param {HTMLElement | null} card @param {any} rec @param {any} view */
+  function hint(card, rec, view) {
+    var el = card && card.querySelector('.grader-members-hint');
+    if (!el) return;
     var rows = GM.whoRows(rec.parts, rec.members, RM.fmt, RM.talkTime);
     var missing = GM.missingWords(rec.members, rows);
     // html-safe: both sentences go through esc
-    hintEl.innerHTML =
+    el.innerHTML =
       '<strong>' +
       esc('One grade for all ' + view.members.length + '.') +
       '</strong>' +
       (missing ? ' ' + esc(missing) : '');
   }
 
-  /** The Return button of a group's recording says how many get the grade: "Return 8". @param {HTMLElement} box @param {string} cid @param {any} a @param {string} sid @param {string[]} ids */
-  function relabelReturn(box, cid, a, sid, ids) {
-    var rec = window.GraderAudio && window.GraderAudio.recOf(cid, a.id, sid);
+  /** The group's Return button says how many get the grade: "Return 8". @param {HTMLElement | null} box @param {number} n */
+  function returnWords(box, n) {
     var btn = box && box.querySelector('.grader-return-btn');
-    if (btn && rec && on(rec) && ids.length > 1 && btn.textContent === 'Return')
-      btn.textContent = 'Return ' + ids.length;
+    if (!btn || n < 2) return;
+    // The button may have its icon in front of the words already: change the words only.
+    var text = Array.prototype.find.call(
+      btn.childNodes,
+      (/** @type {Node} */ c) => c.nodeType === 3 && /^\s*Return\s*$/.test(c.nodeValue || ''),
+    );
+    if (text) text.nodeValue = 'Return ' + n;
+  }
+
+  /** The grader drew a group: when its work is a group's recording, the words under the rubric and on Return are new
+      (who has not recorded; how many Return reaches). Nothing about how the group is graded changes.
+      @param {HTMLElement} dialog @param {string} cid @param {any} a @param {string} sid @param {any} view */
+  function words(dialog, cid, a, sid, view) {
+    var rec = window.GraderAudio && window.GraderAudio.recOf(cid, a.id, sid);
+    if (!rec || !on(rec)) return;
+    hint(dialog.querySelector('.grader-members'), rec, view);
+    returnWords(dialog.querySelector('.grader-return'), view.linked.length);
   }
 
   return {
@@ -248,7 +261,6 @@ window.GraderAudioGroup = (function () {
     playing: playing,
     ticks: ticks,
     decorate: decorate,
-    hint: hint,
-    relabelReturn: relabelReturn,
+    words: words,
   };
 })();

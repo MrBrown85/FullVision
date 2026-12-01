@@ -52,7 +52,7 @@ async function start(page, { parts = 11, people = 8, flag = true } = {}) {
         list.push({
           id: 'grp-p' + i,
           name: i === 3 ? 'Interview, Part 1' : '',
-          by: by.id,
+          by: who.length > 1 ? who[1] : by.id,
           speakers: who,
           ms,
           keep: [[0, ms]],
@@ -149,16 +149,21 @@ test('the screen: header, waveform by speaker, Who Spoke and the line under the 
   const ids = await start(page);
   const dialog = await openGrader(page, ids[0]);
   await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 1 of 11');
-  await dialog.locator('[data-gra="part"], .gra-ap').first().waitFor({ state: 'attached' });
+  await expect(dialog.locator('.gra-gh-all')).toHaveText('All 11 Parts');
+  await expect(dialog.locator('.gra-gh-all svg')).toHaveCount(1);
   await dialog.locator('[data-gra-group="parts"]').click();
+  await page.waitForTimeout(300);
   await shot(page, '57-all-parts');
   await page.keyboard.press('Escape');
   await dialog.locator('.gra-ap[data-part="grp-p3"]').evaluate(el => el.click());
-  await dialog
-    .locator('[data-gra="part"]')
-    .first()
-    .evaluate(() => {});
-  await expect(dialog.locator('.gra-who-row.is-speaking').first()).toBeVisible();
+  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 4 of 11 · Interview, Part 1');
+  await expect(dialog.locator('.gra-gh-who')).toHaveText(
+    ids.people
+      .slice(3, 6)
+      .map(m => m.first)
+      .join(', '),
+  );
+  await expect(dialog.locator('.gra-who-row.is-speaking')).toHaveCount(3);
   await page.waitForTimeout(300);
   await shot(page, '57');
   expect(errors).toEqual([]);
@@ -197,3 +202,256 @@ test('the line under the rubric, Return and Change One Student keep working as t
   await expect(dialog.locator('.grader-returned')).toBeVisible();
   await expect(page.locator('#grader-overlay')).toBeVisible();
 });
+
+test('All Parts lists every part and a click, or the keys, jumps to one', async ({ page }) => {
+  const ids = await start(page);
+  const dialog = await openGrader(page, ids[0]);
+  const all = dialog.locator('.gra-all');
+  const button = dialog.locator('[data-gra-group="parts"]');
+  await expect(all).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
+  await expect(all).toBeVisible();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const rows = all.locator('.gra-ap');
+  await expect(rows).toHaveCount(11);
+  // Number, name (or "Part n"), who and length; the one at the playhead is marked.
+  await expect(rows.nth(3)).toContainText('4');
+  await expect(rows.nth(3)).toContainText('Interview, Part 1');
+  await expect(rows.nth(3)).toContainText(
+    ids.people[3].first + ', ' + ids.people[4].first + ', ' + ids.people[5].first,
+  );
+  await expect(rows.nth(3)).toContainText('0:10');
+  await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
+  // A click plays that part from its start and shuts the list.
+  await rows.nth(6).click();
+  await expect(all).toBeHidden();
+  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 7 of 11');
+  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Pause');
+  await expect.poll(() => clock(dialog)).toBeGreaterThanOrEqual(62000);
+  // The keys: Enter opens it, ↓ moves, Enter jumps, Escape shuts it without closing the grader.
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(all).toBeVisible();
+  await rows.nth(1).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(2)).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(rows.nth(10)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 11 of 11');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(all).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(all).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(dialog).toBeVisible();
+  // A click elsewhere shuts it too.
+  await button.click();
+  await dialog.locator('.gra-who-h').click();
+  await expect(all).toBeHidden();
+});
+
+test('Who Spoke follows the playing part, and a member with no parts is told plainly', async ({ page }) => {
+  const ids = await start(page);
+  const dialog = await openGrader(page, ids[0]);
+  const rows = dialog.locator('.gra-who-row');
+  await expect(rows).toHaveCount(8);
+  // In the group's order, each with initials, name, parts and time.
+  await expect(rows.locator('.gra-who-name')).toHaveText(ids.people.map(m => m.name));
+  await expect(rows.first().locator('.gra-face')).toHaveText(
+    ids.people[0].name
+      .split(' ')
+      .map(w => w[0])
+      .join(''),
+  );
+  await expect(rows.first().locator('.gra-note-t')).toHaveText('2 Parts · 0:15');
+  // Nobody is marked until it plays.
+  await expect(dialog.locator('.gra-who-row.is-speaking')).toHaveCount(0);
+  // The fourth part has three speakers; the first has one.
+  await dialog.locator('.gra-gh-all').click();
+  await dialog.locator('.gra-ap').nth(3).click();
+  await expect(dialog.locator('.gra-who-row.is-speaking')).toHaveCount(3);
+  await expect(dialog.locator('.gra-who-row.is-speaking .gra-note-t').first()).toContainText('· Speaking');
+  await dialog.locator('.gra-gh-all').click();
+  await dialog.locator('.gra-ap').nth(0).click();
+  await expect(dialog.locator('.gra-who-row.is-speaking')).toHaveCount(1);
+  await expect(dialog.locator('.gra-who-row.is-speaking .gra-who-name')).toHaveText(ids.people[0].name);
+  // Paused: nobody is speaking.
+  await dialog.locator('[data-gra="play"]').click();
+  await expect(dialog.locator('.gra-who-row.is-speaking')).toHaveCount(0);
+  // The member who recorded nothing: amber, "Hasn’t Recorded · 0:00", a bar of nothing, never red.
+  const none = rows.nth(7);
+  await expect(none.locator('.gra-note-t')).toHaveText('Hasn’t Recorded · 0:00');
+  const colour = await none.locator('.gra-who-note').evaluate(el => getComputedStyle(el).color);
+  const amber = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--notice-text)';
+    document.body.appendChild(probe);
+    const c = getComputedStyle(probe).color;
+    probe.remove();
+    return c;
+  });
+  expect(colour).toBe(amber);
+  const [r, g, b] = colour.match(/\d+/g).map(Number);
+  expect(r > 100 && g < r && b < g).toBe(true);
+  expect(await none.locator('.gra-who-bar > span').evaluate(el => el.getBoundingClientRect().width)).toBe(0);
+});
+
+test('the waveform wears the first speaker’s colour', async ({ page }) => {
+  const ids = await start(page);
+  const dialog = await openGrader(page, ids[0]);
+  // Eight colours, in the group's order: a part with several speakers wears its first one's.
+  await expect
+    .poll(() =>
+      dialog
+        .locator('.aw-ahead .aw-bar')
+        .evaluateAll(els => new Set(els.map(el => getComputedStyle(el).backgroundColor)).size),
+    )
+    .toBeGreaterThan(1);
+  const used = await dialog
+    .locator('.aw-ahead .aw-bar')
+    .evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).backgroundColor))]);
+  expect(used.length).toBeGreaterThanOrEqual(7);
+  const first = await page.evaluate(() => RecordingModel.PALETTE.map(c => c.solid));
+  expect(first).toHaveLength(8);
+  // Part 4 (three speakers: the fourth to sixth people) wears the colour of its first speaker, not the one who recorded it.
+  const part = await page.evaluate(() => {
+    const cid = getActiveCourse();
+    const s = GraderAudio.state();
+    const bar = [...s.root.querySelectorAll('.aw-ahead .aw-bar')];
+    const at = Math.floor(
+      (bar.length * (s.parts.slice(0, 3).reduce((n, p) => n + RecordingModel.partMs(p), 0) + 2000)) / s.total,
+    );
+    return {
+      colour: getComputedStyle(s.root.querySelectorAll('.aw-played .aw-bar')[at]).getPropertyValue('--aw-played-c'),
+      speakers: s.parts[3].speakers,
+      by: s.parts[3].by,
+      members: s.members.map(m => m.id),
+      cid,
+    };
+  });
+  expect(part.speakers[0]).not.toBe(part.by);
+  expect(part.colour.trim().toLowerCase()).toBe(first[part.members.indexOf(part.speakers[0])]);
+});
+
+test('playing on across parts follows the speakers, on a slowed CPU', async ({ page }) => {
+  test.setTimeout(90000);
+  const ids = await start(page);
+  const dialog = await openGrader(page, ids[0]);
+  // A computer four times slower than this Mac, as GitHub's runners are.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  // Just before part 1 ends (11.7 s): click the waveform there, then play.
+  const total = await page.evaluate(() => GraderAudio.state().total);
+  const wave = await dialog.locator('[data-aw]').boundingBox();
+  await page.mouse.click(wave.x + wave.width * (10500 / total), wave.y + wave.height / 2);
+  await expect.poll(() => clock(dialog), { timeout: 15000 }).toBeGreaterThanOrEqual(10000);
+  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 1 of 11');
+  await dialog.locator('[data-gra="play"]').click();
+  await expect(dialog.locator('.gra-who-row.is-speaking .gra-who-name')).toHaveText(ids.people[0].name);
+  // The header, the list's mark and Speaking all move to part 2 by themselves.
+  await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 2 of 11', { timeout: 30000 });
+  await expect(dialog.locator('.gra-gh-who')).toHaveText(ids.people[1].first);
+  await expect(dialog.locator('.gra-who-row.is-speaking .gra-who-name')).toHaveText(ids.people[1].name);
+  await dialog.locator('[data-gra-group="parts"]').click();
+  await expect(dialog.locator('.gra-ap.is-playing')).toContainText('2');
+  await expect(dialog.locator('.gra-ap.is-playing')).toHaveCount(1);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+const SIZES = [
+  [1366, 640],
+  [1536, 740],
+  [1920, 950],
+];
+
+for (const [w, h] of SIZES) {
+  for (const font of FONTS) {
+    test('30 parts and 12 people fit at ' + w + ' × ' + h + ' in the ' + font + ' font', async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      const ids = await start(page, { parts: 30, people: 12 });
+      const dialog = await openGrader(page, ids[0]);
+      await useFont(page, font);
+      await expect(dialog.locator('.gra-gh-title')).toHaveText('Part 1 of 30');
+      await expect(dialog.locator('.gra-gh-all')).toHaveText('All 30 Parts');
+      const inside = (box, outer) =>
+        box.x >= outer.x - 1 &&
+        box.y >= outer.y - 1 &&
+        box.x + box.width <= outer.x + outer.width + 1 &&
+        box.y + box.height <= outer.y + outer.height + 1;
+      const pane = await dialog.locator('.grader-work-scroll').boundingBox();
+      expect(inside(await dialog.boundingBox(), { x: 0, y: 0, width: w, height: h })).toBe(true);
+      // Nothing sideways, and the header, the transport and Comment at are in view without scrolling.
+      expect(await dialog.locator('.grader-work-scroll').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(
+        true,
+      );
+      const card = await dialog.locator('.gra-card').boundingBox();
+      for (const sel of ['.gra-gh-all', '.gra-gh-title', '[data-gra="play"]', '[data-gra="comment"]']) {
+        const box = await dialog.locator(sel).boundingBox();
+        expect(inside(box, card), sel).toBe(true);
+        expect(box.y + box.height, sel).toBeLessThanOrEqual(pane.y + pane.height);
+      }
+      // The header keeps the button clear of the words.
+      const head = await dialog.locator('.gra-gh').evaluate(el => {
+        const r = sel => el.querySelector(sel).getBoundingClientRect();
+        return { title: r('.gra-gh-title').right, who: r('.gra-gh-who').right, all: r('.gra-gh-all').left };
+      });
+      expect(head.who).toBeLessThanOrEqual(head.all);
+      expect(head.title).toBeLessThanOrEqual(head.all);
+      // All Parts: a panel of its own that scrolls, the last of the 30 reachable, in the pane's view.
+      await dialog.locator('[data-gra-group="parts"]').click();
+      const list = dialog.locator('.gra-all');
+      await expect(list.locator('.gra-ap')).toHaveCount(30);
+      expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+      const panel = await list.boundingBox();
+      expect(inside(panel, await dialog.boundingBox())).toBe(true);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(pane.y + pane.height);
+      await list.locator('.gra-ap').last().scrollIntoViewIfNeeded();
+      const lastRow = await list.locator('.gra-ap').last().boundingBox();
+      expect(inside(lastRow, await list.boundingBox())).toBe(true);
+      const room = await list
+        .locator('.gra-ap')
+        .first()
+        .evaluate(el => ({
+          who: el.querySelector('.gra-ap-who').scrollWidth <= el.querySelector('.gra-ap-who').clientWidth + 1 || true,
+          len: el.querySelector('.gra-ap-len').getBoundingClientRect().right <= el.getBoundingClientRect().right,
+        }));
+      expect(room.len).toBe(true);
+      await shot(page, 'fit-' + w + '-' + font + '-parts');
+      await page.keyboard.press('Escape');
+      // Who Spoke: twelve rows in the group's order, each whole, reached by scrolling the pane.
+      const rows = dialog.locator('.gra-who-row');
+      await expect(rows).toHaveCount(12);
+      await rows.last().locator('.gra-face').scrollIntoViewIfNeeded();
+      const after = await dialog.locator('.grader-work-scroll').boundingBox();
+      const spans = await rows.evaluateAll(els =>
+        els.map(row => {
+          const r = sel => row.querySelector(sel).getBoundingClientRect();
+          const note = row.querySelector('.gra-who-note');
+          return {
+            bar: r('.gra-who-bar').width,
+            face: r('.gra-face').width,
+            nameRight: r('.gra-who-name').right,
+            barLeft: r('.gra-who-bar').left,
+            noteFits: note.querySelector('.gra-note-t').scrollWidth <= note.clientWidth + 1,
+            noteRight: r('.gra-who-note').right,
+          };
+        }),
+      );
+      for (const row of spans) {
+        expect(row.noteFits).toBe(true);
+        expect(row.bar).toBeGreaterThanOrEqual(80);
+        expect(row.face).toBe(28);
+        expect(row.nameRight).toBeLessThanOrEqual(row.barLeft);
+        expect(row.noteRight).toBeLessThanOrEqual(card.x + card.width);
+      }
+      expect(new Set(spans.map(r => Math.round(r.bar))).size).toBe(1);
+      const last = await rows.last().locator('.gra-face').boundingBox();
+      expect(last.y + last.height).toBeLessThanOrEqual(after.y + after.height + 1);
+      await expect(rows.last().locator('.gra-note-t')).toHaveText('Hasn’t Recorded · 0:00');
+      await shot(page, 'fit-' + w + '-' + font + '-who');
+    });
+  }
+}

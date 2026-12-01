@@ -1009,7 +1009,6 @@
       pageState._grader.membersHtml = html;
     }
     card.hidden = !view;
-    if (view && window.GraderAudioGroup) GraderAudioGroup.hint(card, cid, a, sid, view);
     _placeGroupMembers(dialog, card, !!view);
     var line = dialog.querySelector('.grader-separate-line');
     var group = !view && isGradedSeparately(a, sid) ? getCollabGroupOf(a, sid) : null;
@@ -1075,6 +1074,7 @@
     _refreshGraderHead(_graderPart(dialog, 'head'), cid, a, sid, view);
     var foot = _graderPart(dialog, 'foot');
     _refreshGraderReturn(dialog, cid, a, sid, view);
+    if (view) GraderAudioGroup.words(dialog, cid, a, sid, view);
     // A revision's card and its "Was …" lines (S11-F3), on one student's own piece.
     var own = view ? null : _workStudent(cid, sid);
     if (own) _refreshGraderRevision(dialog, cid, a, own);
