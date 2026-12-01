@@ -1,0 +1,7 @@
+{
+  "lines": 515,
+  "functions": {
+    "_persistCategoriesToCanonical": 69,
+    "_persistCategoriesToCanonical > then callback 1": 59
+  }
+}
