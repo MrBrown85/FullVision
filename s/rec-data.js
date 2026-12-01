@@ -60,6 +60,9 @@
     { id: 'dc-1', at: 134000, crit: 'communicating', text: 'Your reason here is clear and in your own words.' },
     { id: 'dc-2', at: 330000, crit: 'creative', text: 'A fresh way to look at it. Tell us more.' },
   ];
+  // A mark: the teacher clicked a level at this moment (an id that starts mk-, no words). The revise preset has one.
+  var MARK = { id: 'mk-dc-3', at: 412000, crit: 'communicating', text: '', mark: true };
+  var WHAT_TO_FIX = 'Say more about why the vote split the country, in the closing part.';
   // preset → [parts, members, status, extras]
   var PRESETS = {
     none: [[], PAIR, 'none', {}],
@@ -135,13 +138,16 @@
       targetPer: 'all',
       canUnsend: def[2] === 'sent',
       lastDevice: parts.length ? 'phone' : null,
+      // Returned for revision and not yet sent again (Sent Again): the revision's last day and what to fix.
+      reviseBy: def[2] === 'revise' ? new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10) : null,
+      whatToFix: def[2] === 'revise' ? WHAT_TO_FIX : '',
     };
     var settings = Object.assign({}, SETTINGS, x.group ? { selfGroups: 'yes' } : { selfGroups: 'ok' });
     return {
       settings: settings,
       rec: rec,
       feedback: x.feedback
-        ? { comments: COMMENTS.slice(), criteria: CRITERIA.slice() }
+        ? { comments: COMMENTS.concat(def[2] === 'revise' ? [MARK] : []), criteria: CRITERIA.slice() }
         : { comments: [], criteria: [] },
       urls: {},
     };
@@ -288,6 +294,9 @@
       s.rec.sentAt = new Date().toISOString();
       s.rec.sentBy = s.rec.me;
       s.rec.canUnsend = true;
+      // Sent again: the revision is in.
+      s.rec.reviseBy = null;
+      s.rec.whatToFix = '';
       s.rec.parts.forEach((/** @type {any} */ p) => delete p.isNew);
       var t = opts && opts.transcript;
       s.rec.transcript = t ? Object.assign({ by: 'students', lang: 'en', lines: [] }, copy(t)) : null;
@@ -316,7 +325,10 @@
     feedback: function (/** @type {string} */ aid) {
       var s = need(aid);
       return s.rec.status === 'returned' || s.rec.status === 'revise'
-        ? copy(s.feedback)
+        ? {
+            comments: copy(s.feedback.comments).map((/** @type {any} */ c) => Object.assign({ mark: false }, c)),
+            criteria: copy(s.feedback.criteria),
+          }
         : { comments: [], criteria: [] };
     },
   };
