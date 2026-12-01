@@ -1,0 +1,60 @@
+// @ts-check
+/* assign-audio-bar.js — the small bar Listen to All plays in (slice A6, artboard 49): whose recording it is,
+   "2 of 4", the time, pause and next, and a close. It sits at the bottom of the page, over nothing a teacher
+   is working in. AssignAudioPlay (assign-audio-play.js) paints it. */
+window.AssignAudioBar = (function () {
+  'use strict';
+  var W = /** @type {any} */ (window);
+  var ID = 'aa-bar';
+
+  var NEXT =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5v15l10-7.5z"/><path d="M19 5v14"/></svg>';
+  var CLOSE =
+    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
+
+  function open() {
+    if (document.getElementById(ID)) return;
+    var el = document.createElement('div');
+    el.id = ID;
+    el.className = 'aa-bar';
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', 'Listen to All');
+    // html-safe: fixed words and icons; the name and time are set as text by paint
+    el.innerHTML =
+      '<button type="button" class="aa-bar-play" data-action="aaBarPlay" aria-label="Pause">' +
+      W.AssignAudio.ICON.pause +
+      '</button>' +
+      '<span class="aa-bar-who"><b class="aa-bar-name"></b><span class="aa-bar-count"></span></span>' +
+      '<span class="aa-bar-time"></span>' +
+      '<button type="button" class="aa-bar-btn" data-action="aaBarNext">' +
+      NEXT +
+      'Next</button>' +
+      '<button type="button" class="aa-bar-x" data-action="aaBarClose" aria-label="Close">' +
+      CLOSE +
+      '</button>';
+    document.body.appendChild(el);
+  }
+
+  function close() {
+    var el = document.getElementById(ID);
+    if (el) el.remove();
+  }
+
+  /** @param {{ playing:boolean, at:number, total:number, rec:any }} e @param {{ list:any[], i:number }} all */
+  function paint(e, all) {
+    var el = document.getElementById(ID);
+    if (!el) return;
+    var M = W.AssignAudioModel;
+    var play = /** @type {any} */ (el.querySelector('.aa-bar-play'));
+    var label = e.playing ? 'Pause' : 'Play';
+    if (play.getAttribute('aria-label') !== label) {
+      play.setAttribute('aria-label', label);
+      play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
+    }
+    /** @type {any} */ (el.querySelector('.aa-bar-name')).textContent = M.whose(e.rec);
+    /** @type {any} */ (el.querySelector('.aa-bar-count')).textContent = all.i + 1 + ' of ' + all.list.length;
+    /** @type {any} */ (el.querySelector('.aa-bar-time')).textContent = M.timeText(e.at, e.total);
+  }
+
+  return { open: open, close: close, paint: paint };
+})();

@@ -942,6 +942,7 @@
           : '') +
         (window.AssessmentCopy ? AssessmentCopy.renderCardCopies(cid, a) : '') +
         AssignDraft.chipHtml(cid, a) +
+        (window.AssignAudio ? AssignAudio.chipHtml(cid, a) : '') +
         '<span class="assess-date">' +
         // Assigned \u2192 due. `date` is the assigned date (date_assigned on the
         // server); the due date is its own field.

@@ -1,0 +1,325 @@
+/* Recordings on the Assignments page and in the Inbox (slice A6, docs/plans/audio-submissions-plan.md;
+   artboards 49 and 46, tokens per artboard 15). Only drawn with the 'recordings' flag on. The bars and the
+   playhead are shared/audio-wave.css's; this file places them. */
+
+/* ── The card: the chip, Listen to All, the button with its time ── */
+.aa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--link);
+  white-space: nowrap;
+}
+.assess-grade-work-btn.aa-listen,
+.assess-grade-work-btn.aa-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.assess-grade-work-btn.aa-listen {
+  background: var(--active-fill);
+  border-color: var(--active-fill);
+  color: #fff;
+}
+.assess-grade-work-btn.aa-listen:hover {
+  background: var(--btn-hover-blue);
+}
+
+/* ── An opened row: the inline player ── */
+.aa-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  position: relative;
+}
+.aa-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--divider-medium);
+}
+.aa-play {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--active-fill);
+  color: #fff;
+  cursor: pointer;
+}
+.aa-play:hover {
+  background: var(--btn-hover-blue);
+}
+.aa-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.aa-wave {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+.aa-wave:focus-visible,
+.aa-play:focus-visible,
+.aa-rate:focus-visible,
+.aa-btn:focus-visible,
+.aa-help:focus-visible,
+.aa-part:focus-visible,
+.aa-also-btn:focus-visible,
+.aa-bar button:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+.aa-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.aa-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.aa-part {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.aa-part.is-now {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aa-rate,
+.aa-btn,
+.aa-help {
+  flex: none;
+  height: 26px;
+  border: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.aa-rate {
+  padding: 0 var(--space-1);
+  background: none;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.aa-btn,
+.aa-help {
+  border-radius: 7px;
+  background: rgba(118, 118, 128, 0.12);
+}
+.aa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+.aa-help {
+  width: 26px;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.aa-btn:hover,
+.aa-help:hover {
+  background: rgba(118, 118, 128, 0.2);
+}
+.aa-also {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.aa-also-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 7px;
+  background: rgba(118, 118, 128, 0.12);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.aa-also-btn:hover {
+  background: rgba(118, 118, 128, 0.2);
+}
+.aa-keys {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: var(--z-fab);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    0 0 0 1px var(--divider-subtle);
+  font-size: var(--text-xs);
+}
+.aa-key {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.aa-key kbd {
+  min-width: 56px;
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ── Listen to All's bar ── */
+.aa-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: var(--z-fab);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 32px);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    0 0 0 1px var(--divider-medium);
+}
+.aa-bar-play {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--active-fill);
+  color: #fff;
+  cursor: pointer;
+}
+.aa-bar-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+.aa-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.aa-bar-time {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.aa-bar-btn,
+.aa-bar-x {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(118, 118, 128, 0.12);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.aa-bar-btn {
+  padding: 0 var(--space-3);
+}
+.aa-bar-x {
+  width: 28px;
+  padding: 0;
+}
+
+/* ── The Inbox: a recording's sheet and its time ── */
+.aa-sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: #3a3a3c;
+  color: #fff;
+}
+.aa-sheet-play {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.aa-sheet-wave {
+  width: 72%;
+  max-width: 100px;
+}
+.dash-inbox-stack-cap:has(.aa-min) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.dash-inbox-stack-cap:has(.aa-min) .dash-inbox-stack-title {
+  -webkit-line-clamp: 1;
+}
+.aa-min {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  .aa-player {
+    flex-wrap: wrap;
+  }
+  .aa-mid {
+    flex-basis: calc(100% - 64px);
+  }
+}
