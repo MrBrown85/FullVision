@@ -50,6 +50,8 @@ Parts of a page that talk to each other and let teachers act on what they see: c
 
 Fast and continuous, about 150–250 ms. An item that changes place glides from where it was to where it lands (FLIP, about 220 ms), so the eye can follow it. No long staggers, no multi-phase shuffles, no spinners, no fade-in at the new spot, and never a list redrawn so that it flashes. Honour Reduce Motion.
 
+The grader grows out of what was pressed to open it (`shared/open-glide.js`): a plain card with the dialog's colour, corners and shadow grows from the cell, row or button to the dialog in 220 ms, while the dialog is already drawn in its place, out of sight and taking clicks, so nothing waits on the glide. Another dialog joins by adding its overlay to that file's list.
+
 No bounce for anything (Colin, 2026-11-30: "It should feel like a real pro enterprise app. Solid and tested."): no overshoot, spring or bounce, only `--ease-out` or `--motion-ease` (no curve value above 1). A drag follows the pointer one to one, with no lag or easing while it moves, and stays exactly where it is let go (or at the nearest limit); it never snaps back.
 
 ## Building a designed screen
