@@ -86,6 +86,8 @@ export default async function handler(request, context) {
     `script-src 'self' 'nonce-${nonce}' https://js-de.sentry-cdn.com https://browser.sentry-cdn.com`,
     `style-src 'self' 'unsafe-inline'`,
     "img-src 'self' data: blob:",
+    // Recordings play only object URLs the page fetched itself (shared/audio-player.js).
+    "media-src 'self' blob:",
     "font-src 'self'",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.nsvcs.net https://*.sentry.io${github}`,
     "worker-src 'self'",
