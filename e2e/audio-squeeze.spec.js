@@ -39,17 +39,22 @@ const makeWav = ({ sec, rate = 44100, ch = 2, name = 'talk.wav' }) => {
   return new File([head.buffer, body], name, { type: 'audio/wav' });
 };
 
-/** In the page: plays a Blob in an <audio> element for a moment; its length and how far it got. */
+/**
+ * In the page: plays a Blob to its end (eight times as fast) and decodes it. `played` is where the element was
+ * when it ended; `decodedMs` is the sound's own length, measured, not what the file's header says.
+ */
 const playBlob = async blob => {
   const a = new Audio(URL.createObjectURL(blob));
   await new Promise((ok, no) => {
     a.onloadedmetadata = ok;
     a.onerror = () => no(new Error('media error ' + (a.error && a.error.code)));
   });
+  a.playbackRate = 8;
+  const ended = new Promise(r => (a.onended = r));
   await a.play();
-  await new Promise(r => setTimeout(r, 700));
-  a.pause();
-  return { duration: a.duration, played: a.currentTime };
+  await Promise.race([ended, new Promise(r => setTimeout(r, 30000))]);
+  const buf = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await blob.arrayBuffer());
+  return { ended: a.ended, played: a.currentTime, decodedMs: buf.duration * 1000 };
 };
 
 async function open(page) {
@@ -99,8 +104,11 @@ for (const forceWasm of [false, true]) {
     expect(Math.abs(r.ms - 30000)).toBeLessThan(25);
     expect(r.peaks.length).toBe(240);
     expect(Math.max(...r.peaks)).toBe(100);
-    expect(Math.abs(r.play.duration - 30)).toBeLessThan(0.1);
-    expect(r.play.played).toBeGreaterThan(0.1);
+    // Played to its end, and the sound itself is 30 s: a frame of padding at most past it, never short of it.
+    expect(r.play.ended).toBe(true);
+    expect(r.play.decodedMs - 30000).toBeGreaterThanOrEqual(-1);
+    expect(r.play.decodedMs - 30000).toBeLessThan(40);
+    expect(Math.abs(r.play.played * 1000 - r.play.decodedMs)).toBeLessThan(100);
     expect(outside).toEqual([]);
     expect(csp).toEqual([]);
   });
@@ -196,14 +204,14 @@ test('a device that cannot play Opus gets a squeezed part through the player’s
     await new Promise(r => setTimeout(r, 900));
     const t = player.time();
     player.destroy();
-    return { url: url.startsWith('blob:'), made: urls.length, unpacked, decoded, head, wavMs: (wav.size - 44) / 48, t };
+    return { url: url.startsWith('blob:'), made: urls.length, unpacked, decoded, head, wavMs: (wav.size - 44) / 32, t };
   });
   expect(r.url).toBe(true);
   expect(r.made).toBe(1);
   expect(r.unpacked).toBeGreaterThanOrEqual(2); // playable, then the player itself
   expect(r.decoded).toBe(0); // the app's own decoder, not decodeAudioData
   expect(r.head.slice(0, 4) + r.head.slice(8, 12)).toBe('RIFFWAVE');
-  // 24 kHz mono 16-bit is 48 bytes a millisecond; the last 20 ms frame is filled out with silence.
+  // 16 kHz mono 16-bit is 32 bytes a millisecond; the last 20 ms frame is filled out with silence.
   expect(r.wavMs - 6000).toBeGreaterThanOrEqual(0);
   expect(r.wavMs - 6000).toBeLessThan(40);
   expect(r.t).toBeGreaterThan(200);
@@ -229,15 +237,17 @@ test("a partner's Chrome recording (MediaRecorder's WebM) plays through the fall
     await stopped;
     const blob = new Blob(chunks, { type: 'audio/webm' });
     const wav = await AudioSqueeze.toWav(blob);
-    return { ms: (wav.size - 44) / 48, play: await playBlob(wav) };
+    return { ms: (wav.size - 44) / 32, play: await playBlob(wav) };
   });
   expect(r.ms).toBeGreaterThan(2000);
   expect(r.ms).toBeLessThan(3200);
-  expect(r.play.played).toBeGreaterThan(0.1);
+  expect(r.play.ended).toBe(true);
+  expect(Math.abs(r.play.decodedMs - r.ms)).toBeLessThan(50);
 });
 
-/* DevTools slows the page's own thread; the squeeze runs in its worker, which is not slowed. What this proves is
-   that a slow page does not hold the work up, and that the page is never held by it. */
+/* DevTools slows the page's own thread only. It does NOT slow the squeeze's worker, so this does not prove how long
+   a slow phone takes to squeeze: it proves that a slow page does not hold the work up and is never held by it. The
+   worker's own time is reported beside it (workMs), and the time on a fast computer is in the pull request. */
 test('with the page’s CPU slowed four times, a 2-minute WAV is squeezed in under 20 s and the page keeps answering', async ({
   page,
 }) => {
@@ -260,13 +270,15 @@ test('with the page’s CPU slowed four times, a 2-minute WAV is squeezed in und
     const t0 = performance.now();
     const res = await AudioSqueeze.squeeze(file);
     clearInterval(beat);
-    return { seconds: (performance.now() - t0) / 1000, ms: res.ms, ticks, worst };
+    return { seconds: (performance.now() - t0) / 1000, ms: res.ms, ticks, worst, workMs: res.workMs };
   });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   console.log(
-    `2-minute WAV at 4x slower CPU: ${r.seconds.toFixed(1)} s; longest gap between page ticks ${Math.round(r.worst)} ms`,
+    `2-minute WAV, page at 4x slower CPU (worker not slowed): ${r.seconds.toFixed(1)} s in all, ${r.workMs} ms in the worker; longest gap between page ticks ${Math.round(r.worst)} ms`,
   );
   expect(r.ms).toBe(120000);
   expect(r.seconds).toBeLessThan(20);
+  expect(r.workMs).toBeGreaterThan(0);
+  expect(r.workMs).toBeLessThanOrEqual(r.seconds * 1000);
   expect(r.worst).toBeLessThan(1000); // the work is in the worker: the page is never held for a second
 });

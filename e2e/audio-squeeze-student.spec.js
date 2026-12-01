@@ -3,11 +3,12 @@ import { mkdtempSync, openSync, writeSync, ftruncateSync, closeSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { fits, named } from './student-card-fake.js';
+import { wav, start, choose, added, standIn, workerAs } from './audio-squeeze-helpers.js';
 
 /* Squeezing on the student's page (docs/plans/audio-submissions-plan.md, slice A12; artboard 9's row). Demo Mode
    with the `recordings` flag on, against the built site with the live site's CSP. Every way squeezing can not
-   happen ends with the student's own file going up: not possible here, failed half way, cancelled, too big to
-   decode safely, or bigger than the original. RecData.addPart is watched to see what went up. Screenshots at the
+   happen ends with the student's own file going up: not possible here, failed half way, Send the Original, too big
+   to decode safely, or bigger than the original. A phone or tablet: e2e/audio-squeeze-phone.spec.js. RecData.addPart is watched to see what went up. Screenshots at the
    artboard's size go to SQUEEZE_SHOTS when it is set. */
 
 test.use({
@@ -24,90 +25,9 @@ test.use({
 });
 
 const SHOTS = process.env.SQUEEZE_SHOTS || '';
+const shot = (page, n) => (SHOTS ? page.screenshot({ path: join(SHOTS, n + '.png') }) : Promise.resolve());
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
-
-/** A WAV in Node: `sec` seconds, `rate`, `bits` (8 or 16), mono; a tone, or noise. */
-function wav(sec, { rate = 44100, bits = 16, noise = false, code = 1 } = {}) {
-  const n = Math.round(sec * rate);
-  const bps = bits / 8;
-  const buf = Buffer.alloc(44 + n * bps);
-  buf.write('RIFF', 0);
-  buf.writeUInt32LE(36 + n * bps, 4);
-  buf.write('WAVEfmt ', 8);
-  buf.writeUInt32LE(16, 16);
-  buf.writeUInt16LE(code, 20);
-  buf.writeUInt16LE(1, 22);
-  buf.writeUInt32LE(rate, 24);
-  buf.writeUInt32LE(rate * bps, 28);
-  buf.writeUInt16LE(bps, 32);
-  buf.writeUInt16LE(bits, 34);
-  buf.write('data', 36);
-  buf.writeUInt32LE(n * bps, 40);
-  let seed = 7;
-  for (let i = 0; i < n; i++) {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-    const v = noise ? seed / 0x7fffffff - 0.5 : 0.4 * Math.sin((2 * Math.PI * 330 * i) / rate);
-    if (bits === 8)
-      buf.writeUInt8(code === 7 ? 0x80 ^ (Math.round(v * 100) & 0x7f) : Math.round(128 + v * 120), 44 + i);
-    else buf.writeInt16LE(Math.round(v * 30000), 44 + i * 2);
-  }
-  return buf;
-}
-
-/** Opens Demo Mode's card and the recording piece; watches what goes up. `hold` keeps every upload at 40%. */
-async function start(page, { flag = true, hold = false, before } = {}) {
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
-  await page.addInitScript(hold => {
-    window.__added = [];
-    const watch = setInterval(() => {
-      if (!window.RecData || !window.RecData.addPart) return;
-      clearInterval(watch);
-      const add = window.RecData.addPart;
-      window.RecData.addPart = function (aid, file, onProgress) {
-        window.__added.push({ mime: file.mime, size: file.blob.size, ms: file.ms, peaks: (file.peaks || []).length });
-        if (hold) return new Promise(() => onProgress(0.4));
-        return add.apply(this, arguments);
-      };
-    }, 1);
-  }, hold);
-  if (before) await before(page);
-  await page.goto('/s/#demo-card-rec');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Student Number').fill('1234567');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
-  await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
-  if (!flag) return errors;
-  const piece = page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-  await piece.locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
-  await expect(page.getByRole('heading', { name: 'How do you want to send it?' })).toBeVisible();
-  return errors;
-}
-
-const choose = (page, file) => page.locator('input[data-rec-file]').first().setInputFiles(file);
-const added = page => page.evaluate(() => window.__added);
-const shot = (page, n) => (SHOTS ? page.screenshot({ path: join(SHOTS, n + '.png') }) : Promise.resolve());
-
-/** A worker that answers like shared/audio-squeeze-worker.js: progress to `stopAt` of 5, then `then`. */
-const standIn = (stopAt, then) => `
-self.onmessage = async e => {
-  const m = e.data;
-  if (m.type !== 'file' && m.type !== 'begin') return;
-  for (let i = 1; i <= ${stopAt}; i++) {
-    await new Promise(r => setTimeout(r, 30));
-    self.postMessage({ type: 'progress', id: m.id, done: i, total: 5 });
-  }
-  const piece = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
-  self.postMessage({ type: 'piece', id: m.id, bytes: piece });
-  ${then === 'fail' ? "self.postMessage({ type: 'error', id: m.id, code: 'failed', message: 'RangeError: out of memory' });" : ''}
-};`;
-const workerAs = body => page =>
-  page.route('**/shared/audio-squeeze-worker.js', r =>
-    r.fulfill({ status: 200, contentType: 'text/javascript', body }),
-  );
 
 test('a chosen WAV is made smaller, then goes up as Opus: the row keeps its name and the size it started at', async ({
   page,
@@ -130,7 +50,7 @@ test('a chosen WAV is made smaller, then goes up as Opus: the row keeps its name
   expect(errors).toEqual([]);
 });
 
-test('while it is made smaller: Making It Smaller, the percent, Cancel; Cancel sends the original (artboard 9)', async ({
+test('while it is made smaller: Making It Smaller, the percent, Send the Original, which sends it as it is (artboard 9)', async ({
   page,
 }) => {
   await start(page, { hold: true, before: workerAs(standIn(2, 'wait')) });
@@ -141,9 +61,9 @@ test('while it is made smaller: Making It Smaller, the percent, Cancel; Cancel s
   await expect(row.locator('[data-doing]')).toHaveText('Making It Smaller');
   await expect(row).toContainText('garageband-final.wav · 431 KB');
   await expect(row.locator('[data-pct]')).toHaveText('40%');
-  const cancel = page.getByRole('button', { name: 'Cancel Making Part 1 Smaller' });
-  await expect(cancel).toBeVisible();
-  await expect(cancel.locator('svg')).toHaveCount(1);
+  const original = page.getByRole('button', { name: 'Send the Original of Part 1' });
+  await expect(original).toBeVisible();
+  await expect(original.locator('svg')).toHaveCount(1);
   await fits(page);
   await named(page);
   await shot(page, '9');
@@ -154,12 +74,12 @@ test('while it is made smaller: Making It Smaller, the percent, Cancel; Cancel s
   await page.addStyleTag({ content: WIDE });
   await page.setViewportSize({ width: 320, height: 844 });
   await fits(page);
-  const box = await cancel.boundingBox();
+  const box = await original.boundingBox();
   const rowBox = await row.boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
-  await cancel.click();
+  await original.click();
   await expect(row.locator('[data-doing]')).toHaveText('Uploading');
-  await expect(cancel).toHaveCount(0);
+  await expect(original).toHaveCount(0);
   await expect.poll(() => added(page)).toEqual([expect.objectContaining({ mime: 'audio/wav', size: file.length })]);
 });
 
@@ -306,73 +226,6 @@ test('a take already in Opus goes up exactly as recorded', async ({ page }) => {
     return rec.parts.map(p => p.mime);
   });
   expect(parts[0]).toBe(up.mime); // the recorder's own type, never re-encoded
-});
-
-test('a take recorded as AAC (an older iPhone) becomes Opus before it is kept', async ({ page }) => {
-  await start(page);
-  const made = await page.evaluate(async () => {
-    // A real AAC take: the browser's own AAC encoder (WebCodecs), framed as ADTS, if this browser has one.
-    if (typeof AudioEncoder === 'undefined') return null;
-    const cfg = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 1, bitrate: 64000 };
-    const ok = await AudioEncoder.isConfigSupported(cfg).catch(() => ({ supported: false }));
-    if (!ok.supported) return null;
-    const frames = [];
-    const enc = new AudioEncoder({
-      output: c => {
-        const b = new Uint8Array(c.byteLength);
-        c.copyTo(b);
-        frames.push(b);
-      },
-      error: () => {},
-    });
-    enc.configure(cfg);
-    for (let i = 0; i < 150; i++) {
-      // Breathy sound (noise over a tone), like a voice: AAC at 64 kbps spends what it is given on it.
-      const d = new Float32Array(960).map(
-        (_, k) => 0.2 * Math.sin((2 * Math.PI * 300 * (i * 960 + k)) / 48000) + 0.2 * (Math.random() - 0.5),
-      );
-      enc.encode(
-        new AudioData({
-          format: 'f32',
-          sampleRate: 48000,
-          numberOfFrames: 960,
-          numberOfChannels: 1,
-          timestamp: i * 20000,
-          data: d,
-        }),
-      );
-    }
-    await enc.flush();
-    const adts = frames.map(f => {
-      const len = f.length + 7;
-      return new Uint8Array([
-        0xff,
-        0xf1,
-        (1 << 6) | (3 << 2),
-        (1 << 6) | (len >> 11),
-        (len >> 3) & 0xff,
-        ((len & 7) << 5) | 0x1f,
-        0xfc,
-        ...f,
-      ]);
-    });
-    const blob = new Blob(adts, { type: 'audio/aac' });
-    const decodes = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await blob.arrayBuffer()).then(
-      () => true,
-      () => false,
-    );
-    const up = { id: 't1', n: 1, take: { blob, mime: 'audio/aac', ms: 3000, peaks: [], key: 'fvrec:x' } };
-    await window.RecFileSqueeze.take(up);
-    return { decodes, before: blob.size, after: up.take.blob.size, mime: up.take.mime, same: up.take.blob === blob };
-  });
-  test.skip(!made, 'this browser cannot make an AAC file to test with');
-  if (made.decodes) {
-    expect(made.mime).toBe('audio/webm');
-    expect(made.after).toBeLessThan(made.before);
-  } else {
-    // A browser that cannot read AAC (Chromium without its licensed codecs) keeps the take exactly as it was.
-    expect(made).toEqual(expect.objectContaining({ mime: 'audio/aac', same: true }));
-  }
 });
 
 test('with the flag off nothing a student sees changes, and the squeeze worker is never started', async ({ page }) => {

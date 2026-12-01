@@ -149,7 +149,9 @@ window.RecFileSqueeze = (function () {
     var Q = window.AudioSqueeze;
     if (!t || !t.blob || !t.key || !sqOn() || Q.isOpus(t.mime) || Q.small()) return Promise.resolve();
     up.what = window.RecFileKind.sizeText(t.blob.size);
-    return sqRun(up, t.blob, false).then(function (res) {
+    // always: a take is squeezed for one format, not for size (the recorder already made it 32 kbps, so Opus is
+    // about the same size and the bigger rule would keep nearly every AAC take as it was).
+    return sqRun(up, t.blob, true).then(function (res) {
       if (!res) return;
       t.blob = res.blob;
       t.mime = res.mime;

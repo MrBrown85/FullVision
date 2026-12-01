@@ -160,7 +160,7 @@
    */
   async function sqUnpack(m) {
     var src = scope.AudioSqueezeRead.readOpus(new Uint8Array(await m.blob.arrayBuffer()));
-    if (src.packets.length * 20 > m.maxMs + 60000) throw sqStop('long');
+    if (src.packets.length * 20 > m.maxMs) throw sqStop('long');
     var dec = await Opus.decoder(PLAY_RATE);
     var skip = Math.round((src.preSkip * PLAY_RATE) / 48000);
     /** @type {Blob[]} */ var blobs = [];
