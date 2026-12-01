@@ -97,7 +97,9 @@ test('every surface a student or family reads names a proficiency and shows no s
   expect(quick).toMatch(WORD);
   expect(noFigure(quick)).toBeNull();
   // The list is longer since Demo Mode gained two pieces (Dec 1 2026): Overall Proficiency is on a further side.
-  await expect(page.locator('.report-sheet .gr-term-grade').first()).toHaveText(WORD);
+  // That student's own sheets (picked alone by sheetOf), not whoever's is first.
+  await sheetOf(page, at.name);
+  await expect(page.locator('.sheet-student', { hasText: at.name }).locator('.gr-term-grade').first()).toHaveText(WORD);
   for (const key of ['fb-rubrics', 'fb-comments', 'fb-observations'])
     await page.locator(`#studio-palette [data-action="oneSwitch"][data-part="${key}"]`).click();
   await expect(page.locator('.report-sheet.fb-sheet').first()).toBeVisible();
@@ -174,7 +176,10 @@ test('the student page and the reports say the same for the same student', async
   await page.getByRole('tab', { name: 'Print Reports' }).click();
   await expect(page.locator('.report-sheet').first()).toBeVisible();
   // Overall Proficiency is on a further side of the list since Demo Mode gained two pieces (Dec 1 2026).
-  const course = (await page.locator('.report-sheet .gr-term-grade').first().innerText()).trim();
+  await sheetOf(page, at.name);
+  const course = (
+    await page.locator('.sheet-student', { hasText: at.name }).locator('.gr-term-grade').first().innerText()
+  ).trim();
   expect(course).toMatch(WORD);
   await page.evaluate(layout => saveReportConfig('sci8', layout), ONE_BLOCK);
   await page.reload();

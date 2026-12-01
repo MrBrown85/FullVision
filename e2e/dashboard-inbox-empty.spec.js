@@ -150,8 +150,7 @@ test('nothing waiting: the tile is one 64 px line and Bulletins takes the column
   // Wider, the chips are the pieces still taking work (two at most); a click shows Roll Call on one.
   const taking = await page.evaluate(() => DashInboxQueue.build(getActiveCourse(), {}).taking.slice(0, 2));
   expect(taking.length).toBeGreaterThan(0);
-  // 2000 wide: with Work Together and recordings on by default (Dec 1 2026) the second piece's longer title needs it.
-  await page.setViewportSize({ width: 2000, height: 900 });
+  await page.setViewportSize({ width: 1700, height: 900 });
   const chips = page.locator('.dash-inbox-chip:visible');
   await expect(chips).toHaveCount(taking.length);
   await expect(chips.first()).toContainText(taking[0].notin + ' Not In');

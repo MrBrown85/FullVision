@@ -72,6 +72,9 @@
   background: var(--active-light);
 }
 .dash-inbox-chip-title {
+  /* A long title is cut with an ellipsis so two chips fit the one-line tile at 1700 px; the full text is the chip's title
+     and aria-label (DashInbox). */
+  max-width: 9ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

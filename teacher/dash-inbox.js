@@ -224,6 +224,8 @@ window.DashInbox = (function () {
           esc(t.aid) +
           '" aria-label="' +
           esc(t.title + ', ' + t.notin + ' Not In. See Who.') +
+          '" title="' +
+          esc(t.title + ', ' + t.notin + ' Not In') +
           '"><span class="dash-inbox-chip-title">' +
           esc(t.title) +
           '</span><b>' +
