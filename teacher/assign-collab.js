@@ -514,7 +514,7 @@ window.AssignCollab = (function () {
   }
   function collabDrop(e, toGroup) {
     e.preventDefault();
-    var dropEl = e.target.closest('[data-collab-drop]');
+    var dropEl = (e.target.nodeType === 3 ? e.target.parentElement : e.target).closest('[data-collab-drop]');
     if (dropEl) dropEl.classList.remove('drag-over');
     if (_dragSid == null || _dragFromGroup === toGroup) return;
     var arr = newCollaboration === 'pair' ? collabPairs : collabGroups;
