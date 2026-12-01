@@ -1,0 +1,12 @@
+{
+  "lines": 1094,
+  "functions": {
+    "_cmApplyReviewToMap": 137,
+    "_cmBuildCompReview": 104,
+    "_cmCompReviewSummary": 107,
+    "_cmRenderCompReview": 300,
+    "_cmRenderCompReview > group callback 1": 70,
+    "_cmRenderCompReview > group callback 3": 56,
+    "cmCompReviewApply": 65
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "lines": 3113,
+  "functions": {
+    "_calibrationHtml": 101,
+    "_compGoalsHtml": 91,
+    "_compGoalsHtml > forEach callback 2": 54,
+    "_compRowHtml": 76,
+    "_compsTabHtml": 81,
+    "_coreSelfHtml": 194,
+    "_coreSelfHtml > forEach callback 3": 54,
+    "_coreSelfHtml > forEach callback 4": 55,
+    "_grControlsHtml": 56,
+    "_grGroupsHtml": 77,
+    "_handleClick": 177,
+    "_ovAllHtml": 59,
+    "_ovGradeHtml": 53,
+    "_ovItemHtml": 56,
+    "_ovOpenHtml": 56,
+    "_ovPicture": 94,
+    "_profileTabHtml": 54,
+    "_reflBlockHtml": 74,
+    "_rubricTableHtml": 70,
+    "render": 116
+  }
+}

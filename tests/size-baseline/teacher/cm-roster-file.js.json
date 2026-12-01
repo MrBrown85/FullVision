@@ -1,0 +1,9 @@
+{
+  "lines": 573,
+  "functions": {
+    "_rosterGuess": 68,
+    "rosterImportTable": 89,
+    "rosterRowsFromTable": 102,
+    "rosterRowsFromTable > forEach callback 1": 65
+  }
+}

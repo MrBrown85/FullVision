@@ -1,0 +1,8 @@
+{
+  "lines": 1159,
+  "functions": {
+    "feedbackOf": 51,
+    "loadRevisionPages": 71,
+    "loadRevisionPages > forEach callback 1": 51
+  }
+}
