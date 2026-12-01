@@ -332,6 +332,10 @@ test.describe('Listen to Your Work plays', () => {
   });
 
   test('the real player plays from the start, and Back returns to Your Feedback', async ({ page }) => {
+    test.skip(
+      test.info().project.name.startsWith('webkit'),
+      'Playwright’s WebKit does not play sound: the screens are proved there, the sound in Chromium',
+    );
     await feedback(page);
     await page.getByRole('button', { name: /Listen to Your Work/ }).click();
     await page.getByRole('button', { name: 'Play', exact: true }).click();
