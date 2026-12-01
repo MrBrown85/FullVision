@@ -32,7 +32,7 @@ NEW1 = ['public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)', 'pu
 RELIED2 = ['student_submit._send_session(text,uuid)', 'student_submit._session_class(text,uuid)', 'public._grade_return_lock_first(uuid)',
            'student_submit._work_window(uuid)', 'student_submit._group_members(uuid,uuid)', 'student_submit._grading_started(uuid,uuid)',
            'public._grade_return_holds(uuid)', 'public._work_drop_expired(uuid)', 'student_submit._write_limit(uuid,text,integer)',
-           'public._work_class_full(uuid,jsonb)', 'public._work_hold()', 'public._fv_timezone(text)', 'student_submit._listed(assessment,date)',
+           'public._work_class_full(uuid,jsonb)', 'public._work_hold()', 'public._fv_timezone(text)', 'student_submit._listed(public.assessment,date)',
            'student_submit._returned_grade(uuid,uuid)', 'public._rec_keep_ok(jsonb,integer)', 'public._rec_peaks_ok(jsonb)',
            'public._rec_transcript_ok(jsonb)', 'public._rec_kept_ms(jsonb)']
 HELPERS2 = ['student_submit._rec_members(uuid,uuid)', 'student_submit._rec_ctx(text,uuid,uuid,boolean)', 'student_submit._rec_sent(uuid,uuid[])',

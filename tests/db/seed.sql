@@ -195,6 +195,28 @@ begin
                  values ($1, $2, $2::text || ''/'' || $1::text || ''.docx'', ''ready'', 1000, repeat(''c'', 64), ''student'', now())'
            using sub, c;
     end if;
+    -- A recording's part, the recording sent with the first submission, a comment at a moment, a teacher's
+    -- transcript and a link, once 2026120101 is applied (until then the tables are missing).
+    if to_regclass('public.recording_part') is not null then
+        execute 'insert into public.recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, speakers,
+                                                    mime, declared_bytes, bytes, status, path, request_id, ready_at)
+                 select x, $1, $2, $3, 1, left($4, 30), 1000, ''[[0,1000]]''::jsonb, array[$3], ''audio/webm'', 100, 100, ''ready'',
+                        $1::text || ''/'' || $2::text || ''/'' || $3::text || ''/'' || x::text, gen_random_uuid(), now()
+                   from gen_random_uuid() x'
+           using c, a_prof, e1, p_mark || ' Part';
+        execute 'insert into public.submission_recording (submission_id, course_id, parts, ms, sent_by, request_id)
+                 values ($1, $2, jsonb_build_array(jsonb_build_object(''id'', $4::text)), 1000, $3, gen_random_uuid())'
+           using sub, c, e1, p_mark;
+        execute 'insert into public.recording_comments (submission_id, comments, rev)
+                 values ($1, jsonb_build_array(jsonb_build_object(''id'', ''a'', ''at'', 0, ''crit'', null, ''text'', $2::text)), 1)'
+           using sub, p_mark || ' Comment';
+        execute 'insert into public.recording_transcript (submission_id, transcript)
+                 values ($1, jsonb_build_object(''lang'', ''en'', ''lines'', jsonb_build_array(jsonb_build_object(''at'', 0, ''part'', ''p'', ''text'', $2::text))))'
+           using sub, p_mark || ' Words';
+        execute 'insert into public.submission_link (submission_id, course_id, url, sent_by, request_id)
+                 values ($1, $2, ''https://example.com/'' || md5($4), $3, gen_random_uuid())'
+           using sub, c, e1, p_mark;
+    end if;
     -- When the class was last opened, once 2026111704 is applied (until then the table is missing).
     if to_regclass('public.course_opened') is not null then
         execute 'insert into public.course_opened (course_id) values ($1) on conflict do nothing' using c;
