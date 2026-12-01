@@ -66,8 +66,13 @@ for (const width of [320, 390, 430]) {
       await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
     });
 
-    test('a second person appears, remove, leave', async ({ page }) => {
+    test('a second person appears, remove, leave', async ({ page, browserName }) => {
       const errors = await toSend(page, 'started');
+      // GitHub's runners are several times slower than a Mac: the same run with the CPU slowed four times.
+      if (browserName === 'chromium' && width === 390) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      }
       await page.getByRole('button', { name: /^Your Group/ }).click();
       await expect(page.getByRole('heading', { name: 'Your Group’s Code' })).toBeVisible();
       await expect(page.getByText('In Your Group · 3')).toBeVisible();
