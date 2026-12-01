@@ -87,6 +87,7 @@ export const OWNERS = {
   'public.submission': 'rls_test.of_course(t.course_id)',
   'public.submission_file': 'rls_test.of_submission(t.submission_id)',
   'public.submission_file_removal': 'rls_test.of_course(t.course_id)',
+  'public.submission_original': 'rls_test.of_course(t.course_id)',
   'public.submission_writing': 'rls_test.of_submission(t.submission_id)',
   'public.support_report': 't.teacher_id',
   'public.tag': 'rls_test.of_section(t.section_id)',

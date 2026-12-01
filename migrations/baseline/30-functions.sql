@@ -1980,6 +1980,10 @@ begin
          using submission s
          where s.id = f.submission_id and s.course_id = p_course_id and s.state = 'sent' and f.created_at < _cutoff;
         get diagnostics _pages = row_count;
+        -- 2026113001: a Word file's original goes with the pages, by the same rule.
+        delete from submission_original o
+         using submission s
+         where s.id = o.submission_id and s.course_id = p_course_id and s.state = 'sent' and o.started_at < _cutoff;
         perform set_config('fv.work_removal_reason', '', true);
         if _pages > 0 then
             perform _photo_log(p_course_id, 'keep_photos_until', _pages,
@@ -2571,6 +2575,27 @@ AS $function$
      where s.id = p_submission_id;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._submission_original_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- An original going, by any path (its submission unsent, replaced, deleted or expired; its class or teacher
+-- purged; Keep Photos Until; an upload not finished in two hours): its file is queued for deletion, as a page is.
+-- The queue deletes it again once any link to it has died (link_dies_at), so an upload that lands late goes too.
+begin
+    insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
+    values ('work-originals', old.path, old.course_id,
+            coalesce(nullif(current_setting('fv.work_removal_reason', true), ''), 'row_deleted'),
+            old.started_at + _work_hold() + interval '2 hours 10 minutes')
+    on conflict (bucket, path) do update
+        set done = false, removed_at = null, tries = 0, last_try_at = null, reason = excluded.reason,
+            queued_at = now(), link_dies_at = greatest(submission_file_removal.link_dies_at, excluded.link_dies_at);
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._submission_same_class()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2927,6 +2952,9 @@ begin
     delete from submission
      where course_id = p_course_id and state = 'sending' and created_at < now() - _work_hold();
     get diagnostics _n = row_count;
+    -- 2026113001: a Word file's original not finished in two hours goes too (its trigger queues the file).
+    delete from submission_original
+     where course_id = p_course_id and status = 'uploading' and started_at < now() - _work_hold();
     perform set_config('fv.work_removal_reason', '', true);
     return _n;
 end;
@@ -3420,6 +3448,103 @@ begin
     end if;
     perform fv_idem_store(p_idempotency_key, 'add_rubric_overall_comment', _list);
     return _list;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.add_student_writing(p_assessment_id uuid, p_enrollment_id uuid, p_body jsonb, p_mode text DEFAULT 'new'::text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- A teacher hands in writing for a student (2026113001): Add Work with a Word file, turned into writing in the
+-- teacher's browser. Answers as start_work_upload does for pages, under the same class lock; see the file's header.
+declare
+    _cached jsonb;
+    _course uuid;
+    _sent   submission%rowtype;
+    _plain  text;
+    _id     uuid;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'assessment not found' using errcode = 'P0002';
+    end if;
+    select a.course_id into _course from assessment a where a.id = p_assessment_id;
+    if not fv_owns_enrollment(p_enrollment_id)
+       or not exists (select 1 from enrollment e
+                       where e.id = p_enrollment_id and e.course_id = _course and e.withdrawn_at is null) then
+        raise exception 'student not found' using errcode = 'P0002';
+    end if;
+    if coalesce(p_mode, '') not in ('new', 'add', 'replace') then
+        raise exception 'mode must be new, add or replace' using errcode = '22023';
+    end if;
+    -- The writing's rule, before anything is locked: 22023 with a plain message on anything it refuses.
+    _plain := _writing_plain(p_body);
+    if length(_plain) = 0 then
+        raise exception 'the writing is empty' using errcode = '22023';
+    end if;
+    if length(_plain) > 60000 or octet_length(p_body::text) > 600000 then
+        raise exception 'the writing is over 60,000 characters' using errcode = '22023';
+    end if;
+
+    perform _grade_return_lock_first(_course);
+    -- Asked under the lock: the same request sent twice at once waits here, and the second is a repeat.
+    _cached := fv_idem_check(p_idempotency_key, 'add_student_writing');
+    if _cached is not null then return _cached; end if;
+    if not exists (select 1 from assessment a where a.id = p_assessment_id)
+       or not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.withdrawn_at is null) then
+        -- deleted while this call waited for the class
+        raise exception 'assessment not found' using errcode = 'P0002';
+    end if;
+    perform _work_drop_expired(_course);
+    select * into _sent from submission
+     where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id and state = 'sent'
+     order by version desc limit 1;
+    -- What the screen cannot know for sure when it asks: answers, not errors, and not remembered.
+    if p_mode = 'new' and _sent.id is not null then
+        return jsonb_build_object('result', 'already_sent', 'submission', _submission_json(_sent.id) - 'intent' - 'target_id');
+    end if;
+    if p_mode in ('add', 'replace') and _sent.id is null then
+        return jsonb_build_object('result', 'nothing_sent');
+    end if;
+    if p_mode = 'add' and _sent.on_paper then
+        return jsonb_build_object('result', 'on_paper', 'submission', _submission_json(_sent.id) - 'intent' - 'target_id');
+    end if;
+    if p_mode = 'add' and exists (select 1 from submission_writing w where w.submission_id = _sent.id) then
+        return jsonb_build_object('result', 'has_writing', 'submission', _submission_json(_sent.id) - 'intent' - 'target_id');
+    end if;
+
+    if p_mode = 'add' then
+        insert into submission_writing (submission_id, body, plain, chars, draft_rev)
+        values (_sent.id, p_body, _plain, length(_plain), null);
+        update submission set updated_at = now() where id = _sent.id;
+        _id := _sent.id;
+    else
+        -- An upload this teacher started for the piece and never finished goes, as start_work_upload does.
+        perform set_config('fv.work_removal_reason', 'abandoned', true);
+        delete from submission
+         where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id and state = 'sending' and sent_by = 'teacher';
+        perform set_config('fv.work_removal_reason', '', true);
+        _id := _work_begin(_course, p_assessment_id, p_enrollment_id, 'teacher', 'new', null, '[]'::jsonb,
+                           null, null, false, null, p_idempotency_key);
+        insert into submission_writing (submission_id, body, plain, chars, draft_rev)
+        values (_id, p_body, _plain, length(_plain), null);
+        if p_mode = 'replace' then
+            -- Replace Them, as finish_work_upload does it: the student's writing goes back to the draft (a newer
+            -- draft is kept), and the work that was in goes with its photos.
+            perform _writing_back_to_draft(_sent.id);
+            perform set_config('fv.work_removal_reason', 'replace', true);
+            delete from submission where id = _sent.id;
+            perform set_config('fv.work_removal_reason', '', true);
+        end if;
+        update submission
+           set state = 'sent', version = coalesce(_sent.version, version), sent_at = now(), updated_at = now()
+         where id = _id;
+    end if;
+    _cached := jsonb_build_object('result', 'sent', 'submission', _submission_json(_id) - 'intent' - 'target_id');
+    perform fv_idem_store(p_idempotency_key, 'add_student_writing', _cached);
+    return _cached;
 end;
 $function$;
 
@@ -7242,6 +7367,8 @@ begin
                'version', s.version, 'sent_at', s.sent_at, 'body', w.body, 'chars', w.chars,
                'comments', coalesce(c.working->'comments', '[]'::jsonb), 'rev', coalesce(c.working_rev, 0),
                'given_rev', c.given_rev,
+               -- 2026113001: the Word file it came from, when one is kept
+               'original_bytes', (select o.bytes from submission_original o where o.submission_id = s.id and o.status = 'ready'),
                'waiting', c.given_rev is distinct from c.working_rev
                           and not (c.given is null and jsonb_array_length(coalesce(c.working->'comments', '[]'::jsonb)) = 0)
                           and a.students_see_markup)
@@ -13603,6 +13730,131 @@ CREATE OR REPLACE FUNCTION student_submit._norm(p text)
  SET search_path TO ''
 AS $function$ select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._original_begin(p_submission_id uuid, p_bytes bigint, p_by text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- An original for a sent submission that carries writing and has no original ready: an unfinished one is
+-- replaced. Answers the one name to upload to. The caller has checked who may.
+declare
+    _s submission%rowtype;
+begin
+    if p_bytes is null or p_bytes not between 1 and 20971520 then
+        raise exception 'an original is 1 byte to 20 MB' using errcode = '22023';
+    end if;
+    select * into _s from submission where id = p_submission_id and state = 'sent';
+    if _s.id is null or not exists (select 1 from submission_writing w where w.submission_id = _s.id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    perform _grade_return_lock_first(_s.course_id);
+    if exists (select 1 from submission_original o where o.submission_id = _s.id and o.status = 'ready') then
+        return jsonb_build_object('ok', false, 'error', 'has_original');
+    end if;
+    perform set_config('fv.work_removal_reason', 'restarted', true);
+    delete from submission_original where submission_id = _s.id;
+    perform set_config('fv.work_removal_reason', '', true);
+    insert into submission_original (submission_id, course_id, path, status, bytes, added_by)
+    values (_s.id, _s.course_id, _s.course_id::text || '/' || _s.id::text || '.docx', 'uploading', p_bytes, p_by);
+    return jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', _s.course_id::text || '/' || _s.id::text || '.docx',
+                              'finish_by', now() + _work_hold());
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._original_drop(p_submission_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The edge function read the stored file and it was not a Word document it accepts: the row goes, and its
+-- trigger queues the file for deletion. A ready original is never dropped here.
+begin
+    perform set_config('fv.work_removal_reason', 'refused', true);
+    delete from submission_original where submission_id = p_submission_id and status = 'uploading';
+    perform set_config('fv.work_removal_reason', '', true);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._original_end(p_submission_id uuid, p_bytes bigint, p_sha256 text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The edge function read the stored file and found it a Word document: the original is ready, with the size
+-- and fingerprint it measured. Past two hours it is not taken (the next expiry deletes it).
+declare
+    _o submission_original%rowtype;
+begin
+    if p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' or p_bytes is null or p_bytes not between 1 and 20971520 then
+        raise exception 'a finish is the stored size and its sha256' using errcode = '22023';
+    end if;
+    select * into _o from submission_original where submission_id = p_submission_id for update;
+    if _o.submission_id is null then
+        return jsonb_build_object('ok', false, 'error', 'gone');
+    end if;
+    if _o.status = 'ready' then
+        return jsonb_build_object('ok', true, 'bytes', _o.bytes);
+    end if;
+    if _o.started_at < now() - _work_hold() then
+        return jsonb_build_object('ok', false, 'error', 'gone');
+    end if;
+    update submission_original set status = 'ready', bytes = p_bytes, sha256 = p_sha256, ready_at = now()
+     where submission_id = p_submission_id;
+    return jsonb_build_object('ok', true, 'bytes', p_bytes);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._original_mine(p_session_token text, p_enrollment_id uuid, p_submission_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A student's own writing, sent by them in the last two hours: null when it is; else the answer.
+declare
+    _in jsonb := _send_session(p_session_token, p_enrollment_id);
+begin
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    if not exists (select 1 from submission s
+                    where s.id = p_submission_id and s.enrollment_id = p_enrollment_id and s.state = 'sent'
+                      and s.sent_by = 'student' and s.sent_at > now() - _work_hold()) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._original_teachers(p_teacher_id uuid, p_submission_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- The submission is sent, in a class of this teacher's that is not in the trash, and the teacher is not deleted.
+    select exists (select 1 from submission s
+                     join course c on c.id = s.course_id
+                     join teacher t on t.id = c.teacher_id
+                    where s.id = p_submission_id and s.state = 'sent' and c.teacher_id = p_teacher_id
+                      and c.deleted_at is null and t.deleted_at is null);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._original_uploading(p_submission_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- Where an unfinished original is, for the edge function to read before a finish.
+    select coalesce((select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path)
+                       from submission_original o where o.submission_id = p_submission_id and o.status = 'uploading'),
+                    jsonb_build_object('ok', false, 'error', 'gone'));
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._part(p_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -15010,6 +15262,58 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.original_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+declare
+    _no jsonb := _original_mine(p_session_token, p_enrollment_id, p_submission_id);
+begin
+    if _no is not null then return _no; end if;
+    if p_sha256 is null then
+        perform _original_drop(p_submission_id);
+        return jsonb_build_object('ok', false, 'error', 'not_word');
+    end if;
+    return _original_end(p_submission_id, p_bytes, p_sha256);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.original_start(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A student keeps the Word file their writing came from (2026113001): for their own writing, sent in the last
+-- two hours. Answers the one name to upload to.
+declare
+    _no jsonb := _original_mine(p_session_token, p_enrollment_id, p_submission_id);
+    _lim jsonb;
+begin
+    if _no is not null then return _no; end if;
+    _lim := _write_limit((_session_class(p_session_token, p_enrollment_id)->>'card_id')::uuid, 'writing', 900);
+    if _lim is not null then return _lim; end if;
+    return _original_begin(p_submission_id, p_bytes, 'student');
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Before a student's finish: where their unfinished original is (the edge function reads it from there only).
+declare
+    _no jsonb := _original_mine(p_session_token, p_enrollment_id, p_submission_id);
+begin
+    if _no is not null then return _no; end if;
+    return _original_uploading(p_submission_id);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -16403,6 +16707,81 @@ CREATE OR REPLACE FUNCTION student_submit.send_start(p_session_token text, p_enr
 AS $function$
     select student_submit._send_begin('new', p_session_token, p_enrollment_id, p_assessment_id, p_pages,
                                       p_note, p_followed_plan, p_request_id);
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.teacher_original_finish(p_teacher_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+begin
+    if not _original_teachers(p_teacher_id, p_submission_id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    if p_sha256 is null then
+        perform _original_drop(p_submission_id);
+        return jsonb_build_object('ok', false, 'error', 'not_word');
+    end if;
+    return _original_end(p_submission_id, p_bytes, p_sha256);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.teacher_original_link(p_teacher_id uuid, p_submission_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- The name of a ready original, for the class's teacher only, with the piece's title and the student's name
+-- for the downloaded file's name. The edge function makes a 60-second link that downloads it, never shows it.
+declare
+    _r jsonb;
+begin
+    if not _original_teachers(p_teacher_id, p_submission_id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select jsonb_build_object('ok', true, 'bucket', 'work-originals', 'path', o.path, 'bytes', o.bytes,
+                              'title', a.title, 'first', st.first_name, 'last', st.last_name)
+      into _r
+      from submission_original o
+      join submission s on s.id = o.submission_id
+      join assessment a on a.id = s.assessment_id
+      join enrollment e on e.id = s.enrollment_id
+      join student st on st.id = e.student_id
+     where o.submission_id = p_submission_id and o.status = 'ready';
+    return coalesce(_r, jsonb_build_object('ok', false, 'error', 'not_found'));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.teacher_original_start(p_teacher_id uuid, p_submission_id uuid, p_bytes bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- A teacher keeps the Word file of writing they handed in or that is in their class (2026113001). The edge
+-- function gives the teacher's id from Auth.
+begin
+    if not _original_teachers(p_teacher_id, p_submission_id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return _original_begin(p_submission_id, p_bytes, 'teacher');
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.teacher_original_where(p_teacher_id uuid, p_submission_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+begin
+    if not _original_teachers(p_teacher_id, p_submission_id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return _original_uploading(p_submission_id);
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit.unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
