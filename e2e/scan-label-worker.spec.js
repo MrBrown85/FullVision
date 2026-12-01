@@ -53,10 +53,10 @@ async function open(page) {
 }
 
 /* Each page read before, in the worker (all at once: answers must come back to their own page), and here. */
-async function compare(page, set, args) {
+async function compare(page, set, args, pick = [0, Infinity]) {
   return page.evaluate(
-    async ({ set, args }) => {
-      const pages = await window.StickerPages[set](...args);
+    async ({ set, args, pick }) => {
+      const pages = (await window.StickerPages[set](...args)).slice(pick[0], pick[1] === null ? undefined : pick[1]);
       const answer = p =>
         p.then(
           g => g,
@@ -78,7 +78,7 @@ async function compare(page, set, args) {
         rows: pages.map((p, i) => ({ name: p.name, before: before[i], worker: worker[i], here: here[i] })),
       };
     },
-    { set, args },
+    { set, args, pick: [pick[0], Number.isFinite(pick[1]) ? pick[1] : null] },
   );
 }
 
@@ -91,9 +91,10 @@ function same(out) {
   return out.rows;
 }
 
-test('the unit tests’ pages read the same before, in the worker and on the page', async ({ page }) => {
+// The unit tests' pages, in two halves so each test stays well inside the time limit on GitHub's runners.
+test('the unit tests’ sticker pages read the same before, in the worker and on the page', async ({ page }) => {
   await open(page);
-  const rows = same(await compare(page, 'unit', []));
+  const rows = same(await compare(page, 'unit', [], [0, 9]));
   const by = Object.fromEntries(rows.map(r => [r.name, r.before]));
   // What the yardstick says, so a reader that finds nothing anywhere cannot pass.
   expect(by['a sticker']).toEqual({ code: 'K7M4QX2PABCD', upsideDown: false, turn: 0 });
@@ -101,6 +102,13 @@ test('the unit tests’ pages read the same before, in the worker and on the pag
   expect(by['two different stickers']).toBeNull();
   expect(by['the same sticker twice']).toMatchObject({ code: 'ZZZZYYYYXXXX' });
   expect(by['no code']).toBeNull();
+});
+
+test('the unit tests’ codes that are not stickers read the same, and are never taken', async ({ page }) => {
+  await open(page);
+  const rows = same(await compare(page, 'unit', [], [9, Infinity]));
+  expect(rows).toHaveLength(8);
+  expect(rows.map(r => r.before)).toEqual(Array(8).fill(null));
 });
 
 test('small scanned pages read the same: turned, upside down, damaged, two stickers, none', async ({ page }) => {
@@ -112,9 +120,9 @@ test('small scanned pages read the same: turned, upside down, damaged, two stick
   expect(by['small: turned 270°']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: false, turn: 270 });
   expect(by['small: upside down']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: true, turn: 180 });
   expect(by['small: a handout QR and a sticker']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
-  // Today's reader looks for a second sticker on the whole page only, and on a scanned page it can miss a
-  // small one: here it names the first. Kept exactly (the worker must not change an answer); see issue 1881.
-  expect(by['small: two different stickers']).toEqual({ code: 'QRSTUVWXYZ23', upsideDown: false, turn: 0 });
+  // 'small: two different stickers' is only compared, not pinned: today's reader looks for a second sticker
+  // on the whole page only, and whether it sees this small one there depends on the browser's JPEG decoding
+  // (Chromium names the first sticker, WebKit names no one). The worker must give what the old reader gave.
   expect(by['small: the same sticker twice']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
   expect(by['small: a torn sticker']).toBeNull();
   expect(by['small: no sticker']).toBeNull();
