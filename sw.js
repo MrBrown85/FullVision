@@ -59,7 +59,7 @@ const PRECACHE_URLS = [
   '/vendor/pdfjs/pdf.min.js',
   '/vendor/pdfjs/pdf.worker.min.js',
   // Making a recording smaller on the device (shared/audio-squeeze.js, slice A12): its worker and what the
-  // worker loads. libopus itself (vendor/opus/opus.wasm, 331 KB) is not here: it is fetched the first time a
+  // worker loads. libopus itself (vendor/opus/opus.wasm, 310 KB) is not here: it is fetched the first time a
   // recording is squeezed, so a visitor who never records never downloads it.
   '/shared/audio-squeeze-worker.js',
   '/shared/audio-squeeze-pcm.js',

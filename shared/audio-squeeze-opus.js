@@ -13,9 +13,9 @@
    application rather than VOIP because a recording can be a song made in GarageBand as well as a voice; libopus
    still finds speech and codes it as speech (its own signal analysis).
 
-   The page's policy has no 'wasm-unsafe-eval'. A worker file is not a page: Netlify's edge function sets no
-   policy on .js files (netlify.toml excludes them), so the module compiles here. e2e/audio-squeeze.spec.js
-   runs this under the live site's headers in Chromium and WebKit. */
+   The pages' policy has no 'wasm-unsafe-eval'. The worker has a policy of its own (_headers): this site's files,
+   and 'wasm-unsafe-eval' so the module compiles here and nowhere else. e2e/audio-squeeze-guards.spec.js serves
+   the worker with that header in Chromium and WebKit, and shows the module will not compile without it. */
 (function (root) {
   'use strict';
   var WASM = '/vendor/opus/opus.wasm';
@@ -29,22 +29,33 @@
   /** @type {Promise<any> | null} */
   var loading = null;
 
+  /**
+   * Every import the module asks for, as a function that does nothing. libopus itself needs none; Emscripten adds
+   * a few stubs (fd_write and the like, for printing, which libopus never does), and which ones depends on the
+   * build. So this works with the prebuilt file and with one built by scripts/build-opus-wasm.sh.
+   * @param {WebAssembly.Module} mod
+   */
+  function stubs(mod) {
+    /** @type {Record<string, Record<string, Function>>} */ var out = {};
+    WebAssembly.Module.imports(mod).forEach(function (i) {
+      if (i.kind !== 'function') throw new Error('wasm import ' + i.module + '.' + i.name);
+      (out[i.module] = out[i.module] || {})[i.name] = () => 0;
+    });
+    return out;
+  }
+
   /** The WebAssembly module's exports, compiled once per worker. */
   function wasm() {
     if (loading) return loading;
-    /** @type {any} */ var ex = null;
-    var imports = {
-      wasi_snapshot_preview1: { fd_seek() {}, fd_write() {}, fd_close() {}, proc_exit() {} },
-      env: { emscripten_notify_memory_growth() {} },
-    };
     loading = fetch(WASM)
       .then(r => {
         if (!r.ok) throw new Error('wasm');
         return r.arrayBuffer();
       })
-      .then(bytes => WebAssembly.instantiate(bytes, imports))
-      .then(res => {
-        ex = res.instance.exports;
+      .then(bytes => WebAssembly.compile(bytes))
+      .then(mod => WebAssembly.instantiate(mod, /** @type {any} */ (stubs(mod))))
+      .then(inst => {
+        var ex = /** @type {any} */ (inst.exports);
         if (ex._initialize) ex._initialize();
         return ex;
       });
