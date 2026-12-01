@@ -58,9 +58,9 @@ window.GraderAudioComments = (function () {
   }
 
   /** One comment's row; an earlier one says where it now falls. @param {any} s @param {any} c */
-  function rowHtml(s, c) {
+  function graRowHtml(s, c) {
     var earlier = s.again && s.earlier && s.earlier.indexOf(c.id) >= 0;
-    return H.commentHtml({
+    return H.graCommentHtml({
       id: c.id,
       time: RM.fmt(c.at),
       crit: critName(s, c.crit),
@@ -72,32 +72,32 @@ window.GraderAudioComments = (function () {
   }
 
   /** A heading and its rows. @param {string} title @param {string} rows */
-  function section(title, rows) {
+  function graSection(title, rows) {
     return '<h3 class="gra-h">' + esc(title) + '</h3>' + rows;
   }
 
   /** The list: one under "Comments on the Recording", or for a recording sent again the earlier ones then the new. @param {any} s */
-  function listHtml(s) {
+  function graListHtml(s) {
     var list = s.comments;
     if (!list.length)
-      return section(
+      return graSection(
         'Comments on the Recording',
         '<p class="gra-empty">Press C while it plays to comment at that moment.</p>',
       );
     if (!s.again)
-      return section('Comments on the Recording', list.map((/** @type {any} */ c) => rowHtml(s, c)).join(''));
+      return graSection('Comments on the Recording', list.map((/** @type {any} */ c) => graRowHtml(s, c)).join(''));
     var isEarlier = (/** @type {any} */ c) => s.earlier.indexOf(c.id) >= 0;
     var old = list
       .filter(isEarlier)
-      .map((/** @type {any} */ c) => rowHtml(s, c))
+      .map((/** @type {any} */ c) => graRowHtml(s, c))
       .join('');
     var fresh = list
       .filter((/** @type {any} */ c) => !isEarlier(c))
-      .map((/** @type {any} */ c) => rowHtml(s, c))
+      .map((/** @type {any} */ c) => graRowHtml(s, c))
       .join('');
     return (
-      (old ? section('Your Comments From ' + (s.again.firstDay || 'the First Time'), old) : '') +
-      (fresh || !old ? section('Comments on the Recording', fresh) : '')
+      (old ? graSection('Your Comments From ' + (s.again.firstDay || 'the First Time'), old) : '') +
+      (fresh || !old ? graSection('Comments on the Recording', fresh) : '')
     );
   }
 
@@ -109,8 +109,8 @@ window.GraderAudioComments = (function () {
     // Typing in a field: the list is left alone until a comment comes or goes.
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
-    // html-safe: GraderAudioHtml.commentHtml escapes every word; the headings go through esc
-    box.innerHTML = listHtml(s);
+    // html-safe: GraderAudioHtml.graCommentHtml escapes every word; the headings go through esc
+    box.innerHTML = graListHtml(s);
   }
 
   /* ── Adding ───────────────────────────────────────────────── */
@@ -121,8 +121,8 @@ window.GraderAudioComments = (function () {
     s.pickerAt = s.player.time();
     if (!s.crits.length) return add(s, null);
     var picker = s.root.querySelector('[data-gra-picker]');
-    // html-safe: GraderAudioHtml.pickerHtml escapes the names
-    picker.innerHTML = H.pickerHtml(RM.fmt(s.pickerAt), s.crits, M.lastCrit(s.comments));
+    // html-safe: GraderAudioHtml.graPickerHtml escapes the names
+    picker.innerHTML = H.graPickerHtml(RM.fmt(s.pickerAt), s.crits, M.lastCrit(s.comments));
     picker.hidden = false;
     var lit = picker.querySelector('.is-last') || picker.querySelector('.gra-pick');
     if (lit) lit.focus();
@@ -212,8 +212,8 @@ window.GraderAudioComments = (function () {
       chip.className = 'gra-moment';
       chip.dataset.at = String(at);
       chip.setAttribute('aria-label', 'Play the recording at ' + time);
-      // html-safe: a fixed icon and a time from RecordingModel.fmt
-      chip.innerHTML = H.icon(H.I.play, 10) + time;
+      // html-safe: a fixed graIcon and a time from RecordingModel.fmt
+      chip.innerHTML = H.graIcon(H.I.play, 10) + time;
       var before = head.querySelector('.rsg-crit-comment');
       head.insertBefore(chip, before);
     });

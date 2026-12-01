@@ -55,8 +55,8 @@ window.GraderAudioEvents = (function () {
     if (!pane || !s.again || s.again.version === v) return;
     G.setVersion(s.again.base, v);
     window.GraderAudioPlay.dispose();
-    // html-safe: GraderAudio.paneHtml escapes every word
-    pane.innerHTML = G.paneHtml(s.cid, s.a, s.st);
+    // html-safe: GraderAudio.graPaneHtml escapes every word
+    pane.innerHTML = G.graPaneHtml(s.cid, s.a, s.st);
     G.mount(pane, s.cid, s.a, s.st);
     var again = pane.querySelector('[data-gra="version"][aria-pressed="true"]');
     if (again) /** @type {HTMLElement} */ (again).focus({ preventScroll: true });
@@ -141,8 +141,8 @@ window.GraderAudioEvents = (function () {
     box.className = 'gra-keys';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Keyboard Keys');
-    // html-safe: GraderAudioHtml.keysHtml is fixed words
-    box.innerHTML = '<h3 class="gra-keys-h">Keys</h3>' + window.GraderAudioHtml.keysHtml();
+    // html-safe: GraderAudioHtml.graKeysHtml is fixed words
+    box.innerHTML = '<h3 class="gra-keys-h">Keys</h3>' + window.GraderAudioHtml.graKeysHtml();
     work.appendChild(box);
     if (btn) btn.setAttribute('aria-expanded', 'true');
   }

@@ -16,7 +16,7 @@ window.GraderAudioAgain = (function () {
   var RM = window.RecordingModel;
 
   /** @param {string} cid @param {string} ts */
-  function dayOf(cid, ts) {
+  function graDayOf(cid, ts) {
     var day = typeof courseDayOf === 'function' ? courseDayOf(cid, ts) : String(ts).slice(0, 10);
     return day ? formatShortDate(day) : '';
   }
@@ -37,14 +37,14 @@ window.GraderAudioAgain = (function () {
       firstParts: firstParts,
       states: states,
       changed: M.changedMs(rec.parts, states, RM.partMs),
-      firstDay: dayOf(cid, firstAt),
-      nowDay: dayOf(cid, nowAt),
+      firstDay: graDayOf(cid, firstAt),
+      nowDay: graDayOf(cid, nowAt),
       nowAt: nowAt,
     };
   }
 
   /** First Time | Sent Again, and Play What Changed. @param {any} again */
-  function barHtml(again) {
+  function graBarHtml(again) {
     var H = window.GraderAudioHtml;
     var seg = (/** @type {string} */ v, /** @type {string} */ words) =>
       '<button type="button" class="seg-btn" data-gra="version" data-version="' +
@@ -61,7 +61,7 @@ window.GraderAudioAgain = (function () {
       '</div>' +
       (again.version === 'now'
         ? '<button type="button" class="gra-changed-btn" data-gra="changed">' +
-          H.icon(H.I.play, 14) +
+          H.graIcon(H.I.play, 14) +
           esc('Play What Changed · ' + RM.fmt(again.changed)) +
           '</button>'
         : '') +
@@ -134,5 +134,5 @@ window.GraderAudioAgain = (function () {
     head.appendChild(chip);
   }
 
-  return { detect: detect, barHtml: barHtml, prepare: prepare, stateOf: stateOf, decorate: decorate };
+  return { detect: detect, graBarHtml: graBarHtml, prepare: prepare, stateOf: stateOf, decorate: decorate };
 })();

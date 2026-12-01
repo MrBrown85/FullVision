@@ -129,10 +129,10 @@ window.GraderAudio = (function () {
   }
 
   /** The pane for a recording: the card, as markup that does not change while it plays. @param {string} cid @param {any} a @param {any} st */
-  function paneHtml(cid, a, st) {
+  function graPaneHtml(cid, a, st) {
     /** @type {any} */ var rec = viewOf(cid, a.id, st.id);
     if (!rec) return '';
-    if (!rec.parts.length) return window.GraderAudioLink.paneHtml(cid, a, st, rec);
+    if (!rec.parts.length) return window.GraderAudioLink.graPaneHtml(cid, a, st, rec);
     var RM = window.RecordingModel;
     var again = rec.again;
     var states = again && again.version === 'now' ? again.states : undefined;
@@ -145,20 +145,20 @@ window.GraderAudio = (function () {
       '<div class="gra" data-key="' +
       esc(rec.viewKey) +
       '">' +
-      (again ? window.GraderAudioAgain.barHtml(again) : '') +
+      (again ? window.GraderAudioAgain.graBarHtml(again) : '') +
       '<div class="gra-card' +
       (again && again.version === 'first' ? ' is-first' : '') +
       '">' +
-      (added ? H.bannerHtml(added.words, added.id) : '') +
-      H.talkHtml(peopleOf(rec)) +
-      H.stripHtml(rows) +
+      (added ? H.graBannerHtml(added.words, added.id) : '') +
+      H.graTalkHtml(peopleOf(rec)) +
+      H.graStripHtml(rows) +
       '<div class="gra-wave" data-gra-wave>' +
       window.AudioWave.html(
         M.barsOf(RM.segments(rec.parts), RM.total(rec.parts), BARS).map(b => b.h),
         { height: 120 },
       ) +
       '</div><div class="gra-ticks" data-gra-ticks></div>' +
-      H.transportHtml() +
+      H.graTransportHtml() +
       '<section class="gra-comments" aria-label="Comments on the Recording"><div data-gra-list></div></section>' +
       '</div></div>'
     );
@@ -191,10 +191,10 @@ window.GraderAudio = (function () {
   }
 
   /** The floating bar's markup: fixed, its state is set on it by `paintBar`; none for a link. @param {string} cid @param {any} a @param {string} sid */
-  function toolsHtml(cid, a, sid) {
+  function graToolsHtml(cid, a, sid) {
     var rec = recOf(cid, a.id, sid);
     if (!rec || !rec.parts.length) return '';
-    return H.toolbarHtml({ rate: 1, skip: false, boost: false });
+    return H.graToolbarHtml({ rate: 1, skip: false, boost: false });
   }
 
   /** A part the teacher has not seen: kept per submission, so the banner says what was added since. @param {string} key @param {any} rec */
@@ -247,8 +247,8 @@ window.GraderAudio = (function () {
     recOf: recOf,
     has: has,
     critsOf: critsOf,
-    paneHtml: paneHtml,
-    toolsHtml: toolsHtml,
+    graPaneHtml: graPaneHtml,
+    graToolsHtml: graToolsHtml,
     markSeen: markSeen,
     peopleOf: peopleOf,
     read: read,

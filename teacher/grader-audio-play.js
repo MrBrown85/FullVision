@@ -211,7 +211,8 @@ window.GraderAudioPlay = (function () {
     if (!b) return;
     b.setAttribute('aria-label', on ? 'Pause' : 'Play');
     b.title = on ? 'Pause (Space)' : 'Play (Space)';
-    b.innerHTML = window.GraderAudioHtml.icon(window.GraderAudioHtml.I[on ? 'pause' : 'play'], 22);
+    // html-safe: a fixed icon from GraderAudioHtml
+    b.innerHTML = window.GraderAudioHtml.graIcon(window.GraderAudioHtml.I[on ? 'pause' : 'play'], 22);
   }
 
   /** @param {any} s */

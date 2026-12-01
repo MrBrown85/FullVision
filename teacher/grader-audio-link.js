@@ -13,7 +13,7 @@ window.GraderAudioLink = (function () {
   var ASK = 'Please send your recording as an audio file, not a link, so I can play it and comment at the moment.';
 
   /** @param {string} url */
-  function hostOf(url) {
+  function graHostOf(url) {
     try {
       return new URL(url).host.replace(/^www\./, '');
     } catch (e) {
@@ -22,7 +22,7 @@ window.GraderAudioLink = (function () {
   }
 
   /** @param {string} at */
-  function sentText(at) {
+  function graSentText(at) {
     var d = new Date(at);
     if (isNaN(d.getTime())) return '';
     var time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(' ', ' ').toLowerCase();
@@ -30,7 +30,7 @@ window.GraderAudioLink = (function () {
   }
 
   /** The link's card. @param {string} cid @param {any} a @param {any} st @param {any} rec */
-  function paneHtml(cid, a, st, rec) {
+  function graPaneHtml(cid, a, st, rec) {
     var url = String(rec.link.url || '');
     var safe = /^https?:\/\//i.test(url);
     var crits = G.critsOf(cid, a);
@@ -38,32 +38,32 @@ window.GraderAudioLink = (function () {
       '<div class="gra gra-link" data-key="' +
       esc([cid, a.id, st.id].join('|')) +
       '"><div class="gra-card"><div class="gra-link-head"><span class="gra-cover" aria-hidden="true">' +
-      H.icon(H.I.link, 28) +
+      H.graIcon(H.I.link, 28) +
       '</span><div class="gra-link-name"><span class="gra-link-title">' +
-      esc(hostOf(url)) +
+      esc(graHostOf(url)) +
       '</span><span class="gra-link-sub">' +
-      esc((rec.link.at ? sentText(rec.link.at) + ' · ' : '') + url) +
+      esc((rec.link.at ? graSentText(rec.link.at) + ' · ' : '') + url) +
       '</span></div>' +
       (safe
         ? '<a class="gra-open" href="' +
           esc(url) +
           '" target="_blank" rel="noopener noreferrer">' +
-          H.icon(H.I.link, 16) +
+          H.graIcon(H.I.link, 16) +
           'Open in a New Tab</a>'
         : '') +
       '</div><section class="gra-comments" aria-label="Comments at a Time"><h3 class="gra-h">Comments at a Time</h3>' +
-      addHtml(crits) +
+      graAddHtml(crits) +
       '<div data-gra-list></div></section>' +
       '<div class="gra-ask"><div class="gra-ask-words"><span class="gra-ask-h">Want the Recording Here?</span>' +
       '<span>With the file you get Skip Silence, a transcript and comments students tap to hear.</span></div>' +
       '<button type="button" class="gra-ask-btn" data-gra-link="ask">' +
-      H.icon(H.I.mic, 16) +
+      H.graIcon(H.I.mic, 16) +
       'Ask for the File</button></div></div></div>'
     );
   }
 
   /** At, a criterion, the words, Add. @param {{ id:string, name:string }[]} crits */
-  function addHtml(crits) {
+  function graAddHtml(crits) {
     return (
       '<div class="gra-add"><label class="gra-add-l" for="gra-at">At</label>' +
       '<input id="gra-at" class="gra-at" value="0:00" inputmode="numeric" autocomplete="off" data-gra-at>' +
@@ -75,7 +75,7 @@ window.GraderAudioLink = (function () {
       '<label class="gra-sr" for="gra-add-text">Comment</label>' +
       '<textarea id="gra-add-text" class="gra-text" rows="1" placeholder="Your comment" data-gra-add-text></textarea>' +
       '<button type="button" class="gra-add-btn" data-gra-link="add">' +
-      H.icon(H.I.comment, 14) +
+      H.graIcon(H.I.comment, 14) +
       'Add</button></div><p class="gra-bad" role="alert" data-gra-bad hidden>Type a time like 2:14.</p>'
     );
   }
@@ -110,11 +110,11 @@ window.GraderAudioLink = (function () {
     var ids = L.comments.map((/** @type {any} */ c) => c.id).join('|');
     if (box.contains(document.activeElement) && box.dataset.ids === ids) return;
     box.dataset.ids = ids;
-    // html-safe: GraderAudioHtml.commentHtml escapes every word
+    // html-safe: GraderAudioHtml.graCommentHtml escapes every word
     box.innerHTML = L.comments
       .map((/** @type {any} */ c) => {
         var crit = L.crits.find((/** @type {any} */ x) => x.id === c.crit);
-        return H.commentHtml({
+        return H.graCommentHtml({
           id: c.id,
           time: RM.fmt(c.at),
           crit: crit ? crit.name : '',
@@ -169,5 +169,5 @@ window.GraderAudioLink = (function () {
     if (fix && !fix.value) fix.value = ASK;
   }
 
-  return { paneHtml: paneHtml, mount: mount, flush: flush };
+  return { graPaneHtml: graPaneHtml, mount: mount, flush: flush };
 })();

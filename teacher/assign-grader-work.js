@@ -317,7 +317,7 @@
     var files = (sub && sub.files) || [];
     // Unsubmit puts one student's own piece back to not handed in (in ⋯); a group's is not offered here.
     w.canUnsubmit = !!sub && !sub.group && !onFirst;
-    if (window.GraderAudio && GraderAudio.has(cid, a, st.id)) return GraderAudio.paneHtml(cid, a, st);
+    if (window.GraderAudio && GraderAudio.has(cid, a, st.id)) return GraderAudio.graPaneHtml(cid, a, st);
     if (!sub) return _addWorkHtml(cid, a, st, first);
     var links = GraderTools.linksHtml(sub);
     if (!files.length && !links && !WritingWork.has(sub))
@@ -402,7 +402,7 @@
     var n = ((sub && sub.files) || []).length;
     var markUp = !recording && !!(window.MarkUp && n && !onFirst && _markUpHere(cid));
     var html = recording
-      ? GraderAudio.toolsHtml(cid, a, st.id)
+      ? GraderAudio.graToolsHtml(cid, a, st.id)
       : GraderView.toolsHtml(w, WritingWork.pages(sub, w), versions, markUp, markUp && MarkUp.isOpen());
     if (!tools || pageState._grader.workToolsHtml === html) return markUp;
     pageState._grader.workToolsHtml = html;

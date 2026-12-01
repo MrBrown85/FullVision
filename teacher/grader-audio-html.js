@@ -9,7 +9,7 @@ window.GraderAudioHtml = (function () {
   'use strict';
 
   /** @param {string} d @param {number} [size] */
-  function icon(d, size) {
+  function graIcon(d, size) {
     return (
       '<svg width="' +
       (size || 16) +
@@ -38,7 +38,7 @@ window.GraderAudioHtml = (function () {
 
   /** The speed, Skip Silence, Voice Boost and the keys, in the floating bar (32 high controls).
       @param {{ rate:number, skip:boolean, boost:boolean }} s */
-  function toolbarHtml(s) {
+  function graToolbarHtml(s) {
     var speeds = [1, 1.5, 2]
       .map(function (r) {
         return (
@@ -59,7 +59,7 @@ window.GraderAudioHtml = (function () {
       _switch('skip', 'Skip Silence', s.skip) +
       _switch('boost', 'Voice Boost', s.boost) +
       '<button type="button" class="grader-bar-btn" data-gra="keys" aria-haspopup="dialog" aria-expanded="false" aria-label="Keyboard Keys" title="Keyboard Keys (?)">' +
-      icon(I.keys) +
+      graIcon(I.keys) +
       '</button>'
     );
   }
@@ -78,7 +78,7 @@ window.GraderAudioHtml = (function () {
   }
 
   /** The keys popover, from GraderAudioKeymap.LIST. */
-  function keysHtml() {
+  function graKeysHtml() {
     var rows = window.GraderAudioKeymap.LIST.map(function (/** @type {any} */ r) {
       var keys = r.keys
         .map(function (/** @type {string} */ k) {
@@ -96,7 +96,7 @@ window.GraderAudioHtml = (function () {
   }
 
   /** Talk time, one dot per person: "Priya Kaur · 4:52". @param {{ name:string, solid:string, time:string }[]} people */
-  function talkHtml(people) {
+  function graTalkHtml(people) {
     if (people.length < 2) return '';
     return (
       '<div class="gra-talk">' +
@@ -119,7 +119,7 @@ window.GraderAudioHtml = (function () {
 
   /** The part strip: each part as wide as its share, in its person's wash.
       @param {{ id:string, n:number, label:string, time:string, who:string, soft:string, flex:number, note?:string, state?:string }[]} rows */
-  function stripHtml(rows) {
+  function graStripHtml(rows) {
     return (
       '<div class="gra-strip" role="group" aria-label="Parts">' +
       rows
@@ -152,26 +152,26 @@ window.GraderAudioHtml = (function () {
   }
 
   /** The transport: back 10, play, forward 10, the time, and Comment at. */
-  function transportHtml() {
+  function graTransportHtml() {
     return (
       '<div class="gra-transport">' +
       '<button type="button" class="gra-round" data-gra="back" aria-label="Back 10 Seconds" title="Back 10 Seconds (,)">' +
-      icon(I.back, 18) +
+      graIcon(I.back, 18) +
       '</button>' +
       '<button type="button" class="gra-round gra-play" data-gra="play" aria-label="Play" title="Play (Space)">' +
-      icon(I.play, 22) +
+      graIcon(I.play, 22) +
       '</button>' +
       '<button type="button" class="gra-round" data-gra="forward" aria-label="Forward 10 Seconds" title="Forward 10 Seconds (.)">' +
-      icon(I.fwd, 18) +
+      graIcon(I.fwd, 18) +
       '</button>' +
       '<span class="gra-time" aria-live="off"><span data-gra-now>0:00</span> / <span data-gra-total>0:00</span></span>' +
       '<span class="gra-resumed" data-gra-resumed hidden></span>' +
       '<span class="gra-grow"></span>' +
       '<button type="button" class="gra-loop" data-gra="loop-off" aria-pressed="true" hidden>' +
-      icon(I.loop) +
+      graIcon(I.loop) +
       'Loop On</button>' +
       '<button type="button" class="gra-comment-btn" data-gra="comment" title="Comment Here (C)">' +
-      icon(I.comment) +
+      graIcon(I.comment) +
       '<span data-gra-comment-label>Comment at 0:00</span></button>' +
       '<div class="gra-picker" data-gra-picker role="menu" aria-label="Tag a Criterion" hidden></div>' +
       '</div>'
@@ -180,7 +180,7 @@ window.GraderAudioHtml = (function () {
 
   /** The picker's rows: the criteria, then No Criterion; the last used lit.
       @param {string} at @param {{ id:string, name:string }[]} crits @param {string|null} last */
-  function pickerHtml(at, crits, last) {
+  function graPickerHtml(at, crits, last) {
     var rows = crits
       .map(function (c) {
         return (
@@ -200,20 +200,20 @@ window.GraderAudioHtml = (function () {
       '</span>' +
       rows +
       '<button type="button" role="menuitem" class="gra-pick gra-pick-none" data-gra="pick" data-crit="">' +
-      icon(I.none, 14) +
+      graIcon(I.none, 14) +
       'No Criterion</button>'
     );
   }
 
   /** The banner for a part added after grading began. @param {string} words @param {string} partId */
-  function bannerHtml(words, partId) {
+  function graBannerHtml(words, partId) {
     return (
       '<div class="gra-banner" role="status"><span>' +
       esc(words) +
       '</span><button type="button" class="gra-banner-btn" data-gra="part-play" data-part="' +
       esc(partId) +
       '">' +
-      icon(I.play, 12) +
+      graIcon(I.play, 12) +
       esc('Play ' + words.split(' was added')[0]) +
       '</button></div>'
     );
@@ -222,7 +222,7 @@ window.GraderAudioHtml = (function () {
   /** One comment row: the time pin, the criterion chip, the words, Edit and Delete. `state` is where an earlier
       comment now falls ("In Part 2, Redone"); `ro` makes the row read-only (the first time's view).
       @param {{ id:string, time:string, crit:string, text:string, mark:boolean, state?:string, ro?:boolean }} c */
-  function commentHtml(c) {
+  function graCommentHtml(c) {
     return (
       '<div class="gra-row" data-comment="' +
       esc(c.id) +
@@ -259,22 +259,22 @@ window.GraderAudioHtml = (function () {
           '" aria-label="' +
           esc('Delete the comment at ' + c.time) +
           '" title="Delete">' +
-          icon(I.trash, 14) +
+          graIcon(I.trash, 14) +
           '</button>') +
       '</div>'
     );
   }
 
   return {
-    icon: icon,
+    graIcon: graIcon,
     I: I,
-    toolbarHtml: toolbarHtml,
-    keysHtml: keysHtml,
-    talkHtml: talkHtml,
-    stripHtml: stripHtml,
-    transportHtml: transportHtml,
-    pickerHtml: pickerHtml,
-    bannerHtml: bannerHtml,
-    commentHtml: commentHtml,
+    graToolbarHtml: graToolbarHtml,
+    graKeysHtml: graKeysHtml,
+    graTalkHtml: graTalkHtml,
+    graStripHtml: graStripHtml,
+    graTransportHtml: graTransportHtml,
+    graPickerHtml: graPickerHtml,
+    graBannerHtml: graBannerHtml,
+    graCommentHtml: graCommentHtml,
   };
 })();
