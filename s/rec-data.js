@@ -211,6 +211,19 @@
     };
   }
 
+  var samples = /** @type {Record<string, Promise<string>>} */ ({});
+  /** A Demo sample, fetched once and played from an object URL like a sent file, so seeking never needs the host to answer Range requests (its address when it cannot be fetched). @param {number} n @returns {Promise<string>} */
+  function sampleUrl(n) {
+    var path = SAMPLE + n + '.wav';
+    if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function') return Promise.resolve(path);
+    var got = r => (r.ok ? r.blob() : Promise.reject(r));
+    return (samples[n] =
+      samples[n] ||
+      fetch(path)
+        .then(got)
+        .then(remembered, () => (delete samples[n], path)));
+  }
+
   /** An object URL for a recorded part, with the player told which file it stands for (AudioPlayer.remember), so a device that cannot play Opus can still decode it. @param {Blob} blob */
   function remembered(blob) {
     var url = URL.createObjectURL(blob);
@@ -299,13 +312,16 @@
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
     },
     urls: function (/** @type {string} */ aid) {
-      var s = need(aid);
-      /** @type {Record<string, string>} */
-      var out = {};
-      s.rec.parts.forEach(function (/** @type {any} */ p) {
-        out[p.id] = s.urls[p.id] || SAMPLE + (p.sample || 1) + '.wav';
-      });
-      return out;
+      var parts = need(aid).rec.parts;
+      var urls = need(aid).urls;
+      return Promise.all(parts.map((/** @type {any} */ p) => urls[p.id] || sampleUrl(p.sample || 1))).then(
+        function (/** @type {string[]} */ list) {
+          /** @type {Record<string, string>} */
+          var out = {};
+          parts.forEach((/** @type {any} */ p, /** @type {number} */ i) => (out[p.id] = list[i]));
+          return out;
+        },
+      );
     },
     send: function (/** @type {string} */ aid, /** @type {any} */ opts) {
       var s = need(aid);
