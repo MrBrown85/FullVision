@@ -1188,11 +1188,49 @@ create table feedback_reflection (
   updated_at    timestamptz not null default now()
 );
 
+-- The App Icon Count (2026113002_app_icon_push; plan docs/plans/badge-push-plan.md,
+-- PR 2; NOT APPLIED when this was written). Teachers only (Colin, Nov 30): one
+-- row a teacher's phone that asked for To Grade on its home-screen icon by push.
+-- endpoint is the push service's address for that phone (only Google's,
+-- Mozilla's, Apple's and Microsoft's push services: checked by
+-- _push_endpoint_ok); p256dh and auth are the phone's own key and secret, which
+-- each push is encrypted to (RFC 8291). last_count is the number last sent;
+-- due_count and due_since a rise waiting to be sent (at most one push a phone
+-- every 15 minutes, only when the number went up); claimed_at a send in
+-- progress. Row security on, no policy, no grant: teachers through
+-- save_push_subscription and delete_push_subscription, the sender (the
+-- badge-push edge function, login fv_badge_push) through
+-- fv_private.badge_push_due and badge_push_done. The number is
+-- fv_teacher_to_grade(teacher): To Grade summed over the teacher's classes not
+-- archived, exactly as GraderWork.classWorkCounts counts it (held to the app by
+-- migrations/local-test/badge_push.py). No API role can call it.
+create table push_subscription (
+  id                uuid        primary key default gen_random_uuid(),
+  teacher_id        uuid        not null references teacher(id) on delete cascade,
+  endpoint          text        not null unique check (_push_endpoint_ok(endpoint)),
+  p256dh            text        not null,                               -- base64url, 65 bytes
+  auth              text        not null,                               -- base64url, 16 bytes
+  created_at        timestamptz not null default now(),
+  last_count        integer,
+  last_pushed_at    timestamptz,                                        -- last sent or tried
+  failures          integer     not null default 0,                     -- in a row; 48 and the row goes
+  due_count         integer,
+  due_since         timestamptz,
+  claimed_at        timestamptz,
+  checked_at        timestamptz
+);
+
 -- ─── Extensions + cron ──────────────────────────────────────────────────────
 -- pg_cron enabled (migration fullvision_v2_enable_pg_cron).
 -- Job `fv_retention_cleanup_daily` runs at 03:17 UTC calling fv_retention_cleanup().
 -- Job `fv_idempotency_cleanup` runs every 15 min; prunes fv_idempotency rows
 -- older than 24h (migration 20260423_write_path_idempotency).
+-- Job `fv_badge_push` runs every 2 min calling fv_private.badge_push_call():
+-- works out every phone's App Icon Count and, when one rose, asks the badge-push
+-- edge function to send (pg_net, Vault secrets fv_badge_push_url and
+-- fv_badge_push_secret). Job `fv_badge_push_check` (hourly, :41) fails while a
+-- phone has waited more than 30 minutes, so cron.job_run_details shows it
+-- (2026113002_app_icon_push, not applied).
 
 -- ─── Functions ──────────────────────────────────────────────────────────────
 -- Every function's signature and whether it is SECURITY DEFINER is in
@@ -1201,6 +1239,8 @@ create table feedback_reflection (
 -- idempotent through p_idempotency_key (fv_idem_check, CLAUDE.md rule 7).
 -- add_criterion_comment(criterion, level, text, key): Add to Bank, one comment at one level; returns the criterion's list (2026112601)
 -- add_rubric_overall_comment(rubric, text, key): Add to Bank for the overall comment; returns the rubric's list (2026112601)
+-- save_push_subscription(endpoint, p256dh, auth, key): keeps this phone for the App Icon Count, its number as now; ok, or not_supported / too_many (2026113002, not applied)
+-- delete_push_subscription(endpoint, key): forgets this phone if it is the teacher's; { ok, deleted } (2026113002, not applied)
 
 -- ─── Triggers ───────────────────────────────────────────────────────────────
 -- `category_weight_sum_check(_update)` deferred constraint triggers on category → fv_check_category_weight_sum()

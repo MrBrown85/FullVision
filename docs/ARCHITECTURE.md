@@ -74,6 +74,12 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 - `s/student-data.js` turns the student's page reply into the shape `shared/calc.js` reads, so a result on the student page is worked out by the same code as the teacher's gradebook cell. `calc.js` and `constants.js` are fetched only when the list is about to open, so a slip never loads them.
 - A real card asks the student-submit routes: `card-routes.ts` (card, verify, add-card, page, seen, done), `forms-routes.ts` (Reflect's questionnaires), `send-routes.ts`, `feedback-routes.ts`, `handout-routes.ts` and `revision-routes.ts`. Demo Mode (`/s/#demo-card`, with variants such as `#demo-card-send`) answers the same routes on the device and sends nothing. Send Work, Reflect on Feedback and the rest of the page sit behind the per-class build switch (`course.student_page_enabled`) described below, and a class's page is drawn exactly as before when they are off.
 
+### The App Icon Count (push)
+
+- The home-screen icon's number (`docs/plans/badge-push-plan.md`): a teacher's To Grade. While the app is open it sets the number itself. While it is closed, the number comes by push, for teachers only (Colin, Nov 30; the student page gets no push): `migrations/2026113002_app_icon_push.sql` keeps one `push_subscription` row a teacher's phone that asked, works out each number in SQL every 2 minutes (pg_cron), and when one rose asks the `badge-push` edge function (`supabase/functions/badge-push/`) to send. Not applied or deployed until Colin's OK.
+- What a push carries: `{count, kind: 'teacher'}` and nothing else (no name, class or title), encrypted to the phone's own key (RFC 8291) with web-push 3.6.7, so the push services (Google's, Apple's, Mozilla's, Microsoft's) carry it without reading it; they see only that a push went to a phone. At most one a phone every 15 minutes, only when the number went up. The rows stay in ca-central-1, and `badge-push` refuses to run anywhere else.
+- The teacher's number is a port of `GraderWork.classWorkCounts(cid).tograde`; `migrations/local-test/badge_push.py` runs the app's own code beside it (through `badge_push_counts.mjs`) over every grade-state case and a class with every kind of work.
+
 ## Shared client architecture
 
 ### Script and module model
