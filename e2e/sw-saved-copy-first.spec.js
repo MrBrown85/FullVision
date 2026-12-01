@@ -229,10 +229,16 @@ test('the build names one release in sw.js and in every page the worker saves', 
   expect(name).not.toBe('fullvision-dev');
   expect(releasePages(sw)).toEqual(['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html']);
   for (const rel of releasePages(sw)) expect(releaseIn(readFileSync(join(DIST, rel), 'utf-8')), rel).toBe(name);
-  // The student page registers no worker and names no release.
+  // The student page never registers this worker and names no release. Its only worker is its own,
+  // s/sw.js, for the App Icon Count's pushes (docs/plans/badge-push-plan.md): it saves nothing.
   const student = readFileSync(join(DIST, 's/index.html'), 'utf-8');
   expect(releaseIn(student)).toBeNull();
-  expect(student).not.toContain('serviceWorker');
+  expect([...student.matchAll(/serviceWorker\.register\(([^)]*)\)/g)].map(m => m[1])).toEqual([
+    "'/s/sw.js', { scope: '/s/' }",
+  ]);
+  expect(readFileSync(join(DIST, 's/sw.js'), 'utf-8')).not.toMatch(
+    /addEventListener\('(fetch|install|activate)'|\bcaches\b/,
+  );
   expect(student).not.toContain('auto-update.js');
 });
 
