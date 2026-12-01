@@ -53,8 +53,11 @@ html.wm-marks-on .wc-mark.is-lit {
   flex-direction: column;
   gap: 4px;
 }
+/* Every tool shows at every width: the toolbar takes a second row on a phone rather than scrolling out of view. */
 .sp-wr-bar .sp-wr-tools {
   position: static;
+  flex-wrap: wrap;
+  overflow: visible;
 }
 .sp-wr-hl,
 .sp-wr-sym {

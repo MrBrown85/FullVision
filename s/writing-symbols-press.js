@@ -132,7 +132,8 @@
   }
 
   if (typeof document !== 'undefined') {
-    document.addEventListener('selectionchange', function () {
+    /** The page's selection kept, for a press from the keyboard to put back. */
+    var keep = function () {
       var sheet = sheetOf();
       if (!sheet || document.activeElement !== sheet) return;
       var sel = document.getSelection();
@@ -147,7 +148,10 @@
         },
       });
       colours();
-    });
+    };
+    document.addEventListener('selectionchange', keep);
+    // Leaving the page (Tab to the toolbar): its selection as it is now, before the focus moves.
+    document.addEventListener('focusout', keep, true);
     // A press on a colour, a tab or a symbol keeps the caret in the page, as the toolbar's do (writing.js).
     document.addEventListener('mousedown', function (e) {
       var t = /** @type {any} */ (e.target);
