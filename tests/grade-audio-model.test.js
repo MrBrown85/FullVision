@@ -26,7 +26,10 @@ describe('the part rows on a recording card (artboard 61)', () => {
     expect(rows[2].line).toBe('Priya · 1:12');
   });
   it('a part with two speakers names both, and one nobody spoke names its recorder', () => {
-    const r = { ...rec, parts: [part('a', 5000, { speakers: ['p', 'j'] }), part('b', 5000, { speakers: [], by: 'j' })] };
+    const r = {
+      ...rec,
+      parts: [part('a', 5000, { speakers: ['p', 'j'] }), part('b', 5000, { speakers: [], by: 'j' })],
+    };
     expect(M.whoOf(r, r.parts[0])).toBe('Priya and Jordan');
     expect(M.whoOf(r, r.parts[1])).toBe('Jordan');
   });
@@ -91,5 +94,26 @@ describe('speed and the lock screen', () => {
       title: 'Priya Kaur · Part 2',
       artist: 'The Conscription Crisis',
     });
+  });
+});
+
+describe('the card’s own markup', () => {
+  it('pins are buttons named by their time and criterion, placed by percent', () => {
+    const html = window.MGradeAudioMoments.pinsHtml([{ id: 'a"<b>', at: 134000, crit: 'c1' }], 536000, {
+      c1: 'Communicating <b>',
+    });
+    expect(html).toContain('type="button"');
+    expect(html).toContain('left:25.00%');
+    expect(html).toContain('aria-label="Comment at 2:14, Communicating &lt;b&gt;"');
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('data-id="a&quot;&lt;b&gt;"');
+  });
+  it('with the flag off the card has no place for a recording', () => {
+    localStorage.removeItem('fv-build-recordings');
+    expect(window.MGradeAudio.html('sci8', { id: 'x' }, { id: 'y' })).toBe('');
+  });
+  it('a line about the work stays as it was when no recording is there', () => {
+    expect(window.MGradeAudio.words({ assessment_id: 'x', enrollment_id: 'y' }, 2, '2 photos')).toBe('2 photos');
+    expect(window.MGradeAudio.words(null, 0, '0 photos')).toBe('0 photos');
   });
 });

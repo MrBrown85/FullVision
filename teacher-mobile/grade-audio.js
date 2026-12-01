@@ -238,8 +238,14 @@ window.MGradeAudio = (function () {
     var at = P.stateOf(s.key).time;
     if (w === 'play') return toggle(box);
     if (w === 'speed') return withOpen(box, P.cycleSpeed);
-    if (w === 'back') return withOpen(box, function () { P.skip(-M.SKIP_MS); });
-    if (w === 'fwd') return withOpen(box, function () { P.skip(M.SKIP_MS); });
+    if (w === 'back')
+      return withOpen(box, function () {
+        P.skip(-M.SKIP_MS);
+      });
+    if (w === 'fwd')
+      return withOpen(box, function () {
+        P.skip(M.SKIP_MS);
+      });
     if (w === 'part') {
       var part = s.rec.parts[Number(el.getAttribute('data-i'))];
       return part ? seekTo(box, window.RecordingModel.offsetOf(s.rec.parts, part.id)) : undefined;
@@ -277,7 +283,11 @@ window.MGradeAudio = (function () {
     var box = document.querySelector('.m-ra[data-key="' + key.replace(/"/g, '') + '"]');
     var card = box && box.closest('.m-swiper-card');
     var swiper = card && card.parentElement;
-    var away = !box || !card || !swiper || Math.abs(/** @type {any} */ (card).offsetLeft - swiper.scrollLeft) > swiper.clientWidth / 2;
+    var away =
+      !box ||
+      !card ||
+      !swiper ||
+      Math.abs(/** @type {any} */ (card).offsetLeft - swiper.scrollLeft) > swiper.clientWidth / 2;
     if (away) P.stop();
   }
 

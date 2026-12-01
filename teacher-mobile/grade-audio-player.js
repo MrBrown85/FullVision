@@ -32,7 +32,8 @@ window.MGradeAudioPlayer = (function () {
 
   /** What the card paints. @param {string} key */
   function stateOf(key) {
-    if (!cur || cur.key !== key) return { open: false, playing: false, time: 0, rate: cur && cur.rate ? cur.rate : 1, part: -1 };
+    if (!cur || cur.key !== key)
+      return { open: false, playing: false, time: 0, rate: cur && cur.rate ? cur.rate : 1, part: -1 };
     return { open: true, playing: cur.playing, time: cur.time, rate: cur.rate, part: cur.part };
   }
 
@@ -110,7 +111,20 @@ window.MGradeAudioPlayer = (function () {
           return urls[part.id];
         },
       });
-      cur = { key: key, rec: rec, p: p, rels: rels, token: token, total: window.RecordingModel.total(rec.parts), time: 0, rate: 1, playing: false, part: 0, hearTo: null, meta: meta };
+      cur = {
+        key: key,
+        rec: rec,
+        p: p,
+        rels: rels,
+        token: token,
+        total: window.RecordingModel.total(rec.parts),
+        time: 0,
+        rate: 1,
+        playing: false,
+        part: 0,
+        hearTo: null,
+        meta: meta,
+      };
       p.on('time', onTime);
       p.on('part', function () {
         titles();
