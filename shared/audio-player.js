@@ -3,7 +3,10 @@
    (docs/plans/audio-submissions-plan.md, "The audio engine"). No data access:
    the screen passes the segments (RecordingModel.segments) and urlOf(part),
    which resolves to an address the page may play (an object URL; the
-   Content-Security-Policy allows media from 'self' and blob: only).
+   Content-Security-Policy allows media from 'self' and blob: only) or to
+   the file itself as a Blob. Give the Blob when there is one: a device that
+   cannot play the part's type gets it decoded to a WAV, and the page may
+   not fetch a blob: address back to decode it.
 
    const p = AudioPlayer.create({ segments, urlOf });
    p.on('time', ms => …); p.play(); p.seek(90000); p.rate(1.5);
@@ -27,7 +30,7 @@
   /** @typedef {{ part:any, from:number, to:number, offset:number }} Segment */
 
   class Player {
-    /** @param {{ segments: Segment[], urlOf: (part: any) => Promise<string> | string }} opts */
+    /** @param {{ segments: Segment[], urlOf: (part: any) => Promise<string | Blob> | string | Blob }} opts */
     constructor(opts) {
       this.T = window.AudioTimeline;
       this.O = window.AudioOutput;
@@ -366,7 +369,7 @@
     }
   }
 
-  /** @param {{ segments: Segment[], urlOf: (part: any) => Promise<string> | string }} opts */
+  /** @param {{ segments: Segment[], urlOf: (part: any) => Promise<string | Blob> | string | Blob }} opts */
   function create(opts) {
     return new Player(opts);
   }

@@ -10,6 +10,9 @@
      bugs 183852, 238546, 245428). When canPlayType says '' for a part's type,
      the part is decoded with decodeAudioData and played as a WAV object URL;
      when that fails too, the player reports an 'error' with code 'decode'.
+     The page's connect-src has no blob:, so a part given as an object URL
+     cannot be fetched back for decoding: urlOf may resolve to the Blob
+     itself, and the player makes (and later revokes) its own address.
    - createMediaElementSource takes an element once and for good, so the
      Boost graph is made on the first boost(true) and kept; with Boost off
      the graph passes the sound straight through. */
@@ -24,20 +27,33 @@
     }
   }
 
+  /** The file behind `src`: the Blob itself, or fetched from its address. @param {string | Blob} src @returns {Promise<Blob>} */
+  function bytesOf(src) {
+    if (typeof src !== 'string') return Promise.resolve(src);
+    return fetch(src).then(function (r) {
+      if (!r.ok) throw new Error('load');
+      return r.blob();
+    });
+  }
+
   /**
-   * A playable address for a part's file. When the device cannot play its
-   * type, the file is fetched, decoded and turned into a WAV object URL,
-   * which is passed to `made` so the player can revoke it.
-   * @param {string} url @param {string | undefined} mime @param {(u: string) => void} made
+   * A playable address for a part's file. `src` is what urlOf gave: an
+   * address, or the file itself (better: the page's policy lets fetch read
+   * no blob: address, so only a Blob can be decoded when the device cannot
+   * play its type). Then the file is decoded and played as a WAV object URL.
+   * Every object URL made here is passed to `made`, so the player revokes it.
+   * @param {string | Blob} src @param {string | undefined} mime @param {(u: string) => void} made
    * @returns {Promise<string>}
    */
-  function playable(url, mime, made) {
-    if (canPlay(mime)) return Promise.resolve(url);
-    return fetch(url)
-      .then(function (r) {
-        if (!r.ok) throw new Error('load');
-        return r.blob();
-      })
+  function playable(src, mime, made) {
+    var type = mime || (typeof src !== 'string' && src.type) || undefined;
+    if (canPlay(type)) {
+      if (typeof src === 'string') return Promise.resolve(src);
+      var url = URL.createObjectURL(src);
+      made(url);
+      return Promise.resolve(url);
+    }
+    return bytesOf(src)
       .then(function (blob) {
         return window.AudioPeaks.decode(blob);
       })
