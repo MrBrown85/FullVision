@@ -1,0 +1,118 @@
+/* The waveform (shared/audio-wave.js), per artboard 15 "The Waveform":
+   bars with a 2 px gap and radius 2; played #0066cc, still to play #b9d3f0,
+   trimmed #d1d1d6; the A–B loop amber at 14% with 2 px #c07a00 edges; the
+   playhead 2 px #1d1d1f; a part boundary 2 px dashed #8e8e93; a pin 24 high,
+   radius 6, 12/700 white on #0066cc. The app's tokens where one exists. The
+   played bars are a second row clipped at the playhead, so moving the
+   playhead repaints no bar. */
+.aw {
+  --aw-played-c: var(--active-fill, #0066cc);
+  --aw-ahead-c: #b9d3f0;
+  --aw-cut-c: var(--sp-line, #d1d1d6);
+  --aw-head-c: var(--text, #1d1d1f);
+  --aw-edge-c: var(--sp-amber-line, #c07a00);
+  --aw-boundary-c: #8e8e93;
+  position: relative;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.aw-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.aw-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: var(--aw-ahead-c);
+}
+
+.aw-played {
+  clip-path: inset(0 calc(100% - var(--aw-played)) 0 0);
+}
+
+.aw-played .aw-bar {
+  background: var(--aw-played-c);
+}
+
+.aw-bars .aw-bar.aw-cut {
+  background: var(--aw-cut-c);
+}
+
+.aw-loop {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  box-sizing: border-box;
+  background: rgba(192, 122, 0, 0.14);
+  border-left: 2px solid var(--aw-edge-c);
+  border-right: 2px solid var(--aw-edge-c);
+}
+
+.aw-loop[hidden] {
+  display: none;
+}
+
+.aw-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aw-boundary {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  margin-left: -1px;
+  border-left: 2px dashed var(--aw-boundary-c);
+}
+
+.aw-head {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: var(--aw-played);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--aw-head-c);
+  pointer-events: none;
+}
+
+.aw-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aw-pin {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  max-width: 50%;
+  padding: 0 var(--space-2, 8px);
+  border: 0;
+  border-radius: 6px;
+  background: var(--active-fill, #0066cc);
+  color: #ffffff;
+  font-family: var(--font-base, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.aw-pin:focus-visible {
+  outline: 2px solid var(--active, #007aff);
+  outline-offset: 2px;
+}
