@@ -141,6 +141,30 @@ function mediaRecorderWebm(packets, { lacing = false } = {}) {
   ]);
 }
 
+describe('headMs: the length a WebM says in its first bytes', () => {
+  it('reads the Duration this app writes, and is 0 when the head does not say', () => {
+    expect(R.headMs(W.head({ preSkip: 312, durationMs: 31 * 60000 }))).toBe(31 * 60000);
+    expect(R.headMs(W.head({ preSkip: 312 }))).toBe(0);
+    expect(R.headMs(mediaRecorderWebm([packet(1)]))).toBe(0);
+    expect(R.headMs(new TextEncoder().encode('RIFF....WAVEfmt '))).toBe(0);
+  });
+
+  it('applies a TimestampScale other than a millisecond', () => {
+    const info = el(
+      [0x15, 0x49, 0xa9, 0x66],
+      [...el([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40]), ...el([0x44, 0x89], [0x40, 0x8f, 0x40, 0, 0, 0, 0, 0])],
+    );
+    // scale 0x0F4240 = 1,000,000 ns; Duration 1000.0 → 1000 ms
+    expect(R.headMs(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x80, ...info]))).toBe(1000);
+    const half = el(
+      [0x15, 0x49, 0xa9, 0x66],
+      [...el([0x2a, 0xd7, 0xb1], [0x07, 0xa1, 0x20]), ...el([0x44, 0x89], [0x40, 0x8f, 0x40, 0, 0, 0, 0, 0])],
+    );
+    // scale 500,000 ns: 1000 ticks are 500 ms
+    expect(R.headMs(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x80, ...half]))).toBe(500);
+  });
+});
+
 describe('readOpus', () => {
   it("reads a MediaRecorder WebM: unknown sizes, a BlockGroup, the Opus track's blocks only", () => {
     const pk = [packet(1), packet(2), packet(3)];

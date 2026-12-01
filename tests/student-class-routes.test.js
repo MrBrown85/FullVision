@@ -12,6 +12,7 @@ import { SEND_ROUTES } from '../supabase/functions/student-submit/send-routes.ts
 import { ORIGINAL_ROUTES } from '../supabase/functions/student-submit/original-routes.ts';
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
 import { KEPT_ROUTES } from '../supabase/functions/student-submit/kept-routes.ts';
+import { TAKE_ROUTES } from '../supabase/functions/student-submit/take-routes.ts';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.js', dir), 'utf-8');
@@ -21,8 +22,18 @@ const block = app.slice(start, app.indexOf('});', start));
 // CLASS_ROUTES takes them in (2026120101).
 const live = readFileSync(new URL('rec-data-live.js', dir), 'utf-8');
 const liveBlock = live.slice(live.indexOf('ROUTES: {'), live.indexOf('},', live.indexOf('ROUTES: {')));
+// And a take's, beside s/take-sync-live.js (TakeSyncLive.ROUTES, 2026120108).
+const takeLive = readFileSync(new URL('take-sync-live.js', dir), 'utf-8');
+const takeBlock = takeLive.slice(
+  takeLive.indexOf('TL_ROUTES = {'),
+  takeLive.indexOf('}', takeLive.indexOf('TL_ROUTES = {')),
+);
 const listed = new Set(
-  [...block.matchAll(/^\s*'?([a-z-]+)'?: 1,/gm), ...liveBlock.matchAll(/^\s*'?([a-z-]+)'?: 1,/gm)].map(m => m[1]),
+  [
+    ...block.matchAll(/^\s*'?([a-z-]+)'?: 1,/gm),
+    ...liveBlock.matchAll(/^\s*'?([a-z-]+)'?: 1,/gm),
+    ...takeBlock.matchAll(/'([a-z-]+)': 1/g),
+  ].map(m => m[1]),
 );
 
 /* Every route a file of the student page asks for by name, through askClass or a screen's own askRoute. */
@@ -69,5 +80,20 @@ describe("the student page's class routes", () => {
     const page = readFileSync(new URL('index.html', dir), 'utf-8');
     expect(page.indexOf('src="send-kept.js"')).toBeGreaterThan(-1);
     expect(page.indexOf('src="send-kept.js"')).toBeLessThan(page.indexOf('src="app.js"'));
+  });
+
+  it('takes in the five rec-take routes (take-routes.ts), added to RecDataLive.ROUTES, loaded before app.js', () => {
+    const take = readFileSync(new URL('take-sync-live.js', dir), 'utf-8');
+    const routes = take.slice(take.indexOf('TL_ROUTES = {'), take.indexOf('}', take.indexOf('TL_ROUTES = {')));
+    const named = new Set([...routes.matchAll(/'([a-z-]+)': 1/g)].map(m => m[1]));
+    expect([...named].sort()).toEqual(Object.keys(TAKE_ROUTES).sort());
+    for (const m of take.matchAll(/ask(?:Class)?\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
+    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
+    expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
+    expect(app).toContain('(window).RecDataLive?.ROUTES');
+    const page = readFileSync(new URL('index.html', dir), 'utf-8');
+    expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="take-sync.js"'));
+    expect(page.indexOf('src="take-sync-live.js"')).toBeGreaterThan(page.indexOf('src="rec-data-live.js"'));
+    expect(page.indexOf('src="take-sync-live.js"')).toBeLessThan(page.indexOf('src="app.js"'));
   });
 });
