@@ -156,6 +156,7 @@
 
   /* The line under the name: what came in, or that nothing has. */
   function _workLineText(cid, a, sid, sub) {
+    if (!sub && window.GraderAudio && GraderAudio.has(cid, a, sid)) return GraderAudio.line(cid, a, sid);
     if (sub && sub.group && !sub.on_paper) {
       // "Sent by Priya S. for the group, Nov 3 · 4 photos"
       var by = sub.sent_by === 'teacher' ? null : _workStudent(cid, sub.sender);
@@ -202,6 +203,7 @@
      and a second for lateness: Late (the status, or sent after the due
      day) or "7 Days Late" while nothing is in. */
   function _workChip(cid, a, sid, sub) {
+    if (!sub && window.GraderAudio && GraderAudio.has(cid, a, sid)) return GraderAudio.chip(cid, a, sid);
     var due = String(a.dueDate || a.due_date || '').slice(0, 10);
     var status = getAssignmentStatus(cid, sid, a.id);
     if (!sub) {
@@ -315,6 +317,7 @@
     var files = (sub && sub.files) || [];
     // Unsubmit puts one student's own piece back to not handed in (in ⋯); a group's is not offered here.
     w.canUnsubmit = !!sub && !sub.group && !onFirst;
+    if (window.GraderAudio && GraderAudio.has(cid, a, st.id)) return GraderAudio.paneHtml(cid, a, st);
     if (!sub) return _addWorkHtml(cid, a, st, first);
     var links = GraderTools.linksHtml(sub);
     if (!files.length && !links && !WritingWork.has(sub))
@@ -392,13 +395,15 @@
 
   /* The floating tool bar, drawn only when it changes (it hides with no
      pages to show). */
-  function _drawWorkTools(dialog, cid, sub, versions) {
+  function _drawWorkTools(dialog, cid, sub, versions, recording, a, st) {
     var tools = dialog.querySelector('.grader-work-bar');
     var w = pageState._grader.work;
     var onFirst = !!versions && w.version === 'first';
     var n = ((sub && sub.files) || []).length;
-    var markUp = !!(window.MarkUp && n && !onFirst && _markUpHere(cid));
-    var html = GraderView.toolsHtml(w, WritingWork.pages(sub, w), versions, markUp, markUp && MarkUp.isOpen());
+    var markUp = !recording && !!(window.MarkUp && n && !onFirst && _markUpHere(cid));
+    var html = recording
+      ? GraderAudio.toolsHtml(cid, a, st.id)
+      : GraderView.toolsHtml(w, WritingWork.pages(sub, w), versions, markUp, markUp && MarkUp.isOpen());
     if (!tools || pageState._grader.workToolsHtml === html) return markUp;
     pageState._grader.workToolsHtml = html;
     // html-safe: built by GraderView.toolsHtml
@@ -418,7 +423,8 @@
     // The submission and its versions, read once for the whole draw.
     var sub = _workPaneSubOf(cid, st.id, a.id);
     var versions = view ? '' : _workVersionsHtml(cid, a, st.id);
-    var markUp = _drawWorkTools(dialog, cid, sub, versions);
+    var rec = !!window.GraderAudio && GraderAudio.has(cid, a, st.id);
+    var markUp = _drawWorkTools(dialog, cid, sub, versions, rec, a, st);
     var html = _workPaneHtml(cid, a, st, view, sub, versions);
     var same = pane.dataset.sid === st.id;
     var top = same ? pane.scrollTop : 0;
@@ -439,6 +445,7 @@
   }
 
   function _fetchPages(pane, cid, a, st, sub) {
+    if (window.GraderAudio && GraderAudio.mount(pane, cid, a, st)) return;
     var files = (sub && sub.files) || [];
     var surfaces = pane.querySelectorAll('.grader-work-surface');
     WritingWork.fill(pane, cid, sub);

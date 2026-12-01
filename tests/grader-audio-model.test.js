@@ -40,10 +40,11 @@ describe('comments at a moment', () => {
     expect(list[0]).toMatchObject({ text: 'y', crit: 'k1' });
     expect(M.remove(list, 'a')).toEqual([]);
   });
-  it('drops an empty comment but keeps a mark', () => {
+  it('drops an empty untagged comment but keeps a mark and a tagged moment', () => {
     let list = M.add([], { id: 'a', at: 1, text: '  ' });
+    list = M.add(list, { id: 'b', at: 2, crit: 'k2', text: '' });
     list = M.mark(list, 'k1', 2000);
-    expect(M.kept(list).map(c => c.id)).toEqual(['mk-k1']);
+    expect(M.kept(list).map(c => c.id)).toEqual(['b', 'mk-k1']);
   });
   it('last criterion used is the latest tagged', () => {
     let list = M.add([], { id: 'a', at: 1, crit: 'k1', text: 'x' });
@@ -86,7 +87,12 @@ describe('the part strip', () => {
     { id: 'e1', name: 'Priya', initials: 'P' },
     { id: 'e2', name: 'Jordan', initials: 'J' },
   ];
-  const rows = M.strip(parts, members, p => p.ms, (p, n) => 'Part ' + n);
+  const rows = M.strip(
+    parts,
+    members,
+    p => p.ms,
+    (p, n) => 'Part ' + n,
+  );
   it('gives each part its share of the time', () => {
     expect(rows.map(r => Math.round(r.share * 1000))).toEqual([410, 456, 134]);
     expect(rows.reduce((s, r) => s + r.share, 0)).toBeCloseTo(1);
@@ -150,5 +156,22 @@ describe('the keys', () => {
     l = K.nextLoop(l, 4000);
     expect(l).toEqual({ a: 1000, b: 4000 });
     expect(K.nextLoop(l, 5000)).toEqual({ a: null, b: null });
+  });
+});
+
+describe('the bars and the quiet', () => {
+  const part = { id: 'p', ms: 4000, peaks: [50, 60, 2, 2, 2, 2, 70, 80] };
+  const segs = [{ part, from: 0, to: 4000, offset: 0 }];
+  it('shows the loudest of each slice', () => {
+    expect(M.barsOf(segs, 4000, 4).map(b => b.h)).toEqual([60, 2, 2, 80]);
+    expect(M.barsOf(segs, 4000, 4)[0].part).toBe(part);
+  });
+  it('follows only the kept range', () => {
+    const half = [{ part, from: 2000, to: 4000, offset: 0 }];
+    expect(M.barsOf(half, 2000, 2).map(b => b.h)).toEqual([2, 80]);
+  });
+  it('finds long quiet stretches only', () => {
+    expect(M.silencesOf(part, 1500)).toEqual([[1000, 3000]]);
+    expect(M.silencesOf(part, 2500)).toEqual([]);
   });
 });

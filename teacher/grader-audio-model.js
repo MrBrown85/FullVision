@@ -83,9 +83,9 @@ window.GraderAudioModel = (function () {
     return null;
   }
 
-  /** Comments left worth keeping: a mark keeps its place with no words, any other needs some. @param {any[]} list */
+  /** Comments left worth keeping: a mark or a tagged moment keeps its place with no words, an untagged one needs some. @param {any[]} list */
   function kept(list) {
-    return list.filter(c => isMark(c) || String(c.text || '').trim());
+    return list.filter(c => isMark(c) || c.crit || String(c.text || '').trim());
   }
 
   /** The speeds one step either way. @param {number} rate @param {number} dir */
@@ -127,12 +127,56 @@ window.GraderAudioModel = (function () {
     return -1;
   }
 
+  /** Bars for the whole recording: n numbers 0–100 over the kept ranges, each with the part it came from.
+      @param {{ part:any, from:number, to:number, offset:number }[]} segs @param {number} total @param {number} n
+      @returns {{ h:number, part:any }[]} */
+  function barsOf(segs, total, n) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var t0 = (i / n) * total;
+      var t1 = ((i + 1) / n) * total;
+      var seg = segs.find(s => t0 < s.offset + (s.to - s.from)) || segs[segs.length - 1];
+      var peaks = (seg && seg.part.peaks) || [];
+      var ms = (seg && seg.part.ms) || 1;
+      var f0 = seg ? seg.from + (t0 - seg.offset) : 0;
+      var f1 = seg ? seg.from + (t1 - seg.offset) : 0;
+      var lo = Math.max(0, Math.min(peaks.length - 1, Math.floor((f0 / ms) * peaks.length)));
+      var hi = Math.max(lo, Math.min(peaks.length - 1, Math.ceil((f1 / ms) * peaks.length) - 1));
+      var top = 0;
+      for (var k = lo; k <= hi && peaks.length; k++) top = Math.max(top, Number(peaks[k]) || 0);
+      out.push({ h: peaks.length ? top : 8, part: seg ? seg.part : null });
+    }
+    return out;
+  }
+
+  /** Quiet stretches of a part, [startMs, endMs] in its file, read off its bars: under `quiet` for at least `min` ms.
+      @param {{ ms:number, peaks?:number[], silences?:number[][] }} part @param {number} [min] @param {number} [quiet] */
+  function silencesOf(part, min, quiet) {
+    if (part.silences) return part.silences;
+    var peaks = part.peaks || [];
+    var per = peaks.length ? part.ms / peaks.length : 0;
+    var out = [];
+    var from = -1;
+    for (var i = 0; i <= peaks.length; i++) {
+      var q = i < peaks.length && peaks[i] < (quiet || 6);
+      if (q && from < 0) from = i;
+      if (!q && from >= 0) {
+        if ((i - from) * per >= (min || 1500)) out.push([Math.round(from * per), Math.round(i * per)]);
+        from = -1;
+      }
+    }
+    return out;
+  }
+
   return {
+    barsOf: barsOf,
+    silencesOf: silencesOf,
     RATES: RATES,
     MARK: MARK,
     parseClock: parseClock,
     sorted: sorted,
     isMark: isMark,
+    newId: newId,
     add: add,
     edit: edit,
     remove: remove,
