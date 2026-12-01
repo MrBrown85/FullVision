@@ -34,6 +34,43 @@ labels:
   - Save Changes
   - Show Them
   - Undo This Import
+video: add-your-students.mp4
+length: 1:15
+# Narration and steps for the video: scripts/help-video/build.mjs
+scenes:
+  - say: 'Each class keeps its own list of students. On the Dashboard, open Class Settings, then choose the Students tab.'
+    steps:
+      - click role=button[name="Class Settings"]
+      - click role=tab[name="Students"] @tab
+  - say: 'Science 8 already has twenty-seven students. To add one more, choose Add Student.'
+    steps:
+      - click role=button[name="Add Student"]
+  - say: 'Type a First Name, and a Last Name if you have it. Only the first name is required.'
+    steps:
+      - fill role=textbox[name=/^First Name/] | Rowan
+      - fill role=textbox[name="Last Name"] | Fairweather
+  - say: 'Pronouns, Student Number and Designations are optional. Add them now, or later in the student table.'
+    steps:
+      - point role=textbox[name="Student Number"] @Number
+      - point .cm-field:has(> label:text-is("Designations")) @Designations
+  - say: 'Press Enter, or choose Save and Add Another, to save the student and start the next one.'
+    steps:
+      - press Enter @Enter
+      - point role=textbox[name=/^First Name/] @one
+  - say: 'When you are done, press Escape to close the form. The new student is now in the table, sorted by last name.'
+    steps:
+      - press Escape @Escape
+      - point .cm-rs-row:has(input[aria-label="First name, Rowan Fairweather"]) @table
+  - say: 'To bring in a whole class list, choose Import Roster. Drop a class list from MyEducation BC, or any CSV file, on the strip, or use Choose File.'
+    steps:
+      - click role=button[name="Import Roster"]
+      - point .cm-import-strip @strip
+      - point role=button[name="Choose File"]
+  - say: 'To change a detail later, select any field in the student table and type. Press Enter to move down a column, or Tab to move across.'
+    steps:
+      - click role=combobox[name="Pronouns, Rowan Fairweather"] @field
+      - fill role=combobox[name="Pronouns, Rowan Fairweather"] | they/them @type
+      - press Tab @across
 next:
   - set-up-grading
   - create-your-first-assessment
@@ -53,7 +90,7 @@ shots:
 1. Open **Class Settings** from the Dashboard, select the class, then open the **Students** tab. A new class opens on this tab.
 2. Choose **Add Student**.
 3. Enter a **First Name** and any other details. Only the first name is required.
-4. Choose **Save and Add Another**, or press Enter, to save and start the next student. Choose **Save** to save and close the form.
+4. Choose **Save and Add Another**, or press Enter, to save and start the next student. Choose **Save** to save and close the form, or press Escape to close it once the last student is saved.
 
 ![The Add Student form on the Students tab](img/add-your-students.jpg 'The Add Student form. Only First Name is required.')
 
