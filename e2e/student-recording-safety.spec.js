@@ -52,6 +52,7 @@ async function start(page, { flag = true, slow = false } = {}) {
   page.on('pageerror', e => errors.push(String(e)));
   if (process.env.FV_SYNTH_MIC) await synthMic(page);
   if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+  test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
   if (slow) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
