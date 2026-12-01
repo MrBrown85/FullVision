@@ -75,6 +75,8 @@ export type Database = {
           module_id: string | null
           rubric_id: string | null
           score_mode: string
+          self_group_max: number | null
+          self_groups: string
           students_see_factored: boolean
           students_see_markup: boolean
           students_send: string
@@ -105,6 +107,8 @@ export type Database = {
           module_id?: string | null
           rubric_id?: string | null
           score_mode?: string
+          self_group_max?: number | null
+          self_groups?: string
           students_see_factored?: boolean
           students_see_markup?: boolean
           students_send?: string
@@ -134,6 +138,8 @@ export type Database = {
           module_id?: string | null
           rubric_id?: string | null
           score_mode?: string
+          self_group_max?: number | null
+          self_groups?: string
           students_see_factored?: boolean
           students_see_markup?: boolean
           students_send?: string
@@ -246,6 +252,115 @@ export type Database = {
             columns: ["tag_id"]
             referencedRelation: "tag"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      assessment_team: {
+        Row: {
+          answered_at: string | null
+          asked_at: string
+          assessment_id: string
+          code: string
+          course_id: string
+          created_at: string
+          id: string
+          started_by: string
+          state: string
+          synced: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          asked_at?: string
+          assessment_id: string
+          code: string
+          course_id: string
+          created_at?: string
+          id?: string
+          started_by: string
+          state: string
+          synced?: Json | null
+        }
+        Update: {
+          answered_at?: string | null
+          asked_at?: string
+          assessment_id?: string
+          code?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          started_by?: string
+          state?: string
+          synced?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_team_piece_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "assessment_team_started_by_fkey"
+            columns: ["started_by", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
+      assessment_team_member: {
+        Row: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id: number
+          joined_at: string
+          left_at: string | null
+          left_why: string | null
+          removed_by: string | null
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          id?: never
+          joined_at?: string
+          left_at?: string | null
+          left_why?: string | null
+          removed_by?: string | null
+          team_id: string
+        }
+        Update: {
+          assessment_id?: string
+          course_id?: string
+          enrollment_id?: string
+          id?: never
+          joined_at?: string
+          left_at?: string | null
+          left_why?: string | null
+          removed_by?: string | null
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_team_member_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "assessment_team_member_removed_by_fkey"
+            columns: ["removed_by"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_team_member_team_fkey"
+            columns: ["team_id", "assessment_id"]
+            referencedRelation: "assessment_team"
+            referencedColumns: ["id", "assessment_id"]
           },
         ]
       }
@@ -4242,6 +4357,24 @@ export type Database = {
       }
       _student_card_json: { Args: { p_card_id: string }; Returns: Json }
       _submission_json: { Args: { p_submission_id: string }; Returns: Json }
+      _team_graded: {
+        Args: { p_assessment_id: string; p_enrollment_id: string }
+        Returns: boolean
+      }
+      _team_ids: { Args: { p_list: Json }; Returns: string[] }
+      _team_index: {
+        Args: { p_id: string; p_lists: Json; p_min: number }
+        Returns: number
+      }
+      _team_lists: { Args: { p_config: Json; p_mode: string }; Returns: Json }
+      _team_mates: { Args: { p_id: string; p_lists: Json }; Returns: string }
+      _team_plan: {
+        Args: { p_asked: Json; p_before: Json; p_graded: string[] }
+        Returns: Json
+      }
+      _team_same: { Args: { p_a: Json; p_b: Json }; Returns: boolean }
+      _team_sync: { Args: { p_assessment_id: string }; Returns: undefined }
+      _team_without: { Args: { p_ids: string[]; p_lists: Json }; Returns: Json }
       _term_rating_audit_field: {
         Args: { p_field: string; p_new: string; p_old: string; p_tr_id: string }
         Returns: undefined
@@ -4376,6 +4509,14 @@ export type Database = {
         }
         Returns: Json
       }
+      answer_team_request: {
+        Args: {
+          p_answer: string
+          p_idempotency_key?: string
+          p_team_id: string
+        }
+        Returns: Json
+      }
       apply_report_preset: {
         Args: { p_course_id: string; p_preset: string }
         Returns: undefined
@@ -4398,6 +4539,14 @@ export type Database = {
       }
       cancel_revision: {
         Args: { p_idempotency_key?: string; p_request_id: string }
+        Returns: Json
+      }
+      change_groups: {
+        Args: {
+          p_assessment_id: string
+          p_groups: Json
+          p_idempotency_key?: string
+        }
         Returns: Json
       }
       clear_column_scores: {
@@ -4881,6 +5030,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      list_team_requests: { Args: { p_course_id: string }; Returns: Json }
       mark_handed_in_paper: {
         Args: {
           p_assessment_id: string

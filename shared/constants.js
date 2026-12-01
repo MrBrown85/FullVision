@@ -1063,6 +1063,8 @@ const TB_PAGES = [
    Read by shared/data.js (direct online writes) and shared/offline-queue.js
    (queued writes replayed on reconnect). */
 const FV_IDEMPOTENT_RPCS = {
+  answer_team_request: true,
+  change_groups: true,
   move_rubric_scores: true,
   add_criterion_comment: true,
   add_rubric_overall_comment: true,
