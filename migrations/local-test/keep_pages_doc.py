@@ -24,6 +24,10 @@ and dropped here. Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             path, the grader's reader), add_student_writing; a finish with no files and no writing or kept file
             is still 22023; a send with no pages and no writing is still 22023 outside file_start, and
             fv.send_kept_file set by hand gives a send that can never be finished.
+  room      the room is asked after the class's expired sends are dropped: stale uploads stop counting and go;
+            one kept file uploading at a time for a student (another piece: one_at_a_time; the same piece again
+            replaces it); 200 MB a student (student_full) while the class has room; a measured size over the
+            declared one is refused (not_kept), the send goes and its file is queued.
   remove    the teacher's Delete and Keep Photos Until remove a kept file and queue it; the removal reason.
   roles     no signed-in or visiting role can call the three or the helper, read the table, or reach the bucket.
   race      Send Just the File and a send of photos at once, ten times: one sent each time, nothing stuck; the
@@ -85,6 +89,7 @@ def world(tag, with_file=True):
         w.tok[e] = sign_in(d, code)
     w.a = piece(w.c, 'Essay', 'photos')
     w.none = piece(w.c, 'Quiz Day', 'nothing')
+    w.poster = piece(w.c, 'Poster', 'photos')
     if with_file:
         r = d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
     return w
@@ -269,6 +274,61 @@ def scen_unchanged():
     ok('unchanged: the setting set by hand gives at most a send that can never be finished', (not x.get('ok')) or (e and e[1] == '22023'), (x, e))
     d.close()
 
+# == room ==
+def big_rows(w, e, n, status, age='0'):
+    """n kept Pages files of 20 MB for e, by hand, sent on Quiz Day (versions from 1), status ready or uploading."""
+    d = w.d
+    start = (d.one('select coalesce(max(version), 0) from submission where enrollment_id = :e and assessment_id = :a', e=e, a=w.none) or 0) + 1
+    d.run("insert into submission (course_id, assessment_id, enrollment_id, state, sent_by, sent_at, version, created_at) "
+          "select :c, :a, :e, 'sent', 'teacher', now(), v, now() - (:age || ' hours')::interval from generate_series(:s::int, :s::int + :n::int - 1) v",
+          c=w.c, a=w.none, e=e, s=start, n=n, age=age)
+    ready = status == 'ready'
+    d.run("insert into submission_original (submission_id, course_id, path, status, bytes, added_by, sha256, ready_at, started_at) "
+          "select s.id, s.course_id, s.course_id || '/' || s.id || '.pages', :st, 20971520, 'student', "
+          "case when :r then repeat('d', 64) end, case when :r then now() end, now() - (:age || ' hours')::interval "
+          "from submission s where s.enrollment_id = :e and s.assessment_id = :a and s.version >= :s::int",
+          st=status, r=ready, e=e, a=w.none, s=start, age=age)
+
+def scen_room():
+    w = world('room'); d = w.d
+    # Stale: 103 uploads of 20 MB (over 2 GB) started three hours ago, their sends never finished.
+    d.run("insert into submission (course_id, assessment_id, enrollment_id, state, sent_by, created_at, request_id) "
+          "select :c, :a, e, 'sending', 'student', now() - interval '3 hours', gen_random_uuid() "
+          "from (values (:x::uuid), (:y::uuid)) v(e)", c=w.c, a=w.poster, x=w.dev, y=w.eli)
+    big_rows(w, w.eli, 103, 'uploading', age='3')
+    ok('room: before, the class holds over 2 GB of stale uploads', d.one("select sum(bytes) from submission_original") > 2147483648)
+    r = FSTART(w)
+    ok('room: stale uploads past the two hours do not count: the start is taken', r['ok'], r)
+    ok('room: and the expired sends were dropped, their files queued',
+       d.one("select count(*) from submission where state = 'sending' and created_at < now() - interval '2 hours'") == 0)
+    # one at a time
+    o = FSTART(w, a=w.poster)
+    ok('room: a second kept file uploading for another piece is one_at_a_time', o == {'ok': False, 'error': 'one_at_a_time'}, o)
+    again = FSTART(w)
+    ok('room: the same piece again replaces the one uploading', again['ok'] and orow(w, r['submission_id']) == [] and queued(w, r['path']) == 1, again)
+    STORE(w, again['path']); f = FFINISH(w, again['submission_id'])
+    ok('room: once it is in, another piece is taken', f['ok'] and FSTART(w, a=w.poster)['ok'])
+    # 200 MB a student
+    d.run("delete from submission where enrollment_id = :e", e=w.eli)
+    big_rows(w, w.dev, 9, 'ready')        # 180 MB
+    u = FSTART(w, e=w.dev, n=20971520)
+    STORE(w, u['path'])
+    ok('room: up to 200 MB is taken', u['ok'] and FFINISH(w, u['submission_id'], n=20971520, e=w.dev)['ok'], u)
+    s = FSTART(w, e=w.dev, a=w.poster, n=1)
+    ok('room: a student past 200 MB of kept files is student_full', s == {'ok': False, 'error': 'student_full'}, s)
+    ok('room: another student in the class still has room', FSTART(w, e=w.eli, n=20971520)['ok'])
+    # measured over declared
+    d.run("delete from submission where enrollment_id = :e", e=w.eli)
+    m = FSTART(w, e=w.eli, n=5000)
+    STORE(w, m['path'])
+    f = FFINISH(w, m['submission_id'], n=5001, e=w.eli)
+    ok('room: a file bigger than its start declared is not_kept; the send goes and its file is queued',
+       f == {'ok': False, 'error': 'not_kept'} and state(w, m['submission_id']) is None and queued(w, m['path']) == 1, f)
+    m = FSTART(w, e=w.eli, n=5000)
+    STORE(w, m['path'])
+    ok('room: the size declared exactly is taken', FFINISH(w, m['submission_id'], n=5000, e=w.eli)['ok'])
+    d.close()
+
 # == remove ==
 def scen_remove():
     w = world('remove'); d = w.d
@@ -294,11 +354,11 @@ def scen_roles():
     w = world('roles'); d = w.d
     for fn, args in (('student_submit.file_start', "'x', :s, :s, 'new', 'pages', 1, null, null, :s, 'ip'"),
                      ('student_submit.file_where', "'x', :s, :s, 'ip'"), ('student_submit.file_finish', "'x', :s, :s, 1, null, 'ip'"),
-                     ('student_submit._kept_class_full', ':s, 1')):
+                     ('student_submit._kept_room', ':s, :s, :s, 1')):
         for role, uid in (('authenticated', A), ('anon', None)):
             e = err(lambda: d.role(role, 'select %s(%s)' % (fn, args), uid, s=w.c))
             ok('roles: %s cannot call %s (42501)' % (role, fn.split('.')[1]), e and e[1] == '42501', e)
-    e = err(lambda: S(d, "student_submit._kept_class_full(:c, 1)", c=w.c))
+    e = err(lambda: S(d, "student_submit._kept_room(:c, :c, :c, 1)", c=w.c))
     ok('roles: the edge function cannot call the helper', e and e[1] == '42501', e)
     e = err(lambda: d.role('authenticated', 'select path from submission_original', A))
     ok('roles: a signed-in teacher cannot read the table', e and e[1] == '42501', e)
@@ -369,7 +429,7 @@ def scen_apply():
     counts = lambda l: l.startswith(('depends ', 'comments ', 'internal triggers '))
     patched = ('_send_begin', '_work_check_send_files', '_submission_json', 'student_submit.work(', 'teacher_original_link',
                'submission_original', 'work-originals')
-    mine = patched + ('file_start', 'file_where', 'file_finish', '_kept_class_full', 'kind')
+    mine = patched + ('file_start', 'file_where', 'file_finish', '_kept_room', 'kind')
     ok('apply: only what the header names changes', all(counts(l) or any(m in l for m in patched) for l in gone)
        and all(counts(l) or any(m in l for m in mine) for l in new),
        ([l for l in gone if not counts(l) and not any(m in l for m in patched)][:5], [l for l in new if not counts(l) and not any(m in l for m in mine)][:5]))
@@ -433,7 +493,7 @@ def scen_undo():
     d.close()
 
 SCENARIOS = {'send': scen_send, 'replace': scen_replace, 'refused': scen_refused, 'unchanged': scen_unchanged,
-             'remove': scen_remove, 'roles': scen_roles, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo}
+             'room': scen_room, 'remove': scen_remove, 'roles': scen_roles, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo}
 
 if __name__ == '__main__':
     for name in (sys.argv[1:] or list(SCENARIOS)):

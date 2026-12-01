@@ -66,6 +66,9 @@ export const ERRORS = {
     'grading_started',
     'too_many',
     'class_full',
+    // The room a student's kept files hold (student_submit._kept_room).
+    'one_at_a_time',
+    'student_full',
   ],
   finish: [
     ...CHANGE_ERRORS,

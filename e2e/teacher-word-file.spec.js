@@ -106,7 +106,7 @@ test('an older .doc is refused with its steps, and nothing is added', async ({ p
 /* Keep Pages and .doc (shared/kept-file.js, behind the build flag keepFile; Colin, Dec 1 2026): Demo Mode's sample
    class has one older Word file a student handed in as it is (shared/seed-kept-file.js). The grader shows it as a
    download named for what it is, with a plain line that it can't be marked up, and its line says what came in.
-   With the flag off, the same submission shows as the grader showed it before. */
+   The flag gates only what students are offered: with it off, a kept file that exists shows the same way. */
 async function openKept(page, flag) {
   if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '1'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -173,9 +173,19 @@ test('a kept .doc: the grader names it, says it cannot be marked up, and downloa
   expect(errors).toEqual([]);
 });
 
-test('flag off: the same submission shows as the grader showed it before', async ({ page }) => {
+test('flag off: a kept file still shows to the teacher, named, and downloads (the flag gates only what students are offered)', async ({
+  page,
+}) => {
   const dialog = await openKept(page, false);
-  await expect(dialog.locator('.grader-work-empty')).toHaveText('Handed in on paper. Grade it from the paper.');
-  await expect(dialog.locator('.kept-file')).toHaveCount(0);
-  await expect(dialog.locator('.grader-work-what')).not.toHaveAttribute('title', /Word File/);
+  const kept = dialog.getByRole('region', { name: 'Older Word File' });
+  await expect(kept.locator('.kept-file-line')).toHaveText(
+    'It can’t be marked up in FullVision. Download it to read it in Word.',
+  );
+  await expect(dialog.locator('.grader-work-what')).toHaveAttribute('title', /Older Word File/);
+  await expect(dialog.getByText('Handed in on paper. Grade it from the paper.')).toHaveCount(0);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    kept.getByRole('button', { name: 'Download the Word File' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.doc$/);
 });

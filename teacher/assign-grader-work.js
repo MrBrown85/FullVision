@@ -321,7 +321,7 @@
     if (!sub) return _addWorkHtml(cid, a, st, first);
     var links = GraderTools.linksHtml(sub);
     if (!files.length && !links && !WritingWork.has(sub))
-      return KeptFile.paneOr(cid, sub, 'Handed in on paper. Grade it from the paper.'); // or a kept file (keepFile)
+      return KeptFile.paneOr(cid, sub, 'Handed in on paper. Grade it from the paper.'); // or a kept .doc or Pages file
     var html =
       !files.length && !WritingWork.has(sub)
         ? ''

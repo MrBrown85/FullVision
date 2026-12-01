@@ -4,8 +4,9 @@
    can't comment on those in FullVision"; docs/plans/word-files-plan.md, migrations/2026120106_keep_pages_doc.sql).
 
    The class's list says it on the submission: `kept: { kind: 'doc' | 'pages', bytes }` (public._submission_json),
-   with no pages and no writing. Behind the build flag keepFile: with it off, nothing here changes what a teacher
-   sees (paneOr answers the grader's old words, words nothing).
+   with no pages and no writing. Never behind a flag: the build flag keepFile gates only what a student is offered
+   (s/send-kept.js); a kept file that exists always shows to its teacher, flag on or off. Loaded by the desktop
+   and the phone (teacher-mobile/grade-kept.js draws the phone's card from it).
 
    - paneOr(cid, sub, paper): the grader's work pane for it: what it is, a plain line that it can't be marked up
      here, and Download the Pages File (or the Word File); otherwise the grader's own "Handed in on paper" box.
@@ -34,14 +35,9 @@ window.KeptFile = (function () {
     );
   }
 
-  function on() {
-    var f = /** @type {any} */ (window).BuildFlags;
-    return !!(f && f.on('keepFile'));
-  }
-
-  /** The kept file's kind, when the flag is on and the submission is one: 'doc' | 'pages' | ''. @param {any} sub */
+  /** The kept file's kind, when the submission is one: 'doc' | 'pages' | ''. @param {any} sub */
   function kindOf(sub) {
-    var k = on() && sub && sub.kept && typeof sub.kept === 'object' ? sub.kept.kind : '';
+    var k = sub && sub.kept && typeof sub.kept === 'object' ? sub.kept.kind : '';
     return k === 'doc' || k === 'pages' ? k : '';
   }
 
@@ -138,5 +134,5 @@ window.KeptFile = (function () {
     });
   }
 
-  return { on: on, kindOf: kindOf, words: words, paneOr: paneOr, link: link };
+  return { KINDS: KINDS, icon: icon, kindOf: kindOf, words: words, paneOr: paneOr, link: link };
 })();

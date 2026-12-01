@@ -22,7 +22,9 @@
 --            a send of a kept file alone, new or replace, started through _send_begin (every rule a send of
 --            photos keeps: Send Work on, the piece open and taking work, Replace's rules, twenty sends an hour,
 --            the same request id replays), with no pages. Answers the one name to upload the file to.
---            A class's kept files may hold 2 GB together, counted at the size declared while one is uploading.
+--            Room is asked first (_kept_room), after the class's expired sends are dropped: one kept file uploading
+--            at a time for a student, 200 MB of kept files a student, 2 GB a class; a file still uploading counts at
+--            the size its start declared, one abandoned past the two-hour hold not at all.
 --        student_submit.file_where(session, enrollment, submission, ip)
 --            where that send's file is, so the edge function reads only the name the database gives; twenty an
 --            hour for a card, with send-finish's reads (the 'finish' limit).
@@ -31,9 +33,10 @@
 --            (_shared/kept-file-check.ts): with its size and sha256 the file is ready and the send is handed in
 --            by send_finish, as a send of photos is. With no sha256 (refused) the send goes and its file is
 --            queued for deletion.
---      Helper no role may call: student_submit._kept_class_full.
+--      Helper no role may call: student_submit._kept_room.
 --
 -- == What it changes that exists ==
+-- It calls public._work_drop_expired (as live has it, or as 2026120101_audio.sql leaves it).
 -- Five functions, each patched by exact edits only if it is exactly as live has it (fingerprints below):
 --   student_submit._send_begin         a send started by file_start (it says so for its own transaction) may
 --                                      have no pages, as a send with writing may
@@ -57,8 +60,9 @@
 -- Nothing changes for anyone until the edge function (its three new routes) is deployed and the app released
 -- with the build flag keepFile on. After that, a student can hand in a .doc or a Pages file as it is: it is kept
 -- in Canada (this project's storage), only the class's teacher can download it, the teacher can't mark it up in
--- FullVision, and it goes with its submission or by Keep Photos Until, as a kept Word file does. No other
--- send, finish or list changes: the patches only add a case that was refused before and a field.
+-- FullVision, and it goes with its submission or by Keep Photos Until, as a kept Word file does. A student may
+-- have one such file uploading at a time and 200 MB of them in all; a class 2 GB. No other send, finish or list
+-- changes: the patches only add a case that was refused before and a field.
 --
 -- == What it depends on ==
 -- 2026113001 (submission_original and the bucket, as it made them); the functions it calls or patches, each as
@@ -120,6 +124,11 @@ begin
             raise exception '% is not the definition this migration was tested against (found %, expected %). Nothing was changed.', _f.fn, _md5, _f.md5;
         end if;
     end loop;
+    -- Called, not patched: as live has it, or as 2026120101_audio.sql leaves it (that file may be applied first).
+    if coalesce(md5(pg_get_functiondef(to_regprocedure('public._work_drop_expired(uuid)'))), 'absent')
+       not in ('0cc9377e8d263f9ce991a04e0d970266', '659e74fa25d56fbbb1f154e23a1e5e5e') then
+        raise exception 'public._work_drop_expired(uuid) is not a definition this migration was tested against. Nothing was changed.';
+    end if;
     -- Patched: as live has them, or as this file leaves them (a second run).
     for _f in
         select * from (values
@@ -141,10 +150,10 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
-            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
+            ('student_submit._kept_room(uuid,uuid,uuid,bigint)', 'fd0fdede08ca709edea71d98992a1308'),
+            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', 'cc05cace07fec4df9a40e39f457019dd'),
             ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '7453ad9bd13ea406d56223554a944552')
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '5d4afbe996c100c4692233673704a0be')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -154,9 +163,9 @@ begin
         end if;
     end loop;
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                where n.nspname = 'student_submit' and p.proname in ('_kept_class_full', 'file_start', 'file_where', 'file_finish')
+                where n.nspname = 'student_submit' and p.proname in ('_kept_room', 'file_start', 'file_where', 'file_finish')
                   and p.oid not in (select coalesce(to_regprocedure(s)::oid, 0) from unnest(array[
-                      'student_submit._kept_class_full(uuid,bigint)',
+                      'student_submit._kept_room(uuid,uuid,uuid,bigint)',
                       'student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)',
                       'student_submit.file_where(text,uuid,uuid,text)',
                       'student_submit.file_finish(text,uuid,uuid,bigint,text,text)']) s)) then
@@ -212,17 +221,31 @@ alter table public.submission_original
 -- (.doc), or a zip holding Index/Document.iwa or index.xml (.pages); nothing else, nothing macro-enabled, within
 -- 20 MB (supabase/functions/_shared/kept-file-check.ts). These functions hold the rules about the send.
 
-create or replace function student_submit._kept_class_full(p_course_id uuid, p_bytes bigint)
- returns boolean
+create or replace function student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid,
+                                                    p_bytes bigint)
+ returns text
  language sql
  stable security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
-    -- A class's kept .doc and Pages files may hold 2 GB together. One still uploading counts at the size its
-    -- start declared (the most it may be), so files on their way up cannot fill a class past it.
-    select coalesce(sum(o.bytes), 0) + p_bytes > 2147483648
-      from submission_original o
-     where o.course_id = p_course_id and split_part(o.path, '.', 2) <> 'docx';
+    -- Room for one more kept .doc or Pages file: null, or why not. What counts is every ready kept file and every
+    -- one still uploading within the two-hour hold, at the size its start declared (the most it may be), so files
+    -- on their way up cannot fill the room and abandoned ones stop counting. This student's unfinished send for the
+    -- same piece is left out: _send_begin drops it for the new one.
+    --   one_at_a_time  this student has a kept file uploading for another piece
+    --   student_full   this student's kept files would pass 200 MB
+    --   class_full     the class's kept files would pass 2 GB
+    with kept as (
+        select o.bytes, s.enrollment_id, o.status
+          from submission_original o join submission s on s.id = o.submission_id
+         where o.course_id = p_course_id and split_part(o.path, '.', 2) <> 'docx'
+           and (o.status = 'ready' or o.started_at > now() - _work_hold())
+           and not (o.status = 'uploading' and s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id))
+    select case
+        when exists (select 1 from kept where enrollment_id = p_enrollment_id and status = 'uploading') then 'one_at_a_time'
+        when (select coalesce(sum(bytes), 0) from kept where enrollment_id = p_enrollment_id) + p_bytes > 209715200 then 'student_full'
+        when (select coalesce(sum(bytes), 0) from kept) + p_bytes > 2147483648 then 'class_full'
+    end;
 $function$;
 
 create or replace function student_submit.file_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid,
@@ -242,6 +265,7 @@ declare
     _id  uuid;
     _sub submission%rowtype;
     _o   submission_original%rowtype;
+    _no  text;
 begin
     if p_intent is null or p_intent not in ('new', 'replace') then
         raise exception 'intent must be new or replace' using errcode = '22023';
@@ -256,14 +280,18 @@ begin
     if _in ? 'error' then
         return jsonb_build_object('ok', false, 'error', _in->>'error');
     end if;
-    -- The class's lock, first, as _send_begin takes it: the space a class's kept files hold is asked under it.
+    -- The class's lock, first, as _send_begin takes it: the room kept files hold is asked under it, after the
+    -- class's sends not finished in two hours are dropped (their files queued), so they never hold room.
     perform _grade_return_lock_first((_in->>'course_id')::uuid);
+    perform _work_drop_expired((_in->>'course_id')::uuid);
     if p_request_id is not null
        and not exists (select 1 from submission s
                         where s.assessment_id = p_assessment_id and s.enrollment_id = p_enrollment_id
-                          and s.sent_by = 'student' and s.request_id = p_request_id)
-       and _kept_class_full((_in->>'course_id')::uuid, p_bytes) then
-        return jsonb_build_object('ok', false, 'error', 'class_full');
+                          and s.sent_by = 'student' and s.request_id = p_request_id) then
+        _no := _kept_room((_in->>'course_id')::uuid, p_enrollment_id, p_assessment_id, p_bytes);
+        if _no is not null then
+            return jsonb_build_object('ok', false, 'error', _no);
+        end if;
     end if;
     -- _send_begin takes a send with no pages only from here (or with writing): said for this transaction only.
     perform set_config('fv.send_kept_file', 'on', true);
@@ -344,8 +372,8 @@ create or replace function student_submit.file_finish(p_session_token text, p_en
  security definer
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
--- The edge function read the stored file. With its size and sha256 (a .doc or Pages file it accepts) the file
--- is ready and the send is handed in by send_finish; with none (refused) the send goes, and its file is queued
+-- The edge function read the stored file. With its size (no more than the start declared) and sha256 (a .doc or
+-- Pages file it accepts) the file is ready and the send is handed in by send_finish; with none (refused) the send goes, and its file is queued
 -- for deletion by submission_original's trigger.
 declare
     _in jsonb;
@@ -382,7 +410,8 @@ begin
         perform set_config('fv.work_removal_reason', '', true);
         return jsonb_build_object('ok', false, 'error', 'expired');
     end if;
-    if p_sha256 is null then
+    -- Never more than its start declared (the room was counted at that size): refused like bad bytes.
+    if p_sha256 is null or p_bytes > _o.bytes then
         perform set_config('fv.work_removal_reason', 'refused', true);
         delete from submission where id = _s.id and state = 'sending';
         perform set_config('fv.work_removal_reason', '', true);
@@ -394,7 +423,7 @@ begin
 end;
 $function$;
 
-revoke all on function student_submit._kept_class_full(uuid, bigint) from public, anon, authenticated, service_role;
+revoke all on function student_submit._kept_room(uuid, uuid, uuid, bigint) from public, anon, authenticated, service_role;
 revoke all on function student_submit.file_start(text, uuid, uuid, text, text, bigint, text, text, uuid, text),
     student_submit.file_where(text, uuid, uuid, text),
     student_submit.file_finish(text, uuid, uuid, bigint, text, text)
@@ -495,10 +524,10 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('student_submit._kept_class_full(uuid,bigint)', '637869dd1603073d7298b10482a11a81'),
-            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', '6cad26ead7d49b75e855c88f3fd107e3'),
+            ('student_submit._kept_room(uuid,uuid,uuid,bigint)', 'fd0fdede08ca709edea71d98992a1308'),
+            ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', 'cc05cace07fec4df9a40e39f457019dd'),
             ('student_submit.file_where(text,uuid,uuid,text)', '1583a32cd1b682950d6e52453ea1a23d'),
-            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '7453ad9bd13ea406d56223554a944552'),
+            ('student_submit.file_finish(text,uuid,uuid,bigint,text,text)', '5d4afbe996c100c4692233673704a0be'),
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
             ('public._work_check_send_files(uuid,jsonb)', '14dbca114cd45cbf7e0a462fd8e21c15'),
             ('public._submission_json(uuid)', '23f9fc6b3022f46b88ee2733c2b2adc2'),
@@ -515,7 +544,7 @@ begin
             raise exception '% can be called by a role that should not. Nothing was changed.', _f.fn;
         end if;
     end loop;
-    if has_function_privilege('service_role', to_regprocedure('student_submit._kept_class_full(uuid,bigint)'), 'execute')
+    if has_function_privilege('service_role', to_regprocedure('student_submit._kept_room(uuid,uuid,uuid,bigint)'), 'execute')
        or not has_function_privilege('service_role', to_regprocedure('student_submit.file_finish(text,uuid,uuid,bigint,text,text)'), 'execute') then
         raise exception 'the grants did not come out as written. Nothing was changed.';
     end if;

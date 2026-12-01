@@ -27,6 +27,8 @@ window.SendKept = (function () {
     work_closed: 'This one is closed. Hand it in on paper.',
     grading_started: 'Your teacher has started grading this. Ask your teacher instead.',
     class_full: 'Your class has no room for more files. Tell your teacher.',
+    one_at_a_time: 'Another file of yours is still sending. Try again when it is in.',
+    student_full: 'You have no room for more files. Tell your teacher.',
     too_many: 'That was a lot of tries. Wait a few minutes, then try again.',
     not_kept: 'That file couldn’t be kept. Paste it here instead, or choose another file.',
     expired: 'That took too long. Try again.',

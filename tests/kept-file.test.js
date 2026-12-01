@@ -1,7 +1,8 @@
 /**
  * Keep Pages and .doc, in the page (Colin, Dec 1 2026; docs/plans/word-files-plan.md), behind the build flag keepFile:
  * shared/kept-file.js (the grader's pane and line for a kept .doc or Pages file) and s/send-kept.js (the student's
- * card and Send Just the File in Demo Mode). With the flag off, nothing either draws changes.
+ * card and Send Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
+ * shows to its teacher.
  */
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -31,13 +32,18 @@ describe('shared/kept-file.js: the grader', () => {
   const PAPER = 'Handed in on paper. Grade it from the paper.';
   const SUB = { id: 'sub-1', files: [], writing: null, kept: { kind: 'pages', bytes: 4800 } };
 
-  it('flag off: the grader’s own box, and no words for the line, exactly as before', () => {
-    const K = load(false);
-    expect(K.paneOr('c1', SUB, PAPER)).toBe('<div class="grader-work-empty"><p>' + PAPER + '</p></div>');
-    expect(K.words(SUB)).toBe('');
+  it('a kept file shows to the teacher whatever the flag says (the flag gates only what a student is offered)', () => {
+    expect(load(false).paneOr('c1', SUB, PAPER)).toBe(load(true).paneOr('c1', SUB, PAPER));
+    expect(load(false).words(SUB)).toBe('Pages File');
   });
 
-  it('flag on: a Pages file, named, with its plain line and its download', () => {
+  it('work handed in on paper: the grader’s own box, exactly as before', () => {
+    expect(load(false).paneOr('c1', { id: 'p', files: [], on_paper: true }, PAPER)).toBe(
+      '<div class="grader-work-empty"><p>' + PAPER + '</p></div>',
+    );
+  });
+
+  it('a Pages file, named, with its plain line and its download', () => {
     const K = load(true);
     const pane = K.paneOr('c1', SUB, PAPER);
     expect(text(pane)).toBe(
@@ -49,7 +55,7 @@ describe('shared/kept-file.js: the grader', () => {
     expect(text(K.paneOr('c1', { ...SUB, kept: { kind: 'doc' } }, PAPER))).toContain('Download the Word File');
   });
 
-  it('flag on: anything else is the grader’s own box (no kept, a kind it does not know)', () => {
+  it('anything else is the grader’s own box (no kept, a kind it does not know)', () => {
     const K = load(true);
     for (const sub of [{ id: 'x', files: [] }, { id: 'x', kept: { kind: 'docx' } }, null]) {
       expect(K.paneOr('c1', sub, PAPER)).toBe('<div class="grader-work-empty"><p>' + PAPER + '</p></div>');

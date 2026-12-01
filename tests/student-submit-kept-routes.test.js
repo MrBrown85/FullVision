@@ -86,6 +86,43 @@ describe("the server's own look at a kept file (kept-file-check.ts)", () => {
     expect(inspectDoc(new Uint8Array(20 * 1024 * 1024 + 1)).why).toBe('size');
   });
 
+  /* The review's crafted file (Dec 1): 8 MB, its DIFAT chain pointing at itself; before the fix it took 1.16 GB. And
+     one whose DIFAT names more FAT sectors than the file could hold, across a chain that does not loop. */
+  function crafted(loop) {
+    const size = 512;
+    const b = new Uint8Array(8 * 1024 * 1024);
+    [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].forEach((x, i) => (b[i] = x));
+    b[30] = 9;
+    const w = (at, v) => {
+      b[at] = v & 255;
+      b[at + 1] = (v >> 8) & 255;
+      b[at + 2] = (v >> 16) & 255;
+      b[at + 3] = (v >>> 24) & 255;
+    };
+    for (let i = 0; i < 109; i++) w(76 + i * 4, 0xffffffff);
+    w(68, 1);
+    w(48, 0xfffffffe);
+    for (let s = 1; s < (loop ? 2 : 200); s++) {
+      const base = size + s * size;
+      for (let i = 0; i < 127; i++) w(base + i * 4, 2);
+      w(base + size - 4, loop ? 1 : s + 1);
+    }
+    if (!loop) w(size + 200 * size + size - 4, 0xfffffffe);
+    return b;
+  }
+
+  it.each([
+    ['a DIFAT chain that points to itself', true, 'bad_difat'],
+    ['a DIFAT naming more FAT sectors than the file holds', false, 'bad_fat'],
+  ])('refuses %s, at once and without memory to spare', (what, loop, why) => {
+    const b = crafted(loop);
+    const heap = process.memoryUsage().heapUsed;
+    const t0 = Date.now();
+    expect(inspectDoc(b)).toEqual({ ok: false, why });
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(process.memoryUsage().heapUsed - heap).toBeLessThan(64 * 1024 * 1024);
+  });
+
   it('a Pages file, new (Index/Document.iwa) or old (index.xml); never a .docx renamed, an OLE file or a cut zip', () => {
     expect(inspectPages(PAGES)).toEqual({ ok: true });
     expect(inspectPages(OLD_PAGES)).toEqual({ ok: true });
@@ -246,6 +283,8 @@ describe('the routes', () => {
   it('file-start: refusals pass on by name; any other is not_found', async () => {
     for (const [error, said] of [
       ['class_full', 'class_full'],
+      ['one_at_a_time', 'one_at_a_time'],
+      ['student_full', 'student_full'],
       ['already_sent', 'already_sent'],
       ['grading_started', 'grading_started'],
       ['weird', 'not_found'],

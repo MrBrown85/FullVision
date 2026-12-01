@@ -24,6 +24,7 @@ window.MGradeWriting = (function () {
 
   /** The writing's place on a card, before the photos; '' with no writing. @param {string} cid @param {any} sub */
   function html(cid, sub) {
+    if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
     if (!on() || !window.WritingWork || !WritingWork.has(sub)) return '';
     return (
       '<div class="m-wr" data-cid="' +

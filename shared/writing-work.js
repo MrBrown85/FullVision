@@ -38,7 +38,7 @@ window.WritingWork = (function () {
     var n = ((sub && sub.files) || []).length;
     var parts = [];
     if (has(sub)) parts.push('Writing');
-    // A .doc or Pages file handed in as it is (shared/kept-file.js, behind keepFile): "Pages File".
+    // A .doc or Pages file handed in as it is (shared/kept-file.js; shown whatever keepFile says): "Pages File".
     var kept = !n && window.KeptFile ? window.KeptFile.words(sub) : '';
     if (kept) parts.push(kept);
     if (n || !parts.length) parts.push(photos);

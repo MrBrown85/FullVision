@@ -31,23 +31,33 @@ const MAX_DIR_SECTORS = 1024;
 const u16 = (b: Uint8Array, at: number) => b[at] | (b[at + 1] << 8);
 const u32 = (b: Uint8Array, at: number) => (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
 
-/* The FAT: each sector's next sector, read from the sectors the DIFAT names (the header's 109 and its chain). */
+/* The FAT: each sector's next sector, read from the sectors the DIFAT names (the header's 109 and its chain). A
+   file has at most ceil(sectors / (size / 4)) FAT sectors: a DIFAT naming more, or a DIFAT sector seen twice (a
+   chain that loops), is refused before anything is allocated for it, so a crafted file can't run the function
+   out of memory or time. */
 function fat(b: Uint8Array, size: number): Uint32Array | string {
   const sectors = Math.floor((b.length - size) / size);
+  const most = Math.ceil(sectors / (size / 4));
   const at = (s: number) => size + s * size;
   const fatSectors: number[] = [];
+  const add = (s: number) => {
+    fatSectors.push(s);
+    return fatSectors.length <= most;
+  };
   for (let i = 0; i < 109; i++) {
     const s = u32(b, 76 + i * 4);
     if (s === FREE || s === END) break;
-    fatSectors.push(s);
+    if (!add(s)) return 'bad_fat';
   }
+  const seen = new Set<number>();
   let next = u32(b, 68);
-  for (let n = 0; next !== END && next !== FREE && n < sectors; n++) {
-    if (next >= sectors) return 'bad_difat';
+  while (next !== END && next !== FREE) {
+    if (next >= sectors || seen.has(next)) return 'bad_difat';
+    seen.add(next);
     const base = at(next);
     for (let i = 0; i < size / 4 - 1; i++) {
       const s = u32(b, base + i * 4);
-      if (s !== FREE && s !== END) fatSectors.push(s);
+      if (s !== FREE && s !== END && !add(s)) return 'bad_fat';
     }
     next = u32(b, base + size - 4);
   }

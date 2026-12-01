@@ -5,17 +5,14 @@ One file, `../2026120106_keep_pages_doc.sql`, **not applied**. A `.pages` or old
 The live fingerprints were read on Dec 1 (read-only `select`, about 09:20 UTC): all eleven functions the file calls or patches match, the bucket is as 2026113001 made it, and `submission_original` has no rows.
 
 ```bash
-$PSQL postgresql://postgres@127.0.0.1:5544/postgres -c "create database fv_kf template template0 locale_provider icu icu_locale 'en-US' lc_collate 'en_US.UTF-8' lc_ctype 'en_US.UTF-8'"
-$PSQL postgresql://postgres@127.0.0.1:5544/postgres -c "create database fv_kf_c template template0 locale 'C'"
-DATABASE_URL=postgresql://postgres@127.0.0.1:5544/fv_kf node scripts/db-rebuild.mjs --check     # and the same for fv_kf_c
-# The rebuild makes no Storage rows: the bucket as 2026113001 made it, once per template.
-$PSQL postgresql://postgres@127.0.0.1:5544/fv_kf -c "insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('work-originals', 'work-originals', false, 20971520, array['application/vnd.openxmlformats-officedocument.wordprocessingml.document'])"
-export PGPORT=5544 PGHOST=127.0.0.1 PGUSER=postgres PG8000_PATH=<pg8000 folder>
-PGDATABASE=fv_kf python3 keep_pages_doc.py      # every scenario; or name some: send replace refused unchanged remove roles race apply undo
-PGDATABASE=fv_kf_c python3 keep_pages_doc.py
+# One run, from a fresh rebuild, under ICU en-US (fv_kf) and C (fv_kf_c): drops and makes both databases, rebuilds
+# them with --check, adds the bucket as 2026113001 made it (the rebuild makes no Storage rows), runs every scenario.
+PATH=<PostgreSQL 17 bin>:$PATH PGPORT=5544 PG8000_PATH=<pg8000 folder> migrations/local-test/keep-pages-doc-run.sh
 DATABASE_URL=postgresql://postgres@127.0.0.1:5544/postgres FV_DB_TEST_APPLY=migrations/2026120106_keep_pages_doc.sql npm run test:db
 ```
 
-Result on 2026-12-01, PostgreSQL 17 (Postgres.app), on databases rebuilt with `--check` from the branch: under ICU en-US **101 of 101**; under C **101 of 101**. `npm run test:db` with the file: every security rule test passed (there the rebuilt database has no bucket row, and the file changes no bucket). Not verified here: PostgREST's schema cache, Storage's own enforcement of the bucket's types, and the edge function against the live project.
+Result on 2026-12-01, PostgreSQL 17 (Postgres.app), one run of `keep-pages-doc-run.sh` from fresh rebuilds: under ICU en-US **113 of 113**; under C **113 of 113**. `npm run test:db` with the file: every security rule test passed (there the rebuilt database has no bucket row, and the file changes no bucket). Not verified here: PostgREST's schema cache, Storage's own enforcement of the bucket's types, and the edge function against the live project.
 
-What you accept by applying this: nothing changes for anyone until the edge function is deployed and the app released with `keepFile` on. After that, a student can hand in a `.doc` or Pages file as it is; it is kept in this project's storage, in Canada, for the class's teacher to download and can't be marked up in FullVision, until its submission goes or Keep Photos Until removes it. A class's kept `.doc` and Pages files may hold 2 GB together.
+The independent review (Dec 1) asked for six changes before the apply; all are in: the room is asked after the class's expired sends are dropped (`_work_drop_expired`, accepted as live has it or as `2026120101_audio.sql` leaves it), and an upload counts only within the two-hour hold; a stored file bigger than its start declared is refused and queued; one kept file uploading at a time for a student and 200 MB a student (`_kept_room`, which replaced `_kept_class_full`); the .doc check stops a DIFAT chain that loops or names more FAT sectors than the file holds; the teacher's display does not depend on the flag; and the phone's grading card shows the file and its download.
+
+What you accept by applying this: nothing changes for anyone until the edge function is deployed and the app released with `keepFile` on. After that, a student can hand in a `.doc` or Pages file as it is; it is kept in this project's storage, in Canada, for the class's teacher to download and can't be marked up in FullVision, until its submission goes or Keep Photos Until removes it. A student may have one kept file uploading at a time and 200 MB of them in all; a class 2 GB.

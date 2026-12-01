@@ -17,6 +17,11 @@ select v.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') 
   ) as v(fn, md5)
  where coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') <> v.md5
 union all
+select 'public._work_drop_expired(uuid)', coalesce(md5(pg_get_functiondef(to_regprocedure('public._work_drop_expired(uuid)'))), 'absent'),
+       'as live has it, or as 2026120101 leaves it'
+ where coalesce(md5(pg_get_functiondef(to_regprocedure('public._work_drop_expired(uuid)'))), 'absent')
+       not in ('0cc9377e8d263f9ce991a04e0d970266', '659e74fa25d56fbbb1f154e23a1e5e5e')
+union all
 select 'public.submission_original_path_shape', coalesce((select pg_get_constraintdef(c.oid) from pg_constraint c
          where c.conrelid = to_regclass('public.submission_original') and c.conname = 'submission_original_path_shape'), 'absent'), '.docx only'
  where (select pg_get_constraintdef(c.oid) from pg_constraint c

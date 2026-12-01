@@ -133,6 +133,7 @@ load('teacher-mobile/tab-students.js');
 load('teacher-mobile/tab-observe.js');
 load('shared/rubric-comments.js');
 load('teacher/writing-marks.js');
+load('teacher-mobile/grade-kept.js');
 load('teacher-mobile/grade-writing.js');
 load('teacher-mobile/grade-writing-comments.js');
 load('teacher-mobile/grade-photos.js');

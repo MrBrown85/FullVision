@@ -85,7 +85,7 @@ $unpatch$;
 drop function if exists student_submit.file_start(text, uuid, uuid, text, text, bigint, text, text, uuid, text);
 drop function if exists student_submit.file_where(text, uuid, uuid, text);
 drop function if exists student_submit.file_finish(text, uuid, uuid, bigint, text, text);
-drop function if exists student_submit._kept_class_full(uuid, bigint);
+drop function if exists student_submit._kept_room(uuid, uuid, uuid, bigint);
 alter table public.submission_original drop constraint if exists submission_original_path_shape;
 alter table public.submission_original
     add constraint submission_original_path_shape check (path = course_id::text || '/' || submission_id::text || '.docx');
