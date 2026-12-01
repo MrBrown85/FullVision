@@ -174,12 +174,12 @@ for (const slow of [false, true]) {
       await expect(page.locator('[data-pwords="all"]')).toContainText('Pause ·');
       await page.getByRole('button', { name: 'Play the recording' }).click();
       await expect(page.locator('[data-pwords="all"]')).toContainText('Play All');
-      await page.getByRole('button', { name: /^Send Recording|Send Late/ }).click();
+      await page.getByRole('button', { name: /^Send Recording|Send What I Have/ }).click();
       await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
       await expect(page.getByText(/^Recording · .* · 1 Part$/)).toBeVisible();
       await page.getByRole('button', { name: 'Unsend' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Send Recording|Send Late/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Send Recording|Send What I Have/ })).toBeVisible();
       expect(errors).toEqual([]);
     });
   });

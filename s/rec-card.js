@@ -15,6 +15,10 @@ window.RecCard = (function () {
   /** @type {{ rows: any[] | null, recs: Record<string, any>, busy: boolean, msg: Record<string, string>, gen: number }} */
   var store = { rows: null, recs: {}, busy: false, msg: {}, gen: 0 };
   var stale = false;
+  /** @type {Record<string, string>} */
+  var dues = {}; // each piece's due day, kept for Your Recording's "Was due" line
+  /** @type {Record<string, string>} */
+  var dues = {}; // each piece's due day, kept for Your Recording's "Was due" line
 
   function on() {
     var w = /** @type {any} */ (window);
@@ -76,6 +80,7 @@ window.RecCard = (function () {
   function html(p) {
     if (!on() || !p) return '';
     warm();
+    if (p.dueDate) dues[p.id] = p.dueDate;
     var rec = store.recs[p.id];
     if (!rec) return '';
     var X = window.RecCardModel;
@@ -178,6 +183,7 @@ window.RecCard = (function () {
     store: store,
     zone: zone,
     say: say,
+    dueOf: (/** @type {string} */ aid) => dues[aid] || '',
     gen: function () {
       return store.gen;
     },

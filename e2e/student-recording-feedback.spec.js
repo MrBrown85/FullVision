@@ -438,6 +438,24 @@ test.describe('revising a recording', () => {
   });
 });
 
+test('Your Recording, past its due date, says Was due and offers Send What I Have', async ({ page }) => {
+  await start(page, 'rec-late', { segment: 'Outstanding' });
+  await rc(page).getByRole('button', { name: 'Record Another Part' }).click();
+  await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
+  await expect(page.locator('.sp-send-late-panel')).toHaveText(/^Was due \w{3}, \w{3} \d+$/);
+  await expect(page.getByRole('button', { name: 'Send Late' })).toHaveCount(0);
+  await fits(page);
+  await named(page);
+  await page.getByRole('button', { name: 'Send What I Have' }).click();
+  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+});
+
+test('Your Recording, not late, has no Was due line and says Send Recording', async ({ page }) => {
+  await start(page, 'rec-draft', { segment: 'Upcoming' });
+  await rc(page).getByRole('button', { name: 'Keep Going' }).click();
+  await expect(page.locator('.sp-send-late-panel')).toHaveCount(0);
+});
+
 test.describe('with the build flag off', () => {
   for (const preset of ['rec-returned', 'rec-revise', 'rec-draft', 'rec-partner']) {
     test(`${preset}: the Assignments tab and My Learning are today’s`, async ({ page }) => {
