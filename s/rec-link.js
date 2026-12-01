@@ -18,10 +18,28 @@ window.RecLink = (function () {
     bad_link: window.RecLinkCheck.SAY.bad,
   };
 
-  /** Does this piece take a link? @param {string} aid */
+  /** @type {Record<string, boolean>} */
+  var known = {};
+  /** @type {Record<string, boolean>} */
+  var asked = {};
+
+  /** Does this piece take a link? s/rec.js's list answers when it has been asked; otherwise the list is asked here, once, and the screen is drawn again when it answers. @param {string} aid */
   function allowed(aid) {
     var e = window.RecStudent && window.RecStudent.entry ? window.RecStudent.entry(aid) : null;
-    return !!(e && e.settings && e.settings.takesLink);
+    if (e) return !!(e.settings && e.settings.takesLink);
+    if (aid in known) return known[aid];
+    if (!asked[aid]) {
+      asked[aid] = true;
+      window.RecData.list().then(
+        function (/** @type {any[]} */ rows) {
+          (rows || []).forEach(r => (known[r.assessmentId] = !!(r.settings && r.settings.takesLink)));
+          var R = S && S.screen === 'rec' && S.rec;
+          if ((R && R.step === 'home') || (S && S.screen === 'send')) window.RecStudent.paint('');
+        },
+        function () {},
+      );
+    }
+    return false;
   }
 
   /** Paste a Link, the third choice on Send Your Work (artboard 27). @param {{ aid: string }} ctx */

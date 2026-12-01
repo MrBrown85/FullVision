@@ -74,9 +74,10 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
+// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
 const openPiece = async page => {
   // On a wide page the list of work is a sidebar: choose the piece there first.
-  const send = piece(page).getByRole('button', { name: 'Send My Work' });
+  const send = piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first();
   if (!(await send.isVisible()))
     await page
       .getByRole('button', { name: /The Conscription Crisis/ })

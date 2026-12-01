@@ -59,8 +59,7 @@ window.RecFile = (function () {
     var n = R && R.fileNote;
     if (!n) return '';
     var w = window.RecFileKind.words(n.kind, n.size);
-    var e = window.RecStudent.entry ? window.RecStudent.entry(R.aid) : null;
-    var link = e && e.settings && e.settings.takesLink && window.RecLink ? window.RecLink.openBtn() : '';
+    var link = window.RecLink && window.RecLink.allowed(R.aid) ? window.RecLink.openBtn() : '';
     return (
       '<div class="sp-rec-warn sp-rec-file-note" role="alert">' +
       window.RecIcons.icon('warn', 22, 2) +
