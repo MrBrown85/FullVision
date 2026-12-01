@@ -43,7 +43,8 @@ window.RecFlow = (function () {
       mime: saved.mime,
       ms: saved.ms,
       peaks: /** @type {number[]} */ ([]),
-      url: URL.createObjectURL(saved.blob),
+      // The player is told which file this is, so a device that cannot play Opus can decode it (AudioPlayer.remember).
+      url: /** @type {any} */ (window).AudioPlayer.remember(URL.createObjectURL(saved.blob), saved.blob),
       key: key,
       ready: /** @type {any} */ (null),
     };
@@ -212,6 +213,7 @@ window.RecFlow = (function () {
     if (!take || take.pending) return;
     try {
       URL.revokeObjectURL(take.url);
+      /** @type {any} */ (window).AudioPlayer.forget(take.url);
     } catch (e) {
       /* gone */
     }

@@ -113,6 +113,44 @@ function buffer(runs, rate = 8000) {
   return { sampleRate: rate, length, numberOfChannels: 1, getChannelData: () => data };
 }
 
+describe('AudioTimeline.pace: the playhead never steps back while playing', () => {
+  const D = 150;
+  it('runs at the rate while the sound is within the drift', () => {
+    expect(T.pace(1000, 1000, D, 1)).toBe(1);
+    expect(T.pace(1000, 900, D, 1)).toBe(1);
+    expect(T.pace(1000, 1140, D, 1)).toBe(1);
+  });
+  it('holds while the sound is behind, until the sound reaches it', () => {
+    expect(T.pace(1000, 800, D, 1)).toBe(0);
+    expect(T.pace(1000, 990, D, 0)).toBe(0);
+    expect(T.pace(1000, 1000, D, 0)).toBe(1);
+  });
+  it('catches up a quarter faster while the sound is ahead, until level', () => {
+    expect(T.pace(1000, 1200, D, 1)).toBe(T.CATCH);
+    expect(T.CATCH).toBe(1.25);
+    expect(T.pace(1000, 1010, D, T.CATCH)).toBe(T.CATCH);
+    expect(T.pace(1000, 1000, D, T.CATCH)).toBe(1);
+  });
+  it('a clock run by it, against a sound that starts late and stutters, only moves on', () => {
+    // 16 ms frames; the sound starts 700 ms late (a slow computer loading the
+    // file), freezes 300 ms in the middle, then jumps 400 ms ahead.
+    let clock = 0;
+    let p = 1;
+    const shown = [];
+    for (let f = 0; f < 400; f++) {
+      const now = f * 16;
+      let sound = Math.max(0, now - 700);
+      if (now > 2500) sound = Math.max(1800, now - 1000);
+      if (now > 4000) sound = now - 600;
+      p = T.pace(clock, sound, D, p);
+      clock += 16 * p;
+      shown.push(clock);
+    }
+    for (let i = 1; i < shown.length; i++) expect(shown[i]).toBeGreaterThanOrEqual(shown[i - 1]);
+    expect(Math.abs(shown[shown.length - 1] - (399 * 16 - 600))).toBeLessThanOrEqual(D);
+  });
+});
+
 describe('AudioPeaks.fromBuffer', () => {
   it('measures length, bars, silences longer than 1.5 s, and the quiet at each end', () => {
     // 1 s quiet, 2 s loud, 2 s quiet, 1 s half as loud, 1 s quiet, 1 s loud, 0.5 s quiet.
