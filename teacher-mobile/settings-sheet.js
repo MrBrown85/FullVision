@@ -3,7 +3,9 @@
    in the phone's form style (Nov 26 2026): Done at the right, the account,
    Help and Switch to Desktop as rows, Sign Out as a filled button. The time of
    the last sync is a quiet row, shown only when there is one; the sync dot
-   carries every sync problem. shell.js opens it. */
+   carries every sync problem. App Icon Count (shared/app-badge-teacher.js)
+   is a row with a switch, only in the installed home-screen app.
+   shell.js opens it. */
 (function () {
   'use strict';
   /** @type {any} */
@@ -35,6 +37,7 @@
       account +
       '<div class="m-set-list">' +
       syncRow +
+      (w.AppBadgeTeacher ? w.AppBadgeTeacher.row('phone') : '') +
       // Help opens the help site in a new tab.
       '<a class="m-form-row m-set-row m-help-link" href="/help" target="_blank" rel="noopener"><span>Help</span>' +
       CHEVRON +

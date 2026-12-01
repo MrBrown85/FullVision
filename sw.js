@@ -652,3 +652,87 @@ self.addEventListener('message', event => {
     self.skipWaiting();
   }
 });
+
+// ── The App Icon Count: push (docs/plans/badge-push-plan.md) ──
+// Teachers only (Colin, Nov 30): a student's icon number is set when they
+// open their page, and the student page has no worker.
+//
+// A push carries { count, kind: 'teacher' } and nothing else: no name, class or title. Every
+// push shows a notification, whatever it carries: iPhone ends a subscription
+// after three pushes that show nothing, so no branch here may skip
+// showNotification. Each has the same tag, so the phone holds one at a time,
+// the newest: "4 to grade". Then the icon takes the number, and 0 clears it.
+// A tap opens /launch.html, which picks the phone or the desktop.
+const PUSH_START = '/launch.html';
+/** @type {any} */
+const pushScope = self;
+
+/** The payload is {count, kind: 'teacher'} (supabase/functions/badge-push); only the count is read.
+ * @param {any} event @returns {number | null} the count, or null when there is none to read */
+function pushCountOf(event) {
+  try {
+    const data = event.data ? event.data.json() : null;
+    const n = data ? data.count : null;
+    // Only a whole number from 0 up is a count: null, words or a missing count are none.
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {number | null} count */
+async function showPush(count) {
+  const shown = pushScope.registration.showNotification('FullVision', {
+    body: count === null ? '' : count + ' to grade',
+    tag: 'fv-count',
+    icon: '/assets/icons/icon-192.png',
+    badge: '/assets/icons/icon-192.png',
+    data: { url: PUSH_START },
+  });
+  try {
+    const nav = pushScope.navigator;
+    if (count !== null && nav && typeof nav.setAppBadge === 'function') {
+      await (count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge());
+    }
+  } catch {
+    // The icon keeps its number; the notification still shows.
+  }
+  await shown;
+}
+
+pushScope.addEventListener('push', (/** @type {any} */ event) => {
+  event.waitUntil(showPush(pushCountOf(event)));
+});
+
+// A tap on the notification brings the app forward, or opens it at its start.
+async function openFromPush() {
+  const open = await pushScope.clients.matchAll({ type: 'window' });
+  const app = open.find((/** @type {any} */ client) => typeof client.focus === 'function');
+  if (app) return app.focus();
+  return pushScope.clients.openWindow(PUSH_START);
+}
+
+pushScope.addEventListener('notificationclick', (/** @type {any} */ event) => {
+  event.notification.close();
+  event.waitUntil(openFromPush());
+});
+
+// The browser replaced or ended this device's subscription (it expired, or
+// the push service rotated it): subscribe again with the same server key. The
+// server is told the next time the app opens (shared/app-badge-teacher.js
+// connect), and the old address is deleted when the push service refuses it.
+async function resubscribe(event) {
+  const old = event.oldSubscription;
+  const key = old && old.options ? old.options.applicationServerKey : null;
+  if (!key) return;
+  try {
+    await pushScope.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  } catch {
+    // The app subscribes again when it opens.
+  }
+}
+
+pushScope.addEventListener('pushsubscriptionchange', (/** @type {any} */ event) => {
+  event.waitUntil(resubscribe(event));
+});
+// ── End of the App Icon Count ──

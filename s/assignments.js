@@ -111,6 +111,7 @@
       textSize: state.textSize,
       classes: state.page ? state.page.classes : null,
       classOn: state.page && state.page.student ? state.page.student.id : '',
+      iconCount: typeof StudentPage.iconCountView === 'function' ? StudentPage.iconCountView(state) : null,
       sending: state.sending,
       noResults: !gradesAreIn(),
       waiting: !view || typeof StudentPageView === 'undefined',

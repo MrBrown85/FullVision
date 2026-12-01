@@ -1723,6 +1723,7 @@ async function initData(cid) {
   } finally {
     _classLoads[cid] = true;
     if (typeof noteClassOpenedSoon === 'function') noteClassOpenedSoon(cid); // the class on screen only (photos stay a year)
+    if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // the class counts on the home-screen icon now (shared/app-badge-teacher.js)
   }
 }
 

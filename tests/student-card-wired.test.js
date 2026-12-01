@@ -1325,7 +1325,7 @@ describe('the page sends nothing anywhere else', () => {
     expect(html).not.toMatch(/sentry/i);
     expect(html).not.toMatch(/<script[^>]+src="https?:/i);
     expect(html).toContain('<meta name="referrer" content="no-referrer" />');
-    for (const f of ['s/app.js', 's/assignments.js', 's/student-data.js', 's/settings.js']) {
+    for (const f of ['s/app.js', 's/assignments.js', 's/student-data.js', 's/settings.js', 's/icon-count.js']) {
       const src = read(f);
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
@@ -1335,16 +1335,18 @@ describe('the page sends nothing anywhere else', () => {
       );
       expect(src, f).not.toMatch(/https?:\/\//);
     }
-    // One key in localStorage, written in one place: the session, and the Text Size chosen in
-    // Settings beside it (`z`, one of two words), so Log Out takes both.
+    // One key in localStorage, written in one place: the session, and beside it the Text Size
+    // chosen in Settings (`z`, one of two words) and the App Icon Count turned on or off in this
+    // session (`b`, true or false), so Log Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
-    expect(app).toContain(
-      'localStorage.setItem(SESSION_KEY, JSON.stringify({ t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z }))',
-    );
+    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
+    expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.js')).toContain("return z === 'large' || z === 'larger' ? z : '';");
-    expect(read('s/assignments.js') + read('s/student-data.js') + read('s/settings.js')).not.toMatch(/localStorage/);
+    expect(
+      read('s/assignments.js') + read('s/student-data.js') + read('s/settings.js') + read('s/icon-count.js'),
+    ).not.toMatch(/localStorage/);
     // The address is only ever set to the page's own path.
     expect(app.match(/replaceState\(/g)).toHaveLength(1);
     expect(app).toContain("history.replaceState(null, '', location.pathname)");

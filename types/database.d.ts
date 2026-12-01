@@ -4497,6 +4497,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      delete_push_subscription: {
+        Args: { p_endpoint: string; p_idempotency_key?: string }
+        Returns: Json
+      }
       delete_questionnaire: {
         Args: { p_id: string; p_idempotency_key?: string }
         Returns: Json
@@ -4977,6 +4981,15 @@ export type Database = {
           p_file_id: string
           p_idempotency_key?: string
           p_marks: Json
+        }
+        Returns: Json
+      }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_idempotency_key?: string
+          p_p256dh: string
         }
         Returns: Json
       }
