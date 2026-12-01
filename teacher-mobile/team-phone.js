@@ -79,7 +79,7 @@ window.TeamPhone = (function () {
     var faces = g.members
       .slice(0, 3)
       .map(function (/** @type {any} */ m, /** @type {number} */ i) {
-        return '<span class="team-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
+        return '<span class="tt-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
       })
       .join('');
     return (

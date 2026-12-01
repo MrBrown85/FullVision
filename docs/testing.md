@@ -40,6 +40,7 @@ A list every pull request adds to makes two of them conflict, and each conflict 
 - A release: `docs/releases/YYYY-MM-DD-N.md`, added by the next pull request to `main` after the release merges.
 - A migration's rehearsal on the local harness: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A file's globals and its size limits: `types/globals/<its path>.d.ts` and `tests/size-baseline/<its path>.json`, as above.
+- A spec that runs in WebKit: a file `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name on one line (a pattern such as `student-card-[\w-]+` is allowed), not an edit to `playwright.config.js`. `tests/webkit-specs.test.js` fails on a file that names no spec.
 
 ### Layout and fit tests run in a wide font too
 

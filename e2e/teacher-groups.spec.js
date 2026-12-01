@@ -58,7 +58,7 @@ test('flag off: no menu item, no card button, no Inbox card', async ({ page }) =
   await expect(card.getByRole('menuitem', { name: 'Change Groups' })).toHaveCount(0);
   await expect(page.locator('.team-ask-btn')).toHaveCount(0);
   await page.goto('/dashboard');
-  await expect(page.locator('.team-ask-card')).toHaveCount(0);
+  await expect(page.locator('.tt-ask-card')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -94,14 +94,14 @@ test('Groups Asking: OK one, say no to one, OK All; the card button goes', async
 test('OK All closes the list and the card button and the Inbox card go', async ({ page }) => {
   const errors = await setUp(page);
   await page.goto('/dashboard');
-  const inbox = page.locator('.team-ask-card');
+  const inbox = page.locator('.tt-ask-card');
   await expect(inbox).toHaveCount(1);
   await expect(inbox).toContainText('Asking to Work Together');
   await expect(inbox.getByRole('button', { name: 'See 3 Groups' })).toBeVisible();
   await inbox.getByRole('button', { name: 'See 3 Groups' }).click();
   await page.getByRole('button', { name: 'OK All 3' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.team-ask-card')).toHaveCount(0);
+  await expect(page.locator('.tt-ask-card')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -253,12 +253,12 @@ test('the Inbox card shows with nothing to grade', async ({ page }) => {
     });
     PageDashboard.render();
   });
-  const card = page.locator('.team-ask-card');
+  const card = page.locator('.tt-ask-card');
   await expect(card).toBeVisible();
   await expect(page.locator('#dash-inbox')).not.toHaveClass(/is-quiet/);
   await expect(page.locator('.dash-inbox-caught-up')).toHaveCount(0);
   await card.getByRole('button', { name: 'See 3 Groups' }).click();
   await page.getByRole('button', { name: 'OK All 3' }).click();
-  await expect(page.locator('.team-ask-card')).toHaveCount(0);
+  await expect(page.locator('.tt-ask-card')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
