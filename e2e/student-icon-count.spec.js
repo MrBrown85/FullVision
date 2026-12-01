@@ -101,6 +101,30 @@ for (const width of [320, 390, 430]) {
   }
 }
 
+test.describe('the installed app, the permission already given', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('a new sign-in: the switch is On and the number is on the icon, nothing asked', async ({ page }) => {
+    await page.addInitScript(installedApp, { permission: 'granted' });
+    await serve(page, school());
+    await signIn(page);
+    const n = await shown(page);
+    expect(n).toBeGreaterThan(0);
+    await expect.poll(() => lastOnIcon(page)).toBe(n);
+    await settings(page);
+    await expect(theSwitch(page)).toHaveAttribute('aria-checked', 'true');
+    expect(await page.evaluate(() => window.__asked)).toBe(0);
+    // Off is kept for this session: a reload keeps it off, and the icon has no number.
+    await theSwitch(page).click();
+    await expect(theSwitch(page)).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => lastOnIcon(page)).toBe('clear');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
+    await settings(page);
+    await expect(theSwitch(page)).toHaveAttribute('aria-checked', 'false');
+  });
+});
+
 test.describe('the installed app, refused', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

@@ -1232,7 +1232,7 @@
       if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
       var stored = { token: v.t, expires: String(v.x || ''), enrollment: v.e, active: Number(v.a) || 0, kept: true };
       stored.size = sizeOf(v.z);
-      stored.badge = v.b === 1;
+      stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
       return endsAt(stored) == null ? null : stored;
     } catch (e) {
       return null; // no storage (a private window): the session lasts while this tab is open
@@ -1284,7 +1284,7 @@
   function write(s) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
     var z = sizeOf(s.size) || undefined;
-    var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge ? 1 : undefined };
+    var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
     wrote = s.active || 0;
   }
@@ -2625,13 +2625,13 @@
   StudentPage.formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   StudentPage.sessionRefused = pageRefused;
-  // The App Icon Count's switch (s/icon-count.js), set by `on` and kept as Text Size is; null with nobody signed in.
+  // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   StudentPage.iconCount = function (on) {
     if (session && typeof on === 'boolean') {
       session.badge = on;
       keepSize();
     }
-    return session ? !!session.badge : null;
+    return session ? session.badge : null;
   };
 
   StudentPage.addScreens({

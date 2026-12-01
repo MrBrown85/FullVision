@@ -175,37 +175,71 @@ describe('the count follows what the page shows', () => {
   });
 });
 
-describe('the switch goes with the session', () => {
-  it('is kept in the session’s one entry as b: 1, and Log Out takes it and the number', async () => {
-    const dev = device({ answer: 'granted' });
+describe('the switch follows the permission; Off goes with the session', () => {
+  it('a new sign-in with the permission already given: On, the number set, nothing asked', async () => {
+    const dev = device({ permission: 'granted' });
     const store = {};
     const page = await signedIn(dev, store);
+    // Nothing kept for this session: the permission decides.
     expect(JSON.parse(store[KEY]).b).toBeUndefined();
+    const n = shown(page);
+    expect(n).toBeGreaterThan(0);
+    expect(dev.icon[dev.icon.length - 1]).toBe(n);
+    await settings(page);
+    expect(theSwitch(page).getAttribute('aria-checked')).toBe('true');
+    expect(dev.state.asked).toBe(0);
+  });
+
+  it('without the permission a new sign-in starts Off, and the icon has no number', async () => {
+    const dev = device({ permission: 'default' });
+    const page = await signedIn(dev);
+    await settings(page);
+    expect(theSwitch(page).getAttribute('aria-checked')).toBe('false');
+    expect(dev.icon.filter(n => n !== 'clear')).toEqual([]);
+  });
+
+  it('turned Off is kept in the session’s one entry; the next sign-in is On again; Log Out takes it', async () => {
+    const dev = device({ permission: 'granted' });
+    const store = {};
+    const page = await signedIn(dev, store);
     await settings(page);
     await page.click('[data-act="icon-count"]');
     await page.settle();
-    expect(JSON.parse(store[KEY]).b).toBe(1);
-    // Opened again on this device, it is still on.
+    expect(theSwitch(page).getAttribute('aria-checked')).toBe('false');
+    expect(JSON.parse(store[KEY]).b).toBe(false);
+    expect(dev.icon[dev.icon.length - 1]).toBe('clear');
+    // Opened again in the same session on this device: still Off, and no number.
     const again = openStudentPage({ device: dev.globals, store });
     again.server = page.server;
     await again.start('');
     await again.settle();
-    expect(again.run('StudentPage.iconCount()')).toBe(true);
-    // Log Out.
+    expect(again.run('StudentPage.iconCount()')).toBe(false);
+    expect(dev.icon[dev.icon.length - 1]).toBe('clear');
+    // Log Out takes the choice with the session.
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     page.advance(500);
     await page.click('[data-act="card-done"]');
     await page.settle();
     expect(store[KEY]).toBeUndefined();
-    expect(dev.icon[dev.icon.length - 1]).toBe('clear');
     expect(page.run('StudentPage.iconCount()')).toBe(null);
+    // The next sign-in on this device: On again, from the permission.
+    const next = await signedIn(dev, store);
+    await settings(next);
+    expect(theSwitch(next).getAttribute('aria-checked')).toBe('true');
+    expect(dev.icon[dev.icon.length - 1]).toBe(shown(next));
   });
 
-  it('the next student on the device starts with it off', async () => {
+  it('turned back On is kept for the session too', async () => {
     const dev = device({ permission: 'granted' });
-    const page = await signedIn(dev);
+    const store = {};
+    const page = await signedIn(dev, store);
     await settings(page);
-    expect(theSwitch(page).getAttribute('aria-checked')).toBe('false');
+    await page.click('[data-act="icon-count"]');
+    await page.settle();
+    await page.click('[data-act="icon-count"]');
+    await page.settle();
+    expect(theSwitch(page).getAttribute('aria-checked')).toBe('true');
+    expect(JSON.parse(store[KEY]).b).toBe(true);
   });
 });

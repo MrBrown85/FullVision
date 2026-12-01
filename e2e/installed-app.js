@@ -1,11 +1,12 @@
 /* The installed home-screen app, for the App Icon Count's browser tests
    (docs/plans/badge-push-plan.md): what a page sees there and nowhere else.
    Playwright opens pages in a browser tab, where display-mode is "browser",
-   so this init script makes matchMedia say standalone, answers the
-   notifications question with `answer` once asked, and records what the page
+   so this init script makes matchMedia say standalone, starts the
+   notifications permission at `permission`, answers the question with
+   `answer` once asked, and records what the page
    puts on the icon in window.__icon. Where the browser has no Notification
    or PushManager (Playwright's WebKit), stand-ins are put in their place. */
-export function installedApp({ answer = 'granted', standalone = true } = {}) {
+export function installedApp({ answer = 'granted', standalone = true, permission: start = 'default' } = {}) {
   const w = window;
   w.__icon = [];
   w.__asked = 0;
@@ -25,7 +26,7 @@ export function installedApp({ answer = 'granted', standalone = true } = {}) {
           }
         : real(q);
   }
-  let permission = 'default';
+  let permission = start;
   if (!w.Notification) w.Notification = function Notification() {};
   Object.defineProperty(w.Notification, 'permission', { configurable: true, get: () => permission });
   w.Notification.requestPermission = () => {

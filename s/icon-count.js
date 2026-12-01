@@ -23,9 +23,12 @@
    switch asks the notifications permission, which iPhone needs before an
    icon carries a number; nothing here is sent anywhere.
 
-   The switch is kept with the session, as Text Size is
-   (StudentPage.iconCount, s/app.js): Log Out, midnight and 15 idle minutes
-   take it with the session. Demo Mode keeps it in memory. */
+   The switch follows the permission: once the student has allowed
+   notifications in the installed app, it is On and the number is set at
+   every sign-in. Turned Off, it stays off for that session only, kept with
+   the session as Text Size is (StudentPage.iconCount, s/app.js), so Log
+   Out, midnight and 15 idle minutes take that choice with it. Demo Mode
+   keeps it in memory. */
 (function () {
   'use strict';
 
@@ -38,9 +41,13 @@
   var S = null; // the page's state (student.js)
   var busy = false; // the permission is being asked
 
-  // The switch as the student set it: true, false, or null with nobody signed in.
+  /* On unless the student turned it off in this session, or null with
+     nobody signed in. A new sign-in starts on: with the permission already
+     given, the switch shows On and the number is set without asking again
+     (AppBadge.isOn needs the permission too). */
   function kept() {
-    return typeof SP.iconCount === 'function' ? SP.iconCount() : null;
+    var set = typeof SP.iconCount === 'function' ? SP.iconCount() : null;
+    return set === null ? null : set !== false;
   }
 
   /** Everything new, from what the page shows; null while no class is open.

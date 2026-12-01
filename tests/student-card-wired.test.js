@@ -1336,13 +1336,11 @@ describe('the page sends nothing anywhere else', () => {
       expect(src, f).not.toMatch(/https?:\/\//);
     }
     // One key in localStorage, written in one place: the session, and beside it the Text Size
-    // chosen in Settings (`z`, one of two words) and the App Icon Count's switch (`b`, 1 or
-    // nothing), so Log Out takes them all.
+    // chosen in Settings (`z`, one of two words) and the App Icon Count turned on or off in this
+    // session (`b`, true or false), so Log Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
-    expect(app).toContain(
-      'var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge ? 1 : undefined };',
-    );
+    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.js')).toContain("return z === 'large' || z === 'larger' ? z : '';");
