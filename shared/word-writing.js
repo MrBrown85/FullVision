@@ -3,7 +3,8 @@
  *
  * convert(file) reads a .docx on the student's own device and answers the
  * same JSON writing Write It Here makes ({v: 1, blocks}), or why it can't.
- * Nothing about the file is sent anywhere, and the file itself is not kept.
+ * The conversion sends nothing anywhere. (The file itself may then be kept for the teacher, Dec 1 2026:
+ * s/send-word.js handedIn and shared/data-teacher-writing.js, through the edge function.)
  *
  *   1. The bytes say what the file is, not its name: a zip with
  *      word/document.xml is a Word document; word/vbaProject.bin or a
@@ -190,6 +191,11 @@ window.WordWriting = (function () {
         got.pictures = pictures;
         got.tracked = /<w:(ins|del|moveFrom|moveTo)\b/.test(p.body);
         got.comments = p.names.indexOf('word/comments.xml') >= 0;
+        // What the writing has no place for, named on Check Your Writing: highlighting, and notes moved to the end.
+        got.highlight = /<w:highlight\b/.test(p.body);
+        got.notes = (p.body.match(/<w:(footnote|endnote)Reference\b/g) || []).length;
+        // Word's equations (OMML): mammoth leaves them out whole, so each is named as not having come across.
+        got.equations = (p.body.match(/<m:oMath\b/g) || []).length;
         return got;
       });
   }

@@ -2311,11 +2311,9 @@
     'revise-unsend': 1,
     'group-work': 1,
     'group-links': 1,
-    // A handout's pages (Handouts and Links; s/handouts.js).
+    // Handouts (s/handouts.js): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
     'handout-links': 1,
-    // A handout file, a web page, a text file or an EPUB (2026111706; s/handouts.js).
     'handout-file': 1,
-    // A PDF handout's original file, for Open as PDF (2026112408; s/handouts.js).
     'handout-original': 1,
     // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.js).
     bulletins: 1,
@@ -2332,6 +2330,8 @@
     writing: 1,
     'writing-save': 1,
     'writing-send': 1,
+    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
+    'original-finish': 1,
   };
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });

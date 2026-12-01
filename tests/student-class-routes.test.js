@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WRITING_ROUTES } from '../supabase/functions/student-submit/writing-routes.ts';
 import { SEND_ROUTES } from '../supabase/functions/student-submit/send-routes.ts';
+import { ORIGINAL_ROUTES } from '../supabase/functions/student-submit/original-routes.ts';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.js', dir), 'utf-8');
@@ -33,5 +34,11 @@ describe("the student page's class routes", () => {
     expect(Object.keys(WRITING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     const phone = Object.keys(SEND_ROUTES).filter(r => r !== 'sweep' && r !== 'scheduled-sweep');
     expect(phone.filter(r => !listed.has(r))).toEqual([]);
+  });
+
+  it("lists a student's two original routes, and none of a teacher's (those carry a sign-in token, not a card)", () => {
+    const routes = Object.keys(ORIGINAL_ROUTES);
+    expect(routes.filter(r => !r.startsWith('teacher-') && !listed.has(r))).toEqual([]);
+    expect(routes.filter(r => r.startsWith('teacher-') && listed.has(r))).toEqual([]);
   });
 });

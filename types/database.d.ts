@@ -3384,6 +3384,56 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_original: {
+        Row: {
+          added_by: string
+          bytes: number
+          course_id: string
+          path: string
+          ready_at: string | null
+          sha256: string | null
+          started_at: string
+          status: string
+          submission_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          bytes: number
+          course_id: string
+          path: string
+          ready_at?: string | null
+          sha256?: string | null
+          started_at?: string
+          status: string
+          submission_id: string
+        }
+        Update: {
+          added_by?: string
+          bytes?: number
+          course_id?: string
+          path?: string
+          ready_at?: string | null
+          sha256?: string | null
+          started_at?: string
+          status?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_original_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_original_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submission_writing: {
         Row: {
           body: NonNullable<Json>
@@ -4304,6 +4354,16 @@ export type Database = {
           p_idempotency_key?: string
           p_rubric_id: string
           p_text: string
+        }
+        Returns: Json
+      }
+      add_student_writing: {
+        Args: {
+          p_assessment_id: string
+          p_body: Json
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_mode?: string
         }
         Returns: Json
       }

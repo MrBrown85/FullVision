@@ -70,7 +70,7 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 - `s/student.js` is the shell; `s/questionnaire.js` draws a reflection's questions. Questionnaire slips and phone report links are gone (`migrations/2026112414`).
 - A card is `s/app.js` (the card, Is This You?, After Done, Switching Classes, the page's frame and its four tabs) and `s/assignments.js` (To Do, Sent, Back and All Assignments). Both draw from `shared/student-view.js`, the one builder the student page and Preview as Student share, and from `s/page-view.js`, the one drawing of a class's page (a pure function of the view, with its look in `s/page-view.css`), which Preview as Student loads too; See Your Work, with Show Marks, is `s/page-work.js` beside it, as are returned writing and the teacher's comments on it (`s/writing-returned.js`).
 - `s/home-screen-card.js` (with `home-screen-card.css`) is the Add to Home Screen card: on an iPhone or iPad in Safari, on the card sign-in screen and once on the page after sign-in, until Not Now (kept on the device under `sp-a2hs-dismissed`, outside the sign-out wipe). A Home Screen app has its own storage, so the card comes before the sign-in.
-- Card screens that come with a piece of work: `s/send.js` (Check and Send: photographing and sending work, Unsend or Replace), with Write Your Work behind the build flag `studentWriting` (`s/send-writing.js` on Check and Send; the editor is `s/writing.js`, with `s/writing-view.js` drawing it, `s/writing-edit.js` keeping the page in the rule's shape, `s/writing-keys.js` its keys and pastes, and `s/writing-drafts.js` its drafts; a Word file chosen becomes writing through `s/send-word.js`, with `s/send-word-view.js` drawing Check Your Writing, and `shared/word-writing.js`, fetched the first time a Word file is chosen, reading it with mammoth.js in `vendor/mammoth/`), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
+- Card screens that come with a piece of work: `s/send.js` (Check and Send: photographing and sending work, Unsend or Replace), with Write Your Work behind the build flag `studentWriting` (`s/send-writing.js` on Check and Send; the editor is `s/writing.js`, with `s/writing-view.js` drawing it, `s/writing-edit.js` keeping the page in the rule's shape, `s/writing-keys.js` its keys and pastes, and `s/writing-drafts.js` its drafts; a Word file chosen becomes writing through `s/send-word.js`, with `s/send-word-view.js` drawing Check Your Writing `s/send-word-keep.js` keeping its draft, pictures and file, and `s/send-word-from.js` the Google Docs, Word and Pages sheet, and `shared/word-writing.js`, fetched the first time a Word file is chosen, reading it with mammoth.js in `vendor/mammoth/`), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
 - `s/student-data.js` turns the student's page reply into the shape `shared/calc.js` reads, so a result on the student page is worked out by the same code as the teacher's gradebook cell. `calc.js` and `constants.js` are fetched only when the list is about to open, so a slip never loads them.
 - A real card asks the student-submit routes: `card-routes.ts` (card, verify, add-card, page, seen, done), `forms-routes.ts` (Reflect's questionnaires), `send-routes.ts`, `feedback-routes.ts`, `handout-routes.ts` and `revision-routes.ts`. Demo Mode (`/s/#demo-card`, with variants such as `#demo-card-send`) answers the same routes on the device and sends nothing. Send Work, Reflect on Feedback and the rest of the page sit behind the per-class build switch (`course.student_page_enabled`) described below, and a class's page is drawn exactly as before when they are off.
 
@@ -113,33 +113,34 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 23. `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
 24. `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 25. `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
-26. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
-27. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
-28. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
-29. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
-30. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
-31. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
-32. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
-33. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
-34. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
-35. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
-36. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
-37. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
-38. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
-39. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
-40. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
-41. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
-42. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
-43. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
-44. `shared/offline-queue.js`
-45. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
-46. `shared/auto-update.js`
-47. `shared/calc.js`
-48. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
-49. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
-50. `shared/rubric-draft.js`
-51. `shared/rubric-checks.js`
-52. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
+26. `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
+27. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
+28. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
+29. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
+30. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
+31. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
+32. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
+33. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
+34. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
+35. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
+36. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
+37. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
+38. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
+39. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
+40. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
+41. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
+42. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
+43. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
+44. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
+45. `shared/offline-queue.js`
+46. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
+47. `shared/auto-update.js`
+48. `shared/calc.js`
+49. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
+50. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+51. `shared/rubric-draft.js`
+52. `shared/rubric-checks.js`
+53. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
 The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`; it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list; and it adds `shared/sign-in.js` right after `shared/supabase.js`. It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
 
@@ -152,7 +153,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
 - `shared/handout-files.js`: a teacher's web page, text file or EPUB made ready to attach as a handout, its pictures put inside it (the assessment form's + Add a File).
 - `shared/website-ask.js`: "Open this website in a new tab?", the one question asked before a web address leaves FullVision (a link in a handout, a link on a bulletin); it opens the site in a new tab with no referrer only on Open Website.
 - `shared/data-quizzes.js`: a quiz's questions, settings and answer key for the teacher (`list_quiz`, `save_quiz`; Demo Mode keeps the key apart from the questions), on since Q6 (the `quizzes` build switch; an old `fv-build-quizzes` key changes nothing). The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
-- `teacher/preview-send.js`: Send My Work inside Preview as Student. It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-view.js`, `s/send-word.js`, loaded in the teacher app; Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path; it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.
+- `teacher/preview-send.js`: Send My Work inside Preview as Student. It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, loaded in the teacher app; Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path; it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.
 - `s/quiz-model.js`, `s/quiz-view.js`, `s/quiz.js`, `s/quiz.css`: a quiz on the student's page, on since Q6 (the `quizzes` build switch; `docs/plans/quizzes-plan.md` Q3b). The model reads the `quiz` route's reply and saves each answer as it changes (`quiz-save`, quietly retried, kept on the tab until it lands and wiped at every sign-out); the view draws it, from `s/question-kinds.js`'s controls, on the student page and inside Preview as Student (`teacher/preview-student.js`, which sends nothing); `s/quiz.js` asks the routes. The key is never on the device. Demo Mode has a sample quiz kept in the tab's memory.
 - `teacher/view-as-student.js`: View as Student, the ways into Preview as Student from a student's own page, an assignment card's ⋯ menu and the Bulletins page, shown only for a class whose Student Page is on (`ViewAsStudent.buttonHtml`, `menuItemHtml`; the student is the one Class Settings would preview).
 - `shared/handout-viewer.js`: a handout file opened over the page, a web page or a book only in the sealed frame `shared/handout-frame.html` (the student page and Preview as Student).
