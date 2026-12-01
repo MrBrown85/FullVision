@@ -189,6 +189,12 @@ begin
                          ''end'', 5, ''text'', $2::text))), 1, now())'
            using sub, p_mark || ' Comment';
     end if;
+    -- The Word file the sent writing came from, once 2026113001 is applied (until then the table is missing).
+    if to_regclass('public.submission_original') is not null then
+        execute 'insert into public.submission_original (submission_id, course_id, path, status, bytes, sha256, added_by, ready_at)
+                 values ($1, $2, $2::text || ''/'' || $1::text || ''.docx'', ''ready'', 1000, repeat(''c'', 64), ''student'', now())'
+           using sub, c;
+    end if;
     -- When the class was last opened, once 2026111704 is applied (until then the table is missing).
     if to_regclass('public.course_opened') is not null then
         execute 'insert into public.course_opened (course_id) values ($1) on conflict do nothing' using c;
