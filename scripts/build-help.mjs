@@ -446,7 +446,7 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
 .media { display: flex; flex-direction: column; gap: 10px; }
 .media video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #1d1d1f; }
 .media-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #58585d; }
-.btn-sm { min-height: 40px; padding: 0 16px; border-radius: 10px; }
+.btn-sm { min-height: 40px; padding: 0 16px; border-radius: 10px; white-space: nowrap; }
 .card figure img, .card figure video { width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,0.1); background: #fff; }
 .card figure .pic { display: block; }
 .card figure .pic a { display: block; }
@@ -482,6 +482,7 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
   .ctas { margin-left: auto; }
   .layout { padding: 16px 16px 32px; }
   .theatre-row { padding: 16px 16px 0; }
+  .media-row { flex-direction: column; align-items: flex-start; }
   .card { padding: 24px 20px; border-radius: 14px; }
   h1 { font-size: 30px; }
   .toc { grid-template-columns: minmax(0, 1fr); }

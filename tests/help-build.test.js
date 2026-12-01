@@ -93,6 +93,13 @@ describe('help site build', () => {
     }
   });
 
+  it('on a narrow page the button sits on its own row under the video line, and its label never wraps', () => {
+    const html = readFileSync(join(out, index.find(e => e.video).slug + '.html'), 'utf-8');
+    const narrow = html.slice(html.indexOf('@media (max-width: 760px)'), html.indexOf('@media (max-width: 620px)'));
+    expect(narrow).toMatch(/\.media-row \{[^}]*flex-direction: column/);
+    expect(html).toMatch(/\.btn-sm \{[^}]*white-space: nowrap/);
+  });
+
   it('fragments are the article alone, with no Try It link to the sign-in page', () => {
     for (const e of index) {
       const html = readFileSync(join(out, 'fragments', e.slug + '.html'), 'utf-8');
