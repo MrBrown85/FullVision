@@ -56,36 +56,45 @@
      else or the drag ends; nothing else on them is. */
   /** @type {HTMLElement | null} */
   var _gripped = null;
+  /* What an event's target sits inside: its closest match for a selector. A drag of selected text has a
+     Text node for a target, which has no closest(), so the parent element stands in (null when none). */
+  function _adeClosest(e, sel) {
+    var t = e.target;
+    if (t && t.nodeType === 3) t = t.parentElement;
+    return t && t.closest ? t.closest(sel) : null;
+  }
   function _letGo() {
     if (_gripped) _gripped.draggable = false;
     _gripped = null;
   }
   function _grip(e) {
     _letGo();
-    var grip = e.target.closest && e.target.closest('.assess-grip, .mod-folder-grip');
+    var grip = _adeClosest(e, '.assess-grip, .mod-folder-grip');
     var item = grip && grip.closest('[data-assess-drag], [data-module-drag]');
     if (!item) return;
     item.draggable = true;
     _gripped = item;
   }
   function _handleDragStart(e) {
+    // Dragging selected text is the browser's own drag: nothing here touches it.
+    if (!e.target || e.target.nodeType !== 1) return;
     // Collab drag must be checked FIRST — members are nested inside assess cards
-    var collabDrag = e.target.closest('[data-collab-drag-sid]');
+    var collabDrag = _adeClosest(e, '[data-collab-drag-sid]');
     if (collabDrag) {
       collabDragStart(e, collabDrag.dataset.collabDragSid, parseInt(collabDrag.dataset.collabDragGroup, 10));
       return;
     }
-    var moved = e.target.closest('[data-assess-drag], [data-module-drag]');
+    var moved = _adeClosest(e, '[data-assess-drag], [data-module-drag]');
     if (moved && moved !== _gripped) {
       e.preventDefault(); // not from its grip
       return;
     }
-    var assessDrag = e.target.closest('[data-assess-drag]');
+    var assessDrag = _adeClosest(e, '[data-assess-drag]');
     if (assessDrag) {
       onAssessDragStart(e, assessDrag.dataset.assessDrag);
       return;
     }
-    var moduleDrag = e.target.closest('[data-module-drag]');
+    var moduleDrag = _adeClosest(e, '[data-module-drag]');
     if (moduleDrag) {
       onModuleDragStart(e, moduleDrag.dataset.moduleDrag);
       return;
@@ -108,7 +117,7 @@
   }
   function _handleDragOver(e) {
     // Module drop zone
-    var dropZone = e.target.closest('[data-mod-drop-zone]');
+    var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone && pageState._dragModuleId) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
@@ -116,7 +125,7 @@
       return;
     }
     // Over a card: reorder (check BEFORE folder drop — cards are inside folders)
-    var cardDrop = e.target.closest('[data-assess-card-drop]');
+    var cardDrop = _adeClosest(e, '[data-assess-card-drop]');
     if (cardDrop && pageState._dragAssessId && !pageState._dragModuleId) {
       e.preventDefault();
       e.stopPropagation();
@@ -151,7 +160,7 @@
       return;
     }
     // Folder drop
-    var folderDrop = e.target.closest('[data-folder-drop]');
+    var folderDrop = _adeClosest(e, '[data-folder-drop]');
     if (folderDrop && !pageState._dragModuleId && pageState._dragAssessId) {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
@@ -159,7 +168,7 @@
       return;
     }
     // Collab group drop
-    var collabDrop = e.target.closest('[data-collab-drop]');
+    var collabDrop = _adeClosest(e, '[data-collab-drop]');
     if (collabDrop) {
       e.preventDefault();
       collabDrop.classList.add('drag-over');
@@ -167,25 +176,25 @@
     }
   }
   function _handleDragLeave(e) {
-    var dropZone = e.target.closest('[data-mod-drop-zone]');
+    var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone) {
       dropZone.classList.remove('drag-over');
       return;
     }
     // Card leave (check before folder — cards are inside folders)
-    var cardDrop = e.target.closest('[data-assess-card-drop]');
+    var cardDrop = _adeClosest(e, '[data-assess-card-drop]');
     if (cardDrop) {
       if (cardDrop.contains(e.relatedTarget)) return;
       cardDrop.classList.remove('drop-before', 'drop-after');
       if (pageState._mergeTargetId === cardDrop.dataset.assessCardDrop) _clearMergeState();
       return;
     }
-    var folderDrop = e.target.closest('[data-folder-drop]');
+    var folderDrop = _adeClosest(e, '[data-folder-drop]');
     if (folderDrop && !folderDrop.contains(e.relatedTarget)) {
       folderDrop.classList.remove('drag-over');
       return;
     }
-    var collabDrop = e.target.closest('[data-collab-drop]');
+    var collabDrop = _adeClosest(e, '[data-collab-drop]');
     if (collabDrop) {
       collabDrop.classList.remove('drag-over');
       return;
@@ -193,13 +202,13 @@
   }
   function _handleDrop(e) {
     // Module drop zone
-    var dropZone = e.target.closest('[data-mod-drop-zone]');
+    var dropZone = _adeClosest(e, '[data-mod-drop-zone]');
     if (dropZone && pageState._dragModuleId) {
       onModuleDropZoneDrop(e, parseInt(dropZone.dataset.dropIndex, 10));
       return;
     }
     // Card drop: reorder (check before folder — cards are inside folders)
-    var cardDrop = e.target.closest('[data-assess-card-drop]');
+    var cardDrop = _adeClosest(e, '[data-assess-card-drop]');
     if (cardDrop && pageState._dragAssessId && !pageState._dragModuleId) {
       e.preventDefault();
       e.stopPropagation();
@@ -219,14 +228,14 @@
       return;
     }
     // Folder drop
-    var folderDrop = e.target.closest('[data-folder-drop]');
+    var folderDrop = _adeClosest(e, '[data-folder-drop]');
     if (folderDrop && pageState._dragAssessId) {
       folderDrop.classList.remove('drag-over');
       onFolderDrop(e, folderDrop.dataset.folderDrop);
       return;
     }
     // Collab drop
-    var collabDropEl = e.target.closest('[data-collab-drop]');
+    var collabDropEl = _adeClosest(e, '[data-collab-drop]');
     if (collabDropEl) {
       collabDrop(e, parseInt(collabDropEl.dataset.collabDrop, 10));
       return;
@@ -235,17 +244,17 @@
 
   /* ── Mouseenter/mouseleave for rubric tooltips ──────────── */
   function _handleMouseOver(e) {
-    var chip = e.target.closest('[data-chip-tip]');
+    var chip = _adeClosest(e, '[data-chip-tip]');
     if (chip && chip !== pageState._chipTipSource) _showChipTip(chip);
-    var nameLabel = e.target.closest('.rsg-criterion-label');
+    var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (nameLabel && nameLabel !== pageState._chipTipSource && Date.now() - pageState._lastTouch > 800)
       _queueNameTip(nameLabel);
   }
   function _handleMouseOut(e) {
-    var chip = e.target.closest('[data-chip-tip]');
+    var chip = _adeClosest(e, '[data-chip-tip]');
     if (chip && chip === pageState._chipTipSource && !(e.relatedTarget && chip.contains(e.relatedTarget)))
       _hideChipTip();
-    var nameLabel = e.target.closest('.rsg-criterion-label');
+    var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (nameLabel && !(e.relatedTarget && nameLabel.contains(e.relatedTarget))) {
       clearTimeout(pageState._nameTipTimer);
       // A tap's emulated mouseout (a mouse pointer left elsewhere) is not
@@ -276,7 +285,7 @@
 
   function _handlePointerDown(e) {
     _grip(e);
-    var nameLabel = e.target.closest && e.target.closest('.rsg-criterion-label');
+    var nameLabel = _adeClosest(e, '.rsg-criterion-label');
     if (pageState._chipTipSource && pageState._chipTipSource.classList.contains('rsg-criterion-label')) _hideChipTip();
     else if (nameLabel && e.pointerType === 'touch' && _hasNameTip(nameLabel)) _showChipTip(nameLabel);
     if (e.pointerType === 'touch') pageState._lastTouch = Date.now();
