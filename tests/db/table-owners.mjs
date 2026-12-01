@@ -56,6 +56,7 @@ export const OWNERS = {
   'public.observation_template': 'coalesce(t.teacher_id, rls_test.of_course(t.course_id))',
   'public.photo_check_log': 'rls_test.of_course(t.course_id)',
   'public.photo_keep_check': 'rls_test.of_course(t.course_id)',
+  'public.push_subscription': 'coalesce(t.teacher_id, rls_test.of_device_session(t.device_session_id))',
   'public.question': 'rls_test.of_questionnaire(t.questionnaire_id)',
   'public.quiz': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_answer': 'rls_test.of_assessment(t.assessment_id)',
@@ -128,4 +129,6 @@ export const NO_TEACHER = {
 /* Tables that a file in migrations/ adds and live does not have yet. Each is tested only when it is
    there (FV_DB_TEST_APPLY naming that file); until then it is expected to be missing. Take the line
    out once the file is applied and migrations/baseline/ is refreshed. */
-export const NOT_YET_APPLIED = {};
+export const NOT_YET_APPLIED = {
+  'public.push_subscription': 'migrations/2026113002_app_icon_push.sql (the App Icon Count)',
+};
