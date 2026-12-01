@@ -1,9 +1,25 @@
 import { defineConfig } from '@playwright/test';
+import { readdirSync, readFileSync } from 'fs';
+import { resolve } from 'path';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
 const PORT = Number(process.env.PORT) || 8347;
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
+
+/* The specs each WebKit project runs: one small file a spec in e2e/webkit/<project>/, holding the spec's name on its
+   line (a pattern like student-card-[\w-]+ is fine). A new spec adds a file, so no two pull requests edit one line
+   (docs/decisions/2026-12-01-conflict-proof-shared-files.md). tests/webkit-specs.test.js checks each names a spec. */
+function webkitSpecs(project) {
+  const dir = resolve('e2e/webkit', project);
+  const names = readdirSync(dir)
+    .filter(f => f.endsWith('.txt'))
+    .sort()
+    .flatMap(f => readFileSync(resolve(dir, f), 'utf8').split('\n'))
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('#'));
+  return new RegExp('(' + names.join('|') + ')\\.spec\\.js$');
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -41,8 +57,7 @@ export default defineConfig({
       ? [
           {
             name: 'webkit-student',
-            testMatch:
-              /(student-settings|student-home-screen|student-card-[\w-]+|student-carousel|student-handout-out|student-handout-original|student-text-size-sweep|student-see-work|bulletins-student|quiz-student|quiz-returned|student-reflect|student-page-keeps-place|student-writing|student-word-file|student-icon-count|student-recording(?:-feedback|-more)?|writing-marks|transcribe|student-work-together)\.spec\.js$/,
+            testMatch: webkitSpecs('student'),
             use: {
               browserName: 'webkit',
               viewport: { width: 390, height: 844 },
@@ -56,8 +71,7 @@ export default defineConfig({
              test --project=webkit-teacher */
           {
             name: 'webkit-teacher',
-            testMatch:
-              /(bulletins-teacher|dashboard-bulletins-tile|reflect-builder|grader-hand|grader-transcript-real)\.spec\.js$/,
+            testMatch: webkitSpecs('teacher'),
             use: { browserName: 'webkit' },
           },
           /* Teachers' phones are mostly iPhones: the phone's grader, Students
@@ -66,8 +80,7 @@ export default defineConfig({
              --project=webkit-phone */
           {
             name: 'webkit-phone',
-            testMatch:
-              /(mobile-bulletins|phone-grader|mobile-students-card|mobile-student-profile|mobile-tabs-fit|mobile-sync-dot|phone-redraw-keeps-place)\.spec\.js$/,
+            testMatch: webkitSpecs('phone'),
             use: { browserName: 'webkit' },
           },
         ]

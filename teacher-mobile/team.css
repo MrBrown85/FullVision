@@ -75,12 +75,12 @@
   align-items: center;
   gap: 10px;
 }
-.m-team-who .team-faces .team-face {
+.m-team-who .team-faces .tt-face {
   width: 30px;
   height: 30px;
   margin-right: -8px;
 }
-.m-team-who .team-faces .team-face + .team-face {
+.m-team-who .team-faces .tt-face + .tt-face {
   margin-left: 0;
 }
 .m-team-text {
