@@ -1,7 +1,5 @@
 {
-  "lines": 445,
   "functions": {
-    "read": 52,
     "resolve": 51
   }
 }

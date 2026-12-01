@@ -129,8 +129,9 @@ const PRECACHE_URLS = [
   '/teacher/grade-report.js',
   '/teacher/report-preview.js',
   '/vendor/qrcode.js',
-  // Sticker sheets (B4): jsQR, fetched only when a scan is read.
+  // Sticker sheets (B4): jsQR and the worker that reads with it, fetched only when a scan is read.
   '/vendor/jsqr/jsQR.js',
+  '/shared/scan-label-worker.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
   '/teacher/report-feedback-recording.js',
@@ -304,7 +305,12 @@ async function downloadAll(cache, urls) {
   // type that does not fit or is not this release's bytes. So this version
   // never takes over with a page where a script should be, or with another
   // release's file among its own, and the previous one keeps working.
-  const responses = await Promise.all(urls.map(downloadForInstall));
+  // It ends when the last download does, failed or not, so whoever waits on it
+  // (waitUntil) keeps the worker awake for all of its requests.
+  const settled = await Promise.allSettled(urls.map(downloadForInstall));
+  const failed = settled.find(result => result.status === 'rejected');
+  if (failed) throw failed.reason;
+  const responses = settled.map(result => result.value);
   await Promise.all(responses.map((response, i) => cache.put(urls[i], response)));
 }
 
@@ -650,6 +656,12 @@ self.addEventListener('fetch', event => {
 
   // Never cache POST/PUT/DELETE requests
   if (event.request.method !== 'GET') {
+    return;
+  }
+
+  // The help site's videos (13 to 19 MB each, fetched in ranges as they play) are
+  // left to the browser: a cache of partial answers is no use offline.
+  if (url.pathname.startsWith('/help/video/')) {
     return;
   }
 

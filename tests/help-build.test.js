@@ -77,6 +77,29 @@ describe('help site build', () => {
     }
   });
 
+  it('a video plays across the top of its page, and the Help panel links to it', () => {
+    const withVideo = index.filter(e => e.video);
+    expect(withVideo.length).toBeGreaterThan(0);
+    for (const e of withVideo) {
+      for (const file of [e.video, e.video.replace(/\.mp4$/, '.jpg')])
+        expect(existsSync(join(root, 'help', 'video', file)), e.slug + ': help/video/' + file).toBe(true);
+      const html = readFileSync(join(out, e.slug + '.html'), 'utf-8');
+      const top = html.slice(html.indexOf('<div class="theatre-row">'), html.indexOf('<div class="layout">'));
+      expect(top, e.slug).toContain(`src="/help/video/${e.video}"`);
+      expect(html.match(/<h1>/g), e.slug + ': one title').toHaveLength(1);
+      const fragment = readFileSync(join(out, 'fragments', e.slug + '.html'), 'utf-8');
+      expect(fragment).not.toContain('<video');
+      expect(fragment).toContain(`href="/help/${e.slug}"`);
+    }
+  });
+
+  it('on a narrow page the button sits on its own row under the video line, and its label never wraps', () => {
+    const html = readFileSync(join(out, index.find(e => e.video).slug + '.html'), 'utf-8');
+    const narrow = html.slice(html.indexOf('@media (max-width: 760px)'), html.indexOf('@media (max-width: 620px)'));
+    expect(narrow).toMatch(/\.media-row \{[^}]*flex-direction: column/);
+    expect(html).toMatch(/\.btn-sm \{[^}]*white-space: nowrap/);
+  });
+
   it('fragments are the article alone, with no Try It link to the sign-in page', () => {
     for (const e of index) {
       const html = readFileSync(join(out, 'fragments', e.slug + '.html'), 'utf-8');

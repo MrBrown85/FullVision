@@ -219,29 +219,75 @@ for (const font of FONTS) {
 }
 
 test.describe('motion', () => {
-  test('a sentence that moves glides about 200 ms, nothing fades in; Reduce Motion turns it off', async ({ page }) => {
+  /* The In the Comment switch pressed the way the page's own script does: the input, in the same task as the
+     read. (The span around it takes no click: pressing it read the glide the card's opening was still
+     playing, which ends before a slow runner reads it.) Returns what the moved sentence is doing in that
+     task, and, when `busy` ms is given, holds the page busy right after the press, then times each glide on
+     the animation clock from the moment it really starts to the moment it ends. */
+  const press = (page, busy = 0) =>
+    page.evaluate(async busyMs => {
+      const kinds = ['offset', 'easing', 'composite', 'computedOffset'];
+      document.querySelector('.wc-fact-wrap[data-fact="habit:completes"] input[role="switch"]').click();
+      const live = document
+        .getAnimations()
+        .filter(a => a.constructor.name === 'Animation')
+        .filter(a => a.effect.target && a.effect.target.closest && a.effect.target.closest('#wc-boxes'));
+      const t = performance.now();
+      while (performance.now() - t < busyMs);
+      const seen = live.map(a => ({
+        d: a.effect.getTiming().duration,
+        line: a.effect.target.classList.contains('wc-line'),
+        keys: Object.keys(a.effect.getKeyframes()[0]).filter(k => !kinds.includes(k)),
+      }));
+      const lasted = await Promise.all(
+        live.map(async a => {
+          await a.ready;
+          const from = a.startTime;
+          await a.finished;
+          return document.timeline.currentTime - from;
+        }),
+      );
+      return { seen, lasted };
+    }, busy);
+  /* Completes Work taken out and everything let settle, so the next press puts it back and the sentences move. */
+  const takeOut = async page => {
     await open(page);
-    const glides = () =>
-      page.evaluate(() => {
-        document.querySelector('.wc-fact-wrap[data-fact="habit:completes"] .wc-sw').click();
-        return document
-          .getAnimations()
-          .filter(a => a.effect.target && a.effect.target.closest && a.effect.target.closest('#wc-boxes'))
-          .filter(a => a.constructor.name === 'Animation')
-          .map(a => ({
-            d: a.effect.getTiming().duration,
-            keys: Object.keys(a.effect.getKeyframes()[0]).filter(
-              k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k),
-            ),
-          }));
-      });
-    const anims = await glides();
-    expect(anims.some(a => a.d === 200 && a.keys.includes('transform'))).toBe(true);
-    expect(anims.some(a => a.keys.includes('opacity'))).toBe(false);
+    await flip(page, 'completes');
+    await expect.poll(() => placed(page).then(a => a.map(x => x[0]))).toEqual(['ready', 'others']);
+    await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0))));
+  };
+  const slid = r =>
+    r.seen.map((a, i) => ({ ...a, ms: r.lasted[i] })).filter(a => a.line && a.keys.includes('transform'));
+
+  for (const [busy, rate] of [
+    [0, 1],
+    [450, 1],
+    [0, 6],
+  ]) {
+    test(`a sentence that moves glides about 200 ms, nothing fades in (page busy ${busy} ms after it moves, CPU x${rate})`, async ({
+      page,
+    }) => {
+      await takeOut(page);
+      await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+      const r = await press(page, busy);
+      const moved = slid(r);
+      expect(moved.length).toBeGreaterThan(0);
+      // The glide is 200 ms of animation time from when it is first drawn, however late that draw is.
+      for (const a of moved) {
+        expect(a.d).toBe(200);
+        expect(a.ms).toBeGreaterThanOrEqual(190);
+      }
+      expect(r.seen.some(a => a.keys.includes('opacity'))).toBe(false);
+      expect((await placed(page)).map(a => a[0])).toEqual(['completes', 'ready', 'others']);
+    });
+  }
+
+  test('Reduce Motion: the sentence moves with no glide', async ({ page }) => {
+    await takeOut(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await flipBack(page);
-    const still = await glides();
-    expect(still).toEqual([]);
+    const r = await press(page);
+    expect(r.seen).toEqual([]);
+    expect((await placed(page)).map(a => a[0])).toEqual(['completes', 'ready', 'others']);
   });
 
   test('with the CPU slowed five times the sentence still lands under the right habit', async ({ page }) => {
@@ -258,7 +304,3 @@ test.describe('motion', () => {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 });
-
-async function flipBack(page) {
-  await page.locator('.wc-fact-wrap[data-fact="habit:completes"] .wc-sw').click();
-}
