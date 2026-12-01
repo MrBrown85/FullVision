@@ -284,13 +284,13 @@ describe('Send My Revision, with Unsend and Replace until grading starts', () =>
     expect(text(page, '.sp-send-msg')).toBe('Your teacher has started grading this. Ask your teacher instead.');
   });
 
-  it('a revision sent after Revise By says so on Check and Send and is marked Late', async () => {
+  it('a revision sent after Revise By shows the Revise By date on Check and Send and is marked Late', async () => {
     const page = await demo();
     const by = revs(page)['demo-lab'].revise_by;
     page.T.setClock(() => new Date(by + 'T12:00:00').getTime() + 2 * 864e5);
     await page.click('.sp-piece[data-piece="demo-lab"] [data-act="revise-open"]');
-    expect(text(page, '.sp-send-due')).toBe('Revise by ' + dueWord(by));
-    expect(text(page, '.sp-send-late')).toBe('This will be marked Late.');
+    expect(text(page, '.sp-send-late-panel .sp-send-due')).toBe('Revise by ' + dueWord(by));
+    expect(page.root().querySelector('.sp-send-late-panel').textContent).not.toMatch(/marked Late/);
     await page.T.sendFiles([{ name: 'a.jpg' }], -1);
     await page.settle();
     await page.click('[data-act="send-go"]');

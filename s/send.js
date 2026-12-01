@@ -1797,9 +1797,8 @@
         ? // Sending Late: one amber panel with a clock.
           '<div class="sp-send-late-panel">' +
           icon(CLOCK, 20, 2.2) +
-          '<div class="sp-send-late-words">' +
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
-          '<p class="sp-send-late" role="note">This will be marked Late.</p></div></div>'
+          '</div>'
         : '') +
       SW.cardHtml(send, p) +
       (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +

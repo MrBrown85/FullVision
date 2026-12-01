@@ -73,17 +73,8 @@
 .sp-send-late-panel svg {
   flex: none;
 }
-.sp-send-late-words {
-  display: flex;
-  flex-direction: column;
-}
 .sp-send-late-panel .sp-send-due {
   font-weight: 700;
-}
-.sp-send-late {
-  margin: 0;
-  font-size: 14px;
-  color: #6b3a00;
 }
 .sp-send-pages {
   list-style: none;
