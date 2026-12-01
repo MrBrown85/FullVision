@@ -55,6 +55,7 @@ window.GraderAudioComments = (function () {
       .slice(0, -1)
       .map((/** @type {any} */ p) => (RM.offsetOf(s.parts, p.id) + RM.partMs(p)) / (s.total || 1));
     window.AudioWave.paint(s.root, { pins: pins, boundaries: bounds });
+    if (window.GraderTranscript) window.GraderTranscript.pins(s);
   }
 
   /** One comment's row; an earlier one says where it now falls. @param {any} s @param {any} c */
