@@ -45,14 +45,16 @@ async function solidPrimaries(page) {
 
 test.describe('One primary action per screen', () => {
   const screens = [
-    // The Inbox card of groups asking to work together has one solid button (artboard 73), on by default since Dec 1 2026.
+    // The Inbox card of groups asking to work together draws its See 3 Groups button filled: artboard 73 (InboxAsk), on
+    // by default since Dec 1 2026.
     { name: 'Dashboard', route: '/dashboard', ready: '.dash-toolbar', primary: ['See 3 Groups'] },
     {
       name: 'Assignments',
       route: '/assignments',
       ready: '[data-action="showNewForm"]',
       // The sample class's Draft quiz has its own Assign, the primary action of a Draft's card; so do the two pieces
-      // that take a recording have their own Listen to All (artboard 49), on by default since Dec 1 2026.
+      // that take a recording have their own Listen to All: artboard 49 (AssignAudio4) draws it filled on a recording
+      // piece's card, with Grade Submissions beside it outlined. Two pieces take one in Demo Mode, one button each.
       primary: ['+ New Assessment', 'Assign', 'Listen to All', 'Listen to All'],
     },
     { name: 'Observations', route: '/observations', ready: '.obsc-add', primary: ['Add'] },
