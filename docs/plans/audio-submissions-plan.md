@@ -138,6 +138,65 @@ Demo Mode keeps these in `localStorage` under `gb-student-recordings-<cid>`, see
 
 Assessment settings are stored with the piece's Student Work answers: `takes_recording` (boolean), `recording_minutes` (whole number or null), `recording_minutes_per` (`all` | `each`), `takes_link` (boolean), `self_groups` (`no` | `yes` | `ok`), `self_group_max` (whole number or null).
 
+### A take is saved to the server as it is recorded
+
+What was built first keeps a recording's pieces only on the device and uploads the whole part when it is kept. Sign-out wipes the device, so a take interrupted and resumed after the session ended was lost. Colin's call (Nov 30), stress-tested with him on Dec 1 2026: a take also goes to the server in small pieces as it is recorded, so a dropped app, an idle or midnight sign-out or a shared iPad never loses it. His ruling that day: unsent pieces stay on the device for the same student for up to 24 hours (`docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md`).
+
+**A safety copy, not a new upload path.** Every 10 seconds the device sends what it has (a piece, about 40 KB at 32 kbps) straight to storage on a one-time link, numbered from 0. Keeping a part is unchanged: the device uploads the whole take as today, and the safety copy is deleted. When the student opens the piece with no local take (after a drop, a sign-out, the next day, another device), the page asks for an unfinished take, fetches the student's own pieces, joins the unbroken run from piece 0 and shows the existing Recording Stopped screen ("Recording Stopped at 4:12 · Saved up to 4:12": Keep Recording, Save It as It Is, Start This Part Over). Only the unbroken run is recovered; the time shown is that run's.
+
+**The server handles no audio.** It never joins, decodes or checks a piece: a piece is opaque bytes, stored with a content type no browser renders, readable only by the student who recorded it, through that student's session, never by a partner or a teacher. The recovered take becomes a part through the normal route, where the audio checks already run.
+
+**Uploads never interrupt or slow a recording.** Any failure (offline, links expired, the edge function down, storage refusing) only queues; the recorder is never told, and `push` never throws. Uploading does not depend on the device's own storage working.
+
+**Limits.** One unfinished take per student per piece (a new `begin` replaces the older take, on the server too). A piece is at most 256 KB; a take at most 3 hours (1,100 pieces, numbered 0 to 1,099). Unfinished takes count against the student's own hourly upload limit, never the class's photo or audio room. An unfinished take is kept 30 days from its last piece, then deleted. Start This Part Over, Cancel, keeping the part, deleting the piece, the student leaving the class and deleting the class delete it at once through the file-removal queue. If a piece of the student's unfinished take landed in the last 60 seconds, another device offers neither recovery nor Start Over: it says the recording is going on another device (`elsewhere`). A take that began while the piece took work keeps accepting pieces until it ends; the existing send rules decide whether the part can then be sent.
+
+**Links.** Asked for in batches of 60 (about 10 minutes), which also keeps the session alive, and asked for again when they run out or expire (they live 15 minutes). The last piece as the page closes (`pagehide`, screen lock, app switch) goes with `keepalive`. A device that gives no pieces while recording (some Safari versions hand over everything at Stop) is found by getting no data within two intervals; the recorder then asks for data on a timer. Only a real older iPhone proves this.
+
+**Sign-out and the device.** Pieces are saved on the device before they are sent and removed the moment the server confirms them, so what the device holds is only what the server does not. Those unsent pieces stay, tied to that student, for up to 24 hours: `carry()` sends them when the same student next signs in, and wipes them the moment a different student signs in or the 24 hours pass.
+
+#### The seam (`s/take-sync.js` → `window.TakeSync`)
+
+`ms` is whole milliseconds, sizes are bytes, times are ISO strings, piece numbers (`seq`) start at 0. The contract is `tests/helpers/take-contract.js` (every method, field, unit and code), run by `tests/take-contract.test.js` against the Demo half now and against the real handler when the live half lands.
+
+```js
+/** @typedef {{ id:string, aid:string, mime:string, student:string, startedAt:number }} Take   id is made on the device
+ * @typedef {{ takeId:string, pieces:number, ms:number, mime:string, lastAt:string, elsewhere:boolean }} Unfinished
+ *   pieces and ms are the unbroken run from piece 0; lastAt is when the newest piece (any number) landed;
+ *   elsewhere: a piece landed in the last 60 seconds */
+TakeSync.as(studentId); // who is signed in; every take and unsent piece is tied to them
+TakeSync.begin(aid, { mime }); // Take (a newer take for the same student and piece replaces the older)
+TakeSync.push(take, seq, blob, ms); // queue piece seq; ms = the length recorded in this piece; returns nothing, never throws
+TakeSync.flush(take); // Promise<number>: try now, how many pieces are still unsent
+TakeSync.closing(take); // send what is queued now with keepalive (pagehide); returns nothing
+TakeSync.kept(take); // delete the server copy and the unsent pieces, retried until done
+TakeSync.dropped(take); // the same
+TakeSync.unfinished(aid); // Promise<Unfinished | null> (null when there is no run from piece 0)
+TakeSync.recover(aid); // Promise<{ blob, mime, ms } | null>: the unbroken run joined in order
+TakeSync.carry(); // Promise<{ queued, wiped }>: call at sign-in, before unfinished
+TakeSync.status(take); // { queued, sent, refused:[{ seq, code }], started, waiting }
+TakeSync.signedOut(); // stop sending; unsent pieces stay on the device
+TakeSync.kick(); // try every queued take now (a live half has arrived, the network is back)
+TakeSync.useDemo(on); // true: the Demo half, false: the live half, null: by the address (#demo-card...)
+TakeSync.lose(); // Demo Mode and specs only: the device is lost
+```
+
+`unfinished` and `recover` reject with an `Error` whose message is `network` or `session_ended`, and nothing else; the recorder is never told of any failure of `push`, `flush`, `closing`, `kept` or `dropped`. A take's pieces are the recorder's own (`AudioRecorder` keeps its own copy); `TakeSync` keeps only the unsent ones.
+
+**The queue and the halves.** The queue (order, retry with 1, 2, 4 ... 30 second backoff, offline, the batch of links, `closing`, `carry`) is `s/take-sync-queue.js` and is shared; a half only does the calls. Unsent pieces are kept in `AudioRecStore` under the key `take|<student>|<take>|<piece>|<seq>` (`s/take-sync-device.js`; code that lists `AudioRecStore.keys()` skips keys that start `take|`). The Demo half is `s/take-sync-demo.js` (`TakeSyncDemo.half`; `sim` loses a device, kills the network, expires links, adds a second device); the live half is `window.TakeSyncLive` (`s/take-sync-live.js`, with the database slice) with the same six methods, each returning a Promise and rejecting with an `Error` whose message is the code:
+
+```js
+half.start(take); // { takeId }: idempotent by take.id; replaces the student's older take for that piece
+half.links(take, from, count); // { links:string[] (links[i] is for piece from+i), landed:[{ seq, bytes }], expiresAt }
+half.put(take, seq, link, blob, ms, { keepalive }); // one piece to its one-time link; a repeat of a landed piece with the same size succeeds
+half.drop(take);
+half.list(aid, student); // Unfinished | null
+half.read(aid, student); // { mime, ms, pieces:Blob[] } of the unbroken run, in order | null
+```
+
+Codes a half rejects with: `piece_too_big` (over 262,144 bytes), `piece_conflict` (a landed piece again with another size), `too_many_pieces` (piece 1,100 on), each given up for that piece only; `link_expired` (asked for again); `take_gone` (another device began a newer take, or it was deleted: the queue drops this take); and `network`, `session_ended` or anything else (wait and retry). The server learns each piece's `ms` from the device (`push`'s fourth argument, sent with the links call as the piece's `ms` beside its size), because it never reads audio.
+
+Routes (the database slice): `rec-take-start`, `rec-take-links` (more upload links, and reports what landed), `rec-take-list`, `rec-take-read` (download links for the student's own pieces), `rec-take-drop`. Not proven until a real device: pieces from an older iPhone (AAC in MP4) joining into a playable file; the no-pieces fallback; `keepalive` on iOS as the screen locks.
+
 ### The teams seam
 
 Work Together's screens (G2 on the student page, G3 for the teacher) are written against two data modules that work fully in Demo Mode, behind `workTogether`. With the flag off every read answers empty and every change is refused with `off`. A refusal rejects with an `Error` whose `code` names it.
