@@ -85,7 +85,6 @@ test('on a phone a compressed file goes up exactly as it is, flat bars, never de
 });
 
 test('on a phone a compressed file over 100 MB says to send it from a computer', async ({ page }) => {
-  test.setTimeout(90000);
   await start(page, PHONE);
   const small = await webmBytes(page);
   const dir = mkdtempSync(join(tmpdir(), 'fvsq-'));

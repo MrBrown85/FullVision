@@ -65,6 +65,11 @@ async function open(page) {
     if (!['blob:', 'data:'].includes(u.protocol) && u.hostname !== 'localhost') outside.push(r.url());
   });
   page.on('console', m => /Content Security Policy|Refused to/i.test(m.text()) && csp.push(m.text()));
+  // FV_CPU_SLOW=6: the page's CPU slowed six times (Chromium only), as on GitHub's runners.
+  if (process.env.FV_CPU_SLOW && page.context().browser().browserType().name() === 'chromium')
+    await (
+      await page.context().newCDPSession(page)
+    ).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU_SLOW) });
   await page.goto('/s/');
   await page.evaluate(`window.makeWav = ${makeWav.toString()}; window.playBlob = ${playBlob.toString()};`);
   return { outside, csp };
@@ -116,7 +121,6 @@ for (const forceWasm of [false, true]) {
 
 test('a WAV over 250 MB is squeezed a slice at a time: the tab’s memory stays flat', async ({ page, browser }) => {
   chromiumOnly('memory is read from Chromium’s processes');
-  test.setTimeout(170000);
   await open(page);
   const cdp = await browser.newBrowserCDPSession();
   const rss = async () => {
@@ -140,17 +144,23 @@ test('a WAV over 250 MB is squeezed a slice at a time: the tab’s memory stays 
     200,
   );
   const r = await page.evaluate(async () => {
-    // 23 min 20 s of 48 kHz stereo, 269 MB, made of one 10 s slice over and over: the page never holds it.
+    // 11 min 40 s of 48 kHz stereo 32-bit float (as a recording program exports it), 269 MB, made of one 10 s
+    // slice over and over: the page never holds it. Float stereo is the most bytes for each second of sound, so
+    // the test reads a file over 250 MB while the worker encodes as little sound as it can.
     const rate = 48000;
-    const slice = new Int16Array(rate * 2 * 10);
+    const slice = new Float32Array(rate * 2 * 10);
     for (let i = 0; i < rate * 10; i++)
-      slice[i * 2] = slice[i * 2 + 1] = Math.round(8000 * Math.sin((2 * Math.PI * 220 * i) / rate));
+      slice[i * 2] = slice[i * 2 + 1] = 0.25 * Math.sin((2 * Math.PI * 220 * i) / rate);
     const one = new Blob([slice]);
-    const bytes = one.size * 140;
+    const bytes = one.size * 70;
     const head = new DataView(await makeWav({ sec: 0, rate }).slice(0, 44).arrayBuffer());
     head.setUint32(4, 36 + bytes, true);
+    head.setUint16(20, 3, true); // IEEE float
+    head.setUint32(28, rate * 8, true);
+    head.setUint16(32, 8, true);
+    head.setUint16(34, 32, true);
     head.setUint32(40, bytes, true);
-    const wav = new File([head.buffer, ...Array(140).fill(one)], 'garageband-final.wav', { type: 'audio/wav' });
+    const wav = new File([head.buffer, ...Array(70).fill(one)], 'garageband-final.wav', { type: 'audio/wav' });
     let heap = 0;
     const t0 = performance.now();
     const res = await AudioSqueeze.squeeze(wav, {
@@ -169,7 +179,7 @@ test('a WAV over 250 MB is squeezed a slice at a time: the tab’s memory stays 
     `269 MB WAV: ${(r.bytesOut / 1048576).toFixed(1)} MB in ${r.seconds.toFixed(1)} s; renderer ${Math.round(base)} → peak ${Math.round(peak)} MB; page heap ${r.heapMB.toFixed(1)} MB`,
   );
   expect(r.bytesIn).toBeGreaterThan(250 * 1048576);
-  expect(r.ms).toBe(1400000);
+  expect(r.ms).toBe(700000);
   expect(r.bytesOut).toBeLessThan(r.bytesIn / 30);
   expect(peak - base).toBeLessThan(150); // the file is 269 MB; decoding it whole would be over 500 MB
   expect(r.heapMB).toBeLessThan(40);
@@ -252,12 +262,11 @@ test('with the page’s CPU slowed four times, a 2-minute WAV is squeezed in und
   page,
 }) => {
   chromiumOnly('CPU throttling is a Chromium DevTools feature');
-  test.setTimeout(90000);
   await open(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const r = await page.evaluate(async () => {
-    const file = makeWav({ sec: 120 });
+    const file = makeWav({ sec: 120, rate: 48000 });
     let ticks = 0;
     let worst = 0;
     let last = performance.now();

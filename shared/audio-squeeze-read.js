@@ -146,5 +146,30 @@
     throw new Error('not_opus');
   }
 
-  root.AudioSqueezeRead = { readOpus: readOpus, vint: vint };
+  /**
+   * How long a WebM says it is, in ms, from its first bytes alone: the Info element's Duration (0x4489) times its
+   * TimestampScale (0x2AD7B1, a million nanoseconds when it is not given). 0 when the head does not say, as in
+   * Chrome's MediaRecorder files. Lets the player refuse a part too long for the device before reading the rest.
+   * @param {Uint8Array} head
+   */
+  function headMs(head) {
+    if (!(head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3)) return 0;
+    var v = new DataView(head.buffer, head.byteOffset, head.byteLength);
+    var scale = 1e6;
+    var duration = 0;
+    for (var i = 4; i + 3 < head.length; i++) {
+      if (head[i] === 0x2a && head[i + 1] === 0xd7 && head[i + 2] === 0xb1) {
+        var n = head[i + 3] & 0x7f;
+        if (head[i + 3] & 0x80 && n >= 1 && n <= 4 && i + 4 + n <= head.length) scale = uintAt(head, i + 4, n);
+      } else if (head[i] === 0x44 && head[i + 1] === 0x89 && i + 3 < head.length) {
+        var size = head[i + 2];
+        if (size === 0x88 && i + 11 <= head.length) duration = v.getFloat64(i + 3);
+        else if (size === 0x84 && i + 7 <= head.length) duration = v.getFloat32(i + 3);
+        if (duration) break;
+      }
+    }
+    return duration > 0 && isFinite(duration) ? (duration * scale) / 1e6 : 0;
+  }
+
+  root.AudioSqueezeRead = { readOpus: readOpus, vint: vint, headMs: headMs };
 })(typeof self !== 'undefined' ? self : /** @type {any} */ (globalThis));

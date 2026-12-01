@@ -133,26 +133,32 @@ test('a file read whole (here a mu-law WAV) is squeezed when it fits in memory, 
 });
 
 test('a WAV over 100 MB is no longer refused: it is squeezed and goes up', async ({ page }) => {
-  test.setTimeout(90000);
   const dir = mkdtempSync(join(tmpdir(), 'fvsq-'));
   const path = join(dir, 'lecture.wav');
+  // 48 kHz stereo 32-bit float, as a recording program exports it: 120 MB is 5 min 28 s of sound, so the test
+  // reads a file over 100 MB while the worker encodes as little as it can.
   const head = wav(0, { rate: 48000 });
   const size = 120 * 1024 * 1024;
   head.writeUInt32LE(size - 8, 4);
+  head.writeUInt16LE(3, 20);
+  head.writeUInt16LE(2, 22);
+  head.writeUInt32LE(48000 * 8, 28);
+  head.writeUInt16LE(8, 32);
+  head.writeUInt16LE(32, 34);
   head.writeUInt32LE(size - 44, 40);
   const fd = openSync(path, 'w');
   writeSync(fd, head);
-  ftruncateSync(fd, size); // 20 minutes 50 s of silence at 48 kHz, 16-bit mono
+  ftruncateSync(fd, size); // silence
   closeSync(fd);
   await start(page, { hold: true });
   await choose(page, path);
-  await expect(page.locator('.sp-rec-uploading [data-doing]')).toHaveText('Uploading', { timeout: 60000 });
+  await expect(page.locator('.sp-rec-uploading [data-doing]')).toHaveText('Uploading', { timeout: 20000 });
   await expect(page.locator('.sp-rec-uploading')).toContainText('lecture.wav · 120 MB');
   await expect(page.getByText('That File Is Too Big')).toHaveCount(0);
   const [up] = await added(page);
   expect(up.mime).toBe('audio/webm');
   expect(up.size).toBeLessThan(5 * 1024 * 1024);
-  expect(Math.round(up.ms / 1000)).toBe(1311); // (120 MB - 44) / 96,000 bytes a second
+  expect(Math.round(up.ms / 1000)).toBe(328); // (120 MB - 44) / 384,000 bytes a second
 });
 
 test('a video keeps only its sound: it goes up as Opus audio, without its picture', async ({ page }) => {

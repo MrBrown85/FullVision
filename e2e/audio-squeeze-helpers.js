@@ -57,6 +57,11 @@ export async function start(page, { flag = true, hold = false, before, memory = 
     }, 1);
   }, hold);
   if (before) await before(page);
+  // FV_CPU_SLOW=6: the page's CPU slowed six times (Chromium only), as on GitHub's runners.
+  if (process.env.FV_CPU_SLOW && page.context().browser().browserType().name() === 'chromium')
+    await (
+      await page.context().newCDPSession(page)
+    ).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU_SLOW) });
   await page.goto('/s/#demo-card-rec');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
