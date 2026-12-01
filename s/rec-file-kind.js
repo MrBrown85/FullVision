@@ -74,9 +74,45 @@ window.RecFileKind = (function () {
     return Math.max(1, Math.round(bytes / 1024)) + ' KB';
   }
 
+  /** @type {Record<string, { title: string, text: string, steps?: string[] }>} */
+  var WORDS = {
+    project: {
+      title: 'Export Your Song First',
+      text: 'A GarageBand project is not a sound yet. Turn it into one:',
+      steps: [
+        'In GarageBand, open your song, then tap Share and Song. On a Mac, choose Share and Export Song to Disk.',
+        'Choose MP3 or AAC, and save it to Files. On a Mac, save it to your Desktop.',
+        'Come back here and choose that file.',
+      ],
+    },
+    empty: { title: 'That File Is Empty', text: 'Choose a file that has sound in it.' },
+    video: {
+      title: 'We Could Not Read the Sound in That Video',
+      text: 'Export just the sound as an MP3 or M4A, then choose that file.',
+    },
+    unreadable: {
+      title: 'This Device Could Not Open That File',
+      text: 'Export it as an MP3 or M4A, then choose it again.',
+    },
+    // Slice A12: a part is at most 3 hours (the server's MAX_PART_MS).
+    long: {
+      title: 'That Recording Is Too Long',
+      text: 'One part can be up to 3 hours. Send it in shorter parts.',
+    },
+    // Slice A12: on a phone or tablet a compressed file is never decoded whole, so over 100 MB it cannot be sent.
+    phone: {
+      title: 'Send This One From a Computer',
+      text: 'This one is too long to send from a phone. Send it from a computer, or send a shorter part.',
+    },
+    other: {
+      title: 'That Is Not an Audio File',
+      text: 'Choose a file that holds sound: MP3, M4A, WAV, OGG, WEBM, AAC or FLAC.',
+    },
+  };
+
   /**
    * What to tell a student about a file that cannot be used: a title, a sentence and, for a project, the steps.
-   * @param {string} kind big | project | other | empty | video | unreadable @param {number} [size]
+   * @param {string} kind big | project | other | empty | video | unreadable | long | phone | ipad @param {number} [size]
    * @returns {{ title: string, text: string, steps?: string[] }}
    */
   function words(kind, size) {
@@ -88,31 +124,9 @@ window.RecFileKind = (function () {
           sizeText(size || MAX) +
           ', and 100 MB is the most we can take. Export it again as an MP3 or M4A, or send it in shorter parts, then choose it again.',
       };
-    if (kind === 'project')
-      return {
-        title: 'Export Your Song First',
-        text: 'A GarageBand project is not a sound yet. Turn it into one:',
-        steps: [
-          'In GarageBand, open your song, then tap Share and Song. On a Mac, choose Share and Export Song to Disk.',
-          'Choose MP3 or AAC, and save it to Files. On a Mac, save it to your Desktop.',
-          'Come back here and choose that file.',
-        ],
-      };
-    if (kind === 'empty') return { title: 'That File Is Empty', text: 'Choose a file that has sound in it.' };
-    if (kind === 'video')
-      return {
-        title: 'We Could Not Read the Sound in That Video',
-        text: 'Export just the sound as an MP3 or M4A, then choose that file.',
-      };
-    if (kind === 'unreadable')
-      return {
-        title: 'This Device Could Not Open That File',
-        text: 'Export it as an MP3 or M4A, then choose it again.',
-      };
-    return {
-      title: 'That Is Not an Audio File',
-      text: 'Choose a file that holds sound: MP3, M4A, WAV, OGG, WEBM, AAC or FLAC.',
-    };
+    if (kind === 'ipad')
+      return { title: WORDS.phone.title, text: WORDS.phone.text.replace('from a phone', 'from an iPad') };
+    return WORDS[kind] || WORDS.other;
   }
 
   return {

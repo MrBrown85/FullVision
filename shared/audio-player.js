@@ -92,6 +92,7 @@
     /** @param {string} code @param {any} [cause] */
     _fail(code, cause) {
       var words = code === 'decode' ? 'This device cannot play this recording.' : 'The recording could not be loaded.';
+      if (cause && cause.words) words = cause.words; // a part too long for this device (AudioSqueeze.toWav)
       var err = /** @type {Error & { code?: string, cause?: any }} */ (new Error(words));
       err.code = code;
       err.cause = cause;

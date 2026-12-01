@@ -1,0 +1,31 @@
+name: Build libopus WebAssembly
+
+# Builds vendor/opus/opus.wasm from Xiph's libopus 1.5.2 with Emscripten 4.0.15 (scripts/build-opus-wasm.sh),
+# prints its SHA-256 and keeps the file as an artifact. By hand only (Actions > Build libopus WebAssembly > Run
+# workflow): the browser-test runners are the bottleneck, and the file changes only when the pins do. To use the
+# output, download the artifact, copy it to vendor/opus/opus.wasm and write its SHA-256 in vendor/opus/README.md
+# (tests/opus-wasm-pin.test.js checks the two agree).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build
+        run: |
+          scripts/build-opus-wasm.sh "$RUNNER_TEMP/opus" | tee build.log
+          echo "### libopus WebAssembly" >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(sha256|bytes):' build.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the file
+        uses: actions/upload-artifact@v4
+        with:
+          name: opus-wasm
+          path: ${{ runner.temp }}/opus/opus.wasm
+          retention-days: 30

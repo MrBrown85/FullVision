@@ -245,6 +245,7 @@ window.RecFlow = (function () {
     up.progress = 0;
     var take = up.take;
     return Promise.resolve(take.ready)
+      .then(() => window.RecFileSqueeze && take.key && window.RecFileSqueeze.take(up))
       .then(() =>
         window.RecData.addPart(
           R.aid,

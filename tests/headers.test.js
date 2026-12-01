@@ -81,3 +81,11 @@ describe('compressed and uncompressed copies are kept apart', () => {
     }
   });
 });
+
+describe('the squeeze worker’s own policy (slice A12)', () => {
+  it('lets the worker compile libopus and load only this site’s files', () => {
+    const blocks = parseBlocks(read(HEADERS_FILE));
+    const csp = Object.fromEntries(blocks['/shared/audio-squeeze-worker.js'] || [])['Content-Security-Policy'];
+    expect(csp).toBe("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'");
+  });
+});
