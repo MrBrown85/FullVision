@@ -1159,9 +1159,7 @@ window.ReportSheets = (function () {
     var stopped = false;
     var piece = function () {
       var stage = _stage(document.body, ROW_W);
-      // The page's own clock, not the date: a date held still (a test's fixed clock, or the device's clock
-      // set back) made one piece of the whole class, a task of seconds no click could get past.
-      var t0 = performance.now();
+      var t0 = performance.now(); // not Date.now: a date held still made one long piece of the whole class
       try {
         do {
           var st = students[made.length];
