@@ -42,6 +42,15 @@ describe('Content-Security-Policy', () => {
     expect(directives['frame-ancestors']).toBe("'none'");
   });
 
+  /* Recordings play object URLs the page fetched itself (shared/audio-player.js;
+     docs/plans/audio-submissions-plan.md): media from 'self' and blob:, nothing else. */
+  it("lets pages play media only from 'self' and blob:", async () => {
+    const d = directivesOf(await cspFor('<html></html>'));
+    expect(d['media-src']).toBe("'self' blob:");
+    expect(d['img-src']).toBe("'self' data: blob:");
+    expect(d['default-src']).toBe("'self'");
+  });
+
   /* The sealed frame a teacher's web page or EPUB opens in (shared/handout-frame.html; 2026111706):
      its own policy, sealed by the sandbox directive whoever opens it, framed only by FullVision. */
   it('gives the handout frame a sealed policy of its own, and only that address', async () => {
