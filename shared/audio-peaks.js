@@ -52,8 +52,9 @@
       raw.push(m);
       if (m > top) top = m;
     }
+    var scale = top > 0 ? 100 / top : 0;
     return raw.map(function (m) {
-      return top > 0 ? Math.round((m / top) * 100) : 0;
+      return Math.round(m * scale);
     });
   }
 
