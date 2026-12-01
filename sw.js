@@ -653,7 +653,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // The help site's videos (13 MB each, fetched in ranges as they play) are
+  // The help site's videos (13 to 19 MB each, fetched in ranges as they play) are
   // left to the browser: a cache of partial answers is no use offline.
   if (url.pathname.startsWith('/help/video/')) {
     return;

@@ -35,6 +35,7 @@ labels:
   - Show Them
   - Undo This Import
 video: add-your-students.mp4
+length: 1:15
 # Narration and steps for the video: scripts/help-video/build.mjs
 scenes:
   - say: 'Each class keeps its own list of students. On the Dashboard, open Class Settings, then choose the Students tab.'
@@ -89,7 +90,7 @@ shots:
 1. Open **Class Settings** from the Dashboard, select the class, then open the **Students** tab. A new class opens on this tab.
 2. Choose **Add Student**.
 3. Enter a **First Name** and any other details. Only the first name is required.
-4. Choose **Save and Add Another**, or press Enter, to save and start the next student. Choose **Save** to save and close the form.
+4. Choose **Save and Add Another**, or press Enter, to save and start the next student. Choose **Save** to save and close the form, or press Escape to close it once the last student is saved.
 
 ![The Add Student form on the Students tab](img/add-your-students.jpg 'The Add Student form. Only First Name is required.')
 

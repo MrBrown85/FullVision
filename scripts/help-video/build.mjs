@@ -413,7 +413,7 @@ function remotion(dir, command, out, flags = []) {
 function render(dir, a) {
   const mp4 = join(dir, 'video.mp4');
   const png = join(dir, 'poster.png');
-  remotion(dir, 'render', mp4, ['--codec=h264', '--crf=20']);
+  remotion(dir, 'render', mp4, ['--codec=h264', '--crf=' + (process.env.HELP_VIDEO_CRF || '20')]);
   remotion(dir, 'still', png, ['--frame=45']);
   copyFileSync(mp4, join(OUT, a.video));
   const jpg = join(OUT, a.video.replace(/\.mp4$/, '.jpg'));

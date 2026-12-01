@@ -17,7 +17,10 @@ labels:
   - Competency Proficiency
   - Calculation Method
   - Change Method
-  - Folders Count as One
+  - Competencies
+  - How Folders Count
+  - As One
+  - Each
   - Course Percentage
   - Categories
   - + Add Category
@@ -30,6 +33,7 @@ labels:
   - Use in Other Classes…
   - Check With a Student
 video: set-up-grading.mp4
+length: 1:30
 # Narration and steps for the video: scripts/help-video/build.mjs
 scenes:
   - say: 'Grading settings decide how scores become a grade. On the Dashboard, open Class Settings, then choose the Grading tab.'
@@ -58,8 +62,13 @@ scenes:
   - say: 'Check With a Student updates right away. Sam Blackwood now shows 2.7.'
     steps:
       - point .cm-check-overall @2.7
+  - say: 'Scroll down to Course Percentage. In a Letter or Both class, choose Edit, add Categories, and set weights that total one hundred percent. Then choose Save.'
+    steps:
+      - scroll text="Course Percentage"
+      - point text="Course Percentage" @Percentage
   - say: "To use another class's settings instead, choose Copy Grading Setup at the top of the tab."
     steps:
+      - scroll role=button[name="Copy Grading Setup…"]
       - point role=button[name="Copy Grading Setup…"] @Setup
 next:
   - create-your-first-assessment
@@ -78,8 +87,8 @@ shots:
 1. Open **Class Settings** from the Dashboard, select the class, then open the **Grading** tab.
 2. Under **Grading System**, choose **Proficiency**, **Letter** or **Both**. Proficiency shows a level from Emerging to Extending. Letter shows a letter grade and percent. Both shows proficiency day to day and the letter grade and percent on reports.
 3. Under **Competency Proficiency**, choose a **Calculation Method**. Each method shows its result for the same example scores. If the change moves any student's grade, choose **Change Method** to confirm it.
-4. **Folders Count as One** is on for a one-course class and off for a combined class. When it is on, each folder is averaged first and counts as one competency in the overall proficiency. Turn it off to count every competency separately.
-5. For a Letter or Both class, choose **Edit**, add **Categories** under **Course Percentage** with **+ Add Category**, set weights that total 100%, then choose **Save**.
+4. In the **Competencies** tab, **How Folders Count** sets each folder to **As One** or **Each**. With **As One**, the folder's competencies are averaged first and the folder counts as one part of the overall proficiency. With **Each**, every competency in it counts on its own.
+5. For a Letter or Both class, scroll to **Course Percentage** on the **Grading** tab and choose **Edit**. Add **Categories** with **+ Add Category**, set weights that total 100%, then choose **Save**.
 
 ![The Grading tab with Proficiency selected and the Calculation Method list](img/set-up-grading.jpg 'The Grading tab.')
 
