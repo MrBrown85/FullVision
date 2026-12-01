@@ -1,0 +1,278 @@
+// @ts-check
+/* rec-edit.js — Edit a Part on the student page (docs/plans/audio-submissions-plan.md,
+   slice A3; artboard 31). Opened from a part's sheet by the person who recorded
+   the part, and only by them. An edit is only ever a change to the part's kept
+   ranges (RecEditMath, RecordingModel.cut and .split): the sound is never
+   re-encoded. Nothing is saved until Done; Cancel leaves the part as it was.
+
+   The state is `R.edit` (s/rec.js's R is the screen's state). The screen is
+   drawn once (s/rec-edit-view.js) and then changed in place, so a drag or the
+   playing playhead never redraws the waveform. The pointers and keys are
+   s/rec-edit-wave.js, playing is s/rec-edit-play.js, a split is saved by
+   s/rec-edit-split.js. */
+window.RecEdit = (function () {
+  'use strict';
+  /** @type {any} */ var S = null;
+  /** @type {Element | null} */ var root = null;
+  var MAX_STEPS = 60;
+  var WORDS = {
+    locked: 'This recording has already been sent. Unsend it to change it.',
+    not_yours: 'Only the person who recorded a part can change its sound.',
+  };
+
+  /** @returns {any} */
+  function cur() {
+    var R = S && S.screen === 'rec' && S.rec;
+    return R && R.step === 'edit' && R.edit ? R : null;
+  }
+
+  /** @param {any} E */
+  function snapshot(E) {
+    return { keep: E.keep.map((/** @type {number[]} */ r) => r.slice()), sel: E.sel && E.sel.slice(), split: E.split };
+  }
+
+  /** Remembers how things were, so Undo can bring them back. @param {any} E @param {any} [snap] */
+  function remember(E, snap) {
+    E.hist.push(snap || snapshot(E));
+    if (E.hist.length > MAX_STEPS) E.hist.shift();
+  }
+
+  /** Puts what is on the screen where the state is. */
+  function sync() {
+    var R = cur();
+    if (R && root) window.RecEditView.syncAll(root, R.edit);
+  }
+
+  /** Only the playhead, for every frame of playing. */
+  function tick() {
+    var R = cur();
+    if (R && root) window.RecEditView.syncTime(root, R.edit);
+  }
+
+  /** Opens Edit a Part on a part. @param {{ aid: string, partId: string }} o */
+  function open(o) {
+    var R = S && S.rec;
+    if (!R || !R.rec || R.aid !== o.aid) return;
+    var i = R.rec.parts.findIndex((/** @type {any} */ p) => p.id === o.partId);
+    var p = R.rec.parts[i];
+    if (!p || p.by !== R.rec.me) return;
+    window.RecPlay.stop();
+    var keep = window.RecEditMath.ranges(p);
+    R.sheet = '';
+    R.sheetAsk = '';
+    R.msg = '';
+    R.edit = {
+      id: p.id,
+      n: i + 1,
+      part: { id: p.id, name: p.name, ms: p.ms, peaks: p.peaks, mime: p.mime },
+      keep: keep,
+      orig: keep.map((/** @type {number[]} */ r) => r.slice()),
+      hist: [],
+      at: window.RecEditMath.span(keep)[0],
+      sel: null,
+      split: null,
+      busy: false,
+      msg: '',
+      playing: false,
+    };
+    R.step = 'edit';
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /** The screen. @param {any} R */
+  function html(R) {
+    return window.RecEditView.html(R.edit);
+  }
+
+  /** Leaves Edit a Part for Your Recording. @param {any} R */
+  function leave(R) {
+    window.RecEditPlay.stop(R.edit);
+    R.edit = null;
+    R.step = 'home';
+    window.RecStudent.paint('[data-act="rec-sheet"][data-part="' + (R.sheet || '') + '"]');
+  }
+
+  /** Does an edit: stops playing, remembers how it was, and says why when it cannot. @param {() => string | void} fn gives a sentence when it refuses */
+  function change(fn) {
+    var R = cur();
+    if (!R) return;
+    var E = R.edit;
+    window.RecEditPlay.stop(E);
+    var before = snapshot(E);
+    var why = fn();
+    E.msg = why || '';
+    if (!why && JSON.stringify([E.keep, E.split]) !== JSON.stringify([before.keep, before.split])) remember(E, before);
+    sync();
+  }
+
+  var Mth = function () {
+    return window.RecEditMath;
+  };
+
+  /** @param {any} E @param {boolean} start */
+  function placeEnd(E, start) {
+    var sp = Mth().span(E.keep);
+    if (start ? E.at > sp[1] - Mth().MIN : E.at < sp[0] + Mth().MIN)
+      return start
+        ? 'Start Here has to come before the end. Move the playhead earlier.'
+        : 'End Here has to come after the start. Move the playhead later.';
+    E.keep = start ? Mth().setStart(E.keep, E.part.ms, E.at) : Mth().setEnd(E.keep, E.part.ms, E.at);
+    if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
+  }
+
+  /** @param {any} E */
+  function cutSelection(E) {
+    if (!E.sel || E.sel[1] - E.sel[0] < 100)
+      return 'Drag across the waveform to select what to cut, then press Cut Selection.';
+    var next = Mth().cutOut(E.keep, E.part.ms, E.sel[0], E.sel[1]);
+    if (!next) return 'That would cut almost the whole part. Select less.';
+    E.keep = next;
+    E.sel = null;
+    if (E.split != null && !Mth().splittable(E.keep, E.split)) E.split = null;
+  }
+
+  /** @param {any} E */
+  function splitHere(E) {
+    if (!Mth().splittable(E.keep, E.at))
+      return 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.';
+    E.split = E.at;
+  }
+
+  /** @param {any} E @param {boolean} from */
+  function select(E, from) {
+    var s = E.sel;
+    E.sel = from ? [E.at, s && s[1] > E.at ? s[1] : E.at] : [s && s[0] < E.at ? s[0] : E.at, E.at];
+  }
+
+  /** Undo: the last change comes back. */
+  function undo() {
+    var R = cur();
+    if (!R || !R.edit.hist.length) return;
+    var E = R.edit;
+    window.RecEditPlay.stop(E);
+    var was = E.hist.pop();
+    E.keep = was.keep;
+    E.sel = was.sel;
+    E.split = was.split;
+    E.msg = '';
+    sync();
+  }
+
+  /** Moves the playhead, to `ms` in the file. @param {any} E @param {number} ms */
+  function seek(E, ms) {
+    E.at = Math.max(0, Math.min(E.part.ms, Math.round(ms)));
+    window.RecEditPlay.seek(E);
+    if (root) window.RecEditView.syncTime(root, E);
+  }
+
+  /** @param {boolean} on */
+  function menu(on) {
+    if (!root) return;
+    var V = window.RecEditView;
+    var m = V.part(root, 'menu');
+    var scrim = V.part(root, 'scrim');
+    if (m) m.hidden = !on;
+    if (scrim) scrim.hidden = !on;
+    var b = root.querySelector('[data-act="rec-ed-menu"]');
+    if (b) b.setAttribute('aria-expanded', String(on));
+    var first = on && m ? m.querySelector('button') : null;
+    if (first) first.focus();
+    else if (b && !on) /** @type {HTMLElement} */ (b).focus();
+  }
+
+  /** @param {any} R */
+  function done(R) {
+    var E = R.edit;
+    if (E.busy) return;
+    var changed = !Mth().same(E.keep, E.orig) || E.split != null;
+    if (!changed) return leave(R);
+    window.RecEditPlay.stop(E);
+    E.busy = true;
+    E.msg = '';
+    sync();
+    window.RecEditSplit.save(R, E).then(
+      function () {
+        R.edit = null;
+        R.step = 'home';
+        window.RecStudent.reload(R);
+      },
+      function (/** @type {any} */ err) {
+        E.busy = false;
+        E.msg =
+          /** @type {any} */ (WORDS)[err && err.message] ||
+          'That did not save. Check your connection and press Done again.';
+        sync();
+      },
+    );
+  }
+
+  /** @type {Record<string, (R: any, E: any) => any>} */
+  var ACTS = {
+    'rec-ed-cancel': R => leave(R),
+    'rec-ed-done': R => done(R),
+    'rec-ed-menu': () =>
+      menu(
+        !!(
+          root &&
+          window.RecEditView.part(root, 'menu') &&
+          /** @type {HTMLElement} */ (window.RecEditView.part(root, 'menu')).hidden
+        ),
+      ),
+    'rec-ed-menu-close': () => menu(false),
+    'rec-ed-play': (R, E) => window.RecEditPlay.toggle(R, E, sync, tick),
+    'rec-ed-back5': (R, E) => seek(E, E.at - 5000),
+    'rec-ed-fwd5': (R, E) => seek(E, E.at + 5000),
+    'rec-ed-start': (R, E) => change(() => placeEnd(E, true)),
+    'rec-ed-end': (R, E) => change(() => placeEnd(E, false)),
+    'rec-ed-cut': (R, E) => change(() => cutSelection(E)),
+    'rec-ed-undo': () => undo(),
+    'rec-ed-split': (R, E) => {
+      menu(false);
+      change(() => splitHere(E));
+    },
+    'rec-ed-selfrom': (R, E) => {
+      menu(false);
+      change(() => select(E, true));
+    },
+    'rec-ed-selto': (R, E) => {
+      menu(false);
+      change(() => select(E, false));
+    },
+  };
+
+  window.addEventListener('keydown', function (e) {
+    var R = cur();
+    if (!R || e.key !== 'Escape' || !root) return;
+    var m = window.RecEditView.part(root, 'menu');
+    if (m && !m.hidden) menu(false);
+  });
+
+  StudentPage.addScreens({
+    file: 'rec-edit',
+    click: function (/** @type {string} */ act) {
+      var R = cur();
+      var fn = ACTS[act];
+      if (R && fn) fn(R, R.edit);
+    },
+    drawn: function (/** @type {Element} */ el) {
+      var R = cur();
+      if (!R) return window.RecEditPlay.stopAll();
+      root = el;
+      sync();
+      window.RecEditWave.wire(el, R.edit, {
+        change: change,
+        seek: seek,
+        sync: sync,
+        remember: remember,
+        snapshot: snapshot,
+      });
+    },
+    share: function (/** @type {any} */ state, /** @type {Element} */ el) {
+      if (S && state !== S) window.RecEditPlay.stopAll();
+      S = state;
+      root = el;
+    },
+  });
+
+  return { open: open, html: html };
+})();

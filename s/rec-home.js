@@ -26,10 +26,12 @@ window.RecHome = (function () {
     return rec.status === 'none' || rec.status === 'draft' || rec.status === 'revise';
   }
 
-  /** The play button of a part or the whole. @param {string} key @param {string} name @param {string} [style] @param {number} [size] */
-  function playBtn(key, name, style, size) {
+  /** The play button of a part or the whole; `off`: it cannot be played yet. @param {string} key @param {string} name @param {string} [style] @param {number} [size] @param {boolean} [off] */
+  function playBtn(key, name, style, size, off) {
     return (
-      '<button type="button" class="sp-rec-play" data-act="rec-play" data-play="' +
+      '<button type="button" class="sp-rec-play"' +
+      (off ? ' disabled' : '') +
+      ' data-act="rec-play" data-play="' +
       esc(key) +
       '" data-key="' +
       esc(key) +
@@ -118,7 +120,8 @@ window.RecHome = (function () {
       '">' +
       esc(U.who(rec, p.by)) +
       '</span> · ' +
-      esc(M().fmt(M().partMs(p))) +
+      // A partner's part still going up: not played or sent until it is there.
+      esc(p.state === 'uploading' ? 'Uploading' : M().fmt(M().partMs(p))) +
       (p.isNew ? ' · ' + esc(U.day(p.at)) : '');
     return (
       '<span class="sp-rec-row-words"><span class="sp-rec-row-name">' +
@@ -136,7 +139,7 @@ window.RecHome = (function () {
     var name = M().label(p, i + 1);
     var c = M().colour(rec.members, p.by, rec.me);
     var style = p.isNew ? 'background:' + c.solid + ';color:#fff' : 'background:' + c.soft + ';color:' + c.text;
-    var play = playBtn('part:' + p.id, name, style);
+    var play = playBtn('part:' + p.id, name, style, 0, p.state === 'uploading');
     var lock = !isOpen(rec);
     return (
       '<li class="sp-rec-row' +
@@ -163,6 +166,7 @@ window.RecHome = (function () {
           esc(name) +
           '">' +
           rowWords(R, p, i) +
+          U.hook('RecWide', 'wave', p) +
           U.icon('chevron', 16, 2.2) +
           '</button>') +
       '</li>'
@@ -318,15 +322,15 @@ window.RecHome = (function () {
         ? U.btn('primary', 'rec-record', 'mic', 'Record Here', ' style="min-height:56px"')
         : keepGoing
           ? U.btn('primary', 'rec-record', 'mic', 'Keep Going: Record Part ' + n, ' style="min-height:56px"')
-          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"') +
-            U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title });
+          : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
       coverHtml(R) +
       lateHtml(R) +
       lengthCard(rec) +
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
       partList(R) +
-      more
+      more +
+      (closed ? '' : U.hook('RecFile', 'homeHtml', { aid: R.aid, title: R.title }))
     );
   }
 
@@ -357,15 +361,17 @@ window.RecHome = (function () {
   /** The whole screen. @param {any} R */
   function screenHtml(R) {
     var rec = R.rec;
+    if (isOpen(rec) && window.RecWide && window.RecWide.wide()) return window.RecWide.html(R);
     return (
       U.nav({ back: 'rec-back', title: 'Your Recording' }) +
       '<div class="sp-rec-body">' +
       (R.msg ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(R.msg) + '</p>' : '') +
+      U.hook('RecFile', 'noticeHtml', R) +
       (isOpen(rec) ? bodyHtml(R) : sentHtml(R)) +
       '</div>' +
       (isOpen(rec) ? footHtml(R) : '')
     );
   }
 
-  return { html: screenHtml, open: isOpen, playBtn: playBtn };
+  return { html: screenHtml, open: isOpen, playBtn: playBtn, list: partList, foot: footHtml, lengthCard: lengthCard };
 })();

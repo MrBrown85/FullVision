@@ -6,7 +6,7 @@ declare var AssignFormRec: {
   peekOwns(w: any): boolean;
   peekHtml(w: any): string;
   forSave(w: any): any;
-  rowKeys(w: any, now: any, demo: boolean): Record<string, unknown>;
+  rowKeys(w: any, now: any, demo: boolean, cid?: string, aid?: string): Record<string, unknown>;
   REC_KEYS: string[];
   TOG_KEYS: string[];
 };
