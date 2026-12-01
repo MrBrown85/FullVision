@@ -55,7 +55,7 @@ window.TeamHooks = (function () {
 
   /** @param {string} cid @param {any} a @param {(attrs: string, icon: string | null, label: string, cls?: string) => string} itemFn */
   function menuItem(cid, a, itemFn) {
-    if (!on() || !a || a.isDraft) return '';
+    if (!on() || !a || a.isDraft || TeamModel.isQuiz(cid, a.id)) return '';
     return itemFn(
       'data-team-act="change" data-cid="' + esc(cid) + '" data-aid="' + esc(a.id) + '"',
       PEOPLE,
@@ -67,7 +67,7 @@ window.TeamHooks = (function () {
   /** @param {string} cid @param {string} aid */
   function buttonHtml(cid, aid) {
     var n = TeamRequests.count(cid, aid);
-    if (!n) return '';
+    if (!n || TeamModel.isQuiz(cid, aid)) return '';
     return (
       '<button type="button" class="assess-grade-work-btn team-ask-btn" data-team-act="asking" data-cid="' +
       esc(cid) +
@@ -132,15 +132,24 @@ window.TeamHooks = (function () {
     );
   }
 
-  /** @param {string} cid */
-  function inboxCards(cid) {
-    if (!on()) return '';
-    void load(cid);
+  /** The cards for the pieces asking, a quiz never among them.
+   * @param {string} cid */
+  function cardsFor(cid) {
     return (_asks[cid] || [])
+      .filter(function (p) {
+        return !TeamModel.isQuiz(cid, p.assessmentId);
+      })
       .map(function (p) {
         return inboxCard(cid, p);
       })
       .join('');
+  }
+
+  /** @param {string} cid */
+  function inboxCards(cid) {
+    if (!on()) return '';
+    void load(cid);
+    return cardsFor(cid);
   }
 
   /* ── Keeping what is drawn up to date ──────────────────────── */
@@ -162,15 +171,22 @@ window.TeamHooks = (function () {
     syncInbox(cid);
   }
 
-  /** @param {string} cid */
+  /** The Dashboard Inbox: the cards are put in or taken out in place; when that changes whether the tile is
+   * the one-line "All Caught Up" one, the Dashboard is drawn again.
+   * @param {string} cid */
   function syncInbox(cid) {
-    var cards = document.querySelector('#dash-inbox-stacks .dash-inbox-stacks-cards');
-    if (!cards || document.querySelector('#dash-inbox-stacks.has-open')) return;
-    var html = (_asks[cid] || [])
-      .map(function (p) {
-        return inboxCard(cid, p);
-      })
-      .join('');
+    var html = cardsFor(cid);
+    var page = /** @type {any} */ (window).PageDashboard;
+    var tile = document.getElementById('dash-inbox');
+    if (!tile || tile.querySelector('.dash-inbox-stacks.has-open')) return;
+    var cards = tile.querySelector('.dash-inbox-stacks-cards');
+    var drawn = cards ? cards.querySelectorAll('.team-ask-card').length > 0 : false;
+    var quiet = tile.classList.contains('is-quiet');
+    if ((quiet && html) || (!html && drawn)) {
+      if (page && page.render) page.render();
+      return;
+    }
+    if (!cards) return;
     var now = Array.prototype.map
       .call(cards.querySelectorAll('.team-ask-card'), function (c) {
         return c.outerHTML;

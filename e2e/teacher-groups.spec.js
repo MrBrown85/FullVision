@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { demoStudentPageOff } from './demo-student-page-off.js';
 
 /* Work Together on the teacher's desktop (docs/plans/audio-submissions-plan.md, G3; artboards 58, 71, 73): Change
    Groups from the assignment card's ⋯ menu, Groups Asking from the card's "3 Groups Asking" and the Dashboard
@@ -203,3 +204,61 @@ for (const [w, h] of [
     });
   }
 }
+
+// Work Together is never offered on a quiz (Colin's ruling): a quiz is the piece with a quiz saved on it.
+test('a quiz has no Change Groups and no Groups Asking', async ({ page }) => {
+  const errors = await setUp(page);
+  await page.goto('/assignments?course=sci8');
+  await page.evaluate(aid => {
+    const real = window.getQuiz;
+    window.getQuiz = (cid, id) =>
+      id === aid ? { quiz: { assessment_id: id }, questions: [], archived: [] } : real(cid, id);
+    PageAssignments.render();
+  }, AID);
+  const card = page.locator(`#ac-${AID}`);
+  await expect(card).toBeVisible();
+  await expect(page.locator('.team-ask-btn')).toHaveCount(0);
+  await card.locator('.assess-more-btn').click({ force: true });
+  await expect(card.getByRole('menuitem', { name: 'Change Groups' })).toHaveCount(0);
+  await page.evaluate(aid => {
+    window.getQuiz = (cid, id) => (id === aid ? { quiz: { assessment_id: id }, questions: [], archived: [] } : null);
+  }, AID);
+  expect(await page.evaluate(aid => TeamModel.isQuiz('sci8', aid), AID)).toBe(true);
+  expect(await page.evaluate(aid => TeamHooks.inboxCards('sci8'), AID)).toBe('');
+  expect(errors).toEqual([]);
+});
+
+// Three groups waiting and nothing to grade: the Inbox still shows the card, and it goes once they are answered.
+test('the Inbox card shows with nothing to grade', async ({ page }) => {
+  // The sample class's questions need its student page; this one starts with it off, as the empty Inbox spec does.
+  await demoStudentPageOff(page);
+  const errors = await setUp(page);
+  await page.goto('/dashboard');
+  await page.locator('.dash-glance').waitFor();
+  await page.evaluate(() => {
+    const cid = getActiveCourse();
+    setStudentPageSwitch(cid, true, 'on_return');
+    const work = getCourseSubmissions(cid);
+    work.course.send_work = true;
+    saveDemoStudentWork(cid, work);
+    const ids = getStudents(cid).map(s => s.id);
+    getAssessments(cid).forEach(a =>
+      GraderWork.workCounts(cid, a.id, ids).ids.tograde.forEach(sid =>
+        Grader.setOverallComment(cid, sid, a.id, 'Seen.'),
+      ),
+    );
+    getAssessments(cid).forEach(a => {
+      const back = GraderWork.workCounts(cid, a.id, ids).ids.toreturn;
+      if (back.length) Grader.returnGrades(cid, a.id, back);
+    });
+    PageDashboard.render();
+  });
+  const card = page.locator('.team-ask-card');
+  await expect(card).toBeVisible();
+  await expect(page.locator('#dash-inbox')).not.toHaveClass(/is-quiet/);
+  await expect(page.locator('.dash-inbox-caught-up')).toHaveCount(0);
+  await card.getByRole('button', { name: 'See 3 Groups' }).click();
+  await page.getByRole('button', { name: 'OK All 3' }).click();
+  await expect(page.locator('.team-ask-card')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

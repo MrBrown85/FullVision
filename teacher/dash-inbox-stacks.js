@@ -256,7 +256,7 @@ window.DashInboxStacks = (function () {
     var q = (_queue = queue || DashInboxQueue.build(cid, {}));
     if (_st.cid !== cid) _st = { cid: cid, open: null, row: 0, pages: 0, focus: null, flip: null, opened: null };
     if (!q.on) return '';
-    if (!q.stacks.length && !q.returns.length)
+    if (!q.stacks.length && !q.returns.length && !TeamHooks.inboxCards(cid))
       return '<ul class="dash-inbox-list" id="dash-inbox-list">' + DashInbox.emptyHtml(cid, model) + '</ul>';
     // An open stack whose work is all graded is let go.
     if (

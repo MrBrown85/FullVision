@@ -251,6 +251,7 @@ window.TeamChangeDialog = (function () {
   /** @param {string} cid @param {string} aid @param {{ focusTeam?: string, then?: (r: any) => void }} [opts] */
   function open(cid, aid, opts) {
     // Read first: in Demo Mode the groups students made are put on the piece the first time they are asked for.
+    if (TeamModel.isQuiz(cid, aid)) return false;
     var made = TeamRequests.madeByStudents(cid, aid);
     var a = (getAssessments(cid) || []).find(function (/** @type {any} */ x) {
       return x && x.id === aid;

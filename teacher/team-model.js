@@ -76,6 +76,13 @@ window.TeamModel = (function () {
     return 'team-face-' + (i % FACE_COUNT);
   }
 
+  /** Whether a piece is a quiz, which Work Together is never offered on (Colin's ruling): the quiz saved with it.
+   * @param {string} cid @param {string} aid */
+  function isQuiz(cid, aid) {
+    var reply = typeof getQuiz === 'function' ? getQuiz(cid, aid) : null;
+    return !!(reply && reply.quiz);
+  }
+
   /* ── What a student has sent ───────────────────────────────── */
 
   /** Pages sent, writing and recorded parts a student has put on the piece.
@@ -257,6 +264,7 @@ window.TeamModel = (function () {
     listNames: listNames,
     shortNames: shortNames,
     faceClass: faceClass,
+    isQuiz: isQuiz,
     sentOf: sentOf,
     move: move,
     regroup: regroup,
