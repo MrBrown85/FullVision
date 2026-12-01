@@ -24,27 +24,27 @@ window.RecFileSqueeze = (function () {
     );
   /** @type {any} */ var S = null;
 
-  function on() {
+  function sqOn() {
     return !!(window.AudioSqueeze && window.AudioSqueeze.supported());
   }
 
   /** What a chosen file is: as RecFileKind says, except that a file this device can squeeze is not too big yet. @param {File} file */
-  function classify(file) {
+  function sqClassify(file) {
     var K = window.RecFileKind;
     var c = K.classify(file);
-    if (c.kind !== 'big' || !on()) return c;
+    if (c.kind !== 'big' || !sqOn()) return c;
     return K.classify({ name: file.name, type: file.type, size: 1 });
   }
 
   /** @param {any} up @param {string} stage @param {AbortController | null} ctl */
-  function mark(up, stage, ctl) {
+  function sqMark(up, stage, ctl) {
     up.squeeze = { stage: stage, ctl: ctl };
     up.progress = 0;
     window.RecStudent.paint();
   }
 
   /** The bar and percentage, without a repaint. @param {any} up */
-  function meter(up) {
+  function sqMeter(up) {
     var pct = Math.trunc((up.progress || 0) * 100);
     var bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) /** @type {HTMLElement} */ (bar).style.width = pct + '%';
@@ -54,23 +54,23 @@ window.RecFileSqueeze = (function () {
   }
 
   /** Squeezes `blob`; null when the original should go up instead. @param {any} up @param {Blob} blob @param {boolean} always */
-  function run(up, blob, always) {
+  function sqRun(up, blob, always) {
     var ctl = new AbortController();
-    mark(up, 'squeeze', ctl);
+    sqMark(up, 'squeeze', ctl);
     return window.AudioSqueeze.squeeze(blob, {
       signal: ctl.signal,
       always: always,
       onProgress: function (f) {
         up.progress = f;
-        meter(up);
+        sqMeter(up);
       },
     }).then(
       function (res) {
-        mark(up, 'upload', null);
+        sqMark(up, 'upload', null);
         return res;
       },
       function () {
-        mark(up, 'upload', null);
+        sqMark(up, 'upload', null);
         return null;
       },
     );
@@ -81,24 +81,24 @@ window.RecFileSqueeze = (function () {
    * RecFileRead.read does, and with 'big' for a file over 100 MB that could not be squeezed.
    * @param {any} up @param {File} file @param {string} kind audio | video
    */
-  function read(up, file, kind) {
+  function sqRead(up, file, kind) {
     var K = window.RecFileKind;
     up.what = file.name + ' · ' + K.sizeText(file.size);
     var asIs = () => {
       if (file.size > K.MAX) return Promise.reject(new Error('big'));
       return window.RecFileRead.read(file, kind);
     };
-    if (!on()) return asIs();
+    if (!sqOn()) return asIs();
     var always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;
-    return run(up, file, always).then(res => res || asIs());
+    return sqRun(up, file, always).then(res => res || asIs());
   }
 
   /** A take not in Opus, squeezed before it goes up; the take keeps its length and bars. @param {any} up */
-  function take(up) {
+  function sqTake(up) {
     var t = up.take;
-    if (!t || !t.blob || !t.key || !on() || window.AudioSqueeze.isOpus(t.mime)) return Promise.resolve();
+    if (!t || !t.blob || !t.key || !sqOn() || window.AudioSqueeze.isOpus(t.mime)) return Promise.resolve();
     up.what = window.RecFileKind.sizeText(t.blob.size);
-    return run(up, t.blob, false).then(function (res) {
+    return sqRun(up, t.blob, false).then(function (res) {
       if (!res) return;
       t.blob = res.blob;
       t.mime = res.mime;
@@ -106,7 +106,7 @@ window.RecFileSqueeze = (function () {
   }
 
   /** The row of a part being made smaller, then going up (artboard 9). @param {any} u */
-  function rowHtml(u) {
+  function sqRowHtml(u) {
     var U = window.RecUi;
     var pct = Math.trunc((u.progress || 0) * 100);
     var small = u.squeeze.stage === 'squeeze';
@@ -151,7 +151,7 @@ window.RecFileSqueeze = (function () {
   }
 
   /** Cancel: the original goes up instead. @param {string} id */
-  function stop(id) {
+  function sqStop(id) {
     var R = S && S.rec;
     var up = R && (R.uploads || []).filter((/** @type {any} */ u) => u.id === id)[0];
     if (up && up.squeeze && up.squeeze.ctl) up.squeeze.ctl.abort();
@@ -160,12 +160,12 @@ window.RecFileSqueeze = (function () {
   StudentPage.addScreens({
     file: 'rec-file-squeeze',
     click: function (/** @type {string} */ act, /** @type {Element} */ el) {
-      if (act === 'rec-squeeze-stop' && el) stop(el.getAttribute('data-up') || '');
+      if (act === 'rec-squeeze-stop' && el) sqStop(el.getAttribute('data-up') || '');
     },
     share: function (/** @type {any} */ state) {
       S = state;
     },
   });
 
-  return { classify: classify, read: read, take: take, rowHtml: rowHtml, on: on };
+  return { classify: sqClassify, read: sqRead, take: sqTake, rowHtml: sqRowHtml, on: sqOn };
 })();

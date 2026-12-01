@@ -110,6 +110,7 @@
   /** The "COMM" chunk's answer. @param {Uint8Array} b @param {DataView} v @param {number} at @param {boolean} aifc */
   function aiffComm(b, v, at, aifc) {
     var bits = v.getUint16(at + 6);
+    var hz = extended(v, at + 8);
     var kind = aifc ? tag(b, at + 18) : 'NONE';
     var format = 'other';
     var little = false;
@@ -124,7 +125,7 @@
       format: format,
       bits: bits,
       channels: v.getUint16(at),
-      rate: Math.round(extended(v, at + 8)),
+      rate: Math.round(hz),
       little: little,
     };
   }

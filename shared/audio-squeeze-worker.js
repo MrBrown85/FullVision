@@ -33,17 +33,17 @@
   var jobs = {};
 
   /** @param {any} msg @param {Transferable[]} [move] */
-  function post(msg, move) {
+  function sqPost(msg, move) {
     scope.postMessage(msg, move || []);
   }
 
   /** @param {string} code */
-  function stop(code) {
+  function sqStop(code) {
     return Object.assign(new Error(code), { code: code });
   }
 
   /** The encoder this job uses: the browser's own when it has the right one, else libopus. @param {any} job @param {any} writer */
-  function encoderFor(job, writer) {
+  function sqEncoderFor(job, writer) {
     /** @param {Uint8Array} data @param {number} at */
     var onPacket = (data, at) => writer.packet(data, Math.round(at));
     var head = { preSkip: 312, inputRate: job.rate, durationMs: job.durationMs };
@@ -62,9 +62,9 @@
   }
 
   /** Starts a job's pipeline: resampler → frames → encoder → WebM pieces. @param {any} job */
-  function open(job) {
+  function sqOpen(job) {
     job.writer = new Webm.WebmWriter(function (/** @type {Uint8Array} */ piece) {
-      post({ type: 'piece', id: job.id, bytes: piece }, [piece.buffer]);
+      sqPost({ type: 'piece', id: job.id, bytes: piece }, [piece.buffer]);
     });
     job.resampler = new St.Resampler(job.rate);
     job.levels = new St.Levels();
@@ -73,15 +73,15 @@
     job.framer = new St.Framer(function (/** @type {Float32Array} */ f) {
       job.frames.push(f);
     });
-    return encoderFor(job, job.writer).then(function (/** @type {any} */ enc) {
+    return sqEncoderFor(job, job.writer).then(function (/** @type {any} */ enc) {
       job.enc = enc;
     });
   }
 
   /** Encodes the frames waiting, in order. @param {any} job */
-  async function drain(job) {
+  async function sqDrain(job) {
     while (job.frames.length) {
-      if (job.cancelled) throw stop('cancelled');
+      if (job.cancelled) throw sqStop('cancelled');
       var f = job.frames.shift();
       job.levels.add(f);
       await job.enc.encode(f);
@@ -89,20 +89,20 @@
   }
 
   /** @param {any} job @param {Float32Array} mono */
-  function feed(job, mono) {
+  function sqFeed(job, mono) {
     job.framer.push(job.resampler.push(mono));
-    return drain(job);
+    return sqDrain(job);
   }
 
   /** The end: the encoder's look-ahead filled with silence, the last cluster, the answer. @param {any} job */
-  async function finish(job) {
+  async function sqFinish(job) {
     var samples = job.framer.samples;
     job.framer.flush(Math.max(0, job.enc.preSkip));
-    await drain(job);
+    await sqDrain(job);
     await job.enc.flush();
     job.writer.end();
     job.enc.close();
-    post({
+    sqPost({
       type: 'done',
       id: job.id,
       ms: Math.round(samples / 48),
@@ -113,23 +113,23 @@
   }
 
   /** A WAV or AIFF file, a slice at a time. @param {any} m */
-  async function fromFile(m) {
+  async function sqFromFile(m) {
     var h = m.header;
-    var job = start(m, h.rate, (h.frames / h.rate) * 1000);
-    await open(job);
+    var job = sqStart(m, h.rate, (h.frames / h.rate) * 1000);
+    await sqOpen(job);
     var count = Pcm.sliceCount(h);
     for (var i = 0; i < count; i++) {
-      if (job.cancelled) throw stop('cancelled');
+      if (job.cancelled) throw sqStop('cancelled');
       var r = Pcm.sliceAt(h, i);
       var bytes = new Uint8Array(await m.file.slice(r.from, r.to).arrayBuffer());
-      await feed(job, Pcm.toMono(bytes, h));
-      post({ type: 'progress', id: m.id, done: i + 1, total: count });
+      await sqFeed(job, Pcm.toMono(bytes, h));
+      sqPost({ type: 'progress', id: m.id, done: i + 1, total: count });
     }
-    await finish(job);
+    await sqFinish(job);
   }
 
   /** @param {any} m @param {number} rate @param {number} durationMs */
-  function start(m, rate, durationMs) {
+  function sqStart(m, rate, durationMs) {
     var job = {
       id: m.id,
       rate: rate,
@@ -143,7 +143,7 @@
   }
 
   /** A stored Opus file as a 24 kHz mono WAV, for a device that cannot play it. @param {any} m */
-  async function unpack(m) {
+  async function sqUnpack(m) {
     var b = new Uint8Array(await m.blob.arrayBuffer());
     var src = scope.AudioSqueezeRead.readOpus(b);
     b = new Uint8Array(0);
@@ -160,8 +160,8 @@
       samples += pcm.length;
     });
     dec.close();
-    parts.unshift(wavHead(samples, PLAY_RATE));
-    post({
+    parts.unshift(sqWavHead(samples, PLAY_RATE));
+    sqPost({
       type: 'wav',
       id: m.id,
       blob: new Blob(parts, { type: 'audio/wav' }),
@@ -170,7 +170,7 @@
   }
 
   /** A 44-byte header for 16-bit mono PCM. @param {number} samples @param {number} rate */
-  function wavHead(samples, rate) {
+  function sqWavHead(samples, rate) {
     var v = new DataView(new ArrayBuffer(44));
     var put = (/** @type {number} */ at, /** @type {string} */ s) =>
       [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
@@ -190,26 +190,26 @@
   }
 
   /** Sound the page decoded arrives in slices; each is chained after the last. @param {any} m */
-  function pcmMessage(m) {
+  function sqPcmMessage(m) {
     var job = jobs[m.id];
     if (m.type === 'begin') {
-      job = start(m, m.rate, m.durationMs);
-      job.chain = open(job);
+      job = sqStart(m, m.rate, m.durationMs);
+      job.chain = sqOpen(job);
     } else if (!job) return;
     else if (m.type === 'pcm')
-      job.chain = job.chain.then(() => feed(job, m.data)).then(() => post({ type: 'ack', id: m.id }));
-    else if (m.type === 'end') job.chain = job.chain.then(() => finish(job));
-    job.chain = job.chain.catch(fail(m.id));
+      job.chain = job.chain.then(() => sqFeed(job, m.data)).then(() => sqPost({ type: 'ack', id: m.id }));
+    else if (m.type === 'end') job.chain = job.chain.then(() => sqFinish(job));
+    job.chain = job.chain.catch(sqFail(m.id));
   }
 
   /** @param {string} id */
-  function fail(id) {
+  function sqFail(id) {
     return function (/** @type {any} */ e) {
       var job = jobs[id];
       if (job && job.failed) return;
       if (job) job.failed = true;
       var code = (e && e.code) || (e && e.message === 'not_opus' ? 'not_opus' : 'failed');
-      post({ type: 'error', id: id, code: code, message: String((e && e.message) || e) });
+      sqPost({ type: 'error', id: id, code: code, message: String((e && e.message) || e) });
     };
   }
 
@@ -217,8 +217,8 @@
     var m = e.data || {};
     if (m.type === 'cancel') {
       if (jobs[m.id]) jobs[m.id].cancelled = true;
-    } else if (m.type === 'file') fromFile(m).catch(fail(m.id));
-    else if (m.type === 'unpack') unpack(m).catch(fail(m.id));
-    else pcmMessage(m);
+    } else if (m.type === 'file') sqFromFile(m).catch(sqFail(m.id));
+    else if (m.type === 'unpack') sqUnpack(m).catch(sqFail(m.id));
+    else sqPcmMessage(m);
   };
 })();

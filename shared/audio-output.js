@@ -80,7 +80,9 @@
       .then(function (blob) {
         var whole = () => window.AudioPeaks.decode(blob).then(window.AudioPeaks.wav);
         // Opus goes through the app's own decoder first (shared/audio-squeeze.js, slice A12), then decodeAudioData.
-        return window.AudioSqueeze && window.AudioSqueeze.canUnpack(type) ? window.AudioSqueeze.toWav(blob).catch(whole) : whole();
+        return window.AudioSqueeze && window.AudioSqueeze.canUnpack(type)
+          ? window.AudioSqueeze.toWav(blob).catch(whole)
+          : whole();
       })
       .then(function (wavBlob) {
         var wavUrl = URL.createObjectURL(wavBlob);

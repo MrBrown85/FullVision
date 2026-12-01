@@ -10,7 +10,7 @@
    - So WebM plays natively on a year more of iPhones than Ogg does. Before iOS 17.4 Safari plays Opus only in
      CAF, which no other browser plays; there the player decodes the file itself (AudioSqueeze.toWav).
    - Chrome's own recordings (MediaRecorder) are already Opus in WebM, so the bucket and the player already
-     take it, and shared/../_shared/audio-check.ts checks it by its EBML header and DocType "webm".
+     take it, and supabase/functions/_shared/audio-check.ts checks it by its EBML header and DocType "webm".
 
    Writing (WebmWriter): the head (EBML header, a Segment of unknown size, Info with the length when it is
    known, one Opus track) is the first piece; then one Cluster of known size per CLUSTER_MS of sound. Every

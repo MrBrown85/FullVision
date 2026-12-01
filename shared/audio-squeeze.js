@@ -33,11 +33,11 @@
   var seq = 0;
 
   /** @param {string} code @param {string} [message] */
-  function fail(code, message) {
+  function sqFail(code, message) {
     return Object.assign(new Error(message || code), { code: code });
   }
 
-  function supported() {
+  function sqSupported() {
     var w = /** @type {any} */ (window);
     return (
       typeof Worker === 'function' &&
@@ -50,18 +50,18 @@
   }
 
   /** @param {string | undefined} mime */
-  function isOpus(mime) {
+  function sqIsOpus(mime) {
     var t = String(mime || '').toLowerCase();
     return /opus/.test(t) || /^audio\/(webm|ogg)\b/.test(t);
   }
 
   /** @param {string | undefined} mime */
-  function canUnpack(mime) {
-    return isOpus(mime) && typeof Worker === 'function' && typeof WebAssembly === 'object';
+  function sqCanUnpack(mime) {
+    return sqIsOpus(mime) && typeof Worker === 'function' && typeof WebAssembly === 'object';
   }
 
   /** The WAV or AIFF header of a file, or null: read from its first bytes, more if the header runs on. @param {Blob} file */
-  async function headerOf(file) {
+  async function sqHeaderOf(file) {
     var P = window.AudioSqueezePcm;
     var want = 65536;
     for (var tries = 0; tries < 4; tries++) {
@@ -75,7 +75,7 @@
   }
 
   /** A job in a worker of its own. `begin` posts the first messages; the answer is the 'done' message. @param {any} o @param {(w: Worker, id: string) => void} begin */
-  function inWorker(o, begin) {
+  function sqInWorker(o, begin) {
     var id = 'sq' + seq++;
     var worker = new Worker(WORKER);
     /** @type {Uint8Array[]} */ var pieces = [];
@@ -87,17 +87,17 @@
         off(),
         bad ? reject(v) : resolve(v)
       );
-      var abort = () => end(fail('cancelled'), true);
+      var abort = () => end(sqFail('cancelled'), true);
       var off = () => o.signal && o.signal.removeEventListener('abort', abort);
       if (o.signal) o.signal.addEventListener('abort', abort);
-      worker.onerror = () => end(fail('failed', 'worker'), true);
+      worker.onerror = () => end(sqFail('failed', 'worker'), true);
       worker.onmessage = function (e) {
         var m = e.data || {};
         if (m.type === 'piece') (pieces.push(m.bytes), o.onPiece && o.onPiece(m.bytes));
         else if (m.type === 'progress') o.onProgress && o.onProgress(o.base + (1 - o.base) * (m.done / m.total));
         else if (m.type === 'ack') (acks.shift() || (() => {}))();
         else if (m.type === 'done' || m.type === 'wav') end(Object.assign(m, { pieces: pieces }), false);
-        else if (m.type === 'error') end(fail(m.code, m.message), true);
+        else if (m.type === 'error') end(sqFail(m.code, m.message), true);
       };
     });
     begin(worker, id);
@@ -105,7 +105,7 @@
   }
 
   /** How long a file plays, from an <audio> element's metadata; 0 when it cannot tell. @param {Blob} file @returns {Promise<number>} */
-  function lengthOf(file) {
+  function sqLengthOf(file) {
     return new Promise(function (resolve) {
       var url = URL.createObjectURL(file);
       var el = document.createElement('audio');
@@ -124,13 +124,13 @@
   }
 
   /** The whole file decoded, at 48 kHz. @param {ArrayBuffer} bytes @returns {Promise<AudioBuffer>} */
-  function decodeAll(bytes) {
+  function sqDecodeAll(bytes) {
     var w = /** @type {any} */ (window);
     var Off = w.OfflineAudioContext || w.webkitOfflineAudioContext;
-    if (!Off) return Promise.reject(fail('unsupported'));
+    if (!Off) return Promise.reject(sqFail('unsupported'));
     var ctx = new Off(1, 1, SECOND);
     return new Promise(function (resolve, reject) {
-      var no = () => reject(fail('unreadable'));
+      var no = () => reject(sqFail('unreadable'));
       try {
         var p = ctx.decodeAudioData(bytes, resolve, no);
         if (p && typeof p.then === 'function') p.then(resolve, no);
@@ -141,7 +141,7 @@
   }
 
   /** One second of decoded sound, every channel averaged. @param {AudioBuffer} buf @param {number} from @param {number} to */
-  function monoSlice(buf, from, to) {
+  function sqMonoSlice(buf, from, to) {
     var out = new Float32Array(to - from);
     var n = buf.numberOfChannels;
     for (var c = 0; c < n; c++) {
@@ -152,14 +152,16 @@
   }
 
   /** A file the worker cannot read a slice at a time: checked against memory, decoded here, sent in slices. @param {Blob} file @param {any} o */
-  async function viaDecode(file, o) {
-    var ms = await lengthOf(file);
+  async function sqViaDecode(file, o) {
+    // A file its <audio> element cannot open (AAC in Chromium) may still decode: its length is then taken as if it
+    // were 32 kbps, longer than any real file of its size, so the memory check errs on the safe side.
+    var ms = (await sqLengthOf(file)) || file.size / 4;
     var limit = window.AudioSqueezeStream.budget(/** @type {any} */ (navigator).deviceMemory);
-    if (!window.AudioSqueezeStream.fitsWhole(file.size, ms, limit)) throw fail('memory');
-    var buf = await decodeAll(await file.arrayBuffer());
-    if (o.signal && o.signal.aborted) throw fail('cancelled');
+    if (!window.AudioSqueezeStream.fitsWhole(file.size, ms, limit)) throw sqFail('memory');
+    var buf = await sqDecodeAll(await file.arrayBuffer());
+    if (o.signal && o.signal.aborted) throw sqFail('cancelled');
     o.base = 0.1;
-    var run = inWorker(o, (w, id) =>
+    var run = sqInWorker(o, (w, id) =>
       w.postMessage({
         type: 'begin',
         id: id,
@@ -172,7 +174,7 @@
     run.done.catch(() => (stopped = true));
     var step = buf.sampleRate;
     for (var at = 0; at < buf.length && !stopped; at += step) {
-      var data = monoSlice(buf, at, Math.min(buf.length, at + step));
+      var data = sqMonoSlice(buf, at, Math.min(buf.length, at + step));
       run.job.worker.postMessage({ type: 'pcm', id: run.job.id, data: data }, [data.buffer]);
       await Promise.race([run.job.ack(), run.done.catch(() => {})]);
       if (o.onProgress) o.onProgress(o.base + (1 - o.base) * (Math.min(buf.length, at + step) / buf.length));
@@ -182,9 +184,9 @@
   }
 
   /** @param {Blob} file @param {any} o */
-  async function viaSlices(file, o, header) {
+  async function sqViaSlices(file, o, header) {
     o.base = 0;
-    return inWorker(o, (w, id) =>
+    return sqInWorker(o, (w, id) =>
       w.postMessage({ type: 'file', id: id, file: file, header: header, forceWasm: !!o.forceWasm }),
     ).done;
   }
@@ -193,14 +195,14 @@
    * @param {Blob} file
    * @param {AudioSqueezeOpts} [opts] @returns {Promise<AudioSqueezeResult>}
    */
-  async function squeeze(file, opts) {
+  async function sqSqueeze(file, opts) {
     var o = Object.assign({}, opts || {});
-    if (!supported()) throw fail('unsupported');
-    if (o.signal && o.signal.aborted) throw fail('cancelled');
-    var header = await headerOf(file);
-    var m = header ? await viaSlices(file, o, header) : await viaDecode(file, o);
+    if (!sqSupported()) throw sqFail('unsupported');
+    if (o.signal && o.signal.aborted) throw sqFail('cancelled');
+    var header = await sqHeaderOf(file);
+    var m = header ? await sqViaSlices(file, o, header) : await sqViaDecode(file, o);
     var blob = new Blob(m.pieces, { type: 'audio/webm' });
-    if (!o.always && window.AudioSqueezeStream.keepSmaller(file.size, blob.size) === 'original') throw fail('bigger');
+    if (!o.always && window.AudioSqueezeStream.keepSmaller(file.size, blob.size) === 'original') throw sqFail('bigger');
     return {
       blob: blob,
       mime: /** @type {'audio/webm'} */ ('audio/webm'),
@@ -213,19 +215,19 @@
   }
 
   /** A stored Opus file as a WAV this device can play. @param {Blob} blob @returns {Promise<Blob>} */
-  function toWav(blob) {
-    if (!canUnpack(blob.type || 'audio/webm')) return Promise.reject(fail('unsupported'));
-    return inWorker({ base: 0 }, (w, id) => w.postMessage({ type: 'unpack', id: id, blob: blob })).done.then(
+  function sqToWav(blob) {
+    if (!sqCanUnpack(blob.type || 'audio/webm')) return Promise.reject(sqFail('unsupported'));
+    return sqInWorker({ base: 0 }, (w, id) => w.postMessage({ type: 'unpack', id: id, blob: blob })).done.then(
       m => m.blob,
     );
   }
 
   window.AudioSqueeze = {
-    supported: supported,
-    squeeze: squeeze,
-    isOpus: isOpus,
-    canUnpack: canUnpack,
-    toWav: toWav,
-    headerOf: headerOf,
+    supported: sqSupported,
+    squeeze: sqSqueeze,
+    isOpus: sqIsOpus,
+    canUnpack: sqCanUnpack,
+    toWav: sqToWav,
+    headerOf: sqHeaderOf,
   };
 })();

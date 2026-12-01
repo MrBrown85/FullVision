@@ -16,3 +16,10 @@
 .sp-rec-squeezing {
   gap: 10px;
 }
+.sp-rec-squeeze-doing .sp-rec-row-line {
+  flex: 1;
+  min-width: 0;
+}
+.sp-rec-squeeze-doing .sp-btn {
+  width: auto;
+}
