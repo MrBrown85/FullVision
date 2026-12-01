@@ -101,6 +101,9 @@ def scen_parts():
     ok('parts: the edge function found no audio: not_audio, gone, queued', f['error'] == 'not_audio' and queued(w, r['path']) == 1, f)
     ok("parts: another student cannot finish Cece's part", FINISH(w, w.dev, START(w, w.cece)['part_id'])['error'] == 'gone')
     ok('parts: a finish with a bad sha256 is 22023', code(lambda: FINISH(w, w.cece, r['part_id'], sha='xyz')) == '22023')
+    # Cece has 3 parts uploading now, her limit: they go before the next.
+    ok('parts: a 4th part uploading at once is too_many_uploading', START(w, w.cece)['error'] == 'too_many_uploading')
+    d.run("delete from recording_part where status = 'uploading' and enrollment_id = :e", e=w.cece)
     r = START(w, w.cece); STORE(w, r['path'])
     d.run("update recording_part set created_at = now() - interval '3 hours' where id = :p", p=r['part_id'])
     ok('parts: past two hours a finish is gone, and its file queued', FINISH(w, w.cece, r['part_id'])['error'] == 'gone' and queued(w, r['path']) == 1)
