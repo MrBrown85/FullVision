@@ -36,6 +36,10 @@ const counts = LIGHT => {
   };
 };
 
+// A screen opened from the dock, as a teacher opens it.
+const dock = (page, name) =>
+  page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name, exact: true }).click();
+
 test.describe('desktop, 1366 wide', () => {
   test.use({ viewport: { width: 1366, height: 900 } });
 
@@ -63,8 +67,9 @@ test.describe('desktop, 1366 wide', () => {
     await expect(cell.locator('.dash-glance-value')).toHaveText(String(at.classToGrade));
     await expect(cell.locator('.dash-glance-sub')).toContainText('Not Returned');
 
-    await page.goto('/gradebook');
-    await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+    // From here on the teacher moves by the dock, as in class: a full reload of the app for each screen cost
+    // about 2 s apiece on a GitHub runner and ran the test past its 30 s (CI run 46685707275, PR 2156).
+    await dock(page, 'Gradebook');
     await expect(page.locator('.atb-show [data-show="tograde"]').locator('.atb-badge')).toHaveText(
       String(at.classToGrade),
     );
@@ -73,12 +78,11 @@ test.describe('desktop, 1366 wide', () => {
     await expect(marked).toHaveCount(at.piece.tograde);
     expect(await marked.evaluateAll(cs => cs.map(c => c.dataset.sid))).toEqual(['st11', 'st12', 'st14', 'st16']);
 
-    await page.goto('/assignments');
+    await dock(page, 'Assignments');
     await expect(page.locator('.assess-tograde-n')).toHaveText(String(at.classToGrade));
 
     // The grader on the first student waiting: the work pane and the Show bar.
-    await page.goto('/gradebook');
-    await page.waitForSelector('#dock-mount nav', { timeout: 10000 });
+    await dock(page, 'Gradebook');
     const first = page.locator('.gb-scores-cell[data-sid="' + at.ids.tograde[0] + '"][data-aid="' + LIGHT + '"]');
     await first.scrollIntoViewIfNeeded();
     await first.click();
@@ -104,7 +108,8 @@ test.describe('desktop, 1366 wide', () => {
     await shot(page, 'Demo-sample-grader-to-return-1366');
     await dialog.locator('[data-grader="close"]').click();
 
-    await page.goto('/assignments');
+    await dock(page, 'Assignments');
+    await expect(page.locator('.assess-tograde-n')).toBeVisible();
     await page.evaluate(aid => WorkWall.open(getActiveCourse(), aid), LIGHT);
     const wall = page.locator('#work-wall-overlay');
     // The pair counts once here too (PR 1097): To Grade is a card a piece
