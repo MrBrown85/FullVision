@@ -117,7 +117,10 @@
     /** @param {any} take */
     drop: async function (take) {
       demoDown();
-      if (db.takes[take.id]) db.gone[take.id] = true;
+      // Only the student's own take, as the server: a drop for another's changes nothing.
+      var mine = db.takes[take.id];
+      if (!mine || mine.student !== (take.student || 'demo')) return;
+      db.gone[take.id] = true;
       delete db.takes[take.id];
     },
     /** elsewhere: the newest piece came from ANOTHER device in the last 60 seconds. @param {string} aid @param {string} student @param {string} [device] */

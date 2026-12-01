@@ -50,6 +50,11 @@
       var o = q.states[id];
       if (o.take.aid === take.aid && o.take.student === take.student) tqRemove(q, o, true);
     });
+    return tqState(q, take);
+  }
+
+  /** A take's state, held by the queue; no other take is touched. @param {any} q @param {any} take */
+  function tqState(q, take) {
     var st = { take: take, pending: {}, links: {}, done: {}, refused: [], started: false, dropping: false };
     Object.assign(st, { active: false, again: false, running: null, timer: null, failures: 0, expiredOnce: false });
     Object.assign(st, { at: -1, sent: 0 });
@@ -225,12 +230,33 @@
 
   /** The take's server copy and unsent pieces are to be deleted (kept or dropped). @param {any} q @param {any} take */
   function tqDrop(q, take) {
+    if (!take || !take.id) return;
     var st = q.states[take.id];
-    if (!st) return;
+    if (!st) {
+      // A take this page load never held: recovered after a reload, or carried with every piece already sent. Its
+      // server copy is deleted all the same (the server lets a student delete only their own take, and a second
+      // delete changes nothing), and whatever the device still keeps of it is forgotten.
+      st = tqState(q, take); // not tqAdd: a newer take of the piece being recorded now stays
+      st.started = true;
+      tqForgetRows(q, take);
+    }
     tqWipePending(q, st);
     st.dropping = true;
     tqStopTimer(st);
     tqPump(q, st);
+  }
+
+  /** Forgets every row the device keeps of a take (its unsent pieces from an earlier page load). @param {any} q @param {any} take */
+  function tqForgetRows(q, take) {
+    try {
+      Promise.resolve(q.env.device.scan())
+        .then(function (/** @type {any[]} */ rows) {
+          (rows || []).forEach(r => r && r.id === take.id && q.env.device.forgetRow(r));
+        })
+        .catch(function () {});
+    } catch (e) {
+      /* a device without a store keeps nothing */
+    }
   }
 
   /** Takes over a previous session's take and its unsent pieces. @param {any} q @param {any} take @param {{ seq: number, blob: Blob, ms: number }[]} rows */

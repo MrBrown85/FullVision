@@ -344,6 +344,39 @@ export function describeTakeContract(name, make) {
       expect(await h.deviceKeys()).toHaveLength(1);
     });
 
+    for (const [done, name] of [
+      ['kept', 'Keep'],
+      ['dropped', 'Start Over'],
+    ]) {
+      it(`a take recovered after a reload, then ${name}: gone from the server and never offered again`, async () => {
+        const take = begin();
+        pushAll(h.sync, take, [0, 1]);
+        await h.advance(0);
+        h.network(false);
+        pushAll(h.sync, take, [2]); // left on the device
+        await h.advance(0);
+        h.sync.signedOut();
+        h.network(true);
+        const next = h.reopen(); // a reload: this page load never held the take
+        const u = await next.unfinished(AID);
+        expect(u.takeId).toBe(take.id);
+        expect((await next.recover(AID)).ms).toBe(20000);
+        // Another student naming the take changes nothing: only the student's own take is deleted.
+        h.other('stu-2')[done]({ id: u.takeId, aid: AID, student: 'stu-2', mime: '' });
+        await h.advance(5000);
+        expect(h.server.pieces(AID, STUDENT)).toEqual([0, 1]);
+        next[done]({ id: u.takeId, aid: AID, student: STUDENT, mime: '' });
+        await h.advance(60000);
+        expect(h.server.pieces(AID, STUDENT)).toEqual([]);
+        expect(await next.unfinished(AID)).toBe(null);
+        expect(await h.reopen().unfinished(AID)).toBe(null);
+        expect(await h.deviceKeys()).toEqual([]);
+        next[done]({ id: u.takeId, aid: AID, student: STUDENT, mime: '' }); // again: safe
+        await h.advance(60000);
+        expect(h.server.takes(STUDENT)).toBe(0);
+      });
+    }
+
     it('nothing unfinished is null, from any device, and a lost device loses nothing the server holds', async () => {
       expect(await h.sync.unfinished(AID)).toBe(null);
       expect(await h.sync.recover(AID)).toBe(null);
