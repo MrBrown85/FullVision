@@ -26,6 +26,8 @@ const OLD_DOC = {
   mimeType: 'application/msword',
   buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 };
+/* Word encrypts a password-protected .docx into an OLE file. */
+const LOCKED = { ...OLD_DOC, name: 'Essay (Protected).docx', mimeType: DOCX };
 const PDF = { name: 'Letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') };
 const TYPES =
   '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -212,7 +214,7 @@ test.describe('the ways in, and what is said', () => {
     await expect(page.locator('.sp-wd-warn-words')).toHaveText(
       '1 equation didn’t come across. Your highlighting was left out.',
     );
-    await expect(page.locator('.sp-wd-more summary')).toHaveText(/^\d+ words came across\.What Changed$/);
+    await expect(page.locator('.sp-wd-more summary')).toHaveText(/^All \d+ words came across\.What Changed$/);
     await shot(page, 'phone-word-check-missed');
     await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
     // Send a PDF: the PDF goes in place of the writing from the Word file.
@@ -235,6 +237,10 @@ test.describe('the ways in, and what is said', () => {
     const ask = page.getByRole('alertdialog', { name: 'Replace Your Writing?' });
     await expect(ask).toBeVisible();
     await expect(ask).toContainText('mac-word-tracked.docx would take its place.');
+    // The day by hand, as the artboard has it: "Dec 3", never "Dec. 3".
+    await expect(ask.locator('.sp-wd-ask-words')).toHaveText(
+      /^You already have writing here, with changes you made on (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\. mac-word-tracked\.docx would take its place\.$/,
+    );
     await fits(page);
     await named(page);
     await shot(page, 'phone-word-replace');
@@ -265,8 +271,25 @@ test.describe('the ways in, and what is said', () => {
     await choose(page, 'Choose a File', long);
     const cant = page.locator('.sp-wd-cant');
     await expect(cant.locator('.sp-wd-cant-what')).toHaveText('Longer Than 60,000 Characters');
+    await expect(cant.locator('.sp-wd-cant-how')).toHaveText(
+      'That is about 10,000 words. Copy just the part your teacher asked for, or send the whole thing as a PDF.',
+    );
     await expect(cant.getByText('Choose a PDF Instead')).toBeVisible();
     await expect(cant.getByRole('button', { name: 'Paste It Here' })).toBeVisible();
+  });
+
+  test('a locked file: the copy steps in one sentence, Paste It Here, then Choose Another File', async ({ page }) => {
+    await demo(page);
+    await checkAndSend(page, false);
+    await choose(page, 'Choose a File', LOCKED);
+    const cant = page.locator('.sp-wd-cant');
+    await expect(cant.locator('.sp-wd-cant-what')).toHaveText('This File Is Locked');
+    await expect(cant.locator('.sp-wd-cant-how')).toHaveText(
+      'Your school or a password locked it. Open it, then press and hold the words, tap Select All, then Copy.',
+    );
+    await expect(cant.locator('button, label').first()).toHaveText('Paste It Here');
+    await expect(cant.locator('label', { hasText: 'Choose Another File' })).toBeVisible();
+    await fits(page);
   });
 
   test('under a 4× slower CPU, the file opens and Check Your Writing comes up whole', async ({ page, browserName }) => {
@@ -285,3 +308,24 @@ test.describe('the ways in, and what is said', () => {
     expect(errors).toEqual([]);
   });
 });
+
+for (const width of [320, 430]) {
+  test.describe(`${width} px wide`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('a locked file’s card, then Check Your Writing with something left out, fit', async ({ page }) => {
+      const { errors } = await demo(page);
+      await checkAndSend(page, false);
+      await choose(page, 'Choose a File', LOCKED);
+      await expect(page.locator('.sp-wd-cant-what')).toHaveText('This File Is Locked');
+      await fits(page);
+      await shot(page, `${width}-word-cant-locked`);
+      await choose(page, 'Choose Another File', MARKED);
+      await expect(page.locator('.sp-wd-more summary')).toHaveText(/^All \d+ words came across\.What Changed$/);
+      await expect(page.locator('.sp-wd-warn')).toBeVisible();
+      await fits(page);
+      await shot(page, `${width}-word-check-missed`);
+      expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);
+    });
+  });
+}

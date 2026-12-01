@@ -7,8 +7,9 @@
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
    - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
      sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
-   - checkHtml (64): Check Your Writing, Saved in its header; only what needs doing shows (Your highlighting was
-     left out, with Send a PDF); everything else folds into one line, "All 612 words came across. What Changed".
+   - checkHtml (64): Check Your Writing, Saved in its header; only what needs doing shows (an equation, a picture
+     or highlighting left out, in an amber row above, with Send a PDF); everything else folds into one line, always
+     "All 612 words came across. What Changed".
    - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
 window.SendWordView = (function () {
   'use strict';
@@ -85,12 +86,12 @@ window.SendWordView = (function () {
   var CANT = {
     pages: [DOC, 'A Pages File', 'Open it in Pages.'],
     old_doc: [DOC, 'An Older Word File', 'Open it in Word.'],
-    locked: [LOCK, 'This File Is Locked', 'Your school or a password locked it. Open it.'],
+    locked: [LOCK, 'This File Is Locked', 'Your school or a password locked it. Open it, then'],
     macros: [DOC, 'A Word File With Macros', 'Open it in Word.'],
     too_long: [
       DOC,
       'Longer Than 60,000 Characters',
-      'That is about 10,000 words. Open it and copy the part your teacher asked for, or send it as a PDF.',
+      'That is about 10,000 words. Copy just the part your teacher asked for, or send the whole thing as a PDF.',
     ],
     no_words: [DOC, 'No Words in This File', 'Send it as a PDF instead.'],
     too_big: [DOC, 'Bigger Than 20 MB', 'Open it.'],
@@ -98,13 +99,24 @@ window.SendWordView = (function () {
   };
   var NOT_WORD = [DOC, 'Not a Word Document', 'Open it.'];
 
+  /** The steps after a card's opening line (65): none for a file too long or with no words; for a locked file
+      the copy steps alone, in the same sentence ("Open it, then press and hold…"), as the artboard has them.
+      @param {string} reason */
+  function cantSteps(reason) {
+    if (reason === 'too_long' || reason === 'no_words') return '';
+    if (reason !== 'locked') return ' ' + window.SendWordFrom.copySteps();
+    return window.SendWordFrom.touch()
+      ? ' press and hold the words, tap Select All, then Copy.'
+      : ' select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C).';
+  }
+
   /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
       long, Choose a PDF Instead). @param {any} send @param {string} accept @param {function} pick */
   function cantHtml(send, accept, pick) {
     var c = send.wordCant;
     if (!c) return '';
     var says = CANT[/** @type {keyof typeof CANT} */ (c.reason)] || NOT_WORD;
-    var copy = c.reason === 'too_long' || c.reason === 'no_words' ? '' : ' ' + window.SendWordFrom.copySteps();
+    var copy = cantSteps(c.reason);
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
         ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
@@ -127,12 +139,15 @@ window.SendWordView = (function () {
     );
   }
 
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   /** Replace Your Writing? (67). @param {any} ask */
   function askHtml(ask) {
     var day = '';
     if (ask.savedAt) {
       var d = new Date(ask.savedAt);
-      if (!isNaN(d.getTime())) day = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      // By hand: toLocaleDateString's short month is "Dec." in some browsers; the artboard has "Dec 3".
+      if (!isNaN(d.getTime())) day = MONTHS[d.getMonth()] + ' ' + d.getDate();
     }
     return (
       '<div class="sp-wd-sheet-back" aria-hidden="true"></div>' +
@@ -167,7 +182,6 @@ window.SendWordView = (function () {
     var found = word.pages.length;
     return [
       found ? count(found, 'picture goes', 'pictures go') + ' after your writing, as photos.' : '',
-      word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
       word.notes ? count(word.notes, 'footnote is', 'footnotes are') + ' now at the end.' : '',
       'Fonts and colours were left out.',
       word.tracked ? 'Tracked changes are shown as accepted.' : '',
@@ -184,6 +198,7 @@ window.SendWordView = (function () {
   function missed(word, pick) {
     var lines = [
       word.equations ? count(word.equations, 'equation', 'equations') + ' didn’t come across.' : '',
+      word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
       word.highlight ? 'Your highlighting was left out.' : '',
     ].filter(Boolean);
     if (!lines.length) return '';
@@ -233,7 +248,8 @@ window.SendWordView = (function () {
     var n = send.pages.length + word.pages.length;
     var label = at.late ? 'Send Late' : n ? 'Send My Writing and ' + count(n, 'Photo', 'Photos') : 'Send My Writing';
     var off = word.saving ? ' disabled' : '';
-    var all = (word.left || word.equations ? '' : 'All ') + count(word.words, 'word', 'words') + ' came across.';
+    // Always "All": the words did come across; what didn't has its own line above (64).
+    var all = 'All ' + count(word.words, 'word', 'words') + ' came across.';
     return (
       at.head('Check Your Writing', 'From ' + word.name, status(word)) +
       '<div class="sp-wd-said">' +
