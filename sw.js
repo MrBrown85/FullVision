@@ -305,7 +305,12 @@ async function downloadAll(cache, urls) {
   // type that does not fit or is not this release's bytes. So this version
   // never takes over with a page where a script should be, or with another
   // release's file among its own, and the previous one keeps working.
-  const responses = await Promise.all(urls.map(downloadForInstall));
+  // It ends when the last download does, failed or not, so whoever waits on it
+  // (waitUntil) keeps the worker awake for all of its requests.
+  const settled = await Promise.allSettled(urls.map(downloadForInstall));
+  const failed = settled.find(result => result.status === 'rejected');
+  if (failed) throw failed.reason;
+  const responses = settled.map(result => result.value);
   await Promise.all(responses.map((response, i) => cache.put(urls[i], response)));
 }
 
