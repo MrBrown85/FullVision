@@ -22,10 +22,11 @@ window.RecGroupWho = (function () {
     return (
       '<li class="sp-rec-who-li"><label class="sp-rec-who-row">' +
       window.RecGroup.face(rec, id).replace('class="sp-rec-face"', 'class="sp-rec-face sp-rec-face-lg"') +
-      '<span class="sp-rec-who-name">' +
+      '<span class="sp-rec-who-words"><span class="sp-rec-who-name">' +
       esc(name) +
       '</span>' +
       (recorder ? '<span class="sp-rec-who-note">Recorded It</span>' : '') +
+      '</span>' +
       '<input type="checkbox" class="sp-rec-who-in" data-act="rec-group-speaks" data-who="' +
       esc(id) +
       '" aria-label="' +

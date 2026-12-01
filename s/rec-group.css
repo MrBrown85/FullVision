@@ -83,7 +83,7 @@
 button.sp-rec-gtotal::after {
   content: '';
   position: absolute;
-  inset: -4px -2px;
+  inset: -6px 0;
 }
 .sp-rec-gplay {
   height: 36px;
@@ -148,7 +148,11 @@ button.sp-rec-gtotal {
   color: var(--rec-sub);
 }
 .sp-rec-grow .sp-rec-open {
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.sp-rec-grow .sp-rec-row-words {
+  flex: 1 1 140px;
 }
 .sp-rec-grow .sp-rec-row-line {
   overflow-wrap: anywhere;
@@ -219,8 +223,16 @@ button.sp-rec-gtotal {
   gap: 12px;
   padding: 4px 12px;
 }
-.sp-rec-who-name {
+.sp-rec-who-words {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.sp-rec-who-name {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: 17px;
   overflow-wrap: anywhere;

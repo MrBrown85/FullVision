@@ -42,7 +42,7 @@ export default defineConfig({
           {
             name: 'webkit-student',
             testMatch:
-              /(student-settings|student-home-screen|student-card-[\w-]+|student-carousel|student-handout-out|student-handout-original|student-text-size-sweep|student-see-work|bulletins-student|quiz-student|quiz-returned|student-reflect|student-page-keeps-place|student-writing|student-word-file|student-icon-count|student-recording|writing-marks|transcribe|student-work-together)\.spec\.js$/,
+              /(student-settings|student-home-screen|student-card-[\w-]+|student-carousel|student-handout-out|student-handout-original|student-text-size-sweep|student-see-work|bulletins-student|quiz-student|quiz-returned|student-reflect|student-page-keeps-place|student-writing|student-word-file|student-icon-count|student-recording|student-recording-group|writing-marks|transcribe|student-work-together)\.spec\.js$/,
             use: {
               browserName: 'webkit',
               viewport: { width: 390, height: 844 },
