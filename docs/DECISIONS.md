@@ -1,6 +1,6 @@
 # Decisions
 
-Settled product decisions. Add a dated entry when one is made; don't reopen one without a new entry that supersedes it.
+Settled product decisions made up to 2026-11-30. This file is no longer added to: from 2026-12-01 each new decision is its own file in [`decisions/`](decisions/README.md), so two pull requests never add to the same place. Don't reopen a decision here without a new file there that supersedes it.
 
 ## The Dashboard row fits the screen (2026-11-28)
 
@@ -1923,3 +1923,44 @@ Colin, on Class Settings › Grading: "yikes. course percentage should have the 
 3. **Nothing is written before Save.** Weights, names, order, Calculation, added and deleted categories, the work moved out of a deleted category or given one, and Show the % As all wait for Save. Cancel puts back exactly what Edit found. Leaving the tab, the class or Class Settings with changes asks first.
 4. **Save writes both.** Course Percentage goes first: the moved work, then the whole category list in one online moment (`saveCategoriesNow`), then Show the % As. Then the markers. If the categories can't be saved (offline, or changed on another device), nothing else is written and the edit stays open. Only the markers changed: they are written at once, as before. A changed Calculation that moves an ended term's % asks first, as a marker change does.
 5. **Save Categories is gone**; Save took it over.
+
+## Undo keeps its second send (2026-11-30)
+
+`Grader.undoCell`, `Grader.undoOnPhone` and `restoreScoreCells` save the class's scores, which sends what changed, and then send the same change again. The Nov 12 handoff plan (S19-B4) proposed deleting the second send. The Nov 13 design (`plans/one-mark-save-design.md`, step 1) had already found that wrong: in a tab that is behind, the data-loss guard can block Clear Score's save while `clear_score` still reaches the server, and then only the second send puts the mark back on the server after Cmd+Z. Its safe version keeps the second send and skips what the save just sent, which needs a record kept in the three places a mark is handed to the outbox.
+
+1. **Not built** (Colin, Nov 30: close B4). The second send writes the same value: one extra server call per undo, nothing lost. A record in the path every tap takes is more risk than that call is worth.
+2. **The send stays public.** S19-B5 (rename it `_sendScoreDiff`) and the design's step 7 close with it, because the grader's Undo still calls it.
+
+## Write a Bulletin is a blank note, not a dashed box (2026-11-30)
+
+The blank note at the end of the Bulletins tile had a dashed blue edge. In FullVision a dashed edge means a drop target ("The Dashboard row fits the screen", Coming Up: "never dashed (dashed means a drop target)"), and this note takes no drop: it opens the editor. After a council and quad review Colin chose, from three drawn options, a solid blank note (Nov 30: "Yes, go with A"): the same pale blue, no edge, the posted notes' shadow and lift on hover. Pale grey was not chosen: grey reads as switched off.
+
+## A long bulletin shows whole when the tile has room (2026-11-30)
+
+Colin, on the Dashboard at about 2000 × 1300: "this white space between the cards and the bottom should be filled by the cards, no? especially that the card text is cut off?" A note stopped at 168 px (five lines) and cut its message with "…", while the tile, given the Inbox's spare height, had about 200 px empty under it.
+
+1. **A note grows to show its whole message**, past 168 px, up to all the room the tile has. The notes in a row share the tallest one's height, as before. A message too long even for that still ends in "…".
+2. **Short notes do not grow.** With no long message the notes stay at their usual height, as "each note is as tall as its words need" said; space under short notes is left as space.
+3. **The row's split is unchanged.** Bulletins' natural height in "The Dashboard row fits the screen" still counts notes at 168 px; only the room a tile already has is used. A note with a photo is not measured. No grade is affected.
+
+## A Word file becomes writing (2026-11-30)
+
+Colin, while designing audio submissions: "students should be able to upload a word file as a submission, anywhere, really, and it should convert to whatever type of tile is most analogous to the rich text doc that they can create." He set it ahead of the audio work. The plan is `plans/word-files-plan.md`; its details (text boxes, footnotes, replacing started writing, the chooser) wait for his word there.
+
+1. **A .docx is writing.** Wherever Check and Send takes work, Choose a File takes a Word file and turns it into Write Your Work writing ("Students' typed work"), the same JSON as Write It Here. The teacher grades it as writing, with pinned comments.
+2. **On the student's device only.** mammoth.js (BSD-2-Clause, `vendor/mammoth/`) reads it in the browser and the paste cleaner keeps only what decision 2 of "Students' typed work" allows. Nothing about the file goes to a server or another service, and the .docx itself is not kept.
+3. **The student checks it first.** Check Your Writing says what came across and what was left out, with Edit; pictures in the file go along as photo pages.
+4. **Files that can't** (Pages, an older .doc, macros, a password, over 60,000 characters) each say what to do instead. The file is judged by its bytes, not its name.
+5. **Teacher Add Work is not in it yet**: handing in writing for a student needs a new database function, which Colin sees as SQL first. Until then a teacher's Word file still says "Save it as a PDF first."
+
+## The App Icon Count (2026-11-30)
+
+Colin, Nov 30: the home-screen icon carries a number. The teacher's is To Grade ("4"). A student's is everything new for them: work marked Missing, work posted, a bulletin or announcement, returned work. He chose live push, then, told that every push on iPhone must show a notification (WebKit revokes a subscription after three silent pushes), chose push, count only. Later that day he ruled push out for students (5). The plan is [`plans/badge-push-plan.md`](plans/badge-push-plan.md): PR 1 the number while the app is open and the switch, PR 2 the server, PR 3 the teacher's switch wired to it.
+
+1. **Live, by push.** The teacher's number changes while the app is closed.
+2. **Count only.** A notification says a number and nothing else: "4 to grade". No names, no class, no assignment title. Its title is "FullVision".
+3. **Quiet.** One notification on the phone at a time: each carries the same tag (`fv-count`) and replaces the last. At most one push per phone every 15 minutes, and only when the count went up since the last push. A count that goes down is not pushed; the app sets the lower number the next time it is opened.
+4. **Turned on by the person.** iPhone ties the icon's number to the notifications permission and asks only after a tap, only in the installed home-screen app. Nothing asks on its own: the App Icon Count switch in Settings asks, and it is drawn only in the installed app.
+5. **Push is for teachers only.** A student's sign-in ends at midnight, and Colin chose not to tie push to the card. A student's icon number is set when they open their page and stays until they open it again. The student page has no service worker. Its App Icon Count switch stays, because iPhone needs the notifications permission before an icon carries a number, and only asks that permission; its hint says the number updates each time they open FullVision.
+
+How PR 1 keeps the switch, which these calls left open (the student part by Colin, Nov 30): the teacher's on this device (`fv-app-badge`, wiped at sign-out with the other `fv-` keys). A student's follows the permission: once notifications are allowed in the installed app, the switch is On at every sign-in and the page sets the number, without asking again. Turned Off, it stays off for that session only, kept inside the session's one entry, `fv-s-session`, as `b: false` beside Text Size, so Log Out, midnight and 15 idle minutes take it ("Settings on the student page: the gear", 5). The same entry's 6 left notifications out because they needed a server; the student switch sends nothing to one.

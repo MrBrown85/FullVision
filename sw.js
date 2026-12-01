@@ -3,22 +3,19 @@
 // source is served directly (local development).
 const CACHE_NAME = 'fullvision-dev';
 
-// Every file the sign-in page, desktop app and mobile app load, exactly as
-// they request it (query strings included). tests/sw-precache.test.js fails
-// if a page loads something that isn't listed here.
+// What the worker saves at install, exactly as the pages request it (query
+// strings included). Only what no page loads by a tag is written here: the
+// pages and routes, files the app loads on demand, fonts and the Demo class's
+// pictures. Every local file login.html, teacher/app.html and
+// teacher-mobile/index.html load by <script src> or <link href> is added when
+// the site is built (scripts/sw-precache.mjs), so a new script tag needs no
+// line here. Served from source (npm run dev) the list is only this part.
 const PRECACHE_URLS = [
   '/',
   '/login.html',
-  '/login.css',
-  // The typeface (shared/fonts.css, assets/fonts/README.md). The italic file
-  // is cached too, so italic text offline is still Inter.
-  '/shared/fonts.css',
-  '/assets/fonts/InterVariable-4.1.woff2',
+  // The typeface's italic file (assets/fonts/README.md): no page names it, but
+  // italic text offline is still Inter. shared/fonts.css and the upright file come from the pages.
   '/assets/fonts/InterVariable-Italic-4.1.woff2',
-  '/login-auth.js',
-  '/manifest.json',
-  '/favicon.svg',
-  '/assets/icons/apple-touch-icon.png',
   // Demo Mode's sample class: the Inbox's thumbnails and the sample bulletins' pages, so an offline Demo draws them.
   // (The other full-size sample pages open from the network; they are about 2 MB together.)
   '/assets/sample-work/cell-lab-cece-1-thumb.jpg',
@@ -51,66 +48,9 @@ const PRECACHE_URLS = [
   '/assets/sample-bulletins/cell-board-1.svg',
   '/assets/sample-bulletins/cell-theory-1.svg',
   '/assets/sample-bulletins/cell-theory-2.svg',
-  '/vendor/supabase.min.js',
   '/curriculum_by_course.json',
   '/curriculum_crosswalk.json',
-  // Shared modules
-  '/shared/sentry-init.js',
-  '/shared/html.js',
-  '/shared/seg-glide.js',
-  '/shared/build-flags.js',
-  '/shared/link-nav.js',
-  '/shared/supabase.js',
-  '/shared/sign-in.js',
-  '/shared/device.js',
   '/launch.html',
-  '/shared/constants.js',
-  '/shared/reporting-term-presets.js',
-  '/shared/data-utilities.js',
-  '/shared/data.js',
-  '/shared/data-rpc-wrappers.js',
-  '/shared/data-learning-map.js',
-  '/shared/data-categories.js',
-  '/shared/data-rubrics.js',
-  '/shared/data-assessments.js',
-  '/shared/data-config-settings.js',
-  '/shared/data-observations.js',
-  '/shared/data-term-ratings.js',
-  '/shared/data-student-records.js',
-  '/shared/data-student-cards.js',
-  '/shared/data-scan-labels.js',
-  '/shared/data-student-work.js',
-  '/shared/data-handout-files.js',
-  '/shared/data-feedback-live.js',
-  '/shared/data-markup.js',
-  '/shared/data-markup-student.js',
-  '/shared/data-writing-comments.js',
-  '/shared/data-reflect.js',
-  '/shared/data-bulletins.js',
-  '/shared/bulletins-refusals.js',
-  '/shared/data-bulletins-demo.js',
-  '/shared/data-bulletins-queue.js',
-  '/shared/data-revisions.js',
-  '/shared/data-roster.js',
-  '/shared/data-withdrawn.js',
-  '/shared/data-overrides.js',
-  '/shared/data-profile-summaries.js',
-  '/shared/data-courses-terms.js',
-  '/shared/photo-expiry.js',
-  '/shared/data-demo.js',
-  '/shared/data-curriculum-index.js',
-  '/shared/offline-queue.js',
-  '/shared/overwrite-count.js',
-  '/shared/photo-shrink.js',
-  '/shared/photo-queue.js',
-  '/shared/handout-files.js',
-  '/shared/website-ask.js',
-  '/shared/handout-viewer.js',
-  '/shared/handout-pdf.js',
-  '/shared/handout-out.js',
-  '/shared/photo-readers.js',
-  '/shared/add-work-files.js',
-  '/shared/name-match.js',
   // The PDF reader's library and worker (vendor/pdfjs/README.md), so a PDF
   // chosen offline still becomes pages. Fetched only when a PDF is opened,
   // but cached here at install like the other vendor files. The scan
@@ -120,103 +60,27 @@ const PRECACHE_URLS = [
   '/vendor/pdfjs/pdf.worker.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
-  '/shared/work-thumbs.js',
-  '/shared/markup-draw.js',
-  '/shared/auto-update.js',
-  '/shared/calc.js',
-  '/teacher/calc-scale.js',
-  '/shared/grade-state.js',
-  '/shared/grader.js',
-  '/shared/rubric-draft.js',
-  '/shared/rubric-checks.js',
-  '/shared/rubric-comments.js',
-  '/shared/rubric-scale.js',
-  '/shared/core-self.js',
-  '/shared/student-view.js',
-  '/s/rubric-whole.js',
-  '/s/page-work.js',
-  '/s/page-view.js',
-  '/s/page-carousel.js',
-  '/s/bulletins-view.js',
-  '/s/bulletins.css',
-  '/s/question-kinds.js',
-  '/s/quiz-model.js',
-  '/s/quiz-view.js',
-  '/s/quiz.css',
-  '/s/send.css',
-  '/s/send-note.js',
   '/s/keyboard-settle.js',
   '/s/home-screen-card.js',
   '/s/home-screen-card.css',
-  '/s/send.js',
-  '/shared/writing-model.js',
-  '/shared/writing-rule.js',
   '/shared/writing-paste-lines.js',
   '/shared/writing-paste.js',
-  '/shared/writing-html.js',
   '/s/writing-edit.js',
   '/s/writing-keys.js',
   '/s/writing-view.js',
   '/s/writing-drafts.js',
   '/s/writing.js',
-  '/s/send-writing.js',
   '/s/writing.css',
   '/s/writing-returned.js',
+  // Fetched the first time a Word file is chosen (docs/plans/word-files-plan.md), so one chosen offline
+  // still becomes writing.
+  '/shared/word-writing.js',
+  '/vendor/mammoth/mammoth.browser.min.js',
   '/s/feedback.js',
   '/s/handouts.js',
   '/s/reflect.js',
-  '/s/page-view.css',
-  '/shared/loading-screen.js',
-  '/shared/loading-screen.css',
   // Teacher desktop
   '/teacher/app.html',
-  '/teacher/styles.css?v=3',
-  '/teacher/dashboard.css',
-  '/teacher/cm-pts-edit.css',
-  '/teacher/dash-competencies.css',
-  '/teacher/dash-inbox.css',
-  '/teacher/dash-inbox-stacks.css',
-  '/teacher/dash-inbox-rollcall.css',
-  '/teacher/dash-inbox-targets.css',
-  '/teacher/assignments.css',
-  '/teacher/grader.css',
-  '/teacher/tablet.css',
-  '/teacher/student.css',
-  '/teacher/work-wall.css',
-  '/teacher/add-work-class.css',
-  '/teacher/add-work-split.css',
-  '/teacher/scan-labels.css',
-  '/teacher/gradebook.css',
-  '/teacher/class-results.css',
-  '/teacher/bulletins.css',
-  '/teacher/dash-bulletins.css',
-  '/teacher/observations.css',
-  '/teacher/obs-capture.css',
-  '/teacher/reports.css',
-  '/teacher/write-comments.css',
-  '/teacher/rubric-print.css',
-  '/teacher/qr-slips.css',
-  '/teacher/cm-reflect-answers.css',
-  '/teacher/quiz.css',
-  '/teacher/quiz-results.css',
-  '/teacher/preview-student.css',
-  '/shared/handout-viewer.css',
-  '/shared/handout-out.css',
-  '/teacher/grades-print.css',
-  '/teacher/print-box.css',
-  '/teacher/print-legal.css',
-  '/teacher/focus-back.js',
-  '/teacher/sidebar-keep.js',
-  '/teacher/ui.js',
-  '/teacher/report-scores.js',
-  '/teacher/drafts-before-print.js',
-  '/teacher/print-legal.js',
-  '/teacher/print-box.js',
-  '/teacher/print-box-bind.js',
-  '/teacher/report-blocks.js',
-  '/teacher/report-response.js',
-  '/teacher/report-legend.js',
-  '/teacher/report-student-page.js',
   '/teacher/report-sheets.js',
   '/teacher/report-issues.js',
   '/shared/comment-bank.js',
@@ -224,9 +88,6 @@ const PRECACHE_URLS = [
   // every start, never from the saved classes, so an offline start needs
   // it. The address is exactly the one shared/data-demo.js _loadSeedScript asks.
   '/shared/seed-data.js?v=48',
-  '/teacher/comment-realiser.js',
-  '/teacher/comment-lint.js',
-  '/shared/bank-comment.js',
   '/shared/bank-core-competencies.js',
   // Loaded on demand, never by a page's tags, and needed offline: without
   // them an offline teacher gets other words, not an error. Generate drafts
@@ -237,9 +98,6 @@ const PRECACHE_URLS = [
   '/shared/bank-sets.js',
   '/shared/bank-proficiency.js',
   '/vendor/exceljs.min.js',
-  '/teacher/comment-bank-habits.js',
-  '/teacher/comment-bank.js',
-  '/teacher/comment-personal.js',
   '/teacher/report-qn-browse-cases.js',
   '/teacher/report-qn-voice-observations.js',
   '/teacher/report-qn-motion.js',
@@ -260,125 +118,8 @@ const PRECACHE_URLS = [
   '/teacher/grade-report.js',
   '/teacher/report-preview.js',
   '/vendor/qrcode.js',
-  '/shared/questionnaire-templates.js',
-  '/shared/questionnaires.js',
-  '/teacher/qr-slips.js',
-  '/teacher/export-all.js',
-  '/teacher/question-cards.js',
-  '/teacher/cm-reflect-builder.js',
-  '/teacher/cm-reflect-answers.js',
-  '/shared/data-quizzes.js',
-  '/teacher/quiz-card-draw.js',
-  '/teacher/quiz-builder.js',
-  '/shared/data-quiz-tries.js',
-  '/teacher/quiz-results.js',
-  '/teacher/cm-questionnaires.js',
-  '/teacher/card-show.js',
-  '/teacher/student-cards.js',
-  '/teacher/student-page-students.js',
-  // Sticker sheets (B4): the reader, its jsQR (fetched only when a scan is read), and the screen.
-  '/shared/scan-label-read.js',
+  // Sticker sheets (B4): jsQR, fetched only when a scan is read.
   '/vendor/jsqr/jsQR.js',
-  '/teacher/scan-labels.js',
-  '/teacher/preview-send.js',
-  '/teacher/preview-student.js',
-  '/teacher/view-as-student.js',
-  '/teacher/cm-student-page.js',
-  '/shared/student-voice.js',
-  '/teacher/learner-profile.js',
-  '/shared/backup-restore.js',
-  '/teacher/cm-roster-dates.js',
-  '/teacher/cm-roster-file.js',
-  '/teacher/cm-block-picker.js',
-  '/teacher/cm-std-help.js',
-  '/teacher/cm-keep-draw.js',
-  '/teacher/cm-keep-menu.js',
-  '/teacher/cm-terms-start.js',
-  '/teacher/cm-terms.js',
-  '/teacher/cm-grading-bars.js',
-  '/teacher/cm-pts-model.js',
-  '/teacher/cm-pts-ruler.js',
-  '/teacher/cm-pts-edit.js',
-  '/teacher/cm-pct-view.js',
-  '/teacher/cm-pct-edit.js',
-  '/teacher/cm-pts-save.js',
-  '/teacher/cm-pts-pointer.js',
-  '/teacher/cm-students.js',
-  '/teacher/cm-roster-import.js',
-  '/teacher/cm-import-pronouns.js',
-  '/teacher/cm-guardians.js',
-  '/teacher/cm-other-classes.js',
-  '/teacher/cm-grading.js',
-  '/teacher/cm-wizard.js',
-  '/teacher/cm-edit-actions.js',
-  '/teacher/cm-class-actions.js',
-  '/teacher/cm-curriculum.js',
-  '/teacher/cm-dispatch.js',
-  '/teacher/cm-competency-edit.js',
-  '/teacher/cm-relink.js',
-  '/teacher/cm-competency-import.js',
-  '/teacher/cm-withdrawn.js',
-  '/teacher/cm-competency-cards.js',
-  '/teacher/dash-class-manager.js',
-  '/teacher/dash-row-fit.js',
-  '/teacher/dash-row-size.js',
-  '/teacher/dash-coming-up.js',
-  '/teacher/dash-overview.js',
-  '/teacher/dash-competencies.js',
-  '/teacher/dash-recent.js',
-  '/teacher/bulletins-format.js',
-  '/teacher/dash-bulletins-strip.js',
-  '/teacher/dash-bulletins.js',
-  '/teacher/dash-inbox-model.js',
-  '/teacher/dash-inbox.js',
-  '/teacher/dash-inbox-questions.js',
-  '/teacher/dash-inbox-drop.js',
-  '/teacher/dash-inbox-queue.js',
-  '/teacher/dash-inbox-stacks.js',
-  '/teacher/dash-inbox-targets.js',
-  '/teacher/dash-inbox-rollcall.js',
-  '/teacher/dash-observations.js',
-  '/teacher/dash-student-cards.js',
-  '/teacher/dash-tile-redraw.js',
-  '/teacher/dash-next-report.js',
-  '/teacher/dash-insights.js',
-  '/teacher/assign-collab.js',
-  '/teacher/assessment-copy.js',
-  '/teacher/add-from-class.js',
-  '/teacher/factor-field.js',
-  '/teacher/class-results.js',
-  '/teacher/rubric-guard.js',
-  '/shared/obs-capture.js',
-  '/shared/obs-card.js',
-  '/shared/obs-follow-ups.js',
-  '/teacher/student-evidence.js',
-  '/teacher/competency-evidence.js',
-  '/shared/work-viewer.js',
-  '/shared/writing-work.js',
-  '/shared/work-glance.js',
-  '/teacher/writing-work.css',
-  '/teacher/writing-comments.css',
-  '/teacher/writing-marks.js',
-  '/teacher/writing-comments-view.js',
-  '/teacher/writing-comments.js',
-  '/shared/work-wall.js',
-  '/teacher/student-overrides.js',
-  '/teacher/rubric-print-controls.js',
-  '/teacher/rubric-print.js',
-  '/teacher/work-rubric-card.js',
-  '/teacher/add-work-stage.js',
-  '/teacher/add-work-targets.js',
-  '/teacher/add-work-split-model.js',
-  '/teacher/add-work-split.js',
-  '/teacher/add-work-page-view.js',
-  '/teacher/add-work-split-setup.js',
-  '/teacher/add-work-split-move.js',
-  '/teacher/add-work-split-turn.js',
-  '/teacher/add-work-split-stickers.js',
-  '/teacher/add-work-class.js',
-  '/teacher/add-work-tray.js',
-  '/teacher/add-work-two-classes.js',
-  '/shared/competency-wording.js',
   '/teacher/report-feedback.js',
   '/teacher/report-feedback-cards.js',
   '/teacher/report-one.js',
@@ -395,130 +136,14 @@ const PRECACHE_URLS = [
   '/teacher/report-print-paper.js',
   '/teacher/report-print-box.js',
   '/teacher/report-toolbar.js',
-  '/teacher/report-one-zoom.css',
-  '/teacher/report-one-panel.css',
-  '/teacher/report-one-page.css',
   '/teacher/grades-print.js',
   '/teacher/rubric-library.js',
   '/teacher/rubric-bank.js',
   '/teacher/grading-setup-copy.js',
   '/teacher/grading-setup-copy-dialog.js',
-  '/teacher/page-dashboard.js',
-  '/teacher/markup.js',
-  '/teacher/expand-motion.js',
-  '/teacher/assign-show.js',
-  '/teacher/keep-dom.js',
-  '/teacher/assign-toolbar.js',
-  '/teacher/grade-change.js',
-  '/teacher/assign-list.js',
-  '/teacher/crit-bank.js',
-  '/teacher/crit-comment.js',
-  '/teacher/assign-draft.js',
-  '/teacher/assessment-type-field.js',
-  '/teacher/rubric-comment-lines.js',
-  '/teacher/assign-form-tips.js',
-  '/teacher/assign-form.js',
-  '/teacher/assign-form-work.js',
-  '/teacher/assign-form-helpers.js',
-  '/teacher/assign-form-checks.js',
-  '/teacher/assign-form-rubric.js',
-  '/teacher/assign-blank-rubric.js',
-  '/teacher/assign-copy-class.js',
-  '/teacher/assign-copy-class-view.js',
-  '/teacher/assign-crud.js',
-  '/teacher/assign-past.js',
-  '/teacher/assign-rubric-criteria.js',
-  '/teacher/assign-rubric-editor.js',
-  '/teacher/assign-modules.js',
-  '/teacher/assign-focus.js',
-  '/teacher/assign-card-list.js',
-  '/teacher/assign-cards.js',
-  '/teacher/assign-card-open.js',
-  '/teacher/assign-drag-events.js',
-  '/teacher/assign-inputs.js',
-  '/teacher/assign-dibels.js',
-  '/teacher/assign-ledger.js',
-  '/teacher/assign-levels.js',
-  '/teacher/assign-rubric-grading.js',
-  '/teacher/assign-comment-popover.js',
-  '/teacher/grader-top.js',
-  '/teacher/grader-view.js',
-  '/teacher/grader-tools.js',
-  '/teacher/grader-foot.js',
-  '/teacher/grader-divider.js',
-  '/teacher/grader-pan.js',
-  '/teacher/assign-grader-keys.js',
-  '/teacher/assign-grader-dialog.js',
-  '/teacher/assign-grader-parts.js',
-  '/teacher/assign-grader-queue.js',
-  '/teacher/assign-grader-notes.js',
-  '/teacher/assign-returns.js',
-  '/teacher/assign-grader-work.js',
-  '/teacher/assign-revisions.js',
-  '/teacher/page-assignments.js',
-  '/teacher/rubric-words.js',
-  '/teacher/bulletin-share.js',
-  '/teacher/bulletin-seen.js',
-  '/teacher/card-menu.js',
-  '/teacher/assign-competency-picker.js',
-  '/teacher/student-outlook.js',
-  '/teacher/student-comps.js',
-  '/teacher/student-overview.js',
-  '/teacher/page-student.js',
-  '/teacher/student-edit-dialog.js',
-  '/teacher/student-groups.js',
-  '/teacher/gradebook-toolbar.js',
-  '/teacher/page-gradebook.js',
-  '/teacher/gradebook-chrome.js',
-  '/teacher/gradebook-name-width.js',
-  '/teacher/gradebook-student-menu.js',
-  '/teacher/gradebook-csv.js',
-  '/teacher/page-bulletins.js',
-  '/teacher/obs-roster.js',
-  '/teacher/obs-toolbar.js',
-  '/teacher/page-observations.js',
-  '/teacher/page-starters.js',
   '/teacher/page-reports.js',
-  '/teacher/top-bar.js',
-  '/teacher/router.js',
   // Teacher mobile
   '/teacher-mobile/index.html',
-  '/teacher-mobile/styles.css',
-  '/teacher-mobile/tabs.css',
-  '/teacher-mobile/students.css',
-  '/teacher-mobile/grade.css',
-  '/teacher-mobile/observe.css',
-  '/teacher-mobile/pin-page.js',
-  '/teacher-mobile/components.js',
-  '/teacher-mobile/student-card.js',
-  '/teacher-mobile/card-stack.js',
-  '/teacher-mobile/students-list.js',
-  '/teacher-mobile/student-detail.js',
-  '/teacher-mobile/tab-students.js',
-  '/teacher-mobile/tab-observe.js',
-  '/teacher-mobile/sweep.js',
-  '/teacher-mobile/grade-photos.js',
-  '/teacher-mobile/grade-writing.js',
-  '/teacher-mobile/grade-writing-comments.js',
-  '/teacher-mobile/grade-writing.css',
-  '/teacher-mobile/add-work.js',
-  '/teacher-mobile/split-scan.css',
-  '/teacher-mobile/split-scan-model.js',
-  '/teacher-mobile/split-scan.js',
-  '/teacher-mobile/markup.js',
-  '/teacher-mobile/crit-own.js',
-  '/teacher-mobile/grade-look.js',
-  '/teacher-mobile/grade-reader.js',
-  '/teacher-mobile/revision-sheet.js',
-  '/teacher-mobile/settings-sheet.js',
-  '/teacher-mobile/tab-grade.js',
-  '/teacher-mobile/level-sheet.js',
-  '/teacher-mobile/pull-refresh.js',
-  '/teacher-mobile/screen-keep.js',
-  '/teacher-mobile/bulletins-model.js',
-  '/teacher-mobile/tab-bulletins.js',
-  '/teacher-mobile/tab-bar.js',
-  '/teacher-mobile/shell.js',
 ];
 
 // The desktop app's pages (teacher/router.js _routes). Each is app.html under
@@ -1027,3 +652,87 @@ self.addEventListener('message', event => {
     self.skipWaiting();
   }
 });
+
+// ── The App Icon Count: push (docs/plans/badge-push-plan.md) ──
+// Teachers only (Colin, Nov 30): a student's icon number is set when they
+// open their page, and the student page has no worker.
+//
+// A push carries { count, kind: 'teacher' } and nothing else: no name, class or title. Every
+// push shows a notification, whatever it carries: iPhone ends a subscription
+// after three pushes that show nothing, so no branch here may skip
+// showNotification. Each has the same tag, so the phone holds one at a time,
+// the newest: "4 to grade". Then the icon takes the number, and 0 clears it.
+// A tap opens /launch.html, which picks the phone or the desktop.
+const PUSH_START = '/launch.html';
+/** @type {any} */
+const pushScope = self;
+
+/** The payload is {count, kind: 'teacher'} (supabase/functions/badge-push); only the count is read.
+ * @param {any} event @returns {number | null} the count, or null when there is none to read */
+function pushCountOf(event) {
+  try {
+    const data = event.data ? event.data.json() : null;
+    const n = data ? data.count : null;
+    // Only a whole number from 0 up is a count: null, words or a missing count are none.
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {number | null} count */
+async function showPush(count) {
+  const shown = pushScope.registration.showNotification('FullVision', {
+    body: count === null ? '' : count + ' to grade',
+    tag: 'fv-count',
+    icon: '/assets/icons/icon-192.png',
+    badge: '/assets/icons/icon-192.png',
+    data: { url: PUSH_START },
+  });
+  try {
+    const nav = pushScope.navigator;
+    if (count !== null && nav && typeof nav.setAppBadge === 'function') {
+      await (count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge());
+    }
+  } catch {
+    // The icon keeps its number; the notification still shows.
+  }
+  await shown;
+}
+
+pushScope.addEventListener('push', (/** @type {any} */ event) => {
+  event.waitUntil(showPush(pushCountOf(event)));
+});
+
+// A tap on the notification brings the app forward, or opens it at its start.
+async function openFromPush() {
+  const open = await pushScope.clients.matchAll({ type: 'window' });
+  const app = open.find((/** @type {any} */ client) => typeof client.focus === 'function');
+  if (app) return app.focus();
+  return pushScope.clients.openWindow(PUSH_START);
+}
+
+pushScope.addEventListener('notificationclick', (/** @type {any} */ event) => {
+  event.notification.close();
+  event.waitUntil(openFromPush());
+});
+
+// The browser replaced or ended this device's subscription (it expired, or
+// the push service rotated it): subscribe again with the same server key. The
+// server is told the next time the app opens (shared/app-badge-teacher.js
+// connect), and the old address is deleted when the push service refuses it.
+async function resubscribe(event) {
+  const old = event.oldSubscription;
+  const key = old && old.options ? old.options.applicationServerKey : null;
+  if (!key) return;
+  try {
+    await pushScope.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  } catch {
+    // The app subscribes again when it opens.
+  }
+}
+
+pushScope.addEventListener('pushsubscriptionchange', (/** @type {any} */ event) => {
+  event.waitUntil(resubscribe(event));
+});
+// ── End of the App Icon Count ──

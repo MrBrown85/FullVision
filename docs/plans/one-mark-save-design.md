@@ -4,7 +4,7 @@ Status, 2026-11-13. This document is kept as the record of why step 4 is built t
 
 - **Step 4:** built, merged (PR 1336) and released on 2026-11-13.
 - **Step 5:** not to be built. Colin ruled on 2026-11-13 after two reviews of it and one of its redesign (`DECISIONS.md`, "A refused score is not resent; refusals are counted first"). Refused writes are counted instead (PR 1360).
-- **Step 1:** ready to build, not started. It changes nothing a teacher sees.
+- **Step 1:** not to be built (Colin, 2026-11-30; `DECISIONS.md`, "Undo keeps its second send"). Undo keeps sending each changed cell twice; the second send is harmless and in one case the only one that restores the mark. Step 7, which comes after it, is closed with it.
 - **Part B:** not approved. Steps 10b, 11 and 12 are parked.
 - **What came next:** a design for a time on every score was written and reviewed (draft PR 1361, closed without merging). The review advised measuring first, and Colin agreed: the app counts how often a waiting score meets a newer one on the server before anything more is designed.
 

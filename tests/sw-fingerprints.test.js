@@ -21,9 +21,13 @@ import {
   precacheUrls,
   withFingerprints,
 } from '../scripts/sw-fingerprints.mjs';
+import { withPageFiles } from '../scripts/sw-precache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
+// sw.js as build.sh hands it to the fingerprint step: with the files the pages load added (scripts/sw-precache.mjs).
+const swSource = withPageFiles(readFileSync(resolve(root, 'sw.js'), 'utf-8'), page =>
+  readFileSync(resolve(root, page), 'utf-8'),
+);
 const read = rel => readFileSync(resolve(root, rel));
 
 describe('service worker fingerprints', () => {
@@ -38,9 +42,11 @@ describe('service worker fingerprints', () => {
   it('build.sh writes them after naming the cache, and checks they are there', () => {
     const build = readFileSync(resolve(root, 'scripts/build.sh'), 'utf-8');
     const named = build.indexOf('const CACHE_NAME');
+    const listed = build.indexOf('node scripts/sw-precache.mjs dist');
     const printed = build.indexOf('node scripts/sw-fingerprints.mjs dist');
     expect(named).toBeGreaterThan(-1);
-    expect(printed).toBeGreaterThan(named);
+    expect(listed).toBeGreaterThan(-1);
+    expect(printed).toBeGreaterThan(Math.max(named, listed));
     expect(build).toContain('grep -q "^const PRECACHE_FINGERPRINTS = {" dist/sw.js');
   });
 

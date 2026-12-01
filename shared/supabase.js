@@ -480,6 +480,8 @@
     } catch (e) {
       console.warn('Could not commit the pending Undo:', e);
     }
+    // This device off the App Icon Count's push; its delete goes out with the writes below.
+    await /** @type {any} */ (window).AppBadgeTeacher?.signingOut();
     // Give in-flight writes a moment to land. Anything still unsent after
     // that sits in the outbox, which the check below reports.
     if (typeof waitForPendingSyncs === 'function') {

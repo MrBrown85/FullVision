@@ -612,15 +612,25 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
   text-align: center;
   /* --link: the app's blue for words, light enough on the dark note too. */
   color: var(--link);
-  background: var(--active-light);
-  border: 2px dashed color-mix(in srgb, var(--active) 45%, transparent);
+  /* A blank sheet among the posted notes, solid with their shadow: dashed means a drop target
+     (DECISIONS, "Write a Bulletin is a blank note, not a dashed box"). */
+  background: color-mix(in srgb, var(--active) 7%, var(--surface));
+  border: 0;
   border-radius: 3px;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.1),
+    0 8px 16px -6px rgba(0, 0, 0, 0.22);
   cursor: pointer;
   transform: rotate(0.5deg);
-  transition: transform 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 .dash-bulletins-blank-btn:hover {
   transform: rotate(0deg) translateY(-2px);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.1),
+    0 12px 22px -8px rgba(0, 0, 0, 0.28);
 }
 .dash-bulletins-blank-btn:focus-visible {
   outline: 2px solid var(--active);
@@ -809,7 +819,8 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
 }
 /* Notes that fill the row: DashRowSize (the fit) sets the columns (inline), --dbn-h (a note's height),
    --dbn-lines and --dbn-font, and hides the notes the columns have no room for. A note is at
-   least 240 px across, 16 px apart, 12 px under the title, as tall as the tile leaves up to 168 px. */
+   least 240 px across, 16 px apart, 12 px under the title, as tall as the tile leaves up to 168 px, and taller, up to
+   all the tile's height, when a message needs it: the notes in a row share one height. */
 .dash-bulletins-tile.is-notes.is-fit .dash-bulletins-head {
   height: 24px;
   margin-bottom: 12px !important;

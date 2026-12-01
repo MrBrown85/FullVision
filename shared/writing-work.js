@@ -130,7 +130,13 @@ window.WritingWork = (function () {
           delete asked[id];
           if (!data || !data.body) return null; // asked again the next time it is shown
           // The working comments come with it (shared/data-writing-comments.js reads them).
-          loaded[id] = { body: data.body, comments: data.comments || [], rev: data.rev || 0, waiting: !!data.waiting };
+          loaded[id] = {
+            body: data.body,
+            comments: data.comments || [],
+            rev: data.rev || 0,
+            waiting: !!data.waiting,
+            original: Number(data.original_bytes) || 0, // the Word file it came from, kept (2026113001)
+          };
           return loaded[id];
         },
         function () {
@@ -159,7 +165,45 @@ window.WritingWork = (function () {
       box.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
       // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
       if (window.WritingComments) window.WritingComments.mount(box, cid, sub, got.body);
+      originalButton(box, cid, sub, got);
     });
+  }
+
+  /** Download the Word File, above the sheet, when the Word file the writing came from is kept (Colin, Dec 1
+      2026). It saves the file; the writing stays what is graded. @param {any} box @param {string} cid @param {any} sub @param {any} got */
+  function originalButton(box, cid, sub, got) {
+    var w = /** @type {any} */ (window);
+    var page = box.closest && box.closest('.grader-work-page');
+    if (!page || typeof w.studentWorkOriginal !== 'function' || !w.studentWorkOriginal(sub, got)) return;
+    var old = page.parentNode.querySelector('.grader-original');
+    if (old) old.remove();
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'grader-bar-btn grader-original';
+    b.textContent = 'Download the Word File';
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      w.studentWorkOriginalLink(cid, sub).then(function (/** @type {any} */ link) {
+        b.disabled = false;
+        if (!link) {
+          b.textContent = 'The Word File Didn’t Download. Try Again';
+          return;
+        }
+        var a = document.createElement('a');
+        a.href = link.url;
+        a.download = link.name;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (link.local)
+          window.setTimeout(function () {
+            URL.revokeObjectURL(link.url);
+          }, 60000);
+        b.textContent = 'Download the Word File';
+      });
+    });
+    page.parentNode.insertBefore(b, page);
   }
 
   /** The words' size at a zoom (1 is 100%): a reading size, 16 px at 100%. Writing reflows to its sheet rather

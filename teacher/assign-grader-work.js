@@ -364,7 +364,7 @@
       '<p class="grader-addwork-hint">Photos or PDFs. Photos are made smaller before they upload.</p>' +
       '<label class="grader-addwork-choose' +
       (w.busy ? ' is-busy' : '') +
-      '"><input type="file" class="grader-work-files" multiple accept="image/*,.heic,.heif,application/pdf"' +
+      '"><input type="file" class="grader-work-files" multiple accept="image/*,.heic,.heif,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"' +
       (w.busy ? ' disabled' : '') +
       '>' +
       (w.busy ? 'Adding…' : 'Choose Files') +
@@ -661,11 +661,11 @@
     g.work.msg = '';
     render();
     var said = '';
-    AddWorkFiles.prepare(files)
+    AddWorkFiles.prepare(files, { word: true })
       .then(function (got) {
         said = got.said;
-        if (said || !got.pages.length) return { result: 'refused' };
-        return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
+        if (said || (!got.pages.length && !got.writing)) return { result: 'refused' };
+        return AddWorkFiles.hand(cid, sid, aid, got);
       })
       .then(null, function () {
         return { result: 'store_failed' };

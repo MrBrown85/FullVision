@@ -14,6 +14,12 @@ interface Window {
     motionOK(): boolean;
     MS: number;
   };
+  // The grader grows out of what was pressed to open it (shared/open-glide.js).
+  OpenGlide: {
+    run(el: Element | null, rect: DOMRect | null): Animation | null;
+    boxOf(el: any): DOMRect | null;
+    MS: number;
+  };
   // The data layer's namespace (shared/data.js and the data-*.js files).
   // Only what a checked file calls is typed; the rest is unknown until
   // those files are checked.
@@ -384,7 +390,16 @@ interface Window {
 // shared/add-work-files.js, and what it and teacher/add-work-class.js call
 // from files outside this check. Only the members they use are typed.
 declare var AddWorkFiles: {
-  prepare(files: unknown[]): Promise<{ pages: any[]; said: string }>;
+  prepare(
+    files: unknown[],
+    opts?: { word?: boolean },
+  ): Promise<{ pages: any[]; said: string; writing: any; original: any }>;
+  hand(
+    cid: string,
+    sid: string,
+    aid: string,
+    got: { pages: any[]; writing: any; original?: any },
+  ): Promise<{ result?: string; said?: string }>;
   refusal(res: unknown): string;
   answer(res: { result?: string }): string;
 };
@@ -463,6 +478,7 @@ declare var DashNextReport: any; // teacher/dash-next-report.js
 declare var DashInboxQuestions: any; // teacher/dash-inbox-questions.js
 declare var DashBulletinsStrip: any; // teacher/dash-bulletins-strip.js
 declare var DashRowFit: any; // teacher/dash-row-fit.js
+declare var DashNotesNeed: any; // teacher/dash-notes-need.js
 declare var DashRowSize: any; // teacher/dash-row-size.js
 declare var DashComingUp: any; // teacher/dash-coming-up.js
 declare var DashInsights: any; // teacher/dash-insights.js
@@ -709,6 +725,13 @@ interface Window {
   WritingView: any;
   WritingDrafts: any;
   SendWriting: any;
+  // A Word file becomes writing (docs/plans/word-files-plan.md): shared/word-writing.js, s/send-word.js, s/send-word-view.js.
+  WordWriting: any;
+  SendWord: any;
+  SendWordView: any;
+  SendWordKeep: any;
+  SendWordFrom: any;
+  // shared/data-teacher-writing.js (2026113001): a teacher's Add Work with a Word file.
   // The grader's comments on writing (W6): teacher/writing-marks.js, writing-comments-view.js, writing-comments.js.
   WritingMarks: any;
   WritingCommentsView: any;

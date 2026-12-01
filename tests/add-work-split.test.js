@@ -685,7 +685,7 @@ describe('the grader’s Add Work', () => {
     window.PhotoReaders.openPdf = async () => ({ pages: 21, page: async () => ({}), close() {} });
     const file = new File([new TextEncoder().encode('%PDF-1.7\n')], 'Essay.pdf', { type: 'application/pdf' });
     const res = await AddWorkFiles.prepare([file]);
-    expect(res).toEqual({ pages: [], said: 'That PDF is too long to add here.' });
+    expect(res).toEqual({ pages: [], said: 'That PDF is too long to add here.', writing: null, original: null });
   });
 });
 

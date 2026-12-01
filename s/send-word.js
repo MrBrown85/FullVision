@@ -1,0 +1,284 @@
+// @ts-check
+/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/plans/word-files-plan.md; the
+   audio board's row "Word Files Become Writing", artboards 63 to 65).
+
+   Wherever writing is taken (SendWriting.on), Choose a File and Add Page or File also take a Word file.
+   shared/word-writing.js turns it into Write Your Work writing on this device, fetched the first time a
+   Word file is chosen; the conversion sends nothing anywhere. Once the writing is in, the file itself is kept
+   for the teacher to download (Colin, Dec 1 2026; handedIn below).
+
+   - While it is read, a card with the file's name: "Turning it into writing on this device…".
+   - Check Your Writing (send.step 'word'): what came across and what was left out, the writing on its
+     sheet, Edit, and the send button naming what goes. The pictures in the file wait beside it as pages.
+   - Edit or Send keeps the writing as the piece's draft (WritingDrafts.save: the writing-save route, or
+     Demo Mode's drafts), puts the pictures after the photos already chosen, then opens the editor or
+     sends as Write Your Work does. Back leaves everything as it was.
+   - A file that can't become writing is a card with its name, what it is, the steps, and Choose Another
+     File (artboard 65).
+
+   send.js calls these at its own steps (this file and send-word-view.js load before it), handing in what it
+   owns as `host`: { state(), prepare(), whenReady, pageOf, current, go, pieceOf, pick, addFiles }. */
+window.SendWord = (function () {
+  'use strict';
+  var SW = window.SendWriting;
+  var V = window.SendWordView;
+  var K = window.SendWordKeep;
+  var StudentPage = /** @type {any} */ (window).StudentPage;
+  var ACCEPT =
+    ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
+  /** @type {Promise<void> | null} */ var fetching = null;
+
+  /** What Choose a File adds for a piece that takes writing. @param {any} p */
+  function accept(p) {
+    return SW.on(p) ? ACCEPT : '';
+  }
+
+  /** The files chosen, the Word files apart from the rest, when the piece takes writing. @param {any[]} files @param {any} p */
+  function split(files, p) {
+    var WW = /** @type {any} */ (window).WordWriting;
+    var isWord = function (/** @type {any} */ f) {
+      return WW ? WW.isWordish(f) : /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i.test(String((f && f.name) || ''));
+    };
+    if (!SW.on(p)) return { word: [], rest: files };
+    return {
+      word: files.filter(isWord),
+      rest: files.filter(function (f) {
+        return !isWord(f);
+      }),
+    };
+  }
+
+  /** The converter, fetched the first time a Word file is chosen. */
+  function converter() {
+    var w = /** @type {any} */ (window);
+    if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
+    if (fetching) return fetching;
+    fetching = new Promise(function (done) {
+      var el = document.createElement('script');
+      el.src = '../shared/word-writing.js';
+      el.onload = el.onerror = function () {
+        fetching = null;
+        done();
+      };
+      document.head.appendChild(el);
+    });
+    return fetching;
+  }
+
+  /* ── Choosing ────────────────────────────────────────────────── */
+
+  /** Files chosen on Check and Send. With a Word file among them, where writing is taken: the photos go in
+      first, then the Word file is read; → that Promise. On Check Your Writing, a PDF chosen with Send a PDF goes
+      in place of the writing. Otherwise null, and send.js adds the files as pages.
+      @param {any} send @param {any[]} files @param {string} retake @param {any} host */
+  function onFiles(send, files, retake, host) {
+    send.wordCant = null;
+    var p = host.pieceOf(send.id);
+    var got = retake || !p ? { word: [], rest: files } : split(files, p);
+    if (send.step === 'word' && send.word) {
+      if (got.word.length || !files.length || send.word.saving) return Promise.resolve();
+      return K.dropWriting(send, host).then(function () {
+        if (host.current(send)) return host.addFiles(got.rest, -1);
+      });
+    }
+    if (!got.word.length) return null;
+    if (send.busy) return Promise.resolve();
+    return host.addFiles(got.rest, -1).then(function () {
+      if (host.current(send) && send.step === 'check') return choose(send, got.word, host);
+    });
+  }
+
+  /** A Word file chosen: when the piece already has writing, Replace Your Writing? first (67); then it is
+      opened. More than one Word file at once is one sentence. @param {any} send @param {any[]} files @param {any} host */
+  function choose(send, files, host) {
+    if (files.length > 1) {
+      send.message = 'Choose one Word file at a time.';
+      StudentPage.paint();
+      return Promise.resolve();
+    }
+    var file = files[0];
+    var name = String(file.name || 'Word file');
+    send.busy = true;
+    send.reading = name;
+    send.message = '';
+    StudentPage.paint();
+    return StudentPage.whileCurrent(K.started(host.state(), send)).then(function (/** @type {any} */ had) {
+      if (!host.current(send)) return;
+      if (!had.yes) return open(send, file, host);
+      send.busy = false;
+      send.reading = '';
+      send.wordAsk = { file: file, name: name, savedAt: had.savedAt };
+      StudentPage.paint('#sp-wd-ask-title');
+    });
+  }
+
+  /** Replace It, or Keep What I Have. @param {any} send @param {boolean} yes @param {any} host */
+  function answer(send, yes, host) {
+    var ask = send.wordAsk;
+    send.wordAsk = null;
+    if (ask && yes) return open(send, ask.file, host);
+    StudentPage.paint('[data-act="writing-open"]');
+  }
+
+  /** The Word file opened into writing (or the card saying why it can't), then kept at once as the piece's
+      draft, so Check Your Writing says Saved. @param {any} send @param {any} file @param {any} host */
+  function open(send, file, host) {
+    var name = String(file.name || 'Word file');
+    send.busy = true;
+    send.reading = name;
+    StudentPage.paint();
+    return StudentPage.whileCurrent(read(send, file, host)).then(function (/** @type {any} */ res) {
+      if (!res || !host.current(send)) return;
+      send.busy = false;
+      send.reading = '';
+      if (!res.ok) {
+        send.wordCant = { name: name, reason: res.reason };
+        return StudentPage.paint('.sp-wd-cant');
+      }
+      var keys = ['doc', 'chars', 'words', 'pages', 'left', 'tracked', 'comments', 'highlight', 'notes', 'equations'];
+      var word = { name: name, file: file, saving: true, saved: false, message: '' };
+      keys.forEach(function (k) {
+        /** @type {any} */ (word)[k] = res[k];
+      });
+      send.word = word;
+      send.step = 'word';
+      StudentPage.paint('#sp-send-title');
+      return saveWord(send, host);
+    });
+  }
+
+  /** The writing kept as the draft: Saving…, then Saved, or Not Saved and a sentence. @param {any} send @param {any} host */
+  function saveWord(send, host) {
+    var word = send.word;
+    word.saving = true;
+    word.message = '';
+    return StudentPage.whileCurrent(K.keep(host.state(), send, host)).then(function (kept) {
+      if (!host.current(send) || send.word !== word) return false;
+      word.saving = false;
+      word.saved = !!kept;
+      // Back was pressed while it went in: go back now.
+      if (word.backAfter) return (back(send), !!kept);
+      if (!kept) word.message = 'Your writing couldn’t be kept. Check your connection, then try again.';
+      StudentPage.paint(kept ? undefined : '.sp-wd-msg');
+      return !!kept;
+    });
+  }
+
+  /** The file read into writing and its pictures made pages. @param {any} send @param {any} file @param {any} host */
+  function read(send, file, host) {
+    var w = /** @type {any} */ (window);
+    return Promise.all([converter(), host.whenReady()])
+      .then(function () {
+        return w.WordWriting ? w.WordWriting.convert(file) : { ok: false, reason: 'no_reader' };
+      })
+      .then(function (/** @type {any} */ res) {
+        if (!res.ok || !host.current(send)) return res;
+        return K.pictures(send, res.pictures, host).then(function (got) {
+          return Object.assign(res, { pages: got.pages, left: got.left });
+        });
+      });
+  }
+
+  /* ── Edit and Send ───────────────────────────────────────────── */
+
+  /** Edit or Send pressed on Check Your Writing: kept first if it was not, then the editor or the send.
+      @param {any} send @param {'edit' | 'send'} then @param {any} host */
+  function use(send, then, host) {
+    var word = send.word;
+    if (!word || word.saving) return Promise.resolve();
+    return (word.saved ? Promise.resolve(true) : saveWord(send, host)).then(function (kept) {
+      if (!kept || !host.current(send) || send.word !== word) return;
+      settle(send, word);
+      if (then === 'edit') {
+        StudentPage.paint();
+        return /** @type {any} */ (window).Writing.open(send, host.pieceOf(send.id));
+      }
+      StudentPage.paint('#sp-send-title');
+      return host.go();
+    });
+  }
+
+  /** The writing kept: its pictures join the pages, and the Word file goes with the send, to be kept for the
+      teacher once the writing is in (handedIn). @param {any} send @param {any} word */
+  function settle(send, word) {
+    send.pages = send.pages.concat(word.pages);
+    send.wordFile = word.file;
+    send.word = null;
+    send.step = 'check';
+  }
+
+  /** Back from Check Your Writing: the writing stays as it was saved, with its pictures; if it was not saved,
+      nothing is kept. @param {any} send */
+  function back(send) {
+    var word = send.word;
+    if (!word) return;
+    if (word.saving) {
+      word.backAfter = true;
+      return;
+    }
+    if (word.saved) settle(send, word);
+    else send.word = null;
+    send.step = 'check';
+    StudentPage.paint('#sp-send-title');
+  }
+
+  /** @param {string} act @param {any} send @param {any} host → true when the press was this file's. */
+  function press(act, send, host) {
+    var from = /^word-from-(docs|word|pages)$/.exec(act);
+    if (from) {
+      send.wordFrom = from[1];
+      return (StudentPage.paint('#sp-wd-from-title'), true);
+    }
+    if (act === 'word-from-close') {
+      send.wordFrom = null;
+      return (StudentPage.paint('.sp-wd-from-btn'), true);
+    }
+    if (act === 'word-paste') {
+      send.wordFrom = null;
+      send.wordCant = null;
+      var writing = /** @type {any} */ (window).Writing;
+      writing.open(send, host.pieceOf(send.id));
+      return true;
+    }
+    if (act === 'word-replace' || act === 'word-keep') return (answer(send, act === 'word-replace', host), true);
+    if (act === 'send-back' && send.step === 'word') return (back(send), true);
+    if (act === 'word-edit') return (use(send, 'edit', host), true);
+    if (act === 'word-send') return (use(send, 'send', host), true);
+    return false;
+  }
+
+  /** Forget what this file held for a send (a new choice, a new send). @param {any} send */
+  function clear(send) {
+    if (!send) return;
+    send.word = null;
+    send.wordCant = null;
+    send.wordAsk = null;
+    send.wordFrom = null;
+    send.reading = '';
+  }
+
+  return {
+    ACCEPT: ACCEPT,
+    accept: accept,
+    split: split,
+    onFiles: onFiles,
+    choose: choose,
+    press: press,
+    handedIn: K.handedIn,
+    clear: clear,
+    busyHtml: V.busyHtml,
+    /** The line under the ways in, and It's in Google Docs and It's in Word where writing is taken. @param {string} words @param {any} p */
+    hintHtml: function (words, p) {
+      return V.hintHtml(words, SW.on(p));
+    },
+    /** @param {any} send @param {string} acceptAll @param {any} host */
+    extrasHtml: function (send, acceptAll, host) {
+      return V.extrasHtml(send, acceptAll, host.pick);
+    },
+    /** @param {any} send @param {any} at */
+    checkHtml: function (send, at) {
+      return V.checkHtml(send, at, at.pick);
+    },
+    refusal: V.refusal,
+  };
+})();

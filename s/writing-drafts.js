@@ -25,7 +25,7 @@ window.WritingDrafts = (function () {
       var kept = (S.demoWriting || {})[keyOf(w)];
       var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
       var mine = kept
-        ? { doc: kept.doc, rev: kept.rev }
+        ? { doc: kept.doc, rev: kept.rev, savedAt: kept.at || '' }
         : sample
           ? { doc: sample.body, rev: 0, fromSent: true }
           : { doc: M.empty(), rev: 0 };
@@ -36,7 +36,9 @@ window.WritingDrafts = (function () {
       var sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
       var comments = w.revision ? quoted(sent) : [];
-      if (res.draft) return { doc: res.draft.body, rev: res.draft.rev, comments: comments };
+      if (res.draft) {
+        return { doc: res.draft.body, rev: res.draft.rev, comments: comments, savedAt: res.draft.saved_at || '' };
+      }
       if (w.revision && sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true, comments: comments };
       return { doc: M.empty(), rev: 0, comments: comments };
     });
@@ -69,11 +71,16 @@ window.WritingDrafts = (function () {
     if ((kept ? kept.rev : 0) !== w.rev) {
       return Promise.resolve({ ok: false, error: 'changed', draft: { body: kept.doc, rev: kept.rev } });
     }
-    var next = { doc: body, rev: w.rev + 1 };
+    // A body of null deletes the draft, as the route does.
+    var next = body === null ? null : { doc: body, rev: w.rev + 1, at: new Date().toISOString() };
     return new Promise(function (done) {
       window.setTimeout(function () {
         // Signed out meanwhile: the next student's state is not this one's.
         if (!alive()) return done({ ok: false, error: 'signed_out' });
+        if (!next) {
+          delete S.demoWriting[keyOf(w)];
+          return done({ ok: true, rev: 0, deleted: true });
+        }
         S.demoWriting[keyOf(w)] = next;
         done({ ok: true, rev: next.rev, chars: M.charCount(body) });
       }, DEMO_MS);

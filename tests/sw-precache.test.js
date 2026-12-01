@@ -2,24 +2,27 @@
  * Service worker precache list — sw.js.
  *
  * The offline app can only start from files the service worker cached at
- * install. The list is maintained by hand, so it drifted: ten scripts the
- * pages load (offline-queue.js among them) were missing, and the stylesheet
- * was cached as /teacher/styles.css while the pages request
- * /teacher/styles.css?v=3. These tests fail when a page loads something the
- * list doesn't cover, or the list names a file that doesn't exist.
+ * install. The list was kept by hand and drifted: ten scripts the pages
+ * load (offline-queue.js among them) were missing, and the stylesheet was
+ * cached as /teacher/styles.css while the pages request
+ * /teacher/styles.css?v=3. Since Nov 30 the build adds every file the pages
+ * load by a tag (scripts/sw-precache.mjs), and sw.js names only the rest.
+ * These tests fail when a page loads something the built list doesn't cover,
+ * the list names a file that doesn't exist, or sw.js repeats a page's file.
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { resolve, dirname, posix } from 'path';
 import { fileURLToPath } from 'url';
+import { fullUrls, sourceUrls, pageAssets as pageFiles, PAGES } from '../scripts/sw-precache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
 
+// The list as the built site has it: sw.js's own entries and every file the pages load by a tag
+// (scripts/sw-precache.mjs, run by scripts/build.sh).
 function precacheUrls() {
-  const match = swSource.match(/const PRECACHE_URLS = (\[[\s\S]*?\]);/);
-  expect(match).not.toBeNull();
-  return new Function('return ' + match[1])();
+  return fullUrls(swSource, page => readFileSync(resolve(root, page), 'utf-8'));
 }
 
 // Local files a page loads through src= or href=, as absolute URL paths.
@@ -57,6 +60,12 @@ describe('service worker precache list', () => {
     expect(m).not.toBeNull();
     expect(m[1]).toMatch(/^\/shared\/seed-data\.js/);
     expect(urls).toContain(m[1]);
+  });
+
+  it('sw.js names no file a page loads by a tag: the build adds those', () => {
+    const own = sourceUrls(swSource);
+    const fromPages = new Set(PAGES.flatMap(page => pageFiles(readFileSync(resolve(root, page), 'utf-8'), page)));
+    expect(own.filter(url => fromPages.has(url))).toEqual([]);
   });
 
   it('names only files that exist', () => {

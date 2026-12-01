@@ -1,0 +1,303 @@
+// @ts-check
+/* send-word-view.js — what Check and Send draws for a Word file (docs/plans/word-files-plan.md; the board's row
+   "Word Files Become Writing", artboards 63 to 67, as Colin approved them after the student review of Dec 1 2026).
+   s/send-word.js keeps the state; every text is escaped.
+
+   - hintHtml (63): the line under the ways in, then It's in Google Docs and It's in Word.
+   - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
+   - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
+     sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
+   - checkHtml (64): Check Your Writing, Saved in its header; only what needs doing shows (Your highlighting was
+     left out, with Send a PDF); everything else folds into one line, "All 612 words came across. What Changed".
+   - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
+window.SendWordView = (function () {
+  'use strict';
+  var EDIT_ICON = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
+  var TICK = '<path d="M5 12l5 5L20 7"/>';
+  var WARN =
+    '<path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>';
+  var ASK =
+    '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/><path d="M12 17h.01"/>';
+  var COPY =
+    '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
+  var X = '<path d="M18 6L6 18"/><path d="M6 6l12 12"/>';
+  var DOC =
+    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
+  var SWAP =
+    '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>';
+  var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+
+  /** @param {string} s */
+  function esc(s) {
+    return window.WritingHtml.esc(s);
+  }
+  /** @param {string} paths @param {number} [size] */
+  function icon(paths, size) {
+    var n = String(size || 18);
+    return (
+      '<svg viewBox="0 0 24 24" width="' +
+      n +
+      '" height="' +
+      n +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      paths +
+      '</svg>'
+    );
+  }
+  /** @param {number} n @param {string} one @param {string} many */
+  function count(n, one, many) {
+    return n.toLocaleString('en-CA') + ' ' + (n === 1 ? one : many);
+  }
+
+  /** The line under the ways in, and, where a Word file is taken, It's in Google Docs and It's in Word.
+      @param {string} words @param {boolean} word */
+  function hintHtml(words, word) {
+    return (
+      '<p class="sp-send-hint">' +
+      esc(words) +
+      '</p>' +
+      (word
+        ? '<div class="sp-wd-from-btns">' +
+          '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-docs">' +
+          icon(ASK, 16) +
+          '<span>It’s in Google Docs</span></button>' +
+          '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-word">' +
+          icon(ASK, 16) +
+          '<span>It’s in Word</span></button></div>'
+        : '')
+    );
+  }
+
+  /** While a file is being made ready: the Word file's card, or the photos' line. @param {any} send */
+  function busyHtml(send) {
+    if (send.reading) {
+      return (
+        '<section class="sp-wd-file" role="status"><span class="sp-wd-badge" aria-hidden="true">W</span>' +
+        '<span class="sp-wd-file-words"><span class="sp-wd-file-name">Opening ' +
+        esc(send.reading) +
+        '</span><span class="sp-wd-file-what">On this phone. It isn’t sent yet.</span></span></section>'
+      );
+    }
+    return send.busy ? '<p class="sp-send-msg" role="status">Getting your photos ready…</p>' : '';
+  }
+
+  /* Each kind of file that can't become writing (65): its icon, what it is, and where to open it to copy. */
+  var CANT = {
+    pages: [DOC, 'A Pages File', 'Open it in Pages.'],
+    old_doc: [DOC, 'An Older Word File', 'Open it in Word.'],
+    locked: [LOCK, 'This File Is Locked', 'Your school or a password locked it. Open it.'],
+    macros: [DOC, 'A Word File With Macros', 'Open it in Word.'],
+    too_long: [
+      DOC,
+      'Longer Than 60,000 Characters',
+      'That is about 10,000 words. Open it and copy the part your teacher asked for, or send it as a PDF.',
+    ],
+    no_words: [DOC, 'No Words in This File', 'Send it as a PDF instead.'],
+    too_big: [DOC, 'Bigger Than 20 MB', 'Open it.'],
+    no_reader: [DOC, 'Couldn’t Open It', 'Check your internet and try again, or open it.'],
+  };
+  var NOT_WORD = [DOC, 'Not a Word Document', 'Open it.'];
+
+  /** A file that can't become writing (65): Paste It Here first, then Choose Another File (or, for one too
+      long, Choose a PDF Instead). @param {any} send @param {string} accept @param {function} pick */
+  function cantHtml(send, accept, pick) {
+    var c = send.wordCant;
+    if (!c) return '';
+    var says = CANT[/** @type {keyof typeof CANT} */ (c.reason)] || NOT_WORD;
+    var copy = c.reason === 'too_long' || c.reason === 'no_words' ? '' : ' ' + window.SendWordFrom.copySteps();
+    var second =
+      c.reason === 'too_long' || c.reason === 'no_words'
+        ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
+        : pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
+    return (
+      '<section class="sp-wd-cant" role="alert" tabindex="-1"><div class="sp-wd-file">' +
+      '<span class="sp-wd-badge sp-wd-badge-cant" aria-hidden="true">' +
+      icon(says[0], 24) +
+      '</span><span class="sp-wd-file-words"><span class="sp-wd-file-name">' +
+      esc(c.name) +
+      '</span><span class="sp-wd-file-what sp-wd-cant-what">' +
+      esc(says[1]) +
+      '</span></span></div><p class="sp-wd-cant-how">' +
+      esc(says[2] + copy) +
+      '</p><button type="button" class="sp-btn sp-btn-primary sp-wd-paste" data-act="word-paste">' +
+      icon(COPY) +
+      '<span>Paste It Here</span></button>' +
+      second +
+      '</section>'
+    );
+  }
+
+  /** Replace Your Writing? (67). @param {any} ask */
+  function askHtml(ask) {
+    var day = '';
+    if (ask.savedAt) {
+      var d = new Date(ask.savedAt);
+      if (!isNaN(d.getTime())) day = d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    }
+    return (
+      '<div class="sp-wd-sheet-back" aria-hidden="true"></div>' +
+      '<section class="sp-wd-ask" role="alertdialog" aria-modal="true" aria-labelledby="sp-wd-ask-title" aria-describedby="sp-wd-ask-words">' +
+      '<h2 class="sp-wd-ask-title" id="sp-wd-ask-title" tabindex="-1">Replace Your Writing?</h2>' +
+      '<p class="sp-wd-ask-words" id="sp-wd-ask-words">You already have writing here' +
+      (day ? ', with changes you made on ' + esc(day) : '') +
+      '. ' +
+      esc(ask.name) +
+      ' would take its place.</p>' +
+      '<button type="button" class="sp-btn sp-btn-primary sp-wd-ask-btn" data-act="word-replace">' +
+      icon(SWAP) +
+      '<span>Replace It</span></button>' +
+      '<button type="button" class="sp-btn sp-btn-tint sp-wd-ask-btn" data-act="word-keep">' +
+      icon(X) +
+      '<span>Keep What I Have</span></button></section>'
+    );
+  }
+
+  /** What can't become writing, the sheet, and the question: each only while it is up.
+      @param {any} send @param {string} accept @param {function} pick */
+  function extrasHtml(send, accept, pick) {
+    return (
+      cantHtml(send, accept, pick) +
+      (send.wordFrom ? window.SendWordFrom.html(send.wordFrom) : '') +
+      (send.wordAsk ? askHtml(send.wordAsk) : '')
+    );
+  }
+
+  /** What changed, folded under the one line. @param {any} word */
+  function changed(word) {
+    var found = word.pages.length;
+    return [
+      found ? count(found, 'picture goes', 'pictures go') + ' after your writing, as photos.' : '',
+      word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
+      word.notes ? count(word.notes, 'footnote is', 'footnotes are') + ' now at the end.' : '',
+      'Fonts and colours were left out.',
+      word.tracked ? 'Tracked changes are shown as accepted.' : '',
+      word.comments ? 'Word comments were left out.' : '',
+    ]
+      .filter(Boolean)
+      .map(function (l) {
+        return '<li>' + esc(l) + '</li>';
+      })
+      .join('');
+  }
+
+  /** What didn't come across, in one amber row with Send a PDF; '' when everything did. @param {any} word @param {function} pick */
+  function missed(word, pick) {
+    var lines = [
+      word.equations ? count(word.equations, 'equation', 'equations') + ' didn’t come across.' : '',
+      word.highlight ? 'Your highlighting was left out.' : '',
+    ].filter(Boolean);
+    if (!lines.length) return '';
+    return (
+      '<div class="sp-wd-warn">' +
+      icon(WARN, 16) +
+      '<span class="sp-wd-warn-words">' +
+      lines.map(esc).join(' ') +
+      '</span>' +
+      pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {}) +
+      '</div>'
+    );
+  }
+
+  /** Saved · Not Sent Yet, as the recording screens say it; Saving… while it goes in; Not Saved if it didn't. @param {any} word */
+  function status(word) {
+    if (word.saving) return '<p class="sp-wd-status" role="status">Saving…</p>';
+    if (!word.saved) return '<p class="sp-wd-status sp-wd-status-off" role="status">Not Saved</p>';
+    return '<p class="sp-wd-status sp-wd-status-ok" role="status">' + icon(TICK, 14) + 'Saved · Not Sent Yet</p>';
+  }
+
+  /** The pictures that go along, as small photos under the writing, so the send button's count is no surprise. @param {any} word */
+  function picturesHtml(word) {
+    if (!word.pages.length) return '';
+    return (
+      '<section class="sp-wd-pics" aria-label="Pictures From Your File"><h2 class="sp-wd-pics-title">' +
+      esc(count(word.pages.length, 'Picture', 'Pictures') + ' From Your File') +
+      '</h2><ol class="sp-wd-pics-row">' +
+      word.pages
+        .map(function (/** @type {any} */ pg, /** @type {number} */ i) {
+          return (
+            '<li><img class="sp-wd-pic" src="' +
+            esc(pg.thumbUrl || pg.url) +
+            '" alt="' +
+            esc('Picture ' + (i + 1)) +
+            '"></li>'
+          );
+        })
+        .join('') +
+      '</ol></section>'
+    );
+  }
+
+  /** Check Your Writing (64). @param {any} send @param {{late: boolean, head: function}} at @param {function} pick */
+  function checkHtml(send, at, pick) {
+    var word = send.word;
+    var n = send.pages.length + word.pages.length;
+    var label = at.late ? 'Send Late' : n ? 'Send My Writing and ' + count(n, 'Photo', 'Photos') : 'Send My Writing';
+    var off = word.saving ? ' disabled' : '';
+    var all = (word.left || word.equations ? '' : 'All ') + count(word.words, 'word', 'words') + ' came across.';
+    return (
+      at.head('Check Your Writing', 'From ' + word.name, status(word)) +
+      '<div class="sp-wd-said">' +
+      missed(word, pick) +
+      '<details class="sp-wd-more"><summary>' +
+      icon(TICK, 16) +
+      '<span>' +
+      esc(all) +
+      '</span><span class="sp-wd-more-link">What Changed</span></summary><ul class="sp-wd-changed">' +
+      changed(word) +
+      '</ul></details>' +
+      '<p class="sp-wd-teacher">' +
+      esc('Your teacher also gets ' + word.name + '.') +
+      '</p></div>' +
+      '<div class="sp-wr-sheet sp-wd-sheet-words" role="article" aria-label="Your writing from the Word file">' +
+      window.WritingHtml.toHTML(word.doc) +
+      '</div>' +
+      picturesHtml(word) +
+      (word.message ? '<p class="sp-send-msg sp-msg sp-wd-msg" role="alert">' + esc(word.message) + '</p>' : '') +
+      '<div class="sp-send-foot sp-wd-foot"><button type="button" class="sp-btn sp-btn-line sp-wd-edit" data-act="word-edit"' +
+      off +
+      '>' +
+      icon(EDIT_ICON) +
+      '<span>Edit</span></button><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-wd-go" data-act="word-send"' +
+      off +
+      '>' +
+      esc(label) +
+      '</button></div>'
+    );
+  }
+
+  /** What a refused photo or PDF says. "Save it as a PDF first" is the plan's; the rest are the build's.
+      @param {any} res PhotoShrink's refusal @param {{pdf: number, max: number}} at the PDF and send page limits */
+  function refusal(res, at) {
+    // PhotoShrink.REASONS' values, named here so the words do not wait on the file.
+    var R = {
+      OFFICE: 'office',
+      NO_DECODER: 'no_decoder',
+      UNREADABLE: 'unreadable',
+      TOO_MANY_PAGES: 'too_many_pages',
+      PDF_TOO_LARGE: 'pdf_too_large',
+    };
+    if (res.reason === R.OFFICE) return 'Save it as a PDF first, then choose the PDF.';
+    if (res.kind === 'pdf' && res.reason === R.UNREADABLE && res.locked) {
+      return 'This PDF has a password. Save a copy without one, then choose it here.';
+    }
+    if (res.kind === 'pdf' && res.reason === R.NO_DECODER) {
+      return 'That PDF couldn’t be opened. Check your internet and try again.';
+    }
+    // A PDF over its own limit (20 pages, ruling 18), when more than that would still fit in the send.
+    if (res.reason === R.TOO_MANY_PAGES && res.kind === 'pdf' && res.limit === at.pdf) {
+      return 'A PDF can have ' + at.pdf + ' pages at most.';
+    }
+    if (res.kind === 'heic' && res.reason === R.NO_DECODER) return 'Take the photo here, or save it as a JPEG first.';
+    if (res.reason === R.TOO_MANY_PAGES) return 'You can send ' + at.max + ' pages at most.';
+    if (res.reason === R.PDF_TOO_LARGE) return 'That PDF is too big to send. It can be 20 MB at most.';
+    return 'That file couldn’t be used. Try another photo.';
+  }
+
+  return {
+    hintHtml: hintHtml,
+    busyHtml: busyHtml,
+    extrasHtml: extrasHtml,
+    checkHtml: checkHtml,
+    refusal: refusal,
+  };
+})();

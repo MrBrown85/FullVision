@@ -8,7 +8,7 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 - `docs/testing.md`: what to run before the pull request opens. Every item in it applies.
 - `docs/design.md`: for anything a teacher or student sees.
 - `docs/migrations.md`: for anything that touches SQL or an edge function.
-- The plan in `docs/plans/` and the `docs/DECISIONS.md` entries the brief names. Follow them as written; if what you find disagrees with them, stop and say so rather than changing the plan to fit.
+- The plan in `docs/plans/` and the decisions the brief names (`docs/DECISIONS.md` entries, or files in `docs/decisions/`). A new decision goes in its own file in `docs/decisions/` (its README), never at the end of `DECISIONS.md`. Follow them as written; if what you find disagrees with them, stop and say so rather than changing the plan to fit.
 
 ## How to work
 

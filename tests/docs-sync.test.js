@@ -55,6 +55,47 @@ describe('docs/DECISIONS.md', () => {
   });
 });
 
+describe('docs/DECISIONS.md is closed', () => {
+  it('gains no entry dated after 2026-11-30: a new decision is its own file in docs/decisions/', () => {
+    const late = [...read('docs/DECISIONS.md').matchAll(/^## .*\((\d{4}-\d{2}-\d{2})\)\s*$/gm)]
+      .filter(m => m[1] > '2026-11-30')
+      .map(m => m[0]);
+    expect(late).toEqual([]);
+  });
+});
+
+describe('docs/decisions/', () => {
+  const files = readdirSync(new URL('../docs/decisions/', import.meta.url)).filter(f => f.endsWith('.md'));
+  const entries = files.filter(f => f !== 'README.md');
+
+  it('is one file per decision, named by its date and titled with the same date', () => {
+    const bad = entries.filter(f => {
+      const m = /^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.exec(f);
+      if (!m || m[1] <= '2026-11-30') return true;
+      const first = read('docs/decisions/' + f).split('\n')[0];
+      return !first.startsWith('# ') || !first.endsWith('(' + m[1] + ')');
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it('links only to files in the repo', () => {
+    const broken = files.flatMap(f =>
+      [...read('docs/decisions/' + f).matchAll(/\]\(([^)#:]+)\)/g)]
+        .map(m => m[1])
+        .filter(link => {
+          try {
+            readFileSync(new URL('../docs/decisions/' + link, import.meta.url));
+            return false;
+          } catch (e) {
+            return true;
+          }
+        })
+        .map(link => f + ' → ' + link),
+    );
+    expect(broken).toEqual([]);
+  });
+});
+
 describe('the work list', () => {
   it('no doc calls codex.md or HANDOFF.md the current work list', () => {
     ['README.md', 'CLAUDE.md', 'docs/ARCHITECTURE.md'].forEach(rel => {

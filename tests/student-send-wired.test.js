@@ -225,7 +225,10 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(dev.kept.rows.size).toBe(0);
 
     await page.click('[data-act="send-done"]');
-    expect(routes(page)).toEqual([
+    // Check and Send asks for the piece's writing draft as it opens (Write It Here's card), once, before the send.
+    expect(routes(page).filter(r => r === 'writing')).toHaveLength(1);
+    expect(routes(page).indexOf('writing')).toBeLessThan(routes(page).indexOf('send-start'));
+    expect(routes(page).filter(r => r !== 'writing')).toEqual([
       'card',
       'verify',
       'page',
@@ -456,7 +459,7 @@ describe('a send survives a reload, within its two hours', () => {
     // Those are two chains running at once, so `group-work` may land anywhere after `feedback`: each
     // chain's own order is held, never how the two interleave (it flipped in CI, Nov 25 2026).
     const seen = routes(again);
-    expect(seen.filter(r => r !== 'group-work')).toEqual([
+    expect(seen.filter(r => r !== 'group-work' && r !== 'writing')).toEqual([
       'page',
       'bulletins',
       'quiz-list',
@@ -492,7 +495,17 @@ describe('a send survives a reload, within its two hours', () => {
     dev.clock = () => finishBy + 60 * 1000;
     const again = await dev.open('');
     expect(text(again, '#sp-send-title')).toBe('Not sent');
-    expect(routes(again)).toEqual(['page', 'bulletins', 'quiz-list', 'work', 'forms', 'feedback', 'group-work']);
+    // The draft Check and Send asks for runs beside `feedback`'s chain, so it is held apart from the order.
+    expect(routes(again).filter(r => r !== 'writing')).toEqual([
+      'page',
+      'bulletins',
+      'quiz-list',
+      'work',
+      'forms',
+      'feedback',
+      'group-work',
+    ]);
+    expect(routes(again).filter(r => r === 'writing')).toHaveLength(1);
     await again.click('[data-act="send-restart"]');
     expect(text(again, '#sp-send-title')).toBe('Sent to Your Teacher');
     expect(bodyOf(again, 'send-start')[0].request_id).not.toBe(request);

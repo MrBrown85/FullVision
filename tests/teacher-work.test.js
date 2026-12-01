@@ -7,6 +7,7 @@
  */
 import './setup.js';
 import { readFileSync } from 'fs';
+import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -454,11 +455,12 @@ describe('an offline student or assessment gets its server id', () => {
 describe('the phone has the photo modules', () => {
   it('the phone, its offline copy and its tests load photo-shrink.js and photo-queue.js', () => {
     const phone = readFileSync('teacher-mobile/index.html', 'utf-8');
-    const sw = readFileSync('sw.js', 'utf-8');
+    // The offline copy as the build makes it (scripts/sw-precache.mjs).
+    const sw = fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'));
     const setup = readFileSync('tests/setup-mobile.js', 'utf-8');
     ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
       expect(phone).toContain('<script src="../shared/' + f + '"></script>');
-      expect(sw).toContain("'/shared/" + f + "'");
+      expect(sw).toContain('/shared/' + f);
       expect(setup).toContain("load('shared/" + f + "')");
     });
     // Before the phone's own modules, which use them.

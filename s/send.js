@@ -55,6 +55,7 @@
   var urls = []; // object addresses made for pages on this device, let go after Done
   var prepareFn = null; // tests pass their own PhotoShrink.prepare
   var SW = window.SendWriting; // Write Your Work (s/send-writing.js): with studentWriting off, its hooks do nothing
+  var SWD = window.SendWord; // a Word file becomes writing (s/send-word.js), wherever writing is taken
   var clock = function () {
     return Date.now();
   };
@@ -358,33 +359,6 @@
 
   /* ── Adding pages ────────────────────────────────────────────── */
 
-  // What a refused file says. "Save it as a PDF first" is the plan's; the rest are mine.
-  function refusal(res) {
-    // PhotoShrink.REASONS' values, named here so the words do not wait on the file.
-    var R = {
-      OFFICE: 'office',
-      NO_DECODER: 'no_decoder',
-      UNREADABLE: 'unreadable',
-      TOO_MANY_PAGES: 'too_many_pages',
-      PDF_TOO_LARGE: 'pdf_too_large',
-    };
-    if (res.reason === R.OFFICE) return 'Save it as a PDF first, then choose the PDF.';
-    if (res.kind === 'pdf' && res.reason === R.UNREADABLE && res.locked) {
-      return 'This PDF has a password. Save a copy without one, then choose it here.';
-    }
-    if (res.kind === 'pdf' && res.reason === R.NO_DECODER) {
-      return 'That PDF couldn’t be opened. Check your internet and try again.';
-    }
-    // A PDF over its own limit (20 pages, ruling 18), when more than that would still fit in the send.
-    if (res.reason === R.TOO_MANY_PAGES && res.kind === 'pdf' && res.limit === PDF_PAGES) {
-      return 'A PDF can have ' + PDF_PAGES + ' pages at most.';
-    }
-    if (res.kind === 'heic' && res.reason === R.NO_DECODER) return 'Take the photo here, or save it as a JPEG first.';
-    if (res.reason === R.TOO_MANY_PAGES) return 'You can send ' + MAX_PAGES + ' pages at most.';
-    if (res.reason === R.PDF_TOO_LARGE) return 'That PDF is too big to send. It can be 20 MB at most.';
-    return 'That file couldn’t be used. Try another photo.';
-  }
-
   /* shared/photo-shrink.js and shared/photo-readers.js are fetched only
      when a send opens, so a slip or a page that sends nothing never loads
      them. photo-readers.js fetches pdf.js (vendor/pdfjs/) itself, and only
@@ -455,7 +429,7 @@
         var fit = Math.max(1, Math.min(PDF_PAGES, room - made.length));
         return StudentPage.whileCurrent(prepare(file, { maxPages: fit, openPdf: openPdf() })).then(function (res) {
           if (!res || !res.ok) {
-            why = refusal(res || {});
+            why = SWD.refusal(res || {}, { pdf: PDF_PAGES, max: MAX_PAGES });
             return;
           }
           if (made.length + res.pages.length > room) {
@@ -512,8 +486,8 @@
       height: pg.height,
       url: objectUrl(pg.blob),
       thumbUrl: objectUrl(pg.thumb),
-      // Only a photo is checked for blur: a PDF's page is as sharp as it was made.
-      blurry: from !== 'pdf' && !!pg.blurry,
+      // Only a photo is checked for blur: a PDF's page, or a Word file's picture, is as sharp as it was made.
+      blurry: from !== 'pdf' && from !== 'word' && !!pg.blurry,
       from: from,
       sent: false,
       fileId: '', // the server's id for it, once a start has named it
@@ -1663,7 +1637,7 @@
   }
 
   function acceptFor(p) {
-    return p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*';
+    return (p.send && p.send.takes === 'photos_files' ? 'image/*,application/pdf' : 'image/*') + SWD.accept(p);
   }
 
   function head(title, sub, under) {
@@ -1797,14 +1771,14 @@
         ? // Sending Late: one amber panel with a clock.
           '<div class="sp-send-late-panel">' +
           icon(CLOCK, 20, 2.2) +
-          '<div class="sp-send-late-words">' +
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
-          '<p class="sp-send-late" role="note">This will be marked Late.</p></div></div>'
+          '</div>'
         : '') +
       SW.cardHtml(send, p) +
       (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
-      (send.busy ? '<p class="sp-send-msg" role="status">Getting your photos ready…</p>' : '') +
+      SWD.busyHtml(send) +
       (send.message ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.message) + '</p>' : '') +
+      SWD.extrasHtml(send, accept, wordHost) +
       (full
         ? '<p class="sp-send-hint">You can send ' + send.room + ' pages at most.</p>'
         : n
@@ -1813,9 +1787,8 @@
             pickHtml('Use the Camera', 'sp-btn-primary', 'image/*', { capture: true }) +
             pickHtml('Choose a File', 'sp-btn-tint', accept, { multiple: true }) +
             SW.startHtml(send, p) +
-            '<p class="sp-send-hint">' +
-            esc(SW.hint(p)) +
-            '</p></div>') +
+            SWD.hintHtml(SW.hint(p), p) +
+            '</div>') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
       window.SendNote.html(send.note, NOTE_MAX) +
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
@@ -1973,7 +1946,9 @@
               ? expiredHtml(send, p)
               : send.step === 'blurry'
                 ? blurryHtml(send, p)
-                : checkHtml(send, p);
+                : send.step === 'word' && send.word
+                  ? SWD.checkHtml(send, { late: !!p.send.lateNow, head: head, pick: pickHtml })
+                  : checkHtml(send, p);
     return (
       '<main class="sp-main sp-send' +
       (send.step === 'blurry' ? ' sp-send-dark' : '') +
@@ -1983,6 +1958,23 @@
       '</main>'
     );
   }
+
+  /* What s/send-word.js uses of this file's own. */
+  /** @type {any} */ var wordHost = {
+    whenReady: whenShrinkIsIn,
+    pageOf: pageOf,
+    current: current,
+    pieceOf: pieceOf,
+    pick: pickHtml,
+  };
+  wordHost.addFiles = addFiles;
+  wordHost.go = go.bind(null, false);
+  wordHost.state = function () {
+    return S;
+  };
+  wordHost.prepare = function () {
+    return prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
+  };
 
   /* ── Presses ─────────────────────────────────────────────────── */
 
@@ -2011,7 +2003,7 @@
     if (act === 'send-replace') return ask('replace', attr('data-piece'));
     if (act === 'send-ask-yes') return answer(true);
     if (act === 'send-ask-no') return answer(false);
-    if (S.screen !== 'send' || !S.send) return;
+    if (S.screen !== 'send' || !S.send || SWD.press(act, S.send, wordHost)) return;
     if (act === 'send-back' || act === 'send-done') return back();
     if (act === 'send-remove') return remove(attr('data-page'));
     if (act === 'send-go') return go(false);
@@ -2061,6 +2053,8 @@
     var files = Array.prototype.slice.call(el.files || []);
     var retake = el.getAttribute('data-retake') || '';
     el.value = '';
+    var word = SWD.onFiles(S.send, files, retake, wordHost); // a Word file becomes writing
+    if (word) return word;
     var at = -1;
     if (retake) {
       S.send.pages.forEach(function (pg, k) {

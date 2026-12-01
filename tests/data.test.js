@@ -1925,7 +1925,9 @@ describe('data-idempotency-keys', () => {
       // migrations/20261031_comment_template.sql, live once it is applied),
       // set_rubric_printed from migrations/20261102_rubric_print.sql, and
       // move_rubric_scores from migrations/20261102_move_rubric_scores.sql,
-      // and submit_support_report from migrations/20261105_support_report.sql.
+      // and submit_support_report from migrations/20261105_support_report.sql,
+      // and save_push_subscription / delete_push_subscription from
+      // migrations/2026113002_app_icon_push.sql.
       // Keep in lockstep with the database.
       expect(Object.keys(FV_IDEMPOTENT_RPCS).sort()).toEqual([
         'add_criterion_comment',
@@ -1939,6 +1941,7 @@ describe('data-idempotency-keys', () => {
         'create_student_and_enroll',
         'delete_comment_template',
         'delete_guardian',
+        'delete_push_subscription',
         'delete_questionnaire',
         'delete_report_issue',
         'delete_report_template',
@@ -1954,6 +1957,7 @@ describe('data-idempotency-keys', () => {
         'remove_section',
         'restore_section',
         'save_comment_template',
+        'save_push_subscription',
         'save_report_template',
         'save_score_report_note',
         'set_questionnaire_on',

@@ -1195,10 +1195,10 @@
 
   /* ── The session on this device ────────────────────────────── */
 
-  /* { token, expires, enrollment, active, size, kept }: the session this tab is showing. `active`
-     is when the student last touched the page; `size` the Text Size chosen in Settings, which goes
-     with the session. `kept` is true once it is in localStorage, where the next visit and the
-     device's other tabs read it. Nothing else of the card path is stored. */
+  /* { token, expires, enrollment, active, size, badge, kept }: the session this tab is showing. `active`
+     is when the student last touched the page; `size` the Text Size and `badge` the App Icon Count chosen
+     in Settings, which go with the session. `kept` is true once it is in localStorage, where the next
+     visit and the device's other tabs read it. Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
   // No touch, key, pointer or scroll for this long ends the session, as Done does (Colin, Nov 10).
   var IDLE_MS = 15 * 60 * 1000;
@@ -1232,6 +1232,7 @@
       if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
       var stored = { token: v.t, expires: String(v.x || ''), enrollment: v.e, active: Number(v.a) || 0, kept: true };
       stored.size = sizeOf(v.z);
+      stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
       return endsAt(stored) == null ? null : stored;
     } catch (e) {
       return null; // no storage (a private window): the session lasts while this tab is open
@@ -1283,7 +1284,8 @@
   function write(s) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
     var z = sizeOf(s.size) || undefined;
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z }));
+    var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
     wrote = s.active || 0;
   }
 
@@ -2283,12 +2285,9 @@
     });
   }
 
-  /* The routes s/send.js asks for the class on screen (S5-W1): work,
-     send-start, replace, send-finish, unsend and file-links. The device's
-     session is added here, in the body as every card route sends it, and
-     the token goes nowhere else. A real card only. A send names its own
-     student (`enrollment`): when someone else is signed in now, nothing is
-     asked, so one student's send is never started under another's session. */
+  /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
+     added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
+     nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
   var CLASS_ROUTES = {
     work: 1,
     'send-start': 1,
@@ -2312,24 +2311,27 @@
     'revise-unsend': 1,
     'group-work': 1,
     'group-links': 1,
-    // A handout's pages (Handouts and Links; s/handouts.js).
+    // Handouts (s/handouts.js): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
     'handout-links': 1,
-    // A handout file, a web page, a text file or an EPUB (2026111706; s/handouts.js).
     'handout-file': 1,
-    // A PDF handout's original file, for Open as PDF (2026112408; s/handouts.js).
     'handout-original': 1,
     // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.js).
     bulletins: 1,
     'bulletin-seen': 1,
     'bulletin-react': 1,
     'bulletin-files': 1,
-    // Quizzes: which pieces are quizzes, open, save an answer, send (docs/plans/quizzes-plan.md Q3b; s/quiz.js).
+    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.js), and once returned what came back (Q5b).
     quiz: 1,
     'quiz-save': 1,
     'quiz-send': 1,
     'quiz-list': 1,
-    // What came back, once a quiz is returned (Q5b; the route is Q5a's, quiz-routes.ts).
     'quiz-result': 1,
+    // Write Your Work (2026112702; s/writing-drafts.js, s/send-writing.js): missing until Dec 1 2026.
+    writing: 1,
+    'writing-save': 1,
+    'writing-send': 1,
+    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
+    'original-finish': 1,
   };
   function askClass(route, body, enrollment) {
     if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
@@ -2385,10 +2387,10 @@
     }
     adding = null;
     if (res.session_token) {
-      // The same student, so the Text Size they chose stays.
-      var size = session.size;
+      // The same student, so the Text Size and the App Icon Count they chose stay.
+      var chose = { size: session.size, badge: session.badge };
       session = { token: String(res.session_token), expires: '', enrollment: e, active: Date.now(), kept: false };
-      session.size = size;
+      Object.assign(session, chose);
     }
     session.enrollment = e;
     if (res.expires_at) session.expires = String(res.expires_at);
@@ -2623,6 +2625,14 @@
   StudentPage.formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   StudentPage.sessionRefused = pageRefused;
+  // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
+  StudentPage.iconCount = function (on) {
+    if (session && typeof on === 'boolean') {
+      session.badge = on;
+      keepSize();
+    }
+    return session ? session.badge : null;
+  };
 
   StudentPage.addScreens({
     file: 'app',

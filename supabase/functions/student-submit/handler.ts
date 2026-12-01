@@ -36,6 +36,7 @@ import { BULLETIN_ROUTES, makeBulletinRoutes } from './bulletin-routes.ts';
 import { QUIZ_ROUTES, makeQuizRoutes } from './quiz-routes.ts';
 // Write Your Work: the draft, its saves and a send with writing (writing-routes.ts).
 import { MAX_REQUEST as MAX_WRITING_REQUEST, WRITING_ROUTES, makeWritingRoutes } from './writing-routes.ts';
+import { ORIGINAL_ROUTES, makeOriginalRoutes } from './original-routes.ts';
 
 export type Db = {
   // One statement (card-routes.ts and the other route files) with its parameters. Gives back the function's reply.
@@ -243,6 +244,13 @@ export function makeHandler(opts: Options) {
   const bulletinRoute = makeBulletinRoutes({ db: opts.db, store: opts.store || null });
   const quizRoute = makeQuizRoutes({ db: opts.db });
   const writingRoute = makeWritingRoutes({ db: opts.db, store: opts.store || null, log, removal });
+  const originalRoute = makeOriginalRoutes({
+    db: opts.db,
+    store: opts.store || null,
+    log,
+    removal,
+    whoIs: opts.whoIs || null,
+  });
   const revisionRoute = makeRevisionRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const sendRoute = makeSendRoutes({
     removal,
@@ -316,7 +324,9 @@ export function makeHandler(opts: Options) {
                       ? quizRoute
                       : Object.hasOwn(WRITING_ROUTES, route)
                         ? writingRoute
-                        : null;
+                        : Object.hasOwn(ORIGINAL_ROUTES, route)
+                          ? originalRoute
+                          : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
       return reply(500, { ok: false, error: 'server' }, origin);

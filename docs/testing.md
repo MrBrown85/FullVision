@@ -23,11 +23,12 @@ The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a ch
 
 ### A new file must be registered
 
-- A new JavaScript file starts with `// @ts-check` and is added to `tsconfig.json` ("files") and `scripts/typecheck-ratchet.json` ("checked").
-- A new script tag also goes in `sw.js`'s precache list, in `tests/setup.js` when the unit tests load it, and in `docs/ARCHITECTURE.md`'s list in `teacher/app.html`'s order (`tests/docs-sync.test.js` checks it). For the phone: `teacher-mobile/index.html` and `tests/setup-mobile.js`. For the student page: the list of scripts in `tests/student-card.test.js`.
+- A new JavaScript file starts with `// @ts-check`. That is all the type check needs: `tsconfig.json` reads the folders, not a list of files, and `scripts/typecheck-ratchet.json` lists only the files not yet checked (a list that only shrinks).
+- A file a page loads by a tag is precached by the build (`scripts/sw-precache.mjs`), so it needs no line in `sw.js`. Only a file no page names by a tag (one loaded on demand, a picture, a font) is written into `sw.js`'s list; `tests/sw-precache.test.js` fails if one is missing, or if `sw.js` repeats a page's file.
+- A new script tag also goes in `tests/setup.js` when the unit tests load it, and in `docs/ARCHITECTURE.md`'s list in `teacher/app.html`'s order (`tests/docs-sync.test.js` checks it). For the phone: `teacher-mobile/index.html` and `tests/setup-mobile.js`. For the student page: the list of scripts in `tests/student-card.test.js`.
 - A new `Grader` action is listed in `tests/grader.test.js`, `tests/grade-return-data.test.js` and `scripts/differential/writers.mjs`.
 - File and function size limits (`tests/file-size.test.js`, `tests/function-size.test.js`; DECISIONS "Size limits for new code") only shrink. A file at its limit means the new code goes in a new file. Raising a number is a visible edit with a reason (`npm run size -- --update`).
-- Two pull requests that each add a file both touch `sw.js`, `tsconfig.json` and the ratchet. The second merges `main` and runs the ratchet again before it merges.
+- Two pull requests that each add a file still both touch the page that loads it (`teacher/app.html`, in load order) and, when tested, `tests/setup.js`. Those lists stay by hand because their order is the load order.
 
 ### Layout and fit tests run in a wide font too
 
@@ -96,6 +97,6 @@ Colin, Nov 29 2026: "For everything we do from now on, there must be type checki
 - **After every edit** a Claude session makes to a file the check reads (app code under `shared/`, `teacher/`, `teacher-mobile/` and `s/`, `types/*.d.ts`, `tsconfig.json`, the ratchet list), as a PostToolUse hook in `.claude/settings.json`. Errors go back to the session as the edit's result; fix them before moving on.
 - **Before every commit** that stages such a file, whoever or whatever makes it, through `.githooks/pre-commit`. A failing check stops the commit. `npm install` turns it on (`prepare` sets `core.hooksPath`); run `git config core.hooksPath .githooks` in a checkout made before then.
 
-The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers only the files on the ratchet's checked list: a file still on `notYetChecked` is not type-checked, so an error made in one is not caught until the file moves over.
+The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers every file that starts with `// @ts-check`: a file still on `notYetChecked` is not type-checked, so an error made in one is not caught until the file moves over.
 
 Like the guard, a failure inside the script itself lets the edit or commit through. Its cases are in `tests/hooks-typecheck.test.js`.

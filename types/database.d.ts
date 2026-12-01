@@ -3384,6 +3384,56 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_original: {
+        Row: {
+          added_by: string
+          bytes: number
+          course_id: string
+          path: string
+          ready_at: string | null
+          sha256: string | null
+          started_at: string
+          status: string
+          submission_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          bytes: number
+          course_id: string
+          path: string
+          ready_at?: string | null
+          sha256?: string | null
+          started_at?: string
+          status: string
+          submission_id: string
+        }
+        Update: {
+          added_by?: string
+          bytes?: number
+          course_id?: string
+          path?: string
+          ready_at?: string | null
+          sha256?: string | null
+          started_at?: string
+          status?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_original_course_id_fkey"
+            columns: ["course_id"]
+            referencedRelation: "course"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_original_submission_id_fkey"
+            columns: ["submission_id"]
+            referencedRelation: "submission"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submission_writing: {
         Row: {
           body: NonNullable<Json>
@@ -4307,6 +4357,16 @@ export type Database = {
         }
         Returns: Json
       }
+      add_student_writing: {
+        Args: {
+          p_assessment_id: string
+          p_body: Json
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_mode?: string
+        }
+        Returns: Json
+      }
       answer_reflection: {
         Args: {
           p_answer: string
@@ -4496,6 +4556,10 @@ export type Database = {
       delete_observation_template: {
         Args: { p_id: string }
         Returns: undefined
+      }
+      delete_push_subscription: {
+        Args: { p_endpoint: string; p_idempotency_key?: string }
+        Returns: Json
       }
       delete_questionnaire: {
         Args: { p_id: string; p_idempotency_key?: string }
@@ -4977,6 +5041,15 @@ export type Database = {
           p_file_id: string
           p_idempotency_key?: string
           p_marks: Json
+        }
+        Returns: Json
+      }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_idempotency_key?: string
+          p_p256dh: string
         }
         Returns: Json
       }

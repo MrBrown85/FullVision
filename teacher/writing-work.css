@@ -123,3 +123,14 @@
 .ww-glance-writing .wr-thumb-line {
   -webkit-line-clamp: 6;
 }
+/* Download the Word File (Colin, Dec 1 2026): on the writing's sheet, top right, when the Word file it came from
+   is kept. It saves the file; the writing is what is graded. */
+.grader-original {
+  position: absolute;
+  z-index: 3;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+}

@@ -37,7 +37,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
 - Entry point: `teacher/app.html`
 - Router: `teacher/router.js`
 - Main page modules:
-  - `page-dashboard.js`; its Class Settings screen is `dash-class-manager.js`, which reads a roster file a teacher imports (CSV or tab text, column matching) through `cm-roster-file.js` and its dates through `cm-roster-dates.js`, with pronouns a Gender column suggests and what a row changes on a student already there in `cm-import-pronouns.js`, and draws the block picker and the first screen for a teacher with no classes through `cm-block-picker.js`, and draws its Where These Appear help panel through `cm-std-help.js`, and its Reporting Terms section through `cm-terms.js` (where a class's terms start, the generic layouts and the New Class wizard's draft, in `cm-terms-start.js`), and the Grading tab's preset sentences and draggable Course Percentage bar through `cm-grading-bars.js`, and its Points and Proficiency ruler, locked until Edit, through `cm-pts-model.js` (the numbers and rules), `cm-pts-ruler.js` (drawn), `cm-pts-edit.js` (the draft and its buttons), `cm-pts-save.js` (Save, its question and Check With a Student's notes) and `cm-pts-pointer.js` (drag, the pull on a locked marker, previewing a preset); `calc-scale.js` works grades out under a draft scale for one call (`withGradingScale`). Its middle row is `rowHtml` in `dash-overview.js`, fitted to the screen by `dash-row-fit.js` (the sizing rules, pure) and `dash-row-size.js` (reads the page and writes the sizes; `DashOverview.sizeRow` calls it), with Coming Up in `dash-coming-up.js`: the Competencies tile (Curricular | Core) is `dash-competencies.js` and the left tile is the Inbox (`dash-inbox.js`; the queue it draws, `dash-inbox-queue.js`; its two views, To Grade stacks `dash-inbox-stacks.js` and Roll Call `dash-inbox-rollcall.js`; the nothing-waiting line and the scan targets `dash-inbox-targets.js`; and the file drop on Roll Call `dash-inbox-drop.js`; `dash-inbox-model.js` keeps only the grading order) where the class takes work, else Recent Assessments (`dash-recent.js`)
+  - `page-dashboard.js`; its Class Settings screen is `dash-class-manager.js`, which reads a roster file a teacher imports (CSV or tab text, column matching) through `cm-roster-file.js` and its dates through `cm-roster-dates.js`, with pronouns a Gender column suggests and what a row changes on a student already there in `cm-import-pronouns.js`, and draws the block picker and the first screen for a teacher with no classes through `cm-block-picker.js`, and draws its Where These Appear help panel through `cm-std-help.js`, and its Reporting Terms section through `cm-terms.js` (where a class's terms start, the generic layouts and the New Class wizard's draft, in `cm-terms-start.js`), and the Grading tab's preset sentences and draggable Course Percentage bar through `cm-grading-bars.js`, and its Points and Proficiency ruler, locked until Edit, through `cm-pts-model.js` (the numbers and rules), `cm-pts-ruler.js` (drawn), `cm-pts-edit.js` (the draft and its buttons), `cm-pts-save.js` (Save, its question and Check With a Student's notes) and `cm-pts-pointer.js` (drag, the pull on a locked marker, previewing a preset); `calc-scale.js` works grades out under a draft scale for one call (`withGradingScale`). Its middle row is `rowHtml` in `dash-overview.js`, fitted to the screen by `dash-row-fit.js` (the sizing rules, pure) and `dash-row-size.js` (reads the page and writes the sizes; `DashOverview.sizeRow` calls it), with how far a long bulletin's note grows in `dash-notes-need.js`, with Coming Up in `dash-coming-up.js`: the Competencies tile (Curricular | Core) is `dash-competencies.js` and the left tile is the Inbox (`dash-inbox.js`; the queue it draws, `dash-inbox-queue.js`; its two views, To Grade stacks `dash-inbox-stacks.js` and Roll Call `dash-inbox-rollcall.js`; the nothing-waiting line and the scan targets `dash-inbox-targets.js`; and the file drop on Roll Call `dash-inbox-drop.js`; `dash-inbox-model.js` keeps only the grading order) where the class takes work, else Recent Assessments (`dash-recent.js`)
   - `page-assignments.js`; its assessment form's competency picker (Choose Competencies, the Codes and List views, the focus box and type to narrow) is `assign-competency-picker.js`; the descriptor bar (a rubric level's or a competency level's wording while it is hovered, focused or held, on the class grid and in the grader) is `assign-descriptor-bar.js`. Its toolbar (Search with Filter in its end, Show, the filter chips, ⋯ and + New Assessment with its ▾) is `assign-toolbar.js`, with Show's rules in `assign-show.js`.
   - `page-student.js`; its Overview's Your Competencies (the level split, Strongest and Next to Work On, and the ranking the Competencies tab's line shares) is `student-comps.js`; the Overview's grade Over the Year and each piece's feedback in All Your Work are `student-overview.js`; its Work tab, and the Work Wall (one assessment's work side by side), are `work-wall.js` (See the Work's glance is `shared/work-glance.js`; a student's writing, as the grader's first page and as a sheet of its first lines where a thumbnail would be, is `shared/writing-work.js`), a student's pages one at a time over the screen `shared/work-viewer.js`, with every picture of student work loaded through `shared/work-thumbs.js`; the Grades tab's Group By (which assessments fall in each category, unit, type or rubric) is `student-groups.js`; the Edit Student dialog (also opened from the Term Questionnaire) is `student-edit-dialog.js`
   - `page-gradebook.js`; its toolbar (Search with Filter in its end, Show, the filter chips, ⋯, + New Assessment) and its filter panel are `gradebook-toolbar.js`; its Export CSV is `gradebook-csv.js`, and the grid's hover, scroll sync, sticky Overall column, header height and slanted headers are `gradebook-chrome.js`, and the names column's fitted and dragged width is `gradebook-name-width.js`
@@ -70,9 +70,15 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 - `s/student.js` is the shell; `s/questionnaire.js` draws a reflection's questions. Questionnaire slips and phone report links are gone (`migrations/2026112414`).
 - A card is `s/app.js` (the card, Is This You?, After Done, Switching Classes, the page's frame and its four tabs) and `s/assignments.js` (To Do, Sent, Back and All Assignments). Both draw from `shared/student-view.js`, the one builder the student page and Preview as Student share, and from `s/page-view.js`, the one drawing of a class's page (a pure function of the view, with its look in `s/page-view.css`), which Preview as Student loads too; See Your Work, with Show Marks, is `s/page-work.js` beside it, as are returned writing and the teacher's comments on it (`s/writing-returned.js`).
 - `s/home-screen-card.js` (with `home-screen-card.css`) is the Add to Home Screen card: on an iPhone or iPad in Safari, on the card sign-in screen and once on the page after sign-in, until Not Now (kept on the device under `sp-a2hs-dismissed`, outside the sign-out wipe). A Home Screen app has its own storage, so the card comes before the sign-in.
-- Card screens that come with a piece of work: `s/send.js` (Check and Send: photographing and sending work, Unsend or Replace), with Write Your Work behind the build flag `studentWriting` (`s/send-writing.js` on Check and Send; the editor is `s/writing.js`, with `s/writing-view.js` drawing it, `s/writing-edit.js` keeping the page in the rule's shape, `s/writing-keys.js` its keys and pastes, and `s/writing-drafts.js` its drafts), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
+- Card screens that come with a piece of work: `s/send.js` (Check and Send: photographing and sending work, Unsend or Replace), with Write Your Work behind the build flag `studentWriting` (`s/send-writing.js` on Check and Send; the editor is `s/writing.js`, with `s/writing-view.js` drawing it, `s/writing-edit.js` keeping the page in the rule's shape, `s/writing-keys.js` its keys and pastes, and `s/writing-drafts.js` its drafts; a Word file chosen becomes writing through `s/send-word.js`, with `s/send-word-view.js` drawing Check Your Writing `s/send-word-keep.js` keeping its draft, pictures and file, and `s/send-word-from.js` the Google Docs, Word and Pages sheet, and `shared/word-writing.js`, fetched the first time a Word file is chosen, reading it with mammoth.js in `vendor/mammoth/`), `s/feedback.js` (See Your Work, with the teacher's marks and Show Marks), `s/handouts.js` (a teacher's handout, one page at a time) and `s/reflect.js` (Reflect on Feedback and the teacher's answer).
 - `s/student-data.js` turns the student's page reply into the shape `shared/calc.js` reads, so a result on the student page is worked out by the same code as the teacher's gradebook cell. `calc.js` and `constants.js` are fetched only when the list is about to open, so a slip never loads them.
 - A real card asks the student-submit routes: `card-routes.ts` (card, verify, add-card, page, seen, done), `forms-routes.ts` (Reflect's questionnaires), `send-routes.ts`, `feedback-routes.ts`, `handout-routes.ts` and `revision-routes.ts`. Demo Mode (`/s/#demo-card`, with variants such as `#demo-card-send`) answers the same routes on the device and sends nothing. Send Work, Reflect on Feedback and the rest of the page sit behind the per-class build switch (`course.student_page_enabled`) described below, and a class's page is drawn exactly as before when they are off.
+
+### The App Icon Count (push)
+
+- The home-screen icon's number (`docs/plans/badge-push-plan.md`): a teacher's To Grade. While the app is open it sets the number itself. While it is closed, the number comes by push, for teachers only (Colin, Nov 30; the student page gets no push): `migrations/2026113002_app_icon_push.sql` keeps one `push_subscription` row a teacher's phone that asked, works out each number in SQL every 2 minutes (pg_cron), and when one rose asks the `badge-push` edge function (`supabase/functions/badge-push/`) to send. Not applied or deployed until Colin's OK.
+- What a push carries: `{count, kind: 'teacher'}` and nothing else (no name, class or title), encrypted to the phone's own key (RFC 8291) with web-push 3.6.7, so the push services (Google's, Apple's, Mozilla's, Microsoft's) carry it without reading it; they see only that a push went to a phone. At most one a phone every 15 minutes, only when the number went up. The rows stay in ca-central-1, and `badge-push` refuses to run anywhere else.
+- The teacher's number is a port of `GraderWork.classWorkCounts(cid).tograde`; `migrations/local-test/badge_push.py` runs the app's own code beside it (through `badge_push_counts.mjs`) over every grade-state case and a class with every kind of work.
 
 ## Shared client architecture
 
@@ -86,53 +92,55 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 2. `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
 3. `shared/html.js` (`esc`, the one escape helper)
 4. `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
-5. `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)
-6. `shared/link-nav.js`
-7. `shared/loading-screen.js` (the loading screen, right after its empty `#app-loading`; the phone and the student page load it too)
-8. Supabase SDK (`vendor/supabase.min.js`)
-9. `shared/supabase.js`
-10. `shared/constants.js`
-11. `shared/reporting-term-presets.js`
-12. `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
-13. `shared/data.js`
-14. `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
-15. `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)
-16. `shared/data-categories.js` (categories: an assessment's category, the save to the server, the category write guard and Class Settings' category draft)
-17. `shared/data-rubrics.js` (rubrics: the save to the server, Advanced Rubric checkboxes, printed rubrics and competency descriptors)
-18. `shared/data-assessments.js` (assessments: the save to the server, duplicate, tags and collab, and clearing the marks of deleted work)
-19. `shared/data-config-settings.js` (class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch and the old-settings write guard)
-20. `shared/data-observations.js` (observations: quick observations, sentence starters, custom tags and the tag resolver)
-21. `shared/data-term-ratings.js` (term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup, and the teacher's card, dashboard and view settings)
-22. `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
-23. `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
-24. `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
-25. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
-26. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
-27. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
-28. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
-29. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
-30. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
-31. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
-32. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
-33. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
-34. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
-35. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
-36. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
-37. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
-38. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
-39. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
-40. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
-41. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
-42. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
-43. `shared/offline-queue.js`
-44. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
-45. `shared/auto-update.js`
-46. `shared/calc.js`
-47. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
-48. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
-49. `shared/rubric-draft.js`
-50. `shared/rubric-checks.js`
-51. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
+5. `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
+6. `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)
+7. `shared/link-nav.js`
+8. `shared/loading-screen.js` (the loading screen, right after its empty `#app-loading`; the phone and the student page load it too)
+9. Supabase SDK (`vendor/supabase.min.js`)
+10. `shared/supabase.js`
+11. `shared/constants.js`
+12. `shared/reporting-term-presets.js`
+13. `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
+14. `shared/data.js`
+15. `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
+16. `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)
+17. `shared/data-categories.js` (categories: an assessment's category, the save to the server, the category write guard and Class Settings' category draft)
+18. `shared/data-rubrics.js` (rubrics: the save to the server, Advanced Rubric checkboxes, printed rubrics and competency descriptors)
+19. `shared/data-assessments.js` (assessments: the save to the server, duplicate, tags and collab, and clearing the marks of deleted work)
+20. `shared/data-config-settings.js` (class settings: saveConfig, getCourseConfig and saveCourseConfig, the changed-only settings patch and the old-settings write guard)
+21. `shared/data-observations.js` (observations: quick observations, sentence starters, custom tags and the tag resolver)
+22. `shared/data-term-ratings.js` (term ratings and report preferences: the Term Questionnaire's ratings, comments and attendance, the report setup, and the teacher's card, dashboard and view settings)
+23. `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
+24. `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
+25. `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
+26. `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
+27. `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)
+28. `shared/data-feedback-live.js` (Mark Up and Reflect on Feedback for a signed-in teacher: the server's marks, reflections and revision requests, laid over with this device's writes not yet answered)
+29. `shared/data-markup.js` (Mark Up: the teacher's marks on a page of student work as Demo Mode keeps them, the readers both kinds of class share, and Return with the marks)
+30. `shared/data-markup-student.js` (Mark Up as the student sees it: the given marks on their pages, and how many)
+31. `shared/data-writing-comments.js` (Write Your Work: the teacher's comments pinned to passages of a student's writing, saved as Mark Up is and given at Return)
+32. `shared/data-reflect.js` (Reflect on Feedback: a student's reflection on returned work, the class's Reflect on Feedback and Show My Learning switches, and Send Answer)
+33. `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
+34. `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
+35. `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
+36. `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
+37. `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
+38. `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)
+39. `shared/data-overrides.js` (hand-set levels: the teacher's section overrides with their reasons, and the calculated level shown beside one)
+40. `shared/data-profile-summaries.js` (student profile summaries: each student's flags, goals, reflections, hand-set levels and notes as a class loads)
+41. `shared/data-courses-terms.js` (classes and reporting terms: create, rename, archive and delete a class, the grading scale, reporting terms, switching class and blocks)
+42. `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
+43. `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
+44. `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
+45. `shared/offline-queue.js`
+46. `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
+47. `shared/auto-update.js`
+48. `shared/calc.js`
+49. `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
+50. `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+51. `shared/rubric-draft.js`
+52. `shared/rubric-checks.js`
+53. `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
 The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`; it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list; and it adds `shared/sign-in.js` right after `shared/supabase.js`. It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
 
@@ -145,7 +153,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
 - `shared/handout-files.js`: a teacher's web page, text file or EPUB made ready to attach as a handout, its pictures put inside it (the assessment form's + Add a File).
 - `shared/website-ask.js`: "Open this website in a new tab?", the one question asked before a web address leaves FullVision (a link in a handout, a link on a bulletin); it opens the site in a new tab with no referrer only on Open Website.
 - `shared/data-quizzes.js`: a quiz's questions, settings and answer key for the teacher (`list_quiz`, `save_quiz`; Demo Mode keeps the key apart from the questions), on since Q6 (the `quizzes` build switch; an old `fv-build-quizzes` key changes nothing). The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
-- `teacher/preview-send.js`: Send My Work inside Preview as Student. It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, loaded in the teacher app; Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path; it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.
+- `teacher/preview-send.js`: Send My Work inside Preview as Student. It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, loaded in the teacher app; Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path; it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.
 - `s/quiz-model.js`, `s/quiz-view.js`, `s/quiz.js`, `s/quiz.css`: a quiz on the student's page, on since Q6 (the `quizzes` build switch; `docs/plans/quizzes-plan.md` Q3b). The model reads the `quiz` route's reply and saves each answer as it changes (`quiz-save`, quietly retried, kept on the tab until it lands and wiped at every sign-out); the view draws it, from `s/question-kinds.js`'s controls, on the student page and inside Preview as Student (`teacher/preview-student.js`, which sends nothing); `s/quiz.js` asks the routes. The key is never on the device. Demo Mode has a sample quiz kept in the tab's memory.
 - `teacher/view-as-student.js`: View as Student, the ways into Preview as Student from a student's own page, an assignment card's ⋯ menu and the Bulletins page, shown only for a class whose Student Page is on (`ViewAsStudent.buttonHtml`, `menuItemHtml`; the student is the one Class Settings would preview).
 - `shared/handout-viewer.js`: a handout file opened over the page, a web page or a book only in the sealed frame `shared/handout-frame.html` (the student page and Preview as Student).
@@ -238,17 +246,16 @@ Legacy per-course fan-out reads are no longer the active architecture.
 
 ### Writes
 
-Local writes update `_cache` and localStorage first so the UI stays responsive.
-Remote persistence then happens through explicit v2 helpers and dispatchers, including `window.v2.*` methods for:
+Every write takes the same path (`docs/write-path-plan.md`):
 
-- course and policy updates
-- roster and student writes
-- assessment CRUD
-- score and rubric writes
-- observations
-- term ratings
-- report configuration and preferences
-- imports and restore flows
+1. **The device first.** A save changes the in-memory cache and the class's saved copy in localStorage (`gb-<field>-<cid>`), so the screen never waits for the network.
+2. **Only what changed.** A whole-list save (`saveScores`, `saveAssessments`, `saveStudents` and the rest) compares the list with the server-state baseline (`_SERVER_STATE_FIELDS`): what the server is believed to hold, set when the class loads and advanced as each change is handed to the outbox. It sends one call for each record that differs. Before the class has loaded from the server there is no baseline, and a save compares with this tab's own copy (`_keptText`, for scores and statuses) or the saved copy. A one-cell writer (a level, a point score, a comment) sends its cell and advances the baseline for that cell only (`_rememberScoreCell`).
+3. **Through the outbox.** Every write RPC goes through `_writeRpc` into `window.v2Queue` (`shared/offline-queue.js`; "Offline and retry" below). Nothing writes to Supabase another way. Demo Mode sends nothing.
+4. **Safe to send twice.** Where an RPC takes `p_idempotency_key` (`FV_IDEMPOTENT_RPCS`), the call carries its outbox entry's id, so a retry after a lost answer makes no second row. The old one-cell score writes overwrite by student and assessment and take no key (CLAUDE.md rule 7).
+5. **Local ids become server ids.** A create returns at once with a local id. A write that names a record whose create is still queued waits behind it (`blocked_on`). When the create lands, `_onCreateLanded` re-keys the cache, the saved copy, the baseline and the queued writes, and tells the other tabs (`_broadcastRekey`).
+6. **A write that does not get through.** When the outbox is full it refuses the write (`_onWriteRefused`): the record's row goes back into the baseline so the next save sends it again, and the sync dot turns red. A write the server rejects goes to the failed list, and its baseline row goes back the same way (`_baselineUndo`).
+7. **The data-loss guard.** `saveScores` refuses a save that would drop more than half of a class's students, or more than 70% of its score entries, compared with the saved copy, so an empty list passed by mistake cannot clear the class. Marks of work and students that are gone do not count (S19-B3). A tab that is behind the saved copy is still blocked, and its mark is not saved ("Cross-tab behavior and other devices").
+8. **Undo sends twice, on purpose.** `Grader.undoCell`, `Grader.undoOnPhone` and `restoreScoreCells` save the list and then send the change again: in one case the second send is the only one that puts the mark back on the server (DECISIONS, "Undo keeps its second send").
 
 #### Class settings
 
@@ -267,20 +274,15 @@ The decisions are in `docs/DECISIONS.md`, "Class settings on two computers"; the
 
 ### Offline and retry
 
-`shared/offline-queue.js` exposes `window.v2Queue`, which provides:
+`shared/offline-queue.js` (`window.v2Queue`) is the outbox. Its header holds the full rules; in short:
 
-- queued writes
-- retry with backoff
-- dead-letter handling
-- queue stats
-- subscription hooks for UI surfaces
-
-Desktop UI currently exposes queue and offline state through:
-
-- offline banner
-- the sync dot (green saved, yellow syncing, red a problem; the tooltip says which). No count or popover (removed Oct 2026: the number next to the teacher's name confused people).
-
-The queue is the active retry mechanism for flows that opt into queued dispatch.
+- **Kept until the server accepts it.** Entries live in localStorage (`fv-sync-queue-v1`) and survive a reload. Network errors, timeouts and server errors retry with backoff (1 s, 5 s, 30 s, then every 60 s) for as long as it takes. Over 500 entries or about 5 MB, a new write is refused.
+- **Order.** Writes to one record (the entry's key) go one at a time, in order; different records go in parallel, up to six at once. A write to a whole column (`clear_column_scores`, `delete_assessment`) waits for the column's earlier writes and holds back the later ones. An unsent cell write is replaced by a newer write to the same cell, so a cell changed three times offline sends once.
+- **One tab sends.** Every tab shares the outbox. The tab holding the Web Lock `fv-sync-queue-v1` sends (a lease with a heartbeat where Web Locks are missing); the others queue and ask it to send over a BroadcastChannel.
+- **Rejected writes.** A validation, permission or not-found error moves the entry to the failed list (`fv-sync-dead-letter-v1`) at once, without holding up the rest. On the next page load each is sent once more; rejected again, it is dropped and reported to Sentry.
+- **Waiting.** An expired session that a token refresh can't fix pauses the whole outbox until the teacher signs in again. Writes also wait while cloud sync is paused (degraded) and while start-up's sign-in check runs. Each entry belongs to the user who made it; one made by someone else is discarded, never sent.
+- **What the teacher sees.** Only the sync dot (`getSyncDotState`, desktop and phone): green saved, yellow syncing, red a problem, with the reason in its tooltip (offline, signed out, some changes couldn't be saved). No count, banner or list for sync problems (CLAUDE.md rule 5). The phone also shows an offline banner while the browser has no connection (`m-offline-banner`); it says nothing about saving.
+- **An older score over a newer one.** The server keeps no version for a score: the last write to arrive wins. `shared/overwrite-count.js` counts how often a score that waited in the outbox lands over a newer one from another device, and sends the count to Sentry (DECISIONS, "Older scores landing over newer ones: measured before anything is built").
 
 ### Draft and Returned, and student cards
 
@@ -294,9 +296,13 @@ Behind a per-class switch (`course.student_page_enabled`, off for every class un
 - **Student cards** (`teacher/student-cards.js`): `issue_student_cards` and `list_student_cards` are asked for online with the teacher waiting; `mark_student_cards_printed` goes through the outbox. A signed-in teacher's card codes are held in memory only, and are read only while the Student Cards list is on the page. Cards print on the eight-to-a-page sheet in `teacher/qr-slips.js` (`QrSlips.printSheet`).
 - **Demo Mode** runs all of it on the device (`gb-grade-returns-<cid>`, `gb-student-cards-<cid>`) and sends nothing.
 
-### Cross-tab behavior
+### Cross-tab behavior and other devices
 
-The browser cache remains shared across tabs. Cross-tab state coordination still uses browser messaging and storage events where needed, but the old generic realtime bridge is not the primary architecture anymore.
+- **Another device.** The open class subscribes to its row in `course_sync_cursor` (Supabase Realtime). When the class's version moves and it is not this page's own change coming back (`_isOwnChangeEcho`), the class is read again with `get_class_bundle`, which answers "not modified" when the version is the one this page holds. A channel that reconnects checks the class again, because events sent while it was down are not replayed.
+- **A refresh waits.** `_handleExternalCourseUpdate` waits until nothing is waiting in the outbox and the class has had no local edit for two seconds (`_REFRESH_QUIET_MS`). A field edited while the refresh was fetching is not overwritten; it is fetched again after the next pause (`_refreshMustSkip`). Offline, a refresh never runs.
+- **Another tab.** Tabs share the saved copy and the outbox. A save posts on the BroadcastChannel `td-data-sync` (the storage event where BroadcastChannel is missing), and another tab with the class open refreshes the same way. Re-keys are posted too, so every tab swaps a local id for its server id.
+- **Each tab's own copy of the marks.** For scores and statuses each tab keeps the text it last read or wrote (`_keptText`). A whole-list save works out its change against that, not against the saved copy as another tab left it, so a points mark, a clear or an Undo in one tab no longer clears marks made in the other (`docs/plans/one-mark-save-design.md`, step 4).
+- **The open gap.** A tab that is behind still saves other whole lists (work, roster, categories, settings) from its old copy, over the other tab's newer one in the saved copy, and a mark it enters after another tab's fill is blocked by the guard and not saved. The server is mostly safe, because saves send only what differs from the tab's own baseline; the saved copy is not, and in Demo Mode it is all there is. The fix waits until every save goes through one write path (`docs/plans/stale-tab-plan.md`).
 
 ## Domain architecture
 
@@ -362,6 +368,7 @@ Demo Mode is the only sample data. `shared/seed-data.js` builds the Science 8 sa
 - the manifest and service worker provide installability and cached asset behavior
 - each release gives `sw.js` a new cache name and, from `scripts/sw-fingerprints.mjs`, a SHA-256 for every precached file but the HTML pages; the new worker's install copies a file from the previous cache only when the old version recorded the same fingerprint and the stored bytes hash to it, and downloads the rest (`docs/plans/caching-plan.md`, step 3). The source `sw.js` has no fingerprints and downloads everything
 - a file the install saved is answered from that saved copy without asking the network, but only for a page that names the worker's own release: `scripts/build.sh` writes the cache name into `login.html`, `launch.html`, `teacher/app.html` and `teacher-mobile/index.html` as `<meta name="fv-release">` (`scripts/sw-release-pages.mjs`), and the worker reads it from each page it hands over. HTML is always asked of the network first. A page from another release, a page with no tag (the student page) and a page the worker has lost track of get their files from the network first (`docs/plans/caching-plan.md`, section 8)
+- the App Icon Count (`docs/plans/badge-push-plan.md`): `sw.js` also takes the teacher's push messages (`{count, kind: 'teacher'}` from the `badge-push` edge function), the tap on their notification and `pushsubscriptionchange`. The student page has no worker: a student's icon number is set when the page is open and never pushed (DECISIONS, "The App Icon Count", 5). `shared/app-badge.js` puts the number on the icon and holds the browser's push subscription (the server's VAPID public key is its `VAPID_PUBLIC_KEY`); `shared/app-badge-teacher.js` works out To Grade and keeps the server told (`save_push_subscription`, `delete_push_subscription`); `s/icon-count.js` works out the student's number
 
 ## Source-of-truth documents
 

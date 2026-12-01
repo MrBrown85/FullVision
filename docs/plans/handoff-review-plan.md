@@ -359,29 +359,29 @@ Lines 100, 1362-1364, 2136 and 14594-14598, and `tests/write-path-audit.test.js:
 2. Two tabs on the same class. Tab A uses Set Everyone To on a column. Tab B, which saved something in the last two seconds and so has not yet reloaded the class, enters a mark. The guard blocks it, because it would otherwise overwrite tab A's fill. That mark is gone after tab B reloads.
    **The fix.** A blocked mark is kept and saved once the saved copy is fresh. It is never dropped. Tests come first, a test that fails today for each case and one that proves an accidental empty save is still refused. An independent reviewer then tries to break it.
    **Needs Colin.** It changes how marks are saved; his Nov 12 ruling lets it merge once the reviewer cannot break it (section 6, decision 9).
-   **Status.** Done and released (PR 1250). Its pin is PR 1246 and the corrected report is PR 1247.
+   **Status.** Case 1 done and released (PR 1250): marks of work and students that are gone no longer count toward the guard. Case 2 is not fixed: the tab that is behind is still blocked and its mark is not saved (`tests/score-guard-keeps-mark.test.js`, case b); it waits with the stale-tab fix. Its pin is PR 1246 and the corrected report is PR 1247.
 
 #### S19-B4. Send an undone cell once
 
 Delete the three extra `persistScoreDiffToCanonical` calls. The pin tests change to expect one send per cell.
 **Needs Colin.** Save path.
-**Status.** Waits for Colin.
+**Status.** Closed, not to be built (Colin, 2026-11-30; `docs/DECISIONS.md`, "Undo keeps its second send"). Deleting the second send loses a mark in one reproduced case (`docs/plans/one-mark-save-design.md`, step 1), and the safe version is not worth its cost.
 
 #### S19-B5. Make the score send private
 
 Rename it `_sendScoreDiff`, take it off the export list and the grader-guard allowlist.
-**Status.** Later (after S19-B4).
+**Status.** Closed with S19-B4: the grader's two Undo paths still call the send, so it stays where it is.
 
 #### S19-B6. Delete `_savedCopyHasLegacyRubricKeys`
 
 Its last caller went in `87ed0faa` (S0-F1e), which is titled "Needs Colin's review".
 **Needs Colin.** Wait for that review; if he reverts it, the function is needed again.
-**Status.** Waits for Colin.
+**Status.** Done and released (PR 1333).
 
 #### S19-B7. Bring the docs up to date
 
 `docs/ARCHITECTURE.md` ("Writes", "Offline and retry", "Cross-tab behavior") and `docs/backend-design/offline-sync.md`, which is almost all stale.
-**Status.** Later (after S19-B3 to B5, so they describe the final code).
+**Status.** Done (2026-11-30): the three sections rewritten from the code; `offline-sync.md` kept as the April design under a banner.
 
 #### S19-B8. Retire the April-era data shapes
 
@@ -406,7 +406,7 @@ All of it changes what loads or when, so none of it is tonight's. In order of va
 - **C4.** `defer` on the scripts, keeping the order rules in the map's loading report (section 6). Closed (Nov 12): no gain.
 - **C5.** Versioned file names and a long cache. Later; it needs S19-A9 first.
 - **C6.** A service worker that precaches each page's own files and stops re-downloading 12.66 MB on every deploy. Done and released (PR 1290).
-- **Plan for C5, C6 and C7:** `docs/plans/caching-plan.md` (Nov 12). The site never answers "not changed", so a repeat visit re-downloads 1.65 MB; it recommends C7 first, then keeping unchanged files across releases, and leaves versioned file names. Its last step, the worker answering from its saved copy first behind a guard (option (a)), was approved by Colin on Nov 13 and is built, not released: it goes out on its own (the plan's section 8).
+- **Plan for C5, C6 and C7:** `docs/plans/caching-plan.md` (Nov 12). The site never answers "not changed", so a repeat visit re-downloads 1.65 MB; it recommends C7 first, then keeping unchanged files across releases, and leaves versioned file names. Its last step, the worker answering from its saved copy first behind a guard (option (a)), was approved by Colin on Nov 13 and released that evening (release PR 1439; the plan's section 8).
 - **C7.** Run the `inject-env` edge function on HTML only, not on every file. Done and released (PR 1289). The read-only check script is PR 1288.
 - **C8.** One boot call instead of `bootstrap_teacher` then `list_teacher_courses`. Needs Colin (server change). Waits for Colin.
 - **C9.** One mark saves one mark; redraw only what changed. Needs Colin (save and redraw paths). Waits for Colin.
