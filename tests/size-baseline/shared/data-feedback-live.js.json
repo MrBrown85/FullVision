@@ -1,0 +1,12 @@
+{
+  "lines": 777,
+  "functions": {
+    "_fbMarkupKept": 64,
+    "_fbMarkupKept > _fbMemoized callback 1": 62,
+    "_fbRevisions": 55,
+    "_fbRevisions > _fbMemoized callback 1": 53,
+    "_fetchCourseFeedback": 71,
+    "_onFeedbackWriteEvent": 105,
+    "_saveMarkupLive": 51
+  }
+}

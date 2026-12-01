@@ -1,0 +1,11 @@
+{
+  "lines": 1015,
+  "functions": {
+    "_cmCompetenciesPanel": 244,
+    "_cmCompetenciesPanel > forEach callback 5": 71,
+    "_cmRenderHeader": 60,
+    "_cmStudentsPanel": 109,
+    "renderClassManager": 85,
+    "renderCmSidebar": 54
+  }
+}

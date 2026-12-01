@@ -1,0 +1,17 @@
+# Word files (2026113001, 2026-12-01)
+
+One file, `../2026113001_word_files.sql`, **applied Dec 1 2026** (about 04:25 UTC) on Colin's OK ("Apply it as is"), through `apply_migration` in one call named `word_files`: fingerprints no rows before, postcheck 26 of 26 ok after, no original kept yet. A teacher hands writing in for a student (`add_student_writing`, as `start_work_upload` does pages), and the Word file a piece of writing came from is kept for the class's teacher (Colin, Dec 1: "keep the original word file as a download for teachers"). Plan: `docs/plans/word-files-plan.md`. It adds the bucket `work-originals` (private, 20 MB, the Word document type only) with a restrictive policy that closes it to every role, the table `submission_original` (row security on, no grant; a row going queues its file in `submission_file_removal`), `add_student_writing` for the teacher, and seven functions for the edge function only (`original_start`, `original_where`, `original_finish`, and the teacher's three, `teacher_original_start`, `_where`, `_finish` and `_link`, each taking the teacher's id the edge function gets from Auth). It patches three functions in place behind their live md5s: `_work_drop_expired` (an original not finished in two hours goes), `_photo_keep_class` (Keep Photos Until takes an original with the pages) and `get_submission_writing` (answers `original_bytes`). Files: `word-files-live-fingerprints.sql` (no rows means ready), `-live-postcheck.sql` (every row ok), `-undo.sql` (refuses while any original is kept; then puts every function back byte for byte and drops what the file made), harness `word_files.py`.
+
+```bash
+$PSQL postgresql://postgres@127.0.0.1:54481/postgres -c "create database fv_tw template template0 locale_provider icu icu_locale 'en-US' lc_collate 'en_US.UTF-8' lc_ctype 'en_US.UTF-8'"
+$PSQL postgresql://postgres@127.0.0.1:54481/postgres -c "create database fv_tw_c template template0 locale 'C'"
+DATABASE_URL=postgresql://postgres@127.0.0.1:54481/fv_tw node scripts/db-rebuild.mjs --check     # and the same for fv_tw_c
+export PGPORT=54481 PGHOST=127.0.0.1 PGUSER=postgres PG8000_PATH=<pg8000 folder>
+PGDATABASE=fv_tw python3 word_files.py        # every scenario; or name some: new add replace refused race original apply undo
+PGDATABASE=fv_tw_c python3 word_files.py
+DATABASE_URL=postgresql://postgres@127.0.0.1:54481/postgres FV_DB_TEST_APPLY=migrations/2026113001_word_files.sql npm run test:db
+```
+
+Result on 2026-12-01, PostgreSQL 17.12 (Postgres.app), on databases rebuilt with `--check` from the branch: under ICU en-US **96 of 96**; under C **96 of 96**. `npm run test:db` with the file and without it: every security rule test passed. Not verified here: the live fingerprints (run `word-files-live-fingerprints.sql` first; it was clean on the rebuilt database), PostgREST's schema cache, Storage's own enforcement of the bucket's size and type, and the edge function against the live project.
+
+What you accept by applying this: nothing changes for anyone until the edge function and an app that use it are deployed and released. After that, a teacher's Add Work takes a Word file and hands its writing in for the student; and a Word file a student or teacher chooses is kept whole in this project's storage, in Canada, for the class's teacher to download, until its submission goes or Keep Photos Until removes it. A writing submission a teacher adds that the teacher later deletes puts its writing in the student's draft, as every removal of writing does (2026112702).

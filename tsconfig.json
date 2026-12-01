@@ -10,6 +10,6 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["types/globals.d.ts", "shared/**/*.js", "teacher/**/*.js", "teacher-mobile/**/*.js", "s/**/*.js"],
+  "include": ["types/**/*.d.ts", "shared/**/*.js", "teacher/**/*.js", "teacher-mobile/**/*.js", "s/**/*.js"],
   "exclude": ["shared/bank-*.js", "shared/comment-bank.js", "shared/seed-data.js", "**/*.min.js"]
 }
