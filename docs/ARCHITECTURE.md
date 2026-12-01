@@ -163,6 +163,7 @@ The app uses vanilla JavaScript with browser-global IIFE modules rather than a b
 Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (`teacher/app.html`; `tests/docs-sync.test.js` checks it):
 
 - `shared/sentry-init.js`
+- `shared/motion-safety.js` (a stalled animation clock cannot leave a dialog, sheet, menu or toast invisible: an animation still unfinished soon after its own end is finished; the phone and the student page load it too)
 - `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
 - `shared/html.js` (`esc`, the one escape helper)
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)

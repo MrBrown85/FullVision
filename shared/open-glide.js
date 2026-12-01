@@ -36,8 +36,8 @@ window.OpenGlide = (function () {
     return !window.matchMedia('print').matches;
   }
 
-  // The glide is decoration: if the page's animation clock stalls, the dialog
-  // appears anyway once this much longer than the glide has passed.
+  // The glide is decoration: if the page's animation clock stalls, the card goes
+  // and the dialog shows once this much longer than the glide has passed.
   var MARGIN = 80;
 
   /** A usable animation clock and a visible page; otherwise no glide.
@@ -46,17 +46,6 @@ window.OpenGlide = (function () {
     if (document.visibilityState !== 'visible') return false;
     var t = document.timeline;
     return !!t && typeof t.currentTime === 'number' && isFinite(t.currentTime);
-  }
-
-  /** The clock did not advance: the dialog's own entrance animations (CSS, on it
-   * and on its overlay) would hold it at opacity 0 as well, so they end now.
-   * @param {Element} el */
-  function settle(el) {
-    for (var n = /** @type {Element | null} */ (el); n && n !== document.body; n = n.parentElement) {
-      n.getAnimations().forEach(function (a) {
-        if (a.playState !== 'finished') a.finish();
-      });
-    }
   }
 
   /** The box of what was pressed: the element, or the nearest one around it
@@ -136,10 +125,8 @@ window.OpenGlide = (function () {
     glide.onfinish = done;
     glide.oncancel = done;
     // The safety net: a clock that does not advance never fires finish.
-    timer = setTimeout(function () {
-      done();
-      settle(el);
-    }, MS + MARGIN);
+    // The dialog's and overlay's own CSS animations are finished the same way by shared/motion-safety.js.
+    timer = setTimeout(done, MS + MARGIN);
     return glide;
   }
 
