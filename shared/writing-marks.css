@@ -1,0 +1,155 @@
+/* Highlight, superscript and subscript wherever writing is shown, and Write It Here's colour row and Symbols
+   panel (W1 of docs/plans/audio-submissions-plan.md; artboard 74). shared/writing-marks-rule.js draws the
+   marks only with the build flag writingMarks on, and sets html.wm-marks-on, so with it off nothing here
+   applies to anything on screen. */
+
+/* A student's highlight: four colours, the words always dark on them (the sheet is white in every theme). */
+.wm-hl {
+  border-radius: 2px;
+  color: #1d1d1f;
+  padding: 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.wm-hl-y {
+  background: #fff176;
+}
+.wm-hl-g {
+  background: #b9f6ca;
+}
+.wm-hl-b {
+  background: #b3e5fc;
+}
+.wm-hl-p {
+  background: #f8bbd0;
+}
+/* Raised and lowered text keeps the line's height. */
+html.wm-marks-on :is(.sp-wr-sheet, .m-wr-sheet, .grader-work-writing) :is(sup, sub) {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+/* A teacher's comment on writing is an outline, never a fill, so it is never taken for a student's highlight
+   (Colin, Dec 1 2026). #8a4b00 is 6.8:1 on white and 5.8:1 on the yellow. */
+html.wm-marks-on .wc-mark,
+html.wm-marks-on .m-wr-sheet .wc-mark,
+html.wm-marks-on .sp-wr-returned .wc-mark {
+  background: transparent;
+  outline: 2px solid #8a4b00;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+html.wm-marks-on .wc-mark.is-lit {
+  background: transparent;
+  outline-width: 3px;
+}
+
+/* Write It Here: the toolbar, its colour row and the Symbols panel stay in view together. */
+.sp-wr-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sp-wr-bar .sp-wr-tools {
+  position: static;
+}
+.sp-wr-hl,
+.sp-wr-sym {
+  background: var(--sp-card);
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+  box-shadow: var(--sp-shadow);
+  padding: 8px;
+}
+.sp-wr-hl[hidden],
+.sp-wr-sym[hidden] {
+  display: none;
+}
+.sp-wr-hl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sp-wr-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sp-fill);
+  color: var(--sp-text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.sp-wr-key:focus-visible,
+.sp-wr-tab:focus-visible {
+  outline: 2px solid var(--sp-blue);
+  outline-offset: -2px;
+}
+.sp-wr-hl-key[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--sp-text);
+}
+.sp-wr-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.sp-wr-sym {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sp-wr-tabs {
+  display: flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.08);
+}
+.sp-wr-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--sp-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sp-wr-tab[aria-selected='true'] {
+  background: var(--sp-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+.sp-wr-sym-keys {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.sp-wr-sym-key {
+  padding: 0;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 20px;
+}
+.sp-wr-sym-none {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 4px;
+  font-size: 15px;
+}
+@media (max-width: 359px) {
+  .sp-wr-sym-keys {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

@@ -65,10 +65,11 @@ window.WritingView = (function () {
   }
 
   function toolsHtml() {
-    return (
+    var X = window.WritingSymbols; // Highlight, Superscript, Subscript and Symbols, with writingMarks on
+    var bar =
       '<div class="sp-wr-tools" role="toolbar" aria-label="Formatting">' +
-      TOOLS.map(function (t) {
-        if (!t) return '<span class="sp-wr-gap" aria-hidden="true"></span>';
+      TOOLS.map(function (t, n) {
+        if (!t) return '<span class="sp-wr-gap" aria-hidden="true"></span>' + (X && n === 6 ? X.toolsHtml() : '');
         var mark = t[0] === 'b' || t[0] === 'i' || t[0] === 'u';
         return (
           '<button type="button" class="sp-wr-tool" data-act="writing-tool" data-tool="' +
@@ -84,8 +85,8 @@ window.WritingView = (function () {
           '</button>'
         );
       }).join('') +
-      '</div>'
-    );
+      '</div>';
+    return X ? X.barHtml(bar) : bar;
   }
 
   /** @param {any} w */
