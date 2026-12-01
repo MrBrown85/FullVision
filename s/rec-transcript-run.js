@@ -7,7 +7,9 @@
    The engine decodes each part from a Blob. The page's policy does not let
    a script read a blob: address, so the address RecData.urls gives for a part
    recorded or added on this page is no use to it. Every part this page puts up
-   (RecData.addPart) is kept here as the Blob it was, in memory, for this visit.
+   (RecData.addPart) is kept here as the Blob it was, in memory, for this visit,
+   but the registry comes first: AudioOutput.blobOf(url) gives the file behind
+   an object URL the page already holds (Demo Mode's sample parts too).
    A part that comes back from the server has an https address the engine can
    fetch. A part that is neither is left out and said so. */
 window.RecTranscriptRun = (function () {
@@ -40,7 +42,9 @@ window.RecTranscriptRun = (function () {
     return R.rec.parts.map(function (/** @type {any} */ p) {
       var url = (R.urls && R.urls[p.id]) || '';
       var out = { id: p.id, name: p.name || '', keep: p.keep, ms: p.ms };
-      if (blobs[p.id]) return Object.assign(out, { blob: blobs[p.id] });
+      var O = /** @type {any} */ (window).AudioOutput;
+      var file = (O && O.blobOf && url && O.blobOf(url)) || blobs[p.id];
+      if (file) return Object.assign(out, { blob: file });
       if (url && url.indexOf('blob:') !== 0) return Object.assign(out, { url: url });
       return out;
     });
