@@ -123,26 +123,26 @@ window.GraderAudioHtml = (function () {
     return (
       '<div class="gra-strip" role="group" aria-label="Parts">' +
       rows
-        .map(function (r) {
+        .map(function (row) {
           return (
             '<button type="button" class="gra-part' +
-            (r.state ? ' is-' + r.state : '') +
+            (row.state ? ' is-' + row.state : '') +
             '" data-gra="part" data-part="' +
-            esc(r.id) +
+            esc(row.id) +
             '" data-state="' +
-            esc(r.state || '') +
+            esc(row.state || '') +
             '" style="flex:' +
-            Math.max(1, Math.round(r.flex * 1000)) +
+            Math.max(1, Math.round(row.flex * 1000)) +
             ';background:' +
-            esc(r.soft) +
+            esc(row.soft) +
             '"><span class="gra-part-name">' +
             esc(
-              (r.label === 'Part ' + r.n ? r.label : r.n + ' · ' + r.label) +
-                (r.time ? ' · ' + r.time : '') +
-                (r.note ? ' · ' + r.note : ''),
+              (row.label === 'Part ' + row.n ? row.label : row.n + ' · ' + row.label) +
+                (row.time ? ' · ' + row.time : '') +
+                (row.note ? ' · ' + row.note : ''),
             ) +
             '</span><span class="gra-part-who">' +
-            esc(r.who) +
+            esc(row.who) +
             '</span></button>'
           );
         })

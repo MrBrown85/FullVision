@@ -213,6 +213,11 @@ test('the keys, and none of the grader’s own taken', async ({ page }) => {
   await expect(keys).toContainText('Play / Pause');
   await expect(keys).toContainText('Jump to Part');
   await shot(page, '34-keys');
+  await overlay.press('Escape');
+  await expect(keys).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await overlay.press('?');
+  await expect(keys).toBeVisible();
   await dialog.locator('[data-gra="keys"]').click();
   await expect(keys).toHaveCount(0);
   // The grader's keys stay the grader's: ← → change student, 1–4 pick a level on a card.

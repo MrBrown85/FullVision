@@ -18,6 +18,11 @@ window.GraderAudioKeys = (function () {
     var s = G && G.state();
     if (!s || !s.root.isConnected || e.defaultPrevented) return;
     var t = /** @type {any} */ (e.target);
+    if (e.key === 'Escape' && s.root.closest('.grader-work').querySelector('.gra-keys')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return window.GraderAudioEvents.act('keys');
+    }
     var picker = s.root.querySelector('[data-gra-picker]');
     var action = window.GraderAudioKeymap.actionFor({
       key: e.key,
