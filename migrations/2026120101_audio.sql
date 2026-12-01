@@ -116,11 +116,11 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN relied
-            ('public.fv_owns_course(uuid)', '-'),
-            ('public._work_hold()', '-'),
-            ('public._work_class_max_bytes()', '-'),
-            ('public._work_class_max_pages()', '-'),
-            ('public._work_max_bytes()', '-')
+            ('public.fv_owns_course(uuid)', 'e3afeca06043a6e907e6f4ae777c85da'),
+            ('public._work_hold()', 'e0479f5f0ab703fd3cd77f677ec34eb2'),
+            ('public._work_class_max_bytes()', '3c5df6fb4a11ae55005ec87362fdf95e'),
+            ('public._work_class_max_pages()', 'b8ccccd702ef8a8260bd7cf54bc9982a'),
+            ('public._work_max_bytes()', '1384cb1ea953d11cea982d60d87e5421')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -133,10 +133,10 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('public._work_drop_expired(uuid)', '-', '-'),
-            ('public._photo_keep_class(uuid,timestamp with time zone)', '-', '-'),
-            ('public._work_class_full(uuid,jsonb)', '-', '-'),
-            ('public.photo_lifecycle_nightly()', '-', '-')
+            ('public._work_drop_expired(uuid)', '0cc9377e8d263f9ce991a04e0d970266', '694264f09b79854092646b1746612da1'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', '08b8b08fa78b80de514b4358cecab1fd', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
+            ('public._work_class_full(uuid,jsonb)', '5ba6a4c79d6862b3b9543be420bca532', '7ca7e68694ba24db901a896389df8e8c'),
+            ('public.photo_lifecycle_nightly()', '02e987d7a5a8759031be114b90465854', '9d10506d4bfe6b73f412f59b497a6ee1')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -149,13 +149,13 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('public._rec_keep_ok(jsonb,integer)', '-'),
-            ('public._rec_peaks_ok(jsonb)', '-'),
-            ('public._rec_transcript_ok(jsonb)', '-'),
-            ('public._rec_kept_ms(jsonb)', '-'),
-            ('public._recording_part_removed()', '-'),
-            ('public._submission_recording_removed()', '-'),
-            ('fv_private.audio_read_allowed(text)', '-')
+            ('public._rec_keep_ok(jsonb,integer)', '1d9eaeb330b119f84e90956baf9efee0'),
+            ('public._rec_peaks_ok(jsonb)', 'b9d72f497f527a8532bc8b4a4a83a449'),
+            ('public._rec_transcript_ok(jsonb)', '93e2f65771ffb15a61db1b9d27cd106a'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888'),
+            ('public._recording_part_removed()', 'ccb924bbe5e9b6d8d9fe2217cc1edb36'),
+            ('public._submission_recording_removed()', '45e45cb40151404fd40c8f5776830117'),
+            ('fv_private.audio_read_allowed(text)', '044bc0dd7907b077abc46371f3a938ca')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -184,13 +184,12 @@ begin
     if _n = 5 and (select string_agg(c.relname || ': ' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod), ', '
                                      order by c.relname collate "C", a.attnum)
                      from pg_attribute a join pg_class c on c.oid = a.attrelid
-                    where c.oid in ('public.recording_part'::regclass, 'public.submission_recording'::regclass,
-                                    'public.recording_comments'::regclass, 'public.recording_transcript'::regclass,
-                                    'public.submission_link'::regclass)
+                    where c.oid in (select to_regclass(t) from unnest(array['public.recording_part', 'public.submission_recording',
+                                    'public.recording_comments', 'public.recording_transcript', 'public.submission_link']) t)
                       and a.attnum > 0 and not a.attisdropped)
        is distinct from
        -- FINGERPRINTS-BEGIN columns
-       '-'
+       'recording_comments: submission_id uuid, recording_comments: comments jsonb, recording_comments: rev integer, recording_comments: updated_at timestamp with time zone, recording_part: id uuid, recording_part: course_id uuid, recording_part: assessment_id uuid, recording_part: enrollment_id uuid, recording_part: position integer, recording_part: name text, recording_part: ms integer, recording_part: keep jsonb, recording_part: peaks jsonb, recording_part: speakers uuid[], recording_part: mime text, recording_part: declared_bytes bigint, recording_part: bytes bigint, recording_part: sha256 text, recording_part: status text, recording_part: path text, recording_part: request_id uuid, recording_part: removed_at timestamp with time zone, recording_part: created_at timestamp with time zone, recording_part: updated_at timestamp with time zone, recording_part: ready_at timestamp with time zone, recording_transcript: submission_id uuid, recording_transcript: transcript jsonb, recording_transcript: updated_at timestamp with time zone, submission_link: submission_id uuid, submission_link: course_id uuid, submission_link: url text, submission_link: sent_by uuid, submission_link: request_id uuid, submission_link: added_at timestamp with time zone, submission_recording: submission_id uuid, submission_recording: course_id uuid, submission_recording: parts jsonb, submission_recording: ms bigint, submission_recording: transcript jsonb, submission_recording: sent_by uuid, submission_recording: request_id uuid, submission_recording: is_late boolean, submission_recording: sent_at timestamp with time zone'
        -- FINGERPRINTS-END
     then
         raise exception 'this file''s tables are there and are not as it makes them. Nothing was changed.';
@@ -605,10 +604,10 @@ begin
     _def := pg_get_functiondef(_fn::regprocedure);
     if md5(_def) = (select v.becomes from (values
         -- FINGERPRINTS-BEGIN patched
-        ('public._work_drop_expired(uuid)', '-'),
-        ('public._photo_keep_class(uuid,timestamp with time zone)', '-'),
-        ('public._work_class_full(uuid,jsonb)', '-'),
-        ('public.photo_lifecycle_nightly()', '-')
+        ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
+        ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
+        ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
+        ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1')
         -- FINGERPRINTS-END
         ) as v(fn, becomes) where v.fn = _fn) then
       continue;   -- a second run: already as this file leaves it
@@ -635,7 +634,17 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('-', '-')
+            ('public._rec_keep_ok(jsonb,integer)', '1d9eaeb330b119f84e90956baf9efee0'),
+            ('public._rec_peaks_ok(jsonb)', 'b9d72f497f527a8532bc8b4a4a83a449'),
+            ('public._rec_transcript_ok(jsonb)', '93e2f65771ffb15a61db1b9d27cd106a'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888'),
+            ('public._recording_part_removed()', 'ccb924bbe5e9b6d8d9fe2217cc1edb36'),
+            ('public._submission_recording_removed()', '45e45cb40151404fd40c8f5776830117'),
+            ('fv_private.audio_read_allowed(text)', '044bc0dd7907b077abc46371f3a938ca'),
+            ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
+            ('public._photo_keep_class(uuid,timestamp with time zone)', 'e210c886a4cde57d5b6bcfeaf4f6f852'),
+            ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
+            ('public.photo_lifecycle_nightly()', '9d10506d4bfe6b73f412f59b497a6ee1')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -659,7 +668,7 @@ begin
            and a.attnum > 0 and not a.attisdropped)
        is distinct from
        -- FINGERPRINTS-BEGIN columns
-       '-'
+       'recording_comments: submission_id uuid, recording_comments: comments jsonb, recording_comments: rev integer, recording_comments: updated_at timestamp with time zone, recording_part: id uuid, recording_part: course_id uuid, recording_part: assessment_id uuid, recording_part: enrollment_id uuid, recording_part: position integer, recording_part: name text, recording_part: ms integer, recording_part: keep jsonb, recording_part: peaks jsonb, recording_part: speakers uuid[], recording_part: mime text, recording_part: declared_bytes bigint, recording_part: bytes bigint, recording_part: sha256 text, recording_part: status text, recording_part: path text, recording_part: request_id uuid, recording_part: removed_at timestamp with time zone, recording_part: created_at timestamp with time zone, recording_part: updated_at timestamp with time zone, recording_part: ready_at timestamp with time zone, recording_transcript: submission_id uuid, recording_transcript: transcript jsonb, recording_transcript: updated_at timestamp with time zone, submission_link: submission_id uuid, submission_link: course_id uuid, submission_link: url text, submission_link: sent_by uuid, submission_link: request_id uuid, submission_link: added_at timestamp with time zone, submission_recording: submission_id uuid, submission_recording: course_id uuid, submission_recording: parts jsonb, submission_recording: ms bigint, submission_recording: transcript jsonb, submission_recording: sent_by uuid, submission_recording: request_id uuid, submission_recording: is_late boolean, submission_recording: sent_at timestamp with time zone'
        -- FINGERPRINTS-END
     then
         raise exception 'the tables did not come out as written. Nothing was changed.';

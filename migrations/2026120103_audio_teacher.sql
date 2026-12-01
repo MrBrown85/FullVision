@@ -46,7 +46,12 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN relied
-            ('-', '-')
+            ('public.fv_owns_course(uuid)', 'e3afeca06043a6e907e6f4ae777c85da'),
+            ('public.fv_owns_assessment(uuid)', '9f4c680c35f9f3ac32e8290824707673'),
+            ('public.fv_idem_check(uuid,text)', '1c7b546434bee4b774557e0e6b16024f'),
+            ('public.fv_idem_store(uuid,text,jsonb)', '6d0b48c458d273a332db39e1a4b68626'),
+            ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
+            ('public._rec_transcript_ok(jsonb)', '93e2f65771ffb15a61db1b9d27cd106a')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -59,7 +64,11 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('-', '-')
+            ('public._rec_comment_list(jsonb)', '04bc0b3932dff8d44dbf0aa580609778'),
+            ('public.list_course_recordings(uuid)', 'a0bc4688de7eb2fb1567f999ff3e8983'),
+            ('public.save_recording_comments(uuid,jsonb,integer,uuid)', 'df44b23fc359d38aa49435115978a1eb'),
+            ('public.save_recording_transcript(uuid,jsonb,uuid)', '3ad8304f4cbc044ee1883a83fe6e2ebe'),
+            ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -340,7 +349,11 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('-', '-')
+            ('public._rec_comment_list(jsonb)', '04bc0b3932dff8d44dbf0aa580609778'),
+            ('public.list_course_recordings(uuid)', 'a0bc4688de7eb2fb1567f999ff3e8983'),
+            ('public.save_recording_comments(uuid,jsonb,integer,uuid)', 'df44b23fc359d38aa49435115978a1eb'),
+            ('public.save_recording_transcript(uuid,jsonb,uuid)', '3ad8304f4cbc044ee1883a83fe6e2ebe'),
+            ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

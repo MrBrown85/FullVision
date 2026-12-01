@@ -79,7 +79,24 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN relied
-            ('-', '-')
+            ('student_submit._send_session(text,uuid)', 'c39242f54850eeeada19945ac8123644'),
+            ('student_submit._session_class(text,uuid)', '1ae94981ff32f804d12079a24bd7b41a'),
+            ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
+            ('student_submit._work_window(uuid)', '904f6388c7f2b65bfb9f093f343100e4'),
+            ('student_submit._group_members(uuid,uuid)', 'b38b1af6f2dc142c94ce1cca454fd0fb'),
+            ('student_submit._grading_started(uuid,uuid)', '059a3ce924808dc33421cee5912b0066'),
+            ('public._grade_return_holds(uuid)', '51d6525109333424405e826bbc303b90'),
+            ('public._work_drop_expired(uuid)', '694264f09b79854092646b1746612da1'),
+            ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
+            ('public._work_class_full(uuid,jsonb)', '7ca7e68694ba24db901a896389df8e8c'),
+            ('public._work_hold()', 'e0479f5f0ab703fd3cd77f677ec34eb2'),
+            ('public._fv_timezone(text)', '028dfb6cb7ab9cf43e29b0267a65d8d6'),
+            ('student_submit._listed(assessment,date)', 'ee5745a778e8ac1cb56f013d1c3e034e'),
+            ('student_submit._returned_grade(uuid,uuid)', '21706ae9eec783107d9da24e52e1855a'),
+            ('public._rec_keep_ok(jsonb,integer)', '1d9eaeb330b119f84e90956baf9efee0'),
+            ('public._rec_peaks_ok(jsonb)', 'b9d72f497f527a8532bc8b4a4a83a449'),
+            ('public._rec_transcript_ok(jsonb)', '93e2f65771ffb15a61db1b9d27cd106a'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -92,7 +109,29 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('-', '-')
+            ('student_submit._rec_members(uuid,uuid)', '905b57388936d3aa8c1113c70840ae2b'),
+            ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063'),
+            ('student_submit._rec_sent(uuid,uuid[])', '7b16204300e046db7e5b29e37a4f2308'),
+            ('student_submit._rec_grading(uuid,uuid[],uuid)', 'ef73aedfa6fd9baf25888a3fdc23221a'),
+            ('student_submit._rec_returned(uuid,uuid)', '70083dea34bb05998092b630b2709018'),
+            ('student_submit._rec_name(text)', 'e3bc2c231f1e5cc0cd7a019e77199eb9'),
+            ('student_submit._rec_part_json(recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41'),
+            ('student_submit._rec_parts_json(uuid,uuid[])', '0f3d47ac052279460d6616b6766524ef'),
+            ('student_submit._rec_state(uuid,uuid,uuid[],jsonb)', 'e6ee7c6c29ef632dfcc354e13c518136'),
+            ('student_submit._rec_attach_target(jsonb,uuid,uuid,uuid)', '3af94410edbdfdc018afb4793b9e33f3'),
+            ('student_submit.rec_list(text,uuid,text)', '2d82529ce775a1765bab7e98173436fd'),
+            ('student_submit.rec(text,uuid,uuid,text)', 'fad050d0bbb57abb4452cffba6945fde'),
+            ('student_submit.rec_links(text,uuid,uuid,text)', 'f449fcb817ba321671147fb3723c9e8a'),
+            ('student_submit.rec_feedback(text,uuid,uuid,text)', 'faa93513fb7eff4ad77f678e2b54b746'),
+            ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', 'e7de76546f06babd752ff7d2092bd02e'),
+            ('student_submit.rec_part_where(text,uuid,uuid,text)', '2bae442049cee023c04ecf2488c76a03'),
+            ('student_submit.rec_part_finish(text,uuid,uuid,boolean,text,text)', '55aa09f36263d817b30e788dd9c1e434'),
+            ('student_submit.rec_part_update(text,uuid,uuid,jsonb,text)', 'f7c2c202d3e08c9618245e916465d887'),
+            ('student_submit.rec_part_move(text,uuid,uuid,uuid,text)', 'd4a01137ce0d8e15a119c6bc74f71d0c'),
+            ('student_submit.rec_part_delete(text,uuid,uuid,text)', 'b24338a27aff21e2dcd9d4c59b9fe4a5'),
+            ('student_submit.rec_send(text,uuid,uuid,jsonb,uuid,text)', '3d1ad9529b90ca3a5fa8c733f06271a8'),
+            ('student_submit.rec_unsend(text,uuid,uuid,text)', '9ab916efb3eacf86d03f1637323d11f8'),
+            ('student_submit.rec_link(text,uuid,uuid,text,uuid,text)', '6b093f18d161008d73748ecac7cd9869')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -105,7 +144,29 @@ begin
                 where n.nspname = 'student_submit' and (p.proname = 'rec' or left(p.proname, 4) in ('rec_', '_rec'))
                   and p.oid not in (select coalesce(to_regprocedure(v.fn)::oid, 0) from (values
                       -- FINGERPRINTS-BEGIN names
-                      ('-')
+                      ('student_submit._rec_members(uuid,uuid)'),
+                      ('student_submit._rec_ctx(text,uuid,uuid,boolean)'),
+                      ('student_submit._rec_sent(uuid,uuid[])'),
+                      ('student_submit._rec_grading(uuid,uuid[],uuid)'),
+                      ('student_submit._rec_returned(uuid,uuid)'),
+                      ('student_submit._rec_name(text)'),
+                      ('student_submit._rec_part_json(recording_part)'),
+                      ('student_submit._rec_parts_json(uuid,uuid[])'),
+                      ('student_submit._rec_state(uuid,uuid,uuid[],jsonb)'),
+                      ('student_submit._rec_attach_target(jsonb,uuid,uuid,uuid)'),
+                      ('student_submit.rec_list(text,uuid,text)'),
+                      ('student_submit.rec(text,uuid,uuid,text)'),
+                      ('student_submit.rec_links(text,uuid,uuid,text)'),
+                      ('student_submit.rec_feedback(text,uuid,uuid,text)'),
+                      ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)'),
+                      ('student_submit.rec_part_where(text,uuid,uuid,text)'),
+                      ('student_submit.rec_part_finish(text,uuid,uuid,boolean,text,text)'),
+                      ('student_submit.rec_part_update(text,uuid,uuid,jsonb,text)'),
+                      ('student_submit.rec_part_move(text,uuid,uuid,uuid,text)'),
+                      ('student_submit.rec_part_delete(text,uuid,uuid,text)'),
+                      ('student_submit.rec_send(text,uuid,uuid,jsonb,uuid,text)'),
+                      ('student_submit.rec_unsend(text,uuid,uuid,text)'),
+                      ('student_submit.rec_link(text,uuid,uuid,text,uuid,text)')
                       -- FINGERPRINTS-END
                   ) as v(fn))) then
         raise exception 'a function with one of this file''s names and other arguments is there. Nothing was changed.';
@@ -315,7 +376,8 @@ begin
     select * into _course from course where id = (_in->>'course_id')::uuid;
     _today := (now() at time zone public._fv_timezone(_course.timezone))::date;
     for _a in select * from assessment a
-               where a.course_id = _course.id and (a.takes_recording or a.takes_link) and student_submit._listed(a, _today)
+               where a.course_id = _course.id and (a.takes_recording or a.takes_link) and a.students_send <> 'nothing'
+                 and student_submit._listed(a, _today)
                order by a.date_assigned nulls first, a.display_order, a.created_at, a.id loop
         _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a.id, false);
         continue when _ctx ? 'error';
@@ -970,7 +1032,29 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('-', '-')
+            ('student_submit._rec_members(uuid,uuid)', '905b57388936d3aa8c1113c70840ae2b'),
+            ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063'),
+            ('student_submit._rec_sent(uuid,uuid[])', '7b16204300e046db7e5b29e37a4f2308'),
+            ('student_submit._rec_grading(uuid,uuid[],uuid)', 'ef73aedfa6fd9baf25888a3fdc23221a'),
+            ('student_submit._rec_returned(uuid,uuid)', '70083dea34bb05998092b630b2709018'),
+            ('student_submit._rec_name(text)', 'e3bc2c231f1e5cc0cd7a019e77199eb9'),
+            ('student_submit._rec_part_json(recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41'),
+            ('student_submit._rec_parts_json(uuid,uuid[])', '0f3d47ac052279460d6616b6766524ef'),
+            ('student_submit._rec_state(uuid,uuid,uuid[],jsonb)', 'e6ee7c6c29ef632dfcc354e13c518136'),
+            ('student_submit._rec_attach_target(jsonb,uuid,uuid,uuid)', '3af94410edbdfdc018afb4793b9e33f3'),
+            ('student_submit.rec_list(text,uuid,text)', '2d82529ce775a1765bab7e98173436fd'),
+            ('student_submit.rec(text,uuid,uuid,text)', 'fad050d0bbb57abb4452cffba6945fde'),
+            ('student_submit.rec_links(text,uuid,uuid,text)', 'f449fcb817ba321671147fb3723c9e8a'),
+            ('student_submit.rec_feedback(text,uuid,uuid,text)', 'faa93513fb7eff4ad77f678e2b54b746'),
+            ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', 'e7de76546f06babd752ff7d2092bd02e'),
+            ('student_submit.rec_part_where(text,uuid,uuid,text)', '2bae442049cee023c04ecf2488c76a03'),
+            ('student_submit.rec_part_finish(text,uuid,uuid,boolean,text,text)', '55aa09f36263d817b30e788dd9c1e434'),
+            ('student_submit.rec_part_update(text,uuid,uuid,jsonb,text)', 'f7c2c202d3e08c9618245e916465d887'),
+            ('student_submit.rec_part_move(text,uuid,uuid,uuid,text)', 'd4a01137ce0d8e15a119c6bc74f71d0c'),
+            ('student_submit.rec_part_delete(text,uuid,uuid,text)', 'b24338a27aff21e2dcd9d4c59b9fe4a5'),
+            ('student_submit.rec_send(text,uuid,uuid,jsonb,uuid,text)', '3d1ad9529b90ca3a5fa8c733f06271a8'),
+            ('student_submit.rec_unsend(text,uuid,uuid,text)', '9ab916efb3eacf86d03f1637323d11f8'),
+            ('student_submit.rec_link(text,uuid,uuid,text,uuid,text)', '6b093f18d161008d73748ecac7cd9869')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
