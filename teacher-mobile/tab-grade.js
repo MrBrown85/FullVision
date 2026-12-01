@@ -402,7 +402,7 @@ window.MGrade = (function () {
       // GraderWork's counts (grade-photos.js): a group graded together is one to grade.
       var waiting = takes ? MGradePhotos.toGradeCount(cid, a) : 0;
       var out = takes ? MGradePhotos.notIn(cid, a).length : 0;
-      var counts = '';
+      var counts = TeamPhone.pill(cid, a);
       if (waiting) counts += '<span class="m-tg-pill">' + _CAMERA_ICON + waiting + ' to Grade</span>';
       if (out) counts += '<span class="m-tg-notin">' + out + ' Not In</span>';
       if (!counts && takes && MGradePhotos.takes(cid, a) && gradedCount >= total && total > 0)

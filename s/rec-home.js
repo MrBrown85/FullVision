@@ -285,8 +285,22 @@ window.RecHome = (function () {
         '</button>'
       : closed || !rec.parts.length
         ? ''
-        : U.btn(keepGoing ? 'tint' : 'primary', 'rec-send', 'send', late ? 'Send Late' : 'Send Recording');
+        : U.btn(keepGoing ? 'tint' : 'primary', 'rec-send', 'send', late ? 'Send What I Have' : 'Send Recording');
     return '<div class="sp-rec-foot">' + play + send + '</div>';
+  }
+
+  /** "Was due Fri, Dec 5", in the page's late style, while the piece is late and still open (artboard 24). @param {any} R */
+  function lateHtml(R) {
+    var C = /** @type {any} */ (window).RecCard;
+    var day = R.rec.window === 'late' && C ? C.dueOf(R.aid) : '';
+    if (!day) return '';
+    return (
+      '<div class="sp-send-late-panel">' +
+      U.icon('clock', 20, 2.2) +
+      '<p class="sp-send-due">' +
+      esc('Was due ' + window.RecCardModel.dayWords(day)) +
+      '</p></div>'
+    );
   }
 
   /** The recording while it can change. @param {any} R */
@@ -308,6 +322,7 @@ window.RecHome = (function () {
           : U.btn('tint', 'rec-record', 'mic', 'Record Another Part', ' style="min-height:50px"');
     return (
       coverHtml(R) +
+      lateHtml(R) +
       lengthCard(rec) +
       (!rec.targetMs && rec.parts.length ? '<p class="sp-rec-total">' + esc(M().fmt(total) + ' in All') + '</p>' : '') +
       partList(R) +
