@@ -231,11 +231,13 @@ create policy term_rating_observation_via_tr on public.term_rating_observation a
 create policy term_rating_strength_via_tr on public.term_rating_strength as permissive for all to public
   using (public.fv_owns_term_rating(term_rating_id))
   with check (public.fv_owns_term_rating(term_rating_id));
+alter table public.assessment_team_member alter column id add generated always as identity (sequence name public.assessment_team_member_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table public.grade_return_repair_log alter column id add generated always as identity (sequence name public.grade_return_repair_log_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table public.photo_check_log alter column id add generated always as identity (sequence name public.photo_check_log_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table public.submission_file_removal alter column id add generated always as identity (sequence name public.submission_file_removal_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table student_submit.attempt alter column id add generated always as identity (sequence name student_submit.attempt_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table student_submit.send_log alter column id add generated always as identity (sequence name student_submit.send_log_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
+alter table student_submit.team_try alter column id add generated always as identity (sequence name student_submit.team_try_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter table student_submit.write_log alter column id add generated always as identity (sequence name student_submit.write_log_id_seq start with 1 increment by 1 minvalue 1 maxvalue 9223372036854775807 cache 1);
 alter publication supabase_realtime add table public.course_sync_cursor;
 CREATE TRIGGER fv_teacher_sign_in_deleted AFTER DELETE ON auth.users FOR EACH ROW EXECUTE FUNCTION public._fv_teacher_sign_in_deleted();
@@ -263,6 +265,14 @@ create policy fv_handouts_read on storage.objects as permissive for select to au
   using (((bucket_id = 'student-photos'::text) AND fv_private.handout_read_allowed(name)));
 create policy fv_handouts_upload on storage.objects as permissive for insert to authenticated
   with check (((bucket_id = 'student-photos'::text) AND fv_private.handout_upload_allowed(name)));
+create policy fv_student_audio_fence on storage.objects as restrictive for all to authenticated
+  using (((bucket_id IS DISTINCT FROM 'student-audio'::text) OR fv_private.audio_read_allowed(name)))
+  with check ((bucket_id IS DISTINCT FROM 'student-audio'::text));
+create policy fv_student_audio_read on storage.objects as permissive for select to authenticated
+  using (((bucket_id = 'student-audio'::text) AND fv_private.audio_read_allowed(name)));
+create policy fv_student_audio_teachers_only on storage.objects as restrictive for all to public
+  using (((bucket_id IS DISTINCT FROM 'student-audio'::text) OR (CURRENT_USER = 'authenticated'::name)))
+  with check (((bucket_id IS DISTINCT FROM 'student-audio'::text) OR (CURRENT_USER = 'authenticated'::name)));
 create policy fv_student_photos_fence on storage.objects as restrictive for all to authenticated
   using (((bucket_id IS DISTINCT FROM 'student-photos'::text) OR fv_private.work_read_allowed(name) OR fv_private.handout_read_allowed(name)))
   with check (((bucket_id IS DISTINCT FROM 'student-photos'::text) OR fv_private.work_upload_allowed(name) OR fv_private.handout_upload_allowed(name)));
