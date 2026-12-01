@@ -109,6 +109,12 @@ describe('TeamRequests in Demo Mode', () => {
     ]);
     await expect(T().answer(CID, AID, 'demo-team-2', 'ok')).rejects.toMatchObject({ code: 'answered' });
     await expect(T().answer(CID, AID, 'nope', 'ok')).rejects.toMatchObject({ code: 'not_found' });
+    // The teacher answers the group as they saw it: one that asked again since is refused.
+    await expect(T().answer(CID, AID, 'demo-team-3', 'ok', '2000-01-01T00:00:00.000Z')).rejects.toMatchObject({
+      code: 'changed',
+    });
+    const seen = (await T().asking(CID))[0].groups[0];
+    expect((await T().answer(CID, AID, seen.id, 'ok', seen.askedAt)).state).toBe('ok');
   });
 
   it('OK All answers every group asking on the piece', async () => {

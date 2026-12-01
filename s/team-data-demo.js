@@ -2,7 +2,7 @@
 /* team-data-demo.js — Work Together on the student's page in Demo Mode (s/team-data.js answers through it). A
    small made-up world kept in memory, never sent anywhere: Cece and her classmates, the code KTVM (Noor and Sam's
    group to join, or Cece's own with Jordan and Liam in the presets where she is in one, as on artboards 59 and
-   70), a full group HZPN on a piece that allows four, and Jordan and Liam as her group on Light Refraction Lab (Same Group as Last Time, artboard 69).
+   70), a full group HZPN on a piece that allows four.
    Every piece starts from the preset the first time it is asked; TeamData.demo(preset) starts them all again.
    Join tries are counted per hour, right or wrong, as the server counts them. */
 (function () {
@@ -71,10 +71,11 @@
       needsOk: preset !== 'started',
       max: 4,
       closed: preset === 'closed',
+      // sent: Cece has sent work on every piece already, so she cannot start or join (she Unsends first).
+      sent: preset === 'sent',
       teams: teams,
       byAid: {},
       tries: [],
-      last: { members: ['demo-jordan', 'demo-liam'], fromTitle: 'Light Refraction Lab' },
     };
   }
 
@@ -127,18 +128,6 @@
     };
   }
 
-  function lastOut() {
-    var last = demoWorld().last;
-    if (!last) return null;
-    return {
-      members: last.members.map(function (id) {
-        var name = NAMES[id] || 'A Student';
-        return { id: id, name: name, initials: initials(name) };
-      }),
-      fromTitle: last.fromTitle,
-    };
-  }
-
   function demoGet(aid) {
     var w = demoWorld();
     var t = mineOn(aid);
@@ -151,11 +140,11 @@
             return memberOut(t, m);
           })
         : [],
-      canStart: !working && !w.closed,
+      canStart: !working && !w.closed && !w.sent,
       needsOk: w.needsOk,
       max: w.max,
       byTeacher: false,
-      last: working ? null : lastOut(),
+      alreadySent: !!w.sent,
     };
   }
 
@@ -181,7 +170,8 @@
   function cannotGroup(aid) {
     if (demoWorld().closed) return 'closed';
     var t = mineOn(aid);
-    return t && t.state !== 'no' ? 'already_in_group' : '';
+    if (t && t.state !== 'no') return 'already_in_group';
+    return demoWorld().sent ? 'already_sent' : '';
   }
 
   function newTeam(aid, ids) {
@@ -239,6 +229,7 @@
   function demoLeave(aid) {
     var t = mineOn(aid);
     if (!t || t.state === 'no') return refuse('not_in_group');
+    if (demoWorld().closed) return refuse('closed');
     t.members = t.members.filter(function (m) {
       return m.id !== ME;
     });
@@ -253,32 +244,11 @@
     var t = mineOn(aid);
     if (!t || t.state === 'no') return refuse('not_in_group');
     if (memberId === ME || !hasMember(t, memberId)) return refuse('not_in_group');
+    if (demoWorld().closed) return refuse('closed');
     t.members = t.members.filter(function (m) {
       return m.id !== memberId;
     });
     t.removed.push({ id: memberId, by: ME, at: new Date(clock()).toISOString() });
-    return Promise.resolve(demoGet(aid));
-  }
-
-  function demoAgain(aid) {
-    var why = cannotGroup(aid);
-    if (why) return refuse(why);
-    var last = demoWorld().last;
-    if (!last || !last.members.length) return refuse('no_last_group');
-    // A groupmate already in another group on this piece stays there.
-    var busy = function (id) {
-      return teamsOf(aid).some(function (t) {
-        return t.state !== 'no' && hasMember(t, id);
-      });
-    };
-    newTeam(
-      aid,
-      [ME].concat(
-        last.members.filter(function (/** @type {string} */ id) {
-          return !busy(id);
-        }),
-      ),
-    );
     return Promise.resolve(demoGet(aid));
   }
 
@@ -294,7 +264,6 @@
     join: demoJoin,
     leave: demoLeave,
     remove: demoRemove,
-    again: demoAgain,
     /** Every piece starts again from a preset; null forgets the world (a new student). */
     reset: function (/** @type {string | null} */ preset) {
       world = preset ? makeWorld(preset) : null;
