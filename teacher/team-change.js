@@ -108,7 +108,7 @@ window.TeamChangeDialog = (function () {
     var locked = !!S.locked[sid];
     var name = displayName(st);
     return (
-      '<div class="team-member' +
+      '<div class="tt-member' +
       (locked ? ' is-locked' : '') +
       '" data-team-sid="' +
       esc(sid) +
@@ -167,7 +167,7 @@ window.TeamChangeDialog = (function () {
         return placed.indexOf(sid) < 0;
       });
     return (
-      '<div class="team-cols">' +
+      '<div class="tt-cols">' +
       S.cols
         .map(function (g, i) {
           return colHtml(S, noun + ' ' + (i + 1), String(i), g, '');
@@ -238,11 +238,11 @@ window.TeamChangeDialog = (function () {
       notesHtml(S) +
       colsHtml(S) +
       '</div>' +
-      '<div class="team-foot"><button type="button" class="team-btn" data-team="new">' +
+      '<div class="team-foot"><button type="button" class="tt-btn" data-team="new">' +
       PLUS +
       'New Group</button>' +
-      '<span class="team-grow"></span><button type="button" class="team-btn team-btn-quiet" data-team="cancel">Cancel</button>' +
-      '<button type="button" class="team-btn team-btn-primary" data-team="save" data-team-first>' +
+      '<span class="team-grow"></span><button type="button" class="tt-btn tt-btn-quiet" data-team="cancel">Cancel</button>' +
+      '<button type="button" class="tt-btn tt-btn-primary" data-team="save" data-team-first>' +
       CHECK +
       'Save Groups</button></div>'
     );
