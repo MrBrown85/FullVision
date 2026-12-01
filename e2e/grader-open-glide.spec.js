@@ -114,6 +114,22 @@ for (const rate of [1, 4]) {
   });
 }
 
+test("if the page's animation clock cannot advance, the grader still appears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cell = await toGradebook(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  const box = await cell.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect(page.locator('.open-glide-card')).toHaveCount(0, { timeout: 500 });
+  await expect.poll(() => dialog.evaluate(d => getComputedStyle(d).opacity), { timeout: 500 }).toBe('1');
+  const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
+  await late.click();
+  await expect(late).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('with Reduce Motion the grader just appears', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const cell = await toGradebook(page);
