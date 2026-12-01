@@ -140,6 +140,7 @@
     pageState._grader.returnHtml = html;
     // html-safe: built by _graderReturnHtml
     box.innerHTML = html;
+    if (view && window.GraderAudioGroup) GraderAudioGroup.relabelReturn(box, cid, a, sid, _graderReturnIds(sid, view));
   }
 
   function _graderReturn() {

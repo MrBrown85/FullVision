@@ -1009,6 +1009,7 @@
       pageState._grader.membersHtml = html;
     }
     card.hidden = !view;
+    if (view && window.GraderAudioGroup) GraderAudioGroup.hint(card, cid, a, sid, view);
     _placeGroupMembers(dialog, card, !!view);
     var line = dialog.querySelector('.grader-separate-line');
     var group = !view && isGradedSeparately(a, sid) ? getCollabGroupOf(a, sid) : null;
