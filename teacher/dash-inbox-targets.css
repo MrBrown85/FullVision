@@ -72,9 +72,6 @@
   background: var(--active-light);
 }
 .dash-inbox-chip-title {
-  /* A long title is cut with an ellipsis so two chips fit the one-line tile at 1700 px; the full text is the chip's title
-     and aria-label (DashInbox). */
-  max-width: 9ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -83,6 +80,11 @@
   flex: 0 0 auto;
   font-weight: 700;
   color: var(--link);
+}
+/* When the row is short of room the longer title is cut first, then the other, each to about nine letters (the chip's
+   title has the full text; the count beside it never shrinks); only then is a chip left out (DashInbox fits them). */
+.dash-inbox-chip.is-short .dash-inbox-chip-title {
+  max-width: 9ch;
 }
 /* A chip that does not fit is left out, the last first (DashInbox fits them). */
 .dash-inbox-chip.is-cut {

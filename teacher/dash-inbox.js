@@ -219,19 +219,8 @@ window.DashInbox = (function () {
     var chips = (queue.taking || [])
       .slice(0, 2)
       .map(function (/** @type {any} */ t) {
-        return (
-          '<button type="button" class="dash-inbox-chip" data-dash-inbox="chip" data-aid="' +
-          esc(t.aid) +
-          '" aria-label="' +
-          esc(t.title + ', ' + t.notin + ' Not In. See Who.') +
-          '" title="' +
-          esc(t.title + ', ' + t.notin + ' Not In') +
-          '"><span class="dash-inbox-chip-title">' +
-          esc(t.title) +
-          '</span><b>' +
-          t.notin +
-          ' Not In</b></button>'
-        );
+        // Each title whole when there is room, cut by the stylesheet when not; its full text is the chip's title.
+        return `<button type="button" class="dash-inbox-chip" data-dash-inbox="chip" data-aid="${esc(t.aid)}" title="${esc(t.title)}" aria-label="${esc(t.title + ', ' + t.notin + ' Not In. See Who.')}"><span class="dash-inbox-chip-title">${esc(t.title)}</span><b>${t.notin} Not In</b></button>`;
       })
       .join('');
     return (
@@ -344,18 +333,24 @@ window.DashInbox = (function () {
     var head = /** @type {HTMLElement | null} */ (tile.querySelector('.dash-inbox-head'));
     if (!head) return;
     var chips = Array.prototype.slice.call(head.querySelectorAll('.dash-inbox-chip'));
-    chips.forEach(function (/** @type {HTMLElement} */ c) {
-      c.classList.remove('is-cut');
-    });
     var box = head.querySelector('.dash-inbox-chips');
-    if (box) box.classList.remove('is-cut');
+    var row = /** @type {HTMLElement} */ (head);
+    var tight = () => row.scrollWidth > row.clientWidth + 0.5;
+    // Room first for whole titles; short of it the longer title is cut to about nine letters, then the other, and only
+    // then is the last chip left out (the empty box still takes a gap, so it goes too).
+    var longest = chips
+      .slice()
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => b.textContent.length - a.textContent.length);
+    var set = function (/** @type {number} */ left) {
+      chips.forEach((/** @type {HTMLElement} */ c) => c.classList.remove('is-short'));
+      longest.forEach(
+        (/** @type {HTMLElement} */ c) => chips.indexOf(c) < left && tight() && c.classList.add('is-short'),
+      );
+    };
+    chips.concat(box).forEach((/** @type {any} */ c) => c && c.classList.remove('is-cut'));
     var shown = chips.length;
-    for (var i = chips.length - 1; i >= 0 && head.scrollWidth > head.clientWidth + 0.5; i--) {
-      chips[i].classList.add('is-cut');
-      shown--;
-      // The empty box has no width but still takes a gap.
-      if (!shown && box) box.classList.add('is-cut');
-    }
+    for (set(shown); shown && tight(); set(shown)) chips[--shown].classList.add('is-cut');
+    if (!shown && box) box.classList.add('is-cut');
   }
 
   /** @param {HTMLElement} tile */
