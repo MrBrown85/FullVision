@@ -1377,7 +1377,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
   };
-  if (typeof AssignFormRec !== 'undefined') Object.assign(row, AssignFormRec.rowKeys(w, now, _isDemoSession()));
+  if (window.AssignFormRec) Object.assign(row, window.AssignFormRec.rowKeys(w, now, _isDemoSession()));
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
     work.assessments = (work.assessments || [])
