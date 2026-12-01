@@ -9,7 +9,9 @@
      a phone call, a crash or a closed tab AudioRecorder.recover(key) gives
      back what was saved. The pieces stay until discard(key): call it once
      the part is uploaded. start() with a key clears what that key held, so
-     call recover(key) first.
+     call recover(key) first. onPiece(blob, n, ms) is handed each piece once
+     it is on the device (s/rec-safety.js sends it to the server from there);
+     a device that gives no piece within two pieces' time is asked on a timer.
    - The level (0–1, about 15 times a second) comes from an AnalyserNode;
      onSilent fires once after about 8 s under the quiet line, again only
      after sound comes back.
@@ -135,9 +137,9 @@
     return window.AudioRecStore.clear(key);
   }
 
-  /** Keys that still hold pieces (a recording a crash or a call left). */
+  /** Keys that still hold pieces (a recording a crash or a call left). TakeSync's own unsent pieces ('take|') are not these. */
   function pending() {
-    return window.AudioRecStore.keys();
+    return window.AudioRecStore.keys().then(keys => keys.filter(k => String(k).indexOf('take|') !== 0));
   }
 
   /** @param {string | undefined} deviceId */
@@ -151,7 +153,7 @@
   /**
    * Starts recording. Resolves with the handle once the microphone is open.
    * @param {{ key:string, deviceId?:string, onLevel?:(l:number)=>void, onSilent?:()=>void,
-   *   onStopped?:(info:{ ms:number, reason:string })=>void }} opts
+   *   onStopped?:(info:{ ms:number, reason:string })=>void, onPiece?:(blob:Blob, n:number, ms:number)=>void }} opts
    */
   function start(opts) {
     var mime = deviceMime();
