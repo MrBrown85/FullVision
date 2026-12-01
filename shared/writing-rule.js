@@ -18,6 +18,27 @@ window.WritingRule = (function () {
 
   var M = window.WritingModel;
   var L = M.LIMITS;
+  // Highlight, superscript and subscript, behind the build flag writingMarks (writing-marks-rule.js).
+  var OFF = {
+    runKeys: function () {
+      return ['x', 'b', 'i', 'u', 'a'];
+    },
+    on: function () {
+      return false;
+    },
+    check: function () {
+      return null;
+    },
+    same: function () {
+      return true;
+    },
+    copy: function (/** @type {any} */ from, /** @type {any} */ run) {
+      return run;
+    },
+  };
+  var MR = function () {
+    return window.WritingMarkRule || OFF;
+  };
   var LINE_KEYS = {
     p: ['t', 'c'],
     h1: ['t', 'c'],
@@ -44,7 +65,8 @@ window.WritingRule = (function () {
     if (!Array.isArray(runs) || runs.length > L.runs) return "a line's runs must be a list of at most 2000";
     for (var i = 0; i < runs.length; i++) {
       var r = runs[i];
-      if (!onlyKeys(r, ['x', 'b', 'i', 'u', 'a']) || typeof r.x !== 'string') return 'a run must be {x, b, i, u, a}';
+      if (!onlyKeys(r, MR().runKeys()) || typeof r.x !== 'string') return 'a run must be {x, b, i, u, a}';
+      if (MR().on() && MR().check(r)) return MR().check(r);
       if (('b' in r && r.b !== true) || ('i' in r && r.i !== true) || ('u' in r && r.u !== true))
         return 'b, i and u must be true';
       if ('a' in r && typeof r.a !== 'string') return "a link's address must be a text";
@@ -115,7 +137,7 @@ window.WritingRule = (function () {
 
   /** @param {any} r */
   function sameMarks(r, s) {
-    return !!r.b === !!s.b && !!r.i === !!s.i && !!r.u === !!s.u && (r.a || '') === (s.a || '');
+    return !!r.b === !!s.b && !!r.i === !!s.i && !!r.u === !!s.u && (r.a || '') === (s.a || '') && MR().same(r, s);
   }
 
   /** One line's runs as the rule wants them: cleaned, joined where the marks match, none empty. @param {any} runs */
@@ -130,6 +152,7 @@ window.WritingRule = (function () {
         if (r[k]) run[k] = true;
       });
       if (typeof r.a === 'string' && M.LINK.test(r.a) && M.cpLength(r.a) <= L.link) run.a = r.a;
+      MR().copy(r, run);
       var last = out[out.length - 1];
       if (last && sameMarks(last, run)) last.x += run.x;
       else out.push(run);
