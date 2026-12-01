@@ -251,6 +251,7 @@ load('shared/data-student-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
+load('shared/data-recordings-shape.js');
 load('shared/data-teacher-writing.js');
 load('shared/data-handout-files.js');
 load('shared/data-feedback-live.js');
@@ -311,6 +312,8 @@ load('s/page-view.js');
 load('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).
 load('s/bulletins-view.js');
+// The recording cards' dates, states and comment marks (student page, slice A4).
+load('s/rec-card-model.js');
 load('teacher/focus-back.js');
 load('teacher/keep-dom.js');
 load('teacher/sidebar-keep.js');
@@ -499,6 +502,7 @@ load('teacher/grader-foot.js');
 load('teacher/grader-divider.js');
 load('teacher/grader-pan.js');
 load('teacher/grader-audio-model.js');
+load('teacher/grader-audio-group-model.js');
 load('teacher/grader-audio-keymap.js');
 load('teacher/grader-audio-html.js');
 load('teacher/grader-audio.js');
@@ -506,6 +510,7 @@ load('teacher/grader-audio-comments.js');
 load('teacher/grader-audio-play.js');
 load('teacher/grader-audio-link.js');
 load('teacher/grader-audio-again.js');
+load('teacher/grader-audio-group.js');
 load('teacher/grader-audio-events.js');
 load('teacher/grader-audio-keys.js');
 load('teacher/assign-grader-work.js');

@@ -91,6 +91,20 @@
     return out;
   }
 
+  /** The parts that can be played: a part still going up (state 'uploading') is left out. @param {any[]} parts */
+  function ready(parts) {
+    return (parts || []).filter(function (p) {
+      return !p || p.state !== 'uploading';
+    });
+  }
+
+  /** Whether any part is still going up, so the recording cannot be sent yet. @param {any[]} parts */
+  function uploading(parts) {
+    return (parts || []).some(function (p) {
+      return !!p && p.state === 'uploading';
+    });
+  }
+
   /** Where ms falls: { index, part, within, at }. Past the end is the end of the last part; no parts is null. @param {any[]} parts @param {number} ms */
   function locate(parts, ms) {
     var list = parts || [];
@@ -253,6 +267,8 @@
     fmt: fmt,
     label: label,
     segments: segments,
+    ready: ready,
+    uploading: uploading,
     locate: locate,
     offsetOf: offsetOf,
     move: move,

@@ -7,17 +7,9 @@
    (`R.msg`), never lost. */
 window.RecActions = (function () {
   'use strict';
-  var WORDS = {
-    locked: 'This recording has already been sent. Unsend it to change it.',
-    not_yours: 'Only the person who recorded a part can change its sound.',
-    not_ready: 'Recordings are not ready on this page yet. Try again later.',
-    nothing_to_send: 'Record something first, then send it.',
-  };
-
-  /** @param {any} R @param {any} err */
+  /** A refusal in plain words (s/rec-words.js). @param {any} R @param {any} err */
   function said(R, err) {
-    var code = (err && err.message) || '';
-    R.msg = /** @type {any} */ (WORDS)[code] || 'That did not work. Try again.';
+    R.msg = window.RecWords.say(err, 'That did not work. Try again.');
     window.RecStudent.paint();
   }
 
@@ -40,14 +32,15 @@ window.RecActions = (function () {
     var M = window.RecordingModel;
     var P = window.RecPlay;
     if (key === 'all') {
-      return { segments: M.segments(R.rec.parts), urlOf: (/** @type {any} */ p) => R.urls[p.id] };
+      return { segments: M.segments(M.ready(R.rec.parts)), urlOf: (/** @type {any} */ p) => R.urls[p.id] };
     }
     if (key.indexOf('part:') === 0) {
       var p = R.rec.parts[partIndex(R, key.slice(5))];
       return P.oneSource(p, R.urls);
     }
     var t = key === 'take' ? R.take : R.saved;
-    return P.oneSource({ id: key, ms: t.ms, keep: [[0, t.ms]] }, /** @type {any} */ ({ [key]: t.url }));
+    var keep = window.RecTrim ? window.RecTrim.keepOf(t) : [[0, t.ms]];
+    return P.oneSource({ id: key, ms: t.ms, keep: keep }, /** @type {any} */ ({ [key]: t.url }));
   }
 
   /** @param {any} R @param {string} key */
@@ -120,10 +113,11 @@ window.RecActions = (function () {
     return run(R, () => window.RecData.deletePart(R.aid, id));
   }
 
-  /** Send Recording. @param {any} R */
+  /** Send Recording. A part still uploading (a partner's) holds it back. @param {any} R */
   function send(R) {
     window.RecPlay.stop();
     R.msg = '';
+    if (window.RecordingModel.uploading(R.rec.parts)) return Promise.resolve(said(R, { code: 'uploading' }));
     return window.RecData.send(R.aid, {}).then(
       function (/** @type {any} */ rec) {
         R.rec = rec;
