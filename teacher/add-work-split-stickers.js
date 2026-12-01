@@ -54,8 +54,8 @@
   function _defaultList(cid) {
     return W.listScanLabels(cid);
   }
-  function _defaultRead(picture) {
-    return W.ScanLabelRead.read(picture);
+  function _defaultRead(picture, signal) {
+    return W.ScanLabelRead.read(picture, { signal: signal });
   }
   // A sticker on a page that is not of these classes, or of a student no longer on the list.
   var OTHER = '?';
@@ -181,6 +181,23 @@
     return out;
   }
 
+  /* A scan closed or replaced mid-read: its read is stopped, so its work in
+     the worker ends and the next scan's pages are read at once. */
+  function _watch(s, ctx, m, stk) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl
+      ? setInterval(function () {
+          if (ctl && (!_alive(s, ctx, m) || s.stk !== stk)) ctl.abort();
+        }, 250)
+      : 0;
+    return {
+      signal: ctl ? ctl.signal : undefined,
+      done: function () {
+        clearInterval(timer);
+      },
+    };
+  }
+
   // The next page not yet read, one at a time.
   function _next(s, ctx) {
     var stk = s.stk;
@@ -191,10 +208,11 @@
     });
     if (no === undefined) return;
     var pic = m.page(no).page;
+    var watch = _watch(s, ctx, m, stk);
     stk.busy = true;
     Promise.resolve()
       .then(function () {
-        return _read(pic);
+        return _read(pic, watch.signal);
       })
       .then(
         function (got) {
@@ -202,6 +220,8 @@
           return got;
         },
         function (err) {
+          // Stopped: the scan is gone, and this page was not read.
+          if (err && err.reason === 'stopped') return null;
           // jsQR could not be fetched: stickers are left alone for this scan, quietly.
           if (err && err.reason === 'no_reader') {
             if (s.stk === stk) s.stk = null;
@@ -212,6 +232,7 @@
         },
       )
       .then(function (got) {
+        watch.done();
         stk.busy = false;
         // The page closed, another scan opened, or the read was stopped: nothing is named.
         if (!_alive(s, ctx, m) || s.stk !== stk) return;

@@ -24,7 +24,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['shared/scan-label-read.js', 'teacher/add-work-split-stickers.js'])
+for (const f of ['shared/scan-label-look.js', 'shared/scan-label-read.js', 'teacher/add-work-split-stickers.js'])
   runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
 
 const M = window.AddWorkSplitModel;
@@ -332,6 +332,53 @@ describe('stickers name the pieces of a scan', () => {
     await settled(s);
     expect(reads).toEqual([1]);
     expect(who(m)).toEqual(['', '']);
+  });
+
+  it('closing Split the Scan mid-read stops that read, so its work in the worker ends', async () => {
+    let signal;
+    Stk.configure({
+      read: (pic, sig) => {
+        reads.push(pic.n);
+        signal = sig;
+        return new Promise((_, no) =>
+          sig.addEventListener('abort', () => no(Object.assign(new Error('stopped'), { reason: 'stopped' }))),
+        );
+      },
+    });
+    const { s, m, ctx, close } = opened(4, 2);
+    await Stk.start(s, ctx);
+    await new Promise(r => setTimeout(r, 0));
+    expect(signal.aborted).toBe(false);
+    close();
+    await new Promise(r => setTimeout(r, 300));
+    expect(signal.aborted).toBe(true);
+    await settled(s);
+    expect(reads).toEqual([1]);
+    expect(who(m)).toEqual(['', '']);
+  });
+
+  it('a new scan stops the old scan’s read and reads its own pages', async () => {
+    let first;
+    Stk.configure({
+      read: (pic, sig) => {
+        reads.push(pic.n);
+        if (!first) {
+          first = sig;
+          return new Promise((_, no) =>
+            sig.addEventListener('abort', () => no(Object.assign(new Error('stopped'), { reason: 'stopped' }))),
+          );
+        }
+        return Promise.resolve(pic.n === 1 ? sticker(CODE.s3) : null);
+      },
+    });
+    const { s, m, ctx } = opened(4, 2);
+    await Stk.start(s, ctx);
+    await new Promise(r => setTimeout(r, 0));
+    await Stk.start(s, ctx); // the scan opened again: a new reading, the old one stopped
+    await new Promise(r => setTimeout(r, 300));
+    expect(first.aborted).toBe(true);
+    await settled(s);
+    expect(who(m)).toEqual(['s3', '']);
   });
 
   it('a sticker read upside down marks only its own page, and nothing is turned', async () => {

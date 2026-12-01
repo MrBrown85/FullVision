@@ -138,8 +138,7 @@ test('switching to Letter in the box counts again, the toolbar follows, and it p
   await expect(boxPaper(box)).toHaveText('Letter');
 });
 
-// Set aside (#2096): focus did not reach Legal within 5 s on a CI runner.
-test('the switch works from the keyboard, and Legal prints on Legal @flaky', async ({ page }) => {
+test('the switch works from the keyboard, and Legal prints on Legal', async ({ page }) => {
   await openReports(page, null);
   const box = await openBox(page);
   await expect(boxPaper(box)).toHaveText('Letter');

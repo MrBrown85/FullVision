@@ -155,6 +155,7 @@
     "/models/*",
     "/assets/*",
     "/help/img/*",
+    "/help/video/*",
   ]
   function = "inject-env"
 
