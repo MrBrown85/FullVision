@@ -43,6 +43,31 @@ window.WordWriting = (function () {
   ];
   var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   var WORD_TYPES = /wordprocessingml|msword|ms-word|apple\.pages|x-iwork-pages/i;
+  var EQUATIONS = '/shared/word-equations.js';
+  // With the build flag writingMarks on (shared/writing-marks-rule.js): Word's highlights, each colour to the
+  // nearest of four, as <mark class="wm-hl-…">, which the paste cleaner keeps; mammoth already gives <sup>/<sub>.
+  var HIGHLIGHTS = [
+    ['y', 'yellow darkYellow lightGray darkGray black'],
+    ['g', 'green darkGreen'],
+    ['b', 'cyan darkCyan blue darkBlue'],
+    ['p', 'magenta darkMagenta red darkRed'],
+  ];
+
+  function marksOn() {
+    return !!(window.WritingMarkRule && window.WritingMarkRule.on());
+  }
+
+  /** The style map: highlights only with the flag on. */
+  function styles() {
+    if (!marksOn()) return STYLES;
+    var more = [];
+    HIGHLIGHTS.forEach(function (h) {
+      h[1].split(' ').forEach(function (c) {
+        more.push("highlight[color='" + c + "'] => mark.wm-hl-" + h[0]);
+      });
+    });
+    return STYLES.concat(more);
+  }
 
   /** A file a student may mean as writing: by its name or type, before its bytes are read. @param {any} file */
   function isWordish(file) {
@@ -89,7 +114,8 @@ window.WordWriting = (function () {
   function readers(opts) {
     var w = /** @type {any} */ (window);
     if (opts.mammoth && opts.fflate) return Promise.resolve({ mammoth: opts.mammoth, fflate: opts.fflate });
-    return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE)]).then(function () {
+    var eq = marksOn() && !w.WordEquations ? script(EQUATIONS) : null; // equations as text (writingMarks)
+    return Promise.all([w.mammoth ? null : script(MAMMOTH), w.fflate ? null : script(FFLATE), eq]).then(function () {
       if (!w.mammoth || !w.fflate) throw new Error('no_reader');
       return { mammoth: w.mammoth, fflate: w.fflate };
     });
@@ -172,6 +198,18 @@ window.WordWriting = (function () {
     return { ok: true, doc: doc, chars: chars, words: wordCount(M.plainText(doc)) };
   }
 
+  /** With writingMarks on, the file with its equations written as text where they can be: {bytes, left}, left
+      null when nothing was tried. @param {any} fflate @param {Uint8Array} bytes @param {string} body */
+  function equations(fflate, bytes, body) {
+    var W = window.WordEquations;
+    if (!marksOn() || !W || !/<m:oMath\b/.test(body)) return { bytes: bytes, left: null };
+    var got = W.convert(body);
+    if (!got.done) return { bytes: bytes, left: got.left };
+    var all = fflate.unzipSync(bytes);
+    all['word/document.xml'] = new TextEncoder().encode(got.xml);
+    return { bytes: fflate.zipSync(all), left: got.left };
+  }
+
   /** A Word document's bytes through mammoth, its pictures kept as bytes. @param {any} r the readers
       @param {Uint8Array} bytes @param {any} p its parts @param {any} opts */
   function fromWord(r, bytes, p, opts) {
@@ -182,9 +220,11 @@ window.WordWriting = (function () {
         return { src: '' };
       });
     });
+    var eq = equations(r.fflate, bytes, p.body);
+    bytes = eq.bytes;
     var ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     return r.mammoth
-      .convertToHtml({ arrayBuffer: ab }, { styleMap: STYLES, convertImage: image })
+      .convertToHtml({ arrayBuffer: ab }, { styleMap: styles(), convertImage: image })
       .then(function (/** @type {any} */ res) {
         var got = /** @type {any} */ (writingOf(String(res.value || ''), opts, pictures.length));
         if (!got.ok) return got;
@@ -192,10 +232,11 @@ window.WordWriting = (function () {
         got.tracked = /<w:(ins|del|moveFrom|moveTo)\b/.test(p.body);
         got.comments = p.names.indexOf('word/comments.xml') >= 0;
         // What the writing has no place for, named on Check Your Writing: highlighting, and notes moved to the end.
-        got.highlight = /<w:highlight\b/.test(p.body);
+        got.highlight = !marksOn() && /<w:highlight\b/.test(p.body);
         got.notes = (p.body.match(/<w:(footnote|endnote)Reference\b/g) || []).length;
         // Word's equations (OMML): mammoth leaves them out whole, so each is named as not having come across.
-        got.equations = (p.body.match(/<m:oMath\b/g) || []).length;
+        // With writingMarks on, those that read well on one line came across as text (shared/word-equations.js).
+        got.equations = eq.left === null ? (p.body.match(/<m:oMath\b/g) || []).length : eq.left;
         return got;
       });
   }
