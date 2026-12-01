@@ -57,6 +57,8 @@ async function openInbox(page, { view = null, caughtUp = false, stack = false } 
       // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
       // would before the Inbox is quiet. OK All keeps them on the piece.
       await TeamRequests.okAll(cid, 'sci8a21');
+      TeamHooks.changed(cid);
+      for (let i = 0; i < 40 && TeamHooks.inboxCards(cid); i++) await new Promise(r => setTimeout(r, 50));
       // Nothing waiting includes no question (a question is a line in the Inbox, Nov 27).
       setCourseFeedbackOptions(cid, { reflect_on_feedback: false }, _newEntryId());
       const ids = getStudents(cid).map(s => s.id);
@@ -153,7 +155,7 @@ const DESKTOP = [
       const card = page.locator('[id^="ac-"]:has(.assess-return-btn)').first();
       await card.locator('.assess-title').click();
       // Work Together's Groups Asking button wears the same class (on by default, Dec 1 2026): found by its action.
-      await card.locator('[data-action="gradeSubmissions"]').click();
+      await card.locator('.assess-grade-work-btn[data-action="gradeSubmissions"]').click();
       // Return N Graded is the last item of Show's menu (Colin, Nov 29 2026): open it to read it.
       await page.locator('#grader-overlay .grader-show-btn').click();
       await expect(page.locator('.grader-return-all').first()).toBeVisible();

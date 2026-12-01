@@ -12,10 +12,10 @@ import { test, expect } from '@playwright/test';
 import { jumpTo } from './phone-jump.js';
 
 const LIGHT = 'sci8a21'; // Light Refraction Lab
-// Recordings and Work Together are on by default since Dec 1 2026, so Demo Mode also holds three recordings waiting
-// on two more pieces (Plate Boundaries Explainer: two; The Conscription Crisis: one group's, shared/seed-recordings.js)
-// and the page one group's member sent before it was made (shared/data-teams-demo.js). The three are in the class's
-// To Grade; the sample's 19 sent pieces of work are 23.
+// Recordings and Keep Pages and .doc are on by default since Dec 1 2026, so Demo Mode also holds three recordings
+// waiting on two more pieces (Plate Boundaries Explainer: two; The Conscription Crisis: one group's,
+// shared/seed-recordings.js) and an older Word file one student handed in as it is (shared/seed-kept-file.js). The
+// three are in the class's To Grade; the sample's 19 sent pieces of work are 23.
 const WAITING = 3;
 const SENT = 19 + WAITING + 1;
 const SHOTS = process.env.FV_SHOTS || '';
@@ -64,8 +64,10 @@ test.describe('desktop, 1366 wide', () => {
     await page.waitForFunction(() => GradeState.draftsWaiting('sci8') === 2, null, { timeout: 15000 });
     const at = await page.evaluate(counts, LIGHT);
     // The sample: Ines, Sofia, Marcus and Aiden's pair to grade; Maya and Liv drafts; the rest not in.
-    expect(at.piece).toEqual({ tograde: 4, toreturn: 2, returned: 0, notin: 20, groups: 1 });
-    expect(at.ids.tograde).toEqual(['st11', 'st12', 'st14', 'st16', 'st17']);
+    // The three groups asking count as one unit each (Not In 20 to 16, two group units), Dec 1 2026.
+    expect(at.piece).toEqual({ tograde: 4, toreturn: 2, returned: 0, notin: 16, groups: 2 });
+    // The group of five asking (Marcus's page is theirs) puts its members' ids with the work to grade.
+    expect(at.ids.tograde).toEqual(['st6', 'st7', 'st27', 'st25', 'st11', 'st12', 'st14', 'st16', 'st17']);
     expect(at.ids.toreturn).toEqual(['st19', 'st20']);
     expect(at.classToGrade).toBe(at.piece.tograde + WAITING);
 
@@ -103,7 +105,7 @@ test.describe('desktop, 1366 wide', () => {
     await expect(dialog.locator('.grader-show [data-show="notin"]')).toHaveText(
       new RegExp('Not In\\s*' + at.piece.notin),
     );
-    await expect(dialog.locator('img').first()).toHaveAttribute('src', /sample-work\/light-lab-ines-1\.jpg$/);
+    await expect(dialog.locator('img').first()).toHaveAttribute('src', /sample-work\/light-lab-marcus-1\.jpg$/);
     await page.waitForTimeout(400);
     await shot(page, 'Demo-sample-grader-to-grade-1366');
     // Show is a menu on the top bar: its button names the choice.
@@ -152,6 +154,7 @@ test.describe('phone, 375 wide', () => {
     await page.reload();
     await page.waitForFunction(() => GradeState.draftsWaiting('sci8') === 2, null, { timeout: 15000 });
     const at = await page.evaluate(counts, LIGHT);
+    // The phone has not read the groups asking yet, so its first count is the sample's own.
     expect(at.piece).toEqual({ tograde: 4, toreturn: 2, returned: 0, notin: 20, groups: 1 });
     expect(await page.evaluate(() => MGradePhotos.classToGrade('sci8'))).toBe(at.classToGrade);
 
@@ -163,7 +166,7 @@ test.describe('phone, 375 wide', () => {
     await expect(seg.locator('.m-seg-count')).toHaveText(String(at.classToGrade));
     const row = page.locator('.m-tg-row[data-aid="' + LIGHT + '"]');
     await expect(row.locator('.m-tg-pill')).toHaveText(at.piece.tograde + ' to Grade');
-    await expect(row.locator('.m-tg-notin')).toHaveText(at.piece.notin + ' Not In');
+    await expect(row.locator('.m-tg-notin')).toHaveText('16 Not In'); // once the phone has read the groups asking (20 before)
     await expect(page.locator('#m-grade-caught')).toBeHidden();
     await shot(page, 'Demo-sample-phone-to-grade-375');
 
@@ -202,7 +205,9 @@ test('the front page Demo Mode: the top bar, the Inbox and Assignments agree on 
   const rows = await page.evaluate(() => DashInbox.model().stacks.reduce((n, r) => n + r.tograde, 0));
   expect(rows).toBe(4 + WAITING);
   await expect(
-    page.locator('#dash-inbox .dash-inbox-stack[data-aid="' + LIGHT + '"] .dash-inbox-stack-count'),
+    page.locator(
+      '#dash-inbox .dash-inbox-stack[data-dash-inbox="stack-open"][data-aid="' + LIGHT + '"] .dash-inbox-stack-count',
+    ),
   ).toHaveText('4');
   await page
     .locator('a, button', { hasText: /^Assignments$/ })

@@ -13,4 +13,8 @@ export const settleNewDemo = async () => {
     const back = GraderWork.workCounts(cid, aid, ids).ids.toreturn;
     if (back.length) Grader.returnGrades(cid, aid, back);
   }
+  // The Inbox's group cards are drawn from what TeamHooks last read: read again, and wait until none is left.
+  if (typeof TeamHooks === 'undefined') return;
+  TeamHooks.changed(cid);
+  for (let i = 0; i < 40 && TeamHooks.inboxCards(cid); i++) await new Promise(r => setTimeout(r, 50));
 };

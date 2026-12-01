@@ -89,8 +89,9 @@ test.describe('desktop, flag on', () => {
 
 test('desktop, flag off: Demo Mode has none of it', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
-  // Work Together adds a page one group's member sent, so it is off on this device too.
-  await page.addInitScript(() => localStorage.setItem('fv-build-workTogether', '0'));
+  // Keep Pages and .doc adds one older Word file a student handed in as it is (shared/seed-kept-file.js), so it is off
+  // on this device too: 19 sent pieces of work are the sample as it was.
+  await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
   await open(page, false);
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('#dash-inbox').waitFor();

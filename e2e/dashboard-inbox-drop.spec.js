@@ -39,6 +39,10 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 /* The tile on Roll Call: in To Grade the targets take a held file (their own spec,
    e2e/dashboard-inbox-empty.spec.js); in Roll Call the cover does. */
+// Files are dropped on Light Refraction Lab here; with recordings on by default (Dec 1 2026) the two pieces that take a
+// recording would be offered first, so this device has recordings off (their own specs cover them).
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('fv-build-recordings', '0')));
+
 async function open(page, { sendWork = true, tile = true } = {}) {
   await page.addInitScript(EXPIRING);
   await page.emulateMedia({ reducedMotion: 'reduce' });

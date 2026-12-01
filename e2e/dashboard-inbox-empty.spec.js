@@ -65,6 +65,8 @@ async function open(page, { tile = true } = {}) {
     // Work Together is on by default (Dec 1 2026): the three groups asking on this piece are answered, as a teacher
     // would before the Inbox is quiet. OK All keeps them on the piece.
     await TeamRequests.okAll(cid, 'sci8a21');
+    TeamHooks.changed(cid);
+    for (let i = 0; i < 40 && TeamHooks.inboxCards(cid); i++) await new Promise(r => setTimeout(r, 50));
     setStudentPageSwitch(cid, true, 'on_return');
     const work = getCourseSubmissions(cid);
     work.course.send_work = true;
@@ -148,7 +150,8 @@ test('nothing waiting: the tile is one 64 px line and Bulletins takes the column
   // Wider, the chips are the pieces still taking work (two at most); a click shows Roll Call on one.
   const taking = await page.evaluate(() => DashInboxQueue.build(getActiveCourse(), {}).taking.slice(0, 2));
   expect(taking.length).toBeGreaterThan(0);
-  await page.setViewportSize({ width: 1700, height: 900 });
+  // 2000 wide: with Work Together and recordings on by default (Dec 1 2026) the second piece's longer title needs it.
+  await page.setViewportSize({ width: 2000, height: 900 });
   const chips = page.locator('.dash-inbox-chip:visible');
   await expect(chips).toHaveCount(taking.length);
   await expect(chips.first()).toContainText(taking[0].notin + ' Not In');

@@ -71,7 +71,9 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   await card.locator('[data-field="students_send"][data-value="photos_files"]').click();
   await expect(card.locator('.af-work-q')).toHaveText([
     'Do Students Send You Their Work?',
+    'Can They Send a Recording?',
     /^Can Students Send After /,
+    'Can Students Make Their Own Groups?',
     'Do Students See What You Write on Their Work?',
   ]);
   // Who Sends the Work? is for pairs and groups only.

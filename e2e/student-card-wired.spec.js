@@ -134,7 +134,18 @@ for (const size of [
         expect(p.headers.referer).toBeUndefined();
       }
       // The handler took every one of them, `bulletins` and `quiz-list` (asked with `page`) included.
-      expect(fn.logs.map(l => l.outcome)).toEqual(['ok', 'wrong_identity', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']);
+      expect(fn.logs.map(l => l.outcome)).toEqual([
+        'ok',
+        'wrong_identity',
+        'ok',
+        'ok',
+        'ok',
+        'ok',
+        'ok',
+        'ok',
+        'ok',
+        'ok',
+      ]);
 
       // On the device: the session's token, when it ends and the class it opens. Nothing else.
       const kept = await stored(page);
