@@ -191,6 +191,11 @@ window.WordWriting = (function () {
         got.pictures = pictures;
         got.tracked = /<w:(ins|del|moveFrom|moveTo)\b/.test(p.body);
         got.comments = p.names.indexOf('word/comments.xml') >= 0;
+        // What the writing has no place for, named on Check Your Writing: highlighting, and notes moved to the end.
+        got.highlight = /<w:highlight\b/.test(p.body);
+        got.notes = (p.body.match(/<w:(footnote|endnote)Reference\b/g) || []).length;
+        // Word's equations (OMML): mammoth leaves them out whole, so each is named as not having come across.
+        got.equations = (p.body.match(/<m:oMath\b/g) || []).length;
         return got;
       });
   }

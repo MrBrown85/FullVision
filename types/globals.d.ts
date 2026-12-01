@@ -723,6 +723,8 @@ interface Window {
   WordWriting: any;
   SendWord: any;
   SendWordView: any;
+  SendWordKeep: any;
+  SendWordFrom: any;
   // shared/data-teacher-writing.js (2026113001): a teacher's Add Work with a Word file.
   // The grader's comments on writing (W6): teacher/writing-marks.js, writing-comments-view.js, writing-comments.js.
   WritingMarks: any;

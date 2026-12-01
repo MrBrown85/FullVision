@@ -1778,7 +1778,7 @@
       (n ? pagesHtml(send, !send.busy, full ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
       SWD.busyHtml(send) +
       (send.message ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.message) + '</p>' : '') +
-      SWD.cantHtml(send, accept, wordHost) +
+      SWD.extrasHtml(send, accept, wordHost) +
       (full
         ? '<p class="sp-send-hint">You can send ' + send.room + ' pages at most.</p>'
         : n
@@ -1787,9 +1787,8 @@
             pickHtml('Use the Camera', 'sp-btn-primary', 'image/*', { capture: true }) +
             pickHtml('Choose a File', 'sp-btn-tint', accept, { multiple: true }) +
             SW.startHtml(send, p) +
-            '<p class="sp-send-hint">' +
-            esc(SW.hint(p)) +
-            '</p></div>') +
+            SWD.hintHtml(SW.hint(p), p) +
+            '</div>') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
       window.SendNote.html(send.note, NOTE_MAX) +
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
@@ -1948,7 +1947,7 @@
               : send.step === 'blurry'
                 ? blurryHtml(send, p)
                 : send.step === 'word' && send.word
-                  ? SWD.checkHtml(send, { late: !!p.send.lateNow, head: head })
+                  ? SWD.checkHtml(send, { late: !!p.send.lateNow, head: head, pick: pickHtml })
                   : checkHtml(send, p);
     return (
       '<main class="sp-main sp-send' +

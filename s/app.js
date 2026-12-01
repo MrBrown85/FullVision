@@ -2328,7 +2328,7 @@
     writing: 1,
     'writing-save': 1,
     'writing-send': 1,
-    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word.js)
+    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
     'original-finish': 1,
   };
   function askClass(route, body, enrollment) {
