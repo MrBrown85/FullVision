@@ -18,17 +18,17 @@
    AudioWave.at(el, clientX) gives the fraction under a pointer, for seeking. */
 (function () {
   /** @param {number} v */
-  function frac(v) {
+  function waveFrac(v) {
     return !isFinite(v) ? 0 : Math.min(1, Math.max(0, v));
   }
 
-  /** @param {number} v */
-  function pct(v) {
-    return Math.round(frac(v) * 100000) / 1000 + '%';
+  /** @param {number} x */
+  function wavePct(x) {
+    return Math.round(waveFrac(x) * 1e5) / 1e3 + '%';
   }
 
   /** One row of bars. @param {number[]} peaks @param {string} cls */
-  function bars(peaks, cls) {
+  function waveBars(peaks, cls) {
     var out = '<div class="aw-bars ' + cls + '" aria-hidden="true">';
     peaks.forEach(function (p, i) {
       // A silent slice still shows a dot, so the length of the recording reads.
@@ -43,15 +43,15 @@
    * playhead), and empty layers for the loop, boundaries, playhead and pins.
    * @param {number[]} peaks 0–100 @param {{ height?: number }} [opts] height in px (student 120–150, grader 120, voice note 30)
    */
-  function html(peaks, opts) {
+  function waveHtml(peaks, opts) {
     var list = Array.isArray(peaks) && peaks.length ? peaks : [0];
     var height = Math.max(16, Math.round((opts && opts.height) || 120));
     return (
       '<div class="aw" data-aw style="height:' +
       height +
       'px;--aw-played:0%">' +
-      bars(list, 'aw-ahead') +
-      bars(list, 'aw-played') +
+      waveBars(list, 'aw-ahead') +
+      waveBars(list, 'aw-played') +
       '<div class="aw-loop" hidden></div>' +
       '<div class="aw-marks" aria-hidden="true"></div>' +
       '<div class="aw-head" aria-hidden="true"></div>' +
@@ -61,40 +61,40 @@
   }
 
   /** The waveform element itself, from it or its container. @param {Element} el @returns {HTMLElement | null} */
-  function root(el) {
+  function waveRoot(el) {
     if (!el) return null;
     if (el.hasAttribute && el.hasAttribute('data-aw')) return /** @type {HTMLElement} */ (el);
     return /** @type {HTMLElement | null} */ (el.querySelector('[data-aw]'));
   }
 
   /** @param {HTMLElement} w @param {number[] | null} loop */
-  function paintLoop(w, loop) {
+  function waveLoop(w, loop) {
     var band = /** @type {HTMLElement | null} */ (w.querySelector('.aw-loop'));
     if (!band) return;
     if (!loop || loop.length < 2) {
       band.hidden = true;
       return;
     }
-    var a = frac(Math.min(loop[0], loop[1]));
-    var b = frac(Math.max(loop[0], loop[1]));
+    var a = waveFrac(Math.min(loop[0], loop[1]));
+    var b = waveFrac(Math.max(loop[0], loop[1]));
     band.hidden = false;
-    band.style.left = pct(a);
-    band.style.width = pct(b - a);
+    band.style.left = wavePct(a);
+    band.style.width = wavePct(b - a);
   }
 
   /** @param {HTMLElement} w @param {number[]} list */
-  function paintBoundaries(w, list) {
+  function waveBoundaries(w, list) {
     var marks = w.querySelector('.aw-marks');
     if (!marks) return;
     marks.innerHTML = (list || [])
       .map(function (at) {
-        return '<span class="aw-boundary" style="left:' + pct(at) + '"></span>';
+        return '<span class="aw-boundary" style="left:' + wavePct(at) + '"></span>';
       })
       .join('');
   }
 
   /** @param {HTMLElement} w @param {{ id:string, at:number, label:string, name?:string }[]} pins */
-  function paintPins(w, pins) {
+  function wavePins(w, pins) {
     var box = w.querySelector('.aw-pins');
     if (!box) return;
     box.innerHTML = (pins || [])
@@ -103,7 +103,7 @@
           '<button type="button" class="aw-pin" data-pin-id="' +
           esc(p.id) +
           '" style="left:' +
-          pct(p.at) +
+          wavePct(p.at) +
           '" aria-label="' +
           esc(p.name || p.label) +
           '">' +
@@ -115,7 +115,7 @@
   }
 
   /** Greys the bars inside the trimmed ranges. @param {HTMLElement} w @param {number[][]} ranges */
-  function paintTrimmed(w, ranges) {
+  function waveTrimmed(w, ranges) {
     var layers = w.querySelectorAll('.aw-bars');
     layers.forEach(function (layer) {
       var spans = layer.children;
@@ -136,23 +136,23 @@
    * @param {{ played?: number, boundaries?: number[], pins?: { id:string, at:number, label:string, name?:string }[],
    *   loop?: number[] | null, trimmed?: number[][] }} state
    */
-  function paint(el, state) {
-    var w = root(el);
+  function wavePaint(el, state) {
+    var w = waveRoot(el);
     if (!w || !state) return;
-    if (state.played !== undefined) w.style.setProperty('--aw-played', pct(state.played));
-    if (state.loop !== undefined) paintLoop(w, state.loop);
-    if (state.boundaries !== undefined) paintBoundaries(w, state.boundaries);
-    if (state.pins !== undefined) paintPins(w, state.pins);
-    if (state.trimmed !== undefined) paintTrimmed(w, state.trimmed);
+    if (state.played !== undefined) w.style.setProperty('--aw-played', wavePct(state.played));
+    if (state.loop !== undefined) waveLoop(w, state.loop);
+    if (state.boundaries !== undefined) waveBoundaries(w, state.boundaries);
+    if (state.pins !== undefined) wavePins(w, state.pins);
+    if (state.trimmed !== undefined) waveTrimmed(w, state.trimmed);
   }
 
   /** The fraction of the waveform under clientX. @param {Element} el @param {number} clientX */
-  function at(el, clientX) {
-    var w = root(el);
+  function waveAt(el, clientX) {
+    var w = waveRoot(el);
     if (!w) return 0;
     var box = w.getBoundingClientRect();
-    return box.width > 0 ? frac((clientX - box.left) / box.width) : 0;
+    return box.width > 0 ? waveFrac((clientX - box.left) / box.width) : 0;
   }
 
-  window.AudioWave = { html: html, paint: paint, at: at };
+  window.AudioWave = { html: waveHtml, paint: wavePaint, at: waveAt };
 })();
