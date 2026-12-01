@@ -1,0 +1,9 @@
+{
+  "lines": 1312,
+  "functions": {
+    "_bltSend": 71,
+    "_bltUploadFiles": 99,
+    "getBulletinSeen": 67,
+    "refreshBulletins": 69
+  }
+}
