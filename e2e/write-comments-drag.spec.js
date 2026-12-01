@@ -76,76 +76,75 @@ for (const font of FONTS) for (const slow of [1, 5]) RUNS.push({ font, slow });
 
 for (const { font, slow } of RUNS) {
   test.describe(`${font} font, CPU x${slow}`, () => {
-    // Set aside: these two time out now and then at CPU x5 on GitHub and pass on the retry; never locally
-    // (64 of 64 at 8 workers). Issue linked from the flaky-test label (Dec 1 2026).
-    const flaky = font === 'page' && slow > 1 ? ' @flaky' : '';
     test.beforeEach(async ({ page }) => {
       await open(page);
       await useFont(page, font);
-      if (slow > 1) {
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    });
+    /* The CPU is slowed once the sentences are in the box, for the drag or the keys that move them. Slowed from
+       the start, adding them took about 12 s of the 30 on a GitHub runner, and the test ran out of time part way
+       through Undo (issue #2139; CI run 46621622972: 9 s to open, three clicks of 3 to 4 s each). */
+    const slowDown = async page => {
+      if (slow === 1) return;
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+    };
+
+    test('Strength: a sentence dragged up takes its skill row with it; the comment and the box agree; Undo puts both back', async ({
+      page,
+    }) => {
+      await openBox(page, 'strength');
+      for (let i = 0; i < 2; i++) {
+        const say = box(page, 'strength').locator('[data-do="wcSay"]').first();
+        await expect(say).toBeVisible();
+        await say.click();
+        await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(i + 2);
       }
+      const gripsOn = box(page, 'strength').locator('.wc-grip');
+      await expect(gripsOn).toHaveCount(3);
+      const text0 = await lines(page, 'strength');
+      const names0 = await names(page, 'strength');
+      // The skill rows that hold a sentence are listed in the comment's order.
+      expect(await inComment(page, 'strength')).toEqual([...(await inComment(page, 'strength'))].sort((a, b) => a - b));
+      expect(names0).toHaveLength(3);
+
+      await slowDown(page);
+      let mid = null;
+      await drag(page, gripsOn.last(), box(page, 'strength').locator('.wc-line').first(), {
+        shot: async () => {
+          const up = box(page, 'strength').locator('.wc-line.lifted');
+          await expect(up).toHaveCount(1);
+          mid = await up.evaluate(el => ({
+            transform: el.style.transform,
+            slot: !!document.querySelector('.qn-slot'),
+          }));
+        },
+      });
+      // It lifted, followed the pointer, and a slot showed where it lands.
+      expect(mid.transform).toContain('translateY');
+      expect(mid.slot).toBe(true);
+      await expect(box(page, 'strength').locator('.wc-line.lifted')).toHaveCount(0);
+      await expect(page.locator('.qn-slot')).toHaveCount(0);
+
+      // The last sentence is first, in the box and in the comment; its skill row moved with it.
+      await expect.poll(() => lines(page, 'strength')).toEqual([text0[2], text0[0], text0[1]]);
+      expect(await names(page, 'strength')).toEqual([names0[2], names0[0], names0[1]]);
+      const c = await inComment(page, 'strength');
+      expect(c).toEqual([...c].sort((a, b) => a - b));
+      expect(c[0]).toBeGreaterThanOrEqual(0);
+      await expect(toast(page)).toContainText('Moved.');
+
+      await toast(page).getByRole('button', { name: 'Undo' }).click();
+      await expect.poll(() => lines(page, 'strength')).toEqual(text0);
+      expect(await names(page, 'strength')).toEqual(names0);
     });
 
-    test(
-      'Strength: a sentence dragged up takes its skill row with it; the comment and the box agree; Undo puts both back' +
-        flaky,
-      async ({ page }) => {
-        await openBox(page, 'strength');
-        for (let i = 0; i < 2; i++) {
-          const say = box(page, 'strength').locator('[data-do="wcSay"]').first();
-          await expect(say).toBeVisible();
-          await say.click();
-          await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(i + 2);
-        }
-        const gripsOn = box(page, 'strength').locator('.wc-grip');
-        await expect(gripsOn).toHaveCount(3);
-        const text0 = await lines(page, 'strength');
-        const names0 = await names(page, 'strength');
-        // The skill rows that hold a sentence are listed in the comment's order.
-        expect(await inComment(page, 'strength')).toEqual(
-          [...(await inComment(page, 'strength'))].sort((a, b) => a - b),
-        );
-        expect(names0).toHaveLength(3);
-
-        let mid = null;
-        await drag(page, gripsOn.last(), box(page, 'strength').locator('.wc-line').first(), {
-          shot: async () => {
-            const up = box(page, 'strength').locator('.wc-line.lifted');
-            await expect(up).toHaveCount(1);
-            mid = await up.evaluate(el => ({
-              transform: el.style.transform,
-              slot: !!document.querySelector('.qn-slot'),
-            }));
-          },
-        });
-        // It lifted, followed the pointer, and a slot showed where it lands.
-        expect(mid.transform).toContain('translateY');
-        expect(mid.slot).toBe(true);
-        await expect(box(page, 'strength').locator('.wc-line.lifted')).toHaveCount(0);
-        await expect(page.locator('.qn-slot')).toHaveCount(0);
-
-        // The last sentence is first, in the box and in the comment; its skill row moved with it.
-        await expect.poll(() => lines(page, 'strength')).toEqual([text0[2], text0[0], text0[1]]);
-        expect(await names(page, 'strength')).toEqual([names0[2], names0[0], names0[1]]);
-        const c = await inComment(page, 'strength');
-        expect(c).toEqual([...c].sort((a, b) => a - b));
-        expect(c[0]).toBeGreaterThanOrEqual(0);
-        await expect(toast(page)).toContainText('Moved.');
-
-        await toast(page).getByRole('button', { name: 'Undo' }).click();
-        await expect.poll(() => lines(page, 'strength')).toEqual(text0);
-        expect(await names(page, 'strength')).toEqual(names0);
-      },
-    );
-
-    test('a drop where it began changes nothing and shows no toast; Escape puts it back' + flaky, async ({ page }) => {
+    test('a drop where it began changes nothing and shows no toast; Escape puts it back', async ({ page }) => {
       await openBox(page, 'strength');
       for (let i = 0; i < 2; i++) await box(page, 'strength').locator('[data-do="wcSay"]').first().click();
       await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(3);
       const text0 = await lines(page, 'strength');
       const before = await comment(page);
+      await slowDown(page);
       const grip = box(page, 'strength').locator('.wc-grip').nth(1);
       const g = await grip.boundingBox();
       // Out and back to the same place.
@@ -188,6 +187,7 @@ for (const { font, slow } of RUNS) {
       await expect(box(page, 'habits').locator('.wc-grip')).toHaveCount(2);
       const t0 = await lines(page, 'habits');
       expect(t0).toHaveLength(2);
+      await slowDown(page);
       await drag(page, box(page, 'habits').locator('.wc-grip').last(), box(page, 'habits').locator('.wc-line').first());
       await expect.poll(() => lines(page, 'habits')).toEqual([t0[1], t0[0]]);
       const c = await inComment(page, 'habits');
@@ -204,6 +204,7 @@ for (const { font, slow } of RUNS) {
       await expect(box(page, 'strength').locator('.wc-line')).toHaveCount(3);
       const text0 = await lines(page, 'strength');
       const names0 = await names(page, 'strength');
+      await slowDown(page);
       // At the top, up does nothing and says nothing.
       await box(page, 'strength').locator('.wc-grip').first().focus();
       await page.keyboard.press('ArrowUp');
