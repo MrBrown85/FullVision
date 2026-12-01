@@ -166,13 +166,15 @@
   }
 
   /**
-   * The memory a whole-file decode takes: the file's bytes, and its sound as 32-bit floats at `rate` for every
-   * channel (decodeAudioData keeps all of it), with a quarter more for the copies made on the way.
+   * The memory a whole-file decode takes: twice the file's bytes (the file, and the copy decodeAudioData is
+   * given), and three times its sound as 32-bit floats at `rate` for every channel. Measured, not guessed:
+   * on a Mac in Chromium a 10-minute stereo MP3 (9.2 MB, 230 MB of sound at 48 kHz) took 673 MB more of the
+   * tab's memory while it decoded, 2.9 times its sound (e2e/audio-squeeze-numbers.spec.js).
    * @param {number} fileBytes @param {number} ms @param {number} [channels] @param {number} [rate]
    */
   function wholeDecodeBytes(fileBytes, ms, channels, rate) {
     var sound = (Math.max(0, ms) / 1000) * (rate || RATE) * (channels || 2) * 4;
-    return Math.ceil((fileBytes + sound) * 1.25);
+    return Math.ceil(fileBytes * 2 + sound * 3);
   }
 
   /** @param {number} fileBytes @param {number} ms @param {number} limit @param {number} [channels] */
