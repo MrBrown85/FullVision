@@ -251,6 +251,13 @@ for (const [w, h] of [
       if (wide) await page.addStyleTag({ content: WIDE });
       await clickToolbarItem(page, 'more', '[data-acal="open"]');
       await expect(page.locator('#main .acal-page')).toBeVisible();
+      if (wide)
+        expect(
+          await page
+            .locator('.acal-dn')
+            .first()
+            .evaluate(el => getComputedStyle(el).fontFamily),
+        ).toMatch(/Verdana/);
       const fit = await page.evaluate(() => {
         const main = document.getElementById('main');
         const cal = document.querySelector('.acal').getBoundingClientRect();
@@ -296,3 +303,26 @@ for (const colorScheme of ['light', 'dark']) {
     );
   });
 }
+
+/* GitHub's runners are several times slower than a Mac: in and out, a
+   month on, a week opened and a module hidden, with the CPU slowed five
+   times, land as they do at full speed. */
+test('under a CPU slowed five times: in, a month on, + N More, a module, and back', async ({ page }) => {
+  await demo(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 5 });
+  await openCalendar(page);
+  const name = await page.locator('.acal-month').textContent();
+  await page.locator('[data-acal="next"]').click();
+  await expect(page.locator('.acal-month')).not.toHaveText(name);
+  await page.locator('[data-acal="today"]').click();
+  await expect(page.locator('.acal-month')).toHaveText(name);
+  await page.locator('.acal-more').first().click();
+  await expect(page.locator('.acal-more').first()).toHaveText('Show Less');
+  await page.locator('.acal-mod').first().click();
+  await expect(page.locator('.acal-mod').first()).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.atb-end > [data-acal="close"]').click();
+  await expect(page.locator('#main .acal-page')).toHaveCount(0);
+  await expect(page.locator('#sidebar-mount')).toBeVisible();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
