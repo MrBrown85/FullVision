@@ -18,35 +18,42 @@
 }
 
 /* The selection bar: the selected piece's title, dates, Late Work, Open.
-   Empty, it keeps its height so the grid does not move. */
+   With nothing selected it is not drawn and no room is kept for it.
+   Selected, it lies over the top of the grid in a slot of no height, so
+   nothing below it moves, and stays in sight under the Assignments top bar
+   while the month scrolls below it: a bar selected low on the page still
+   shows its dates. The selected bar is brought out from under it
+   (AssignCalendarSelbar.reveal). */
+.acal-sel-slot {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 20;
+  height: 0;
+  /* Placed at once (the reduced-motion rule would otherwise give top and
+     transform a transition). */
+  transition: none;
+}
+/* Lifted (AssignCalendarSelbar.reveal): it sticks lift lower and is drawn
+   lift higher, so near the page's top it sits higher, it is never higher
+   than where it sticks, and it moves on with no jump. */
+.acal-sel-slot.is-lifted {
+  top: calc(var(--space-2) + var(--acal-lift));
+  transform: translateY(calc(-1 * var(--acal-lift)));
+}
 .acal-selbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   min-height: 48px;
-  margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--divider-medium);
-  font-size: var(--text-sm);
-}
-.acal-selbar:not(.is-empty) {
-  /* It stays in sight, under the Assignments top bar, while the month scrolls
-     below it: a bar selected low on the page still shows its dates. Its
-     height is kept when empty, so nothing moves when it fills. */
-  position: sticky;
-  top: var(--space-2);
-  z-index: 20;
   box-shadow:
     0 0 0 0.5px var(--divider-medium),
     var(--shadow-md);
-}
-.acal-selbar.is-empty {
-  background: transparent;
-  box-shadow: none;
+  font-size: var(--text-sm);
 }
 .acal-sel-title {
   min-width: 0;

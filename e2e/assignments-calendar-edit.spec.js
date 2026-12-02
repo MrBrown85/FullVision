@@ -290,8 +290,9 @@ for (const how of ['the window losing focus', 'a lost pointer capture'])
   });
 
 /* The selection bar stays in sight under the top bar: at 1366 × 640 with every week open, the last bar
-   selected still shows its dates; with nothing scrolled it covers no day's number; it does not move the
-   grid when it fills. Light and dark. */
+   selected still shows its dates. No room is kept for it: it lies over the grid's top only while a bar is
+   selected (the first week's numbers show again once it is let go), and neither selecting nor letting go
+   moves the grid. Light and dark. More in e2e/assignments-class-picker.spec.js. */
 for (const colorScheme of ['light', 'dark'])
   test(`the selection bar stays in sight when the last bar is selected (${colorScheme})`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 640 });
@@ -302,12 +303,29 @@ for (const colorScheme of ['light', 'dark'])
     await page.evaluate(() => (document.getElementById('main').scrollTop = 0));
     const gridTop = () => page.locator('.acal').evaluate(el => el.getBoundingClientRect().top);
     const before = await gridTop();
-    const firstNumbers = await page.locator('.acal-week').first().locator('.acal-n').first().boundingBox();
-    // Select the first bar: the bar fills in place, nothing below it moves, and no day number is covered.
+    const monthBar = await page.locator('.acal-top').boundingBox();
+    // Nothing selected: no bar, and the grid sits right under the month's bar.
+    await expect(page.locator('.acal-selbar')).toHaveCount(0);
+    expect(before - (monthBar.y + monthBar.height)).toBeLessThanOrEqual(12.5);
+    // Select the first bar: the bar lies over the grid's top, nothing below it moves, the bar selected shows.
     await page.locator('.acal-bar').first().click();
     expect(await gridTop()).toBe(before);
     const bar = await page.locator('.acal-selbar').boundingBox();
-    expect(bar.y + bar.height).toBeLessThanOrEqual(firstNumbers.y);
+    const first = await page.locator('.acal-piece.is-sel').first().boundingBox();
+    expect(bar.y).toBeGreaterThanOrEqual(monthBar.y + monthBar.height);
+    expect(bar.y + bar.height).toBeLessThanOrEqual(first.y);
+    // Let go: the bar goes, the first week's numbers show, nothing moves.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.acal-selbar')).toHaveCount(0);
+    expect(await gridTop()).toBe(before);
+    // Nothing lies over the first week's first number.
+    const n = page.locator('.acal-week').first().locator('.acal-n').first();
+    expect(
+      await n.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }),
+    ).toBe(true);
     // The last bar, far down the page.
     const last = page.locator('.acal-bar').last();
     await last.scrollIntoViewIfNeeded();

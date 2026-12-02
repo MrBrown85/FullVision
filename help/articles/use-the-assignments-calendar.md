@@ -62,6 +62,7 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 1. On **Assignments**, choose the ⋯ menu, then **Calendar**.
 2. The arrows beside the month's name show the month before or after. **Today** returns to the month holding today.
 3. **Back to List** returns to the assessment cards. The student list is hidden while the calendar is open and returns as it was.
+4. The class menu at the left of the top bar shows another class's calendar, on the same month.
 
 ## Read the Bars
 
@@ -74,9 +75,9 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 
 ## Change Dates
 
-1. Select a bar. It is outlined in every week it crosses, and the bar above the calendar shows its **Assigned** and **Due** dates and its **Late Work**.
+1. Select a bar. It is outlined in every week it crosses, and a bar over the top of the calendar shows its **Assigned** and **Due** dates and its **Late Work**.
 2. Drag the handle at the start of the bar to change the date assigned, the handle at the due date to change the due date, or the handle at the end of the stripe to change the last day for late work. Drag the middle of the bar to move every date together.
-3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. The bar above the calendar stays in sight while the month scrolls. Left and Right arrow keys move a selected handle one day.
+3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. That bar stays in sight while the month scrolls, and goes when you press Escape or select an empty day. Left and Right arrow keys move a selected handle one day.
 
 A due date moved past the last day for late work makes Late Work Yes, Marked Late. The last day moved back onto the due date makes it No. A change that moves the date assigned past the end of a reporting term asks first, because it changes which term's grade the work counts in.
 
