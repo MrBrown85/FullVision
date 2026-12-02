@@ -251,10 +251,11 @@
       var mins = Number(w.recording_minutes);
       var max = Number(w.self_group_max);
       return {
-        takesRecording: w.takes_recording === true,
+        // A piece set to No keeps its ticks for Yes again (docs/plans/student-work-card-plan.md): it takes nothing now.
+        takesRecording: w.takes_recording === true && w.students_send !== 'nothing',
         minutes: w.recording_minutes != null && mins > 0 ? Math.floor(mins) : null,
         per: w.recording_minutes_per === 'each' ? 'each' : 'all',
-        takesLink: w.takes_link === true,
+        takesLink: w.takes_link === true && w.students_send !== 'nothing',
         selfGroups: w.self_groups === 'yes' || w.self_groups === 'ok' ? w.self_groups : 'no',
         groupMax: w.self_group_max != null && max > 0 ? Math.floor(max) : null,
       };

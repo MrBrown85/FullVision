@@ -2,17 +2,16 @@
 /* The Quiz card on the assessment form (docs/plans/quizzes-plan.md, slice
    Q2b; board "Quizzes Artboard", Board 1).
 
-   On the Student Work card, "They Answer a Quiz" is the fourth answer,
-   offered wherever the class's student page is on (shared/data-quizzes.js,
-   quizzesOffered). Where Send Work is off the page draws no Student Work card,
-   so this module draws a small one of its own with No and They Answer a Quiz.
-   Under it, the Quiz card: the questions (Choice, True or False, Number,
+   A quiz starts from New Quiz in the + New Assessment menu (startNew),
+   wherever the class's student page is on (shared/data-quizzes.js,
+   quizzesOffered); Remove Quiz on the card takes it off. While the piece is a
+   quiz the page's Student Work card is out of view. The Quiz card: the questions (Choice, True or False, Number,
    Text), each with its right answer, points and one of the piece's
    competencies; Evidence by Competency; Quiz Settings; Preview as a Student.
 
    A quiz is its own record, keyed by the assessment: the piece's Students Send
-   stays Nothing. teacher/page-assignments.js asks this module five things
-   (answers, chosen, takeAnswer, mountHtml, formOk) and saves through it
+   stays Nothing. teacher/page-assignments.js asks this module four things
+   (chosen, takeAnswer, mountHtml, formOk) and saves through it
    (save), after the assessment is saved, as it saves Student Work.
 
    The card is drawn from teacher/question-cards.js's pieces (the kinds' names,
@@ -944,13 +943,14 @@ var QuizBuilder = (function () {
     _draw('.quiz-edit[data-k="' + q.k + '"] [data-j="' + (j + 1) + '"].quiz-choice-text');
   }
 
-  /* The answer on this module's own Student Work card. */
+  /* Remove Quiz on the Quiz card (v 'nothing'); the page's Student Work card comes back. */
   /** @param {string} v */
   function _ownAnswer(v) {
     takeAnswer(v, null, function () {
       _ownAnswer(v);
     });
     _draw('[data-quiz-act="answer"][data-value="' + v + '"]');
+    if (_redrawPage) _redrawPage();
   }
 
   /* What the form outside the card says changed: scoring, competencies or who works on it. */
@@ -1017,12 +1017,6 @@ var QuizBuilder = (function () {
 
   /* ── What the page asks ────────────────────────────────────────────────── */
 
-  /* The fourth answer for the page's Student Work card: [] where a quiz is not offered. */
-  /** @param {string} cid */
-  function answers(cid) {
-    if (!_offered(cid) || (S && !S.picked && !_canAdd())) return [];
-    return [{ value: 'quiz', label: 'They Answer a Quiz' }];
-  }
   /* The answer the page's card shows as chosen. */
   /** @param {string} stored */
   function chosen(stored) {
@@ -1441,7 +1435,6 @@ var QuizBuilder = (function () {
 
   return {
     startNew: startNew,
-    answers: answers,
     chosen: chosen,
     takeAnswer: takeAnswer,
     mountHtml: mountHtml,
@@ -1450,6 +1443,8 @@ var QuizBuilder = (function () {
     save: save,
     redrawWith: redrawWith,
     picked: picked,
+    /** Whether New Quiz would make the open form a quiz (or it is one). */
+    offered: () => !!S && _offered(S.cid) && !S.loading && (S.picked || _canAdd()),
     // For tests: the card's model and its payload.
     _model: function () {
       return S;

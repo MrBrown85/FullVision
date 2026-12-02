@@ -27,7 +27,7 @@ labels:
   - Fit Width
   - Whole Page
   - Return & Next
-  - Do Students See What You Write on Their Work?
+  - Can Students Read Your Feedback?
 next:
   - grade-an-assessment
 shots:
@@ -66,6 +66,6 @@ Comments appear in a column beside the writing, each level with its words, and t
 
 ## What the Student Sees
 
-Comments are given with the grade. In a class that returns grades when the teacher chooses, they reach the student at **Return & Next** or any other Return; otherwise as soon as they are saved. A piece whose **Do Students See What You Write on Their Work?** is answered No, or that is marked Missing or Excused, shows no comments.
+Comments are given with the grade. In a class that returns grades when the teacher chooses, they reach the student at **Return & Next** or any other Return; otherwise as soon as they are saved. A piece whose **Can Students Read Your Feedback?** is answered No, or that is marked Missing or Excused, shows no comments.
 
 On the Student Page, See Your Work shows the writing with each commented passage tinted and numbered. On a phone each comment sits under its paragraph; on a Chromebook, in a column beside the writing. When work is returned for revision, the student's editor opens on a copy of the writing with the teacher's comments listed above it, each with the words it was on.

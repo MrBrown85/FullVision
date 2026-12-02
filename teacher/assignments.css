@@ -9117,11 +9117,6 @@ button.grader-member-name {
   gap: 20px;
   align-items: start;
 }
-.af-work-list {
-  border: 1px solid var(--divider-subtle);
-  border-radius: 10px;
-  background: var(--surface);
-}
 .af-work-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

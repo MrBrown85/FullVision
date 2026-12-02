@@ -71,7 +71,7 @@ test('the desktop app: Photos and Text Editor are kept, read back after a reload
   expect(after.piece.takes).toEqual(after.kinds);
 });
 
-test('the form as it stands today saves Student Work and leaves the two new answers as stored', async ({ page }) => {
+test('the form saves the Files tick and leaves the two new answers as stored', async ({ page }) => {
   await demo(page);
   await page.evaluate(
     ({ CID, LAB }) => {
@@ -95,8 +95,9 @@ test('the form as it stands today saves Student Work and leaves the two new answ
   await page.evaluate(id => document.querySelector(`[data-action="editAssess"][data-aid="${id}"]`).click(), LAB);
   const card = page.locator('.af-card-work');
   await expect(card).toBeVisible();
-  // "Yes, Photos or PDFs": the Files tick, as the form offers it today.
-  await card.locator('[data-field="students_send"][data-value="photos_files"]').click();
+  // The Files tick (docs/plans/student-work-card-plan.md): Text Editor, turned off above, stays as stored.
+  await expect(card.locator('.af-sw-kind[data-value="writing"]')).toHaveAttribute('aria-checked', 'false');
+  await card.locator('.af-sw-kind[data-value="files"]').click();
   await page.locator('[data-action="saveEditAssess"]').click();
   await expect
     .poll(() => page.evaluate(({ CID, LAB }) => getAssessmentStudentWork(CID, LAB).students_send, { CID, LAB }))

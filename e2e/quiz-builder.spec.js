@@ -230,9 +230,16 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
   page.on('pageerror', e => errors.push(e.message));
   await demo(page, true);
 
-  await tabTo(page, '[data-action="showNewForm"]');
+  // New Quiz, from the menu beside + New Assessment: the only way in since the quiz answer left the Student Work card
+  // (docs/plans/student-work-card-plan.md, call 3). It titles the form Quiz and puts the cursor in the first question.
+  await tabTo(page, 'button[aria-label="More Ways to Add"]');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#af-title')).toBeFocused();
+  await tabTo(page, '[data-action="newQuiz"]', false, 0, true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.quiz-card')).toBeVisible();
+  await expect(page.locator('#af-title')).toHaveValue('Quiz');
+  await tabTo(page, '#af-title', true);
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Data Patterns Check');
   await tabTo(page, '#af-category');
   await page.keyboard.type('Quizzes');
@@ -245,9 +252,6 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
     await expect(box).toBeChecked();
   }
   await tabTo(page, '[data-action="closeCompPicker"]');
-  await page.keyboard.press('Enter');
-  // They Answer a Quiz: Send Work is off in the sample class, so the card's own answers.
-  await tabTo(page, '#quiz-mount [data-quiz-act="answer"][data-value="quiz"]');
   await page.keyboard.press('Enter');
   await expect(page.locator('.quiz-card')).toBeVisible();
   await expect(page.locator('#af-scoremode')).toHaveValue('competencies');
@@ -334,16 +338,14 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
 test('a save with a Choice that has no right answer stops beside it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await demo(page, true);
-  await page.locator('[data-action="showNewForm"]').first().click();
+  await page.getByRole('button', { name: 'More Ways to Add' }).click();
+  await page.locator('[data-action="newQuiz"]').click();
+  await expect(page.locator('.quiz-card')).toBeVisible();
   await page.locator('#af-title').fill('Quick Check');
   await page.locator('#af-category').selectOption({ label: 'Quizzes & Checks' });
   await page.locator('#af-comp-choose').click();
   await page.locator('.af-tag-cb[value="PA3"]').check();
   await page.locator('[data-action="closeCompPicker"]').click();
-  const answer = page.locator('#quiz-mount [data-quiz-act="answer"][data-value="quiz"]');
-  // Clear of the footer that stays at the bottom of the window.
-  await answer.evaluate(el => el.scrollIntoView({ block: 'center' }));
-  await answer.click();
   await page.locator(open + ' .quiz-prompt').fill('Which axis?');
   await page
     .locator(open + ' .quiz-choice-text')
@@ -369,7 +371,13 @@ test('the sample quiz opens on its Draft piece, with the board’s ten questions
     document.querySelector('[data-action="editAssess"][data-aid="sci8-quiz-data-patterns"]').click(),
   );
   await expect(page.locator('#quiz-head')).toHaveText('Quiz · 10 Questions · 13 Points');
-  await expect(page.locator('#quiz-mount [data-value="quiz"]')).toHaveAttribute('aria-checked', 'true');
+  // A quiz piece: the Quiz card with Remove Quiz, and no quiz answer anywhere else on the form.
+  await expect(page.locator('#quiz-mount .quiz-remove')).toHaveText('Remove Quiz');
+  await expect(
+    page.locator(
+      '#new-assess-form [data-quiz-act="answer"][data-value="quiz"], [data-field="students_send"][data-value="quiz"]',
+    ),
+  ).toHaveCount(0);
   // It closes on its due date, which is still to come, so the sample is open.
   const sample = await page.evaluate(() => ({
     quiz: QuizData.get('sci8', 'sci8-quiz-data-patterns').quiz,
@@ -417,11 +425,12 @@ const MEASURED = [
 test.describe('fit', () => {
   // The stand-in font is a style the page's own CSP would refuse.
   test.use({ bypassCSP: true });
-  test('the Quiz card and the Student Work card fit in the page font and in a wide font, at 1280 and 769', async ({
+  test('the Quiz card fits in the page font and in a wide font, at 1280 and 769, with the Student Work card out of view', async ({
     page,
   }) => {
     await demo(page, true);
-    // Send Work on, so the Student Work card has its four answers.
+    // Send Work on: the Student Work card is drawn, and out of view while the piece is a quiz (its fit is
+    // e2e/student-work-card.spec.js's).
     await page.evaluate(() => setCourseSendWork('sci8', { send_work: true }));
     await page.goto('/assignments?course=sci8');
     await page.waitForSelector('[data-aid="sci8-quiz-data-patterns"]');
@@ -429,41 +438,19 @@ test.describe('fit', () => {
       document.querySelector('[data-action="editAssess"][data-aid="sci8-quiz-data-patterns"]').click(),
     );
     await expect(page.locator('#quiz-head')).toBeVisible();
-    await expect(page.locator('.af-card-work [data-field="students_send"]')).toHaveCount(4);
+    await expect(page.locator('.af-card-work')).toBeHidden();
+    await expect(page.locator('.quiz-remove')).toHaveText('Remove Quiz');
     // A Choice question open, so its editor is measured too.
     await page.locator('.quiz-row').nth(3).click();
     await expect(page.locator('.quiz-edit')).toBeVisible();
     const overflow = () =>
-      page.evaluate(sel => {
-        const out = Array.from(document.querySelectorAll(sel))
-          .filter(el => el.scrollWidth > el.clientWidth + 1)
-          .map(el => el.className + ' ' + el.scrollWidth + ' > ' + el.clientWidth);
-        // The Student Work question reads on one or two lines, and its answers never sit on it.
-        const row = document.querySelector('.af-card-work [data-work-row="students_send"]');
-        const q = row.querySelector('.af-work-q').getBoundingClientRect();
-        const lines = q.height / parseFloat(getComputedStyle(row.querySelector('.af-work-q')).lineHeight);
-        if (lines > 2.1) out.push('the question takes ' + Math.round(lines) + ' lines');
-        const a = row.querySelector('.af-work-seg').getBoundingClientRect();
-        const apart = a.top >= q.bottom - 1 || a.left >= q.right - 1;
-        if (!apart) out.push('the answers sit on the question');
-        if (a.right > row.getBoundingClientRect().right + 1) out.push('the answers run out of the row');
-        // Answers on more than one line wrap as whole segments, never one track broken in two.
-        const seg = row.querySelector('.af-work-seg');
-        const tops = new Set(
-          Array.from(row.querySelectorAll('.seg-btn')).map(b => Math.round(b.getBoundingClientRect().top)),
-        );
-        const track = getComputedStyle(seg).backgroundColor;
-        if (tops.size > 1 && track !== 'rgba(0, 0, 0, 0)' && track !== 'transparent') {
-          out.push('the answers break one track across ' + tops.size + ' lines');
-        }
-        // Each answer on one line: the group wraps by whole answers.
-        row.querySelectorAll('.seg-btn').forEach(b => {
-          const lh = parseFloat(getComputedStyle(b).lineHeight) || 18;
-          const pad = parseFloat(getComputedStyle(b).paddingTop) + parseFloat(getComputedStyle(b).paddingBottom);
-          if (b.getBoundingClientRect().height - pad > lh * 1.5) out.push(b.textContent + ' wraps inside its answer');
-        });
-        return out;
-      }, MEASURED + ', .af-card-work .af-work-row, .af-card-work .af-work-seg');
+      page.evaluate(
+        sel =>
+          Array.from(document.querySelectorAll(sel))
+            .filter(el => el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.className + ' ' + el.scrollWidth + ' > ' + el.clientWidth),
+        MEASURED + ', #quiz-mount .quiz-remove',
+      );
     const wide = on =>
       page.evaluate(
         ([css, add]) => {

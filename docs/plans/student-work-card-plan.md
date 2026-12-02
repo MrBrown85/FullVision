@@ -1,6 +1,6 @@
 # The Student Work card on the assessment form (2026-12-01)
 
-**Status.** A plan; being built. Colin approved the board on Dec 1 ("build it") and the database change for the five ticks the same night ("I approve that, too."). What still needs a call from him is under "Waiting on Colin" and is not built.
+**Status.** Being built: F1 and F2 are on a draft pull request. Colin approved the board on Dec 1 ("build it") and the database change for the five ticks the same night ("I approve that, too."). What still needs a call from him is under "Waiting on Colin" and is not built.
 
 **What it is for.** The card asks too much at rest and in long sentences. At rest it becomes one row; every other row shows only on Yes, in short common words ("be accessible for low english speakers"), with one answer column.
 
@@ -78,7 +78,7 @@ Two new columns and one rule changed; nothing else in the schema moves. Every ex
 - `WorkKinds.known(cid)`: whether a save for the class may name the kinds. True in Demo Mode; signed in, once the class's work list has been read and the server has shown it keeps them (the list says `work_kinds`, with or without a piece in the class). `getAssessmentStudentWork` cannot say, because it adds both keys when absent.
 - Files is the Yes itself, so it is not remembered across No: a piece that took only files comes back from No with no tick on, and the form turns one on.
 
-**Before D1 is applied**, the form reads `takes_photos` and `takes_writing` as `true` when absent. Signed in, it offers turning Photos or Text Editor off, and a Link with no Recording, only when the stored row already carries `takes_photos` (the server knows the keys); otherwise those ticks stay on and pressing them does nothing, so a patch an older server would refuse is never sent. Demo Mode has all five from the start. D1 merges first all the same.
+**Before D1 is applied**, the form reads `takes_photos` and `takes_writing` as `true` when absent. Signed in, it offers turning Photos or Text Editor off, and a Link with no Recording, only when `WorkKinds.known(cid)` says the class's server keeps them; otherwise those ticks stay on and pressing them does nothing, so a patch an older server would refuse is never sent. Demo Mode has all five from the start. D1 merges first all the same.
 
 **`after_due = 'term'`** (PR #2209, set from Bulk Edit and the calendar, never from this form): the row shows Yes with the term's last day in the date box (`lateWorkWindow` / `termLastDay`). Leaving the box alone keeps `term`; a different day saves `until`; clearing it saves `keep`; No saves `stop`. Any other value the row does not know is left as stored until the row is pressed.
 
