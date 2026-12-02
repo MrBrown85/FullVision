@@ -105,6 +105,23 @@
     var held = W.GraderGroupRows.held(c.cid, sid, c.a.id, rowId);
     return scoreLevelText(held.level, held.mod);
   }
+  /* `sid`'s comments on `rowId`: a criterion's comment and Went Beyond, or a competency's comment. */
+  function _rowNotes(c, sid, rowId) {
+    var crit = _rubricCriterionById(c.cid, c.a, rowId);
+    if (!crit) return { tag: getTagComment(c.cid, sid, c.a.id, rowId) || '' };
+    return {
+      work: getRubricCriterionComment(c.cid, sid, c.a.id, crit) || '',
+      beyond: getRubricCriterionBeyond(c.cid, sid, c.a.id, crit) || '',
+    };
+  }
+  /* Undo of Back to Group Grade on a row: `sid`'s own comments there as they were. Each is written, '' to clear,
+     because the level's own write sends a comment they do not hold as null, which keeps the server's (the group's
+     copied there). */
+  function _putNotesBack(c, sid, rowId, was) {
+    Object.keys(was).forEach(function (kind) {
+      W.GraderRowKinds.saveNote(c.cid, c.a, sid, rowId, kind, was[kind]);
+    });
+  }
   /* What Back to Group Grade on one row would move, as a sentence: "Jordan’s Developing on Simulation becomes
      Group 2’s Proficient." '' when nothing would (then it is not asked). */
   function backWordsOnRow(c, sid, rowId) {
@@ -127,6 +144,7 @@
     var go = function () {
       var before = structuredClone(getScores(c.cid));
       var ticks = getRubricCheckIds(c.cid, sid, aid).slice();
+      var notes = _rowNotes(c, sid, rowId);
       if (!Grader.apartOnRow(c.cid, aid, sid, rowId, false)) {
         c.g.rowsNotice =
           _name(c.cid, sid, true) + ' could not go back to the group’s grade. Close the grader and try again.';
@@ -137,6 +155,7 @@
       _redraw(null);
       _offerUndo(c.cid, _name(c.cid, sid, true) + ' Back to Group Grade on ' + row, before, function () {
         Grader.apartOnRow(c.cid, aid, sid, rowId, true);
+        _putNotesBack(c, sid, rowId, notes);
         var now = getRubricCheckIds(c.cid, sid, aid);
         var a = _assessmentById(c.cid, aid);
         now.concat(ticks).forEach(function (/** @type {string} */ id) {
@@ -148,7 +167,9 @@
     };
     var words = backWordsOnRow(c, sid, rowId);
     if (!words) return go();
-    showConfirm('Back to Group Grade on ' + row + '?', words, 'Back to Group Grade', 'primary', go);
+    // The question names the piece (docs/design.md, Ask first).
+    var ask = 'Back to Group Grade on ' + row + ' in ' + (c.a.title || 'This Assignment') + '?';
+    showConfirm(ask, words, 'Back to Group Grade', 'primary', go);
   }
 
   /* The whole-student Back to Group Grade's sentence (AssignGraderParts): on a piece whose rows split, the rows

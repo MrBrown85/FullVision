@@ -31,7 +31,8 @@ const SIX = [
   { k: 5, name: 'Proficient', level: 3, mod: 1 },
   { k: 6, name: 'Superior', level: 4, mod: 0 },
 ];
-const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
+const shot = (page, name) =>
+  SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png', animations: 'disabled' }) : null;
 
 /* The piece as on the board. `levels`: sid → Notes and Highlights level; `sim`: Simulation's group level for
    Group 2 and Group 4; `noWork`: students whose sends are taken out; `advanced`: keep the rubric's checklists;
@@ -289,7 +290,7 @@ test('GraderMenu, GraderApart, GraderApartMenu, GraderAsk, GraderUndo: one membe
   await shot(page, 'GraderApartMenu');
   await line(dialog, 'st10', info.sim).getByRole('menuitem', { name: 'Back to Group Grade on Simulation' }).click();
   const ask = page.locator('.confirm-overlay');
-  await expect(ask.locator('.confirm-title')).toHaveText('Back to Group Grade on Simulation?');
+  await expect(ask.locator('.confirm-title')).toHaveText('Back to Group Grade on Simulation in Jigsaw?');
   await expect(ask.locator('.confirm-message')).toHaveText(
     'Jordan’s Developing on Simulation becomes Group 2’s Proficient.',
   );
