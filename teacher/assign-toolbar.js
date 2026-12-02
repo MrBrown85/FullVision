@@ -11,8 +11,8 @@
    - Done Editing (in Bulk Edit) or Back to List (in the calendar), Show
      All Students (one student open), ⋯, and + New Assessment with a ▾
      joined to it.
-   - ⋯ holds Expand All, Collapse All, Bulk Edit, Calendar (behind the
-     build flag assignCalendar) and Rubrics (Rubrics only in Bulk Edit and
+   - ⋯ holds Expand All, Collapse All, Bulk Edit, Calendar and
+     Rubrics (Rubrics only in Bulk Edit and
      in the calendar). ▾ holds New Quiz and Add From Another Class.
 
    The two menus are CardMenu's (card-menu.js): the same look, keys and
@@ -162,11 +162,11 @@
       rubrics
     );
   }
-  /* The calendar (assign-calendar.js), behind the build flag assignCalendar:
+  /* The calendar (assign-calendar.js):
      Calendar in the ⋯ menu beside Bulk Edit, and Back to List where Done
      Editing sits while it is open. */
   function _calendarOffered() {
-    return !!G.AssignCalendar && !!G.BuildFlags && G.BuildFlags.on('assignCalendar');
+    return !!G.AssignCalendar;
   }
   function _calendar() {
     return !!G.AssignCalendar && G.AssignCalendar.on();

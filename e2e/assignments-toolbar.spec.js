@@ -279,7 +279,7 @@ test.describe('Show', () => {
 });
 
 test.describe('menus', () => {
-  test('⋯ in the Grade view: Expand All, Bulk Edit, Rubrics; Collapse All once a card is open', async ({ page }) => {
+  test('⋯ in the Grade view: Expand All, Bulk Edit, Calendar, Rubrics; Collapse All once a card is open', async ({ page }) => {
     // Expand All opens every card in the sample class (40). On GitHub's runner that alone takes about 14 s,
     // and the test ran at 30.1 s of its 30 s (main, Nov 29 2026).
     test.setTimeout(60_000);
@@ -289,16 +289,16 @@ test.describe('menus', () => {
     expect((await more.boundingBox()).width).toBe(32);
     const items = async () =>
       (await (await openToolbarMenu(page, 'more')).getByRole('menuitem').allTextContents()).map(t => t.trim());
-    expect(await items()).toEqual(['Expand All', 'Bulk Edit', 'Rubrics']);
+    expect(await items()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     // The separator sits before Rubrics.
     await expect(page.locator('.atb-more-wrap .assess-menu-sep')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await page.locator('.assess-card .assess-header').first().click();
-    expect(await items()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Rubrics']);
+    expect(await items()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     await page.getByRole('menuitem', { name: 'Expand All' }).click();
     // Choosing an item closes the menu.
     await expect(page.locator('.atb-more-wrap .assess-menu')).toBeHidden();
-    expect(await items()).toEqual(['Collapse All', 'Bulk Edit', 'Rubrics']);
+    expect(await items()).toEqual(['Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
   });
 
   test('⋯ in Bulk Edit holds Rubrics alone; Done Editing goes back to Grade', async ({ page }) => {

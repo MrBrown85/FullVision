@@ -253,14 +253,14 @@ afterEach(() => {
 });
 
 describe('the way in and out', () => {
-  it('flag off: no Calendar in the ⋯ menu, and a calendar kept on the device does not open', async () => {
-    openAssignments(seedWith({ 'fv-assign-calendar': '1' }), CID);
+  it('a calendar left open opens again with the page, and is kept on the device', async () => {
+    openAssignments(seedWith({}, () => AssignCalendar.setOn(true)), CID);
     await settled();
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Rubrics']);
-    expect(document.querySelector('.acal-page')).toBeNull();
+    expect(localStorage.getItem('fv-assign-calendar')).toBe('1');
+    expect(document.querySelector('#main .acal-page')).not.toBeNull();
   });
 
-  it('flag on: Calendar with its icon beside Bulk Edit; Back to List where Done Editing sits; back to the cards', async () => {
+  it('Calendar with its icon beside Bulk Edit; Back to List where Done Editing sits; back to the cards', async () => {
     openAssignments(seedWith(FLAG), CID);
     await settled();
     expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);

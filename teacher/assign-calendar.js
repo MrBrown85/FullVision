@@ -4,8 +4,8 @@
    the days late work is taken after it, a month at a time
    (docs/plans/assignments-calendar-plan.md, section B; Colin, Dec 1: "this
    is for bulk editing and visualizing for teachers when things are due").
-   It shows nothing about students or their work. Behind the build flag
-   assignCalendar until its last slice.
+   It shows nothing about students or their work. On for every teacher
+   since B4 (the build flag assignCalendar is retired).
 
    This slice (B1) only shows: nothing is changed here yet. A click on a bar
    opens the assessment's form, as Open does in Bulk Edit.
@@ -75,7 +75,7 @@
   }
 
   function on() {
-    return _on && !!G.BuildFlags && G.BuildFlags.on('assignCalendar');
+    return _on;
   }
   /** @param {boolean} open */
   function setOn(open) {
