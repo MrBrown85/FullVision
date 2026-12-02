@@ -41,8 +41,13 @@ function _groupRowTarget(cid, aid, rowId) {
    one goes apart on the row (`apart`). Nothing is written over. Null when the row is not Each Student. */
 function backToGroupRowMoves(cid, aid, rowId) {
   var at = _groupRowTarget(cid, aid, rowId);
-  if (!at || !isRowForEachStudent(cid, at.a, rowId)) return null;
-  var a = at.a;
+  return at ? groupRowMovesOn(cid, at.a, rowId) : null;
+}
+/* The same answer for piece `a` as given, saved or not: the assessment form asks it of the piece as Save will write
+   it (its new groups), so the question and the write use the same groups. */
+function groupRowMovesOn(cid, a, rowId) {
+  if (!a || !isRowForEachStudent(cid, a, rowId)) return null;
+  var aid = a.id;
   /** @type {{ takes: { sid: string, from: string }[], apart: string[] }} */
   var moves = { takes: [], apart: [] };
   ((a.collaboration === 'pair' ? a.pairs : a.groups) || []).forEach(function (members) {

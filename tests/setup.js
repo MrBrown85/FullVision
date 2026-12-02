@@ -590,6 +590,8 @@ load('teacher/assign-form-rec.js');
 load('teacher/assign-form-card.js');
 load('teacher/assign-form-peek.js');
 load('teacher/assign-form-groups.js');
+load('teacher/assign-form-each.js');
+load('teacher/assign-form-each-save.js');
 load('teacher/assign-form-work.js');
 load('teacher/assign-form.js');
 load('teacher/assign-form-tips.js');

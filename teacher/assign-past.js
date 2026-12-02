@@ -391,7 +391,7 @@
     // Everything is checked before anything is written: a stopped save
     // leaves the stored assessment as it was.
     if (window.QuizBuilder && !QuizBuilder.formOk()) return;
-    if (!_formMaxPointsOk()) return;
+    if (!_formMaxPointsOk() || !AssignFormEach.ok(pageState)) return;
     // Older untagged work saves as it was; a change to its scoring or its
     // competencies needs one tagged.
     var compChange = _formChanges().some(function (k) {
@@ -400,12 +400,6 @@
     if (compChange && !_formCompetencyTagged()) return;
     if (
       _commitOpenBlank(function () {
-        saveEditAssess(aid);
-      })
-    )
-      return;
-    if (
-      _persistPendingFormRubric(function () {
         saveEditAssess(aid);
       })
     )
@@ -485,20 +479,20 @@
     }
     if (changed('factored')) next.studentsSeeFactored = FactorField.factoredOn(document) || undefined;
     if (AssignDraft.assigning === aid && next.isDraft) AssignDraft.assignInto(pageState.activeCourse, next);
-    // A change that moves grades asks first (grade-change.js).
-    if (
-      GradeChange.askFirst(pageState.activeCourse, before, next, function () {
-        saveEditAssess(aid);
-      })
-    )
-      return;
+    // A change that moves grades asks first: a row back to the group (assign-form-each-save.js), then grade-change.js.
+    var retry = saveEditAssess.bind(null, aid);
+    if (AssignFormEachSave.askFirst(pageState, before, next, retry)) return;
+    if (GradeChange.askFirst(pageState.activeCourse, before, next, retry)) return;
+    // A rubric made on the form goes into the class's rubrics only now, so a No to either question writes nothing.
+    if (_persistPendingFormRubric(retry)) return;
     var edited = JSON.stringify(next) !== JSON.stringify(before);
     if (edited) next.successCriteria = undefined;
     // Read before hideNewForm()/render() replace the form.
     var copyTargets = window.AssessmentCopy ? AssessmentCopy.readTargets(pageState.activeCourse) : [];
     if (copyTargets.length && !next.copyGroup) next.copyGroup = AssessmentCopy.newCopyGroup();
     if (!edited && !copyTargets.length) {
-      // Only the Student Work card or Handouts and Links changed, or nothing: they are kept apart.
+      // Only Grade Individually, the Student Work card or Handouts and Links changed, or nothing: kept apart.
+      AssignFormEachSave.toast(AssignFormEachSave.save(pageState, aid, render));
       _saveFormWork(pageState.activeCourse, aid, pageState._formWork);
       if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, aid);
       _saveFormRes(pageState.activeCourse, aid, pageState._formRes);
@@ -524,11 +518,12 @@
     pageState._scoreMoveAfterSave = null;
     if (move && move.aid === aid && after.rubricId === move.rubricId)
       Grader.moveToRubric(pageState.activeCourse, aid, move);
+    var rowUndo = AssignFormEachSave.save(pageState, aid, render);
     var carried = _carryOverallToCompetencies(pageState.activeCourse, before, after);
     pageState.openAssessIds.add(aid);
     hideNewForm();
     render();
-    GradeChange.offerUndo(pageState.activeCourse, before, after, render);
+    GradeChange.offerUndo(pageState.activeCourse, before, after, render, rowUndo);
     if (carried) refreshSidebarGrades();
     if (window.AssessmentCopy && (before.copyGroup || copyTargets.length)) {
       // One dialog at a time: the edit offer first, then any new copies.
