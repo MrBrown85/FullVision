@@ -128,7 +128,8 @@
       'linear-gradient(to right, ' +
       b.fade
         .map(function (st) {
-          return 'rgba(0,0,0,' + Math.round(st[1] * 100) / 100 + ') ' + _along(st[0], b.p, b.q);
+          // Opacities and places are whole days and halves: exact as they are.
+          return 'rgba(0,0,0,' + st[1] + ') ' + _along(st[0], b.p, b.q);
         })
         .join(', ') +
       ')'
@@ -153,13 +154,9 @@
         d += f;
       }
     }
-    /** @param {number} v */
-    var r = function (v) {
-      return Math.round(v * 1000) / 1000;
-    };
     var terms = [];
-    if (k) terms.push(r(k) + ' * var(--acal-wknd)');
-    if (d) terms.push(nk ? r(d) + ' * (100% - ' + nk + ' * var(--acal-wknd)) / ' + nd : r((d * 100) / nd) + '%');
+    if (k) terms.push(k + ' * var(--acal-wknd)');
+    if (d) terms.push(nk ? d + ' * (100% - ' + nk + ' * var(--acal-wknd)) / ' + nd : (d * 100) / nd + '%');
     return terms.length ? 'calc(' + terms.join(' + ') + ')' : '0%';
   }
 

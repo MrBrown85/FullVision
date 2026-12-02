@@ -81,7 +81,7 @@
     });
     var to = dark ? 255 : 0;
     for (var t = 0; t <= 1.0001; t += 0.05) {
-      var m = c.map(v => Math.round(v + (to - v) * t));
+      var m = c.map(ch => Math.round(ch + (to - ch) * t));
       var l = _lum(m);
       var ok = days.every(function (b) {
         return (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05) >= 3.1;
