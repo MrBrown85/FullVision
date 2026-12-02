@@ -131,6 +131,7 @@
     var s = _spread();
     two.scroll.scrollLeft = two.left - (s.x - two.mid.x);
     two.scroll.scrollTop = two.top - (s.y - two.mid.y);
+    two.scroll._moves = (two.scroll._moves || 0) + 1; // fingers drive the work: a zoom's hold gives way (GraderView)
     var r = s.d / two.dist;
     if (r < PINCH && r > 1 / PINCH) return;
     _step(two.scroll, r > 1 ? 1 : -1, s);
@@ -211,6 +212,7 @@
     e.preventDefault();
     d.scroll.scrollLeft = d.left - dx;
     d.scroll.scrollTop = d.top - dy;
+    d.scroll._moves = (d.scroll._moves || 0) + 1;
   }
 
   function _endDrag() {

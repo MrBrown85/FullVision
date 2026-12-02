@@ -268,6 +268,26 @@ for (const stall of [400, 1200]) {
   });
 }
 
+/* Fingers or a drag that move the work while a zoom's glide is still under way win: the hold of the centre gives way
+   (GraderPan counts its moves). grader-hand.spec.js, "an iPad: two fingers", failed on this in CI run 46786014589. */
+test('a zoom glide still under way gives way to a hand that moves the work', async ({ page }) => {
+  await openDemo(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const dialog = await openGrader(page, JORDAN);
+  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  const moved = await dialog.evaluate(async el => {
+    const scroll = el.querySelector('.grader-work-scroll');
+    el.querySelector('[data-grader="work-zoom"][data-step="1"]').click();
+    await new Promise(done => requestAnimationFrame(() => done(undefined)));
+    // A finger moves the work the way GraderPan does, mid-glide.
+    scroll.scrollTop = 40;
+    scroll._moves = (scroll._moves || 0) + 1;
+    await new Promise(done => setTimeout(done, 400));
+    return scroll.scrollTop;
+  });
+  expect(moved).toBe(40);
+});
+
 /* The zoom's menu opens over Mark Up's tools: a fit chosen from it changes the fit, not the tool. */
 test('the zoom menu opens over the Mark Up tools', async ({ page }) => {
   await openDemo(page);

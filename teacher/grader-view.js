@@ -282,8 +282,17 @@
 
   /* Whether a page's size transition is still running or waiting for its first frame. */
   function _growing(scroll) {
+    // Only the pages' own size glide: a button's colour or a pop-in elsewhere in the pane is not the zoom.
     return scroll.getAnimations({ subtree: true }).some(function (a) {
-      return !!a.transitionProperty && a.playState !== 'finished';
+      var el = /** @type {any} */ (a.effect) && /** @type {any} */ (a.effect).target;
+      var p = a.transitionProperty;
+      return (
+        (p === 'width' || p === 'height' || p === 'transform') &&
+        a.playState !== 'finished' &&
+        !!el &&
+        !!el.closest &&
+        !!el.closest('.grader-work-sheet, .grader-work-surface')
+      );
     });
   }
 
@@ -301,14 +310,17 @@
     var now = Date.now();
     var least = now + GLIDE;
     var cap = now + HOLD_CAP;
-    var land = function () {
+    var moves = scroll._moves || 0;
+    var land = /** @param {boolean} [yielded] */ function (yielded) {
       if (scroll._holdId !== id) return;
-      _hold(scroll, at);
+      if (!yielded) _hold(scroll, at);
       scroll._holdAt = null;
       scroll.classList.remove('zoom-glide');
     };
     var frame = function () {
       if (scroll._holdId !== id) return;
+      // A finger or a drag moves the work: the hold gives way (GraderPan counts its moves).
+      if ((scroll._moves || 0) !== moves) return land(true);
       _hold(scroll, at);
       var t = Date.now();
       if (t < cap && (t < least || _growing(scroll))) requestAnimationFrame(frame);
