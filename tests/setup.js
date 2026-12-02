@@ -255,6 +255,7 @@ load('shared/data-student-records.js');
 load('shared/data-student-cards.js');
 load('shared/data-work-until.js');
 load('shared/data-student-work.js');
+load('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
@@ -499,6 +500,7 @@ load('teacher/grading-setup-copy-dialog.js');
 load('teacher/assign-show.js');
 load('teacher/assign-toolbar.js');
 load('teacher/grade-change.js');
+load('teacher/assign-list-work.js');
 load('teacher/assign-list.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');
