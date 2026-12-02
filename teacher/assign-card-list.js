@@ -81,7 +81,7 @@
         ? _pointsCardHtml(cid, a, one) + _graderOverallCommentHtml(cid, a, one)
         : renderPointsGrid(cid, a, students, scores);
     if (a.rubricId && getRubricById(cid, a.rubricId)) {
-      var showRubric = pageState.rubricViewStates[a.id] !== undefined ? pageState.rubricViewStates[a.id] : true;
+      var showRubric = AssignGroupLines.showRubric(cid, a, pageState.rubricViewStates);
       var rubric = getRubricById(cid, a.rubricId);
       if (showRubric && oneStudent && students.length === 1)
         return (
