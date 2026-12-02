@@ -2,11 +2,12 @@
  * What saveAssessmentStudentWork sends for a signed-in teacher when the form holds the five kinds of work
  * (shared/data-work-kinds.js; migrations/2026120205_work_kinds.sql). The harness is tests/assign-form-rec-save.test.js's.
  *
- * - A server whose row carries takes_photos knows the keys: Photos and Text Editor are sent when they differ from
- *   what it holds, and Recording and Link go in the same set_assessment_student_work call, so all five ticks land
- *   as one save. The other recording answers still go through set_assessment_recording.
- * - A server from before the keys (its row has no takes_photos) is never sent them: it refuses a key it does not
- *   know, and the whole save with it. Recording and Link go as they did.
+ * - A server that has shown it keeps the kinds (its list says work_kinds, or a row carries takes_photos): Photos
+ *   and Text Editor are sent when they differ from what it holds, and Recording and Link go in the same
+ *   set_assessment_student_work call, so all five ticks land as one save. The other recording answers still go
+ *   through set_assessment_recording. A class with no piece yet is known the same way, by the list's word.
+ * - A server from before the keys (no work_kinds, no row with takes_photos) is never sent them, with pieces or
+ *   with none: it refuses a key it does not know, and the whole save with it. Recording and Link go as they did.
  * - A save that would leave a piece taking work with no kind on is refused here, and nothing is queued.
  */
 import './setup.js';
@@ -75,8 +76,9 @@ const OLD_ROW = {
   students_see_markup: true,
 };
 
-/** A signed-in class whose server holds these rows of Student Work settings. */
-async function start(rows) {
+/** A signed-in class whose server holds these rows of Student Work settings; `says` is the list's work_kinds, from
+    2026120205 on. */
+async function start(rows, says) {
   original = {
     getSupabase: globalThis.getSupabase,
     useSupabase: _useSupabase,
@@ -96,6 +98,7 @@ async function start(rows) {
     submissions: [],
     uploads: [],
   };
+  if (says) srv.work_kinds = true;
   fake = makeFakeSupabase();
   fake.on('get_class_bundle', () => ({ data: serverClass(), error: null }));
   fake.on('list_course_grade_returns', () => ({ data: {}, error: null }));
@@ -147,8 +150,8 @@ afterEach(() => {
   delete _classVersion[CID];
 });
 
-describe('a server that knows the kinds (its rows carry takes_photos)', () => {
-  beforeEach(() => start([Object.assign({ id: WEEK1 }, NEW_ROW)]));
+describe('a server that knows the kinds (its list says work_kinds, its rows carry takes_photos)', () => {
+  beforeEach(() => start([Object.assign({ id: WEEK1 }, NEW_ROW)], true));
 
   it('reads both keys as the server holds them, and says it knows them', () => {
     expect(getAssessmentStudentWork(CID, WEEK1)).toMatchObject({ takes_photos: true, takes_writing: true });
@@ -277,14 +280,36 @@ describe('a server from before the kinds (its rows have no takes_photos)', () =>
   });
 });
 
-describe('a class whose list holds no piece yet', () => {
-  beforeEach(() => start([]));
-
-  it('is taken as knowing the kinds: the migration is applied before this code is released', async () => {
+describe('a class with no piece yet', () => {
+  it('on a server whose list says work_kinds: known, and its first piece is sent the kinds', async () => {
+    await start([], true);
     expect(WorkKinds.known(CID)).toBe(true);
     const w = form(WEEK1, { students_send: 'photos', takes_writing: false });
     expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
     await quiet();
     expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos', takes_writing: false }]);
+  });
+
+  it('on a server from before the kinds: not known (no piece is not proof), and its first save names neither key', async () => {
+    await start([], false);
+    expect(WorkKinds.known(CID)).toBe(false);
+    const w = form(WEEK1, { students_send: 'photos', takes_photos: false, takes_writing: false });
+    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos' }]);
+  });
+});
+
+describe('what counts as the server showing the keys', () => {
+  it('a row carrying takes_photos is enough without the list saying so', async () => {
+    await start([Object.assign({ id: WEEK1 }, NEW_ROW)], false);
+    expect(WorkKinds.known(CID)).toBe(true);
+  });
+
+  it('a class whose work has not been read from the server is not known', async () => {
+    await start([Object.assign({ id: WEEK1 }, NEW_ROW)], true);
+    expect(WorkKinds.known('e0000000-0000-4000-8000-00000000ffff')).toBe(false);
+    _workServer = {};
+    expect(WorkKinds.known(CID)).toBe(false);
   });
 });

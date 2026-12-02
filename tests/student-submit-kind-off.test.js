@@ -6,6 +6,8 @@
  * each kind through each route on the real functions. Here: what the edge function does with the answers.
  *
  * - Every route that starts a kind of work passes kind_off on by its name, makes no link and stores nothing.
+ *   file-start and original-start are among them, ready for slice D2 (Text Editor off): until then the database
+ *   takes a file sent as it is, and a Word file's original, whatever the ticks say, and never answers them kind_off.
  * - A draft's save (writing-save) never answers kind_off, whatever the database says.
  * - A page says where it came from (photo, pdf or word) and that reaches the database; any other word is refused
  *   before the database is asked.
@@ -119,11 +121,13 @@ const STARTS = {
 };
 
 /* The recording routes that change a part already recorded: the database refuses them, by the piece's settings
-   (_rec_ctx), when the piece takes neither a recording nor a link. */
+   (_rec_ctx), when the piece takes neither a recording nor a link. rec-part-delete is here for its list (the
+   database's delete asks nothing of the piece's settings today). */
 const PART_CHANGES = {
   'rec-part-update': { route: 'rec-part-update', part_id: PART, patch: { name: 'Opening' } },
   'rec-part-move': { route: 'rec-part-move', part_id: PART, before: null },
   'rec-part-split': { route: 'rec-part-split', part_id: PART, at: 25000, request_id: REQ },
+  'rec-part-delete': { route: 'rec-part-delete', part_id: PART },
   'rec-unsend': { route: 'rec-unsend', assessment_id: PIECE },
 };
 

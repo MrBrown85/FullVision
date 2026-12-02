@@ -24,11 +24,15 @@
                           piece's answers (getAssessmentStudentWork's shape).
    WorkKinds.anyOn(kinds) whether one of the five is on.
    WorkKinds.known(cid)   whether a save for this class may name the kinds:
-                          Demo Mode always; signed in, when the server's rows
-                          carry takes_photos. The form asks this before it
-                          lets Photos or Text Editor be turned off, or a Link
-                          stand without a Recording. getAssessmentStudentWork
-                          cannot say: it adds both keys when they are absent.
+                          Demo Mode always; signed in, once the server has
+                          shown it keeps them (its list of the class's work
+                          says work_kinds, or a row carries takes_photos),
+                          with or without a piece in the class. False until
+                          that list has been read in this page load. The form
+                          asks this each time it draws, before it lets Photos
+                          or Text Editor be turned off, or a Link stand
+                          without a Recording. getAssessmentStudentWork cannot
+                          say: it adds both keys when they are absent.
    WorkKinds.KINDS        the five names, in the card's order.
 
    Used by shared/data-student-work.js, which is at its size limit, so its
@@ -78,18 +82,20 @@ function workKindsStored(out) {
 }
 
 /**
- * Whether this class's saves may name the kinds: Demo Mode always; signed in, when a row of the server's own list
- * for the class carries takes_photos (a server from before 2026120205 refuses a key it does not know, and the
- * whole save with it). A class whose list has no piece yet says nothing either way and is taken as knowing: the
- * migration is applied before this code is released.
+ * Whether this class's saves may name the kinds: Demo Mode always; signed in, only once the server has shown that
+ * it keeps them. Its list of the class's work says so (work_kinds, from 2026120205 on, whether or not the class
+ * has a piece yet), and so does any of its rows that carries takes_photos. A server from before then shows
+ * neither, and is never sent a key it would refuse (it refuses the whole save with it). False until the class's
+ * list has been read from the server in this page load.
  * @param {string} cid @returns {boolean}
  */
 function workKindsKnown(cid) {
   if (_isDemoSession()) return true;
   var srv = /** @type {Record<string, any>} */ (_workServer)[cid];
-  var rows = (srv && Array.isArray(srv.assessments) && srv.assessments) || [];
+  if (!srv) return false;
+  var rows = Array.isArray(srv.assessments) ? srv.assessments : [];
   return (
-    !rows.length ||
+    srv.work_kinds === true ||
     rows.some(function (/** @type {any} */ r) {
       return !!r && 'takes_photos' in r;
     })
