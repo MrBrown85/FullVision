@@ -66,6 +66,49 @@
     }
   }
 
+  /* The late work's line under the module's colour (the edge of its
+     stripe): the colour darkened (light mode) or lightened (dark mode)
+     until it has 3:1 against every day it can sit on (a weekday, a weekend,
+     a No School day; WCAG 1.4.11), so the stripe's extent never rests on a
+     faint tint alone. 'r,g,b' in, 'r,g,b' out. */
+  var DAYS_LIGHT = ['#ffffff', '#eeeff2', '#efeff0'];
+  var DAYS_DARK = ['#2c2c2e', '#1c1c1e', '#3e3e42'];
+  /** @param {string} rgb @param {boolean} dark */
+  function inkOf(rgb, dark) {
+    var c = rgb.split(',').map(Number);
+    var days = (dark ? DAYS_DARK : DAYS_LIGHT).map(function (h) {
+      return _lum([1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+    });
+    var to = dark ? 255 : 0;
+    for (var t = 0; t <= 1.0001; t += 0.05) {
+      var m = c.map(v => Math.round(v + (to - v) * t));
+      var l = _lum(m);
+      var ok = days.every(function (b) {
+        return (Math.max(l, b) + 0.05) / (Math.min(l, b) + 0.05) >= 3.1;
+      });
+      if (ok) return m.join(',');
+    }
+    return dark ? '255,255,255' : '0,0,0';
+  }
+  /** WCAG relative luminance. @param {number[]} c */
+  function _lum(c) {
+    var v = c.map(function (x) {
+      var s = x / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+
+  /* Its late work in words, for its name and its hover title: the real
+     last day, however much of it is drawn. */
+  /** @param {any} piece */
+  function lateWords(piece) {
+    if (piece.d == null || piece.close == null || !(piece.close > _L().dueEndOf(piece))) return '';
+    if (piece.close === Infinity) return ', late work, no last day';
+    if (piece.late === 'term') return ', late work until the end of term, ' + short(piece.close);
+    return ', late work until ' + short(piece.close);
+  }
+
   /* What a bar says to a screen reader: its title and its days. */
   /** @param {any} piece */
   function label(piece) {
@@ -73,11 +116,7 @@
     if (piece.d == null) return words + 'from ' + short(piece.a) + ', no due date';
     if (piece.d < piece.a) words += 'due ' + short(piece.d) + ', before its date assigned ' + short(piece.a);
     else words += piece.a === piece.d ? 'due ' + short(piece.d) : short(piece.a) + ' to ' + short(piece.d);
-    var last = _L().endOf(piece);
-    if (piece.close === Infinity) return words + ', late work taken, marked late';
-    if (piece.close != null && last === piece.close && piece.close > piece.d)
-      return words + ', late work until ' + short(piece.close);
-    return words;
+    return words + lateWords(piece);
   }
 
   /* One day's cell: its number (the month's name on the 1st and on the
@@ -271,5 +310,14 @@
     );
   }
 
-  return { rgbOf: rgbOf, footHtml: footHtml, label: label, short: short, gridHtml: gridHtml, weeksHtml: weeksHtml };
+  return {
+    rgbOf: rgbOf,
+    inkOf: inkOf,
+    footHtml: footHtml,
+    label: label,
+    lateWords: lateWords,
+    short: short,
+    gridHtml: gridHtml,
+    weeksHtml: weeksHtml,
+  };
 })();

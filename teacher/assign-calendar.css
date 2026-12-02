@@ -169,8 +169,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background:
-    linear-gradient(rgba(var(--acal-rgb), var(--acal-a)), rgba(var(--acal-rgb), var(--acal-a))), var(--surface);
+  background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -198,18 +197,34 @@
   outline: 2px solid var(--active);
   outline-offset: 1px;
 }
-/* The bar's own fill is the tint (assigned to due); the late days are
-   striped over it. */
+/* Each part carries its own fill, so a fading part fades to the day under
+   it: assigned to due is the tint; the late days are striped over the
+   tint, with a line along the foot in the module's colour at 3:1 against
+   the day (--acal-ink, assign-calendar-draw.js inkOf). */
+.acal-piece {
+  --acal-ink: var(--acal-ink-l, var(--acal-rgb));
+}
 .acal-due,
 .acal-late {
   grid-row: 1;
+  background:
+    linear-gradient(rgba(var(--acal-rgb), var(--acal-a)), rgba(var(--acal-rgb), var(--acal-a))), var(--surface);
 }
 .acal-late {
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(var(--acal-rgb), var(--acal-a)) 0 4px,
-    rgba(var(--acal-rgb), var(--acal-b)) 4px 8px
-  );
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(var(--acal-rgb), var(--acal-a)) 0 4px,
+      rgba(var(--acal-rgb), var(--acal-b)) 4px 8px
+    ),
+    linear-gradient(rgba(var(--acal-rgb), var(--acal-a)), rgba(var(--acal-rgb), var(--acal-a))), var(--surface);
+  box-shadow: inset 0 -2px 0 rgb(var(--acal-ink));
+}
+/* Long late work, not selected: its last days fade out (a static mask,
+   assign-calendar-bars.js; nothing moves). Its words say where it ends. */
+.acal-late.is-fade {
+  -webkit-mask-image: var(--acal-fade);
+  mask-image: var(--acal-fade);
 }
 /* The words: the page's text colour, dark on the light tint and light on
    the dark one. */
@@ -342,16 +357,27 @@
     linear-gradient(rgba(var(--acal-rgb), var(--acal-a)), rgba(var(--acal-rgb), var(--acal-a))), var(--surface);
 }
 .acal-sw-late {
+  /* Grey's line (inkOf), as the bars draw it. */
+  --acal-ink: 135, 135, 140;
   background: repeating-linear-gradient(
     135deg,
     rgba(var(--acal-rgb), var(--acal-a)) 0 2px,
     rgba(var(--acal-rgb), var(--acal-b)) 2px 4px
   );
+  box-shadow:
+    inset 0 0 0 1px var(--divider-strong),
+    inset 0 -2px 0 rgb(var(--acal-ink));
 }
 
 @media (prefers-color-scheme: dark) {
   .acal-page {
     --acal-a: 0.38;
     --acal-b: 0.18;
+  }
+  .acal-piece {
+    --acal-ink: var(--acal-ink-d, var(--acal-rgb));
+  }
+  .acal-sw-late {
+    --acal-ink: 142, 142, 147;
   }
 }
