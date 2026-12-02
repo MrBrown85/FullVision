@@ -464,6 +464,104 @@ describe('Students Send', () => {
   });
 });
 
+describe('Late Work', () => {
+  /* Demo Mode with Send Work on: Cell Quiz closed (No, due ten days ago),
+     Atoms Test open (due in five days), Cell Lab taking work with no due date. */
+  function openWithWork() {
+    session.signOut();
+    session = { signOut() {} };
+    window.isDemoMode = () => true;
+    openList();
+    saveDemoStudentWork(CID, { course: { send_work: true }, assessments: [], submissions: [] });
+    setStudentPageSwitch(CID, true, 'on_return');
+    const today = courseToday(CID);
+    const day = n => shift(today, n);
+    const list = getAssessments(CID);
+    list.find(a => a.id === QUIZ).dueDate = day(-10);
+    list.find(a => a.id === TEST).dueDate = day(5);
+    saveAssessments(CID, list);
+    const work = (id, patch) =>
+      saveAssessmentStudentWork(CID, id, Object.assign({}, getAssessmentStudentWork(CID, id), patch));
+    work(QUIZ, { students_send: 'photos', after_due: 'stop' });
+    work(TEST, { students_send: 'photos' });
+    work(LAB, { students_send: 'photos' });
+    PageAssignments.render();
+    return day;
+  }
+  function shift(d, n) {
+    const x = new Date(d + 'T00:00:00Z');
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  }
+  const late = id => [LateWork.setting(CID, id).after_due, LateWork.setting(CID, id).accept_until];
+  const lateCell = id => main().querySelector('tr[data-alv-row="' + id + '"] [data-alv-late-cell]');
+
+  it('shows after Students Send, with each setting, Closed only where students cannot send now', () => {
+    openList();
+    expect(main().querySelector('[data-alv-late-cell]')).toBeNull();
+    expect(main().querySelector('[data-alv-filter="closed"]')).toBeNull();
+    openWithWork();
+    const heads = Array.from(main().querySelectorAll('.alv-table th')).map(th => th.textContent);
+    expect(heads.indexOf('Late Work')).toBe(heads.indexOf('Students Send') + 1);
+    expect(ctl(QUIZ, 'late').textContent).toBe('No');
+    expect(lateCell(QUIZ).querySelector('.alv-sub.alv-warn').textContent).toBe('Closed');
+    expect(ctl(TEST, 'late').textContent).toBe('Yes, Marked Late');
+    expect(lateCell(TEST).querySelector('.alv-sub')).toBeNull();
+    // No due date, or nothing to send: an empty cell.
+    expect(lateCell(LAB).innerHTML).toBe('');
+    expect(lateCell(HUNT).innerHTML).toBe('');
+    // A menu of the choices, each with its icon; never a native select.
+    expect(lateCell(TEST).querySelector('select')).toBeNull();
+    const items = Array.from(lateCell(TEST).querySelectorAll('[role="menuitemradio"]'));
+    expect(items.map(b => [b.textContent, !!b.querySelector('svg'), b.getAttribute('aria-checked')])).toEqual([
+      ['Yes, Marked Late', true, 'true'],
+      ['Until a Day…', true, 'false'],
+      ['No', true, 'false'],
+    ]);
+  });
+
+  it('saves a choice; Until a Day… saves a week after the due date and shows a date field from the due date', () => {
+    const day = openWithWork();
+    click(ctl(TEST, 'late-stop'));
+    expect(late(TEST)).toEqual(['stop', null]);
+    expect(ctl(TEST, 'late').textContent).toBe('No');
+    click(ctl(TEST, 'late-until'));
+    expect(late(TEST)).toEqual(['until', day(12)]);
+    const field = ctl(TEST, 'until');
+    expect([field.type, field.getAttribute('min'), field.value]).toEqual(['date', day(5), day(12)]);
+    enter(field, day(20));
+    expect(late(TEST)).toEqual(['until', day(20)]);
+    // A day before the due date is not saved.
+    enter(ctl(TEST, 'until'), day(1));
+    expect(late(TEST)).toEqual(['until', day(20)]);
+    key(ctl(TEST, 'until'), 'Escape');
+    expect(ctl(TEST, 'until')).toBeNull();
+    expect(ctl(TEST, 'late').textContent).toBe('Until ' + formatShortDate(day(20), courseToday(CID)));
+  });
+
+  it('Closed lists only the closed pieces; Reopen sets them Yes, Marked Late, and Undo puts them back', () => {
+    openWithWork();
+    tick(main().querySelector('[data-alv-filter="closed"]'), true);
+    expect(rowIds()).toEqual([QUIZ]);
+    const reopen = main().querySelector('[data-alv-late-reopen]');
+    expect(reopen.textContent).toBe('Reopen It, Marked Late');
+    click(reopen);
+    expect(late(QUIZ)).toEqual(['keep', null]);
+    expect(rowIds()).toEqual([]);
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe('Reopened 1 assessment, Marked Late.');
+    click(main().querySelector('.alv-undo-bar [data-alv-act="undo"]'));
+    expect(late(QUIZ)).toEqual(['stop', null]);
+    expect(rowIds()).toEqual([QUIZ]);
+    // Clear List Filters turns it off.
+    tick(main().querySelector('[data-alv-filter="closed"]'), false);
+    tick(main().querySelector('[data-alv-filter="noDue"]'), true);
+    tick(main().querySelector('[data-alv-filter="closed"]'), true);
+    expect(rowIds()).toEqual([]);
+    click(main().querySelector('[data-alv-act="clearFilters"]'));
+    expect(rowIds()).toEqual([LAB, QUIZ, TEST, HUNT]);
+  });
+});
+
 describe('order', () => {
   it('sorting changes nothing until Keep This Order; empty due dates go last', async () => {
     openList();
