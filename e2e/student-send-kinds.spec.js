@@ -136,7 +136,7 @@ test.describe('a real card', () => {
         order: ['Use the Camera', 'Choose a File'],
         filled: ['Use the Camera'],
         accept: 'image/*,application/pdf',
-        hint: 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.',
+        hint: 'Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first.',
       },
     },
     {

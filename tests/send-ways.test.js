@@ -81,7 +81,7 @@ describe('the ways in', () => {
         only({ photos: true, files: true }),
         ['Use the Camera', 'Choose a File'],
         'image/*,application/pdf',
-        'Photos or PDFs.',
+        'Send photos or a PDF.',
       ],
       [
         only({ photos: true, writing: true, link: true }),
@@ -103,7 +103,7 @@ describe('the ways in', () => {
   });
 
   it('the Word-PDF line shows only with Photos and Files on and Text Editor off', () => {
-    const line = 'Photos or PDFs. Working in Word';
+    const line = 'Send photos or a PDF. Made it in Word';
     for (const [k, shown] of [
       [only({ photos: true, files: true }), true],
       [only({ photos: true }), false],

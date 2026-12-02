@@ -100,8 +100,8 @@ Order: #2209, then D1 (migration applied on Colin's OK), then F1 and F2 (one pul
 
 ## Waiting on Colin
 
-1. **Existing "Each Student" group pieces.** What they become changes what group-mates can see on work already handed in. Until he decides they keep `each`, with no control showing it.
-2. **The student page's line** "Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here." (`s/send-writing.js`, and the same line in the form's preview) needs his wording now that files of other kinds are taken.
+1. **Existing "Each Student" group pieces.** Decided (Colin, Dec 2: "Yes, switch them"): group work is always shared. Live had four group pieces still stored as `each`, none taking work and none with a send; they were set to `group` on Dec 2 (`group_pieces_shared`, applied through Supabase). No group or pair piece is `each` now.
+2. **The student page's line** for Photos and Files without Text Editor. Decided (Colin, Dec 2): "Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first." It shows only for those ticks, where Word files are not taken.
 3. **Does a recording stop at Maximum Length, or only warn?** Today the number is a target ("About How Long?") and the student page shows it as one.
 4. **The groups switch on a piece that takes no work.** Students make their own groups only from the send block, so F2 shows the switch only when the Student Work answer is Yes. He may want it always.
 5. **`term` shown as a date** (the orchestrator's call above) until he says otherwise.
