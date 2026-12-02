@@ -161,6 +161,7 @@ describe("the plan's situations", () => {
   });
 
   it('member Missing or Excused: no grade while it is on; taking it off brings back the group’s rows only', () => {
+    lvl(S1, LAB, NOTES, 3); // the member the grade comes back from holds a mark of their own: it must not travel
     lvl(S1, LAB, SIM, 3);
     expect(setAssignmentStatus(CID, S3, LAB, 'NS')).not.toBe(false);
     expect(marks(S3, LAB)).toBe('');
@@ -173,34 +174,66 @@ describe("the plan's situations", () => {
     setAssignmentStatus(CID, S3, LAB, null);
     expect(marks(S3, LAB)).toBe('group:4');
     expect(marks(S2, LAB)).toBe('group:4,own:2');
+    expect(marks(S1, LAB)).toBe('group:4,own:3');
   });
 
   it("every member Missing: the grade set aside holds only the group's rows", () => {
     lvl(S4, LAB, SIM, 3);
+    lvl(S4, LAB, NOTES, 2); // a mark on S4's own row
     setRubricCheck(CID, S4, LAB, K_SIM, true);
     setRubricCheck(CID, S4, LAB, K_NOTES, true); // a tick on S4's own row
-    setAssignmentStatus(CID, S5, LAB, 'NS');
-    setAssignmentStatus(CID, S4, LAB, 'NS');
+    // Missing is refused for a member holding a mark of their own (rule 4), so both are set as an undo sets them.
+    saveAssignmentStatuses(CID, { ...getAssignmentStatuses(CID), [S5 + ':' + LAB]: 'NS', [S4 + ':' + LAB]: 'NS' });
     const aside = Object.values(stored(LAB).groupGradeAside);
     expect(aside).toHaveLength(1);
     expect(aside[0].entries.map(e => e.tagId)).toEqual([SIM]);
     expect(aside[0].checks).toEqual([K_SIM]);
-    // Their own row is theirs, as on individual work: the tick stays.
+    // Their own row is theirs, as on individual work: the mark and the tick stay.
+    expect(marks(S4, LAB)).toBe('own:2');
     expect(getRubricCheckIds(CID, S4, LAB)).toEqual([K_NOTES]);
     setAssignmentStatus(CID, S5, LAB, null);
     expect(marks(S5, LAB)).toBe('group:3');
     expect(getRubricCheckIds(CID, S5, LAB)).toEqual([K_SIM]);
   });
 
-  it("a student joins the group after grading: takes the group's rows; their own rows stay blank", () => {
+  it('every member Missing: the overall comment is set aside and comes back, though it sits on an Each Student row', () => {
+    // A comment with no mark sits under the first criterion, Notes, which is Each Student here.
+    saveScoreComment(CID, S4, LAB, 'Good teamwork plan.');
+    expect(getScores(CID)[S4].map(e => e.tagId)).toEqual([NOTES]);
+    expect(getScoreComment(CID, S5, LAB)).toBe('Good teamwork plan.');
+    setAssignmentStatus(CID, S5, LAB, 'NS');
+    setAssignmentStatus(CID, S4, LAB, 'NS');
+    expect([S4, S5].map(s => getScoreComment(CID, s, LAB))).toEqual(['', '']);
+    setAssignmentStatus(CID, S4, LAB, null);
+    expect(getScoreComment(CID, S4, LAB)).toBe('Good teamwork plan.');
+    setAssignmentStatus(CID, S5, LAB, null);
+    expect(getScoreComment(CID, S5, LAB)).toBe('Good teamwork plan.');
+    expect(stored(LAB).groupGradeAside).toBeUndefined();
+  });
+
+  it("a student joins the group after grading: takes the group's rows at the next group write; their own rows stay theirs", () => {
+    lvl(S4, LAB, NOTES, 2); // the member the copy comes from holds a mark of their own: it must not travel
     lvl(S4, LAB, SIM, 3);
+    lvl(S6, LAB, NOTES, 1); // the joiner's own mark, on a row that is each student's
     const list = getAssessments(CID);
     list.find(a => a.id === LAB).groups[1].push(S6);
     saveAssessments(CID, list);
-    // The next group write reaches them, as it reaches any member with nothing.
-    lvl(S5, LAB, SIM, 4);
-    expect([marks(S4, LAB), marks(S6, LAB)]).toEqual(['group:4', 'group:4']);
+    // Nothing is copied at the moment they join; the next group write reaches them.
+    expect(marks(S6, LAB)).toBe('own:1');
+    lvl(S4, LAB, SIM, 4);
+    expect([marks(S4, LAB), marks(S5, LAB), marks(S6, LAB)]).toEqual(['group:4,own:2', 'group:4', 'group:4,own:1']);
     expect(stored(LAB).gradedSeparately).toBeUndefined();
+  });
+
+  it('a joiner holding a mark of their own on a group row moves to Graded Separately at the next group write', () => {
+    lvl(S4, LAB, SIM, 3);
+    lvl(S6, LAB, SIM, 1);
+    const list = getAssessments(CID);
+    list.find(a => a.id === LAB).groups[1].push(S6);
+    saveAssessments(CID, list);
+    lvl(S4, LAB, SIM, 4);
+    expect([marks(S5, LAB), marks(S6, LAB)]).toEqual(['group:4', 'group:1']);
+    expect(stored(LAB).gradedSeparately).toEqual([S6]);
   });
 
   it("Back to Group Grade for a student graded separately replaces only the group's rows", () => {
@@ -350,6 +383,188 @@ describe("the plan's situations", () => {
     _cache.rubrics[CID] = [];
     saveAssessments(CID, getAssessments(CID));
     expect(stored(LAB).eachStudent).toEqual([NOTES]);
+  });
+});
+
+describe('fail closed: the rows cannot be worked out', () => {
+  const withoutRubric = fn => {
+    const keep = _cache.rubrics[CID];
+    _cache.rubrics[CID] = [];
+    try {
+      return fn();
+    } finally {
+      _cache.rubrics[CID] = keep;
+    }
+  };
+
+  it('rubric not loaded: Back to Group Grade is refused and writes no member', () => {
+    lvl(S1, LAB, NOTES, 3);
+    lvl(S1, LAB, SIM, 4);
+    setGradedSeparately(CID, LAB, S2, true);
+    lvl(S2, LAB, NOTES, 2);
+    lvl(S2, LAB, SIM, 1);
+    expect(withoutRubric(() => backToGroupGradeSource(CID, LAB, S2))).toBe(null);
+    expect(withoutRubric(() => setGradedSeparately(CID, LAB, S2, false))).toBe(false);
+    expect(marks(S2, LAB)).toBe('group:1,own:2');
+    expect(stored(LAB).gradedSeparately).toEqual([S2]);
+    // Once the rubric is there, Back to Group Grade copies the group's rows only.
+    expect(setGradedSeparately(CID, LAB, S2, false)).toBe(true);
+    expect(marks(S2, LAB)).toBe('group:4,own:2');
+  });
+
+  it('rubric not loaded: a grade write copies to no member, and the keys stay', () => {
+    lvl(S2, LAB, NOTES, 2);
+    withoutRubric(() => {
+      lvl(S1, LAB, NOTES, 3);
+      lvl(S1, LAB, SIM, 4);
+      saveAssessments(CID, getAssessments(CID));
+    });
+    expect([marks(S1, LAB), marks(S2, LAB), marks(S3, LAB)]).toEqual(['group:4,own:3', 'own:2', '']);
+    expect(stored(LAB).eachStudent).toEqual([NOTES]);
+    expect(stored(LAB).gradedSeparately).toBeUndefined();
+  });
+
+  it('rubric not loaded: Missing is refused for a member holding any mark; one set by an undo clears nothing', () => {
+    lvl(S1, LAB, SIM, 4);
+    lvl(S2, LAB, NOTES, 2);
+    withoutRubric(() => {
+      expect(setAssignmentStatus(CID, S3, LAB, 'NS')).toBe(false);
+      saveAssignmentStatuses(CID, { ...getAssignmentStatuses(CID), [S2 + ':' + LAB]: 'NS' });
+    });
+    expect(marks(S2, LAB)).toBe('group:4,own:2');
+    withoutRubric(() => saveAssignmentStatuses(CID, {}));
+    expect(marks(S2, LAB)).toBe('group:4,own:2');
+  });
+
+  it('rubric taken off the piece: marks on its criteria stay each member’s, and the key stays while they do', () => {
+    lvl(S1, LAB, NOTES, 3);
+    lvl(S2, LAB, NOTES, 2);
+    deleteRubric(CID, RUB);
+    expect(stored(LAB).rubricId).toBeUndefined();
+    expect(stored(LAB).eachStudent).toEqual([NOTES]);
+    lvl(S1, LAB, T2, 4);
+    expect([S2, S3].map(s => getScores(CID)[s].find(e => e.tagId === NOTES)?.score || 0)).toEqual([2, 0]);
+  });
+
+  it('competency taken off the class: its marks stay each member’s, and the key stays', () => {
+    lvl(S1, TALK, T1, 1);
+    lvl(S2, TALK, T1, 2);
+    const map = getLearningMap(CID);
+    map.sections[0].tags = map.sections[0].tags.filter(t => t.id !== T1);
+    saveLearningMap(CID, map);
+    expect(scoreTagIds(stored(TALK), CID)).toEqual([T2]);
+    lvl(S1, TALK, T2, 4);
+    saveAssessments(CID, getAssessments(CID));
+    expect([marks(S1, TALK), marks(S2, TALK), marks(S3, TALK)]).toEqual(['group:4,own:1', 'group:4,own:2', 'group:4']);
+    expect(stored(TALK).eachStudent).toEqual([T1]);
+  });
+
+  it('a criterion made offline: Each Student keeps it, takes the server id when it lands, and no local id is sent', async () => {
+    const LOCAL = 'sLocalCriterion1';
+    const rubrics = getRubrics(CID);
+    rubrics[0].criteria.push({ id: LOCAL, name: 'Reflection', tagIds: [T1], levels: {} });
+    saveRubrics(CID, rubrics);
+    setKeys(LAB, { eachStudent: [NOTES, LOCAL] });
+    expect(stored(LAB).eachStudent).toEqual([NOTES, LOCAL]);
+    expect(_groupRowsSendable(_collabConfigFromAssessment(stored(LAB)))).toEqual({
+      groups: GROUPS,
+      eachStudent: [NOTES],
+    });
+    const s = signIn();
+    try {
+      window.isDemoMode = () => false;
+      _rememberServerState('assessments', CID, getAssessments(CID));
+      _rekey(CID, 'criterion', LOCAL, U(47));
+      expect(stored(LAB).eachStudent).toEqual([NOTES, U(47)]);
+      await settle();
+      // Sent, or waiting in the outbox to be: the server's id, never the local one.
+      const sent = window.v2Queue
+        .queued('save_collab')
+        .map(e => ['save_collab', e.payload])
+        .concat(s.sent())
+        .filter(([name, p]) => name === 'save_collab' && p.p_id === LAB);
+      expect(sent.map(([, p]) => p.p_config.eachStudent)).toEqual([[NOTES, U(47)]]);
+    } finally {
+      s.signOut();
+    }
+  });
+
+  it('a competency made offline: Each Student takes the server id when it lands', () => {
+    const LOCAL = 'tLocalTag1';
+    const map = getLearningMap(CID);
+    map.sections[0].tags.push({ id: LOCAL, label: 'Reasoning', text: 'Reason' });
+    saveLearningMap(CID, map);
+    const list = getAssessments(CID);
+    list.find(a => a.id === TALK).tagIds = [T1, T2, LOCAL];
+    saveAssessments(CID, list);
+    setKeys(TALK, { eachStudent: [T1, LOCAL] });
+    _rekey(CID, 'tag', LOCAL, U(53));
+    expect(stored(TALK).tagIds).toEqual([T1, T2, U(53)]);
+    expect(stored(TALK).eachStudent).toEqual([T1, U(53)]);
+  });
+
+  it('a student made offline: apart takes the server id with the group lists, and no local id is sent', () => {
+    const LOCAL = 'sLocalStudent1';
+    seedClass(CID, {
+      ...{ students: [S1, S2, S3, S4, S5].map((id, i) => ({ id, firstName: 'Kid' + i, lastName: 'Test' })) },
+      rubrics: [structuredClone(RUBRIC)],
+      assessments: [
+        piece(LAB, {
+          rubricId: RUB,
+          groups: [
+            [S1, S2, LOCAL],
+            [S4, S5],
+          ],
+        }),
+      ],
+    });
+    _cache.students[CID].push({ id: LOCAL, firstName: 'New', lastName: 'Kid' });
+    setKeys(LAB, { eachStudent: [NOTES], apart: { [LOCAL]: [SIM] } });
+    expect(stored(LAB).apart).toEqual({ [LOCAL]: [SIM] });
+    expect(_groupRowsSendable(_collabConfigFromAssessment(stored(LAB))).apart).toBeUndefined();
+    _rekey(CID, 'student', LOCAL, U(107));
+    expect(stored(LAB).groups[0]).toEqual([S1, S2, U(107)]);
+    expect(stored(LAB).apart).toEqual({ [U(107)]: [SIM] });
+  });
+
+  it('a class load while a save_collab waits in the outbox keeps this device’s copy and its keys', async () => {
+    const s = signIn();
+    const online = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+    try {
+      window.isDemoMode = () => false;
+      _rememberServerState('assessments', CID, getAssessments(CID));
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+      setKeys(LAB, { eachStudent: [NOTES], apart: { [S2]: [SIM] } });
+      await settle();
+      expect(window.v2Queue.queued('save_collab').length).toBeGreaterThan(0);
+      await initData(CID);
+      expect([stored(LAB).eachStudent, stored(LAB).apart]).toEqual([[NOTES], { [S2]: [SIM] }]);
+      expect(s.sent().some(([name]) => name === 'get_class_bundle' || name === 'get_gradebook')).toBe(false);
+    } finally {
+      delete navigator.onLine;
+      if (online) Object.defineProperty(Navigator.prototype, 'onLine', online);
+      s.signOut();
+    }
+  });
+});
+
+describe('a whole score list saved at once (undo, restore)', () => {
+  it("the source is the member changed on the group's rows, not one changed only on their own", () => {
+    lvl(S1, LAB, SIM, 3);
+    const scores = getScores(CID);
+    scores[S1].push({
+      id: 'x',
+      assessmentId: LAB,
+      tagId: NOTES,
+      score: 2,
+      date: '2026-11-03',
+      type: 'summative',
+      note: '',
+    });
+    scores[S2].find(e => e.tagId === SIM).score = 4;
+    saveScores(CID, scores);
+    expect([marks(S1, LAB), marks(S2, LAB), marks(S3, LAB)]).toEqual(['group:4,own:2', 'group:4', 'group:4']);
+    expect(stored(LAB).gradedSeparately).toBeUndefined();
   });
 });
 

@@ -10,7 +10,8 @@
    are ignored here and dropped on the next save (_tidyGroupRows). Nothing here changes grade math. */
 
 /* The rows of `a`: its rubric's criteria, else the competencies it is scored by (scoreTagIds). None on points or
-   Complete/Incomplete work. Null when its rubric is not loaded, so nothing is dropped unseen. */
+   Complete/Incomplete work. Null when its rubric is not loaded (or no longer in the class), so nothing is dropped
+   or copied unseen. */
 function groupRowIds(cid, a) {
   if (!a || isPointsScored(a)) return [];
   var rubricId = a.rubricId || a.rubric_id;
@@ -29,28 +30,59 @@ function _groupRowApartOf(a) {
   return a && a.apart && typeof a.apart === 'object' && !Array.isArray(a.apart) ? a.apart : {};
 }
 
-/* What `a`'s two keys say, for the copy: { each, apart } (row id sets; apart by student), or null when nothing on
-   it is anyone's own (no key, Individual or DIBELS work, points, every id unknown). */
+/* The ids the two keys may name on `a`, as a set: its rows, every competency it links (one taken off the class keeps
+   its link, so Re-link can put it back), and any id a mark on it still sits under (a criterion or rubric taken off).
+   Empty on points work. Null when the rows cannot be worked out (its rubric is not loaded): then nothing is copied
+   and nothing is dropped. */
+function _groupKeyIds(cid, a) {
+  if (isPointsScored(a)) return {};
+  var rows = groupRowIds(cid, a);
+  if (!rows) return null;
+  /** @type {Record<string, boolean>} */
+  var ids = {};
+  rows.concat(a.rubricId || a.rubric_id ? [] : _groupRowList(a.tagIds)).forEach(function (id) {
+    ids[id] = true;
+  });
+  var scores = getScores(cid);
+  Object.keys(scores).forEach(function (sid) {
+    (scores[sid] || []).forEach(function (e) {
+      if (e && e.assessmentId === a.id && e.tagId) ids[e.tagId] = true;
+    });
+  });
+  return ids;
+}
+
+/* What a split is when `a` carries keys but its rows cannot be worked out: every group function then does nothing. */
+var _GROUP_ROWS_UNKNOWN = Object.freeze({ unknown: true, each: Object.freeze({}), apart: Object.freeze({}) });
+
+/* What `a`'s two keys say, for the copy: { each, apart } (row id sets; apart by student), null when nothing on it is
+   anyone's own (no key, Individual or DIBELS work, points, every id unknown), or _GROUP_ROWS_UNKNOWN. */
 function _groupRowSplit(cid, a) {
   if (!a || !(a.eachStudent || a.apart) || isDibelsScored(a)) return null;
   if (a.collaboration !== 'pair' && a.collaboration !== 'group') return null;
-  var rows = groupRowIds(cid, a);
-  if (!rows || !rows.length) return null;
+  var found = _groupKeyIds(cid, a);
+  if (!found) return _GROUP_ROWS_UNKNOWN;
+  /** @type {Record<string, boolean>} */
+  var rows = found;
   var each = {};
   var apart = {};
   var any = false;
   _groupRowList(a.eachStudent).forEach(function (id) {
-    if (rows.indexOf(id) >= 0) each[id] = any = true;
+    if (rows[id]) each[id] = any = true;
   });
   var given = _groupRowApartOf(a);
   Object.keys(given).forEach(function (sid) {
     if (!getCollabGroupOf(a, sid)) return;
     _groupRowList(given[sid]).forEach(function (id) {
-      if (rows.indexOf(id) < 0 || each[id]) return;
+      if (!rows[id] || each[id]) return;
       (apart[sid] = apart[sid] || {})[id] = any = true;
     });
   });
   return any ? { each: each, apart: apart } : null;
+}
+/* True when `a` carries keys whose rows cannot be worked out: the group's copy then writes no member (fail closed). */
+function _groupRowsBlocked(cid, a) {
+  return _groupRowSplit(cid, a) === _GROUP_ROWS_UNKNOWN;
 }
 
 /* The rows a copy between `sid` and `other` leaves alone: the Each Student rows and the rows either is apart on.
@@ -161,14 +193,15 @@ function _syncGroupChecks(cid, a, sid, targets, split) {
   });
 }
 
-/* True when `sid` has a mark or comment on one of their own rows of `aid`: then Missing and Excused are held to
-   the rule for individual work (canSetAssignmentStatus). */
+/* True when `sid` has a mark or comment on one of their own rows of `aid` (on any row, when the rows cannot be worked
+   out): then Missing and Excused are held to the rule for individual work (canSetAssignmentStatus). */
 function _ownGroupRowsHeld(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
-  var own = _groupRowSkip(_groupRowSplit(cid, a), sid, sid);
+  var split = _groupRowSplit(cid, a);
+  var own = _groupRowSkip(split, sid, sid);
   if (!own) return false;
   return (getScores(cid)[sid] || []).some(function (e) {
-    if (!e || e.assessmentId !== aid || !own[e.tagId]) return false;
+    if (!e || e.assessmentId !== aid || (!own[e.tagId] && split !== _GROUP_ROWS_UNKNOWN)) return false;
     return isScoreEntered(a, e) || !!e.critNote || !!e.critBeyond || !!e.critOwn;
   });
 }
@@ -285,24 +318,62 @@ function _groupRowsIntoConfig(a, config) {
 function _groupRowsSig(a) {
   return JSON.stringify([(a && a.eachStudent) || [], (a && a.apart) || {}]);
 }
-/* Before a save: row ids that are no longer rows of the piece, and students no longer in a group, come off. A piece
-   whose rubric is not loaded is left as it is. */
+/* Before a save: an id re-keyed to the server's (a criterion, competency or student made offline) takes the server's
+   id; then ids that are not rows of the piece, and students no longer in a group, come off. Only when the rows are
+   known: a piece whose rubric is not loaded keeps its keys as they are. */
 function _tidyGroupRows(cid, list) {
   (list || []).forEach(function (a) {
     if (!a || !(a.eachStudent || a.apart)) return;
-    var rows = groupRowIds(cid, a);
-    if (!rows) return;
-    var each = _groupRowList(a.eachStudent).filter(function (id, i, all) {
-      return rows.indexOf(id) >= 0 && all.indexOf(id) === i;
-    });
-    var given = _groupRowApartOf(a);
-    var apart = {};
-    Object.keys(given).forEach(function (sid) {
-      var mine = _groupRowList(given[sid]).filter(function (id, i, all) {
-        return rows.indexOf(id) >= 0 && each.indexOf(id) < 0 && all.indexOf(id) === i;
+    var found = _groupKeyIds(cid, a);
+    if (!found) return;
+    /** @type {Record<string, boolean>} */
+    var rows = found;
+    var kind = a.rubricId || a.rubric_id ? 'criterion' : 'tag';
+    var now = function (/** @type {string} */ id) {
+      return _resolveKnownId(kind, id);
+    };
+    var each = _groupRowList(a.eachStudent)
+      .map(now)
+      .filter(function (id, i, all) {
+        return !!rows[id] && all.indexOf(id) === i;
       });
+    var given = _groupRowApartOf(a);
+    /** @type {Record<string, string[]>} */
+    var apart = {};
+    Object.keys(given).forEach(function (was) {
+      var sid = _resolveKnownId('student', was);
+      var mine = _groupRowList(given[was])
+        .map(now)
+        .concat(apart[sid] || [])
+        .filter(function (id, i, all) {
+          return !!rows[id] && each.indexOf(id) < 0 && all.indexOf(id) === i;
+        });
       if (mine.length && getCollabGroupOf(a, sid)) apart[sid] = mine;
     });
     _groupRowsFromConfig(a, { eachStudent: each, apart: apart });
   });
+}
+
+/* The entries a Missing member's grade is set aside as (_clearGroupCopy): the group's rows, and the overall comment
+   (the group's, whichever row it sits on: a comment with no mark sits under the first row, which may be Each
+   Student). `mine` is the member's entries on the piece; `own` their own rows. */
+function _groupAsideEntries(mine, own) {
+  var entries = mine
+    .filter(function (e) {
+      return !(own && own[e.tagId]);
+    })
+    .map(function (e) {
+      var copy = _cloneValue(e);
+      delete copy.id;
+      delete copy.reportNote;
+      return copy;
+    });
+  var noted = mine.find(function (e) {
+    return !!e.note;
+  });
+  if (noted && !entries.some((/** @type {any} */ e) => !!e.note)) {
+    var bare = { assessmentId: noted.assessmentId, tagId: noted.tagId, score: 0, date: noted.date, type: noted.type };
+    entries.push(Object.assign(bare, { note: noted.note, created: noted.created }));
+  }
+  return entries;
 }

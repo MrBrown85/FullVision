@@ -1,8 +1,8 @@
 // @ts-check
 /* Group work graded two ways, the writers a screen will call (docs/plans/graded-for-plan.md, rules 5 to 7): a row
    set to Each Student or back to The Group, and a member taken apart on one row or put back, each with a read-only
-   answer saying what it would move, so the screen can ask first. The rules for the copy itself, and the two keys'
-   reading and saving, are in shared/data-group-rows.js, which loads just before this file. */
+   answer saying what it would move, so the screen can ask first. Last, the two keys and ids made offline. The rules
+   for the copy itself, and the two keys' reading and saving, are in shared/data-group-rows.js, loaded just before. */
 
 /* What `sid` holds on row `rowId` of `a` (level, + or −, comments, the row's ticks), or '' for nothing. */
 function _groupRowValue(cid, a, sid, rowId) {
@@ -212,4 +212,58 @@ function withEachStudentRows(srcCid, a, dstCid, copy) {
   });
   if (mapped.length) copy.eachStudent = mapped;
   return copy;
+}
+
+/* ── Ids made offline ───────────────────────────────────────── */
+
+/* `config` as save_collab may carry it: an id in the two keys that is not the server's yet (made offline, its create
+   still waiting) is left out. The save after it lands sends it (_rekeyGroupRows). */
+function _groupRowsSendable(config) {
+  if (!config || !(config.eachStudent || config.apart)) return config;
+  var out = Object.assign({}, config);
+  delete out.eachStudent;
+  delete out.apart;
+  var each = _groupRowList(config.eachStudent).filter(_isUuid);
+  if (each.length) out.eachStudent = each;
+  /** @type {Record<string, string[]>} */
+  var apart = {};
+  Object.keys(_groupRowApartOf(config)).forEach(function (sid) {
+    var rows = _groupRowList(config.apart[sid]).filter(_isUuid);
+    if (_isUuid(sid) && rows.length) apart[sid] = rows;
+  });
+  if (Object.keys(apart).length) out.apart = apart;
+  return out;
+}
+
+/* A criterion, competency or student made offline has landed (_rekey): every piece naming its local id in the two
+   keys, or the student in its pairs, groups or lists, takes the server's id, and is saved, so save_collab sends it. */
+function _rekeyGroupRows(cid, kind, localId, serverId) {
+  if (kind !== 'criterion' && kind !== 'tag' && kind !== 'student') return;
+  var list = _cloneValue(getAssessments(cid) || []);
+  var swap = function (/** @type {unknown} */ v) {
+    return v === localId ? serverId : v;
+  };
+  var hit = false;
+  list.forEach(function (/** @type {any} */ a) {
+    if (!a) return;
+    var before = JSON.stringify([a.eachStudent, a.apart, a.pairs, a.groups, a.gradedSeparately, a.excludedStudents]);
+    if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(swap);
+    var given = _groupRowApartOf(a);
+    Object.keys(given).forEach(function (sid) {
+      var rows = _groupRowList(given[sid]).map(swap);
+      delete given[sid];
+      given[swap(sid)] = rows.concat(given[swap(sid)] || []);
+    });
+    if (kind === 'student') {
+      ['pairs', 'groups'].forEach(function (k) {
+        if (Array.isArray(a[k])) a[k] = a[k].map((/** @type {unknown} */ l) => (Array.isArray(l) ? l.map(swap) : l));
+      });
+      ['gradedSeparately', 'excludedStudents'].forEach(function (k) {
+        if (Array.isArray(a[k])) a[k] = a[k].map(swap);
+      });
+    }
+    var after = JSON.stringify([a.eachStudent, a.apart, a.pairs, a.groups, a.gradedSeparately, a.excludedStudents]);
+    if (before !== after) hit = true;
+  });
+  if (hit) saveAssessments(cid, list);
 }

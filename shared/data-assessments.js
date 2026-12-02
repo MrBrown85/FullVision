@@ -328,7 +328,7 @@ function _collabConfigFromAssessment(a) {
 function _persistAssessmentCollab(sb, assessmentId, a) {
   if (!sb || !_isSendableId(assessmentId)) return Promise.resolve();
   var mode = _canonicalCollabModeFromAssessment(a);
-  var config = mode === 'none' ? null : _collabConfigFromAssessment(a);
+  var config = mode === 'none' ? null : _groupRowsSendable(_collabConfigFromAssessment(a)); // no local ids
   return _writeRpc('save_collab', { p_id: assessmentId, p_mode: mode, p_config: config }).then(function (res) {
     if (res.error) console.warn('save_collab failed:', res.error, assessmentId);
     return res;

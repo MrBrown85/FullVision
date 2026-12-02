@@ -10,7 +10,7 @@ The similar thing that exists: Grade Separately takes a whole student out of the
 
 ## What exists (read on main, Dec 2 2026)
 
-- Every student has their own score rows for every row of a piece. The "group grade" is a copy made on the teacher's device: a grade write for a linked member goes through `_groupWrite` in `shared/data.js`, and `_syncGroupFrom` then copies that member's whole grade on the piece to the other linked members who are not Missing or Excused. `_groupGradeKey` compares two members' whole grades; a member whose grade differs from both the source's old and new grade is moved to Graded Separately rather than written over. `_copyGroupGradeTo` (Back to Group Grade, a late joiner, a Missing or Excused mark cleared) and `groupGradeAside` (the grade kept when every member is Missing or Excused) also carry the whole grade.
+- Every student has their own score rows for every row of a piece. The "group grade" is a copy made on the teacher's device: a grade write for a linked member goes through `_groupWrite` in `shared/data.js`, and `_syncGroupFrom` then copies that member's whole grade on the piece to the other linked members who are not Missing or Excused. `_groupGradeKey` compares two members' whole grades; a member whose grade differs from both the source's old and new grade is moved to Graded Separately rather than written over. `_copyGroupGradeTo` (Back to Group Grade, a Missing or Excused mark cleared; not the moment a student joins a group) and `groupGradeAside` (the grade kept when every member is Missing or Excused) also carry the whole grade.
 - Group settings are `assessment.collab_mode` and `assessment.collab_config` (jsonb: `pairs`, `groups`, `excludedStudents`, `groupCount`, `gradedSeparately`, `groupGradeAside`), built by `_collabConfigFromAssessment` in `shared/data-assessments.js` and saved by `save_collab`.
 - `shared/calc.js` leaves an unscored criterion out of a rubric piece's overall (`getRubricAssessmentScore`). Nothing in this plan changes grade math.
 - A device left open reloads itself at the next safe moment after a deploy (`shared/auto-update.js`).
@@ -51,26 +51,26 @@ Everything below applies only to linked members (in a pair or group, not Graded 
 
 Each is a test in G1.
 
-| Situation                                                 | Expected                                                                          |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Mark the group's row for one member                       | Copied to linked peers; their Each Student rows untouched                         |
-| Mark an Each Student row for one member                   | Nobody else changes; nobody moves to Graded Separately                            |
-| Member away for the group's part                          | Taken apart on that row and left blank; their overall comes from their other rows |
-| Member Missing or Excused                                 | No grade while the status is on; cleared status brings back the group's rows only |
-| Every member Missing                                      | The grade set aside holds only the group's rows                                   |
-| A student joins the group after grading                   | Takes the group's rows; their own rows stay blank                                 |
-| Back to Group Grade for a student graded separately       | Replaces only the group's rows                                                    |
-| Each Student marks entered before the groups exist        | Forming the groups moves nobody to Graded Separately                              |
-| Row switched The Group to Each Student after marking      | No score changes                                                                  |
-| Row switched back with equal marks                        | It is the group's; blank members take it                                          |
-| Row switched back with different marks                    | Members holding a mark go apart on it; nothing is written over                    |
-| Every row Each Student                                    | A group piece where no mark is copied                                             |
-| No row Each Student, nobody apart                         | Byte-for-byte today's behaviour (the existing group tests pass unchanged)         |
-| Piece scored by competency, no rubric                     | The same rules by competency                                                      |
-| Points piece                                              | Keys ignored                                                                      |
-| Criterion removed from the rubric                         | Its id is ignored and dropped on the next save                                    |
-| Piece copied in the class and to another class            | The settings go with it, with ids mapped where the copy makes new ones            |
-| Demo Mode, offline outbox, backup and restore, Export All | The two keys are kept                                                             |
+| Situation                                                 | Expected                                                                                                                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mark the group's row for one member                       | Copied to linked peers; their Each Student rows untouched                                                                                                                       |
+| Mark an Each Student row for one member                   | Nobody else changes; nobody moves to Graded Separately                                                                                                                          |
+| Member away for the group's part                          | Taken apart on that row and left blank; their overall comes from their other rows                                                                                               |
+| Member Missing or Excused                                 | No grade while the status is on; cleared status brings back the group's rows only                                                                                               |
+| Every member Missing                                      | The grade set aside holds only the group's rows                                                                                                                                 |
+| A student joins the group after grading                   | Nothing is copied when they join. With nothing, they take the group's rows at the next group write; with marks of their own on the group's rows, they move to Graded Separately |
+| Back to Group Grade for a student graded separately       | Replaces only the group's rows                                                                                                                                                  |
+| Each Student marks entered before the groups exist        | Forming the groups moves nobody to Graded Separately                                                                                                                            |
+| Row switched The Group to Each Student after marking      | No score changes                                                                                                                                                                |
+| Row switched back with equal marks                        | It is the group's; blank members take it                                                                                                                                        |
+| Row switched back with different marks                    | Members holding a mark go apart on it; nothing is written over                                                                                                                  |
+| Every row Each Student                                    | A group piece where no mark is copied                                                                                                                                           |
+| No row Each Student, nobody apart                         | Byte-for-byte today's behaviour (the existing group tests pass unchanged)                                                                                                       |
+| Piece scored by competency, no rubric                     | The same rules by competency                                                                                                                                                    |
+| Points piece                                              | Keys ignored                                                                                                                                                                    |
+| Criterion removed from the rubric                         | Its id is ignored and dropped on the next save                                                                                                                                  |
+| Piece copied in the class and to another class            | The settings go with it, with ids mapped where the copy makes new ones                                                                                                          |
+| Demo Mode, offline outbox, backup and restore, Export All | The two keys are kept                                                                                                                                                           |
 
 ## Slices
 
