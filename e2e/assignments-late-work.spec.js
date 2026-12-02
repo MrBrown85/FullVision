@@ -8,6 +8,8 @@ import { test, expect } from '@playwright/test';
 import { clickToolbarItem } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
+// How much the slowed tests slow the CPU: six times by default, as GitHub's runners are slower than a Mac.
+const SLOW = Number(process.env.FV_SLOW || 6);
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
@@ -123,156 +125,222 @@ async function typeDay(page, iso) {
 }
 const short = (page, day) => page.evaluate(d => formatShortDate(d, courseToday(getActiveCourse())), day);
 
-// Again with the CPU slowed six times, as GitHub's runners are slower than a Mac.
-for (const rate of [1, 6])
-  test(`Late Work: the cell, its menu by mouse and keyboard, Until a Day, Closed, the filter and Reopen with Undo${rate > 1 ? ', CPU slowed' : ''}`, async ({
-    page,
-  }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
-    await page.setViewportSize({ width: 1366, height: 900 });
-    const d = await openBulkEdit(page);
-    // The order this browser lays a date field out in, found before any field is open.
-    await dateOrder(page);
-    if (rate > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+test('Late Work: the cell, its menu by mouse and keyboard, Until a Day, Closed, the filter and Reopen with Undo', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const d = await openBulkEdit(page);
+  // The order this browser lays a date field out in, found before any field is open.
+  await dateOrder(page);
 
-    // The column follows Students Send.
-    const heads = await page.locator('.alv-table th').allTextContents();
-    expect(heads.indexOf('Late Work')).toBe(heads.indexOf('Students Send') + 1);
+  // The column follows Students Send.
+  const heads = await page.locator('.alv-table th').allTextContents();
+  expect(heads.indexOf('Late Work')).toBe(heads.indexOf('Students Send') + 1);
 
-    // Each piece's setting, "Closed" only under the two students cannot send to now.
-    await expect(lateBtn(page, NO)).toHaveText('No');
-    await expect(lateBtn(page, UNTIL)).toHaveText('Until ' + (await short(page, d.past)));
-    await expect(lateBtn(page, OPEN)).toHaveText('Yes, Marked Late');
-    await expect(lateCell(page, NO).locator('.alv-sub.alv-warn')).toHaveText('Closed');
-    await expect(lateCell(page, UNTIL).locator('.alv-sub.alv-warn')).toHaveText('Closed');
-    await expect(lateCell(page, OPEN).locator('.alv-sub')).toHaveCount(0);
-    // Empty for a piece with no due date, and for one that takes nothing.
-    await expect(lateCell(page, UNDATED)).toBeEmpty();
-    await expect(lateCell(page, NOTHING)).toBeEmpty();
-    // A menu button, never a native select.
-    await expect(lateCell(page, OPEN).locator('select')).toHaveCount(0);
-    await expect(lateBtn(page, OPEN)).toHaveAttribute('aria-haspopup', 'menu');
-    await row(page, OPEN).scrollIntoViewIfNeeded();
-    await shot(page, 'late-rows-1366');
+  // Each piece's setting, "Closed" only under the two students cannot send to now.
+  await expect(lateBtn(page, NO)).toHaveText('No');
+  await expect(lateBtn(page, UNTIL)).toHaveText('Until ' + (await short(page, d.past)));
+  await expect(lateBtn(page, OPEN)).toHaveText('Yes, Marked Late');
+  await expect(lateCell(page, NO).locator('.alv-sub.alv-warn')).toHaveText('Closed');
+  await expect(lateCell(page, UNTIL).locator('.alv-sub.alv-warn')).toHaveText('Closed');
+  await expect(lateCell(page, OPEN).locator('.alv-sub')).toHaveCount(0);
+  // Empty for a piece with no due date, and for one that takes nothing.
+  await expect(lateCell(page, UNDATED)).toBeEmpty();
+  await expect(lateCell(page, NOTHING)).toBeEmpty();
+  // A menu button, never a native select.
+  await expect(lateCell(page, OPEN).locator('select')).toHaveCount(0);
+  await expect(lateBtn(page, OPEN)).toHaveAttribute('aria-haspopup', 'menu');
+  await row(page, OPEN).scrollIntoViewIfNeeded();
+  await shot(page, 'late-rows-1366');
 
-    // The menu: every item with its icon, the setting checked, all of it on screen and not cut off by the table.
-    await lateBtn(page, OPEN).click();
-    const menu = row(page, OPEN).locator('.alv-late-menu');
-    await expect(menu).toBeVisible();
-    await expect(lateBtn(page, OPEN)).toHaveAttribute('aria-expanded', 'true');
-    const items = menu.locator('[role="menuitemradio"]');
-    await expect(items).toHaveText(['Yes, Marked Late', 'Until a Day…', 'No']);
-    for (let i = 0; i < 3; i++) await expect(items.nth(i).locator('svg')).toHaveCount(1);
-    await expect(items.nth(0)).toHaveAttribute('aria-checked', 'true');
-    // (Reduce Motion's 0.01 ms transitions settle first.)
-    const onScreen = await menu.evaluate(async m => {
-      await Promise.all(m.getAnimations().map(a => a.finished.catch(() => {})));
-      const r = m.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 8);
-      return [r.top >= 0, r.bottom <= innerHeight, r.left >= 0, r.right <= innerWidth, m.contains(hit)];
-    });
-    expect(onScreen).toEqual([true, true, true, true, true]);
-    await shot(page, 'late-menu');
-
-    // No, by mouse: saved, the cell says so, focus back on its button. Due in five days, so not closed.
-    await items.nth(2).click();
-    await expect(lateBtn(page, OPEN)).toHaveText('No');
-    expect(await setting(page, OPEN)).toEqual(['stop', null]);
-    expect(await focusedKey(page)).toBe(OPEN + ':late');
-    await expect(lateCell(page, OPEN).locator('.alv-sub')).toHaveCount(0);
-
-    // By keyboard: Enter opens the menu on its first item, Escape shuts it and goes back to the button.
-    await page.keyboard.press('Enter');
-    await expect(menu).toBeVisible();
-    expect(await focusedKey(page)).toBe(OPEN + ':late-keep');
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    expect(await focusedKey(page)).toBe(OPEN + ':late');
-
-    // Until a Day…: an empty date field from the due date, and nothing saved.
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowDown');
-    expect(await focusedKey(page)).toBe(OPEN + ':late-until');
-    await expect(page.locator('[data-alv-f="' + OPEN + ':late-until"]')).toHaveText('Until a Day…');
-    await page.keyboard.press('Enter');
-    const day = page.locator('[data-alv-f="' + OPEN + ':until"]');
-    await expect(day).toBeFocused();
-    await expect(day).toHaveAttribute('type', 'date');
-    await expect(day).toHaveAttribute('min', d.openDue);
-    await expect(day).toHaveValue('');
-    expect(await setting(page, OPEN)).toEqual(['stop', null]);
-    // Escape puts the setting back untouched.
-    await page.keyboard.press('Escape');
-    await expect(lateBtn(page, OPEN)).toHaveText('No');
-    await expect(lateBtn(page, OPEN)).toBeFocused();
-    expect(await setting(page, OPEN)).toEqual(['stop', null]);
-    // Typed key by key, year, month and day, as a teacher types: the field keeps every digit,
-    // nothing is saved while typing, and Enter saves the whole day with the bar's Undo.
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    await expect(day).toBeFocused();
-    await typeDay(page, d.later);
-    await expect(day).toHaveValue(d.later);
-    await expect(day).toBeFocused();
-    expect(await setting(page, OPEN)).toEqual(['stop', null]);
-    await shot(page, 'late-until-field');
-    await page.keyboard.press('Enter');
-    const laterWords = 'Until ' + (await short(page, d.later));
-    await expect(lateBtn(page, OPEN)).toHaveText(laterWords);
-    await expect(lateBtn(page, OPEN)).toBeFocused();
-    expect(await setting(page, OPEN)).toEqual(['until', d.later]);
-    await expect(page.locator('.alv-undo-bar')).toContainText('to ' + laterWords + '.');
-    // The menu names the day; the field opens on it. A day typed before the due date is not saved.
-    await lateBtn(page, OPEN).click();
-    await expect(menu.locator('[data-alv-late-pick="until"]')).toHaveText(laterWords);
-    await menu.locator('[data-alv-late-pick="until"]').click();
-    await expect(day).toHaveValue(d.later);
-    await typeDay(page, d.today);
-    await page.keyboard.press('Enter');
-    expect(await setting(page, OPEN)).toEqual(['until', d.later]);
-    // Leaving the field with a new day saves it; focus goes where the teacher clicked.
-    await lateBtn(page, OPEN).click();
-    await menu.locator('[data-alv-late-pick="until"]').click();
-    await typeDay(page, d.week);
-    await row(page, OPEN).locator('.alv-title').click();
-    await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.week)));
-    expect(await setting(page, OPEN)).toEqual(['until', d.week]);
-    await expect(row(page, OPEN).locator('.alv-title')).toBeFocused();
-
-    // The Closed filter: only the two closed pieces, and Reopen above them.
-    const chip = page.locator('.alv-fchip:has([data-alv-filter="closed"])');
-    await expect(chip).toHaveText('Closed');
-    await chip.click();
-    await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
-    expect(await page.locator('tr[data-alv-row]').evaluateAll(els => els.map(el => el.dataset.alvRow).sort())).toEqual(
-      [NO, UNTIL].sort(),
-    );
-    await expect(page.locator('.alv-count')).toContainText('2 of');
-    const reopen = page.locator('[data-alv-late-reopen]');
-    await expect(reopen).toHaveText('Reopen These 2, Marked Late');
-    await expect(reopen.locator('svg')).toHaveCount(1);
-    await expect(reopen).toHaveClass(/btn-primary/);
-    await shot(page, 'late-closed-filter');
-
-    // Reopen: both Yes, Marked Late, nothing closed, and the bar's Undo.
-    await reopen.click();
-    expect(await setting(page, NO)).toEqual(['keep', null]);
-    expect(await setting(page, UNTIL)).toEqual(['keep', null]);
-    await expect(page.locator('.alv-undo-bar')).toContainText('Reopened 2 assessments, Marked Late.');
-    await expect(page.locator('tr[data-alv-row]')).toHaveCount(0);
-    expect(await focusedKey(page)).toBe('bulk:undo');
-    await page.locator('.alv-undo-bar [data-alv-act="undo"]').click();
-    expect(await setting(page, NO)).toEqual(['stop', null]);
-    expect(await setting(page, UNTIL)).toEqual(['until', d.past]);
-    await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
-
-    // Off again: every row.
-    await chip.click();
-    await expect(page.locator('tr[data-alv-row="' + OPEN + '"]')).toHaveCount(1);
-    expect(errors).toEqual([]);
+  // The menu: every item with its icon, the setting checked, all of it on screen and not cut off by the table.
+  await lateBtn(page, OPEN).click();
+  const menu = row(page, OPEN).locator('.alv-late-menu');
+  await expect(menu).toBeVisible();
+  await expect(lateBtn(page, OPEN)).toHaveAttribute('aria-expanded', 'true');
+  const items = menu.locator('[role="menuitemradio"]');
+  // Until End of Term: the piece's due date is in one of the sample class's terms.
+  await expect(items).toHaveText(['Yes, Marked Late', 'Until End of Term', 'Until a Day…', 'No']);
+  for (let i = 0; i < 4; i++) await expect(items.nth(i).locator('svg')).toHaveCount(1);
+  await expect(items.nth(0)).toHaveAttribute('aria-checked', 'true');
+  // (Reduce Motion's 0.01 ms transitions settle first.)
+  const onScreen = await menu.evaluate(async m => {
+    await Promise.all(m.getAnimations().map(a => a.finished.catch(() => {})));
+    const r = m.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 8);
+    return [r.top >= 0, r.bottom <= innerHeight, r.left >= 0, r.right <= innerWidth, m.contains(hit)];
   });
+  expect(onScreen).toEqual([true, true, true, true, true]);
+  await shot(page, 'late-menu');
+
+  // No, by mouse: saved, the cell says so, focus back on its button. Due in five days, so not closed.
+  await items.nth(3).click();
+  await expect(lateBtn(page, OPEN)).toHaveText('No');
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+  expect(await focusedKey(page)).toBe(OPEN + ':late');
+  await expect(lateCell(page, OPEN).locator('.alv-sub')).toHaveCount(0);
+
+  // By keyboard: Enter opens the menu on its first item, Escape shuts it and goes back to the button.
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  expect(await focusedKey(page)).toBe(OPEN + ':late-keep');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  expect(await focusedKey(page)).toBe(OPEN + ':late');
+
+  // Until End of Term by keyboard: saved, its day in the button's title, and back to No.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  expect(await focusedKey(page)).toBe(OPEN + ':late-term');
+  await page.keyboard.press('Enter');
+  await expect(lateBtn(page, OPEN)).toHaveText('Until End of Term');
+  await expect(lateBtn(page, OPEN)).toBeFocused();
+  expect(await setting(page, OPEN)).toEqual(['term', null]);
+  await expect(lateBtn(page, OPEN)).toHaveAttribute('title', /^Until End of Term, [A-Z][a-z]{2} \d+/);
+  await lateBtn(page, OPEN).click();
+  await menu.locator('[data-alv-late-pick="stop"]').click();
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+
+  // Until a Day…: an empty date field from the due date, and nothing saved.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  expect(await focusedKey(page)).toBe(OPEN + ':late-until');
+  await expect(page.locator('[data-alv-f="' + OPEN + ':late-until"]')).toHaveText('Until a Day…');
+  await page.keyboard.press('Enter');
+  const day = page.locator('[data-alv-f="' + OPEN + ':until"]');
+  await expect(day).toBeFocused();
+  await expect(day).toHaveAttribute('type', 'date');
+  await expect(day).toHaveAttribute('min', d.openDue);
+  await expect(day).toHaveValue('');
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+  // Escape puts the setting back untouched.
+  await page.keyboard.press('Escape');
+  await expect(lateBtn(page, OPEN)).toHaveText('No');
+  await expect(lateBtn(page, OPEN)).toBeFocused();
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+  // Typed key by key, year, month and day, as a teacher types: the field keeps every digit,
+  // nothing is saved while typing, and Enter saves the whole day with the bar's Undo.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(day).toBeFocused();
+  await typeDay(page, d.later);
+  await expect(day).toHaveValue(d.later);
+  await expect(day).toBeFocused();
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+  await shot(page, 'late-until-field');
+  await page.keyboard.press('Enter');
+  const laterWords = 'Until ' + (await short(page, d.later));
+  await expect(lateBtn(page, OPEN)).toHaveText(laterWords);
+  await expect(lateBtn(page, OPEN)).toBeFocused();
+  expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+  await expect(page.locator('.alv-undo-bar')).toContainText('to ' + laterWords + '.');
+  // The menu names the day; the field opens on it. A day typed before the due date is not saved.
+  await lateBtn(page, OPEN).click();
+  await expect(menu.locator('[data-alv-late-pick="until"]')).toHaveText(laterWords);
+  await menu.locator('[data-alv-late-pick="until"]').click();
+  await expect(day).toHaveValue(d.later);
+  await typeDay(page, d.today);
+  await page.keyboard.press('Enter');
+  expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+  // Leaving the field with a new day saves it; focus goes where the teacher clicked.
+  await lateBtn(page, OPEN).click();
+  await menu.locator('[data-alv-late-pick="until"]').click();
+  await typeDay(page, d.week);
+  await row(page, OPEN).locator('.alv-title').click();
+  await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.week)));
+  expect(await setting(page, OPEN)).toEqual(['until', d.week]);
+  await expect(row(page, OPEN).locator('.alv-title')).toBeFocused();
+
+  // The Closed filter: only the two closed pieces, and Reopen above them.
+  const chip = page.locator('.alv-fchip:has([data-alv-filter="closed"])');
+  await expect(chip).toHaveText('Closed');
+  await chip.click();
+  await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
+  expect(await page.locator('tr[data-alv-row]').evaluateAll(els => els.map(el => el.dataset.alvRow).sort())).toEqual(
+    [NO, UNTIL].sort(),
+  );
+  await expect(page.locator('.alv-count')).toContainText('2 of');
+  const reopen = page.locator('[data-alv-late-reopen]');
+  await expect(reopen).toHaveText('Reopen These 2, Marked Late');
+  await expect(reopen.locator('svg')).toHaveCount(1);
+  await expect(reopen).toHaveClass(/btn-primary/);
+  await shot(page, 'late-closed-filter');
+
+  // Reopen: both Yes, Marked Late, nothing closed, and the bar's Undo.
+  await reopen.click();
+  expect(await setting(page, NO)).toEqual(['keep', null]);
+  expect(await setting(page, UNTIL)).toEqual(['keep', null]);
+  await expect(page.locator('.alv-undo-bar')).toContainText('Reopened 2 assessments, Marked Late.');
+  await expect(page.locator('tr[data-alv-row]')).toHaveCount(0);
+  expect(await focusedKey(page)).toBe('bulk:undo');
+  await page.locator('.alv-undo-bar [data-alv-act="undo"]').click();
+  expect(await setting(page, NO)).toEqual(['stop', null]);
+  expect(await setting(page, UNTIL)).toEqual(['until', d.past]);
+  await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
+
+  // Off again: every row.
+  await chip.click();
+  await expect(page.locator('tr[data-alv-row="' + OPEN + '"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+/* The cell's timing-sensitive steps again with the CPU slowed (SLOW), each its own short test so each fits a
+   slow runner; the whole scenario above runs at normal speed. */
+async function slowCells(page) {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const d = await openBulkEdit(page);
+  await dateOrder(page);
+  await row(page, OPEN).scrollIntoViewIfNeeded();
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+  return d;
+}
+
+test('the cell, CPU slowed: its menu opens, a choice saves, and Undo puts it back', async ({ page }) => {
+  await slowCells(page);
+  await lateBtn(page, OPEN).click();
+  const menu = row(page, OPEN).locator('.alv-late-menu');
+  await expect(menu).toBeVisible();
+  await menu.locator('[data-alv-late-pick="stop"]').click();
+  await expect(lateBtn(page, OPEN)).toHaveText('No');
+  await expect(lateBtn(page, OPEN)).toBeFocused();
+  expect(await setting(page, OPEN)).toEqual(['stop', null]);
+  await page.locator('.alv-undo-bar [data-alv-act="undo"]').click();
+  await expect(lateBtn(page, OPEN)).toHaveText('Yes, Marked Late');
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+});
+
+test('the cell, CPU slowed: a day typed key by key in Until a Day… is kept whole and saved on Enter', async ({
+  page,
+}) => {
+  const d = await slowCells(page);
+  await lateBtn(page, OPEN).click();
+  await row(page, OPEN).locator('[data-alv-late-pick="until"]').click();
+  const day = page.locator('[data-alv-f="' + OPEN + ':until"]');
+  await expect(day).toBeFocused();
+  await typeDay(page, d.later);
+  await expect(day).toHaveValue(d.later);
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+  await page.keyboard.press('Enter');
+  await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.later)));
+  expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+});
+
+test('the cell, CPU slowed: the Closed filter, Reopen, and Undo', async ({ page }) => {
+  await slowCells(page);
+  await page.locator('.alv-fchip:has([data-alv-filter="closed"])').click();
+  await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
+  await page.locator('[data-alv-late-reopen]').click();
+  await expect(page.locator('.alv-undo-bar')).toContainText('Reopened 2 assessments, Marked Late.');
+  expect(await setting(page, NO)).toEqual(['keep', null]);
+  await page.locator('.alv-undo-bar [data-alv-act="undo"]').click();
+  await expect(page.locator('tr[data-alv-row]')).toHaveCount(2);
+  expect(await setting(page, NO)).toEqual(['stop', null]);
+});
 
 test('Late Work at 1920 wide', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 950 });
@@ -294,9 +362,9 @@ for (const wide of [false, true])
         });
       }, WIDE_FONT);
     await openBulkEdit(page);
-    // The longest words a cell holds: Yes, Marked Late, and Until Sep 30 in the school year.
+    // The longest words a cell holds: Yes, Marked Late, Until End of Term, and Until Sep 30 in the school year.
     await page.evaluate(
-      ([id, keep]) => {
+      ([id, keep, term]) => {
         const cid = getActiveCourse();
         const today = courseToday(cid);
         const sy = Number(today.slice(5, 7)) >= 8 ? Number(today.slice(0, 4)) : Number(today.slice(0, 4)) - 1;
@@ -305,11 +373,13 @@ for (const wide of [false, true])
         saveAssessments(cid, list);
         LateWork.set(cid, [id], 'until', sy + '-09-30');
         LateWork.set(cid, [keep], 'keep');
+        LateWork.set(cid, [term], 'term');
         AssignList.redraw(false, null);
       },
-      [OPEN, NO],
+      [OPEN, NO, UNTIL],
     );
     await expect(lateBtn(page, NO)).toHaveText('Yes, Marked Late');
+    await expect(lateBtn(page, UNTIL)).toHaveText('Until End of Term');
     await expect(lateBtn(page, OPEN)).toHaveText('Until Sep 30');
     const fits = await page.locator('.alv-late-btn').evaluateAll(btns =>
       btns.map(b => {
@@ -367,10 +437,10 @@ test('the bar: Late Work… and Dates… by mouse and keyboard, with Undo', asyn
   // Late Work… → No, by mouse: both rows, the Undo line, and Undo.
   await lateMenu.click();
   const lateItems = page.locator('[data-alv-bulk-late]');
-  await expect(lateItems).toHaveText(['Yes, Marked Late', 'Until a Day…', 'No']);
-  for (let i = 0; i < 3; i++) await expect(lateItems.nth(i).locator('svg')).toHaveCount(1);
+  await expect(lateItems).toHaveText(['Yes, Marked Late', 'Until End of Term', 'Until a Day…', 'No']);
+  for (let i = 0; i < 4; i++) await expect(lateItems.nth(i).locator('svg')).toHaveCount(1);
   await shot(page, 'bulk-late-menu');
-  await lateItems.nth(2).click();
+  await lateItems.nth(3).click();
   expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
     ['stop', null],
     ['stop', null],
@@ -380,9 +450,25 @@ test('the bar: Late Work… and Dates… by mouse and keyboard, with Undo', asyn
   await page.locator('.alv-bar [data-alv-act="undo"]').click();
   expect(await setting(page, OPEN)).toEqual(['keep', null]);
 
+  // Late Work… → Until End of Term, by mouse: both rows' due dates are in a term; one Undo.
+  await lateMenu.click();
+  await lateItems.nth(1).click();
+  expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
+    ['term', null],
+    ['term', null],
+  ]);
+  await expect(page.locator('.alv-bar-done')).toHaveText('Set Late Work for 2 assessments.');
+  await expect(lateBtn(page, OPEN)).toHaveText('Until End of Term');
+  await page.locator('.alv-bar [data-alv-act="undo"]').click();
+  expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
+    ['stop', null],
+    ['keep', null],
+  ]);
+
   // Late Work… → Until a Day… by keyboard: a date typed key by key, saved on Enter.
   await lateMenu.focus();
   await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   const field = page.locator('[data-alv-bulk-day="until"]');
@@ -435,7 +521,6 @@ test('the bar: Late Work… and Dates… by mouse and keyboard, with Undo', asyn
 
 /* The bar's timing-sensitive steps again with the CPU slowed (six times by default, FV_SLOW to change it):
    each its own short test, so each fits a slow runner. */
-const SLOW = Number(process.env.FV_SLOW || 6);
 async function slowBar(page) {
   await page.setViewportSize({ width: 1366, height: 640 });
   const d = await openBulkEdit(page);
@@ -450,7 +535,12 @@ test('the bar, CPU slowed: Late Work… opens, a choice saves both rows, Undo pu
   await slowBar(page);
   const lateMenu = page.locator('[data-alv-f="bulk:late-menu"]');
   await lateMenu.click();
-  await expect(page.locator('[data-alv-bulk-late]')).toHaveText(['Yes, Marked Late', 'Until a Day…', 'No']);
+  await expect(page.locator('[data-alv-bulk-late]')).toHaveText([
+    'Yes, Marked Late',
+    'Until End of Term',
+    'Until a Day…',
+    'No',
+  ]);
   await page.locator('[data-alv-bulk-late="stop"]').click();
   await expect(page.locator('.alv-bar-done')).toHaveText('Set Late Work for 2 assessments.');
   expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
@@ -469,6 +559,7 @@ test('the bar, CPU slowed: a day typed key by key in Until a Day… is kept whol
   const d = await slowBar(page);
   await page.locator('[data-alv-f="bulk:late-menu"]').focus();
   await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   const field = page.locator('[data-alv-bulk-day="until"]');
