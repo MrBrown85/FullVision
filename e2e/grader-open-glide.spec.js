@@ -8,6 +8,17 @@
  * Cell Microscope Lab, at 1440 x 860.
  */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
+
+// A timer's length as the source sets it (`var NAME = 80;`), so the bounds below follow the code.
+const timer = (file, name) => Number(new RegExp('var ' + name + ' = (\\d+);').exec(readFileSync(file, 'utf8'))[1]);
+const NET = {
+  scan: timer('shared/motion-safety.js', 'SCAN_MS'),
+  margin: timer('shared/motion-safety.js', 'MARGIN'),
+  confirm: timer('shared/motion-safety.js', 'CONFIRM'),
+  glide: timer('shared/open-glide.js', 'MS'),
+  glideMargin: timer('shared/open-glide.js', 'MARGIN'),
+};
 
 test.use({ viewport: { width: 1440, height: 860 } });
 
@@ -157,11 +168,43 @@ test("if the page's animation clock cannot advance, the grader still appears", a
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Animation.enable');
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  /* The dialog must be in sight once the nets' own timers have run, measured in the page from the moment it is
+     added. A chain of timers of the nets' lengths runs alongside on the same thread, so a busy runner makes it
+     late exactly as it makes theirs late: shared/motion-safety.js's scan, the pop-in's length (or the glide's,
+     the longer) plus its margin, then its confirming look; OpenGlide's own net (its length, margin and a
+     confirming look of the same margin) ends no later. A fixed 500 ms from the click failed on a runner
+     drawing the grader slowly (main run 46776628712): the click alone took 0.4 s there, and on the Mac the
+     dialog shows 453 ms after it is added. */
+  await page.evaluate(NET => {
+    window.__shown = null;
+    new MutationObserver((list, obs) => {
+      const d = document.querySelector('#grader-overlay .grader-dialog');
+      if (!d) return;
+      obs.disconnect();
+      const t0 = performance.now();
+      const pop = d.getAnimations().find(a => a.animationName === 'fv-pop-in');
+      const popMs = pop ? pop.effect.getComputedTiming().endTime : 0;
+      const after = (ms, then) => setTimeout(then, ms);
+      after(NET.scan, () =>
+        after(Math.max(popMs, NET.glide + NET.glideMargin - NET.margin) + NET.margin, () =>
+          after(Math.max(NET.confirm, NET.glideMargin), () => (window.__nets = getComputedStyle(d).opacity)),
+        ),
+      );
+      const look = () => {
+        if (getComputedStyle(d).opacity === '1') window.__shown = performance.now() - t0;
+        else setTimeout(look, 5);
+      };
+      look();
+    }).observe(document.body, { childList: true });
+  }, NET);
   const box = await cell.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const dialog = page.locator('#grader-overlay .grader-dialog');
-  await expect(page.locator('.open-glide-card')).toHaveCount(0, { timeout: 500 });
-  await expect.poll(() => dialog.evaluate(d => getComputedStyle(d).opacity), { timeout: 500 }).toBe('1');
+  await expect.poll(() => page.evaluate(() => window.__shown !== null && window.__nets !== undefined)).toBe(true);
+  const { shown, nets } = await page.evaluate(() => ({ shown: window.__shown, nets: window.__nets }));
+  // In sight when the nets' own timers have run, never left hidden.
+  expect(nets).toBe('1');
+  expect(shown).not.toBeNull();
+  await expect(page.locator('.open-glide-card')).toHaveCount(0);
   const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
   await late.click();
   await expect(late).toHaveAttribute('aria-pressed', 'true');
