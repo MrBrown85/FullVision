@@ -489,7 +489,7 @@ describe('fail closed: the rows cannot be worked out', () => {
     }
   });
 
-  it('a student made offline: only the two keys are re-keyed; the group lists stay as main has them', () => {
+  it('a student made offline: every list on the piece takes the server id when they land, in the same order', () => {
     const LOCAL = 'sLocalStudent1';
     seedClass(CID, {
       students: [S1, S2, S3, S4, S5].map((id, i) => ({ id, firstName: 'Kid' + i, lastName: 'Test' })),
@@ -508,15 +508,15 @@ describe('fail closed: the rows cannot be worked out', () => {
     _cache.students[CID].push({ id: LOCAL, firstName: 'New', lastName: 'Kid' });
     setKeys(LAB, { eachStudent: [NOTES], apart: { [LOCAL]: [SIM] } });
     expect(stored(LAB).apart).toEqual({ [LOCAL]: [SIM] });
-    // Never sent with the local id.
+    // A local id whose create is not waiting is never sent (one waiting holds the save: tests/offline-group-ids.test.js).
     expect(_groupRowsSendable(_collabConfigFromAssessment(stored(LAB))).apart).toBeUndefined();
     _rekey(CID, 'student', LOCAL, U(107));
     expect(stored(LAB).groups).toEqual([
-      [S1, S2, LOCAL],
+      [S1, S2, U(107)],
       [S4, S5],
     ]);
-    expect(stored(LAB).gradedSeparately).toEqual([LOCAL]);
-    expect(Object.keys(stored(LAB).apart || {})).not.toContain(LOCAL);
+    expect(stored(LAB).gradedSeparately).toEqual([U(107)]);
+    expect(stored(LAB).apart).toEqual({ [U(107)]: [SIM] });
     expect(stored(LAB).eachStudent).toEqual([NOTES]);
   });
 
@@ -534,7 +534,7 @@ describe('fail closed: the rows cannot be worked out', () => {
     try {
       window.isDemoMode = () => false;
       _rememberServerState('assessments', CID, getAssessments(CID));
-      const before = JSON.stringify(stored(LAB));
+      const before = JSON.stringify(stored(LAB)).replace(LOCAL, U(108)); // the pair takes the server id, unsent
       _rekey(CID, 'student', LOCAL, U(108));
       _rekey(CID, 'criterion', NOTES + '-local', U(48));
       await window.v2Queue.flush();
