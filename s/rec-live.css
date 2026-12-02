@@ -402,3 +402,34 @@
   min-width: 0;
   height: 40px;
 }
+
+/* The teacher's Maximum Length beside the timer (s/rec-limit.js): a warning only, the recording goes on. */
+.sp-rec-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sp-rec-limit {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--sp-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.sp-rec-limit[data-kind='soon'] {
+  color: var(--sp-text);
+}
+.sp-rec-limit[data-kind='over'] {
+  color: var(--sp-amber-text);
+}
+.sp-rec-time.is-over {
+  color: var(--sp-amber);
+}
+.has-script .sp-rec-limit {
+  padding: 8px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--sp-fill);
+}
