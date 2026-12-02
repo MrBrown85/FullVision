@@ -1815,6 +1815,7 @@ describe('the grader’s gradebook, phone and Assignments page actions follow th
       'setDibels',
       'gradeSeparately',
       'backToGroupGrade',
+      'apartOnRow',
       // Grade Individually on the assessment form (G2) writes a row, not one student's grade.
       'gradeRowIndividually',
       'undo',
