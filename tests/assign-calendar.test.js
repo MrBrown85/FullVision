@@ -74,11 +74,21 @@ describe('the rows in a week', () => {
     ]);
   });
 
-  it('always shows the selected piece, in a row that shows', () => {
+  /* Selecting never moves another bar (the orchestrator, Dec 2): rows take no selection; a piece
+     being dragged shows in a row of its own past the three, and the others keep theirs. */
+  it('a dragged piece behind + N More shows in a fourth row; no other piece moves', () => {
     const pieces = ['a', 'b', 'c', 'd'].map(id => piece(id, '2026-11-30', '2026-12-04'));
-    const lay = L().weekRows(pieces, ws, { sel: 'd' });
-    expect(lay.placed.find(x => x.piece.id === 'd').lane).toBe(0);
-    expect(lay.hidden).toBe(1);
+    const rows = lay => lay.placed.map(x => [x.piece.id, x.lane]);
+    const plain = L().weekRows(pieces, ws);
+    expect(rows(plain)).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+    expect(plain.hidden).toBe(1);
+    const lifted = L().weekRows(pieces, ws, { lift: 'd' });
+    expect(rows(lifted)).toEqual([...rows(plain), ['d', 3]]);
+    expect(lifted.hidden).toBe(0);
   });
 
   it('keeps a piece in the row it had while it still fits there', () => {
@@ -135,9 +145,10 @@ describe('the parts of a bar', () => {
 });
 
 /* Long late work fades (Colin, Dec 2): late work within 7 days of the due
-   date is drawn to its last day; longer is drawn 7 days, fading over the
-   last 2, and the bar leaves the weeks after, except the week it ends in.
-   Selected, a bar shows its whole length. */
+   date is drawn to its last day; longer is drawn one day, its first late
+   day, fading out across it ("just a single day rather than a week"), and
+   the bar leaves the weeks after, except the week it ends in. Selected, a
+   bar shows its whole length. */
 describe('long late work fades', () => {
   // Tue Dec 1 2026 is due. Weeks: Nov 29, Dec 6, Dec 13, ... Jan 24.
   const W1 = day('2026-11-29');
@@ -167,8 +178,11 @@ describe('long late work fades', () => {
       end: 'round',
     });
     expect(shown([p], W3)).toEqual([]);
-    // Exactly 7 days out is still drawn as it is.
-    expect(L().isLong(due('seven', day('2026-12-08'), 'until'))).toBe(false);
+    // Exactly 7 days out is still drawn as it is, to its day.
+    const seven = due('seven', day('2026-12-08'), 'until');
+    expect(L().isLong(seven)).toBe(false);
+    expect(shown([seven], W2)).toEqual([['seven', '2026-12-06', '2026-12-08']]);
+    expect(lateOf(seven, W2).fade).toBeUndefined();
   });
 
   const latesOf = (p, ws) =>
@@ -187,107 +201,100 @@ describe('long late work fades', () => {
       [1, 1],
     ],
   });
+  // The one day drawn after the due date: full at its start, nothing at its end.
+  const oneDay = c => ({
+    kind: 'late',
+    p: c,
+    q: c,
+    start: false,
+    end: 'fade',
+    fade: [
+      [0, 1],
+      [1, 0],
+    ],
+  });
 
-  it('an Until day 10 days out is drawn 7 days, fading over the last 2, then its last day marked', () => {
+  it('an Until day 10 days out is drawn one day, fading across it, then its last day marked', () => {
     const p = due('ten', day('2026-12-11'), 'until');
     expect(L().isLong(p)).toBe(true);
-    // Its first week shows in full; the fade is in the second, which also holds its last day.
-    expect(lateOf(p, W1).fade).toBeUndefined();
-    expect(shown([p], W2)).toEqual([['ten', '2026-12-06', '2026-12-11']]);
-    expect(latesOf(p, W2)).toEqual([
-      {
-        kind: 'late',
-        p: day('2026-12-06'),
-        q: day('2026-12-08'),
-        start: false,
-        end: 'fade',
-        fade: [
-          [0, 1],
-          [1, 1],
-          [3, 0],
-        ],
-      },
-      // Nothing on Dec 9 and 10; Dec 11 fades in and ends round.
-      endMark(day('2026-12-11')),
-    ]);
+    // The day after the due date, Wed Dec 2, fades out; nothing after it that week.
+    expect(shown([p], W1)).toEqual([['ten', '2026-11-30', '2026-12-02']]);
+    expect(latesOf(p, W1)).toEqual([oneDay(day('2026-12-02'))]);
+    // Fri Dec 11 alone, fading in, its end round.
+    expect(shown([p], W2)).toEqual([['ten', '2026-12-11', '2026-12-11']]);
+    expect(latesOf(p, W2)).toEqual([endMark(day('2026-12-11'))]);
     expect(shown([p], W3)).toEqual([]);
     // Its words name the real day.
     expect(window.AssignCalendarDraw.label(p)).toBe('ten, Nov 30 to Dec 1, late work until Dec 11');
   });
 
-  it('due Mon Dec 7, Until Tue Dec 15: the fade ends Mon Dec 14 and Tue Dec 15 is marked, in one week', () => {
+  it('due Mon Dec 7, Until Tue Dec 15: Tue Dec 8 fades, and Tue Dec 15 is marked the week after', () => {
     const p = { ...piece('tue', '2026-12-07', '2026-12-07', day('2026-12-15')), late: 'until', title: 'tue' };
-    expect(shown([p], W3)).toEqual([['tue', '2026-12-13', '2026-12-15']]);
-    const bits = latesOf(p, W3);
-    expect(bits.map(b => [L().isoOf(b.p), L().isoOf(b.q), b.end])).toEqual([
-      ['2026-12-13', '2026-12-14', 'fade'],
-      ['2026-12-15', '2026-12-15', 'round'],
-    ]);
+    expect(shown([p], W2)).toEqual([['tue', '2026-12-07', '2026-12-08']]);
+    expect(latesOf(p, W2)).toEqual([oneDay(day('2026-12-08'))]);
+    expect(shown([p], W3)).toEqual([['tue', '2026-12-15', '2026-12-15']]);
+    expect(latesOf(p, W3)).toEqual([endMark(day('2026-12-15'))]);
     // The bar's end is round: it is not open-ended.
     const at = L().weekRows([p], W3).placed[0];
     expect(window.AssignCalendarBars.html(at, W3, END, {})).toContain('acal-bar is-end');
   });
 
-  it('counts the 7 days from the later of the due date and the date assigned', () => {
+  it('counts from the later of the due date and the date assigned', () => {
     // Due Dec 1 but assigned Dec 3: late work starts after Dec 3, so Until Dec 10 is within 7 days.
     const back = { ...piece('back', '2026-12-03', '2026-12-01', day('2026-12-10')), late: 'until' };
     expect(L().isLong(back)).toBe(false);
     expect(L().isLong({ ...back, close: day('2026-12-11') })).toBe(true);
-    expect(L().view([{ ...back, close: Infinity }])[0].cut).toBe(day('2026-12-10'));
+    // Its one day drawn is its first late day, Dec 4.
+    expect(L().view([{ ...back, close: Infinity }])[0].cut).toBe(day('2026-12-04'));
+    expect(latesOf({ ...back, close: Infinity }, W1)).toEqual([oneDay(day('2026-12-04'))]);
   });
 
   it('Yes, Marked Late fades the same way and is gone from the weeks after', () => {
     const p = due('keep', Infinity, 'keep');
-    expect(shown([p], W2)).toEqual([['keep', '2026-12-06', '2026-12-08']]);
-    expect(lateOf(p, W2).end).toBe('fade');
-    for (let ws = W3; ws <= JAN; ws += 7) expect(shown([p], ws)).toEqual([]);
+    expect(shown([p], W1)).toEqual([['keep', '2026-11-30', '2026-12-02']]);
+    expect(lateOf(p, W1)).toEqual(oneDay(day('2026-12-02')));
+    for (let ws = W2; ws <= JAN; ws += 7) expect(shown([p], ws)).toEqual([]);
     expect(window.AssignCalendarDraw.label(p)).toBe('keep, Nov 30 to Dec 1, late work, no last day');
   });
 
   it('Until End of Term fades, then shows again on the term’s last day alone, fading in', () => {
     const p = due('term', day('2027-01-26'), 'term');
-    expect(shown([p], W3)).toEqual([]);
+    expect(lateOf(p, W1)).toEqual(oneDay(day('2026-12-02')));
+    expect(shown([p], W2)).toEqual([]);
     expect(shown([p], JAN - 7)).toEqual([]);
     expect(shown([p], JAN)).toEqual([['term', '2027-01-26', '2027-01-26']]);
     expect(latesOf(p, JAN)).toEqual([endMark(day('2027-01-26'))]);
     expect(window.AssignCalendarDraw.label(p)).toBe('term, Nov 30 to Dec 1, late work until the end of term, Jan 26');
   });
 
-  it('a fade across a week’s end goes half way in each', () => {
-    // Due Sun Dec 6: drawn to Sun Dec 13, fading over Sat Dec 12 and Sun Dec 13.
-    const p = { ...piece('sun', '2026-12-06', '2026-12-06', Infinity), late: 'keep' };
-    expect(lateOf(p, W2).fade).toEqual([
-      [0, 1],
-      [5, 1],
-      [6, 0.5],
-    ]);
-    expect(lateOf(p, W3)).toEqual({
-      kind: 'late',
-      p: W3,
-      q: W3,
-      start: false,
-      end: 'fade',
-      fade: [
-        [0, 0.5],
-        [1, 0],
-      ],
-    });
+  it('due on a Saturday, the day that fades is the next week’s Sunday', () => {
+    const p = { ...piece('sat', '2026-12-07', '2026-12-12', Infinity), late: 'keep' };
+    // Its own week: the bar runs on past Saturday, with no late part there.
+    expect(latesOf(p, W2)).toEqual([]);
+    expect(L().parts(L().view([p])[0], W2, END)[0].end).toBe('');
+    expect(shown([p], W3)).toEqual([['sat', '2026-12-13', '2026-12-13']]);
+    expect(latesOf(p, W3)).toEqual([oneDay(W3)]);
+    expect(shown([p], W3 + 7)).toEqual([]);
   });
 
-  it('selected, a bar shows its whole length, its Until handle on its last day', () => {
+  /* Selected (the orchestrator, Dec 2): its rows and drawn days do not change; its late work runs on
+     as a thin track to its real end, with its Until handle there. */
+  it('selected, its rows and days stay; a track runs to its Until day, its handle on that day', () => {
     const p = { ...due('ten', day('2026-12-11'), 'until'), takes: true };
-    expect(shown([p], W2, 'ten')).toEqual([['ten', '2026-12-06', '2026-12-11']]);
-    expect(lateOf(p, W2, 'ten')).toEqual({
-      kind: 'late',
-      p: day('2026-12-06'),
-      q: day('2026-12-11'),
-      start: false,
-      end: 'round',
-    });
-    expect(window.AssignCalendarBars.handles(p, W2, W2 + 6, END).map(h => h[0])).toEqual(['u']);
-    const keep = due('keep', Infinity, 'keep');
-    expect(shown([keep], JAN, 'keep')).toEqual([['keep', '2027-01-24', '2027-01-30']]);
-    expect(L().parts(keep, JAN, END)[0].end).toBe('open');
+    for (const ws of [W1, W2, W3]) expect(shown([p], ws, 'ten')).toEqual(shown([p], ws));
+    expect(L().track(p, W1, END)).toEqual([day('2026-12-02'), day('2026-12-05')]);
+    expect(L().track(p, W2, END)).toEqual([day('2026-12-06'), day('2026-12-11')]);
+    expect(L().track(p, W3, END)).toBeNull();
+    // The handle on the track's last day, in its own row.
+    const html = window.AssignCalendarBars.trackHtml(p, 1, L().track(p, W2, END), W2, END, true);
+    expect(html).toContain('class="acal-track"');
+    expect(html).toContain('grid-row:2;');
+    expect(html).toContain('acal-hdl acal-hdl-u');
+    expect(html).toContain('aria-label="Until Dec 11, Left or Right Arrow to move it"');
+    // Yes, Marked Late: on to the last day shown.
+    expect(L().track(due('keep', Infinity, 'keep'), JAN, END)).toEqual([JAN, END]);
+    // Short late work has no track: it is drawn to its day.
+    expect(L().track(due('five', day('2026-12-06'), 'until'), W2, END)).toBeNull();
   });
 
   it('rows pack again: a later week holds only what is on it', () => {
@@ -302,14 +309,18 @@ describe('long late work fades', () => {
 
   it('a fading part is drawn with its fade as a mask, weekends at their own width', () => {
     const p = due('ten', day('2026-12-11'), 'until');
-    const at = L().weekRows([p], W2).placed[0];
-    const html = window.AssignCalendarBars.html(at, W2, END, {});
+    const at = L().weekRows([p], W1).placed[0];
+    const html = window.AssignCalendarBars.html(at, W1, END, {});
     expect(html).toContain('class="acal-late is-fade"');
-    // Sun Dec 6 (a weekend) to Tue Dec 8: full to the left of Mon, out to nothing at the end.
-    expect(html).toContain(
-      '--acal-fade:linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,1) calc(1 * var(--acal-wknd)), rgba(0,0,0,0) calc(1 * var(--acal-wknd) + 2 * (100% - 1 * var(--acal-wknd)) / 2))',
-    );
+    // Wed Dec 2, a weekday alone: full at its left edge, out to nothing at its right.
+    expect(html).toContain('--acal-fade:linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) calc(100%))');
     expect(html).toContain('title="ten, late work until Dec 11"');
+    // Sun Dec 13 (a weekend) alone, for one due on a Saturday.
+    const sat = { ...piece('sat', '2026-12-07', '2026-12-12', Infinity), late: 'keep', title: 'sat' };
+    const satAt = L().weekRows([sat], W3).placed[0];
+    expect(window.AssignCalendarBars.html(satAt, W3, END, {})).toContain(
+      '--acal-fade:linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) calc(1 * var(--acal-wknd)))',
+    );
   });
 });
 
@@ -531,17 +542,27 @@ describe('the month', () => {
     expect(document.querySelector('[data-acal="today"] svg')).not.toBeNull();
   });
 
+  // Every week open: four pieces assigned today fill more than a week's three rows.
+  const openAll = () => {
+    while (document.querySelector('.acal-more[aria-expanded="false"]'))
+      click(document.querySelector('.acal-more[aria-expanded="false"]'));
+  };
+
   it('draws a bar per piece as a button that selects it, the title escaped', () => {
+    openAll();
     const bars = Array.from(document.querySelectorAll('.acal-bar'));
     expect(bars.every(b => b.tagName === 'BUTTON' && b.dataset.acal === 'bar')).toBe(true);
     const ids = new Set(bars.map(b => b.dataset.aid));
     expect([...ids].sort()).toEqual([A1, A2, A3, A4].sort());
     const quiz = bars.find(b => b.dataset.aid === A2);
     expect(quiz.querySelector('.acal-title').textContent).toBe('Unit <Quiz>');
+    // The name in its own span, so a short bar ends it in an ellipsis.
+    expect(quiz.querySelector('.acal-title > .acal-name').textContent).toBe('Unit <Quiz>');
     expect(quiz.innerHTML).toContain('Unit &lt;Quiz&gt;');
   });
 
   it('stripes late work to the Until day, none for No, and leaves an undated piece open', () => {
+    openAll();
     const first = aid => document.querySelector('.acal-bar[data-aid="' + aid + '"]');
     // Until: the stripe is there.
     expect(document.querySelectorAll('.acal-bar[data-aid="' + A1 + '"] .acal-late').length).toBeGreaterThan(0);
@@ -555,7 +576,7 @@ describe('the month', () => {
     expect(first(A2).closest('.acal-piece').getAttribute('style')).toContain('--acal-rgb:142,142,147');
     // A module with no colour of its own takes the app's module colour, never grey.
     expect(first(A4).closest('.acal-piece').getAttribute('style')).toContain('--acal-rgb:99,102,241');
-    // Yes, Marked Late: seven days of stripe that fade out, its words saying it has no last day.
+    // Yes, Marked Late: one day of stripe that fades out, its words saying it has no last day.
     const bars = () => Array.from(document.querySelectorAll('.acal-bar[data-aid="' + A4 + '"]'));
     let keep = bars();
     expect(keep[0].querySelector('.acal-late')).not.toBeNull();
@@ -563,11 +584,15 @@ describe('the month', () => {
     expect(keep.some(b => b.classList.contains('is-open'))).toBe(false);
     expect(keep[0].getAttribute('aria-label')).toContain('late work, no last day');
     expect(keep[0].getAttribute('title')).toBe('Field Notes, late work, no last day');
-    // Selected: striped on to the last day shown, dashed there, nothing faded.
+    // Selected: its bars stay as they were; a dashed track runs on to the last day shown.
+    const drawn = keep.map(b => b.closest('.acal-piece').getAttribute('style'));
     click(keep[0]);
     keep = bars();
-    expect(keep[keep.length - 1].classList.contains('is-open')).toBe(true);
-    expect(document.querySelector('.acal-bar[data-aid="' + A4 + '"] .is-fade')).toBeNull();
+    expect(keep.map(b => b.closest('.acal-piece').getAttribute('style'))).toEqual(drawn);
+    const tracks = Array.from(document.querySelectorAll('.acal-track[data-aid="' + A4 + '"]'));
+    expect(tracks.length).toBeGreaterThan(0);
+    expect(tracks[tracks.length - 1].getAttribute('style')).toMatch(/grid-column:\d+ \/ 8;/);
+    expect(tracks.every(t => t.querySelector('.acal-track-line'))).toBe(true);
     // A piece in no module is shown, so the key names No Module.
     const keys = Array.from(document.querySelectorAll('.acal-key-item')).map(k => k.textContent);
     expect(keys).toEqual(['No Module', 'Assigned to Due', 'Late Work']);
@@ -644,7 +669,7 @@ describe('long late work on the page', () => {
     expect(bars(T2)[0].getAttribute('aria-label')).toContain('late work, no last day');
   });
 
-  it('selected, the long piece shows to its Until day with its handle; let go, it fades again', () => {
+  it('selected, the long piece runs on as a track to its Until day with its handle; let go, the track goes', () => {
     const handle = () => document.querySelector('.acal-hdl-u[data-aid="' + LONG + '"]');
     const visible = () => bars(LONG).some(b => b.querySelector('.is-fade'));
     // In view, the Until day's week: next month's when it is not in this one.
@@ -654,15 +679,16 @@ describe('long late work on the page', () => {
     if (!inMonth()) click(document.querySelector('[data-acal="next"]'));
     expect(handle()).not.toBeNull();
     expect(handle().getAttribute('aria-label')).toContain('Until ' + window.AssignCalendarDraw.short(today + 11));
-    expect(document.querySelector('.acal-bar[data-aid="' + LONG + '"] .is-fade')).toBeNull();
-    // Escape lets go: the bar fades again and its Until handle is gone.
+    expect(document.querySelector('.acal-track[data-aid="' + LONG + '"]')).not.toBeNull();
+    // Escape lets go: the track and its Until handle are gone; the bar still fades.
     key(document.querySelector('.acal-bar[data-aid="' + LONG + '"]'), 'Escape');
     expect(handle()).toBeNull();
+    expect(document.querySelector('.acal-track')).toBeNull();
     expect(AssignCalendarEdit.sel()).toBe(null);
     click(document.querySelector('[data-acal="today"]'));
     while (document.querySelector('.acal-more[aria-expanded="false"]'))
       click(document.querySelector('.acal-more[aria-expanded="false"]'));
-    if (document.querySelector('.acal-day[data-day="' + iso(today + 8) + '"]')) expect(visible()).toBe(true);
+    if (document.querySelector('.acal-day[data-day="' + iso(today + 2) + '"]')) expect(visible()).toBe(true);
   });
 });
 

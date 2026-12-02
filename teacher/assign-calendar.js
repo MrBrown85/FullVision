@@ -251,12 +251,18 @@
   }
 
   /* ── The page ──────────────────────────────────────────── */
-  // html-safe: fixed words and month names
-  function _barHtml() {
+  /* The month's bar: previous, the month, next, Today, then the line
+     naming the last change with Undo, or, while a bar is selected, Undo
+     alone and its fields (assign-calendar-selbar.js). */
+  // html-safe: fixed words and month names; the fields and the line build their own
+  /** @param {string} fields the selected piece's fields, '' with none */
+  function _barHtml(fields) {
     var prev = G.AssignCalendarLayout.addMonths(_month, -1);
     var next = G.AssignCalendarLayout.addMonths(_month, 1);
     return (
-      '<div class="acal-top">' +
+      '<div class="acal-top' +
+      (fields ? ' is-sel' : '') +
+      '">' +
       '<button type="button" class="atb-icon-btn" data-acal="prev" data-acal-f="prev" aria-label="' +
       monthName(prev) +
       '" title="' +
@@ -274,7 +280,8 @@
       '</button><button type="button" class="tb-action-btn tb-action-secondary" data-acal="today" data-acal-f="today">' +
       ICONS.calendar +
       'Today</button>' +
-      G.AssignCalendarEdit.lineHtml(ICONS) +
+      G.AssignCalendarEdit.lineHtml(ICONS, !!fields) +
+      fields +
       '</div>'
     );
   }
@@ -328,8 +335,7 @@
     return (
       '<div class="acal-page" data-hides-student-list>' +
       formHtml +
-      _barHtml() +
-      G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS) +
+      _barHtml(G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS)) +
       G.AssignCalendarDraw.gridHtml(shown, _view) +
       _footHtml(cid, shown) +
       '<span class="acal-pill" aria-hidden="true" hidden></span></div>'

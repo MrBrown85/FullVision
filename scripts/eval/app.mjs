@@ -51,6 +51,8 @@ const FILES = [
   'shared/data-categories.js',
   'shared/data-rubrics.js',
   'shared/data-assessments.js',
+  'shared/data-group-rows.js',
+  'shared/data-group-rows-set.js',
   'shared/data-config-settings.js',
   'shared/data-observations.js',
   'shared/data-term-ratings.js',

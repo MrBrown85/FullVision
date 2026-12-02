@@ -40,6 +40,8 @@ const WRITERS = [
   'applyAssignmentStatus', // the same, and Missing zeroes the levels
   'saveDibelsScore', // a DIBELS window's numbers
   'setGradedSeparately', // Grade Separately; Back to Group Grade replaces a grade
+  'setRowForEachStudent', // a row back to The Group gives blank members the group's mark
+  'setApartOnRow', // putting a member back with the group on a row gives them its mark
   // Many cells
   'saveScores', // the class's whole score list: fills, Clear Score, undo
   'persistScoreDiffToCanonical', // sends what changed between two score lists
@@ -62,6 +64,8 @@ const EXEMPT = new Set([
   'shared/data-categories.js',
   'shared/data-rubrics.js',
   'shared/data-assessments.js',
+  'shared/data-group-rows.js',
+  'shared/data-group-rows-set.js',
   'shared/data-config-settings.js',
   'shared/data-student-work.js',
   'shared/data-feedback-live.js',
@@ -105,6 +109,7 @@ describe('grades are written only through shared/grader.js', () => {
       'shared/data-categories.js',
       'shared/data-rubrics.js',
       'shared/data-assessments.js',
+      'shared/data-group-rows-set.js',
       'shared/data-config-settings.js',
       'shared/data-student-work.js',
       'shared/data-feedback-live.js',
