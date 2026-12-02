@@ -308,7 +308,7 @@ window.AssessmentCopy = (function () {
     var built = buildCopy(a, plan, dates, copyGroup);
     if (built.rubric) saveRubrics(plan.dstCid, (getRubrics(plan.dstCid) || []).concat([built.rubric]));
     var list = (getAssessments(plan.dstCid) || []).slice();
-    list.push(built.assessment);
+    list.push(withEachStudentRows(plan.srcCid, a, plan.dstCid, built.assessment)); // shared/data-group-rows-set.js
     saveAssessments(plan.dstCid, list);
     // Its quiz goes with it (Q7), behind the quizzes switch; saved after the copy's own create.
     var quiz = carryQuiz(plan.srcCid, a, plan.dstCid, built.assessment);

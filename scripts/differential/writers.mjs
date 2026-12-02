@@ -64,6 +64,11 @@ export const WRITERS = {
   setCellStatus: ['status', "set_score_status for one cell (no caller in the app's screens)"],
   // group grading
   setGradedSeparately: ['group', 'Grade Separately or Back to Group Grade'],
+  setRowForEachStudent: [
+    'group',
+    "a row of group work for Each Student, or back to The Group (blank members take the group's mark)",
+  ],
+  setApartOnRow: ['group', 'a member apart on one row, or back with the group (taking its mark on the row)'],
   // Draft and Returned
   returnGrades: ['return', 'Return: drafts given to students (return_grades)'],
   returnWork: ['return', 'Return with Mark Up: return_work (shared/data-markup.js)'],
@@ -123,6 +128,8 @@ export const WRITERS = {
 export const NOT_WRITERS = {
   applyDemoStudentPage: 'Demo Mode set-up of the student page switch, before any mark',
   backToGroupGradeSource: 'a read: the member Back to Group Grade would copy from',
+  backToGroupOnRowSource: 'a read: the member putting a student back on a row would copy from',
+  backToGroupRowMoves: 'a read: what setting a row back to The Group would move',
   deleteRubric: 'deletes a rubric; the pieces it leaves are saved with saveAssessments',
   deleteStudentWork: "a student's sent photo, not a mark",
   markStudentCardsPrinted: 'the printed sign-in cards',
