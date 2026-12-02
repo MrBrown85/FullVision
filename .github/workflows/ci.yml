@@ -28,6 +28,9 @@ jobs:
   where:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    # Reads the list of runs and jobs to see how busy the Mac is.
+    permissions:
+      actions: read
     outputs:
       labels: ${{ steps.pick.outputs.labels }}
     steps:
@@ -36,8 +39,24 @@ jobs:
         env:
           FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           SEEN: ${{ vars.FV_MAC_SEEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Jobs queued or running on the Mac, across every active run. The Mac
+          # has two runner slots, so two or more means a new shard would wait
+          # behind them while GitHub's machines sit free.
+          mac_jobs() {
+            local total=0 status id n
+            for status in queued in_progress; do
+              for id in $(gh api "repos/$REPO/actions/runs?status=$status&per_page=100" --jq '.workflow_runs[].id'); do
+                n=$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100" \
+                  --jq '[.jobs[] | select(.status != "completed" and (.labels | index("fv-mac")))] | length')
+                total=$((total + n))
+              done
+            done
+            echo "$total"
+          }
           mac='["self-hosted","macOS","ARM64","fv-mac"]'
           github='["ubuntu-latest"]'
           now=$(date +%s)
@@ -47,8 +66,12 @@ jobs:
             labels="$github"; why="the Mac has not reported (FV_MAC_SEEN is not set)"
           elif [ $((now - SEEN)) -ge 150 ]; then
             labels="$github"; why="the Mac last reported $((now - SEEN)) seconds ago (limit 150)"
+          elif ! busy=$(mac_jobs 2>/dev/null) || ! [[ "$busy" =~ ^[0-9]+$ ]]; then
+            labels="$github"; why="the Mac's queue could not be read"
+          elif [ "$busy" -ge 2 ]; then
+            labels="$github"; why="the Mac already has $busy jobs queued or running (limit 2)"
           else
-            labels="$mac"; why="the Mac reported $((now - SEEN)) seconds ago"
+            labels="$mac"; why="the Mac reported $((now - SEEN)) seconds ago and has $busy jobs queued or running"
           fi
           echo "labels=$labels" >> "$GITHUB_OUTPUT"
           echo "Unit shards run on: $labels ($why)"
