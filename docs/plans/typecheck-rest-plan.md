@@ -6,6 +6,19 @@ Status: planned Dec 1 2026, reviewed with the engineering council the same day (
 
 Two phases. **Phase 1** makes every file type-checked. **Phase 2** cuts the big files, where a cut is clean.
 
+## Picking this up in a new session
+
+Colin runs this from more than one Claude account, so a session may start knowing nothing of the last one. Everything it needs is in the repo, on GitHub or in the project folder:
+
+1. **Read this plan from `origin/main`**, and `docs/status/type-check-the-rest.md` for where it stood at the last hand-off.
+2. **What is left:** the files still listed in `scripts/typecheck-ratchet.json` (after step 1, the files in `scripts/typecheck-ratchet/`). An empty list means its lane is done.
+3. **What is in flight:** every pull request of this plan has a title starting `Type check:` and a branch starting `claude/typecheck-`. `gh pr list --search "Type check in:title" --state all` shows what merged, what is open and what is a draft waiting for Colin.
+4. **The last run's notes:** the run sheet (`typecheck-run-sheet.md`) and the newest `NIGHT-REPORT-<date>.md`, both in the project folder on Colin's Mac (`/Users/brown_colin/FullVision`), outside the repo's commits. If they are missing, steps 2 and 3 are enough.
+5. **Measure again before starting a lane:** `npx tsc -p tsconfig.json --checkJs --pretty false` lists every error in every file; count the lines that start with a lane's files. For a big file, `node scripts/split/state.mjs <file>` (add `--name pageState` if it says `state` is taken) and `node scripts/split/map.mjs <file>` say what would move, without writing.
+6. **Then follow "Running Phase 1 overnight"**: its checks before starting, its lanes, and what waits for Colin.
+
+A session that stops, for any reason, leaves the run sheet current and updates `docs/status/type-check-the-rest.md` in its last pull request.
+
 ## What was measured
 
 Main at `e33ae954` (Dec 1 2026), `tsc -p tsconfig.json --checkJs`:
@@ -213,7 +226,7 @@ Left out tonight: every file `claude/missing-counts-as` changes (`shared/data.js
 
 ### What is on disk
 
-- **The run sheet**: one file outside the repo's commits, with every lane, each pull request's number and state, and what is held. The session rewrites it at every change, so a session that is cut off can be picked up from it.
+- **The run sheet** (`typecheck-run-sheet.md` in the project folder): one file outside the repo's commits, with every lane, each pull request's number and state, and what is held. The session rewrites it at every change, so a session that is cut off can be picked up from it.
 - **The pace**: for each merged pull request, errors cleared, minutes from start to merge, and usage before and after. This is the measurement the pilot was for.
 - **The morning report** (`NIGHT-REPORT-<date>.md` in the project folder): what merged, what is a draft waiting for Colin and why, what was set aside, what is unfinished, the pace, and usage spent. Nothing is called done that is not merged.
 
