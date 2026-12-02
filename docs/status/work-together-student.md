@@ -1,6 +1,6 @@
 # Work Together, the student's screens
 
-Built (slice G2 of `docs/plans/audio-submissions-plan.md`), behind the build flag `workTogether`, off by default; Demo Mode only until the teams database ships.
+Built (slice G2 of `docs/plans/audio-submissions-plan.md`), behind the build flag `workTogether`, on by default since Dec 1 2026 (not yet released), the teams database being live.
 
 - Send Your Work: a Work Together block (artboard 69) with Start a Group and Join With a Code, and "Your teacher says OK first." when the setting is Yes, With My OK. There is no Same Group as Last Time (Colin, Dec 1). It shows when `TeamData.get` says the student can start a group or is in one.
 - The group's screen (59 and 70): the four-letter code, In Your Group with Remove on everyone but you, Add Our Work (or Start Recording Together on a piece that takes a recording), Leave the Group; the amber wait and "You Can Start Now" while the teacher has not answered. It reads `TeamData.get` every 3 seconds while open.

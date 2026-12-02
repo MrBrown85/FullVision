@@ -238,6 +238,42 @@ jobs:
           echo "unit: ${{ needs.unit.result }}, checks: ${{ needs.checks.result }}, db-rules: ${{ needs.db-rules.result }}"
           test "${{ needs.unit.result }}" = success && test "${{ needs.checks.result }}" = success && test "${{ needs.db-rules.result }}" = success
 
+  # Whether a pull request can change what a browser test sees. A pull request
+  # whose every changed file is one of these skips the browser shards:
+  # docs/ and the top-level .md files (no browser spec reads them; the unit
+  # tests that do run in the unit shards), migrations/local-test/ (SQL test
+  # harnesses, run by db-rules), and .claude/ (agent notes). help/ is NOT here:
+  # it is built into the site and has browser specs. Anything else, an empty
+  # list or any run that is not a pull request (main, a manual run) runs all
+  # the shards. browser-tests still reports, so the required check passes.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      browser: ${{ steps.diff.outputs.browser }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Do the changed files reach a browser test?
+        id: diff
+        run: |
+          set -euo pipefail
+          browser=true
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            # The checkout is the merge of the pull request into its base, so
+            # its first parent is the base and the diff is the pull request.
+            git diff --name-only HEAD^1 HEAD > changed.txt
+            cat changed.txt
+            if [ -s changed.txt ] && ! grep -v -E '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt | grep -q .; then
+              browser=false
+            fi
+          fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "Browser tests needed: $browser"
+
   # Browser tests against dist/ served with the production CSP
   # (scripts/e2e-server.mjs) and a fake Supabase (e2e/helpers.js). They run
   # on every pull request and must pass before it merges (browser-tests,
@@ -249,8 +285,11 @@ jobs:
   # its run still going. Tests with "@flaky" in their title are left out
   # (playwright.config.js) and run in e2e-flaky.
   e2e:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
-    # Six shards, each held to 30 minutes (Nov 26, 2026). With four, a shard
+    # Twelve shards (Dec 1, 2026, Colin: "Yes, double them"), each held to 30
+    # minutes. Six since Nov 26, 2026. With four, a shard
     # averaged 13.5 minutes against a 20-minute limit: over the last 40 runs
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
@@ -273,7 +312,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
     steps:
       - name: Check out repository
@@ -313,17 +352,19 @@ jobs:
           fi
 
       # Playwright's --shard cuts the test list into contiguous blocks, which
-      # put a whole slow file in one shard (the old Page Studio spec, half
-      # the run's time: 4 minutes against 10 with two shards). Each shard
-      # takes every fourth test location (file:line) instead, so slow files
-      # split evenly. Tests made on one line (a loop) stay together. The
-      # count check fails the shard if its locations select more or fewer
-      # tests than the list holds.
+      # put a whole slow file in one shard. Taking every Nth test location
+      # (file:line) split slow files, but shards still differed by nearly 2 to
+      # 1 (Dec 1, 2026: 10 to 19 minutes), and the wait is the slowest shard.
+      # scripts/e2e-shard.mjs deals the locations out by each one's measured
+      # time (scripts/e2e-shard-times.json, refreshed by hand with --refresh).
+      # Tests made on one line (a loop) stay together. The count check fails
+      # the shard if its locations select more or fewer tests than the list
+      # holds.
       - name: Pick this shard's tests
         run: |
           set -euo pipefail
           npx playwright test --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
-          awk '!seen[$0]++' all-locations.txt | awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n' > shard-locations.txt
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
           want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
           got=$(npx playwright test --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
           echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
@@ -349,14 +390,19 @@ jobs:
   # merges (with test-and-format): every shard passed.
   browser-tests:
     runs-on: ubuntu-latest
-    needs: e2e
+    needs: [changes, e2e]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every browser shard passed
         run: |
-          echo "e2e: ${{ needs.e2e.result }}"
-          test "${{ needs.e2e.result }}" = success
+          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}"
+          test "${{ needs.changes.result }}" = success
+          if [ "${{ needs.changes.outputs.browser }}" = false ]; then
+            test "${{ needs.e2e.result }}" = skipped
+          else
+            test "${{ needs.e2e.result }}" = success
+          fi
 
   # The tests set aside as flaky, run alone. Never blocks a merge; its
   # result is for whoever is fixing them.

@@ -167,12 +167,13 @@ test('a real card sends a revision through the revise routes and sees its group 
   await fits(page);
 
   const sent = posts.map(p => p.body.route).filter(r => r !== 'seen');
-  expect(sent.slice(0, 10)).toEqual([
+  expect(sent.slice(0, 11)).toEqual([
     'card',
     'verify',
     'page',
     'bulletins',
     'quiz-list',
+    'rec-list',
     'work',
     'forms',
     'feedback',

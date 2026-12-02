@@ -26,6 +26,10 @@ const HOLD = 2 * 60 * 60 * 1000;
 const words = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null);
 const text = (page, sel) => words(page.root().querySelector(sel));
 const routes = page => page.calls.map(c => c.body.route);
+// Check and Send asks, as it opens, whether the piece takes a recording (`rec-list` again) and how its group stands
+// (`team`, once per piece; recordings and Work Together on by default since Dec 1 2026). Like the writing draft,
+// those run beside the page's own chain, so they are held apart from its order and counted on their own.
+const apart = list => list.filter((r, i) => r !== 'team' && !(r === 'rec-list' && list.indexOf('rec-list') !== i));
 const bodyOf = (page, route) => page.calls.filter(c => c.body.route === route).map(c => c.body);
 const puts = page => page.storageCalls.filter(c => c.method === 'PUT');
 const piece = id => '.sp-piece[data-piece="' + id + '"]';
@@ -148,7 +152,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     page.tap('[data-act="card-yes"]');
     for (let i = 0; i < 50 && !routes(page).includes('work'); i++) await page.tick();
     for (let i = 0; i < 5; i++) await page.tick();
-    expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'work', 'forms']);
+    expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     const drawn = page.root().innerHTML;
     expect(drawn).toContain('sp-page-title');
     open();
@@ -156,7 +160,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     // Byte for byte what was drawn before `work` answered.
     expect(page.root().innerHTML).toBe(drawn);
     expect(drawn).not.toMatch(/sp-send|Send My Work|Hand this one in on paper/);
-    expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'work', 'forms']);
+    expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
     expect(page.storageCalls).toEqual([]);
   });
@@ -173,6 +177,7 @@ describe('a real send: start, each file to its link, finish', () => {
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',
@@ -228,12 +233,15 @@ describe('a real send: start, each file to its link, finish', () => {
     // Check and Send asks for the piece's writing draft as it opens (Write It Here's card), once, before the send.
     expect(routes(page).filter(r => r === 'writing')).toHaveLength(1);
     expect(routes(page).indexOf('writing')).toBeLessThan(routes(page).indexOf('send-start'));
-    expect(routes(page).filter(r => r !== 'writing')).toEqual([
+    expect(routes(page).filter(r => r === 'rec-list')).toHaveLength(2);
+    expect(routes(page).filter(r => r === 'team')).toHaveLength(3);
+    expect(apart(routes(page).filter(r => r !== 'writing'))).toEqual([
       'card',
       'verify',
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',
@@ -459,10 +467,11 @@ describe('a send survives a reload, within its two hours', () => {
     // Those are two chains running at once, so `group-work` may land anywhere after `feedback`: each
     // chain's own order is held, never how the two interleave (it flipped in CI, Nov 25 2026).
     const seen = routes(again);
-    expect(seen.filter(r => r !== 'group-work' && r !== 'writing')).toEqual([
+    expect(apart(seen.filter(r => r !== 'group-work' && r !== 'writing'))).toEqual([
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',
@@ -496,10 +505,11 @@ describe('a send survives a reload, within its two hours', () => {
     const again = await dev.open('');
     expect(text(again, '#sp-send-title')).toBe('Not sent');
     // The draft Check and Send asks for runs beside `feedback`'s chain, so it is held apart from the order.
-    expect(routes(again).filter(r => r !== 'writing')).toEqual([
+    expect(apart(routes(again).filter(r => r !== 'writing'))).toEqual([
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',

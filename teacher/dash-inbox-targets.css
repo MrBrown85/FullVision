@@ -81,6 +81,11 @@
   font-weight: 700;
   color: var(--link);
 }
+/* When the row is short of room the longer title is cut first, then the other, each to about nine letters (the chip's
+   title has the full text; the count beside it never shrinks); only then is a chip left out (DashInbox fits them). */
+.dash-inbox-chip.is-short .dash-inbox-chip-title {
+  max-width: 9ch;
+}
 /* A chip that does not fit is left out, the last first (DashInbox fits them). */
 .dash-inbox-chip.is-cut {
   display: none;

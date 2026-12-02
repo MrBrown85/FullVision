@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 for (const flag of ['off', 'on']) {
   test.describe('recordings flag ' + flag, () => {
     test.beforeEach(async ({ page }) => {
-      if (flag === 'on') await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+      await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag === 'on');
     });
 
     async function watch(page) {

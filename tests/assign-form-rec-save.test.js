@@ -29,8 +29,8 @@ let original;
 let settingsSent = [];
 let srv;
 const calls = () => fake.calls.filter(c => c.name === 'set_assessment_student_work').map(c => c.params);
-const flag = (name, on) =>
-  on ? localStorage.setItem('fv-build-' + name, '1') : localStorage.removeItem('fv-build-' + name);
+// Off is the device's own switch ('0', as ?fv-build-off= sets it): both flags are on by default since Dec 1 2026.
+const flag = (name, on) => localStorage.setItem('fv-build-' + name, on ? '1' : '0');
 
 function serverClass() {
   const bundle = syntheticClass();
@@ -130,6 +130,8 @@ afterEach(() => {
 
 describe('saving the Student Work answers, signed in', () => {
   it('with both flags off sends what it sent before, whatever the form holds', async () => {
+    flag('recordings', false);
+    flag('workTogether', false);
     const w = asked(WEEK1, { takes_recording: true, self_groups: 'yes', recording_minutes: 9 });
     expect(saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w))).toEqual({ ok: true });
     await quiet();

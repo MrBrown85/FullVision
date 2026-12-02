@@ -64,7 +64,7 @@ async function demo(page, marks = true, write = true) {
   });
   await page.addInitScript(on => {
     localStorage.setItem('fv-build-studentWriting', '1');
-    if (on) localStorage.setItem('fv-build-writingMarks', '1');
+    localStorage.setItem('fv-build-writingMarks', on ? '1' : '0');
   }, marks);
   await page.goto('/s/#demo-card-send');
   await page.getByRole('button', { name: 'Continue' }).click();

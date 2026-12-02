@@ -21,6 +21,9 @@ test.describe.configure({ mode: 'parallel', timeout: 120_000 });
 
 // The same font everywhere.
 test.beforeEach(async ({ page }) => {
+  // The boundary here is the sample's own 37 pieces: with recordings on by default (Dec 1 2026) Demo Mode holds 39,
+  // so this device has them off and the case of 38 stays one piece past the sample.
+  await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '0'));
   await page.addInitScript(() => {
     new MutationObserver((_, observer) => {
       if (!document.documentElement) return;

@@ -36,7 +36,7 @@ export function wav(sec, { rate = 44100, bits = 16, noise = false, code = 1 } = 
 export async function start(page, { flag = true, hold = false, before, memory = 8 } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   // The device's memory as navigator.deviceMemory says it (null: a device that does not say, as every iPhone and
   // iPad). A larger device by default, so a test says when it means a phone.
   await page.addInitScript(gb => {

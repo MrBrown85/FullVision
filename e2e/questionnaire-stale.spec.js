@@ -31,10 +31,11 @@ async function approvedAndStale(page) {
   await page.waitForTimeout(300);
   await page.locator('#tq-approve-next').click();
   await page.waitForTimeout(300);
-  // Two pieces are labelled Missing after the approval.
+  // Two pieces are labelled Missing after the approval: the last two of the sample's own (not the two recording pieces
+  // Demo Mode holds since Dec 1 2026, which no student has sent).
   await page.evaluate(() => {
     const dated = getAssessments('sci8')
-      .filter(x => x.date && !/^sci8-quiz-/.test(x.id))
+      .filter(x => x.date && !/^sci8-quiz-/.test(x.id) && !/^sci8a2[23]$/.test(x.id))
       .sort((x, y) => x.date.localeCompare(y.date));
     dated.slice(-2).forEach(a => {
       _cache.scores['sci8']['st1'] = (_cache.scores['sci8']['st1'] || []).filter(e => e.assessmentId !== a.id);

@@ -11,7 +11,7 @@ test.use({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true
 async function open(page, flag) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.addInitScript(on => on && localStorage.setItem('fv-build-recordings', '1'), flag);
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   await page.goto('/s/#demo-card');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');

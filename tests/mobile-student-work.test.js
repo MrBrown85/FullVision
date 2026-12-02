@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { answerDemoGroups } from './helpers/demo-groups-answered.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -87,10 +88,11 @@ afterAll(() => {
 afterEach(() => {
   globalThis.document = stubDocument;
 });
-beforeEach(() => {
+beforeEach(async () => {
   stubDocument = globalThis.document;
   page();
   seedDemo();
+  await answerDemoGroups();
   // The students who sent nothing have no grade yet, so they are Not In.
   ungradeLabNotSent(CID, LAB);
   clearLab('st2');

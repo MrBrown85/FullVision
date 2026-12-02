@@ -190,6 +190,7 @@ describe('nothing to show: no new read, and the page as it was drawn', () => {
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',
@@ -201,7 +202,17 @@ describe('nothing to show: no new read, and the page as it was drawn', () => {
     old.answer = body => (['feedback', 'group-work'].includes(body.route) ? { ok: false, error: 'bad_request' } : null);
     const before = await signIn(old);
     // A function without Batch C's routes is asked `feedback` once and nothing more.
-    expect(routes(before)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'work', 'forms', 'feedback']);
+    expect(routes(before)).toEqual([
+      'card',
+      'verify',
+      'page',
+      'bulletins',
+      'quiz-list',
+      'rec-list',
+      'work',
+      'forms',
+      'feedback',
+    ]);
     expect(before.root().innerHTML).toBe(page.root().innerHTML);
     expect(page.T.groupOf(page.T.state())).toBeNull();
   });
@@ -219,6 +230,7 @@ describe('a revision asked for (S11-W1)', () => {
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
       'feedback',

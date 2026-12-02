@@ -12,9 +12,11 @@
    nothing is read, jsQR is never fetched and nothing is said.
 
    In the background: piece by piece, every kept page (a later page can
-   show a wrong cut), one after another, each picture once (a page
-   turned by hand is a new picture and is read again); the reader pauses
-   between looks, so typing stays live. Match the Named Pieces never waits,
+   show a wrong cut), each picture once (a page turned by hand is a new
+   picture and is read again), as many pages at once as the reader has
+   workers (ScanLabelRead.lanes()), in background workers, so typing stays
+   live. Answers are taken in page order: a page's answer is used only once
+   every page before it has its answer, whichever finished first. Match the Named Pieces never waits,
    so a piece is named by its sticker only once every one of its kept pages
    has been read; until then it says "Reading this piece's pages…" and has
    no name. A typed name never waits.
@@ -46,7 +48,7 @@
    AddWorkSplitStickers.cardHtml(s, p, ctx)  what a piece's sticker says.
    AddWorkSplitStickers.click(s, what, btn, ctx)  Use Sticker.
    AddWorkSplitStickers.line(s)         the line's words.
-   AddWorkSplitStickers.configure({ list, read })  seams for tests. */
+   AddWorkSplitStickers.configure({ list, read, lanes })  seams for tests. */
 /** @type {any} */ (window).AddWorkSplitStickers = (function () {
   'use strict';
 
@@ -54,13 +56,15 @@
   function _defaultList(cid) {
     return W.listScanLabels(cid);
   }
-  function _defaultRead(picture) {
-    return W.ScanLabelRead.read(picture);
+  function _defaultRead(picture, signal) {
+    return W.ScanLabelRead.read(picture, { signal: signal });
   }
   // A sticker on a page that is not of these classes, or of a student no longer on the list.
   var OTHER = '?';
   var _list = _defaultList;
   var _read = _defaultRead;
+  /** @type {number | null} how many pages are read at once (tests); null: the reader's own lanes() */
+  var _lanes = null;
   // Each picture read: picture → { code, upsideDown, turn } or null. Pictures are let go with the scan.
   var _seen = new WeakMap();
 
@@ -85,7 +89,7 @@
     _addFinder();
     var m = s.m;
     var cids = Array.isArray(s.cids) && s.cids.length ? s.cids : [s.cid];
-    s.stk = { labels: null, busy: false, done: 0, total: 0 };
+    s.stk = { labels: null, busy: 0, done: 0, total: 0, got: new Map(), flying: new Map(), watch: null };
     var stk = s.stk;
     return Promise.all(
       cids.map(function (cid) {
@@ -181,43 +185,100 @@
     return out;
   }
 
-  // The next page not yet read, one at a time.
-  function _next(s, ctx) {
-    var stk = s.stk;
-    var m = s.m;
-    if (!stk || stk.busy || !m) return;
-    var no = _order(s).find(function (n) {
-      return _readOf(s, n) === undefined;
+  /* A scan closed or replaced mid-read: its reads are stopped, so their work
+     in the workers ends and the next scan's pages are read at once. One
+     watch a scan, on while any of its pages is being read. */
+  function _watchOn(s, ctx, m, stk) {
+    if (stk.watch || typeof AbortController !== 'function') return;
+    var ctl = new AbortController();
+    var timer = setInterval(function () {
+      if (!_alive(s, ctx, m) || s.stk !== stk) ctl.abort();
+    }, 250);
+    stk.watch = { ctl: ctl, timer: timer };
+  }
+  function _watchOff(stk) {
+    if (stk.busy || !stk.watch) return;
+    clearInterval(stk.watch.timer);
+    stk.watch = null;
+  }
+
+  function _lanesNow() {
+    if (_lanes) return _lanes;
+    var R = W.ScanLabelRead;
+    return _read === _defaultRead && R && typeof R.lanes === 'function' ? R.lanes() : 1;
+  }
+
+  /* Reads that came back are taken in page order: a page's answer is used
+     only once every page before it has its answer, whichever came first. */
+  function _commit(s, ctx, stk) {
+    var turned = false;
+    _order(s).every(function (no) {
+      var pic = s.m.page(no).page;
+      if (_seen.has(pic)) return true;
+      if (!stk.got.has(pic)) return false;
+      var got = stk.got.get(pic);
+      stk.got.delete(pic);
+      _seen.set(pic, got);
+      if (got && got.turn === 180) turned = true;
+      return true;
     });
-    if (no === undefined) return;
-    var pic = m.page(no).page;
-    stk.busy = true;
+    if (turned && W.AddWorkSplitTurn) W.AddWorkSplitTurn.find(s, ctx);
+  }
+
+  /* What one page's read came to: its answer, null, or nothing at all (stopped). */
+  function _landed(s, stk, pic, err, got) {
+    if (!err) return stk.got.set(pic, got && got.code ? got : null);
+    // Stopped: the scan is gone, and this page was not read.
+    if (err.reason === 'stopped') return;
+    // jsQR could not be fetched: stickers are left alone for this scan, quietly.
+    if (err.reason === 'no_reader') {
+      if (s.stk === stk) s.stk = null;
+      return;
+    }
+    stk.got.set(pic, null);
+  }
+
+  /** One page's read, from start to its answer taken. */
+  function _readOne(s, ctx, m, stk, pic) {
+    stk.busy++;
+    stk.flying.set(pic, true);
+    _watchOn(s, ctx, m, stk);
+    var signal = stk.watch ? stk.watch.ctl.signal : undefined;
     Promise.resolve()
       .then(function () {
-        return _read(pic);
+        return _read(pic, signal);
       })
       .then(
         function (got) {
-          _seen.set(pic, got && got.code ? got : null);
-          return got;
+          _landed(s, stk, pic, null, got);
         },
         function (err) {
-          // jsQR could not be fetched: stickers are left alone for this scan, quietly.
-          if (err && err.reason === 'no_reader') {
-            if (s.stk === stk) s.stk = null;
-            return null;
-          }
-          _seen.set(pic, null);
-          return null;
+          _landed(s, stk, pic, err || {}, null);
         },
       )
-      .then(function (got) {
-        stk.busy = false;
+      .then(function () {
+        stk.busy--;
+        stk.flying.delete(pic);
+        _watchOff(stk);
         // The page closed, another scan opened, or the read was stopped: nothing is named.
         if (!_alive(s, ctx, m) || s.stk !== stk) return;
-        if (got && got.turn === 180 && W.AddWorkSplitTurn) W.AddWorkSplitTurn.find(s, ctx);
+        _commit(s, ctx, stk);
         ctx.draw();
       });
+  }
+
+  // The next pages not yet read, in order, as many at once as the reader reads.
+  function _next(s, ctx) {
+    var stk = s.stk;
+    var m = s.m;
+    if (!stk || !m) return;
+    var lanes = _lanesNow();
+    _order(s).every(function (no) {
+      if (stk.busy >= lanes) return false;
+      var pic = m.page(no).page;
+      if (!_seen.has(pic) && !stk.flying.has(pic) && !stk.got.has(pic)) _readOne(s, ctx, m, stk, pic);
+      return true;
+    });
   }
 
   function _plural(n, one, many) {
@@ -319,6 +380,7 @@
     opts = opts || {};
     if ('list' in opts) _list = opts.list || _defaultList;
     if ('read' in opts) _read = opts.read || _defaultRead;
+    if ('lanes' in opts) _lanes = opts.lanes || null;
   }
 
   return {

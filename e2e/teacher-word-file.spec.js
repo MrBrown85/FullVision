@@ -108,7 +108,7 @@ test('an older .doc is refused with its steps, and nothing is added', async ({ p
    download named for what it is, with a plain line that it can't be marked up, and its line says what came in.
    The flag gates only what students are offered: with it off, a kept file that exists shows the same way. */
 async function openKept(page, flag) {
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '1'));
+  await page.addInitScript(on => localStorage.setItem('fv-build-keepFile', on ? '1' : '0'), flag);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });

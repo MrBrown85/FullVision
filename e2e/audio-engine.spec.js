@@ -292,8 +292,9 @@ test('decodes a part the device cannot play and plays it as a WAV', async ({ pag
 });
 
 test('the waveform draws bars, the playhead, boundaries, a loop and named pins', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '0'));
   await open(page, false);
-  // The engine draws nothing by itself: with the recordings flag off, as here, the page shows no waveform.
+  // The engine draws nothing by itself: with the recordings flag off on the device, as here, the page shows no waveform.
   expect(await page.evaluate(() => BuildFlags.on('recordings'))).toBe(false);
   await expect(page.locator('.aw')).toHaveCount(0);
   const got = await page.evaluate(() => {

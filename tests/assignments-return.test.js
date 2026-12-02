@@ -420,6 +420,11 @@ describe('with the build switch off the Assignments page is what it was', () => 
     /<span class="grader-menu-tick grader-menu-ic" aria-hidden="true"><svg[^>]*>[\s\S]*?<\/svg><\/span>/g;
   const MENU_NAME =
     /(<button type="button" class="grader-menu-item grader-(?:print|work-unsubmit)"[^>]*>)<span class="grader-menu-name">([^<]*)<\/span>/g;
+  // Added on purpose (Colin, Dec 1 2026: "flip those switches on"): Change Groups, in a card's ⋯ menu now that
+  // Work Together is on by default (teacher/team-hooks.js). It is taken out before comparing, so every other byte
+  // of the list is still what it was.
+  const CHANGE_GROUPS =
+    /<button type="button" role="menuitem" class="assess-menu-item team-menu-change" data-team-act="change"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span>Change Groups<\/span><\/button>/g;
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
@@ -433,6 +438,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
         .replace(ADD_WORK, '')
         .replace(NEW_QUIZ, '')
         .replace(VIEW_AS, '')
+        .replace(CHANGE_GROUPS, '')
         .replace(PILL, '<span$1</span>')
         .replace(DRAG, ' draggable="true" data-$1-drag="');
       stripped[name] = EMPTY_NEW_MENU.test(html) ? html.replace(EMPTY_NEW_MENU, '').replace(' atb-split', '') : html;

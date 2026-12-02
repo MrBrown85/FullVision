@@ -43,7 +43,7 @@ function addRecording() {
 
 async function open(page, { flag = true } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(f => f && localStorage.setItem('fv-build-recordings', '1'), flag);
+  await page.addInitScript(f => localStorage.setItem('fv-build-recordings', f ? '1' : '0'), flag);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//, { timeout: 20000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
@@ -217,8 +217,12 @@ test('a recording sent beside photos is one piece of work to grade, and the list
   expect(r.classCount).toBe(true);
 });
 
+// The CPU ×4 run is set aside (the ×1 run still gates): on GitHub's runner it hangs at a click right after a seek (lines 260 and 263) and passes in 4 s on
+// the Mac. Issue #2190 has the evidence and the next step. It was not tagged before the cause was looked for.
 for (const rate of [1, 4]) {
-  test(`play, seek, speed and back or forward ten seconds (CPU ×${rate})`, async ({ page }) => {
+  test(`play, seek, speed and back or forward ten seconds (CPU ×${rate})${rate > 1 ? ' @flaky' : ''}`, async ({
+    page,
+  }) => {
     await slow(page, rate);
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));

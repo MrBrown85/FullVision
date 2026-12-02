@@ -194,6 +194,12 @@ test.describe('the ways in, and what is said', () => {
   test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Send a PDF', async ({
     page,
   }) => {
+    // On by default since Dec 1 2026; this is the device that turned them off (?fv-build-off=keepFile,writingMarks),
+    // the card as it was: a file kept as it is, and highlighting and equations left out.
+    await page.addInitScript(() => {
+      localStorage.setItem('fv-build-keepFile', '0');
+      localStorage.setItem('fv-build-writingMarks', '0');
+    });
     const { errors } = await demo(page);
     await checkAndSend(page, false);
     await choose(page, 'Choose a File', OLD_DOC);
@@ -221,6 +227,18 @@ test.describe('the ways in, and what is said', () => {
     await page.locator('label', { hasText: 'Send a PDF' }).locator('input').setInputFiles(PDF);
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your Writing' })).toHaveCount(0);
+    expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);
+  });
+
+  test('with writing marks on, the default, an equation and highlighting come across and nothing is left out', async ({
+    page,
+  }) => {
+    const { errors } = await demo(page);
+    await checkAndSend(page, false);
+    await choose(page, 'Choose a File', MARKED);
+    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
+    await expect(page.locator('.sp-wd-warn')).toHaveCount(0);
+    await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
     expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);
   });
 
@@ -314,6 +332,12 @@ for (const width of [320, 430]) {
     test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
 
     test('a locked file’s card, then Check Your Writing with something left out, fit', async ({ page }) => {
+      // On by default since Dec 1 2026; this is the device that turned them off (?fv-build-off=keepFile,writingMarks),
+      // the card as it was: a file kept as it is, and highlighting and equations left out.
+      await page.addInitScript(() => {
+        localStorage.setItem('fv-build-keepFile', '0');
+        localStorage.setItem('fv-build-writingMarks', '0');
+      });
       const { errors } = await demo(page);
       await checkAndSend(page, false);
       await choose(page, 'Choose a File', LOCKED);
@@ -355,6 +379,7 @@ test.describe('keep Pages and .doc (keepFile)', () => {
   test.use(PHONE);
 
   test('flag off: the card is as it was, with no Send Just the File', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
     await demo(page);
     await checkAndSend(page, false);
     await choose(page, 'Choose a File', PAGES_FILE);

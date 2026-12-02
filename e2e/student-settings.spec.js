@@ -44,6 +44,8 @@ async function picture(page, name) {
 }
 
 // How big the page is drawn: the zoom on the student page's frame, and the class on <html>.
+// Writing marks are on by default since Dec 1 2026: the page's <html> carries their class (shared/writing-marks-rule.js).
+const MARKS = 'wm-marks-on';
 const drawnAt = page =>
   page.evaluate(() => ({
     zoom: getComputedStyle(document.querySelector('#app')).zoom,
@@ -139,19 +141,19 @@ for (const size of [
       expect(JSON.parse((await stored(page)).local[KEY])).toMatchObject({ t: token, e: CECE });
 
       // Text Size: each choice takes effect at once, and Settings stays open on it.
-      expect(await drawnAt(page)).toEqual({ zoom: '1', html: '' });
+      expect(await drawnAt(page)).toEqual({ zoom: '1', html: MARKS });
       await gear.click();
       const sizes = sheet.getByRole('radiogroup', { name: 'Text Size' });
       await expect(sizes.getByRole('radio', { name: 'Normal', exact: true })).toHaveAttribute('aria-checked', 'true');
       await sizes.getByRole('radio', { name: 'Large', exact: true }).click();
       await expect(sizes.getByRole('radio', { name: 'Large', exact: true })).toHaveAttribute('aria-checked', 'true');
       await expect(sizes.getByRole('radio', { name: 'Large', exact: true })).toBeFocused();
-      expect(await drawnAt(page)).toEqual({ zoom: '1.15', html: 'sp-size-large' });
+      expect(await drawnAt(page)).toEqual({ zoom: '1.15', html: MARKS + ' sp-size-large' });
       // The arrow keys choose within the set, as a radio group's do.
       await page.keyboard.press('ArrowRight');
       await expect(sizes.getByRole('radio', { name: 'Larger', exact: true })).toHaveAttribute('aria-checked', 'true');
       await expect(sizes.getByRole('radio', { name: 'Larger', exact: true })).toBeFocused();
-      expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: 'sp-size-larger' });
+      expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: MARKS + ' sp-size-larger' });
       await fits(page);
       await named(page);
       await contrast(page);
@@ -166,7 +168,7 @@ for (const size of [
       expect(JSON.parse((await stored(page)).local[KEY])).toMatchObject({ t: token, z: 'larger' });
       await page.reload();
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
-      expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: 'sp-size-larger' });
+      expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: MARKS + ' sp-size-larger' });
 
       // Log Out: last in Settings, and it asks first; Escape there is Cancel.
       await gear.click();
@@ -189,7 +191,7 @@ for (const size of [
       await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
       // Nothing of the session or of Settings is left on the device, and the page is back at Normal.
       expect((await stored(page)).local).toEqual({});
-      expect(await drawnAt(page)).toEqual({ zoom: '1', html: '' });
+      expect(await drawnAt(page)).toEqual({ zoom: '1', html: MARKS });
       await expect.poll(() => posts.map(p => p.body.route)).toContain('done');
       expect(posts.elsewhere).toEqual([]);
       expect(errors).toEqual([]);
@@ -403,14 +405,14 @@ test.describe('Text Size in two tabs of one session', () => {
     await expect(other.getByRole('heading', { name: 'Assignments' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.locator('.sp-set-size[data-size="larger"]').click();
-    await expect.poll(() => drawnAt(other)).toEqual({ zoom: '1.3', html: 'sp-size-larger' });
+    await expect.poll(() => drawnAt(other)).toEqual({ zoom: '1.3', html: MARKS + ' sp-size-larger' });
     // The other tab is used for a while: its writes keep the size.
     for (let i = 0; i < 7; i += 1) {
       await other.mouse.move(100 + i * 5, 300);
       await other.waitForTimeout(1000);
     }
     expect(JSON.parse((await stored(page)).local[KEY]).z).toBe('larger');
-    expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: 'sp-size-larger' });
+    expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: MARKS + ' sp-size-larger' });
   });
 });
 

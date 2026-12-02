@@ -51,7 +51,7 @@ async function start(page, preset, o = {}) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.setViewportSize({ width, height: 844 });
   if (process.env.FV_SYNTH_MIC) await synthMic(page);
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   // Edit a Part (slice A3) is real now: pin RecEdit to a stand-in, or to nothing, so the real one cannot replace it when s/rec-edit.js loads.
   await page.addInitScript(edit => {
     Object.defineProperty(window, 'RecEdit', {

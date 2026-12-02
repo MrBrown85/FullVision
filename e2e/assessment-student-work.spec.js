@@ -54,7 +54,12 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   await expect(card).toBeVisible();
   await expect(card.locator('.af-card-title')).toHaveText('Student Work');
   // One question until students send something (Colin, Nov 11).
-  await expect(card.locator('.af-work-q')).toHaveText(['Do Students Send You Their Work?']);
+  // Recordings and Work Together are on by default since Dec 1 2026: their two questions follow it (teacher/assign-form-rec.js).
+  await expect(card.locator('.af-work-q')).toHaveText([
+    'Do Students Send You Their Work?',
+    'Can They Send a Recording?',
+    'Can Students Make Their Own Groups?',
+  ]);
   const on = field => card.locator(`[data-field="${field}"][aria-checked="true"]`);
   await expect(on('students_send')).toHaveText('No');
   await expect(card).not.toContainText('Keep Photos Until');
@@ -66,7 +71,9 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   await card.locator('[data-field="students_send"][data-value="photos_files"]').click();
   await expect(card.locator('.af-work-q')).toHaveText([
     'Do Students Send You Their Work?',
+    'Can They Send a Recording?',
     /^Can Students Send After /,
+    'Can Students Make Their Own Groups?',
     'Do Students See What You Write on Their Work?',
   ]);
   // Who Sends the Work? is for pairs and groups only.

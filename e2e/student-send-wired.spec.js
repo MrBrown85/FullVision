@@ -100,16 +100,24 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
   const token = JSON.parse((await stored(page)).local[KEY]).t;
   // Check and Send asks for the piece's writing draft once as it opens (Write It Here's card), beside the rest.
   expect(posts.filter(p => p.body.route === 'writing')).toHaveLength(1);
+  // Check and Send also asks whether the piece takes a recording (`rec-list` again) and how each group piece stands
+  // (`team`, once a piece: four in this class); recordings and Work Together are on by default since Dec 1 2026.
   expect(posts.map(p => p.body.route).filter(r => r !== 'seen' && r !== 'writing')).toEqual([
     'card',
     'verify',
     'page',
     'bulletins',
     'quiz-list',
+    'rec-list',
     'work',
     'forms',
     'feedback',
     'group-work',
+    'rec-list',
+    'team',
+    'team',
+    'team',
+    'team',
     'send-start',
     'send-finish',
     'work',

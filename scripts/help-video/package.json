@@ -1,0 +1,13 @@
+{
+  "name": "fullvision-help-video",
+  "private": true,
+  "type": "module",
+  "description": "Builds the help site's tutorial videos from Demo Mode. Kept apart from the app's own packages so CI never installs it.",
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "kokoro-js": "^1.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548"
+  }
+}

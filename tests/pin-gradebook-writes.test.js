@@ -1068,7 +1068,12 @@ describe('pin: Class Results’ Mark Missing, the writers it calls', () => {
     mark('NS');
     await settle();
     expect(writers.since()).toEqual([['saveAssignmentStatuses', CID, { ...late, [CARA + ':' + EXIT]: 'NS' }]]);
-    expect(session.since()).toEqual([status(CARA, EXIT, 'NS')]);
+    // The one read beside the write: the Assignments page asks which groups are asking (Work Together, on by
+    // default since Dec 1 2026, once per class). It writes nothing.
+    expect(session.since()).toEqual([
+      status(CARA, EXIT, 'NS'),
+      ['list_team_requests', { p_course_id: expect.any(String) }],
+    ]);
 
     executeUndo();
     await settle();

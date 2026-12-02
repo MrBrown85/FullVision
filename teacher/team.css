@@ -144,7 +144,8 @@
   outline-offset: 2px;
 }
 .team-btn-no {
-  color: var(--danger);
+  /* The text-safe red: --danger is 4.09:1 on the card in dark mode, under 4.5 (e2e/contrast.spec.js). */
+  color: var(--score-1-text);
 }
 .team-btn-ok {
   border: 0;
@@ -413,6 +414,11 @@
   gap: 6px;
   background: var(--active-light);
 }
+/* In a closed card's chip row it is as tall as the tallest chip (26 px), so the card's header is no taller than the
+   others (e2e/assignments-card-header-steady.spec.js). */
+.assess-meta .team-ask-btn {
+  height: 26px;
+}
 .team-ask-sheet {
   display: flex;
   flex-direction: column;
@@ -467,6 +473,12 @@
 }
 .tt-ask-card .dash-inbox-stack-cap {
   align-items: center;
+}
+/* On a touch screen the Inbox card's button is a finger's size (e2e/ipad-portrait.spec.js). */
+@media (hover: none) {
+  .team-see {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tt-member.is-gliding {
