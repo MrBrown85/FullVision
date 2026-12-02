@@ -208,33 +208,3 @@ test('print wins at once, with no frame between a zoom and the print media', asy
   await settle(page);
   expect(await page.evaluate(sheetsNow)).toEqual(whole);
 });
-
-/* The real path: Print Reports at 75%, with window.print replaced by a
-   recorder of the first three sheets at the instant it is called, under
-   print media switched on just before the print starts (as the browser
-   does). The same as at Whole Class. */
-// Set aside (#1880): 118 s of its 150 on a GitHub runner, for the same redraws as the test above (run 46712749918);
-// what is left is the same as there.
-test('Print Reports at 75% prints what it prints at Whole Class @flaky', async ({ page }) => {
-  await openEveryone(page);
-  await page.evaluate(src => {
-    const read = new Function('return (' + src + ')')();
-    window.__atPrint = [];
-    window.print = () => window.__atPrint.push(read());
-  }, sheetsNow.toString());
-  const printReports = async () => {
-    await page.getByRole('button', { name: 'Print Reports' }).click();
-    await expect(page.locator('#issue-overlay [data-pb="print"]')).toBeVisible();
-    await page.emulateMedia({ media: 'print' });
-    await page.evaluate(() => document.querySelector('#issue-overlay [data-pb="print"]').click());
-    await expect.poll(() => page.evaluate(() => window.__atPrint.length), { timeout: 30000 }).toBeGreaterThan(0);
-    const got = await page.evaluate(() => window.__atPrint.splice(0));
-    await page.emulateMedia({ media: 'screen' });
-    await settle(page);
-    return got[0];
-  };
-  const whole = await printReports();
-  expect(whole[0].transform).toBe('none');
-  await pick(page, '75%');
-  expect(await printReports()).toEqual(whole);
-});
