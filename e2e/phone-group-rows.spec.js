@@ -143,7 +143,9 @@ test('Grade one member separately on a row, then Back to Group Grade asks first 
   await expect(sheet.locator('.m-more-btn')).toHaveText(['Back to Group Grade on Simulation']);
   await sheet.locator('[data-action="m-gr-back"]').click();
   const ask = page.locator('#m-sheet-container .m-confirm-sheet');
-  await expect(ask.locator('.m-group-sheet-title')).toHaveText('Back to Group Grade on Simulation?');
+  await expect(ask.locator('.m-group-sheet-title')).toHaveText(
+    'Back to Group Grade on Simulation in Science Fair Proposal?',
+  );
   await expect(ask.locator('.m-group-sheet-text')).toHaveText(
     info.firsts[1] + '’s Developing on Simulation becomes Group 1’s Proficient.',
   );
@@ -160,7 +162,7 @@ test('Grade one member separately on a row, then Back to Group Grade asks first 
     'Notes and Highlights',
   ]);
   const toast = page.locator('#m-toast .m-toast-item');
-  await expect(toast).toContainText(info.names[1] + ' Back to Group Grade');
+  await expect(toast).toContainText(info.names[1] + ' Back to Group Grade on Simulation');
 
   // Undo: on their own on Simulation again, with Developing.
   await toast.locator('.m-toast-undo').click();
@@ -170,6 +172,35 @@ test('Grade one member separately on a row, then Back to Group Grade asks first 
   ]);
   expect(await levelOn(page, info, info.ids[1], info.group)).toBe(2);
   expect(await levelOn(page, info, info.ids[0], info.group)).toBe(3);
+});
+
+test('Back to Group Grade on a row asks when only their Went Beyond note would go', async ({ page }) => {
+  const info = await open(page, { apart: true });
+  await page.evaluate(({ cid, aid, ids, group }) => {
+    Grader.setLevel(cid, ids[1], aid, group, 3, 0);
+    Grader.setWentBeyond(cid, ids[1], aid, group, 'Ran a second trial.');
+    Grader.setLevel(cid, ids[0], aid, group, 3, 0);
+    MGrade.refreshSwiper(cid, aid);
+  }, info);
+  const card = page.locator('.m-swiper-card').first();
+  await card.locator(`.m-gr-member[data-sid="${info.ids[1]}"] .m-gr-more`).click();
+  await page.locator('#m-sheet-container [data-action="m-gr-back"]').click();
+  const ask = page.locator('#m-sheet-container .m-confirm-sheet');
+  await expect(ask.locator('.m-group-sheet-title')).toHaveText(
+    'Back to Group Grade on Simulation in Science Fair Proposal?',
+  );
+  await expect(ask.locator('.m-group-sheet-text')).toHaveText(
+    info.firsts[1] + '’s Went Beyond note on Simulation is cleared, as Group 1 has none.',
+  );
+  // Cancel keeps the note.
+  await ask.locator('.m-group-sheet-cancel').click();
+  const beyond = () =>
+    page.evaluate(
+      ({ cid, aid, ids, group }) =>
+        ((getScores(cid)[ids[1]] || []).find(e => e.assessmentId === aid && e.tagId === group) || {}).critBeyond || '',
+      info,
+    );
+  expect(await beyond()).toBe('Ran a second trial.');
 });
 
 test('a member away for the group part: their line is blank and their grade comes from their other rows', async ({
@@ -263,9 +294,17 @@ test('when the rubric has not loaded, the card and Back to Group Grade say why',
 // in the wide stand-in docs/testing.md asks for.
 const WIDE_FONT =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
-for (const wide of [false, true]) {
-  test(`the heads and the row menu fit at 390 px${wide ? ' in a wide font' : ''}`, async ({ page }) => {
+for (const [width, wide] of [
+  [390, false],
+  [390, true],
+  [320, false],
+  [320, true],
+]) {
+  test(`the heads, the rows with ⋯ and the row menu fit at ${width} px${wide ? ' in a wide font' : ''}`, async ({
+    page,
+  }) => {
     const info = await open(page, { apart: true });
+    await page.setViewportSize({ width, height: 844 });
     // Developing is the longest level word: each member graded on their own row, the group on its own.
     await page.evaluate(({ cid, aid, ids, own, group }) => {
       ids.slice(0, 3).forEach(sid => Grader.setLevel(cid, sid, aid, own, 2, 0));
@@ -295,6 +334,19 @@ for (const wide of [false, true]) {
       }),
     );
     for (const h of heads) expect(h).toEqual({ over: 0, nameIn: true, gradeIn: true });
+    // A row with ⋯: its name is whole and clear of the buttons, and the buttons are inside the card.
+    const rows = await card.locator('.m-crit-head:has(.m-gr-more)').evaluateAll(list =>
+      list.map(h => {
+        const box = h.getBoundingClientRect();
+        const n = h.querySelector('.m-crit-name');
+        const name = n.getBoundingClientRect();
+        const tools = h.querySelector('.m-crit-tools').getBoundingClientRect();
+        const apart = name.right <= tools.left + 0.5 || name.bottom <= tools.top + 0.5;
+        return { whole: n.scrollWidth <= n.clientWidth + 0.5, apart, inside: tools.right <= box.right + 0.5 };
+      }),
+    );
+    expect(rows.length).toBe(2);
+    for (const r of rows) expect(r).toEqual({ whole: true, apart: true, inside: true });
     await card.locator('.m-gr-part').first().locator('.m-gr-more').click();
     const items = page.locator('#m-sheet-container [data-action="m-gr-apart"]');
     await expect(items).toHaveCount(2);

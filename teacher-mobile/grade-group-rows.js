@@ -51,11 +51,9 @@
   }
 
   /* True when `a` carries the two keys but its rows can't be worked out (its rubric is not loaded): the group's
-     copy then writes no member (shared/data-group-rows.js, fail closed). */
+     copy then writes no member. G1's own answer (shared/data-group-rows.js _groupRowsBlocked, fail closed). */
   function blocked(/** @type {string} */ cid, /** @type {any} */ a) {
-    if (!a || !(a.eachStudent || a.apart)) return false;
-    if (a.collaboration !== 'pair' && a.collaboration !== 'group') return false;
-    return groupRowIds(cid, a) === null;
+    return !!a && _groupRowsBlocked(cid, a);
   }
 
   /* Whose rows row `rowId` is on a card: 'each' (graded for each student), or the members apart on it. */

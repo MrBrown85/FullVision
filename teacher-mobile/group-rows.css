@@ -79,6 +79,21 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A row with ⋯ carries four round buttons. When the row's longest word and the buttons don't fit on one line
+   (a 320 px phone), the buttons go under the name, at the right, rather than over it. − and + keep their room
+   before a level is picked, so the line does not move when they appear. */
+.m-crit-head:has(.m-gr-more) {
+  flex-wrap: wrap;
+}
+.m-crit-head:has(.m-gr-more) .m-crit-name {
+  flex: 1 1 0;
+  min-width: auto;
+}
+.m-score-group[data-level='0'] .m-crit-head:has(.m-gr-more) .m-score-mods {
+  display: flex;
+  visibility: hidden;
+}
+
 /* A member who is Missing or Excused takes no grade: their rows dim, as a card's do. */
 .m-gr-member.is-held .m-score-group {
   opacity: 0.4;

@@ -44,8 +44,9 @@
     var g = getCollabGroupOf(a, sid);
     return {
       group: true,
+      // Not a member apart on this row: their line is in their own part, under their own row.
       ids: ((g && g.members) || []).filter(function (m) {
-        return isLinkedGroupMember(cid, a.id, m) && !isGroupWithheld(cid, m, a.id);
+        return isLinkedGroupMember(cid, a.id, m) && !isGroupWithheld(cid, m, a.id) && !isApartOnRow(cid, a, m, crit.id);
       }),
     };
   }

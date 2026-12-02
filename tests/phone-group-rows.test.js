@@ -205,10 +205,17 @@ describe('the Grader’s row actions', () => {
 });
 
 describe('why Missing and Excused cannot be picked', () => {
-  it('names the member’s own rows, the rubric not loaded, or a student’s score', () => {
-    seed({ eachStudent: [NOTES] });
+  it('names the member’s own rows that hold something, the rubric not loaded, or a student’s score', () => {
+    // Kid1 is apart on Simulation with nothing there: only the row that holds a level is named.
+    seed({ eachStudent: [NOTES], apart: { [S2]: [SIM] } });
+    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe('');
+    lvl(S2, LAB, NOTES, 2);
     expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
       '<div class="m-more-hint">Clear Kid1’s Notes and Highlights to mark Missing or Excused.</div>',
+    );
+    lvl(S2, LAB, SIM, 3);
+    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
+      '<div class="m-more-hint">Clear Kid1’s Notes and Highlights and Simulation to mark Missing or Excused.</div>',
     );
     expect(MGroupMoves.statusHint(CID, a(LAB), S4, true)).toBe(
       '<div class="m-more-hint">Clear the score and comment to mark Missing or Excused.</div>',

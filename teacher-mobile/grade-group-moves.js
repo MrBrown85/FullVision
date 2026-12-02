@@ -13,6 +13,7 @@
   /** @type {any} */
   var W = window;
   var R = W.MGroupRows;
+  var B = W.MGroupRowBack;
   var MC = W.MComponents;
 
   function _redraw(/** @type {string} */ cid, /** @type {string} */ aid) {
@@ -146,66 +147,8 @@
     _redraw(cid, aid);
   }
 
-  /* What `sid` holds on row `row`: the entry (level, + or −, comments) and the row's ticked boxes. */
-  function _held(
-    /** @type {string} */ cid,
-    /** @type {any} */ a,
-    /** @type {string} */ sid,
-    /** @type {string} */ row,
-  ) {
-    var e = (getScores(cid)[sid] || []).find(function (/** @type {any} */ x) {
-      return x && x.assessmentId === a.id && x.tagId === row;
-    });
-    var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    var crit = ((rubric && rubric.criteria) || []).find(function (/** @type {any} */ c) {
-      return c && c.id === row;
-    });
-    var boxes = ((crit && crit.checks) || []).map(function (/** @type {any} */ k) {
-      return k && k.id;
-    });
-    var ticks = getRubricCheckIds(cid, sid, a.id).filter(function (/** @type {string} */ id) {
-      return boxes.indexOf(id) >= 0;
-    });
-    return { entry: e ? JSON.parse(JSON.stringify(e)) : null, ticks: ticks.sort(), rubric: rubric };
-  }
-  function _level(/** @type {any} */ held) {
-    var e = held.entry;
-    if (!e || !(e.score > 0)) return '';
-    var six = W.RubricScale && RubricScale.has(held.rubric) ? held.rubric : null;
-    return six ? RubricScale.label(six, RubricScale.fromStored(six, e.score, e.mod)) : scoreLevelText(e.score, e.mod);
-  }
-  function _note(/** @type {any} */ held) {
-    return (held.entry && held.entry.critNote) || '';
-  }
-  function _same(/** @type {any} */ x, /** @type {any} */ y) {
-    return _level(x) === _level(y) && _note(x) === _note(y) && x.ticks.join() === y.ticks.join();
-  }
-
-  /* The sentence the question says: what of `st`'s moves to the group's mark ("Jordan’s Developing on Simulation
-     becomes Group 2’s Proficient."). */
-  function _moves(
-    /** @type {string} */ cid,
-    /** @type {any} */ a,
-    /** @type {any} */ st,
-    /** @type {string} */ row,
-    /** @type {any} */ mine,
-    /** @type {any} */ theirs,
-  ) {
-    var first = R._first(st);
-    var group = collabGroupLabel(getCollabGroupOf(a, st.id));
-    var name = R.rowName(cid, a, row);
-    var was = _level(mine);
-    var now = _level(theirs);
-    var line = was && now ? first + '’s ' + was + ' on ' + name + ' becomes ' + group + '’s ' + now + '.' : '';
-    if (!was && now) line = first + ' takes ' + group + '’s ' + now + ' on ' + name + '.';
-    if (was && !now) line = first + '’s ' + was + ' on ' + name + ' is cleared, as ' + group + ' has no level there.';
-    if (!was && !now) line = first + '’s comments on ' + name + ' become ' + group + '’s.';
-    if (was || now)
-      if (_note(mine) && _note(mine) !== _note(theirs)) line += ' ' + first + '’s comment there is replaced too.';
-    return line;
-  }
-
-  /* Back to Group Grade on one row: asks first when the group's mark would change what `sid` holds there. */
+  /* Back to Group Grade on one row: asks first when the group's mark would change what `sid` holds there (G1's
+     answers, through grade-group-row-back.js), naming the piece and what moves. */
   function back(
     /** @type {string} */ cid,
     /** @type {string} */ aid,
@@ -216,18 +159,18 @@
     var a = R._a(cid, aid);
     var st = R._st(cid, sid);
     if (!a || !st) return;
-    var mine = _held(cid, a, sid, row);
-    var from = backToGroupOnRowSource(cid, aid, sid, row);
+    var mine = B.held(cid, a, sid, row);
+    var from = B.source(cid, a, sid, row);
     var go = function () {
       _back(cid, a, st, row, mine);
     };
-    if (!from || _same(mine, _held(cid, a, from, row))) return go();
+    if (!from) return go();
     var opener = document.querySelector('#m-swiper .m-gr-more[data-row="' + row + '"][data-sid="' + sid + '"]');
     // After the sheet that offered it has gone, so the question is not shut with it.
     setTimeout(function () {
       MC.confirmSheet(
-        'Back to Group Grade on ' + R.rowName(cid, a, row) + '?',
-        _moves(cid, a, st, row, mine, _held(cid, a, from, row)),
+        B.title(cid, a, row),
+        B.sentence(cid, a, st, row, mine, B.held(cid, a, from, row)),
         'Back to Group Grade',
         go,
         opener,
@@ -244,41 +187,30 @@
     if (!W.Grader.apartOnRow(cid, a.id, st.id, row, false)) return _refused(cid, a);
     MC.haptic();
     _redraw(cid, a.id);
-    MC.showToast(displayNameWithLast(st) + ' Back to Group Grade', {
+    MC.showToast(displayNameWithLast(st) + ' Back to Group Grade on ' + R.rowName(cid, a, row), {
       low: true,
       onUndo: function () {
-        _undoBack(cid, a, st.id, row, mine);
+        _undoBack(cid, a.id, st, row, mine);
       },
     });
   }
-
-  /* Undo: `sid` is apart on the row again and holds what they held before. */
+  /* Undo: apart on the row again with what they held. Said plainly when it can't be done. */
   function _undoBack(
     /** @type {string} */ cid,
-    /** @type {any} */ a,
-    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {any} */ st,
     /** @type {string} */ row,
     /** @type {any} */ mine,
   ) {
-    if (!W.Grader.apartOnRow(cid, a.id, sid, row, true)) return _refused(cid, a);
-    // On copies: the list in memory changes only through the Grader's save.
-    var before = JSON.parse(JSON.stringify(getScores(cid)));
-    var after = JSON.parse(JSON.stringify(before));
-    after[sid] = (after[sid] || [])
-      .filter(function (/** @type {any} */ e) {
-        return !(e && e.assessmentId === a.id && e.tagId === row);
-      })
-      .concat(mine.entry ? [mine.entry] : []);
-    W.Grader.undoOnPhone(cid, sid, a.id, before, after);
-    var now = _held(cid, a, sid, row).ticks;
-    mine.ticks.forEach(function (/** @type {string} */ id) {
-      if (now.indexOf(id) < 0) W.Grader.setTick(cid, sid, a.id, id, true);
-    });
-    now.forEach(function (/** @type {string} */ id) {
-      if (mine.ticks.indexOf(id) < 0) W.Grader.setTick(cid, sid, a.id, id, false);
-    });
+    var a = R._a(cid, aid);
+    if (!B.restore(cid, aid, st.id, row, mine)) {
+      if (a && R.blocked(cid, a)) return _refused(cid, a);
+      return MC.showToast('Undo could not put ' + R._first(st) + '’s mark back, so nothing was changed.', {
+        low: true,
+      });
+    }
     clearProfCache();
-    _redraw(cid, a.id);
+    _redraw(cid, aid);
   }
 
   /* ── Missing and Excused ────────────────────────────────────── */
@@ -298,14 +230,29 @@
     if (isLinkedGroupMember(cid, a.id, sid) && R.blocked(cid, a))
       return say(R.NOT_LOADED.split(',')[0] + ', so Missing and Excused can’t be set yet.');
     if (single) return say('Clear the score and comment to mark Missing or Excused.');
-    var own = (groupRowIds(cid, a) || []).filter(function (r) {
-      return isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, sid, r);
-    });
-    if (!own.length) return '';
-    var names = own.map(function (r) {
-      return R.rowName(cid, a, r);
-    });
-    return say('Clear ' + R._first(R._st(cid, sid)) + '’s ' + _list(names) + ' to mark Missing or Excused.');
+    // G1's answer decides; the sentence names the member's own rows that hold something.
+    if (!_ownGroupRowsHeld(cid, a.id, sid)) return '';
+    var first = R._first(R._st(cid, sid));
+    var names = (groupRowIds(cid, a) || [])
+      .filter(function (r) {
+        return (isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, sid, r)) && _rowHeld(cid, a, sid, r);
+      })
+      .map(function (r) {
+        return R.rowName(cid, a, r);
+      });
+    if (!names.length) return say('Clear ' + first + '’s own rows to mark Missing or Excused.');
+    return say('Clear ' + first + '’s ' + _list(names) + ' to mark Missing or Excused.');
+  }
+  /* A row that holds something of `sid`'s that keeps Missing and Excused off: a level, a comment, a Went Beyond
+     note or a line of their own (as G1's _ownGroupRowsHeld reads each row). */
+  function _rowHeld(
+    /** @type {string} */ cid,
+    /** @type {any} */ a,
+    /** @type {string} */ sid,
+    /** @type {string} */ r,
+  ) {
+    var e = B.held(cid, a, sid, r).entry;
+    return !!e && (isScoreEntered(a, e) || !!e.critNote || !!e.critBeyond || !!e.critOwn);
   }
 
   document.addEventListener('click', function (e) {
