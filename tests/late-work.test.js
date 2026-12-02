@@ -119,7 +119,7 @@ describe('closedNow', () => {
   });
 });
 
-describe('weekAfter and untilDay', () => {
+describe('weekAfter, untilDay and validUntil', () => {
   it('count seven calendar days, across a month, a year and the clocks changing', () => {
     expect(LateWork.weekAfter('2026-12-28')).toBe('2027-01-04');
     expect(LateWork.weekAfter('2027-03-10')).toBe('2027-03-17');
@@ -127,10 +127,29 @@ describe('weekAfter and untilDay', () => {
     expect(LateWork.weekAfter('')).toBe('');
   });
 
-  it('start Until a week after the due date, or at the day it has', () => {
-    expect(LateWork.untilDay(CID, B)).toBe(day(12));
+  it('untilDay is the piece’s own day, never one made up', () => {
+    expect(LateWork.untilDay(CID, B)).toBe('');
     work(B, { after_due: 'until', accept_until: day(30) });
     expect(LateWork.untilDay(CID, B)).toBe(day(30));
+  });
+
+  it('validUntil takes only a whole day, not before the due date (the field’s commit rule)', () => {
+    expect(LateWork.validUntil('2026-12-20', '2026-12-06')).toBe(true);
+    expect(LateWork.validUntil('2026-12-06', '2026-12-06')).toBe(true);
+    expect(LateWork.validUntil('2026-12-05', '2026-12-06')).toBe(false);
+    // What a half-typed year leaves in the field.
+    expect(LateWork.validUntil('0002-12-06', '2026-12-06')).toBe(false);
+    expect(LateWork.validUntil('', '2026-12-06')).toBe(false);
+    expect(LateWork.validUntil('2026-02-30', '')).toBe(false);
+    expect(LateWork.validUntil('2026-12-20', '')).toBe(true);
+  });
+
+  it('choiceLabel names the Until day when the piece has one', () => {
+    const until = LateWork.CHOICES[1];
+    expect(LateWork.choiceLabel(CID, B, until)).toBe('Until a Day…');
+    work(B, { after_due: 'until', accept_until: day(9) });
+    expect(LateWork.choiceLabel(CID, B, until)).toBe('Until ' + formatShortDate(day(9), today));
+    expect(LateWork.choiceLabel(CID, B, LateWork.CHOICES[2])).toBe('No');
   });
 });
 
@@ -154,12 +173,26 @@ describe('set and restore', () => {
     expect(LateWork.setting(CID, B)).toEqual({ after_due: 'until', accept_until: day(9) });
   });
 
-  it('set Until a week after each due date, or on the day given', () => {
-    LateWork.set(CID, [A, B], 'until');
-    expect(LateWork.setting(CID, A).accept_until).toBe(day(-3));
-    expect(LateWork.setting(CID, B).accept_until).toBe(day(12));
+  it('set Until only on a day given, or a piece’s own day: never a day made up', () => {
+    // A was due ten days ago: a made-up "week after" would close it today. It is left alone.
+    expect(LateWork.set(CID, [A, B], 'until')).toEqual({});
+    expect(LateWork.setting(CID, A)).toEqual({ after_due: 'keep', accept_until: null });
     LateWork.set(CID, [B], 'until', day(20));
-    expect(LateWork.setting(CID, B).accept_until).toBe(day(20));
+    expect(LateWork.setting(CID, B)).toEqual({ after_due: 'until', accept_until: day(20) });
+    LateWork.set(CID, [B], 'stop');
+    LateWork.set(CID, [B], 'until', day(25));
+    expect(LateWork.setting(CID, B).accept_until).toBe(day(25));
+  });
+
+  it('pass a setting this list does not name yet through unchanged, and restore it exactly', () => {
+    work(B, { after_due: 'term', accept_until: null });
+    expect(LateWork.setting(CID, B)).toEqual({ after_due: 'term', accept_until: null });
+    // Words fall back to Yes, Marked Late until the choice is added.
+    expect(LateWork.words(CID, B)).toBe('Yes, Marked Late');
+    const before = LateWork.set(CID, [B], 'keep');
+    expect(before).toEqual({ [B]: { after_due: 'term', accept_until: null } });
+    LateWork.restore(CID, before);
+    expect(getAssessmentStudentWork(CID, B, true).after_due).toBe('term');
   });
 
   it('skip a piece the class no longer has', () => {

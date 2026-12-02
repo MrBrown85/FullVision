@@ -52,12 +52,13 @@
     });
   }
 
-  /* The piece's setting as students get it: { after_due, accept_until }. */
+  /* The piece's setting as students get it: { after_due, accept_until },
+     exactly as stored, so a value this list does not name yet is written
+     back unchanged by restore(). */
   /** @param {string} cid @param {string} aid */
   function setting(cid, aid) {
     var w = G.getAssessmentStudentWork(cid, aid);
-    var after = w.after_due === 'until' || w.after_due === 'stop' ? w.after_due : 'keep';
-    return { after_due: after, accept_until: after === 'until' ? w.accept_until || null : null };
+    return { after_due: String(w.after_due || 'keep'), accept_until: w.accept_until || null };
   }
 
   /* Whether students send anything to the piece. */
@@ -82,6 +83,22 @@
     return CHOICES[0].label;
   }
 
+  /* A choice's words for one piece: the Until item names the piece's day when it has one. */
+  /** @param {string} cid @param {string} aid @param {Choice} choice */
+  function choiceLabel(cid, aid, choice) {
+    var s = setting(cid, aid);
+    if (choice.value === 'until' && s.after_due === 'until' && s.accept_until) return words(cid, aid);
+    return choice.label;
+  }
+
+  /* Whether `day` can be saved as a piece's last day: a whole date, not before its due date. */
+  /** @param {string} day @param {string} due */
+  function validUntil(day, due) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1900' || day < (due || '')) return false;
+    var d = new Date(day + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+  }
+
   /* True when the piece takes work and students cannot send to it today. */
   /** @param {string} cid @param {any} a */
   function closedNow(cid, a) {
@@ -98,34 +115,43 @@
     return d.toISOString().slice(0, 10);
   }
 
-  /* The day an Until starts at for a piece: the day it has, else a week after its due date. */
+  /* The piece's own Until day, or '' when it has none. Nothing is made up:
+     a day is saved only when the teacher gives one. */
   /** @param {string} cid @param {string} aid */
   function untilDay(cid, aid) {
     var s = setting(cid, aid);
-    return s.accept_until || weekAfter(dueOf(_piece(cid, aid)));
+    return s.after_due === 'until' && s.accept_until ? s.accept_until : '';
   }
 
-  /* Sets Late Work on each of `ids` (until: the day, for 'until'; each
-     piece's own untilDay when left out). Returns what each held, for undo. */
+  /** @param {string} cid @param {string} id @param {{ after_due: string, accept_until: string | null }} to */
+  function _write(cid, id, to) {
+    var w = G.getAssessmentStudentWork(cid, id, true);
+    G.saveAssessmentStudentWork(cid, id, Object.assign({}, w, to));
+  }
+
+  /* Sets Late Work on each of `ids`. 'until' needs its day: without one, a
+     piece keeps its own Until day, and one with none is left as it is.
+     Returns what each changed piece held, for restore(). */
   /** @param {string} cid @param {string[]} ids @param {string} value @param {string} [until] */
   function set(cid, ids, value, until) {
     /** @type {Record<string, { after_due: string, accept_until: string | null }>} */
     var before = {};
     ids.forEach(function (id) {
       if (!_piece(cid, id)) return;
-      var w = G.getAssessmentStudentWork(cid, id);
-      before[id] = setting(cid, id);
       var day = value === 'until' ? until || untilDay(cid, id) : null;
-      G.saveAssessmentStudentWork(cid, id, Object.assign({}, w, { after_due: value, accept_until: day }));
+      if (value === 'until' && !day) return;
+      var w = G.getAssessmentStudentWork(cid, id, true);
+      before[id] = { after_due: w.after_due, accept_until: w.accept_until || null };
+      _write(cid, id, { after_due: value, accept_until: day });
     });
     return before;
   }
 
-  /* Puts back what set() returned. */
+  /* Puts back exactly what set() returned. */
   /** @param {string} cid @param {Record<string, { after_due: string, accept_until: string | null }>} before */
   function restore(cid, before) {
     Object.keys(before).forEach(function (id) {
-      set(cid, [id], before[id].after_due, before[id].accept_until || undefined);
+      if (_piece(cid, id)) _write(cid, id, before[id]);
     });
   }
 
@@ -135,6 +161,8 @@
     setting: setting,
     applies: applies,
     words: words,
+    choiceLabel: choiceLabel,
+    validUntil: validUntil,
     closedNow: closedNow,
     weekAfter: weekAfter,
     untilDay: untilDay,

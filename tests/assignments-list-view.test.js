@@ -520,23 +520,58 @@ describe('Late Work', () => {
     ]);
   });
 
-  it('saves a choice; Until a Day… saves a week after the due date and shows a date field from the due date', () => {
+  it('saves a choice with Undo; Until a Day… saves only the day the teacher commits', () => {
     const day = openWithWork();
     click(ctl(TEST, 'late-stop'));
     expect(late(TEST)).toEqual(['stop', null]);
     expect(ctl(TEST, 'late').textContent).toBe('No');
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe('Set Late Work of “Atoms Test” to No.');
+    click(main().querySelector('.alv-undo-bar [data-alv-act="undo"]'));
+    expect(late(TEST)).toEqual(['keep', null]);
+    // Until a Day… saves nothing: an empty field from the due date.
     click(ctl(TEST, 'late-until'));
-    expect(late(TEST)).toEqual(['until', day(12)]);
+    expect(late(TEST)).toEqual(['keep', null]);
     const field = ctl(TEST, 'until');
-    expect([field.type, field.getAttribute('min'), field.value]).toEqual(['date', day(5), day(12)]);
+    expect([field.type, field.getAttribute('min'), field.value]).toEqual(['date', day(5), '']);
+    // Typing changes the field but saves and redraws nothing.
     enter(field, day(20));
-    expect(late(TEST)).toEqual(['until', day(20)]);
-    // A day before the due date is not saved.
-    enter(ctl(TEST, 'until'), day(1));
-    expect(late(TEST)).toEqual(['until', day(20)]);
-    key(ctl(TEST, 'until'), 'Escape');
+    expect(late(TEST)).toEqual(['keep', null]);
+    expect(ctl(TEST, 'until')).toBe(field);
+    // Escape puts the setting back untouched.
+    key(field, 'Escape');
     expect(ctl(TEST, 'until')).toBeNull();
-    expect(ctl(TEST, 'late').textContent).toBe('Until ' + formatShortDate(day(20), courseToday(CID)));
+    expect(late(TEST)).toEqual(['keep', null]);
+    // A day before the due date is not saved on Enter.
+    click(ctl(TEST, 'late-until'));
+    enter(ctl(TEST, 'until'), day(1));
+    key(ctl(TEST, 'until'), 'Enter');
+    expect(late(TEST)).toEqual(['keep', null]);
+    // A committed day is saved, with Undo.
+    click(ctl(TEST, 'late-until'));
+    enter(ctl(TEST, 'until'), day(20));
+    key(ctl(TEST, 'until'), 'Enter');
+    expect(late(TEST)).toEqual(['until', day(20)]);
+    const words = 'Until ' + formatShortDate(day(20), courseToday(CID));
+    expect(ctl(TEST, 'late').textContent).toBe(words);
+    expect(ctl(TEST, 'late-until').textContent).toBe(words);
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe(
+      'Set Late Work of “Atoms Test” to ' + words + '.',
+    );
+    // The field opens on the piece's own day.
+    click(ctl(TEST, 'late-until'));
+    expect(ctl(TEST, 'until').value).toBe(day(20));
+  });
+
+  it('a closed piece with no due date shows its setting', () => {
+    openWithWork();
+    saveAssessmentStudentWork(
+      CID,
+      LAB,
+      Object.assign({}, getAssessmentStudentWork(CID, LAB), { after_due: 'until', accept_until: '2020-08-02' }),
+    );
+    PageAssignments.render();
+    expect(ctl(LAB, 'late').textContent).toBe('Until ' + formatShortDate('2020-08-02', courseToday(CID)));
+    expect(lateCell(LAB).querySelector('.alv-sub.alv-warn').textContent).toBe('Closed');
   });
 
   it('Closed lists only the closed pieces; Reopen sets them Yes, Marked Late, and Undo puts them back', () => {

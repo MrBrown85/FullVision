@@ -8,6 +8,9 @@ import { test, expect } from '@playwright/test';
 import { clickToolbarItem } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
+// The date field's digits are typed in Canadian order, year first.
+test.use({ locale: 'en-CA' });
+
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
@@ -76,6 +79,15 @@ const setting = (page, id) =>
     return [w.after_due, w.accept_until];
   }, id);
 const focusedKey = page => page.evaluate(() => document.activeElement && document.activeElement.dataset.alvF);
+/* A day typed into the focused date field key by key: the year, → to the month, → to the day. */
+async function typeDay(page, iso) {
+  const [y, m, dd] = iso.split('-');
+  await page.keyboard.type(y, { delay: 30 });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type(m, { delay: 30 });
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type(dd, { delay: 30 });
+}
 const short = (page, day) => page.evaluate(d => formatShortDate(d, courseToday(getActiveCourse())), day);
 
 // Again with the CPU slowed six times, as GitHub's runners are slower than a Mac.
@@ -143,35 +155,55 @@ for (const rate of [1, 6])
     await expect(menu).toBeHidden();
     expect(await focusedKey(page)).toBe(OPEN + ':late');
 
-    // Until a Day…: a date field, earliest day the due date, starting a week after it, saved at once.
+    // Until a Day…: an empty date field from the due date, and nothing saved.
     await page.keyboard.press('Enter');
     await page.keyboard.press('ArrowDown');
     expect(await focusedKey(page)).toBe(OPEN + ':late-until');
+    await expect(page.locator('[data-alv-f="' + OPEN + ':late-until"]')).toHaveText('Until a Day…');
     await page.keyboard.press('Enter');
     const day = page.locator('[data-alv-f="' + OPEN + ':until"]');
     await expect(day).toBeFocused();
     await expect(day).toHaveAttribute('type', 'date');
     await expect(day).toHaveAttribute('min', d.openDue);
-    await expect(day).toHaveValue(d.week);
-    expect(await setting(page, OPEN)).toEqual(['until', d.week]);
-    await shot(page, 'late-until-field');
-    // A day before the due date is not saved; a later one is.
-    await day.fill(d.today);
-    expect(await setting(page, OPEN)).toEqual(['until', d.week]);
-    await day.fill(d.later);
-    expect(await setting(page, OPEN)).toEqual(['until', d.later]);
-    await expect(day).toBeFocused();
-    // Escape puts the menu button back, with the day, and keeps focus there.
+    await expect(day).toHaveValue('');
+    expect(await setting(page, OPEN)).toEqual(['stop', null]);
+    // Escape puts the setting back untouched.
     await page.keyboard.press('Escape');
-    await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.later)));
+    await expect(lateBtn(page, OPEN)).toHaveText('No');
     await expect(lateBtn(page, OPEN)).toBeFocused();
-    // Leaving the field for another control puts the button back too, and the click lands.
+    expect(await setting(page, OPEN)).toEqual(['stop', null]);
+    // Typed key by key, year, month and day, as a teacher types: the field keeps every digit,
+    // nothing is saved while typing, and Enter saves the whole day with the bar's Undo.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(day).toBeFocused();
+    await typeDay(page, d.later);
+    await expect(day).toHaveValue(d.later);
+    await expect(day).toBeFocused();
+    expect(await setting(page, OPEN)).toEqual(['stop', null]);
+    await shot(page, 'late-until-field');
+    await page.keyboard.press('Enter');
+    const laterWords = 'Until ' + (await short(page, d.later));
+    await expect(lateBtn(page, OPEN)).toHaveText(laterWords);
+    await expect(lateBtn(page, OPEN)).toBeFocused();
+    expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+    await expect(page.locator('.alv-undo-bar')).toContainText('to ' + laterWords + '.');
+    // The menu names the day; the field opens on it. A day typed before the due date is not saved.
+    await lateBtn(page, OPEN).click();
+    await expect(menu.locator('[data-alv-late-pick="until"]')).toHaveText(laterWords);
+    await menu.locator('[data-alv-late-pick="until"]').click();
+    await expect(day).toHaveValue(d.later);
+    await typeDay(page, d.today);
+    await page.keyboard.press('Enter');
+    expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+    // Leaving the field with a new day saves it; focus goes where the teacher clicked.
     await lateBtn(page, OPEN).click();
     await menu.locator('[data-alv-late-pick="until"]').click();
-    await expect(day).toBeFocused();
-    await expect(day).toHaveValue(d.later);
+    await typeDay(page, d.week);
     await row(page, OPEN).locator('.alv-title').click();
-    await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.later)));
+    await expect(lateBtn(page, OPEN)).toHaveText('Until ' + (await short(page, d.week)));
+    expect(await setting(page, OPEN)).toEqual(['until', d.week]);
     await expect(row(page, OPEN).locator('.alv-title')).toBeFocused();
 
     // The Closed filter: only the two closed pieces, and Reopen above them.

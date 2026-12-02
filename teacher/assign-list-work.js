@@ -7,11 +7,12 @@
 
    - The Late Work cell is a menu button showing the piece's setting ("Yes,
      Marked Late", "Until Feb 7", "No"); its menu holds shared/late-work.js's
-     choices, each with its icon. "Until a Day…" saves Until a week after the
-     due date (or the day it had) and turns the cell into a date field whose
-     earliest day is the due date. The cell is empty for a piece that takes
-     nothing or has no due date. Under it, "Closed" only while students cannot
-     send to it today.
+     choices, each with its icon. "Until a Day…" opens a date field (the
+     piece's own day, else empty) whose earliest day is the due date; the day
+     is saved when the teacher commits it, and Esc puts the cell back. Each
+     change has the bar's Undo line. The cell is empty for a piece that takes
+     nothing or has no due date, unless it is closed. Under it, "Closed" only
+     while students cannot send to it today.
    - The Closed chip in the List's filters (while a piece is closed, or it is
      on) lists only those pieces, with one action above the rows: Reopen
      These N, Marked Late, which the bar's Undo puts back.
@@ -105,10 +106,12 @@
   /* The Late Work cell's inside: the menu button, or the date field. */
   // html-safe: words and labels through esc; ids are ours; dates are YYYY-MM-DD
   /** @param {string} cid @param {any} a */
-  function lateHtml(cid, a) {
+  function lateCellHtml(cid, a) {
     var LW = G.LateWork;
     var out = '';
-    if (LW.applies(cid, a) && _editing === a.id) {
+    // A closed piece shows its setting even with no due date, so the teacher sees why.
+    var shown = LW.applies(cid, a) || LW.closedNow(cid, a);
+    if (shown && _editing === a.id) {
       out +=
         '<input type="date" class="alv-cell alv-date alv-late-date" data-alv-late-day' +
         _f(a.id, 'until') +
@@ -117,7 +120,7 @@
         '" value="' +
         G.esc(LW.untilDay(cid, a.id)) +
         '" aria-label="Last day for late work">';
-    } else if (LW.applies(cid, a)) {
+    } else if (shown) {
       var now = LW.setting(cid, a.id).after_due;
       var words = LW.words(cid, a.id);
       out +=
@@ -141,7 +144,7 @@
             '>' +
             LW.icon(c) +
             '<span>' +
-            G.esc(c.label) +
+            G.esc(LW.choiceLabel(cid, a.id, c)) +
             '</span></button>'
           );
         }).join('') +
@@ -152,10 +155,10 @@
   }
 
   /* The row's two cells, Students Send then Late Work. */
-  // html-safe: see _sendHtml and lateHtml
+  // html-safe: see _sendHtml and lateCellHtml
   /** @param {string} cid @param {any} a */
   function cellsHtml(cid, a) {
-    return _sendHtml(cid, a) + '<td class="alv-late-col" data-alv-late-cell>' + lateHtml(cid, a) + '</td>';
+    return _sendHtml(cid, a) + '<td class="alv-late-col" data-alv-late-cell>' + lateCellHtml(cid, a) + '</td>';
   }
 
   /* The Closed chip: while a piece is closed, or it is on. */
@@ -256,10 +259,11 @@
       var id = _rowId(pick);
       var value = pick.dataset.alvLatePick || '';
       if (!id || !_piece(cid, id)) return;
-      if (value !== 'until' || G.LateWork.setting(cid, id).after_due !== 'until') G.LateWork.set(cid, [id], value);
-      _editing = value === 'until' ? id : null;
-      G.AssignList.setUndo(null);
-      G.AssignList.redraw(false, id + (value === 'until' ? ':until' : ':late'));
+      // Until a Day… saves nothing until a day is given (_commit).
+      if (value === 'until') {
+        _editing = id;
+        G.AssignList.redraw(false, id + ':until');
+      } else _save(cid, id, value, null, id + ':late');
       return;
     }
     if (t.closest('[data-alv-late-reopen]')) {
@@ -277,24 +281,39 @@
     }
   }
 
-  /* A day typed or picked in the date field is saved as the last day. One
-     before the due date is not saved. */
-  /** @param {Event} e */
-  function _onChange(e) {
-    var el = /** @type {HTMLInputElement} */ (e.target);
-    if (!el.closest || !el.closest('[data-alv-late-day]') || !_cid) return;
-    var id = _rowId(el);
-    var a = _piece(_cid, id);
-    var due = a ? String(a.dueDate || a.due_date || '').slice(0, 10) : '';
-    if (!a || !/^\d{4}-\d{2}-\d{2}$/.test(el.value) || el.value < due) return;
-    G.LateWork.set(_cid, [id], 'until', el.value);
-    G.AssignList.setUndo(null);
-    G.AssignList.redraw(false, id + ':until');
+  /* One piece's Late Work saved, with the bar's Undo line, and the page
+     drawn again with focus on `focus`. */
+  /** @param {string} cid @param {string} id @param {string} value @param {string | null} day @param {string | null} focus */
+  function _save(cid, id, value, day, focus) {
+    _editing = null;
+    var before = G.LateWork.set(cid, [id], value, day || undefined);
+    if (before[id])
+      G.AssignList.setUndo({
+        text: 'Set Late Work of “' + (_piece(cid, id).title || 'Untitled') + '” to ' + G.LateWork.words(cid, id) + '.',
+        undo: function () {
+          G.LateWork.restore(cid, before);
+        },
+      });
+    G.AssignList.redraw(false, focus);
   }
 
-  /* The date field goes back to the menu button: Enter or Esc keep focus
-     on the cell; leaving it puts the button back in place, so a click on
-     another control still lands. */
+  /* The date field is saved only when the teacher commits it (Enter, or
+     leaving it), never while typing: a draw would put the next digits in
+     another part of the date. A whole day, not before the due date, is
+     saved; anything else puts the cell back as it was. */
+  /** @param {HTMLInputElement} el @param {string | null} focus */
+  function _commit(el, focus) {
+    var id = _rowId(el);
+    var a = _cid ? _piece(_cid, id) : null;
+    var due = a ? String(a.dueDate || a.due_date || '').slice(0, 10) : '';
+    var s = a ? G.LateWork.setting(_cid, id) : null;
+    if (a && s && G.LateWork.validUntil(el.value, due) && !(s.after_due === 'until' && s.accept_until === el.value))
+      return _save(/** @type {string} */ (_cid), id, 'until', el.value, focus);
+    _doneEditing(el, focus === id + ':late');
+  }
+
+  /* The date field goes back to the menu button, in place, so a click on
+     another control still lands; `focus` puts focus on the button. */
   /** @param {HTMLElement} el @param {boolean} focus */
   function _doneEditing(el, focus) {
     var td = /** @type {HTMLElement | null} */ (el.closest('[data-alv-late-cell]'));
@@ -302,7 +321,7 @@
     _editing = null;
     if (!td || !_cid) return;
     var a = _piece(_cid, id);
-    td.innerHTML = a ? lateHtml(_cid, a) : '';
+    td.innerHTML = a ? lateCellHtml(_cid, a) : '';
     var btn = /** @type {HTMLElement | null} */ (td.querySelector('[data-alv-late-open]'));
     if (focus && btn) btn.focus({ preventScroll: true });
   }
@@ -313,7 +332,8 @@
     if (!el || !el.dataset || !('alvLateDay' in el.dataset)) return;
     if (e.key !== 'Enter' && e.key !== 'Escape') return;
     e.preventDefault();
-    _doneEditing(el, true);
+    if (e.key === 'Enter') _commit(/** @type {HTMLInputElement} */ (el), _rowId(el) + ':late');
+    else _doneEditing(el, true);
   }
 
   /* Chrome also says focus left when the field is taken away by a draw, so
@@ -324,14 +344,15 @@
     if (!el || !el.dataset || !('alvLateDay' in el.dataset)) return;
     var id = _rowId(el);
     setTimeout(function () {
-      if (el.isConnected && _editing === id && document.activeElement !== el) _doneEditing(el, false);
+      if (!el.isConnected || _editing !== id || document.activeElement === el) return;
+      var to = /** @type {HTMLElement | null} */ (document.activeElement);
+      _commit(/** @type {HTMLInputElement} */ (el), (to && to.dataset && to.dataset.alvF) || null);
     }, 0);
   }
 
   /** @param {(type: string, handler: (e: any) => void, options?: boolean) => void} add */
   function listen(add) {
     add('click', _onClick);
-    add('change', _onChange);
     add('keydown', _onKeydown);
     add('focusout', _onFocusOut);
     add('scroll', _follow, true);
@@ -343,7 +364,7 @@
     setSend: setSend,
     th: th,
     cellsHtml: cellsHtml,
-    lateHtml: lateHtml,
+    lateCellHtml: lateCellHtml,
     closedChip: closedChip,
     reopenHtml: reopenHtml,
     listen: listen,
