@@ -2,7 +2,7 @@
 
 Colin, Nov 29 2026: "For everything we do from now on, there must be type checking." The hooks check only files that start with `// @ts-check`. This plan moves the last 106 files over, so the rule holds everywhere. Colin, Dec 1 2026: the files over 2,000 lines are split too.
 
-Status: planned Dec 1 2026, reviewed with the engineering council the same day (five changes, at the end). Nothing built.
+Status: planned Dec 1 2026, reviewed with the engineering council the same day (five changes, at the end). Nothing built. How it runs unattended: "Running Phase 1 overnight".
 
 Two phases. **Phase 1** makes every file type-checked. **Phase 2** cuts the big files, where a cut is clean.
 
@@ -84,7 +84,7 @@ So a cut is worth it where few names cross, and costs most in exactly the files 
 2. **A change to running code gets its own pull request first.** That covers the 125 errors above. A real bug's pull request has a test and says what a teacher or student saw. One that changes how code is written and not what it does (a reassigned function, a name declared twice) says so. The type-check pull request for that file follows.
 3. **A gather or a cut is its own pull request, and carries its proof.** `state.mjs --prove origin/main` or `cut.mjs --prove origin/main` passes, and the pull request says so. Nothing is retyped by hand in one. A gather raises the file's line limit by hand, with the reason (DECISIONS expects this).
 4. **No silencing.** No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, and no cast to `any` to make an error go away. App code has two `@ts-expect-error` today; this plan adds none. A name another file sets is declared `any` in `types/globals/`, as 131 of the 186 there are now (see "What this does not do").
-5. **State gets a named type.** In a gathered file the one object gets one `@typedef` with every field. In any other file `let S = null` becomes `/** @type {SendState | null} */`. This is where most of the value is: the checker then knows every field.
+5. **State gets a named type.** In a gathered file the one object gets one `@typedef` with every field. In any other file `let S = null` becomes `/** @type {SendState | null} */`. This is where most of the value is: the checker then knows every field. A type's name starts with its file's name (`SendState`, `GradebookPageState`), because a `@typedef` in one script file is known in every other and two with one name clash.
 6. **One builder per area, start to finish**, checked by a reviewer who did not write it.
 7. **A busy file's steps happen in one sitting.** Its fixes, gather and types each touch lines all through the file, so a feature branch open across them will conflict. No other builder is in that file until its types merge.
 
@@ -93,7 +93,7 @@ So a cut is worth it where few names cross, and costs most in exactly the files 
 ### 1. Declarations, the list and the proof (one pull request)
 
 - 153 missing names and 79 `window` properties declared in `types/globals/`, each at its owner's path. Clears 1,455 errors and touches no app file, so it conflicts with nothing.
-- `scripts/typecheck-ratchet.json` becomes one list per area (`scripts/typecheck-ratchet/<area>.json`). Today every pull request that checks a file edits the same sorted list, and two that remove neighbouring lines conflict, which costs a 15-minute rerun. With a list per area, the area pull requests below never share a file.
+- `scripts/typecheck-ratchet.json` becomes one list per lane (`scripts/typecheck-ratchet/<lane>.json`: the small files, the pilot, and one for each area). Today every pull request that checks a file edits the same sorted list, and two that remove neighbouring lines conflict, which costs a 15-minute rerun. With a list per lane, the pull requests below never share a file.
 - `scripts/split/same-program.mjs`, with tests: the proof rule 1 needs. Tried as a sketch: comments and casts pass; one added guard fails.
 - `teacher/dash-class-manager.js` (261 errors, all missing names) and the three files with no errors move over here.
 
@@ -155,6 +155,71 @@ Starts after step 5. A section leaves its file when it is loosely tied (the tabl
 **Open, for Colin when Phase 2 starts: `shared/data.js`.** It is the file pull requests collide on most (103 commits in 30 days) and it has no loosely tied section. But it is a plain script, so cutting it along its 31 sections would lose no checking; two files collide less than one. Against: its parts would still be one tangle in several files, and the order its top-level lines run in is the data layer's start-up. A cut there gets a Fable review, and Colin's if saving or loading could run in a different order.
 
 **Not cut by this plan:** `teacher/report-questionnaire.js` and `teacher/page-reports.js`. Splitting them means untangling them first, which changes running code and is design work with its own plan. `teacher/page-assignments.js` was split on Nov 26 and is left. The other 63 unchecked files over 400 lines are split when someone next works in them, as now.
+
+## Running Phase 1 overnight
+
+Written Dec 1 2026 for the first night. It holds for any unattended run of this plan.
+
+### Before it starts
+
+1. **The Mac is plugged in with the lid open.** On Dec 1 at 6:45 pm it was on battery at 53% with 2 h 22 min left. A closed lid sleeps whatever is running, and both of CI's unit-test runners are on this Mac. Only Colin can do this.
+2. **Main's browser run is green**, and no other pull request is waiting to merge into the files of step 1.
+3. **Errors are measured again** at the commit the run starts from. This plan's numbers are from `e33ae954`.
+4. **Other chats are checked.** An area another session is working in tonight is left out of tonight's list.
+5. **The usage card is read**, and the stop line below is set against it. Dec 1: 41% of the week used, six days to the reset.
+
+### The pipeline
+
+One session keeps the list. Builders do not choose their own order.
+
+- **Step 1 goes alone and must merge first.** Every later pull request needs its lists and its proof tool. It carries this plan, so builders read it from their own commit.
+- **Then lanes, three at a time.** A lane is one builder and one set of files: the small files, the pilot, or one area. Inside a lane the pull requests go one after another (fixes, gather, types), each opened only when the one before has merged.
+- **One list file per lane, not per area** (`scripts/typecheck-ratchet/small-files.json`, `pilot.json`, one per area). The small files come from every folder, so a list per area would have the small-files pull request edit every area's list.
+- **A type's name starts with its file's name** (`SendState`, `GradebookPageState`). A `@typedef` in one script file is known in every other, so two lanes that each named one `PageState` would both pass alone and fail together on main.
+- **A builder is done when its pull request has merged**, not when it opens. It waits on its own run, and deals with a red check as `docs/testing.md` says ("A red check"): read, reproduce on the Mac, sort, fix once, push once.
+- **Before its last push a builder merges `origin/main` once** and runs both type checks. They take under a second and catch what another lane merged.
+- **One heavy job on the Mac at a time** (a full browser run). Each builder has its own port and its own scratch folder.
+- **A pull request the proof passes on skips the browser run on the Mac.** `same-program.mjs` shows the program is the same, so the browser cannot behave differently; GitHub still runs the browser tests before the merge. This changes `docs/testing.md` ("every browser spec that loads a file you changed") for these pull requests only, and step 1 writes it there.
+
+### What merges without Colin, and what waits
+
+| Pull request                                                                      | Overnight                                                                 |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Declarations, lists, the proof tool                                               | Merges after an Opus review of the tool                                   |
+| Types (the proof passes)                                                          | Merges; the session runs the proof again itself                           |
+| Gather (`state.mjs --prove` passes)                                               | Merges; the session runs the proof again itself                           |
+| A fix that changes how code is written and nothing a teacher or student could see | Merges after an Opus review and a full browser run on the Mac             |
+| A fix that changes what anyone sees, a grade, or what is saved                    | Opened as a draft for Colin. Its file stays on the list; the lane goes on |
+| Anything into `production`, the live database, an edge function                   | Never. This plan needs none                                               |
+
+A file whose fix waits for Colin is left out of its area's types pull request and named in the morning report. One held file never holds its lane.
+
+### Tonight's order
+
+1. Step 1.
+2. The small files and the pilot, side by side.
+3. Areas, three at a time, **the busy ones first**: Assignments and rubrics, Student page, Phone. At night nobody else is in those files, and they hold only 15 of the 125 fixes between them. Then Dashboard and Class Settings, and Gradebook.
+4. **Reports and comments: its fixes are written and its types are not started** until Colin has seen the fixes. It holds 49 of the 125.
+
+Left out tonight: every file `claude/missing-counts-as` changes (`shared/data.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/page-view.js`, `s/student-data.js`, `shared/backup-restore.js`, `teacher/grading-setup-copy.js`). That takes out the Data layer and App frame areas until that branch lands.
+
+### When the line stops
+
+- **Main's browser run goes red.** Auto-merge is turned off on what is queued. One fix goes to the front. An unrelated failure gets one re-run, then is set aside (`@flaky`, an issue) and the line moves on.
+- **The same kind of failure happens twice.** The lane stops, the cause is named and fixed for every lane, then it restarts.
+- **A proof fails twice on one file.** The file is set aside and named in the report. Nothing is forced past a proof.
+- **Usage reaches the stop line: 70% of the week.** Builders finish the pull request they are on and start nothing new.
+- **The Mac is sleeping, or `git` fails with the developer-tools message.** The run stops and says so; it does not fall back to GitHub to find failures.
+
+### What is on disk
+
+- **The run sheet**: one file outside the repo's commits, with every lane, each pull request's number and state, and what is held. The session rewrites it at every change, so a session that is cut off can be picked up from it.
+- **The pace**: for each merged pull request, errors cleared, minutes from start to merge, and usage before and after. This is the measurement the pilot was for.
+- **The morning report** (`NIGHT-REPORT-<date>.md` in the project folder): what merged, what is a draft waiting for Colin and why, what was set aside, what is unfinished, the pace, and usage spent. Nothing is called done that is not merged.
+
+### Models tonight
+
+The session that keeps the list runs on Opus: it reads results and starts builders, and the Data layer (the one Fable review) is not in tonight's list. Builders are Sonnet; reviews of fixes and of the proof tool are Opus.
 
 ## How many pull requests
 
