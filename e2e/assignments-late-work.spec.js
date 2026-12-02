@@ -364,6 +364,7 @@ for (const rate of [1, 6])
     const datesMenu = page.locator('[data-alv-f="bulk:dates-menu"]');
     await expect(lateMenu).toHaveText('Late Work…');
     await expect(datesMenu).toHaveText('Dates…');
+    await expect(page.locator('.alv-bulk-btn')).toHaveText(['Late Work…', 'Dates…']);
     await expect(lateMenu.locator('svg')).toHaveCount(1);
     await expect(datesMenu.locator('svg')).toHaveCount(1);
 
@@ -462,6 +463,20 @@ test('Bulk Edit hides the student list, and Done Editing brings it back as it wa
   expect(await roster.locator('.student-name, [class*="name"]').allTextContents()).toEqual(names);
   // Focus goes to the ⋯ menu that opens Bulk Edit again, not to nothing.
   expect(await page.evaluate(() => document.activeElement.dataset.atb)).toBe('more');
+
+  // Leaving the page with Bulk Edit open finds the list where it was too.
+  await page.locator(scroller).evaluate(el => (el.scrollTop = 120));
+  await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
+  await expect(roster).toBeHidden();
+  await page.locator('.tb-seg-link[data-href="/dashboard"]').click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(roster).toBeVisible();
+  expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(120);
+  // Bulk Edit is still on when the page opens again: the list stays out of the way, and out of the keyboard's way.
+  await page.locator('.tb-seg-link[data-href="/assignments"]').click();
+  await expect(page.locator('tr[data-alv-row]').first()).toBeVisible();
+  await expect(roster).toBeHidden();
+  await expect.poll(() => roster.evaluate(el => getComputedStyle(el).visibility)).toBe('hidden');
 });
 
 for (const [w, h] of [

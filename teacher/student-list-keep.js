@@ -1,41 +1,32 @@
 // @ts-check
-/* student-list-keep.js — the student list kept as it was while a view hides it.
+/* student-list-keep.js — a view that takes the student list's room, and gives it back as it was.
 
-   Bulk Edit (teacher/assign-list.js) hides the student list while it is
-   open, as the Assignments calendar does (docs/plans/assignments-calendar-plan.md,
-   section A). The list is only hidden, by CSS while the view is on the page
-   (`.page-layout:has(.alv-page) #sidebar-mount`), so its order and the
-   student picked stay. A hidden list loses its scroll, so keep() notes it
-   before the view opens and restore() puts it back after it closes.
+   Any view whose root element carries `data-hides-student-list` hides the
+   student list beside the page while it is on the page
+   (teacher/student-list-keep.css). The list is folded to no width and made
+   invisible, not taken out of the layout, so its order, the student picked
+   and its scroll stay as they were: Done Editing, leaving the page or
+   switching class all find it where it was, with nothing to put back. A
+   reload starts the list at its top, as any reload does.
 
-   keep(focus): when focus was in the list, it moves to `focus` (a selector)
-   once the view is drawn, rather than to nothing. */
+   One thing needs a hand: where focus goes. Call hide(focus) just before
+   drawing such a view and the function it returns just after: if focus was
+   in the list, it moves to the `focus` selector rather than to nothing.
+
+   Bulk Edit (teacher/assign-list-bulk.js, its root .alv-page) uses it; the
+   Assignments calendar can too. */
 /** @type {any} */ (window).StudentListKeep = (function () {
   'use strict';
 
-  /** @type {{ el: Element, top: number }[]} */
-  var _scroll = [];
-
-  /** @param {string} [focus] */
-  function keep(focus) {
-    _scroll = [];
-    document.querySelectorAll('#sidebar-mount, #sidebar-mount *').forEach(function (el) {
-      if (el.scrollTop > 0) _scroll.push({ el: el, top: el.scrollTop });
-    });
+  /** @param {string} focus a selector for where focus goes if it was in the list */
+  function hide(focus) {
     var mount = document.getElementById('sidebar-mount');
     var inList = !!mount && mount.contains(document.activeElement);
     return function () {
-      var to = focus && inList ? /** @type {HTMLElement | null} */ (document.querySelector(focus)) : null;
+      var to = inList ? /** @type {HTMLElement | null} */ (document.querySelector(focus)) : null;
       if (to) to.focus({ preventScroll: true });
     };
   }
 
-  function restore() {
-    _scroll.forEach(function (k) {
-      if (k.el.isConnected) k.el.scrollTop = k.top;
-    });
-    _scroll = [];
-  }
-
-  return { keep: keep, restore: restore };
+  return { hide: hide };
 })();

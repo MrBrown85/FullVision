@@ -541,10 +541,16 @@
     });
     var cats = _categories(cid);
     var tints = {};
+    // Each module's and category's name, for the title a clipped cell shows.
+    var names = {};
     cats.forEach(function (c, i) {
       tints[c.id] = G.categoryTintByIndex(i, c.name).fg;
+      names[c.id] = c.name || 'Untitled';
     });
     var modules = G.getModules(cid) || [];
+    modules.forEach(function (/** @type {any} */ m) {
+      names[m.id] = m.name || 'Untitled';
+    });
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
     var work = G.AssignListWork.offered(cid);
     var pageOn = _studentPageOn(cid);
@@ -559,7 +565,7 @@
         return _sel.has(a.id);
       });
 
-    var out = '<div class="alv-page">' + formHtml;
+    var out = '<div class="alv-page" data-hides-student-list>' + formHtml;
     out += _filtersHtml(cid, modules, terms, rows.length, _all.length);
     out += '<div class="alv">' + _bulkHtml(cid, cats, modules, work) + _sortBarHtml();
     out += G.AssignListWork.reopenHtml(cid, _filters.closed ? rows : []);
@@ -597,8 +603,9 @@
       var dibels = G.isDibelsScored(a);
       var factor = G.getAssessmentWeight(a);
       var changed = _base[a.id] !== factor + '|' + cat;
-      var f = function (/** @type {string} */ k) {
-        return ' data-alv-f="' + id + ':' + k + '"';
+      /** @param {string} k @param {string} [tip] */
+      var f = function (k, tip) {
+        return ' data-alv-f="' + id + ':' + k + '"' + (tip ? ' title="' + G.esc(tip) + '"' : '');
       };
       out += '<tr data-alv-row="' + id + '"' + (_sel.has(a.id) ? ' class="is-ticked"' : '') + '>';
       out +=
@@ -626,7 +633,7 @@
         '<td class="alv-title-col">' +
         (a.isDraft ? '<span class="draft-badge">Draft</span>' : '') +
         '<input class="alv-title" data-alv-k="title"' +
-        f('title') +
+        f('title', title) +
         ' value="' +
         G.esc(title) +
         '" aria-label="Title" maxlength="200"></td>';
@@ -635,7 +642,7 @@
           '<td><select class="alv-cell' +
           (a.moduleId ? '' : ' is-empty') +
           '" data-alv-k="module"' +
-          f('module') +
+          f('module', names[a.moduleId]) +
           ' aria-label="Module">' +
           _opt('', 'No Module', !a.moduleId) +
           modules
@@ -654,7 +661,7 @@
           '"></span><select class="alv-cell' +
           (known ? '' : ' is-empty') +
           '" data-alv-k="category"' +
-          f('category') +
+          f('category', names[cat]) +
           ' aria-label="Category">' +
           (known ? '' : _opt('', dibels ? 'No Category' : 'Choose…', true)) +
           cats

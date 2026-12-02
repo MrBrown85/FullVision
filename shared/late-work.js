@@ -16,15 +16,7 @@
 
   var G = /** @type {any} */ (window);
 
-  /* Two icons the choices need that the app had not drawn yet. They join
-     LINE_ICONS (shared/constants.js is at its size limit), drawn the same way. */
   var ICONS = /** @type {Record<string, string>} */ (LINE_ICONS);
-  ICONS.calendar =
-    ICONS.calendar ||
-    _LINE_SVG + '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>';
-  ICONS.unlock =
-    ICONS.unlock ||
-    _LINE_SVG + '<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/></svg>';
 
   /** @typedef {{ value: string, label: string, icon: string }} Choice */
   /** @type {Choice[]} */

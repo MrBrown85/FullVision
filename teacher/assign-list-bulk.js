@@ -4,30 +4,33 @@
    docs/plans/assignments-calendar-plan.md, slice A2. On the bar over the
    ticked rows (AssignList's _bulkHtml), two menus with an icon on each item:
 
-   - Late Work…: shared/late-work.js's choices for every ticked row. Until a
-     Day… opens a date field in the bar whose earliest day is the latest due
-     date ticked, so no row's day falls before its own due date.
-   - Dates…: Set Due Date (a date field in the bar, as before), then All
-     Dates 1 Day Later, 1 Week Later, 1 Day Earlier and 1 Week Earlier. All
-     Dates moves each row's date assigned, due date and Until day together;
-     a row whose Late Work is anything else keeps it. A move that takes work
-     across a term's end asks first, as Bulk Edit's Date Assigned does
-     (GradeChange.moves and GradeChange.question).
+   - Late Work…: shared/late-work.js's choices for the ticked rows it
+     applies to (they take work and have a due date). Until a Day… opens a
+     date field in the bar whose earliest day is the latest of their due
+     dates, so no row's day falls before its own.
+   - Dates…: Set Due Date (a date field in the bar), then All Dates 1 Day
+     Later, 1 Week Later, 1 Day Earlier and 1 Week Earlier. All Dates moves
+     each row's date assigned, due date and Until day together; other Late
+     Work ('term' too) is kept. A move that takes work across a term's end
+     asks first (GradeChange.datesQuestion, on GradeChange.moves).
 
-   A bar's date field is saved only when the teacher commits it (Enter, or
-   leaving it), never while typing. Every change has the bar's Undo line.
+   Dates and Late Work are written together through moveAssessmentDates
+   (shared/data-assessment-dates.js), in the order the server accepts; Undo
+   puts every row back the same way, dates and setting exactly. A bar's
+   date field is saved only when committed (Enter, or leaving it), never
+   while typing. Every change has the bar's Undo line.
 
-   switchView(): the toolbar's Bulk Edit and Done Editing. Bulk Edit hides
-   the student list (teacher/assign-list-work.css), and Done Editing brings
-   it back as it was (teacher/student-list-keep.js). */
+   switchView(): the toolbar's Bulk Edit and Done Editing. Bulk Edit's page
+   (.alv-page, data-hides-student-list) hides the student list, which keeps
+   its place (teacher/student-list-keep.js); focus in it moves to Done
+   Editing, and Done Editing puts focus on ⋯. */
 /** @type {any} */ (window).AssignListBulk = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
-  var _S =
-    '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-  var LATER = _S + '<path d="M3 8h10M9 4l4 4-4 4"/></svg>';
-  var EARLIER = _S + '<path d="M13 8H3M7 4L3 8l4 4"/></svg>';
+  var ICONS = /** @type {Record<string, string>} */ (LINE_ICONS);
+  var LATER = ICONS.later;
+  var EARLIER = ICONS.earlier;
   var SHIFTS = [
     { days: 1, label: 'All Dates 1 Day Later', done: '1 day later', icon: LATER },
     { days: 7, label: 'All Dates 1 Week Later', done: '1 week later', icon: LATER },
@@ -116,7 +119,7 @@
     if (!_field) return '';
     var min = '';
     if (_field === 'until')
-      _pieces(cid, _ids).forEach(function (/** @type {any} */ a) {
+      _lateRows(cid).forEach(function (/** @type {any} */ a) {
         if (dueOf(a) > min) min = dueOf(a);
       });
     return (
@@ -157,7 +160,7 @@
           return _item('date', String(s.days), s.icon, s.label);
         }).join(''),
     );
-    return dates + late + _fieldHtml(cid);
+    return late + dates + _fieldHtml(cid);
   }
 
   /* ── Changing ────────────────────────────────────────────── */
@@ -168,11 +171,25 @@
     G.AssignList.redraw(false, focus);
   }
 
+  /* The ticked rows Late Work applies to: they take work and have a due date. */
+  /** @param {string} cid */
+  function _lateRows(cid) {
+    return _pieces(cid, _ids).filter(function (/** @type {any} */ a) {
+      return G.LateWork.applies(cid, a);
+    });
+  }
+
   /** @param {string} cid @param {string} value @param {string} [day] */
   function setLate(cid, value, day) {
-    var before = G.LateWork.set(cid, _ids, value, day);
+    var ids = _lateRows(cid).map(function (/** @type {any} */ a) {
+      return a.id;
+    });
+    var before = G.LateWork.set(cid, ids, value, day);
     var n = Object.keys(before).length;
-    if (!n) return G.AssignList.redraw(false, 'bulk:late-menu');
+    if (!n) {
+      _field = null;
+      return G.AssignList.redraw(false, 'bulk:late-menu');
+    }
     _done(
       'Set Late Work for ' + _plural(n) + '.',
       function () {
@@ -182,75 +199,82 @@
     );
   }
 
+  /* Each piece's three dates and Late Work as stored, for moveAssessmentDates. */
+  /** @param {string} cid @param {any} a */
+  function _now(cid, a) {
+    var w = G.getAssessmentStudentWork(cid, a.id, true);
+    return { dateAssigned: dateOf(a), dueDate: dueOf(a) || null, afterDue: w.after_due, acceptUntil: w.accept_until };
+  }
+
+  /* Moves each piece to `to[id]` through shared/data-assessment-dates.js,
+     which sends the dates and Late Work in the order the server takes them.
+     Signed in, a Late Work write that must follow the dates is queued a
+     step later, so the page is drawn again once all are queued. */
+  /** @param {string} cid @param {Record<string, any>} to */
+  function _move(cid, to) {
+    var all = Object.keys(to).map(function (id) {
+      return G.moveAssessmentDates(cid, id, to[id]);
+    });
+    Promise.all(all).then(function () {
+      if (G.AssignList.on()) G.AssignList.redraw(false, null);
+    });
+  }
+
+  /* Puts every piece back exactly: its dates and its Late Work. */
+  /** @param {string} cid @param {Record<string, any>} before */
+  function _undoTo(cid, before) {
+    return function () {
+      _move(cid, before);
+    };
+  }
+
   /** @param {string} cid @param {string} day */
   function setDue(cid, day) {
-    var ids = _ids.slice();
-    var before = G.AssignList.setField(cid, ids, 'due', day);
-    _done(
-      'Set Due Date for ' + _plural(ids.length) + '.',
-      function () {
-        Object.keys(before).forEach(function (id) {
-          G.AssignList.setField(cid, [id], 'due', before[id]);
-        });
-      },
-      'bulk:dates-menu',
-    );
+    var pieces = _pieces(cid, _ids);
+    /** @type {Record<string, any>} */
+    var before = {};
+    /** @type {Record<string, any>} */
+    var to = {};
+    pieces.forEach(function (/** @type {any} */ a) {
+      before[a.id] = _now(cid, a);
+      to[a.id] = { dueDate: day };
+    });
+    _move(cid, to);
+    _done('Set Due Date for ' + _plural(pieces.length) + '.', _undoTo(cid, before), 'bulk:dates-menu');
   }
 
   /* Every date of the ticked rows `n` days later (or earlier): date
-     assigned, due date and an Until day. Late Work is written before the
-     due date when moving later and after it when moving earlier, so a last
-     day is never before its due date on the way (shared/data-work-until.js). */
-  /** @param {string} cid @param {Record<string, { date: string, due: string, until: string }>} to @param {boolean} later */
-  function _writeDates(cid, to, later) {
-    function late() {
-      Object.keys(to).forEach(function (id) {
-        if (to[id].until) G.LateWork.set(cid, [id], 'until', to[id].until);
-      });
-    }
-    if (later) late();
-    var list = G.getAssessments(cid);
-    list.forEach(function (/** @type {any} */ a) {
-      var t = a && to[a.id];
-      if (!t) return;
-      a.date = t.date;
-      a.dateAssigned = t.date;
-      a.dueDate = t.due || undefined;
-    });
-    G.saveAssessments(cid, list);
-    if (!later) late();
-  }
-
+     assigned, due date and an Until day. Other Late Work ('term' too) is
+     kept. A move that takes work across a term's end asks first. */
   /** @param {string} cid @param {number} n */
   function moveDates(cid, n) {
     var pieces = _pieces(cid, _ids);
     if (!pieces.length) return;
-    /** @type {Record<string, { date: string, due: string, until: string }>} */
-    var from = {};
-    /** @type {Record<string, { date: string, due: string, until: string }>} */
+    /** @type {Record<string, any>} */
+    var before = {};
+    /** @type {Record<string, any>} */
     var to = {};
+    /** @type {Record<string, string>} */
+    var assigned = {};
     pieces.forEach(function (/** @type {any} */ a) {
-      var until = G.LateWork.untilDay(cid, a.id);
-      from[a.id] = { date: dateOf(a), due: dueOf(a), until: until };
-      to[a.id] = { date: shift(dateOf(a), n), due: shift(dueOf(a), n), until: until ? shift(until, n) : '' };
+      var now = _now(cid, a);
+      before[a.id] = now;
+      to[a.id] = { dateAssigned: shift(now.dateAssigned, n), dueDate: now.dueDate ? shift(now.dueDate, n) : null };
+      if (now.afterDue === 'until' && now.acceptUntil) to[a.id].acceptUntil = shift(now.acceptUntil, n);
+      assigned[a.id] = to[a.id].dateAssigned;
     });
     var s = SHIFTS.filter(function (x) {
       return x.days === n;
     })[0];
     function go() {
-      _writeDates(cid, to, n > 0);
+      _move(cid, to);
       _done(
         'Moved all dates ' + s.done + ' for ' + _plural(pieces.length) + '.',
-        function () {
-          _writeDates(cid, from, n < 0);
-        },
+        _undoTo(cid, before),
         'bulk:dates-menu',
       );
     }
-    var hit = pieces.filter(function (/** @type {any} */ a) {
-      return G.GradeChange.moves(cid, a, 'date', to[a.id].date);
-    });
-    var ask = hit.length ? G.GradeChange.question(cid, [hit[0]], 'date', to[hit[0].id].date, true) : null;
+    var ask = G.GradeChange.datesQuestion(cid, pieces, assigned, s.label);
     if (!ask || typeof G.showConfirm !== 'function') return go();
     G.AssignList.redraw(false, 'bulk:dates-menu');
     G.showConfirm(ask.title, ask.message, ask.ok, 'primary', go);
@@ -323,11 +347,10 @@
   /** @param {boolean} list */
   function switchView(list) {
     if (list === G.AssignList.on()) return;
-    var after = list ? G.StudentListKeep.keep('.atb-end [data-alv-view="cards"]') : null;
+    var after = list ? G.StudentListKeep.hide('.atb-end [data-alv-view="cards"]') : null;
     G.AssignList.setView(list);
     if (G.PageAssignments) G.PageAssignments.render();
     if (after) return after();
-    G.StudentListKeep.restore();
     var more = /** @type {HTMLElement | null} */ (document.querySelector('.atb-more-wrap [data-atb="more"]'));
     if (more) more.focus({ preventScroll: true });
   }

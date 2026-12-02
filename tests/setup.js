@@ -227,6 +227,7 @@ load('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 load('shared/website-ask.js');
 load('shared/constants.js');
+load('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
 // Only those two are taken from it here, run inside a function so nothing
 // else of the file becomes global: seeding stays the stub above, and a test
@@ -255,6 +256,7 @@ load('shared/data-student-records.js');
 load('shared/data-student-cards.js');
 load('shared/data-work-until.js');
 load('shared/data-student-work.js');
+load('shared/data-assessment-dates.js');
 load('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');

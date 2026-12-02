@@ -51,7 +51,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     its assessment form's competency picker (Choose Competencies, the Codes and List views, the focus box and type to narrow) is `assign-competency-picker.js`;
     the descriptor bar (a rubric level's or a competency level's wording while it is hovered, focused or held, on the class grid and in the grader) is `assign-descriptor-bar.js`.
     Its toolbar (Search with Filter in its end, Show, the filter chips, ⋯ and + New Assessment with its ▾) is `assign-toolbar.js`, with Show's rules in `assign-show.js`.
-    Bulk Edit (⋯ → Bulk Edit, one row per assessment) is `assign-list.js`; its Students Send and Late Work columns, the Closed filter and Reopen are `assign-list-work.js`, styled by `assign-list-work.css`; the bar's Late Work… and Dates… menus and the way in and out are `assign-list-bulk.js`, and the student list it hides comes back as it was through `student-list-keep.js`.
+    Bulk Edit (⋯ → Bulk Edit, one row per assessment) is `assign-list.js`; its Students Send and Late Work columns, the Closed filter and Reopen are `assign-list-work.js`, styled by `assign-list-work.css`; the bar's Late Work… and Dates… menus and the way in and out are `assign-list-bulk.js`, and it hides the student list, which stays as it was, through `student-list-keep.js` and `student-list-keep.css` (any view marked `data-hides-student-list`).
     a recording in the grader (behind the build flag `recordings`; AssignGraderWork asks `GraderAudio.has` and takes its pane, bar and mount, so there is no per-kind switch) is `grader-audio.js` (the pane, the memory kept on the device), with `grader-audio-model.js` and `grader-audio-keymap.js` (the pure parts, unit tested), `grader-audio-html.js`, `grader-audio-play.js` (the player and what it paints), `grader-audio-comments.js` (comments at a moment, the ▶ chip on a rubric card), `grader-audio-events.js` and `grader-audio-keys.js` (clicks and keys), `grader-audio-link.js` (a link in place of a recording) and `grader-audio-again.js` (a recording sent again) and, for more than six parts or more than two people, `grader-audio-group.js` (the header, All Parts and Who Spoke; the pure parts in `grader-audio-group-model.js`), styled by `grader-audio.css` and `grader-audio-group.css`; the Transcript panel under its comments (the students' transcript or one made on the teacher's own computer by `shared/transcribe.js`; it hooks in with three one-line calls) is `grader-transcript.js` with `grader-transcript-model.js` (pure, unit tested), `grader-transcript-html.js`, `grader-transcript-run.js` and `grader-transcript-events.js`, styled by `grader-transcript.css`;
   - `page-student.js`;
     its Overview's Your Competencies (the level split, Strongest and Next to Work On, and the ranking the Competencies tab's line shares) is `student-comps.js`;
@@ -175,6 +175,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - Supabase SDK (`vendor/supabase.min.js`)
 - `shared/supabase.js`
 - `shared/constants.js`
+- `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, unlock, later, earlier)
 - `shared/reporting-term-presets.js`
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data.js`
@@ -190,6 +191,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 - `shared/data-work-until.js` (a last day for sending never before the due date: Until a day before it reads and saves as Yes, Marked Late)
 - `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
+- `shared/data-assessment-dates.js` (an assessment's dates and its Late Work moved together: the two writes sent one after the other, in the order the server accepts)
 - `shared/late-work.js` (Late Work: its choices with their words and icons, the words for one piece's setting, whether students can send to a piece today, and setting it)
 - `shared/data-teacher-writing.js` (a teacher hands in writing for a student: Add Work with a Word file, and the Word file itself kept and downloaded)
 - `shared/data-handout-files.js` (handouts on an assessment: a handout file, a web page, a text file or an EPUB, added, uploaded to its own bucket and opened; and a PDF handout's page opened)

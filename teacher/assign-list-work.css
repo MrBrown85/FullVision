@@ -63,9 +63,3 @@
 .alv-bulk-btn[aria-expanded='true'] {
   border-color: var(--active);
 }
-
-/* Bulk Edit takes the student list's room while it is open; the list is
-   only hidden, so it comes back as it was (teacher/student-list-keep.js). */
-.page-layout:has(.alv-page) #sidebar-mount {
-  display: none;
-}
