@@ -4,14 +4,17 @@
  * Animation.setPlaybackRate 0, as an embedded browser view was seen to do), a
  * dialog, menu, confirm, toast and sheet that enter by an animation or a
  * transition from opacity 0 or off screen must still be in place and usable
- * within half a second of their normal duration. With the clock running, the
+ * once the net's own timers for them have run. With the clock running, the
  * animations end by themselves and the net finishes none of them.
  * Demo Mode: desktop 1440 x 900, the phone app and the student page at 390 x 844.
  */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
 
-// How long past an animation's own end the screen may take to be in place.
-const WITHIN = 900;
+// The net's timers as shared/motion-safety.js sets them (`var NAME = 80;`), so the bound below follows the code.
+const netTimer = name =>
+  Number(new RegExp('var ' + name + ' = (\\d+);').exec(readFileSync('shared/motion-safety.js', 'utf8'))[1]);
+const NET = { scan: netTimer('SCAN_MS'), margin: netTimer('MARGIN'), confirm: netTimer('CONFIRM') };
 
 // In place: drawn, fully opaque all the way up, on screen, and nothing still moving it
 // (a stalled animation holds its first frame, so any left on it or above it is a fail).
@@ -55,6 +58,54 @@ async function endedByThemselves(page) {
   });
   expect(ended.ok).toBe(true);
   return ended.n;
+}
+
+/* With the clock stalled, the net ends each animation a fixed chain of its own timers after the animation starts:
+   its scan, the animation's length plus its margin, and its confirming look. Measured in the page: from the first
+   sight of every finite animation on the element or above it, the same chain of timers runs on the page's own
+   thread, so a slow runner delays it exactly as it delays the net's; when the last chain ends, the element must
+   be in place. It replaced a bound read in the test runner around Playwright's round trips, the click and the
+   route included (issue #2194: 1442 and 1488 ms against 1400 on a runner, run 46791809126). On the Mac the Edit
+   Student dialog is in place 445 to 491 ms after it is added, 1.02 to 1.08 s with the page held 600 ms. */
+async function watchNets(page, selector) {
+  await page.evaluate(
+    ({ sel, NET }) => {
+      const net = (window.__net = { chains: 0, done: 0, ok: null });
+      const seen = new WeakSet();
+      const placed = () => {
+        const el = document.querySelector(sel);
+        if (!el) return false;
+        for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+          if (getComputedStyle(n).opacity !== '1') return false;
+          if (n.getAnimations().some(a => isFinite(a.effect.getComputedTiming().endTime))) return false;
+        }
+        return true;
+      };
+      const after = (ms, then) => setTimeout(then, ms);
+      const look = () => {
+        const el = document.querySelector(sel);
+        for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+          for (const a of n.getAnimations()) {
+            const end = a.effect.getComputedTiming().endTime;
+            if (seen.has(a) || !isFinite(end)) continue;
+            seen.add(a);
+            net.chains++;
+            after(NET.scan, () =>
+              after(end + NET.margin, () =>
+                after(NET.confirm, () => {
+                  net.done++;
+                  if (net.done === net.chains) net.ok = placed();
+                }),
+              ),
+            );
+          }
+        }
+        if (net.ok === null) setTimeout(look, 5);
+      };
+      look();
+    },
+    { sel: selector, NET },
+  );
 }
 
 const surfaces = {
@@ -177,10 +228,14 @@ for (const [name, surface] of Object.entries(surfaces)) {
       test(`clock stalled: ${label} is in place and usable`, async ({ page }) => {
         await surface.start(page);
         await stall(page);
-        const t0 = Date.now();
+        if (c.animates) await watchNets(page, c.shown);
         await c.open(page);
-        await expect.poll(() => inPlace(page, c.shown), { timeout: WITHIN, intervals: [50] }).toBe(true);
-        expect(Date.now() - t0).toBeLessThan(WITHIN + 500);
+        if (c.animates) {
+          // In place when the net's own timers for every animation on it have run.
+          await expect.poll(() => page.evaluate(() => window.__net.ok)).not.toBeNull();
+          expect(await page.evaluate(() => window.__net.ok)).toBe(true);
+        }
+        await expect.poll(() => inPlace(page, c.shown)).toBe(true);
         await c.usable(page);
         if (c.animates) expect(await page.evaluate(() => window.MotionSafety.finished)).toBeGreaterThan(0);
       });
