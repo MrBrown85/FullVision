@@ -115,13 +115,28 @@ describe('the first row', () => {
     expect(w.students_send).toBe('photos');
   });
 
-  it('No on the first row, or a quiz, takes the recording back', () => {
-    const w = form({ ...BASE, students_send: 'photos', takes_recording: true });
-    expect(AssignFormRec.set('students_send', 'nothing', w)).toBe(false);
-    expect(w.takes_recording).toBe(false);
-    const q = form({ ...BASE, students_send: 'photos', takes_recording: true });
-    AssignFormRec.set('students_send', 'quiz', q);
-    expect(q.takes_recording).toBe(false);
+  it('No keeps every tick, so Yes brings a recording-only piece back as it was', () => {
+    const w = form({
+      ...BASE,
+      students_send: 'photos',
+      takes_photos: false,
+      takes_writing: false,
+      takes_recording: true,
+    });
+    expect(press(w, 'students_send', 'nothing')).toBe(false);
+    w.students_send = 'nothing'; // what the page does next
+    expect(w.takes_recording).toBe(true);
+    press(w, 'students_send', 'yes');
+    expect(ticked(list(w))).toEqual(['recording']);
+    expect(AssignFormRec.forSave(w)).toMatchObject({ students_send: 'photos', takes_recording: true });
+  });
+
+  it('a new quiz saves neither a recording nor groups; an existing piece keeps what it holds', () => {
+    window.QuizBuilder = { chosen: () => 'quiz', picked: () => true };
+    const fresh = { ...form({ ...BASE, takes_recording: true, self_groups: 'yes' }), _collabWas: null };
+    expect(AssignFormRec.forSave(fresh)).toMatchObject({ takes_recording: false, self_groups: 'no' });
+    const kept = { ...form({ ...BASE, takes_recording: true, self_groups: 'yes' }), _collabWas: 'individual' };
+    expect(AssignFormRec.forSave(kept)).toMatchObject({ takes_recording: true, self_groups: 'yes' });
   });
 });
 
@@ -177,9 +192,10 @@ describe('the rows on Yes', () => {
     expect(list(w, { collab: 'group' })).toMatch(/aria-checked="true"[^>]*data-field="rec_per" data-value="all"/);
     press(w, 'rec_per', 'each');
     expect(w.rec_target).toBe('each');
-    // Individual again: Each Student goes back to In All.
+    // Drawing changes nothing: an Individual piece stored with Each Student keeps it until the control is pressed.
     list(w, { collab: 'individual' });
-    expect(w.recording_minutes_per).toBe('all');
+    expect(w.recording_minutes_per).toBe('each');
+    expect(AssignFormRec.forSave(w).recording_minutes_per).toBe('each');
     press(w, 'rec_typed', '1');
     press(w, 'rec_len', 'down');
     expect(w).toMatchObject({ recording_minutes: null, rec_target: 'none' });
@@ -199,6 +215,24 @@ describe('the rows on Yes', () => {
     press(term, 'late', 'no');
     press(term, 'late', 'yes');
     expect(term.after_due).toBe('term');
+  });
+
+  it('refuse a close date before the due date: the answer keeps what it held and the box says why', () => {
+    const w = form({ ...BASE, students_send: 'photos', after_due: 'until', accept_until: '2026-12-04' });
+    expect(AssignFormCard.closeDate(w, '2026-11-10', '2026-11-20')).toBe(true);
+    expect(w).toMatchObject({ after_due: 'until', accept_until: '2026-12-04' });
+    let html = list(w, { due: '2026-11-20' });
+    expect(html).toContain('value="2026-11-10" aria-invalid="true"');
+    expect(html).toContain('Choose the due date or a later day.');
+    AssignFormCard.closeDate(w, '2026-11-27', '2026-11-20');
+    expect(w).toMatchObject({ after_due: 'until', accept_until: '2026-11-27' });
+    expect(list(w, { due: '2026-11-20' })).not.toContain('aria-invalid');
+    // The due date moved past it: said on the form, before Save.
+    html = list(w, { due: '2026-12-01' });
+    expect(html).toContain('value="2026-11-27" aria-invalid="true"');
+    // No takes the box away, and its complaint.
+    press(w, 'late', 'no');
+    expect(list(w, { due: '2026-12-01' })).not.toContain('aria-invalid');
   });
 
   it('have no blue blocks, no New tags and no Who Sends', () => {
@@ -235,8 +269,15 @@ describe('the group switches', () => {
       html = AssignFormGroups.html(w);
       expect(html).toContain('Students Make Their Own Pairs');
       expect(html).not.toContain('How Many in a Group?');
+      // Made a pair on this form: no size. A pair stored with a size (the old form offered one) keeps it.
       AssignFormGroups.forSave(w);
       expect(w.self_group_max).toBe(null);
+      const pair = {
+        ...form({ ...BASE, students_send: 'photos', self_groups: 'yes', self_group_max: 4 }),
+        _collabWas: 'pair',
+      };
+      AssignFormGroups.forSave(pair);
+      expect(pair.self_group_max).toBe(4);
     } finally {
       delete window.AssignCollab;
     }

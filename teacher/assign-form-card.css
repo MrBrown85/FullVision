@@ -81,6 +81,12 @@
   }
 }
 
+/* While a saved quiz is read, the answers wait, with nothing moving (teacher/quiz-builder.js). */
+.af-card-work[aria-busy='true'] .af-sw-list {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
 /* One choice of two: the app's segmented control, the full answer width, fixed halves. */
 .af-sw-seg {
   display: grid;
@@ -216,6 +222,22 @@
 .af-sw-step-val.is-any {
   color: var(--text-2);
   font-weight: 500;
+}
+.af-sw-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.af-sw-field .af-category-hint {
+  margin: 0;
+}
+/* Invalid: the form's own field style (.af-input[aria-invalid] and the hint under it, teacher/assignments.css). */
+.af-card .af-sw-date[aria-invalid='true'] {
+  border-color: var(--score-1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--score-1) 18%, transparent);
+}
+.af-sw-date[aria-invalid='true'] + .af-category-hint {
+  color: var(--score-1);
 }
 .af-card .af-sw-date {
   width: 224px;

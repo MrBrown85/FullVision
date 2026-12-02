@@ -132,6 +132,73 @@ test('at rest one row; on Yes the five ticks, the late row and the feedback row,
   expect((await kept(page, aid)).after_due).toBe('stop');
 });
 
+test('a close date before the due date is refused, said in the field, and holds the Save', async ({ page }) => {
+  const aid = await openForm(page);
+  await setDue(page, '2026-11-20');
+  await press(page, 'students_send', 'yes');
+  const box = card(page).locator('#af-accept-until');
+  await box.fill('2026-11-10');
+  await box.dispatchEvent('change');
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await expect(card(page).locator('#af-accept-until-hint')).toHaveText('Choose the due date or a later day.');
+  await page.locator('[data-action="saveEditAssess"]').click();
+  // Not saved: the form stays, the keyboard is on the box.
+  await expect(page.locator('#af-title')).toBeVisible();
+  await expect(box).toBeFocused();
+  await box.fill('2026-11-27');
+  await box.dispatchEvent('change');
+  await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+  await save(page);
+  expect(await kept(page, aid)).toMatchObject({ after_due: 'until', accept_until: '2026-11-27' });
+  // The due date moved past it in the top card: the card says so before Save.
+  await editForm(page, aid);
+  await setDue(page, '2026-12-01');
+  await expect(card(page).locator('#af-accept-until')).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(page.locator('#af-title')).toBeVisible();
+});
+
+test('No keeps the ticks: Yes again brings a recording-only piece back as it was', async ({ page }) => {
+  const aid = await openForm(page);
+  await press(page, 'students_send', 'yes');
+  await tick(page, 'recording').click();
+  await tick(page, 'photos').click();
+  await tick(page, 'files').click();
+  await tick(page, 'writing').click();
+  await expect(card(page).locator('.af-sw-kind[aria-checked="true"]')).toHaveText(['Recording']);
+  await press(page, 'students_send', 'nothing');
+  await press(page, 'students_send', 'yes');
+  await expect(card(page).locator('.af-sw-kind[aria-checked="true"]')).toHaveText(['Recording']);
+  await press(page, 'students_send', 'nothing');
+  await save(page);
+  expect(await kept(page, aid)).toMatchObject({ students_send: 'nothing', takes_recording: true, takes_photos: false });
+  // A No piece is not shown as taking a recording.
+  await expect(page.locator('#ac-' + aid + ' .aa-chip')).toHaveCount(0);
+});
+
+test('with both flags off: no Recording or Link tick, no group switch, and a saved recording is kept', async ({
+  page,
+}) => {
+  const aid = await openForm(page);
+  await press(page, 'students_send', 'yes');
+  await tick(page, 'recording').click();
+  await save(page);
+  // The device that turned both off (?fv-build-off=recordings,workTogether).
+  await page.evaluate(() => {
+    localStorage.setItem('fv-build-recordings', '0');
+    localStorage.setItem('fv-build-workTogether', '0');
+  });
+  await page.reload();
+  await editForm(page, aid);
+  await expect(card(page).locator('.af-sw-kind')).toHaveText(['Photos', 'Files', 'Text Editor']);
+  await expect(page.locator('#af-own-groups')).toHaveCount(0);
+  await expect(peek(page)).not.toContainText('Record Here');
+  await expect(peek(page)).not.toContainText('Work Together');
+  await tick(page, 'files').click();
+  await save(page);
+  expect(await kept(page, aid)).toMatchObject({ students_send: 'photos', takes_recording: true });
+});
+
 test('the late row needs a due date, and a late value it does not offer is kept until the row is pressed', async ({
   page,
 }) => {

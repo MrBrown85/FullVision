@@ -105,8 +105,7 @@
     );
   }
 
-  /* The card (docs/plans/student-work-card-plan.md): its rows are teacher/assign-form-card.js's, the student's ways
-     in teacher/assign-form-peek.js's. A quiz has its own card (teacher/quiz-builder.js): this one stays out of view. */
+  /* The card (docs/plans/student-work-card-plan.md): rows in assign-form-card.js; a quiz's card stays out of view. */
   // html-safe: built by AssignFormCard.listHtml and _workPeekHtml, which escape every value
   function _formWorkCardHtml(cid) {
     var w = pageState._formWork;
@@ -252,7 +251,6 @@
     var sel = focusSel || '.af-card-work [data-field="' + field + '"][data-value="' + value + '"]';
     if (AssignFormGroups.press(field, value, w) || AssignFormCard.press(field, value, w))
       return _refreshFormWorkCard(sel);
-    if (AssignFormRec.set(field, value, w)) return;
     var again = function () {
       _setFormWork(field, value);
     };
@@ -269,7 +267,9 @@
   // The Assignment Close Date: a day is Until it; an empty box keeps it open (Yes, Marked Late).
   function _setFormWorkUntil(el) {
     if (!pageState._formWork || !el) return;
-    if (AssignFormCard.closeDate(pageState._formWork, String(el.value || ''))) _refreshFormWorkCard('#af-accept-until');
+    var due = /** @type {any} */ (document.getElementById('af-due') || {}).value || '';
+    if (AssignFormCard.closeDate(pageState._formWork, String(el.value || ''), due))
+      _refreshFormWorkCard('#af-accept-until');
   }
 
   function _formWorkDemo() {
@@ -687,11 +687,11 @@
       });
   }
 
-  /* Before a save: a PDF still being read holds it until it is in the
-     list, and an address typed in the open link row is added (or, when it
-     is not a web address, holds the save with the reason), so neither is
-     lost. */
+  /* Before a save: a close date before the due date holds it (teacher/assign-form-card.js); a PDF still being read
+     holds it until it is in the list; an address typed in the open link row is added (or, when it is not a web
+     address, holds the save with the reason), so nothing is lost. */
   function _formResBusy() {
+    if (AssignFormCard.holdSave(pageState._formWork)) return true;
     if (!pageState._formRes) return false;
     if (pageState._formRes.busy) {
       _formResSay('The file is still being read. Save once it is in the list.');

@@ -170,11 +170,6 @@
   /** @param {any} w @param {string} collab */
   function lengthHtml(w, collab) {
     var n = w.recording_minutes;
-    // Each Student is for a pair or a group only.
-    if (collab === 'individual' && w.recording_minutes_per === 'each') {
-      w.recording_minutes_per = 'all';
-      setMinutes(w, n);
-    }
     var step =
       '<div class="af-sw-step">' +
       '<button type="button" class="af-sw-step-btn" aria-label="One Minute Less" data-action="setFormWork" data-field="rec_len" data-value="down"' +
@@ -225,15 +220,22 @@
     ];
     if (yes) {
       var day = w.after_due === 'until' ? w.accept_until || '' : '';
+      var bad = earlyDay(w, due);
       rows.push(
         rowHtml(
           'af-sw-q-until',
           'Assignment Close Date (optional)',
-          '<input type="date" class="af-sw-date" id="af-accept-until" data-action-change="setFormWorkUntil" min="' +
+          '<div class="af-sw-field"><input type="date" class="af-sw-date" id="af-accept-until" data-action-change="setFormWorkUntil" min="' +
             esc(due) +
             '" value="' +
-            esc(day) +
-            '">',
+            esc(bad || day) +
+            '"' +
+            (bad ? ' aria-invalid="true" aria-describedby="af-accept-until-hint"' : '') +
+            '>' +
+            (bad
+              ? '<p class="af-category-hint" id="af-accept-until-hint">Choose the due date or a later day.</p>'
+              : '') +
+            '</div>',
           { sub: true, label: 'af-accept-until' },
         ),
       );
@@ -322,7 +324,7 @@
       if (w.students_send === 'nothing') w.students_send = w._sendWas || 'photos_files';
     } else if (field === 'students_send' && value === 'nothing') {
       if (w.students_send !== 'nothing') w._sendWas = w.students_send;
-      return false; // teacher/assign-form-rec.js takes the recording back, as before
+      return false; // No changes the first row only: the ticks are kept for Yes again (the plan's Data section)
     } else if (field === 'kind') toggle(value, w);
     else if (field === 'rec_len') {
       var n = w.recording_minutes;
@@ -335,6 +337,7 @@
       w.recording_minutes_per = value;
       setMinutes(w, w.recording_minutes);
     } else if (field === 'late' && value === 'no') {
+      w._untilBad = '';
       if (w.after_due !== 'stop') w._lateWas = { after_due: w.after_due, accept_until: w.accept_until };
       w.after_due = 'stop';
     } else if (field === 'late' && value === 'yes') {
@@ -343,15 +346,35 @@
     return true;
   }
 
-  /** The Assignment Close Date as typed: a day is Until it, an empty box is Keep. @param {any} w @param {string} v */
-  function closeDate(w, v) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+  /** The Assignment Close Date as typed: a day is Until it, an empty box is Keep, a day before the due date is
+      refused (the answer keeps what it held). @param {any} w @param {string} v @param {string} due */
+  function closeDate(w, v, due) {
+    w._untilBad = '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v) && due && v < due) w._untilBad = v;
+    else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
       w.after_due = 'until';
       w.accept_until = v;
     } else if (!v) {
       w.after_due = 'keep';
       w.accept_until = null;
     } else return false;
+    return true;
+  }
+
+  /* A close date before the due date: one typed (the answer keeps what it held, the box shows the day and says why),
+     or a set one the due date has since moved past. The server would quietly make either "stays open"; the form says
+     so first and will not save until it is changed. '' when there is none. @param {any} w @param {string} due */
+  function earlyDay(w, due) {
+    if (!due || w.students_send === 'nothing' || w.after_due === 'stop') return '';
+    if (w._untilBad) return w._untilBad;
+    return w.after_due === 'until' && w.accept_until && w.accept_until < due ? w.accept_until : '';
+  }
+
+  /* Before a save: true (and the keyboard on the box) while the close date is before the due date. @param {any} w */
+  function holdSave(w) {
+    var due = /** @type {any} */ (document.getElementById('af-due') || {}).value || '';
+    if (!w || !document.getElementById('af-accept-until') || !earlyDay(w, due)) return false;
+    /** @type {any} */ (document.getElementById('af-accept-until')).focus();
     return true;
   }
 
@@ -366,6 +389,7 @@
     listHtml: listHtml,
     press: press,
     closeDate: closeDate,
+    holdSave: holdSave,
     kinds: kinds,
     icon: icon,
     START_MINUTES: START_MINUTES,

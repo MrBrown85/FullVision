@@ -132,9 +132,9 @@
     return true;
   }
 
-  /* Before a save: a pair keeps no size. @param {any} w */
+  /* Before a save: a piece made a pair on this form keeps no size; a pair stored with one keeps it. @param {any} w */
   function forSave(w) {
-    if (w && 'self_groups' in w && collab() === 'pair') setMax(w, null);
+    if (w && 'self_groups' in w && collab() === 'pair' && w._collabWas !== 'pair') setMax(w, null);
   }
 
   var FOCUS = { on: '#af-own-on', perm: '#af-own-perm', max: '#af-own-max' };

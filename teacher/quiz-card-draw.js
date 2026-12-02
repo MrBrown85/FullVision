@@ -617,13 +617,13 @@ var QuizCardDraw = (function () {
       );
     }
 
-    /* A quiz starts from New Quiz; Remove Quiz takes it off (asking first when it has saved questions). It ends the head. */
+    /* The head's last button, and its end: Remove Quiz, gone once a student has answered (the server keeps it). */
     function _removeHtml() {
-      var icon = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.trash : '';
+      var btn = '<button type="button" class="btn btn-ghost quiz-remove" data-quiz-act="answer" data-value="nothing">';
+      var off = S.qs.some((/** @type {any} */ q) => q.answered);
       return (
-        '<button type="button" class="btn btn-ghost quiz-remove" data-quiz-act="answer" data-value="nothing">' +
-        icon +
-        'Remove Quiz</button>'
+        (off ? '' : btn + (typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.trash : '') + 'Remove Quiz</button>') +
+        '</span></div>'
       );
     }
 

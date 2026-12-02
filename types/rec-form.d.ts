@@ -1,7 +1,6 @@
 // Globals for the rec-form slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
 declare var AssignFormRec: {
   seed(saved: any, out: any): any;
-  set(field: string, value: string, w: any): boolean;
   togOn(w: any): boolean;
   kindsLive(): boolean;
   forSave(w: any): any;

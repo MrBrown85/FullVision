@@ -206,6 +206,139 @@ describe('saving the Student Work answers, signed in', () => {
     }
   });
 
+  /* Saved untouched, a piece sends nothing: no field differs from what was stored. One row per stored variant. */
+  const STORED = [
+    [
+      'No, holding a recording, a link and 5 minutes',
+      'individual',
+      { students_send: 'nothing', takes_recording: true, takes_link: true, recording_minutes: 5 },
+    ],
+    [
+      'Individual, Each Student and 10 minutes',
+      'individual',
+      { students_send: 'photos_files', takes_recording: true, recording_minutes: 10, recording_minutes_per: 'each' },
+    ],
+    [
+      'Group, no limit, Each Student',
+      'group',
+      {
+        students_send: 'photos',
+        takes_recording: true,
+        recording_minutes: null,
+        recording_minutes_per: 'each',
+        group_work: 'group',
+      },
+    ],
+    [
+      'Pair, students make pairs, a size from the old form',
+      'pair',
+      { students_send: 'photos', self_groups: 'yes', self_group_max: 4, group_work: 'group' },
+    ],
+    ['Group stored as Each Student', 'group', { students_send: 'photos_files', group_work: 'each', self_groups: 'ok' }],
+    ['No, students make groups', 'individual', { students_send: 'nothing', self_groups: 'ok', self_group_max: 3 }],
+    [
+      'Until a day after the due date',
+      'individual',
+      { students_send: 'photos', after_due: 'until', accept_until: '2026-12-04' },
+    ],
+    ['Until End of Term', 'individual', { students_send: 'photos', after_due: 'term' }],
+    [
+      'Closed at the due date, feedback hidden',
+      'individual',
+      { students_send: 'photos', after_due: 'stop', students_see_markup: false },
+    ],
+  ];
+  for (const [name, collab, stored] of STORED) {
+    it('saved untouched sends nothing: ' + name, async () => {
+      flag('recordings', true);
+      flag('workTogether', true);
+      const row = {
+        id: WEEK1,
+        after_due: 'keep',
+        accept_until: null,
+        group_work: 'each',
+        students_see_markup: true,
+        takes_recording: false,
+        recording_minutes: null,
+        recording_minutes_per: 'all',
+        takes_link: false,
+        self_groups: 'no',
+        self_group_max: null,
+        ...stored,
+      };
+      srv.assessments.push(row);
+      _workRead = {};
+      await refreshStudentWork(CID);
+      await quiet();
+      const ac = { collaboration: collab };
+      const was = window.AssignCollab;
+      window.AssignCollab = ac;
+      AssignFormWork.configure({ AC: ac });
+      try {
+        const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: collab });
+        // The form holds what was stored.
+        Object.keys(stored).forEach(k => expect(w[k], k).toEqual(stored[k]));
+        AssignFormWork._saveFormWork(CID, WEEK1, w);
+        await quiet();
+        expect(calls()).toEqual([]);
+        expect(settingsSent).toEqual([]);
+      } finally {
+        window.AssignCollab = was;
+      }
+    });
+  }
+
+  it('No on a piece with a recording sends only No: its ticks are kept for Yes again', async () => {
+    flag('recordings', true);
+    srv.assessments.push({
+      id: WEEK1,
+      students_send: 'photos_files',
+      after_due: 'keep',
+      accept_until: null,
+      group_work: 'each',
+      students_see_markup: true,
+      takes_recording: true,
+      takes_link: true,
+      recording_minutes: 5,
+      recording_minutes_per: 'all',
+    });
+    _workRead = {};
+    await refreshStudentWork(CID);
+    await quiet();
+    const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: 'individual' });
+    AssignFormCard.press('students_send', 'nothing', w);
+    w.students_send = 'nothing';
+    AssignFormWork._saveFormWork(CID, WEEK1, w);
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'nothing' }]);
+    expect(settingsSent).toEqual([]);
+  });
+
+  it('a recording ticked and then No is not sent: set_assessment_recording would turn the piece back to Yes', async () => {
+    flag('recordings', true);
+    srv.assessments.push({
+      id: WEEK1,
+      students_send: 'photos',
+      after_due: 'keep',
+      accept_until: null,
+      group_work: 'each',
+      students_see_markup: true,
+      takes_recording: false,
+      takes_link: false,
+    });
+    _workRead = {};
+    await refreshStudentWork(CID);
+    await quiet();
+    const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: 'individual' });
+    AssignFormCard.press('kind', 'recording', w);
+    AssignFormCard.press('students_send', 'nothing', w);
+    w.students_send = 'nothing';
+    AssignFormWork._saveFormWork(CID, WEEK1, w);
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'nothing' }]);
+    expect(settingsSent).toEqual([]);
+  });
+
   it('a flag on with nothing asked adds nothing', async () => {
     flag('recordings', true);
     flag('workTogether', true);

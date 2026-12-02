@@ -2,8 +2,7 @@
 /* assign-form-rec.js: New Assessment and Edit Assessment, the Student Work answers behind the five ticks, the
    recording's Maximum Length and the group switches (slice A7 of docs/plans/audio-submissions-plan.md, redrawn in
    docs/plans/student-work-card-plan.md). The rows are drawn by teacher/assign-form-card.js and
-   teacher/assign-form-groups.js; this file seeds the answers from what a piece holds, takes a recording back when
-   the first row turns to No, and says what a save sends.
+   teacher/assign-form-groups.js; this file seeds the answers from what a piece holds and says what a save sends.
 
    The recording keys are behind `recordings`, the group keys behind `workTogether`. With both flags off nothing here
    changes what is kept or sent. takes_photos and takes_writing (the plan's Data section) are sent only where they
@@ -36,10 +35,6 @@
   }
   function isQuiz(w) {
     return !!(win.QuizBuilder && win.QuizBuilder.chosen(w.students_send) === 'quiz');
-  }
-  /** Does this piece take a recording as the form stands? */
-  function recOn(w) {
-    return recFlag() && w.takes_recording === true && w.students_send !== 'nothing' && !isQuiz(w);
   }
   function togOn(w) {
     return togFlag() && (w.self_groups === 'yes' || w.self_groups === 'ok') && !isQuiz(w);
@@ -74,24 +69,23 @@
     return out;
   }
 
-  /* The answers as they are saved: the plan's keys only, a quiz taking neither a recording nor groups. */
+  /* The answers as they are saved: the plan's keys only. What the teacher did not touch is saved as it was stored:
+     No keeps the piece's ticks (the plan's Data section), and Each Student stays until pressed. A new quiz takes
+     neither a recording nor groups. */
   function forSave(w) {
     if (!w || (!('takes_recording' in w) && !('self_groups' in w) && !('takes_photos' in w))) return w;
     var out = Object.assign({}, w);
-    var quiz = isQuiz(w);
+    var fresh = isQuiz(w) && w._collabWas == null;
     if ('takes_recording' in w) {
-      var rec = recOn(w) && !quiz;
-      var sends = recFlag() && w.students_send !== 'nothing' && !quiz;
-      out.takes_recording = rec;
-      // A link on its own is kept where the kinds can be (the plan's Data section); else only with a recording.
-      out.takes_link = (kindsLive() ? sends : rec) && w.takes_link === true;
-      var target = w.rec_target || 'none';
-      out.recording_minutes = rec && target !== 'none' ? wholeNumber(w.recording_minutes) : null;
-      out.recording_minutes_per = target === 'each' ? 'each' : 'all';
+      out.takes_recording = !fresh && w.takes_recording === true;
+      // A link on its own is kept where the kinds can be; else only with a recording.
+      out.takes_link = !fresh && w.takes_link === true && (kindsLive() || out.takes_recording);
+      out.recording_minutes = fresh ? null : wholeNumber(w.recording_minutes);
+      out.recording_minutes_per = w.recording_minutes_per === 'each' ? 'each' : 'all';
     }
     if ('self_groups' in w) {
-      out.self_groups = quiz ? 'no' : w.self_groups;
-      out.self_group_max = out.self_groups !== 'no' && w.group_cap === 'upto' ? wholeNumber(w.self_group_max) : null;
+      out.self_groups = fresh ? 'no' : w.self_groups;
+      out.self_group_max = fresh ? null : wholeNumber(w.self_group_max);
     }
     delete out.rec_target;
     delete out.group_cap;
@@ -117,20 +111,15 @@
     if (demo || !cid || !win.RecordingData) return out;
     var rec = {};
     Object.keys(out).forEach(function (k) {
-      if (KIND_KEYS.indexOf(k) < 0) rec[k] = out[k];
+      // On a No piece, set_assessment_recording would turn a recording or link on into Yes: not sent.
+      var turnsYes = (k === 'takes_recording' || k === 'takes_link') && out[k] && w.students_send === 'nothing';
+      if (KIND_KEYS.indexOf(k) < 0 && !turnsYes) rec[k] = out[k];
     });
     var kept = win.RecordingData.settingsOut(cid, aid, rec, now);
     KIND_KEYS.forEach(function (k) {
       if (k in out) kept[k] = out[k];
     });
     return kept;
-  }
-
-  /* A press on the card's first row. Always false (the page goes on): No, or a quiz, takes the recording back. */
-  function set(field, value, w) {
-    if (field === 'students_send' && (value === 'nothing' || value === 'quiz') && 'takes_recording' in w)
-      w.takes_recording = false;
-    return false;
   }
 
   /* Can Photos, Text Editor and a Link alone be kept? In Demo Mode, and signed in once the plan's data slice (D1)
@@ -141,7 +130,6 @@
 
   win.AssignFormRec = {
     seed: seed,
-    set: set,
     togOn: togOn,
     kindsLive: kindsLive,
     forSave: forSave,
