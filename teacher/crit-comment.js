@@ -107,8 +107,8 @@
     return row && row.querySelector('.rsg-crit-comment');
   }
   // Who the row is: a pair or group's name, or the student's first name.
-  function _critCommentWho(cid, aid, sid) {
-    var row = _deps.groupRow(aid, sid);
+  function _critCommentWho(cid, aid, sid, critId) {
+    var row = _deps.groupRow(aid, sid, critId);
     if (row && row.view) return row.view.label;
     var st = getStudents(cid).find(function (s) {
       return s.id === sid;
@@ -132,12 +132,12 @@
     order.forEach(function (id) {
       if (out.length >= 3) return;
       // A group member's comment is their group's, offered once under its name.
-      var row = _deps.groupRow(aid, id);
+      var row = _deps.groupRow(aid, id, crit.id);
       if (!(row && row.view) && a && isLinkedGroupMember(cid, aid, id)) return;
       var text = getRubricCriterionComment(cid, id, aid, crit);
       if (!text || seen[text]) return;
       seen[text] = true;
-      out.push({ who: _critCommentWho(cid, aid, id), text: text });
+      out.push({ who: _critCommentWho(cid, aid, id, crit.id), text: text });
     });
     return out;
   }
@@ -151,8 +151,8 @@
   // Who may have a line of their own on this row: on a group's row, the
   // members who take its grade (not graded separately, not Missing or
   // Excused); on a student's own row, that student once they have one.
-  function _critOwnMembers(cid, aid, sid) {
-    var row = _deps.groupRow(aid, sid);
+  function _critOwnMembers(cid, aid, sid, critId) {
+    var row = _deps.groupRow(aid, sid, critId);
     if (!row || !row.view) return [sid];
     var a = _assessmentById(cid, aid);
     return (row.view.members || []).filter(function (m) {
@@ -160,7 +160,7 @@
     });
   }
   function _critOwnLines(cid, aid, sid, crit) {
-    return _critOwnMembers(cid, aid, sid)
+    return _critOwnMembers(cid, aid, sid, crit.id)
       .map(function (m) {
         return { sid: m, text: getRubricCriterionOwn(cid, m, aid, crit) };
       })
@@ -188,8 +188,8 @@
   // html-safe: names and lines through esc; ids are ours; limits are numbers
   function _critOwnFieldsHtml(cid, aid, sid, crit) {
     var st = _critCommentState;
-    var group = _deps.groupRow(aid, sid);
-    var members = _critOwnMembers(cid, aid, sid);
+    var group = _deps.groupRow(aid, sid, crit.id);
+    var members = _critOwnMembers(cid, aid, sid, crit.id);
     var html = '';
     members.forEach(function (m) {
       if (st.own[m] == null) return;
@@ -245,7 +245,7 @@
     return !!_CB() && _CB().enabled();
   }
   function _bankCtx(cid, aid, sid, crit) {
-    var group = _deps.groupRow(aid, sid);
+    var group = _deps.groupRow(aid, sid, crit.id);
     var isGroup = !!(group && group.view);
     var who = isGroup ? null : _studentOf(cid, sid);
     return {
@@ -284,7 +284,7 @@
   function _critCommentEditorHtml(cid, aid, sid, crit) {
     var st = _critCommentState;
     var text = st.draft != null ? st.draft : getRubricCriterionComment(cid, sid, aid, crit);
-    var who = _critCommentWho(cid, aid, sid);
+    var who = _critCommentWho(cid, aid, sid, crit.id);
     var label = 'Comment on ' + (crit.name || 'this criterion') + (who ? ' for ' + who : '');
     var len = text.trim().length;
     st.reuse = _critCommentReuse(cid, aid, sid, crit);

@@ -2619,7 +2619,7 @@ window.PageAssignments = (function () {
   // four of this page's helpers and the level picked.
   CritComment.configure({
     course: () => pageState.activeCourse,
-    groupRow: _groupRowFor,
+    groupRow: (aid, sid, rowId) => AssignGroupLines.groupRow(pageState.activeCourse, aid, sid, rowId),
     criterion: getRubricCriterion,
     scrollIntoView: _scrollIntoViewIfNeeded,
     level: (cid, sid, aid, crit) =>

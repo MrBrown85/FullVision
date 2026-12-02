@@ -132,17 +132,13 @@
       selector = '.rsg-criterion-row[data-assess="' + aid + '"][data-criterion="' + critId + '"]';
       toastMsg = value ? 'Criterion filled' : 'Criterion cleared';
     } else if (scope === 'row') {
-      if (!assess || !assess.rubricId) return;
-      var rubric = getRubricById(cid, assess.rubricId);
+      var rubric = assess && assess.rubricId && getRubricById(cid, assess.rubricId);
       if (!rubric) return;
-      var sid = critId;
-      if (!statuses[sid + ':' + aid])
-        rubric.criteria.forEach(function (crit) {
-          rubricCriterionScoreKeys(crit).forEach(function (tagId) {
-            Grader.setLevel(cid, sid, aid, tagId, value);
-          });
-        });
-      selector = '.rsg-criterion-row[data-assess="' + aid + '"][data-student="' + sid + '"]';
+      // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
+      var rows = rubric.criteria.map(function (crit) {
+        return { id: crit.id, keys: rubricCriterionScoreKeys(crit) };
+      });
+      selector = AssignGroupLines.fillRow(cid, assess, critId, value, rows, '.rsg-criterion-row');
       toastMsg = value ? 'Row filled' : 'Row cleared';
     } else {
       if (!assess || !assess.rubricId) return;
@@ -654,6 +650,18 @@
       .join('');
   }
 
+  // html-safe: the competency's name and words through esc; the icon is fixed
+  function _tagLabelHtml(tag) {
+    return (
+      '<div class="rsg-criterion-label" data-chip-tip-name="' +
+      esc(tag.label) +
+      (tag.text && tag.text !== tag.label ? '" data-name-tip-text="' + esc(tag.text) : '') +
+      '"><svg class="rsg-tag-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9.5V2.5a1 1 0 0 1 1-1h7l5 5v3"/><path d="M14.5 9.5l-5 5-4-4 5-5"/><circle cx="5" cy="5" r="1" fill="currentColor" stroke="none"/></svg>' +
+      '<span class="rsg-criterion-name">' +
+      esc(tag.label) +
+      '</span></div>'
+    );
+  }
   function renderTagGrid(cid, a, tagObjs, students, scores) {
     var html = '<div class="rsg-grid">';
     var statuses = getAssignmentStatuses(cid);
@@ -671,26 +679,21 @@
         '">' +
         _rsgStudentHeadHtml(cid, a.id, st, stStatus, 'fillScoresAndClose') +
         '<div class="rsg-criteria">';
-      tagObjs.forEach(function (tag) {
-        var state = _tagState(cid, st.id, a.id, tag.id);
+      html += AssignGroupLines.rowsHtml(cid, a, st.id, tagObjs, function (sid, tag) {
+        var state = _tagState(cid, sid, a.id, tag.id);
         var score = state.level;
         var mod = normalizeScoreMod(score, state.mod);
-        html +=
+        return (
           '<div class="rsg-criterion-row is-tag" data-student="' +
-          st.id +
+          sid +
           '" data-assess="' +
           a.id +
           '" data-tag="' +
           tag.id +
           '">' +
           '<div class="rsg-criterion-side">' +
-          '<div class="rsg-criterion-label" data-chip-tip-name="' +
-          esc(tag.label) +
-          (tag.text && tag.text !== tag.label ? '" data-name-tip-text="' + esc(tag.text) : '') +
-          '"><svg class="rsg-tag-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9.5V2.5a1 1 0 0 1 1-1h7l5 5v3"/><path d="M14.5 9.5l-5 5-4-4 5-5"/><circle cx="5" cy="5" r="1" fill="currentColor" stroke="none"/></svg>' +
-          '<span class="rsg-criterion-name">' +
-          esc(tag.label) +
-          '</span></div></div>' +
+          AssignGroupLines.labelHtml(cid, a.id, sid, tag.id, _tagLabelHtml(tag)) +
+          '</div>' +
           '<div class="rsg-levels">' +
           _levelButtonsHtml(
             cid,
@@ -704,7 +707,7 @@
                 '" data-aid="' +
                 a.id +
                 '" data-sid="' +
-                st.id +
+                sid +
                 '" data-tagid="' +
                 tag.id +
                 '"'
@@ -713,7 +716,8 @@
             state.mixed ? 0 : score,
             mod,
           ) +
-          '</div></div>';
+          '</div></div>'
+        );
       });
       html += '</div>' + _rsgOverallCommentHtml(cid, a.id, st) + '</div>';
     });
@@ -944,7 +948,6 @@
 
     var statuses = getAssignmentStatuses(cid);
     students.forEach(function (st) {
-      var studentScores = scores[st.id] || [];
       var stStatus = statuses[st.id + ':' + a.id] || null;
       var disableRow = stStatus && stStatus !== 'LATE';
       html +=
@@ -958,8 +961,8 @@
         '">' +
         _rsgStudentHeadHtml(cid, a.id, st, stStatus, 'fillRubricScoresAndClose') +
         '<div class="rsg-criteria">';
-      criteria.forEach(function (crit) {
-        html += _rubricCriterionRowHtml(cid, a.id, st.id, crit, studentScores, advanced, single);
+      html += AssignGroupLines.rowsHtml(cid, a, st.id, criteria, function (sid, crit) {
+        return _rubricCriterionRowHtml(cid, a.id, sid, crit, scores[sid] || [], advanced, single);
       });
       html += '</div>' + _rsgOverallCommentHtml(cid, a.id, st) + '</div>';
     });
@@ -1035,11 +1038,7 @@
       crit.id +
       '">' +
       '<div class="rsg-criterion-side">' +
-      '<div class="rsg-criterion-label" data-chip-tip-name="' +
-      esc(crit.name) +
-      '"><span class="rsg-criterion-name">' +
-      esc(crit.name) +
-      '</span></div>' +
+      AssignGroupLines.labelHtml(cid, aid, sid, crit.id, AssignGroupLines.critLabelHtml(crit.name)) +
       (advanced || commentBtn
         ? '<div class="rsg-crit-tools">' +
           (advanced ? '<div class="rsg-checks-cell">' + _checksButtonHtml(cid, aid, sid, crit) + '</div>' : '') +

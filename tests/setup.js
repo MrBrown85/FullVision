@@ -572,6 +572,7 @@ load('teacher/assign-grader-dialog.js');
 load('teacher/assign-grader-keys.js');
 load('teacher/assign-comment-popover.js');
 load('teacher/assign-rubric-grading.js');
+load('teacher/assign-group-lines.js');
 load('teacher/assign-levels.js');
 load('teacher/assign-ledger.js');
 load('teacher/assign-dibels.js');

@@ -1,0 +1,53 @@
+/* The Assignments page's grading list on a pair or group piece whose rows split (teacher/assign-group-lines.js;
+   docs/plans/graded-for-plan.md). A row Graded Individually is the row's name, then a line for each member; a row
+   of the group's is the group's line, then a line for each member apart on it. Each line is the list's own criterion
+   row, its name the member's face and name. */
+.gfl-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.gfl-row-name {
+  padding-top: var(--space-1);
+}
+.gfl-who {
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.gfl-who .student-avatar {
+  width: 24px;
+  height: 24px;
+}
+.gfl-who .rsg-criterion-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A member marked Missing or Excused: their line stays, its levels dimmed and closed, as a student's are. */
+.gfl-line.is-away .rsg-criterion-main,
+.gfl-line.is-away .rsg-crit-tools {
+  opacity: 0.2;
+  pointer-events: none;
+}
+/* Everyone apart on a group's row: the row's name and a sentence, nothing to grade. */
+.gfl-all-apart {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.gfl-all-apart-text,
+.gfl-refused {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text);
+}
+.gfl-all-apart-text {
+  padding-top: var(--space-1);
+}
+@media (max-width: 600px) {
+  .gfl-all-apart {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
