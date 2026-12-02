@@ -215,10 +215,11 @@ export function fakeWorld(opts = {}) {
         };
       }
       if (!piece.open) return { ok: false, error: 'work_closed', closed_on: '2026-11-13' };
-      // student_submit._kind_off, for a piece given kinds: a page from a photo needs Photos, from a PDF or a Word
-      // file Files, and one that does not say either.
+      // student_submit._kind_off, for a piece given kinds: a page from a photo needs Photos, from a PDF Files,
+      // from the Word flow Text Editor, and one that does not say Photos or Files.
       const t = piece.takes;
-      const need = f => (f === 'photo' ? t.photos : f === 'pdf' || f === 'word' ? t.files : t.photos || t.files);
+      const need = f =>
+        f === 'photo' ? t.photos : f === 'pdf' ? t.files : f === 'word' ? t.writing : t.photos || t.files;
       if (t && p.some(page => !need(page.from))) return { ok: false, error: 'kind_off' };
       const sent = sentFor(a, e);
       if (intent === 'new' && sent) return { ok: false, error: 'already_sent' };

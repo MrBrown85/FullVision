@@ -57,6 +57,7 @@
   var SW = window.SendWriting; // Write Your Work (s/send-writing.js): with studentWriting off, its hooks do nothing
   var SWD = window.SendWord; // a Word file becomes writing (s/send-word.js), wherever writing is taken
   var Ways = window.SendWays; // the ways in, as the teacher's five ticks allow (s/send-ways.js)
+  var Held = window.SendWaysHeld; // what the page does when the ticks change while it is open (s/send-ways-held.js)
   var clock = function () {
     return Date.now();
   };
@@ -402,7 +403,7 @@
     var send = S && S.send;
     if (!send || !files.length || send.busy) return Promise.resolve();
     send.busy = true;
-    send.message = '';
+    send.message = send.leftOut || ''; // files the piece does not take, left out as they were chosen
     StudentPage.paint();
     return StudentPage.whileCurrent(whenShrinkIsIn()).then(function () {
       if (!current(send)) return;
@@ -443,7 +444,7 @@
           // Not drawn if the student left, or another send started, while the file was shrunk.
           if (!current(send)) return;
           var pages = res.pages.map(function (pg) {
-            return pageOf(send, pg, res.kind);
+            return pageOf(send, pg, Ways.pageFrom(send, res.kind));
           });
           send.pages.splice.apply(
             send.pages,
@@ -461,7 +462,7 @@
     ).then(function () {
       if (!current(send)) return;
       send.busy = false;
-      send.message = why;
+      send.message = why || send.leftOut || '';
       // A blurry photo is shown before anything else (the Blurry Photo board).
       var blurry = made.filter(function (m) {
         return m.blurry;
@@ -1377,7 +1378,7 @@
       return loadWork();
     }
     // An answer the page doesn't understand, from a connection that works: not Not Sent Yet, which waits for one.
-    var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Ways.refusal(send, e); // their own
+    var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Held.refusal(send, e); // their own
     return words ? stop(send, 'check', words) : stop(send, 'notsent');
   }
 
@@ -1625,6 +1626,7 @@
      for its camera; `retake` puts the photo in place of that page. */
   function pickHtml(label, cls, accept, opts) {
     opts = opts || {};
+    if (opts.capture && S && !Ways.camera(S.send)) return ''; // no camera, nor Retake, without Photos
     return (
       '<label class="sp-btn ' +
       cls +
@@ -1754,7 +1756,7 @@
   var FOLLOWED = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
   // Check and Send, and Sending Late (the boards): the pages, Add Page or File, the note, Send at the bottom.
   function checkHtml(send, p) {
-    var n = send.pages.length;
+    var n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
     var late = p.send.lateNow;
     var accept = Ways.accept(p);
     var full = n >= send.room;
@@ -1776,6 +1778,7 @@
         : '') +
       (window.RecStudent ? window.RecStudent.chooseHtml(send, p) : '') +
       SW.cardHtml(send, p) +
+      Held.heldHtml(send) +
       (n ? pagesHtml(send, !send.busy, full || !accept ? '' : addTileHtml(accept)) + SW.startHtml(send, p) : '') +
       SWD.busyHtml(send) +
       (send.message ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.message) + '</p>' : '') +
@@ -1787,18 +1790,7 @@
           : Ways.startHtml(send, p, pickHtml)) +
       (window.TeamSend ? window.TeamSend.blockHtml(send, p) : '') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
-      (Ways.pagesOff(send, p) ? '' : window.SendNote.html(send.note, NOTE_MAX) + footHtml(send, n, late))
-    );
-  }
-
-  // Send at the bottom of Check and Send: what goes, or Sending…
-  function footHtml(send, n, late) {
-    return (
-      '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
-      ((!n && !SW.has(send)) || send.busy || SW.waiting(send) ? ' disabled' : '') +
-      '>' +
-      esc(send.step === 'sending' ? 'Sending…' : late ? 'Send Late' : SW.label(send, n)) +
-      '</button></div>'
+      (Ways.pagesOff(send, p) ? '' : window.SendNote.html(send.note, NOTE_MAX) + Held.footHtml(send, n, late))
     );
   }
 
@@ -2057,7 +2049,7 @@
     var retake = el.getAttribute('data-retake') || '';
     el.value = '';
     if (window.RecFile && window.RecFile.fromSend(S.send, files)) return; // audio goes to the recording (s/rec-file.js)
-    if (!retake && Ways.refuse(S.send, files)) return; // a photo or a PDF the piece does not take
+    if (!(files = Held.keep(S.send, files)).length) return; // what the piece does not take is left out
     var word = SWD.onFiles(S.send, files, retake, wordHost); // a Word file becomes writing
     if (word) return word;
     var at = -1;

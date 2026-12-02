@@ -22,6 +22,8 @@ window.RecStudent = (function () {
   /** @type {any} */ var S = null; // the page's state (s/student.js)
   /** @type {any[] | null} */ var cache = null; // RecData.list(): which pieces take a recording
   var asking = false;
+  var failed = false; // the list could not be read: asked again every few seconds while Send Your Work is open
+  var RETRY_MS = 5000;
   var DEMO_ID = 'demo-rec-1';
 
   function on() {
@@ -43,12 +45,20 @@ window.RecStudent = (function () {
       function (/** @type {any[]} */ rows) {
         cache = rows || [];
         asking = false;
+        failed = false;
         if (then) then();
         else if (S && S.screen === 'send') StudentPage.paintKeepingCaret(); // the note being typed keeps its caret
       },
       function () {
         cache = [];
         asking = false;
+        if (!failed && S && S.screen === 'send') StudentPage.paintKeepingCaret(); // says it could not be read
+        failed = true;
+        window.setTimeout(function () {
+          if (!S || S.screen !== 'send' || asking) return;
+          cache = null;
+          warm();
+        }, RETRY_MS);
         if (then) then();
       },
     );
@@ -65,12 +75,22 @@ window.RecStudent = (function () {
     StudentPage.paint(sel || '');
   }
 
-  /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27). @param {any} send @param {any} p */
+  /** Whether piece `p` takes a recording: the teacher's tick when the page's read carries it (s/send-ways.js),
+      so nothing waits on the list; else the list, as before. @param {any} p */
+  function takesPiece(p) {
+    var W = window.SendWays;
+    var k = W && W.kinds(p);
+    return k ? on() && k.recording : takes(p.id);
+  }
+
+  /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27), drawn from the
+      tick at once; Paste a Link with it when Link is ticked. When the list cannot be read, one line says so and it
+      is asked again. @param {any} send @param {any} p */
   function chooseHtml(send, p) {
     if (!on() || !p || !p.send) return '';
     warm();
-    var W = window.SendWays; // the teacher's ticks, where the page's read carries them (s/send-ways.js)
-    if (!takes(p.id) || (W && !W.takes(p, 'recording'))) return '';
+    var k = window.SendWays && window.SendWays.kinds(p);
+    if (!takesPiece(p)) return '';
     var U = window.RecUi;
     return (
       '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">How do you want to send it?</h2>' +
@@ -80,7 +100,8 @@ window.RecStudent = (function () {
       U.icon('mic', 30, 2) +
       'Record Here</button>' +
       U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) +
-      (!W || W.takes(p, 'link') ? U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) : '') +
+      U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title, kinds: k }) +
+      (failed && k ? '<p class="sp-send-hint" role="status">' + esc(window.RecWords.WORDS.list_failed) + '</p>' : '') +
       '</section>'
     );
   }
@@ -371,5 +392,6 @@ window.RecStudent = (function () {
     takes: takes,
     entry: entry,
     refresh: refresh,
+    takesPiece: takesPiece,
   };
 })();

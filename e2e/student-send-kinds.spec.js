@@ -1,55 +1,72 @@
 import { test, expect } from '@playwright/test';
-import { resolve } from 'node:path';
-import { PHONE, CHROMEBOOK, TODAY, serve, fits } from './student-card-fake.js';
-import { WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
+import { readFileSync } from 'node:fs';
+import { PHONE, CHROMEBOOK, fits } from './student-card-fake.js';
+import { WORK } from '../tests/helpers/fake-student-submit.js';
+import { openFair, screens, PHOTO, LETTER, PDF } from './send-screens.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
-   P1; s/send-ways.js): a real card against the student-submit function's own handler, whose `work` carries
-   each piece's `takes` (migration 2026120205), and Preview as Student in Demo Mode, which draws the same
-   screen through the same code from the ticks saved in the form. Phone width and Chromebook width, light and
-   dark; the wide stand-in font too. Set FV_SHOTS to a folder to save a picture of each. */
+   P1; s/send-ways.js, s/send-ways-held.js): a real card against the student-submit function's own handler,
+   whose `work` carries each piece's `takes` (migration 2026120205), and Preview as Student in Demo Mode, which
+   draws the same screen through the same code from the ticks saved in the form.
 
-const PHOTO = resolve('assets/sample-work/cell-lab-cece-1.jpg');
+   - A piece with every tick at its default, and a read with no `takes`, draw every screen exactly as the
+     released page does (e2e/fixtures/send-released/, taken from origin/production by
+     scripts/capture-send-released.mjs).
+   - Each combination of ticks: the ways in, their order, the filled one, what Choose a File takes, the line.
+   - Record Here from the tick at once, the list asked again when it fails, and a line that says so.
+   - The Word flow follows Text Editor; a page says where it came from (photo, pdf, word), end to end.
+   - The ticks changed while the page is open: said plainly, what the piece no longer takes kept and held back,
+     the rest sendable; files chosen that the piece does not take are left out and said.
+   - Work Together beside the ticks. Phone and Chromebook widths, light and dark, the wide stand-in font.
+   Set FV_SHOTS to a folder to save a picture of each layout. */
+
 const SHOTS = process.env.FV_SHOTS || '';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 const ALL = { photos: true, files: true, writing: true, recording: false, link: false };
 const only = on => ({ photos: false, files: false, writing: false, recording: false, link: false, ...on });
+const WORD =
+  ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
+// eslint-disable-next-line no-undef
+const fflate = require('../vendor/fflate/fflate.min.js');
+const enc = s => new TextEncoder().encode(s);
+/* A Word file with no words: it can't become writing, and its card offers Choose a PDF Instead. */
+const EMPTY = {
+  name: 'Blank.docx',
+  mimeType: LETTER.mimeType,
+  buffer: Buffer.from(
+    fflate.zipSync({
+      '[Content_Types].xml': enc(
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      ),
+      '_rels/.rels': enc(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      ),
+      'word/document.xml': enc(
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
+          '<w:p/>' +
+          '</w:body></w:document>',
+      ),
+    }),
+  ),
+};
+const RELEASED = send => JSON.parse(readFileSync(`e2e/fixtures/send-released/${send}.json`, 'utf8'));
 
-// A list row for a piece that takes a recording, as rec-list answers it (s/rec-data-live.js).
-const recRow = (aid, takes) => ({
-  assessment_id: aid,
-  settings: { takes_recording: takes.recording, takes_link: takes.link, minutes: null, per: 'all', open: true },
-  summary: { status: 'none', parts: 0, ms: 0, last_at: null, new_from_partner: 0 },
+// A list row for a piece that takes a recording or a link, as rec-list answers it (s/rec-data-live.js).
+const recList = takes => ({
+  ok: true,
+  recordings: [
+    {
+      assessment_id: WORK.fair,
+      settings: { takes_recording: takes.recording, takes_link: takes.link, minutes: null, per: 'all', open: true },
+      summary: { status: 'none', parts: 0, ms: 0, last_at: null, new_from_partner: 0 },
+    },
+  ],
 });
-
-async function openFair(page, piece, opts = {}) {
-  const fn = fakeStudentSubmit({ cards: [sampleCard(TODAY)], sendWork: { [WORK.fair]: { open: true, ...piece } } });
-  if (piece.takes && (piece.takes.recording || piece.takes.link)) {
-    fn.state.recList = { ok: true, recordings: [recRow(WORK.fair, piece.takes)] };
-  }
-  const posts = await serve(page, fn);
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  if (opts.wide)
-    await page.addInitScript(css => {
-      document.addEventListener('DOMContentLoaded', () => {
-        const s = document.createElement('style');
-        s.textContent = css;
-        document.head.appendChild(s);
-      });
-    }, WIDE);
-  await page.goto('/s/#P3R8-WDK4');
-  await page.getByLabel('Student Number').fill('0123456');
-  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
-  await page
-    .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
-  return { fn, posts, errors };
-}
+const withTicks = (page, send, takes, opts = {}) =>
+  openFair(page, { students_send: send, takes }, { recList: recList(takes), ...opts });
 
 // The ways in, top to bottom, and which is filled; the file chooser's types; the line under them.
 function ways(page) {
@@ -70,32 +87,29 @@ function ways(page) {
     };
   });
 }
+// A test that reads timing runs again with the CPU six times slower (docs/testing.md, "Timing"); Chromium only.
+async function slowDown(page, slow) {
+  if (!slow) return;
+  test.skip(test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+}
+const chooser = page => page.locator('.sp-send-start input.sp-send-input:not([capture])');
 
-const WORD =
-  ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
+test.describe('every screen as released', () => {
+  test.use(PHONE);
+  for (const send of ['photos', 'photos_files']) {
+    test(`a ${send} piece, with no takes in the read and with every tick at its default`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const defaults = send === 'photos' ? { ...ALL, files: false } : ALL;
+      expect(await screens(browser, PHONE, { students_send: send })).toEqual(RELEASED(send));
+      expect(await screens(browser, PHONE, { students_send: send, takes: defaults })).toEqual(RELEASED(send));
+    });
+  }
+});
 
 test.describe('a real card', () => {
   test.use(PHONE);
-
-  test('with no takes in the read, and with every tick at its default, the screen is exactly as before', async ({
-    page,
-  }) => {
-    const before = await openFair(page, { students_send: 'photos_files' });
-    const old = await page.locator('.sp-send-start').innerHTML();
-    expect(await ways(page)).toEqual({
-      order: ['Use the Camera', 'Choose a File', 'Write It Here'],
-      filled: ['Use the Camera'],
-      accept: 'image/*,application/pdf' + WORD,
-      hint: 'Photos, PDFs or Word files.',
-      send: true,
-      note: true,
-    });
-    await page.close();
-    const page2 = await page.context().newPage();
-    await openFair(page2, { students_send: 'photos_files', takes: ALL });
-    expect(await page2.locator('.sp-send-start').innerHTML()).toBe(old);
-    expect(before.errors).toEqual([]);
-  });
 
   const COMBOS = [
     {
@@ -116,10 +130,10 @@ test.describe('a real card', () => {
       want: { order: ['Choose a File'], filled: ['Choose a File'], accept: 'application/pdf', hint: '' },
     },
     {
-      name: 'Text Editor alone: Choose a File for a Word file, then Write It Here',
+      name: 'Text Editor alone: Write It Here first and filled, then Choose a File for a Word file',
       send: 'photos',
       takes: only({ writing: true }),
-      want: { order: ['Choose a File', 'Write It Here'], filled: ['Choose a File'], accept: WORD.slice(1), hint: '' },
+      want: { order: ['Write It Here', 'Choose a File'], filled: ['Write It Here'], accept: WORD.slice(1), hint: '' },
     },
     {
       name: 'Files and Text Editor: PDFs and Word files, no camera',
@@ -174,11 +188,11 @@ test.describe('a real card', () => {
       },
     },
     {
-      name: 'Recording and Photos: Record Here filled, then Choose a File, then the camera',
+      name: 'Recording, Link and Photos: Record Here filled, its Paste a Link, then Choose a File and the camera',
       send: 'photos',
-      takes: only({ recording: true, photos: true }),
+      takes: only({ recording: true, link: true, photos: true }),
       want: {
-        order: ['Record Here', 'Choose an Audio File', 'Choose a File', 'Use the Camera'],
+        order: ['Record Here', 'Choose an Audio File', 'Paste a Link', 'Choose a File', 'Use the Camera'],
         filled: ['Record Here'],
         accept: 'image/*,audio/*',
         hint: '',
@@ -187,56 +201,217 @@ test.describe('a real card', () => {
   ];
   for (const c of COMBOS) {
     test(c.name, async ({ page }) => {
-      const { errors } = await openFair(page, { students_send: c.send, takes: c.takes });
-      // Record Here's block waits on the recording list; the rest is drawn at once.
-      if (c.takes.recording) await expect(page.getByRole('button', { name: 'Record Here' })).toBeVisible();
+      const { errors } = await withTicks(page, c.send, c.takes);
       expect(await ways(page)).toEqual({ send: true, note: true, ...c.want });
       await fits(page);
       expect(errors).toEqual([]);
     });
   }
 
-  test('a page says it is a photo; the ticks changed while the page was open: said, kept, read again', async ({
+  for (const slow of [false, true]) {
+    test(`Record Here is drawn from the tick at once; Paste a Link does not move when the list comes${slow ? ', CPU 6× slower' : ''}`, async ({
+      page,
+    }) => {
+      await slowDown(page, slow);
+      let release;
+      const held = new Promise(r => (release = r));
+      let holding = false;
+      const takes = only({ recording: true, link: true });
+      await withTicks(page, 'photos', takes, {
+        serve: { answer: async body => (body.route === 'rec-list' && holding ? (await held, null) : null) },
+      });
+      // The list asked again (as after kind_off) and its answer held back: the screen is drawn from the ticks.
+      holding = true;
+      await page.evaluate(() => window.RecStudent.refresh());
+      expect((await ways(page)).order).toEqual(['Record Here', 'Choose an Audio File', 'Paste a Link']);
+      const before = await page.getByRole('button', { name: 'Paste a Link' }).boundingBox();
+      release();
+      await page.waitForTimeout(300);
+      expect(await page.getByRole('button', { name: 'Paste a Link' }).boundingBox()).toEqual(before);
+    });
+
+    test(`the recording list fails: Record Here still shows, a line says so, and it is asked again${slow ? ', CPU 6× slower' : ''}`, async ({
+      page,
+    }) => {
+      test.setTimeout(60_000);
+      await slowDown(page, slow);
+      let fails = 2;
+      const { posts } = await withTicks(page, 'photos', only({ recording: true }), {
+        serve: { fail: body => body.route === 'rec-list' && fails-- > 0 },
+      });
+      await expect(page.getByRole('button', { name: 'Record Here' })).toBeVisible();
+      await expect(
+        page.getByText('Your recordings did not load. Check your internet. The page will try again.'),
+      ).toBeVisible();
+      // Asked again every few seconds while the screen is open; the line goes once it is in.
+      await expect(page.getByText('Your recordings did not load.', { exact: false })).toHaveCount(0, {
+        timeout: 15_000,
+      });
+      expect(posts.filter(p => p.body.route === 'rec-list').length).toBeGreaterThanOrEqual(3);
+      await expect(page.getByRole('button', { name: 'Record Here' })).toBeVisible();
+    });
+  }
+
+  test('a PDF’s pages say pdf and a photo says photo, end to end', async ({ page }) => {
+    const { posts } = await withTicks(page, 'photos_files', ALL);
+    await chooser(page).setInputFiles([PHOTO, PDF]);
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(2);
+    await page.getByRole('button', { name: /^Send 2 Photos$/ }).click();
+    await expect
+      .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
+      .toEqual([['photo', 'pdf']]);
+  });
+
+  test('a Word file on a Photos and Text Editor piece (Files off): every screen as before, its pages say word', async ({
     page,
   }) => {
-    const { fn, posts } = await openFair(page, { students_send: 'photos_files', takes: ALL });
-    await page.locator('.sp-send-start input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-    await expect(page.getByRole('img', { name: 'Photo of page 1' })).toBeVisible();
-    await page.getByLabel(/Note for Your Teacher/i).fill('My first try.');
+    const { fn } = await withTicks(page, 'photos', { ...ALL, files: false });
+    await chooser(page).setInputFiles(LETTER);
+    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
+    await expect(page.getByText('Your teacher also gets mac-word-letter.docx.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
+    await page.getByRole('button', { name: /^Send My Writing and 1 Photo$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    expect(fn.state.writingSends.map(s => s.pages.map(pg => pg.from))).toEqual([['word']]);
+  });
+
+  test('Files off with a Word file that can’t become writing: Choose a PDF Instead, and its pages say word', async ({
+    page,
+  }) => {
+    const { fn } = await withTicks(page, 'photos', { ...ALL, files: false });
+    await chooser(page).setInputFiles(EMPTY);
+    await expect(page.locator('.sp-wd-cant')).toBeVisible();
+    await page.locator('.sp-wd-cant input[data-from="word"]').setInputFiles(PDF);
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
+    await page.getByRole('button', { name: /^Send 1 Photo$/ }).click();
+    await expect.poll(() => [...fn.world.subs.values()].map(s => s.from)).toEqual([['word']]);
+  });
+
+  test('Text Editor off with Files on: no Word file is taken, as a page without Write It Here', async ({ page }) => {
+    await withTicks(page, 'photos_files', only({ photos: true, files: true }));
+    expect(await chooser(page).getAttribute('accept')).toBe('image/*,application/pdf');
+    await chooser(page).setInputFiles(LETTER);
+    await expect(page.getByRole('alert')).toHaveText('Save it as a PDF first, then choose the PDF.');
+    await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toHaveCount(0);
+  });
+
+  test('a photo and a PDF chosen where Photos is off: the PDF goes in, the photo is said', async ({ page }) => {
+    await withTicks(page, 'photos_files', only({ files: true }));
+    await chooser(page).setInputFiles([PHOTO, PDF]);
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
+    await expect(page.getByRole('alert')).toHaveText(
+      'Not added: 1 photo. Your teacher isn’t taking photos for this one. Choose a PDF instead.',
+    );
+  });
+
+  test('the ticks changed while the page was open: said, the photo held back, the PDF still sent', async ({ page }) => {
+    const { fn, posts } = await withTicks(page, 'photos_files', ALL);
+    await chooser(page).setInputFiles([PHOTO, PDF]);
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(2);
+    await page.getByLabel('Note for Your Teacher').fill('My first try.');
     // The teacher turns Photos off now.
     fn.world.assessments[WORK.fair].takes = only({ files: true, writing: true });
+    await page.getByRole('button', { name: 'Send 2 Photos' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Your teacher turned off photos for this one. You can still send the rest.',
+    );
+    expect(posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from))).toEqual([
+      ['photo', 'pdf'],
+    ]);
+    // Nothing is lost: the photo is held on the screen, under a line, and the note stays.
+    await expect(page.getByText('1 photo won’t be sent. Your teacher turned off photos for this one.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Not sent, page 1' })).toBeVisible();
+    await expect(page.getByLabel('Note for Your Teacher')).toHaveValue('My first try.');
+    // Send sends the rest: the PDF's page.
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
     await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Your teacher changed how you can send this one. Try again.');
-    const start = posts.filter(p => p.body.route === 'send-start');
-    expect(start.map(p => p.body.pages.map(pg => pg.from))).toEqual([['photo']]);
-    expect(fn.world.subs.size).toBe(0);
-    // Nothing is lost: the photo and the note are still there.
-    await expect(page.getByRole('img', { name: 'Photo of page 1' })).toBeVisible();
-    await expect(page.getByLabel(/Note for Your Teacher/i)).toHaveValue('My first try.');
-    // `work` was read again: Add Page or File now takes what the piece takes (PDFs and Word files).
     await expect
-      .poll(() => page.locator('.sp-send-add-tile input').getAttribute('accept'))
-      .toBe('application/pdf' + WORD);
-    // A photo chosen now is refused on the page, before anything is sent.
-    await page.locator('.sp-send-add-tile input').setInputFiles(PHOTO);
-    await expect(page.getByRole('alert')).toHaveText('This one doesn’t take photos.');
+      .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
+      .toEqual([['photo', 'pdf'], ['pdf']]);
+  });
+
+  test('Text Editor turned off with writing in: the writing stays a draft, is said, and the photo still goes', async ({
+    page,
+  }) => {
+    const draft = { v: 1, blocks: [{ t: 'p', c: [{ x: 'My poster is about cells.' }] }] };
+    const { fn, posts } = await withTicks(page, 'photos', { ...ALL, files: false });
+    fn.state.writing = {
+      ok: true,
+      draft: { body: draft, rev: 2, chars: 25, saved_at: new Date().toISOString() },
+      sent: [],
+    };
+    // Opened again, so the draft is read.
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page
+      .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
+      .getByRole('button', { name: 'Send My Work' })
+      .click();
+    await expect(page.locator('.sp-wr-card')).toContainText('My poster is about cells.');
+    await chooser(page).setInputFiles(PHOTO);
+    await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
+    fn.world.assessments[WORK.fair].takes = only({ photos: true });
+    await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Your teacher turned off writing for this one. You can still send the rest.',
+    );
+    await expect(
+      page.getByText('Your writing is saved, but it won’t be sent. Your teacher turned off writing for this one.'),
+    ).toBeVisible();
+    // Send names only what goes now, and sends it: the photo, with no writing.
+    // (Its upload is not served here: the start is what this test reads.)
+    await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+    await expect.poll(() => posts.filter(p => p.body.route === 'send-start').length).toBe(1);
+    expect(fn.state.writingSends).toHaveLength(1);
+  });
+
+  test('the server refuses and nothing seems to have changed: Send is held, and the line says to ask', async ({
+    page,
+  }) => {
+    const { posts } = await withTicks(page, 'photos_files', ALL, {
+      serve: {
+        answer: body => (body.route === 'send-start' ? { status: 200, json: { ok: false, error: 'kind_off' } } : null),
+      },
+    });
+    await chooser(page).setInputFiles(PHOTO);
+    await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Your teacher changed how you can send this one. Ask your teacher what to send.',
+    );
+    await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeDisabled();
     expect(posts.filter(p => p.body.route === 'send-start')).toHaveLength(1);
   });
 
+  for (const takes of [only({ link: true }), only({ photos: true }), only({ files: true, writing: true })]) {
+    test(`Work Together beside the ticks: ${Object.keys(takes)
+      .filter(k => takes[k])
+      .join(', ')}`, async ({ page }) => {
+      const team = {
+        ok: true,
+        team: { state: 'none', members: [], can_start: true, needs_ok: false, max: null, by_teacher: false },
+      };
+      // The piece is set to groups the students make: the `team` route offers Start or Join a Group.
+      const fresh = await withTicks(page, 'photos_files', takes, {
+        serve: { answer: body => (body.route === 'team' ? { status: 200, json: team } : null) },
+      });
+      await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
+      await fits(page);
+      expect(fresh.errors).toEqual([]);
+    });
+  }
+
   for (const scheme of ['light', 'dark']) {
     for (const wide of [false, true]) {
-      test(`Link alone and Files alone fit at phone width, ${scheme}${wide ? ', wide font' : ''}`, async ({ page }) => {
+      test(`held pages, Files and Link fit at phone width, ${scheme}${wide ? ', wide font' : ''}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
-        await openFair(page, { students_send: 'photos_files', takes: only({ files: true, link: true }) }, { wide });
-        await expect(page.getByRole('button', { name: 'Paste a Link' })).toBeVisible();
-        const box = await page.getByRole('button', { name: 'Paste a Link' }).boundingBox();
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        const { fn } = await withTicks(page, 'photos_files', { ...ALL, link: true }, wide ? { css: WIDE } : {});
+        await chooser(page).setInputFiles(PHOTO);
+        fn.world.assessments[WORK.fair].takes = only({ files: true, link: true });
+        await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+        await expect(page.getByText('1 photo won’t be sent.', { exact: false })).toBeVisible();
         await fits(page);
-        if (SHOTS)
-          await page.screenshot({
-            path: `${SHOTS}/phone-files-link-${scheme}${wide ? '-wide' : ''}.png`,
-            fullPage: true,
-          });
+        if (SHOTS) {
+          await page.screenshot({ path: `${SHOTS}/phone-held-${scheme}${wide ? '-wide' : ''}.png`, fullPage: true });
+        }
       });
     }
   }
@@ -245,9 +420,9 @@ test.describe('a real card', () => {
 test.describe('a Chromebook', () => {
   test.use(CHROMEBOOK);
   for (const scheme of ['light', 'dark']) {
-    test(`Files and Text Editor at Chromebook width, ${scheme}`, async ({ page }) => {
+    test(`Files, Text Editor and Link at Chromebook width, ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
-      await openFair(page, { students_send: 'photos_files', takes: only({ files: true, writing: true, link: true }) });
+      await withTicks(page, 'photos_files', only({ files: true, writing: true, link: true }));
       expect((await ways(page)).order).toEqual(['Choose a File', 'Write It Here', 'Paste a Link']);
       await fits(page);
       if (SHOTS)
@@ -259,8 +434,7 @@ test.describe('a Chromebook', () => {
 test.describe('Preview as Student, Demo Mode', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the preview follows the ticks saved in the form', async ({ page }) => {
-    test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app; the student page runs in WebKit above');
+  async function preview(page, kinds) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
@@ -268,22 +442,20 @@ test.describe('Preview as Student, Demo Mode', () => {
       const cid = typeof getActiveCourse === 'function' && getActiveCourse();
       return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
     });
-    const save = kinds =>
-      page.evaluate(k => {
-        saveAssessmentStudentWork('sci8', 'sci8a21', {
-          students_send: k.files ? 'photos_files' : 'photos',
-          after_due: 'keep',
-          accept_until: null,
-          group_work: 'each',
-          students_see_markup: true,
-          takes_photos: k.photos,
-          takes_writing: k.writing,
-          takes_recording: k.recording,
-          takes_link: k.link,
-        });
-      }, kinds);
-    await page.evaluate(() => setCourseSendWork('sci8', { send_work: true }));
-    await save(only({ files: true }));
+    await page.evaluate(k => {
+      setCourseSendWork('sci8', { send_work: true });
+      saveAssessmentStudentWork('sci8', 'sci8a21', {
+        students_send: k.files ? 'photos_files' : 'photos',
+        after_due: 'keep',
+        accept_until: null,
+        group_work: 'each',
+        students_see_markup: true,
+        takes_photos: k.photos,
+        takes_writing: k.writing,
+        takes_recording: k.recording,
+        takes_link: k.link,
+      });
+    }, kinds);
     await page.goto('/assignments');
     const title = await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'sci8a21').title);
     const card = page.locator('.assess-card', { hasText: title }).first();
@@ -294,7 +466,12 @@ test.describe('Preview as Student, Demo Mode', () => {
     const overlay = page.locator('#preview-student');
     await overlay.locator('[data-act="send-open"][data-piece="sci8a21"]').click();
     await expect(overlay.locator('#sp-send-title')).toBeVisible();
-    // Files alone: Choose a File for PDFs, filled; no camera, no line.
+    return overlay;
+  }
+
+  test('the preview follows the ticks saved in the form', async ({ page }) => {
+    test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app; the student page runs in WebKit above');
+    await preview(page, only({ files: true }));
     expect(await ways(page)).toEqual({
       order: ['Choose a File'],
       filled: ['Choose a File'],
@@ -304,5 +481,13 @@ test.describe('Preview as Student, Demo Mode', () => {
       note: true,
     });
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/preview-files-alone.png` });
+  });
+
+  test('Recording and Link in the preview: shown as the student sees them, and not pressable', async ({ page }) => {
+    test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app');
+    const overlay = await preview(page, only({ recording: true, link: true }));
+    await expect(overlay.getByRole('button', { name: 'Record Here' })).toBeDisabled();
+    await expect(overlay.getByRole('button', { name: 'Paste a Link' })).toBeDisabled();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/preview-recording-link.png` });
   });
 });

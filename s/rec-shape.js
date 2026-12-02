@@ -68,7 +68,7 @@
   function refusal(err) {
     var e = /** @type {any} */ (new Error(code(err)));
     // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
-    var W = /** @type {any} */ (window).SendWays;
+    var W = /** @type {any} */ (window).SendWaysHeld;
     if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
     if (err && err.retryAfter) e.retryAfter = err.retryAfter;

@@ -67,7 +67,7 @@ window.SendWriting = (function () {
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
       drawn, its draft is asked for, and Check and Send drawn again when it is in. @param {any} send @param {any} p */
   function cardHtml(send, p) {
-    if (!on(p)) return '';
+    if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     if (!send.writingAsked) {
       send.writingAsked = true;
@@ -98,6 +98,26 @@ window.SendWriting = (function () {
         ? ''
         : '<button type="button" class="sp-btn sp-btn-line sp-wr-edit" data-act="writing-open" aria-label="Edit Your Writing">Edit</button>') +
       '</section>'
+    );
+  }
+
+  /** Text Editor turned off while the student has writing for this piece: the writing stays their draft, and one
+      line says it won't be sent (s/send-ways-held.js). The draft is asked for once, as cardHtml does.
+      @param {any} send @param {any} p */
+  function heldHtml(send, p) {
+    if (!writing() || !W.on() || !p || !p.send || !p.send.takes) return '';
+    if (!send.writingAsked) {
+      send.writingAsked = true;
+      W.prefetch(send).then(function (/** @type {any} */ d) {
+        if (d && d.chars > 0) W.repaintSend(send);
+      });
+    }
+    var d = W.draftOf(send);
+    if (!d || !(d.chars > 0)) return '';
+    return (
+      '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
+      esc('Your writing is saved, but it won’t be sent. Your teacher turned off writing for this one.') +
+      '</p>'
     );
   }
 

@@ -25,7 +25,9 @@ window.RecWords = (function () {
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
     network: 'That did not work. Check your connection and try again.',
     not_ready: 'Recordings are not ready on this page yet. Try again later.',
-    kind_off: 'Your teacher changed how you can send this one. Go back and try again.',
+    kind_off: 'Your teacher changed how you can send this one.',
+    // Not a refusal: Send Your Work could not read which recordings the student has started (s/rec.js).
+    list_failed: 'Your recordings did not load. Check your internet. The page will try again.',
   };
 
   /** The sentence for a refusal; `fallback` (else the network one) for a lost connection or anything unknown.

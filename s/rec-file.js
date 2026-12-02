@@ -51,7 +51,7 @@ window.RecFile = (function () {
 
   /** What a piece that takes a recording adds to its file chooser, so audio can be picked there too. @param {any} p */
   function accept(p) {
-    return window.RecStudent && p && window.RecStudent.takes(p.id) ? ',audio/*' : '';
+    return window.RecStudent && p && window.RecStudent.takesPiece(p) ? ',audio/*' : '';
   }
 
   /** The refusal, in the card of a warning. @param {any} R */
@@ -149,7 +149,13 @@ window.RecFile = (function () {
   /** The Choose a File button of Send Your Work: audio goes to the recording, and true says it was taken. @param {any} send @param {File[]} files */
   function fromSend(send, files) {
     var audio = files.filter(f => /^audio\//i.test(f.type) || window.RecFileKind.classify(f).kind === 'audio');
-    if (!audio.length || !window.RecStudent || !window.RecStudent.takes(send.id)) return false;
+    var p = window.SendWays ? window.SendWays.piece(send) : null; // the tick, where the read carries it
+    if (
+      !audio.length ||
+      !window.RecStudent ||
+      !(p ? window.RecStudent.takesPiece(p) : window.RecStudent.takes(send.id))
+    )
+      return false;
     route(send.id, audio[0]);
     return true;
   }
