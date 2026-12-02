@@ -701,7 +701,7 @@ test('GraderAllApart: with nobody with the group on every row, a group’s row i
     .toEqual(['', 'Your model ran every case.', 'Your model ran every case.']);
   // The checklist: the group's ticks.
   await openList(sim.locator('.rsg-checks-btn'));
-  await expect(sim.locator('.gf-checks-who')).toHaveText('Group 2’s Checklist');
+  await expect(sim.locator('.gf-checks-who')).toHaveText(['Group 2’s Checklist', 'Priya Kaur’s Checklist']);
   const tickBox = sim.locator('.rsg-checklist-col[data-level="1"] input[data-gr-tick]').first();
   const id = await tickBox.getAttribute('data-gr-tick');
   await tickBox.check();
@@ -710,6 +710,9 @@ test('GraderAllApart: with nobody with the group on every row, a group’s row i
   expect(await ticks(page, 'st9')).not.toContain(id);
   // Nothing of Priya's is drawn as the group's: no grader level bar, no comment of hers, no Suggested.
   await expect(sim.locator('[data-action="graderLevel"], [data-action="graderTick"], .grdr-note')).toHaveCount(0);
+  // The Overall Comment is the group's: named for the group, not for Priya, who is apart on Simulation.
+  const overall = dialog.locator('textarea[data-action-blur="rsgOverallComment"]');
+  await expect(overall).toHaveAttribute('placeholder', 'Add an overall comment for Group 2');
   await shot(page, 'GraderAllApart');
   // Everyone apart on Simulation: no group line to grade, no chips, and a key does nothing.
   await page.keyboard.press('Escape');
@@ -717,11 +720,105 @@ test('GraderAllApart: with nobody with the group on every row, a group’s row i
   const again = await openGroup(page);
   const sim2 = again.locator(`.grdt-crit[data-critid="${info.sim}"]`);
   await expect(sim2.locator('.gf-all-apart')).toHaveText('Everyone in Group 2 is graded separately on this row.');
-  await expect(sim2.locator('.rsg-crit-comment, .rsg-checks-btn, [data-action="graderLevel"]')).toHaveCount(0);
+  await expect(sim2.locator('[data-action="graderLevel"], .grdr-checklist:not(.gf-apart-checks)')).toHaveCount(0);
+  // Jordan and Liam went apart holding the group's comment and tick: each member's own now, shown and clearable.
+  const notesOf = sid => sim2.locator(`.gf-notes textarea[data-gr-note="work"][data-sid="${sid}"]`);
+  await expect(notesOf('st9')).toHaveValue('');
+  await expect(notesOf('st10')).toHaveValue('Your model ran every case.');
+  await notesOf('st4').fill('');
+  await sim2.locator('.gf-all-apart').click();
+  await expect
+    .poll(() => comments(page, ['st9', 'st10', 'st4'], info.sim))
+    .toEqual(['', 'Your model ran every case.', '']);
+  const chip2 = sim2.locator('.rsg-checks-btn');
+  await expect(chip2).toHaveText('Checklist');
+  await openList(chip2);
+  await expect(sim2.locator('.gf-checks-who')).toHaveText([
+    'Priya Kaur’s Checklist',
+    'Jordan Kim’s Checklist',
+    'Liam Chen’s Checklist',
+  ]);
+  const tickOf = sid => sim2.locator(`.gf-apart-checks input[data-gr-tick="${id}"][data-sid="${sid}"]`);
+  await expect(tickOf('st9')).not.toBeChecked();
+  await expect(tickOf('st10')).toBeChecked();
+  await tickOf('st10').uncheck();
+  await expect.poll(() => ticks(page, 'st10')).not.toContain(id);
+  expect(await ticks(page, 'st4')).toContain(id);
+  // The Overall Comment, written here, reaches all three: none is apart from it.
+  const overall2 = again.locator('textarea[data-action-blur="rsgOverallComment"]');
+  await expect(overall2).toHaveAttribute('placeholder', 'Add an overall comment for Group 2');
+  await overall2.fill('Well done, all three.');
+  await sim2.locator('.gf-all-apart').click();
+  await expect
+    .poll(() => page.evaluate(LAB => ['st9', 'st10', 'st4'].map(s => getScoreComment('sci8', s, LAB)), LAB))
+    .toEqual(['Well done, all three.', 'Well done, all three.', 'Well done, all three.']);
   const before = await Promise.all(['st9', 'st10', 'st4'].map(s => level(page, s, info.sim)));
   await sim2.focus();
   await page.keyboard.press('2');
   expect(await Promise.all(['st9', 'st10', 'st4'].map(s => level(page, s, info.sim)))).toEqual(before);
+});
+
+const beyonds = (page, sids, crit) =>
+  page.evaluate(
+    ({ LAB, sids, crit }) => {
+      const a = _assessmentById('sci8', LAB);
+      const c = _rubricCriterionById('sci8', a, crit);
+      return sids.map(sid => getRubricCriterionBeyond('sci8', sid, LAB, c) || '');
+    },
+    { LAB, sids, crit },
+  );
+
+test('GraderApartOwn: a member apart on a group’s row keeps the group’s comment, Went Beyond and ticks as their own, shown and clearable', async ({
+  page,
+}) => {
+  const info = await setUp(page, { each: false, advanced: true });
+  // The group's comment, Went Beyond and a tick on Simulation, written for Priya and copied to the group.
+  const id = await page.evaluate(
+    ({ LAB, sim }) => {
+      Grader.setCriterionComment('sci8', 'st9', LAB, sim, 'Your model ran every case.');
+      Grader.setWentBeyond('sci8', 'st9', LAB, sim, 'Tested a third variable.');
+      const crit = _rubricCriterionById('sci8', _assessmentById('sci8', LAB), sim);
+      const check = RubricChecks.checksAt(crit, 1)[0];
+      Grader.setTick('sci8', 'st9', LAB, check.id, true);
+      return check.id;
+    },
+    { LAB, sim: info.sim },
+  );
+  expect(await ticks(page, 'st10')).toContain(id);
+  // Going apart copies nothing away: Jordan keeps all three.
+  await apartOn(page, { st10: [info.sim] });
+  const dialog = await openGroup(page);
+  const sim = dialog.locator(`.grdt-crit[data-critid="${info.sim}"]`);
+  await expect(sim).not.toHaveClass(/gf-lead-apart/);
+  // He holds a comment there, so his boxes show without opening Comment.
+  const box = sim.locator('.gf-notes textarea[data-gr-note="work"][data-sid="st10"]');
+  await expect(box).toHaveValue('Your model ran every case.');
+  await expect(box).toHaveAttribute('aria-label', 'Comment on Simulation for Jordan Kim');
+  const beyond = sim.locator('.gf-notes textarea[data-gr-note="beyond"][data-sid="st10"]');
+  await expect(beyond).toHaveValue('Tested a third variable.');
+  // Changed and cleared for Jordan only: the copy skips him there, and the group keeps theirs.
+  await box.fill('Jordan’s own model.');
+  await beyond.fill('');
+  await sim.locator('.gf-grid-head').first().click();
+  await expect
+    .poll(() => comments(page, ['st9', 'st10', 'st4'], info.sim))
+    .toEqual(['Your model ran every case.', 'Jordan’s own model.', 'Your model ran every case.']);
+  expect(await beyonds(page, ['st9', 'st10', 'st4'], info.sim)).toEqual([
+    'Tested a third variable.',
+    '',
+    'Tested a third variable.',
+  ]);
+  // His ticks: under the group's list while the checklist is open, his own.
+  await openList(sim.locator('.rsg-checks-btn'));
+  await expect(sim.locator('.gf-checks-who')).toHaveText(['Group 2’s Checklist', 'Jordan Kim’s Checklist']);
+  const his = sim.locator(`.gf-apart-checks input[data-gr-tick="${id}"][data-sid="st10"]`);
+  await expect(his).toBeChecked();
+  await his.scrollIntoViewIfNeeded();
+  await shot(page, 'GraderApartOwn');
+  await his.uncheck();
+  await expect.poll(() => ticks(page, 'st10')).not.toContain(id);
+  expect(await ticks(page, 'st9')).toContain(id);
+  expect(await ticks(page, 'st4')).toContain(id);
 });
 
 test('a pair, each apart on one row: each group row is graded for the one with the group on it', async ({ page }) => {

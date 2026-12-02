@@ -5,6 +5,8 @@
      critOwn; a competency's comment), or a Single-Point rubric's Work On and Went Beyond for each member; and under
      a member, any other comment they already hold on the row (one given to the group before the row was set to Each
      Student, say), so it can be read, changed or cleared;
+   - a member apart on a group's row: their own comment there (the group's, copied before they went apart, stays
+     theirs until changed or cleared), with any Went Beyond or line of their own under it;
    - a group's row drawn for another member than the lead (the lead is apart on it): the group's comment, or Work On
      and Went Beyond, written for a member with the group on it, so the copy carries it to the group.
    Every write goes through Grader. */
@@ -75,11 +77,11 @@
       .join('');
   }
 
-  /* A row Graded Individually: a comment for each member, on their sheet and student page only. */
+  /* A box of `kind` for each of `members`, on their sheet and student page only, and under it each comment of
+     `others` they already hold on the row. */
   // html-safe: names through esc; boxes built by _box
-  function eachHtml(cid, a, rowId, members) {
+  function _membersHtml(cid, a, rowId, members, kind, others) {
     var crit = _rubricCriterionById(cid, a, rowId);
-    var kind = crit ? 'own' : 'tag';
     return (
       '<div class="gf-notes">' +
       members
@@ -99,12 +101,24 @@
               noteOf(cid, a, m, rowId, kind),
               '',
             ) +
-            (crit ? _othersHtml(cid, a, rowId, st, ['work', 'beyond']) : '')
+            (crit ? _othersHtml(cid, a, rowId, st, others) : '')
           );
         })
         .join('') +
       '</div>'
     );
+  }
+  /* A row Graded Individually: a line of each member's own (critOwn), or a competency's comment. */
+  function eachHtml(cid, a, rowId, members) {
+    var crit = _rubricCriterionById(cid, a, rowId);
+    return _membersHtml(cid, a, rowId, members, crit ? 'own' : 'tag', ['work', 'beyond']);
+  }
+  /* The members apart on a group's row: their comment there (critNote; the group's, when they went apart, until it
+     is changed or cleared), or a Single-Point rubric's Work On and Went Beyond. The copy skips them there. */
+  function apartHtml(cid, a, rowId, members) {
+    var crit = _rubricCriterionById(cid, a, rowId);
+    if (crit && W.GraderRowKinds.single(cid, a)) return singleHtml(cid, a, rowId, members);
+    return _membersHtml(cid, a, rowId, members, crit ? 'work' : 'tag', ['beyond', 'own']);
   }
 
   /* Work On and Went Beyond in two columns, headed once; a line for each of `people` ({ sid, name, hint, st }). */
@@ -197,6 +211,7 @@
 
   return {
     anyNote: anyNote,
+    apartHtml: apartHtml,
     eachHtml: eachHtml,
     groupHtml: groupHtml,
     noteOf: noteOf,

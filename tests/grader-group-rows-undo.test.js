@@ -21,6 +21,8 @@ import {
   confirmOk,
   openGrader,
   closePages,
+  tick,
+  typeAndLeave,
 } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
@@ -47,7 +49,7 @@ const GROUP_MARK = { critNote: 'Clear steps for the group.', critBeyond: 'Ran a 
 const K_SIM = U(46);
 
 /* `jordanOwn`: what Jordan holds on Simulation besides his Developing; `opts.jordan` his level there (0 for none),
-   `opts.group` the group's mark (Priya's and Liam's), `opts.ticks` the class's ticked boxes, `opts.apart` who is apart
+   `opts.group` the group's mark (Priya's and Liam's), `opts.ticks` the class's ticked boxes (`opts.style` 'advanced' to draw them), `opts.apart` who is apart
    on which rows. */
 function seed(jordanOwn, opts = {}) {
   const group = opts.group === undefined ? entry(SIM, 3, GROUP_MARK) : opts.group;
@@ -80,6 +82,7 @@ function seed(jordanOwn, opts = {}) {
         {
           id: RUB,
           name: 'Jigsaw',
+          ...(opts.style ? { style: opts.style } : {}),
           criteria: [
             { id: NOTES, name: 'Notes and Highlights', tagIds: [T1], levels: {} },
             {
@@ -176,6 +179,70 @@ describe('Back to Group Grade on a row, then Undo', () => {
     backThenUndo(own);
     expect(localRow()).toEqual({ value: 2, comment: own.critNote, beyond: own.critBeyond });
     expect(serverRow(session.sent(), own)).toEqual({ value: 2, comment: own.critNote, beyond: own.critBeyond });
+  });
+});
+
+describe('a member apart on a group’s row keeps what the group gave him, shown and his to change', () => {
+  let session;
+  beforeEach(() => {
+    localStorage.clear();
+  });
+  afterEach(() => {
+    closePages();
+    if (session) session.signOut();
+    session = null;
+    clearClass(CID);
+    localStorage.clear();
+  });
+  const box = (overlay, kind) =>
+    overlay.querySelector('.gf-notes textarea[data-gr-note="' + kind + '"][data-sid="' + JORDAN + '"]');
+  const rowOf = sid => getScores(CID)[sid].find(e => e.tagId === SIM);
+  const sentFor = sid =>
+    session
+      .sent()
+      .filter(([name, p]) => name === 'upsert_rubric_score' && p.p_enrollment_id === sid && p.p_criterion_id === SIM);
+
+  it('his comment and Went Beyond show under the row; clearing them writes for him alone, on the server too', () => {
+    session = signIn();
+    const overlay = openGrader(seed(GROUP_MARK, { jordan: 3 }), CID, LAB, PRIYA);
+    expect(box(overlay, 'work').value).toBe(GROUP_MARK.critNote);
+    expect(box(overlay, 'beyond').value).toBe(GROUP_MARK.critBeyond);
+    expect(box(overlay, 'work').getAttribute('aria-label')).toBe('Comment on Simulation for Jordan Kim');
+    typeAndLeave(box(overlay, 'work'), '');
+    typeAndLeave(box(overlay, 'beyond'), '');
+    expect([rowOf(JORDAN).critNote || '', rowOf(JORDAN).critBeyond || '']).toEqual(['', '']);
+    expect(serverRow(session.sent(), GROUP_MARK)).toEqual({ value: 3, comment: '', beyond: '' });
+    // The copy skips him there: Priya and Liam keep the group's, and nothing was sent for them.
+    for (const sid of [PRIYA, LIAM]) {
+      expect([rowOf(sid).critNote, rowOf(sid).critBeyond]).toEqual([GROUP_MARK.critNote, GROUP_MARK.critBeyond]);
+      expect(sentFor(sid)).toEqual([]);
+    }
+  });
+
+  it('his own ticks, under the group’s while the checklist is open; untick is his alone', () => {
+    session = signIn();
+    const ticks = { [PRIYA + ':' + LAB]: [K_SIM], [JORDAN + ':' + LAB]: [K_SIM], [LIAM + ':' + LAB]: [K_SIM] };
+    const overlay = openGrader(seed(GROUP_MARK, { jordan: 3, ticks, style: 'advanced' }), CID, LAB, PRIYA);
+    const sim = () => overlay.querySelector('.grdt-crit[data-critid="' + SIM + '"]');
+    const chip = sim().querySelector('.rsg-checks-btn');
+    if (chip.getAttribute('aria-expanded') !== 'true') click(chip);
+    expect(Array.from(sim().querySelectorAll('.gf-checks-who')).map(p => p.textContent)).toEqual([
+      'Group 1’s Checklist',
+      'Jordan Kim’s Checklist',
+    ]);
+    const his = sim().querySelector('.gf-apart-checks input[data-gr-tick="' + K_SIM + '"][data-sid="' + JORDAN + '"]');
+    expect(his.hasAttribute('checked')).toBe(true);
+    tick(his, false);
+    expect(getRubricCheckIds(CID, JORDAN, LAB)).toEqual([]);
+    expect(getRubricCheckIds(CID, PRIYA, LAB)).toEqual([K_SIM]);
+    expect(getRubricCheckIds(CID, LIAM, LAB)).toEqual([K_SIM]);
+  });
+
+  it('the Overall Comment is named for the group, as it is the group’s', () => {
+    session = signIn();
+    const overlay = openGrader(seed(undefined, { apart: { [PRIYA]: [SIM] } }), CID, LAB, PRIYA);
+    const overall = overlay.querySelector('textarea[data-action-blur="rsgOverallComment"]');
+    expect(overall.getAttribute('placeholder')).toBe('Add an overall comment for Group 1');
   });
 });
 

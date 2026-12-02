@@ -174,7 +174,7 @@
       p.className = 'gf-all-apart';
       p.textContent = 'Everyone in ' + view.label + ' is graded separately on this row.';
       controls.replaceWith(p);
-      return _drop(sec, '.rsg-crit-comment, .rsg-checks-btn, .grdr-checklist');
+      return _allApartChips(sec, cid, a, view, rowId);
     }
     var line = R.lineHtml(cid, a, rowId, forSid, { label: view.label });
     controls.replaceWith(_frag(R.gridHtml(cid, a, rowId, 'Graded for the Group', line, ' has-more')));
@@ -188,8 +188,60 @@
       sec.appendChild(_frag(N.groupHtml(cid, a, rowId, forSid, view.label)));
   }
 
+  /* Everyone apart on a group's row: no group's checklist; the chips open each member's ticks and comments, drawn
+     under their lines (_apartOwn). */
+  function _allApartChips(sec, cid, a, view, rowId) {
+    _drop(sec, '.grdr-checklist');
+    var checks = sec.querySelector('.rsg-checks-btn');
+    if (checks) {
+      var icon = checks.querySelector('svg');
+      checks.textContent = 'Checklist';
+      if (icon) checks.insertBefore(icon, checks.firstChild);
+      checks.classList.remove('has-ticks');
+      checks.setAttribute(
+        'aria-label',
+        'Checklist for ' + W.GraderGroupRows.rowName(cid, a, rowId) + ', each student’s',
+      );
+    }
+    var chip = sec.querySelector('.rsg-crit-comment');
+    if (chip) chip.classList.toggle('has-comment', W.GraderRowNotes.anyNote(cid, a, rowId, view.linked));
+  }
+
+  /* The members apart on a group's row, at the foot of the row after the group's own: their ticks while its
+     checklist is open (headed by name, as the group's is then), and their comments while its Comment is open or any of them holds one there. */
+  function _apartOwn(sec, cid, a, view, rowId, apart) {
+    var K = W.GraderRowKinds;
+    var N = W.GraderRowNotes;
+    var crit = _rubricCriterionById(cid, a, rowId);
+    var checks = sec.querySelector('.rsg-checks-btn');
+    if (crit && checks && checks.classList.contains('is-open')) {
+      var list = sec.querySelector('.grdr-checklist');
+      if (list && !sec.querySelector('.gf-checks-who'))
+        list.before(_frag('<p class="gf-checks-who">' + esc(view.label + '’s Checklist') + '</p>'));
+      var own = apart
+        .map(function (/** @type {string} */ m) {
+          var st = W.GraderGroupRows.student(cid, m);
+          if (!st) return '';
+          return (
+            '<p class="gf-checks-who">' +
+            esc(displayNameWithLast(st) + '’s Checklist') +
+            '</p><div class="grdr-checklist gf-apart-checks">' +
+            K.checklistHtml(cid, a, crit, m) +
+            '</div>'
+          );
+        })
+        .join('');
+      sec.appendChild(_frag(own));
+    }
+    var chip = sec.querySelector('.rsg-crit-comment');
+    var single = !!crit && K.single(cid, a);
+    if (single || !chip || chip.classList.contains('is-open') || N.anyNote(cid, a, rowId, apart))
+      sec.appendChild(_frag(N.apartHtml(cid, a, rowId, apart)));
+  }
+
   /* A row of the group's: ⋯ to take a member apart on it, and the members apart on it under its levels. When the
-     lead is apart on it, its levels are another member's (the group's line) or, with everyone apart, a sentence. */
+     lead is apart on it, its levels are another member's (the group's line) or, with everyone apart, a sentence.
+     Each member apart on it has their own ticks and comments there (_apartOwn). */
   function _groupRow(sec, ps, cid, a, view, split, rowId) {
     var R = W.GraderGroupRows;
     var menu = ps._grader.rowsMenu || {};
@@ -222,6 +274,14 @@
     );
     if (at) at.after(block);
     else sec.appendChild(block);
+    _apartOwn(sec, cid, a, view, rowId, apart);
+  }
+
+  /* The Overall Comment is the group's: the copy carries it to every member, apart on a row or not. Its placeholder
+     names the group, not the member the grader is drawn for (who may be apart on a row). */
+  function _overallForGroup(dialog, view) {
+    var box = dialog.querySelector('textarea[data-action-blur="rsgOverallComment"]');
+    if (box) box.setAttribute('placeholder', 'Add an overall comment for ' + view.label);
   }
 
   /* After each draw: the rubric in `dialog` for the group `view`, with the piece's split (or null). */
@@ -233,6 +293,7 @@
     body.classList.toggle('gf-blocked', blocked);
     if (blocked) return _say(body, BLOCKED);
     if (!view || !split) return;
+    _overallForGroup(dialog, view);
     _say(body, ps._grader.rowsNotice || '');
     body.querySelectorAll('.grdt-crit[data-critid], .grdl-card[data-tag]').forEach(function (/** @type {any} */ sec) {
       var rowId = sec.dataset.critid || sec.dataset.tag;
