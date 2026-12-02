@@ -124,8 +124,9 @@ window.AssignAudio = (function () {
     );
   }
 
-  /** The player's controls and waveform for one recording. @param {any} rec @param {string} ids @param {{ playing:boolean, at:number, rate:number }} s */
-  function playerHtml(rec, ids, s) {
+  /** The player's controls and waveform for one recording. @param {any} rec @param {string} ids
+      @param {{ playing:boolean, at:number, rate:number }} s @param {number | null} limit the piece's Maximum Length */
+  function playerHtml(rec, ids, s, limit) {
     var total = /** @type {any} */ (window).RecordingModel.total(rec.parts);
     var wave = /** @type {any} */ (window).AssignAudioWave.html(rec, {
       height: 38,
@@ -152,7 +153,7 @@ window.AssignAudio = (function () {
       '">' +
       wave +
       '</div><div class="aa-meta"><span class="aa-time">' +
-      esc(M.timeText(s.at, total)) +
+      esc(M.timeText(s.at, total, limit)) +
       '</span>' +
       chipsHtml(rec) +
       '</div></div>' +
@@ -185,7 +186,7 @@ window.AssignAudio = (function () {
       '<div class="aa-row" data-aa-row' +
       ids +
       '>' +
-      playerHtml(rec, ids, s) +
+      playerHtml(rec, ids, s, w.RecordingOver ? w.RecordingOver.limit(cid, aid, rec) : null) +
       alsoHtml(w.getStudentSubmission(cid, st.id, aid), ids) +
       '</div>'
     );

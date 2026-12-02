@@ -76,12 +76,11 @@ window.GraderAudio = (function () {
   function line(cid, a, sid) {
     var rec = recOf(cid, a.id, sid);
     if (!rec) return '';
-    var RM = window.RecordingModel;
     var n = rec.parts.length;
     var words =
       rec.link && !n
         ? 'Link'
-        : 'Recording · ' + RM.fmt(RM.total(rec.parts)) + ' · ' + n + (n === 1 ? ' Part' : ' Parts');
+        : 'Recording · ' + window.RecordingOver.length(cid, a.id, rec) + ' · ' + n + (n === 1 ? ' Part' : ' Parts');
     return words + ' · ' + chip(cid, a, sid).text;
   }
 
