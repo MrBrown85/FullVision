@@ -67,6 +67,11 @@ async function expectFits(page) {
 }
 
 test('with both flags off the card has no new rows and the preview is as it was', async ({ page }) => {
+  // On by default since Dec 1 2026: this is the device that turned both off (?fv-build-off=recordings,workTogether).
+  await page.addInitScript(() => {
+    localStorage.setItem('fv-build-recordings', '0');
+    localStorage.setItem('fv-build-workTogether', '0');
+  });
   await openForm(page);
   await expect(card(page).locator('.af-rec-block')).toHaveCount(0);
   await expect(card(page).locator('.af-work-q')).toHaveText(['Do Students Send You Their Work?']);
@@ -213,8 +218,8 @@ test('a piece saved with both flags off keeps what it held', async ({ page }) =>
   await page.locator('[data-action="saveEditAssess"]').click();
   await expect(page.locator('#af-title')).toHaveCount(0);
   await page.evaluate(() => {
-    localStorage.removeItem('fv-build-recordings');
-    localStorage.removeItem('fv-build-workTogether');
+    localStorage.setItem('fv-build-recordings', '0');
+    localStorage.setItem('fv-build-workTogether', '0');
   });
   await page.reload();
   await editForm(page, aid);

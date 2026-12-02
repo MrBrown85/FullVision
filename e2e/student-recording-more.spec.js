@@ -50,7 +50,7 @@ async function start(page, preset, { flag = true, slow = false, quiet = 0, mic =
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   if ((process.env.FV_SYNTH_MIC || quiet) && mic) await synthMic(page, quiet);
-  if (flag) await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   if (slow) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

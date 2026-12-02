@@ -12,7 +12,7 @@ const LIGHT = 'sci8a21';
 
 async function open(page, flag, url = '/login.html?demo=1&student=1') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(on => on && localStorage.setItem('fv-build-recordings', '1'), flag);
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   await page.goto(url);
 }
 
@@ -47,7 +47,7 @@ test.describe('desktop, flag on', () => {
     await expect(page.locator('#ac-' + GROUP + ' .assess-grade-work-btn.aa-grade')).toHaveText(
       'Grade Submissions · 19 Min',
     );
-    await expect(page.locator('#ac-' + LIGHT + ' .assess-grade-work-btn')).toHaveText('Grade Submissions');
+    await expect(page.locator('#ac-' + LIGHT + ' [data-action="gradeSubmissions"]')).toHaveText('Grade Submissions');
     await expect(page.locator('.assess-tograde-n')).toHaveText('7');
     // The group's card opens the grader on the group's recording, all eight named.
     await page.locator('#ac-' + GROUP + ' .assess-title').click();
@@ -89,6 +89,9 @@ test.describe('desktop, flag on', () => {
 
 test('desktop, flag off: Demo Mode has none of it', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
+  // Keep Pages and .doc adds one older Word file a student handed in as it is (shared/seed-kept-file.js), so it is off
+  // on this device too: 19 sent pieces of work are the sample as it was.
+  await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
   await open(page, false);
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('#dash-inbox').waitFor();
@@ -109,7 +112,7 @@ test.describe('phone', () => {
     await open(page, true, '/login.html');
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/teacher-mobile\//);
-    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 22, null, { timeout: 15000 });
+    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
     await page.reload();
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.locator('.m-tab-item[data-tab="grade"]').click();

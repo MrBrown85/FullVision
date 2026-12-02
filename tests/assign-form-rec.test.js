@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const REC = ['takes_recording', 'recording_minutes', 'recording_minutes_per', 'takes_link'];
 const TOG = ['self_groups', 'self_group_max'];
-const flag = (name, on) =>
-  on ? localStorage.setItem('fv-build-' + name, '1') : localStorage.removeItem('fv-build-' + name);
+// Off is the device's own switch ('0', as ?fv-build-off= sets it): both flags are on by default since Dec 1 2026.
+const flag = (name, on) => localStorage.setItem('fv-build-' + name, on ? '1' : '0');
 const BASE = {
   students_send: 'nothing',
   after_due: 'keep',

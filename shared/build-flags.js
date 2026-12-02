@@ -26,20 +26,22 @@
    on wins over what a device has, as for the others.
 
    recordings (audio submissions), workTogether (students make their own
-   groups) and writingMarks (highlight, superscript, subscript and symbols in
-   Write It Here) are off: docs/plans/audio-submissions-plan.md. Each turns on
-   in its own pull request, after its migration is applied and the flow is
-   checked on production.
+   groups), writingMarks (highlight, superscript, subscript and symbols in
+   Write It Here) and keepFile (a .pages or older .doc file kept for the
+   teacher as a download, and Send Just the File on its card) are on by
+   default since Dec 1 2026, the day the owner said to flip them on
+   (docs/plans/audio-submissions-plan.md, docs/plans/word-files-plan.md,
+   docs/status/audio-submissions.md). Their code paths and off branches
+   stay: these four are the ones a device can still turn OFF, as the escape
+   hatch if one misbehaves in a classroom.
 
-   keepFile (a .pages or older .doc file kept for the teacher as a download,
-   and Send Just the File on its card; docs/plans/word-files-plan.md,
-   migrations/2026120106_keep_pages_doc.sql) is off until that migration is
-   applied and the edge function deployed.
-
-   A device can also turn a flag on from the address: ?fv-build=recordings
+   A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
-   clears it. Only names in DEFAULTS are taken. */
+   turns it off again. For a flag that is off by default that clears the
+   key; for the four above it sets the key to '0', and '0' wins over their
+   default. For every other flag a default that is on wins over the device,
+   so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
@@ -50,11 +52,14 @@
     phoneLook: true,
     commentBank: true,
     studentWriting: true,
-    recordings: false,
-    workTogether: false,
-    writingMarks: false,
-    keepFile: false,
+    recordings: true,
+    workTogether: true,
+    writingMarks: true,
+    keepFile: true,
   };
+
+  /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
+  var DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {
@@ -67,10 +72,11 @@
     names.split(',').forEach(function (name) {
       if (!Object.prototype.hasOwnProperty.call(DEFAULTS, name)) return;
       try {
-        if (value === null) localStorage.removeItem('fv-build-' + name);
+        if (value === null && DEVICE_OFF[name]) localStorage.setItem('fv-build-' + name, '0');
+        else if (value === null) localStorage.removeItem('fv-build-' + name);
         else localStorage.setItem('fv-build-' + name, value);
       } catch (e) {
-        /* private browsing: the flag stays off */
+        /* private browsing: the flag keeps its default */
       }
     });
   }
@@ -80,12 +86,15 @@
   /** @param {string} name */
   function on(name) {
     if (!Object.prototype.hasOwnProperty.call(DEFAULTS, name)) return false;
-    if (DEFAULTS[name] === true) return true;
+    if (DEFAULTS[name] === true && !DEVICE_OFF[name]) return true;
+    /** @type {string | null} */
+    var kept = null;
     try {
-      return localStorage.getItem('fv-build-' + name) === '1';
+      kept = localStorage.getItem('fv-build-' + name);
     } catch (e) {
-      return false;
+      /* no storage: a flag that is on stays on, one that is off stays off */
     }
+    return DEFAULTS[name] === true ? kept !== '0' : kept === '1';
   }
 
   window.BuildFlags = { on: on };

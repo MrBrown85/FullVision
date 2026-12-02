@@ -245,7 +245,7 @@ describe('RecordingData (teacher), a live half through the seam', () => {
     redraw.mockRestore();
   });
   it('sync does nothing with the recordings flag off', async () => {
-    localStorage.removeItem('fv-build-recordings');
+    localStorage.setItem('fv-build-recordings', '0');
     const refresh = vi.fn();
     window.RecordingDataLive = { refresh };
     await RecordingData.sync('c-off', { force: true });

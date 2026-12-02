@@ -63,7 +63,7 @@ Each was weighed against the councils' published views (changing software safely
 4. **Comments at a moment reach the student when the piece is returned**, read at that moment; there is no separate "given" copy in the first build.
 5. **Chosen audio files** (mp3, m4a, wav, ogg, webm, aac, flac; a video keeps only its sound where the device can decode it) upload as they are up to 100 MB until slice A12 squeezes them on the device.
 6. **Say No to a student-made group** dissolves it; each student keeps what they added themselves. Copying shared work to every member is slice G6.
-7. **Everything is behind build flags** (`recordings`, `workTogether`, `writingMarks`), off by default. A device turns one on with `?fv-build=<name>` in the address. A default turns true only in its own pull request, after the database is applied and the flow is checked on production.
+7. **Everything is behind build flags** (`recordings`, `workTogether`, `writingMarks`), built off. A device turns one on with `?fv-build=<name>` in the address. A default turns true only in its own pull request, after the database is applied and the flow is checked on production. **They went on by default on Dec 1 2026** (Colin: "i'm the only one who would use it, so flip those switches on"); a device can still turn one off with `?fv-build-off=<name>`.
 8. **Demo Mode** gets one short sample recording by one made-up student (two parts, made with the Mac's speech voice, never a real student).
 9. **Printing** a returned recording prints "Recording · 8:57 · 3 Parts", the comments with their times, and the student's transcript if sent. No QR code or link.
 10. **Not in this build:** spoken comments from the teacher; a full equation editor; notifications.

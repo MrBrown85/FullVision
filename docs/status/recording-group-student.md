@@ -1,6 +1,6 @@
 # A recording by a group, on the student's phone
 
-Built (slice G4s of `docs/plans/audio-submissions-plan.md`), behind the build flag `recordings`, off by default; Demo Mode only until the recordings database ships.
+Built (slice G4s of `docs/plans/audio-submissions-plan.md`), behind the build flag `recordings`, on by default since Dec 1 2026 (not yet released), the recordings database being live.
 
 - Your Recording for a recording with more than two people (artboard 55): the header names the group (first faces, "8 People"); a banner "3 New Parts from Sam, Ines and Ali since you looked" with Play New (just those, in order); All and Mine filters with the total ("18:20 in All", which plays everything); each row "4 · Interview, Part 1" with "Recorded by Ali · Ali, Noor, Mateo · 3:12" and the faces of everyone speaking (three at most, "+N" for the rest); new parts tinted and marked New; the list scrolls with the page, "N More Parts Below" says how many rows sit under the sticky foot; Record a Part and Send stay in the foot. A pair keeps its A2 screen, and so does a group on a wide screen (the wide layout is A3's).
 - Who's Speaking in This Part? (56): from a part's sheet, anyone in the group ticks everyone who talks in it; each tick is saved at once through `RecData.updatePart(aid, id, { speakers })`; the recorder stays ticked. Anyone may tag speakers; only the recorder edits or deletes (`not_yours` stays for `keep`).

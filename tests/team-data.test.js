@@ -11,7 +11,7 @@ const AID = 'demo-fair';
 
 let ctx = null;
 function page(flagOn = true) {
-  ctx = openStudentPage({ store: flagOn ? { 'fv-build-workTogether': '1' } : {} }).ctx;
+  ctx = openStudentPage({ store: { 'fv-build-workTogether': flagOn ? '1' : '0' } }).ctx;
   return ctx.TeamData;
 }
 

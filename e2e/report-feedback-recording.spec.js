@@ -7,7 +7,7 @@
 import { test, expect } from '@playwright/test';
 
 async function open(page, flag) {
-  await page.addInitScript(on => on && localStorage.setItem('fv-build-recordings', '1'), flag);
+  await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.goto('/reports');

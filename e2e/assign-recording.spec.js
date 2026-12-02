@@ -15,7 +15,7 @@ test.use({ viewport: { width: 1536, height: 740 } });
 async function start(page, { flag = true } = {}) {
   await page.addInitScript(on => {
     try {
-      if (on) localStorage.setItem('fv-build-recordings', '1');
+      localStorage.setItem('fv-build-recordings', on ? '1' : '0');
     } catch (e) {}
   }, flag);
   await page.goto('/login.html?demo=1');
@@ -194,8 +194,9 @@ test.describe('with the switch off', () => {
     await openAssignments(page);
     const card = page.locator('#ac-' + PIECE);
     await expect(card.locator('.aa-chip, .aa-listen, .aa-grade')).toHaveCount(0);
-    await expect(card.locator('.assess-grade-work-btn')).toHaveText('Grade Submissions');
-    await expect(card.locator('.assess-grade-work-btn')).toHaveJSProperty(
+    // Work Together is on by default too: its Groups Asking button wears the same class, so this one is found by its action.
+    await expect(card.locator('[data-action="gradeSubmissions"]')).toHaveText('Grade Submissions');
+    await expect(card.locator('[data-action="gradeSubmissions"]')).toHaveJSProperty(
       'outerHTML',
       `<button type="button" class="assess-grade-work-btn" data-action="gradeSubmissions" data-aid="${PIECE}">Grade Submissions</button>`,
     );
@@ -208,7 +209,7 @@ test('with the switch off the page is the markup it was without these files', as
   const markup = async blocked => {
     const p = await page.context().newPage();
     if (blocked) await p.route(/\/teacher\/assign-audio[\w-]*\.js/, r => r.abort());
-    await p.addInitScript(() => localStorage.removeItem('fv-build-recordings'));
+    await p.addInitScript(() => localStorage.setItem('fv-build-recordings', '0'));
     await p.goto('/login.html?demo=1');
     await p.waitForURL(/\/dashboard/, { timeout: 15000 });
     await p.waitForSelector('.dash-inbox-stack');

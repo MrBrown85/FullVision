@@ -82,6 +82,7 @@ describe('the count on My Learning', () => {
       'page',
       'bulletins',
       'quiz-list',
+      'rec-list',
       'work',
       'forms',
     ]);

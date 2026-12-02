@@ -16,6 +16,7 @@ import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { jumpTo, settled } from './phone-jump.js';
 import { findLowContrastText } from './contrast-check.js';
+import { settleNewDemo } from './demo-settled.js';
 
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 
@@ -26,6 +27,10 @@ async function enter(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
+  await page.waitForFunction(() => getAssessments('sci8').length > 0);
+  // The sample as it was: the groups asking and the pieces with recordings (on by default since Dec 1 2026) set aside.
+  await page.evaluate(settleNewDemo);
+  await page.reload();
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

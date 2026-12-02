@@ -1,25 +1,25 @@
 {
   "Assignments: open": {
-    "copied": 1850474,
+    "copied": 1857026,
     "saved": 110,
-    "drawn": 986189,
-    "elements": 3984,
+    "drawn": 1006961,
+    "elements": 4236,
     "lookups": 18789,
     "class": 0
   },
   "Assignments: open one card": {
-    "copied": 83036,
+    "copied": 88520,
     "saved": 0,
     "drawn": 305715,
-    "elements": 6354,
-    "lookups": 2808,
+    "elements": 6606,
+    "lookups": 2838,
     "class": 0
   },
   "Assignments: click a rubric level": {
     "copied": 466124,
     "saved": 464696,
     "drawn": 690,
-    "elements": 6355,
+    "elements": 6607,
     "lookups": 12,
     "class": 0
   },
@@ -27,7 +27,7 @@
     "copied": 0,
     "saved": 0,
     "drawn": 984,
-    "elements": 6361,
+    "elements": 6613,
     "lookups": 216,
     "class": 0
   },
@@ -35,15 +35,15 @@
     "copied": 0,
     "saved": 0,
     "drawn": 0,
-    "elements": 6361,
+    "elements": 6613,
     "lookups": 0,
     "class": 0
   },
   "Assignments: close the card": {
-    "copied": 12816,
+    "copied": 12960,
     "saved": 0,
     "drawn": 0,
-    "elements": 3991,
+    "elements": 4243,
     "lookups": 2163,
     "class": 0
   },
@@ -80,19 +80,19 @@
     "class": 0
   },
   "Grader: open on a student": {
-    "copied": 1864531,
+    "copied": 1864535,
     "saved": 55,
     "drawn": 676674,
     "elements": 5655,
-    "lookups": 10393,
+    "lookups": 10394,
     "class": 0
   },
   "Grader: next student": {
-    "copied": 73128,
+    "copied": 73132,
     "saved": 0,
     "drawn": 10275,
     "elements": 5655,
-    "lookups": 632,
+    "lookups": 633,
     "class": 0
   },
   "Grader: close": {

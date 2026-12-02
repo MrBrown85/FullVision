@@ -204,7 +204,8 @@ window.WritingMarkRule = (function () {
   }
 
   // The page's comments on writing become outlines (shared/writing-marks.css), with the flag on.
-  if (on() && typeof document !== 'undefined') document.documentElement.classList.add('wm-marks-on');
+  if (on() && typeof document !== 'undefined' && document.documentElement)
+    document.documentElement.classList.add('wm-marks-on');
 
   return {
     COLOURS: COLOURS,

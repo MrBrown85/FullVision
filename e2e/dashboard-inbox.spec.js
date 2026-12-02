@@ -7,6 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { settleNewDemo } from './demo-settled.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -60,6 +61,9 @@ async function open(page, { oldFlag = null, tile = true, sendWork = true, dark =
       saveDemoStudentWork(cid, work);
       PageDashboard.render();
     });
+    // The sample as it was: Work Together and recordings are on by default (Dec 1 2026), see e2e/demo-settled.js.
+    await page.evaluate(settleNewDemo);
+    await page.evaluate(() => PageDashboard.render());
     await page.locator('#dash-inbox').waitFor();
   }
 }

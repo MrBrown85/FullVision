@@ -76,6 +76,12 @@ function _stubElement() {
     closest() {
       return null;
     },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
     childNodes: [],
     nodeType: 1,
     tagName: 'DIV',

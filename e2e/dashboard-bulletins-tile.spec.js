@@ -5,6 +5,7 @@
  * across (Colin: "always notes"), so the rows are tested in a 1100 px window, where the tile is narrower than that.
  */
 import { test, expect } from '@playwright/test';
+import { settleNewDemo } from './demo-settled.js';
 
 test.use({ viewport: { width: 1100, height: 800 } });
 
@@ -515,6 +516,9 @@ async function wordsShown(page) {
 async function longAndShort(page, w, h) {
   await page.setViewportSize({ width: w, height: h });
   await open(page);
+  // The Inbox as it was (one stack): with Work Together and recordings on by default (Dec 1 2026) it wraps to a second
+  // row, and Bulletins has less height than this window's tall tile is about (e2e/demo-settled.js).
+  await page.evaluate(settleNewDemo);
   await page.evaluate(long => {
     const real = window.getBulletins;
     window.getBulletins = cid =>

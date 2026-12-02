@@ -12,14 +12,13 @@ const WIDE =
 async function toSend(page, preset, flag = true) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  if (flag)
-    await page.addInitScript(() => {
-      try {
-        localStorage.setItem('fv-build-workTogether', '1');
-      } catch (e) {
-        /* about:blank has no storage */
-      }
-    });
+  await page.addInitScript(on => {
+    try {
+      localStorage.setItem('fv-build-workTogether', on ? '1' : '0');
+    } catch (e) {
+      /* about:blank has no storage */
+    }
+  }, flag);
   await openDemo(page, {}, 'demo-card-team' + (preset ? '-' + preset : ''));
   await page.getByRole('button', { name: 'Upcoming 1' }).click();
   await page

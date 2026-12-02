@@ -7,6 +7,7 @@
  * Set FV_SHOTS to a folder to keep a picture of each.
  */
 import { test, expect } from '@playwright/test';
+import { settleNewDemo } from './demo-settled.js';
 import { buildClass, showClass } from './dashboard-shapes.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -91,6 +92,9 @@ async function shapeSendWork(page, { stacks, ahead }) {
     },
     { stacks, ahead },
   );
+  // The sample as it was: Work Together and recordings are on by default (Dec 1 2026), see e2e/demo-settled.js.
+  await page.evaluate(settleNewDemo);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
 }
 

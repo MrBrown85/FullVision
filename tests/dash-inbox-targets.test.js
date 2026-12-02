@@ -9,6 +9,7 @@ import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { answerDemoGroups } from './helpers/demo-groups-answered.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -24,7 +25,7 @@ afterAll(() => {
   CURRICULUM_INDEX = null;
   localStorage.clear();
 });
-beforeEach(() => {
+beforeEach(async () => {
   stubDocument = globalThis.document;
   window.isDemoMode = () => true;
   Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
@@ -36,6 +37,7 @@ beforeEach(() => {
   work.course.send_work = true;
   saveDemoStudentWork(CID, work);
   DashInboxStacks.reset();
+  await answerDemoGroups();
 });
 afterEach(() => {
   DashInboxTargets.leave();

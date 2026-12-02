@@ -211,12 +211,30 @@ describe('what the writing has no place for, counted for Check Your Writing', ()
     expect(got.equations).toBe(3);
   });
 
-  it('highlighting is noticed; the notes of a real Windows Word file are counted', async () => {
+  it('the notes of a real Windows Word file are counted', async () => {
+    expect((await convert(fixture('windows/footnotes.docx'))).notes).toBe(2);
+  });
+
+  // Writing marks are on by default since Dec 1 2026: the highlight is kept as a mark, so nothing is lost to name.
+  it('highlighting is kept, and not counted as lost', async () => {
     const got = await convert(
       raw('<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>Marked</w:t></w:r></w:p>'),
     );
-    expect(got).toMatchObject({ ok: true, highlight: true, notes: 0, equations: 0 });
-    expect((await convert(fixture('windows/footnotes.docx'))).notes).toBe(2);
+    expect(got).toMatchObject({ ok: true, highlight: false, notes: 0, equations: 0 });
+    expect(got.doc.blocks[0].c).toEqual([{ x: 'Marked', h: 'y' }]);
+  });
+
+  // The device that turned the marks off (?fv-build-off=writingMarks) is told, as before.
+  it('with writing marks off on the device, highlighting is noticed', async () => {
+    localStorage.setItem('fv-build-writingMarks', '0');
+    try {
+      const got = await convert(
+        raw('<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>Marked</w:t></w:r></w:p>'),
+      );
+      expect(got).toMatchObject({ ok: true, highlight: true, notes: 0, equations: 0 });
+    } finally {
+      localStorage.removeItem('fv-build-writingMarks');
+    }
   });
 
   it('the Mac Word letter has none of them', async () => {

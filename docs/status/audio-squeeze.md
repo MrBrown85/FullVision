@@ -1,6 +1,6 @@
 # One Recording Format, and Big Files Made Smaller on the Device
 
-Slice A12 of `docs/plans/audio-submissions-plan.md` (the board's call 8), behind the `recordings` build flag. Released dark in #2178 (main @ d24c66b8, with #2151 and #2158).
+Slice A12 of `docs/plans/audio-submissions-plan.md` (the board's call 8), behind the `recordings` build flag (on by default since Dec 1 2026, not yet released). Released dark in #2178 (main @ d24c66b8, with #2151 and #2158).
 
 - **What is squeezed to Opus in WebM** (32 kbps, mono) on the student's device before it goes up: a chosen WAV or AIFF on any device, read a slice at a time so memory stays flat at any size (a 269 MB WAV goes up as 5.8 MB); on a larger computer, also an MP3, M4A, AAC, Ogg, FLAC or a video's sound, and an AAC take (`shared/audio-squeeze*.js`, `s/rec-file-squeeze.js`).
 - **What keeps its own format:** a take already in Opus (Chrome, Firefox, Safari 18.4 and later), exactly as recorded; and on a phone or tablet (a device that does not report its memory, as every iPhone and iPad, or reports 4 GB or less) every compressed file and every AAC take. These go up as they are, with flat bars, and are never decoded whole. Safari never reports its memory, so on every Safari, a Mac's included, an AAC take and a compressed file go up as they are. A file squeezed that came out bigger keeps its own format too. Nothing stored is ever squeezed again.
