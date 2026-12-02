@@ -131,9 +131,7 @@ test('small scanned pages read the same: turned, upside down, damaged, two stick
   expect(by['small: turned 270°']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: false, turn: 270 });
   expect(by['small: upside down']).toEqual({ code: 'ABCDEFGHJKLM', upsideDown: true, turn: 180 });
   expect(by['small: a handout QR and a sticker']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
-  // 'small: two different stickers' is only compared, not pinned: today's reader looks for a second sticker
-  // on the whole page only, and whether it sees this small one there depends on the browser's JPEG decoding
-  // (Chromium names the first sticker, WebKit names no one). The worker must give what the old reader gave.
+  expect(by['small: two different stickers']).toBeNull();
   expect(by['small: the same sticker twice']).toMatchObject({ code: 'NPQRSTUVWXYZ' });
   expect(by['small: a torn sticker']).toBeNull();
   expect(by['small: no sticker']).toBeNull();
@@ -202,6 +200,7 @@ function twoRules(rows) {
   const changed = [];
   for (const r of rows) {
     expect(r.here, r.name + ' (page thread)').toEqual(r.now);
+    if (r.name.startsWith('bare: ')) continue;
     if (!r.name.startsWith('two: ')) expect(r.now, r.name + ' reads as before').toEqual(r.before);
     if (JSON.stringify(r.now) !== JSON.stringify(r.before)) changed.push(r.name);
   }
@@ -211,11 +210,9 @@ function twoRules(rows) {
     if (a && b) expect(r.now, r.name + ': both read alone, so no one').toBeNull();
     else if (r.now) expect(r.now, r.name + ': only the one read alone').toEqual(a || b);
   }
-  const overlaps = rows.filter(x => x.name.startsWith('overlap: '));
-  expect(
-    overlaps.filter(x => x.now && x.now.code).length,
-    'one sticker over overlapping parts is still named',
-  ).toBeGreaterThan(0);
+  // One sticker over overlapping parts is still named, every one (each is on a white label, as printed).
+  for (const o of rows.filter(x => x.name.startsWith('overlap: ')))
+    expect(o.now, o.name + ': one sticker over overlapping parts').toMatchObject({ code: 'TWAAAAAAAAAA' });
   return changed;
 }
 
@@ -225,25 +222,27 @@ test('two different stickers on a small page name no one; one sticker over overl
   await open(page);
   const rows = await twoRows(page, 'small');
   const changed = twoRules(rows);
+  expect(rows.filter(r => r.name.startsWith('overlap: '))).toHaveLength(3);
   console.log('Changed from before: ' + (changed.join('; ') || 'none'));
   // Each pair here has both stickers readable alone, in Chromium and WebKit.
   expect(rows.filter(r => r.name.startsWith('two: ')).map(r => r.now)).toEqual(Array(5).fill(null));
 });
 
-// Expected to fail (issue 2185): a single sticker lying where the page's parts meet is not found, before and
-// after the two-sticker change, in Chromium and WebKit. Kept so the gap is not lost: when a fix makes these pages
-// read, this test reports an unexpected pass and `test.fail` comes off.
-test('a single sticker where the page’s parts meet is found (expected to fail: issue 2185)', async ({ page }) => {
-  test.fail(true, 'issue 2185: a sticker where the parts meet is missed');
+// A code drawn straight onto ruled lines, with no white label round it, is not found (issue 2185): jsQR needs the
+// quiet zone a printed sticker has. Pinned as it is today, so a renamed page, a failed load or a half fix turns
+// this red; the same stickers on a white label are found (the overlap pages above).
+test('a code with no white margin, on ruled lines, is not found (issue 2185)', async ({ page }) => {
   await open(page);
   const got = await page.evaluate(async () => {
-    const pages = (await window.StickerPages.two('small')).filter(p =>
-      ['overlap: small 96 px at 300,390', 'overlap: small 72 px at 200,260'].includes(p.name),
-    );
-    return Promise.all(pages.map(p => window.ScanLabelRead.read(p.picture)));
+    const pages = (await window.StickerPages.two('small')).filter(p => p.name.startsWith('bare: '));
+    return pages.map(p => p.name).concat(await Promise.all(pages.map(p => window.ScanLabelRead.read(p.picture))));
   });
-  expect(got).toHaveLength(2);
-  for (const g of got) expect(g).toMatchObject({ code: 'TWAAAAAAAAAA' });
+  expect(got).toEqual([
+    'bare: small 96 px on the ruled lines at 300,390, no margin',
+    'bare: small 96 px on the ruled lines at 100,420, no margin',
+    null,
+    null,
+  ]);
 });
 
 test.describe('full-size pages (STICKER_COMPARE=all)', () => {
@@ -252,6 +251,12 @@ test.describe('full-size pages (STICKER_COMPARE=all)', () => {
   test('two different stickers on a scanned letter page name no one', async ({ page }) => {
     await open(page);
     const changed = twoRules(await twoRows(page, 'letter'));
+    console.log('Changed from before: ' + (changed.join('; ') || 'none'));
+  });
+
+  test('two different small stickers on a 200 dpi page name no one', async ({ page }) => {
+    await open(page);
+    const changed = twoRules(await twoRows(page, 'scan200'));
     console.log('Changed from before: ' + (changed.join('; ') || 'none'));
   });
 

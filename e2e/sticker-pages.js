@@ -127,6 +127,13 @@ export async function installStickerPages(page) {
         else x.translate(s.x + 40, s.y + 40);
         x.rotate(((s.turn || 0) * Math.PI) / 180);
         const side = s.side || 72;
+        // A printed sticker is a white label: the code has a quiet zone of four squares round it (QR's own
+        // rule). `bare` draws the code straight onto the page, its lines showing through, with no margin.
+        if (!s.bare) {
+          const quiet = (side * 4) / 21;
+          x.fillStyle = '#fff';
+          x.fillRect(-side / 2 - quiet, -side / 2 - quiet, side + 2 * quiet, side + 2 * quiet);
+        }
         drawQr(x, 'FVS' + s.code, 'Alphanumeric', 1, 'Q', -side / 2, -side / 2, side);
         x.restore();
       }
@@ -180,9 +187,10 @@ export async function installStickerPages(page) {
     }
 
     /* Two different stickers on one page, at several sizes, places and turns, on a small page and on a
-       scanned letter page (1275 x 1650, 150 dots per inch); and each of the two alone, so a test can tell
-       which stickers today's reader finds on their own. Then one sticker where parts overlap (the middle,
-       the edges between parts), which must still be one sticker. */
+       scanned letter page (1275 x 1650, 150 dots per inch) and a 200 dots per inch page shrunk to 2000 px
+       ('scan200'); and each of the two alone, so a test can tell which stickers today's reader finds on their
+       own. Then one sticker where parts overlap (the middle, the edges between parts), which must still be
+       one sticker. Every sticker is a white label with a quiet zone, as printed, except the 'bare' pages. */
     async function two(only) {
       const A = 'TWAAAAAAAAAA';
       const B = 'TWBBBBBBBBBB';
@@ -197,6 +205,12 @@ export async function installStickerPages(page) {
         ['letter', 1275, 1650, 120, [200, 140, 90], [1080, 1500, 0]],
         ['letter', 1275, 1650, 150, [640, 820, 0], [1080, 140, 0]],
         ['letter', 1275, 1650, 90, [900, 110, 0], [1080, 110, 0]],
+        // A letter page at 200 dots per inch (shrunk to the app's 2000 px, as every page is), stickers 0.3 to 0.35 inch.
+        ['scan200', 1700, 2200, 60, [1300, 120, 0], [250, 2050, 0]],
+        ['scan200', 1700, 2200, 60, [1350, 150, 0], [1400, 2000, 180]],
+        ['scan200', 1700, 2200, 70, [300, 150, 90], [1400, 2050, 0]],
+        ['scan200', 1700, 2200, 70, [1300, 140, 0], [1500, 140, 0]],
+        ['scan200', 1700, 2200, 64, [850, 1100, 0], [1400, 150, 270]],
       ];
       const out = [];
       for (const [kind, w, h, side, a, b] of pages) {
@@ -224,6 +238,17 @@ export async function installStickerPages(page) {
           out.push({
             name: 'overlap: ' + kind + ' ' + side + ' px at ' + cx + ',' + cy,
             picture: await smallPage({ w, h, stickers: [{ code: A, cx, cy, side }] }),
+          });
+      // The code drawn straight onto the ruled lines, with no white label and no quiet zone: not how a sticker is
+      // printed, kept as its own case because jsQR cannot find these (issue 2185).
+      if (!only || only === 'small')
+        for (const [cx, cy] of [
+          [300, 390],
+          [100, 420],
+        ])
+          out.push({
+            name: 'bare: small 96 px on the ruled lines at ' + cx + ',' + cy + ', no margin',
+            picture: await smallPage({ stickers: [{ code: A, cx, cy, side: 96, bare: true }] }),
           });
       return out;
     }
