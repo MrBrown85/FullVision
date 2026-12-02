@@ -20,6 +20,13 @@ const SIZES = [
   [1024, 768],
 ];
 
+// FV_CPU=4: the page's CPU slowed four times, as on GitHub's runners (docs/testing.md).
+test.beforeEach(async ({ page }) => {
+  if (!process.env.FV_CPU) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+});
+
 /* Demo Mode with Send Work on and two terms: Term 1 from 60 days ago to 10 days from now, Term 2 the 70 days
    after. Answers the days the tests use, and the piece they edit. */
 async function demo(page, quizzes) {

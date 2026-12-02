@@ -1,0 +1,10 @@
+# Late Work Until End of Term
+
+A fourth answer to "Can Students Send After <due>?": Until End of Term. Late work is taken up to the last day of the class's reporting term that holds the piece's due date, and marked late after the due date. No day is stored (`after_due` is `term`, `accept_until` stays empty): the day is worked out each time it is read, on the server (`public._term_last_day`, read by `student_submit._work_window` and `_quiz_window`) and in the app (`shared/data-work-until.js`, `termLastDay` and `lateWorkWindow`), so it follows the due date and the class's terms when either changes. A piece with no due date, or a due date in no term, behaves as Yes, Marked Late. Plan: `docs/plans/assignments-calendar-plan.md`, part C (slice C1).
+
+Where it stands: built on `main`, not released. `migrations/2026120204_late_until_end_of_term.sql` must be applied before the app that offers the choice is released (rehearsal: `migrations/local-test/sections/2026-12-01-late-until-term.md`).
+
+- **The assessment form** offers the choice when one of the class's terms holds the due date, after Yes, Marked Late, and shows the term's last day beside it. A piece already set to it whose due date has moved out of every term keeps the choice showing, with a line saying it stays open. Where the four answers do not fit beside the question (1366 wide in a wide font, 1280 wide) they sit under it.
+- **Quizzes** take the value on the server (`save_quiz`, `quiz_after_due_check`, `_quiz_window`) and the app reads a quiz that holds it by the same rule, but the Quiz card does not offer it: its side is about 300 px wide and four answers do not fit. Offering it there needs a different control.
+- **Not built here:** the choice in Bulk Edit and on the calendar (slice C2, from `shared/late-work.js`). The form's row takes its choices from `afterDueChoices` in `shared/data-work-until.js` until then.
+- **Terms that overlap** (the app refuses them; the table's check does not): the term with the lowest number is read, on the server and in the app.

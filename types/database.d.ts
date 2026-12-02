@@ -4811,6 +4811,7 @@ export type Database = {
       _team_same: { Args: { p_a: Json; p_b: Json }; Returns: boolean }
       _team_sync: { Args: { p_assessment_id: string }; Returns: undefined }
       _team_without: { Args: { p_ids: string[]; p_lists: Json }; Returns: Json }
+      _term_last_day: { Args: { p_on: string; p_terms: Json }; Returns: string }
       _term_rating_audit_field: {
         Args: { p_field: string; p_new: string; p_old: string; p_tr_id: string }
         Returns: undefined
