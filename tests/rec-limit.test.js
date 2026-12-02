@@ -17,7 +17,9 @@ describe('RecLimit.words', () => {
   it('before the last 20 seconds: the limit, or what is left when earlier parts count', () => {
     expect(L.words(5 * MIN, 0, 0)).toEqual({ kind: 'under', text: 'Up to 5 min', say: '' });
     expect(L.words(5 * MIN, 0, 4 * MIN + 39999).text).toBe('Up to 5 min');
-    expect(L.words(8 * MIN, 4 * MIN + 52000, 0).text).toBe('Up to 3:08 more');
+    expect(L.words(8 * MIN, 4 * MIN + 52000, 0).text).toBe('3 min 8 sec left');
+    expect(L.words(8 * MIN, 5 * MIN, 0).text).toBe('3 min left');
+    expect(L.words(8 * MIN, 7 * MIN + 15000, 0).text).toBe('45 sec left');
   });
 
   it('the last 20 seconds count down, said once by the page', () => {
@@ -30,18 +32,18 @@ describe('RecLimit.words', () => {
     expect(L.words(5 * MIN, 0, 5 * MIN - 1).text).toBe('1 second left');
   });
 
-  it('at the limit and past it: how far over, and that the student can keep going', () => {
+  it('at the limit and past it: the limit reached, how far past, and that the student can keep going', () => {
     const at = L.words(5 * MIN, 0, 5 * MIN);
     expect(at).toEqual({
       kind: 'over',
-      text: 'Time is up. You can keep going.',
-      say: 'Time is up. You can keep going.',
+      text: 'You reached 5 min. You can keep going.',
+      say: 'You reached 5 min. You can keep going.',
     });
-    expect(L.words(5 * MIN, 0, 5 * MIN + 59999).text).toBe('Time is up. You can keep going.');
-    expect(L.words(5 * MIN, 0, 6 * MIN).text).toBe('1 min over. You can keep going.');
-    expect(L.words(5 * MIN, 0, 7 * MIN + 30000).text).toBe('2 min over. You can keep going.');
+    expect(L.words(5 * MIN, 0, 5 * MIN + 59999).text).toBe('You reached 5 min. You can keep going.');
+    expect(L.words(5 * MIN, 0, 6 * MIN).text).toBe('1 min past 5 min. You can keep going.');
+    expect(L.words(5 * MIN, 0, 7 * MIN + 30000).text).toBe('2 min past 5 min. You can keep going.');
     // Earlier parts past the limit already: over from the start.
-    expect(L.words(5 * MIN, 6 * MIN, 0).text).toBe('1 min over. You can keep going.');
+    expect(L.words(5 * MIN, 6 * MIN, 0).text).toBe('1 min past 5 min. You can keep going.');
   });
 });
 
@@ -56,6 +58,23 @@ describe('RecLimit.of', () => {
   it('In All counts everyone; Each Student counts the student’s own parts', () => {
     expect(L.of({ rec: rec('all', parts) })).toEqual({ limit: 5 * MIN, before: 3 * MIN + 30000 });
     expect(L.of({ rec: rec('each', parts) })).toEqual({ limit: 5 * MIN, before: MIN + 30000 });
+  });
+
+  it('a part still going up counts once: by its take, then by its saved part once the list has it', () => {
+    // Going up: the take counts.
+    expect(L.of({ rec: rec('all', parts), uploads: [{ take: { ms: 45000 } }] }).before).toBe(3 * MIN + 30000 + 45000);
+    // Saved, its trim not finished, the upload still listed: the part in the list counts, the take does not.
+    const saved = parts.concat([part('n', 'me', 45000)]);
+    expect(L.of({ rec: rec('all', saved), uploads: [{ take: { ms: 45000 }, partId: 'n' }] }).before).toBe(
+      3 * MIN + 30000 + 45000,
+    );
+  });
+
+  it('a part recorded again counts once between its move and its delete', () => {
+    // The new part saved and moved into 'b's place; 'b' not yet deleted, the upload still listed.
+    const both = parts.concat([part('n', 'jk', 50000)]);
+    const uploads = [{ take: { ms: 50000 }, replaces: 'b', partId: 'n' }];
+    expect(L.of({ rec: rec('all', both), uploads }).before).toBe(MIN + 30000 + 50000);
   });
 
   it('a part recorded again does not count; parts still going up do', () => {

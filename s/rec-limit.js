@@ -1,10 +1,11 @@
 // @ts-check
 /* rec-limit.js — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
    because of its length. Beside the timer: "Up to 5 min"; in the last 20 seconds "20 seconds left"; past the limit the
-   timer turns orange and the line says how far over, and that the student can keep going.
+   timer turns orange: "You reached 5 min. You can keep going.", then "2 min past 5 min. You can keep going."
 
    The limit counts what the length card on Your Recording counts (s/rec-home.js): the student's own parts for "Each
-   Student", everyone's for "In All", plus the parts still going up, less the part being recorded again. The words move
+   Student", everyone's for "In All", plus the parts still going up (until the saved part is in the list), less the part
+   being recorded again. The words move
    on RecRecord's own clock (its tick), and a polite live region says the 20-second warning and going over once each.
 
    RecLimit.of(R) → { limit, before } in ms, or null with no limit; RecLimit.words(limit, before, ms) → { kind, text,
@@ -25,16 +26,28 @@ window.RecLimit = (function () {
     var before = M().total(
       rec.parts.filter((/** @type {any} */ p) => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0),
     );
+    /** @type {string[]} */
+    var ids = rec.parts.map((/** @type {any} */ p) => p.id);
     ups.forEach(function (/** @type {any} */ u) {
+      // Saved and in the list already: counted there, so not twice.
+      if (u.partId && ids.indexOf(u.partId) >= 0) return;
       before += (u.take && Number(u.take.ms)) || 0;
     });
     return { limit: rec.targetMs, before: before };
   }
 
-  /** "Up to 5 min", or "Up to 2:40 more" when earlier parts already count. @param {number} limit @param {number} before */
+  /** @param {number} limit */
+  function mins(limit) {
+    return Math.round(limit / 60000) + ' min';
+  }
+
+  /** "Up to 5 min", or "3 min 8 sec left" when earlier parts already count. @param {number} limit @param {number} before */
   function upTo(limit, before) {
-    if (!before) return 'Up to ' + Math.round(limit / 60000) + ' min';
-    return 'Up to ' + M().fmt(limit - before) + ' more';
+    if (!before) return 'Up to ' + mins(limit);
+    var s = Math.floor((limit - before) / 1000);
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m ? m + ' min' : '') + (m && sec ? ' ' : '') + (sec ? sec + ' sec' : '') + ' left';
   }
 
   /** What the line says with `ms` recorded in this part. Pure. @param {number} limit @param {number} before @param {number} ms */
@@ -47,11 +60,12 @@ window.RecLimit = (function () {
       return { kind: 'soon', text: soon, say: soon };
     }
     var over = Math.floor(-left / 60000);
-    var keep = 'You can keep going.';
+    var keep = ' You can keep going.';
+    var reached = 'You reached ' + mins(limit) + '.' + keep;
     return {
       kind: 'over',
-      text: over ? over + ' min over. ' + keep : 'Time is up. ' + keep,
-      say: 'Time is up. ' + keep,
+      text: over ? over + ' min past ' + mins(limit) + '.' + keep : reached,
+      say: reached,
     };
   }
 
@@ -83,7 +97,7 @@ window.RecLimit = (function () {
     var w = got;
     document.querySelectorAll('[data-rlimit]').forEach(function (n) {
       if (n.textContent !== w.text) n.textContent = w.text;
-      n.setAttribute('data-kind', w.kind);
+      if (n.getAttribute('data-kind') !== w.kind) n.setAttribute('data-kind', w.kind);
     });
     document.querySelectorAll('[data-rtime]').forEach(function (n) {
       n.classList.toggle('is-over', w.kind === 'over');

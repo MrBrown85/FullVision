@@ -425,7 +425,8 @@
 .sp-rec-limit[data-kind='over'] {
   color: var(--sp-amber-text);
 }
-.sp-rec-time.is-over {
+/* Both timers: the big one, and the one in the top bar while the script shows. */
+[data-rtime].is-over {
   color: var(--sp-amber);
 }
 .has-script .sp-rec-limit {
