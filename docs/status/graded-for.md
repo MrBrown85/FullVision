@@ -14,6 +14,6 @@ Not handled:
 
 - Local ids already stored on the server in `collab_config` by the old bug above are not repaired.
 - The refusals while a rubric is not loaded (Back to Group Grade, Missing and Excused) are silent; the G2 and G3 screens must say why.
-- A piece made Individual and back drops `apart`, as the server drops all of collab_config when the mode is none (`save_collab`). Tests: `tests/group-rows.test.js`, `e2e/group-rows.spec.js`. Not released.
+- A piece made Individual and back drops `apart`, as the server drops all of collab_config when the mode is none (`save_collab`). Tests: `tests/group-rows.test.js`, `e2e/group-rows.spec.js`. Released in #2238; its screens in #2245.
 
 G2 to G7 are not built: the setting on the assessment form, the desktop and phone graders, the student page's words, a rubric's default, and the help article. They wait on a board Colin has not seen yet.

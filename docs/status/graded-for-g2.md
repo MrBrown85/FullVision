@@ -1,6 +1,6 @@
 # Grade Individually on the Assessment Form
 
-Slice G2 of group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; the data layer is G1, `docs/status/graded-for.md`). Built on `main` behind no switch; not released.
+Slice G2 of group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; the data layer is G1, `docs/status/graded-for.md`). Built on `main` behind no switch; released in #2245 (Dec 2).
 
 On a Pair or Group piece scored by Rubric or by Competencies, each row has a Grade Individually tick: under the criterion's name in the rubric editor (between the name and + Competency), under the competency chips in the chosen rubric's table, and under each competency on a piece scored by Competencies. Ticked means the row is in the piece's `collab_config.eachStudent`. It never shows on Individual, Points, Complete/Incomplete or DIBELS work, or in the Rubric Bank's editor window. The setting is the piece's, not the rubric's.
 
