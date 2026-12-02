@@ -2490,8 +2490,8 @@ function _mapIdParams(endpoint, params, visit) {
     var kind = _paramKind(endpoint, name);
     if (kind && Array.isArray(value)) value = value.map(v => one(kind, v));
     else if (kind) value = one(kind, value);
-    // The students named inside save_collab's jsonb (shared/data-group-rows-set.js).
-    else if (endpoint === 'save_collab' && name === 'p_config') value = _collabStudentIds(value, one);
+    // The students named inside save_collab's and change_groups' jsonb (shared/data-group-rows-set.js).
+    else value = _collabParamIds(endpoint, name, value, one);
     next[name] = value;
   });
   return { payload: next, changed: changed };

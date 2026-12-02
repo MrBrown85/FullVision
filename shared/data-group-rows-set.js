@@ -258,13 +258,45 @@ function _collabStudentIds(/** @type {any} */ obj, /** @type {(kind: string, id:
   return changed ? next : obj;
 }
 
-/* `config` as save_collab may carry it: a row id in the two keys that is not the server's yet (a criterion or
-   competency made offline) is left out, and sent by the save after it lands (_rekeyGroupRows). A student is kept while
-   their create waits (the save waits on it, as for the group lists); one that is neither the server's nor waiting is
-   left out. */
+/* The students inside an RPC's jsonb, for shared/data.js's id walk (_mapIdParams): save_collab's p_config, and
+   change_groups' p_groups (a list of member lists, Change Groups). Any other param is given back as it is. */
+function _collabParamIds(/** @type {string} */ endpoint, /** @type {string} */ name, /** @type {any} */ value, each) {
+  if (endpoint === 'save_collab' && name === 'p_config') return _collabStudentIds(value, each);
+  if (endpoint !== 'change_groups' || name !== 'p_groups' || !Array.isArray(value)) return value;
+  return _collabStudentIds({ groups: value }, each).groups;
+}
+
+/* A student id a save may carry: the server's, one whose create is waiting (the save waits on it), or one this page
+   already knows the swap for. A student whose create failed for good is none of these. */
+function _sendableStudent(/** @type {any} */ sid) {
+  return typeof sid !== 'string' || _isSendableId(sid) || _resolveKnownId('student', sid) !== sid;
+}
+
+/* `config` as save_collab may carry it. A student who is neither the server's nor waiting (their create failed for
+   good) is left out of every list and key, the others keeping their order; this device keeps its own copy, and the
+   failure shows on the sync dot. A row id in the two keys that is not the server's yet (a criterion or competency made
+   offline) is left out, and sent by the save after it lands (_rekeyGroupRows). */
 function _groupRowsSendable(config) {
-  if (!config || !(config.eachStudent || config.apart)) return config;
+  if (!config) return config;
   var out = Object.assign({}, config);
+  var members = function (/** @type {any} */ l) {
+    return Array.isArray(l) ? l.filter(_sendableStudent) : l;
+  };
+  ['pairs', 'groups'].forEach(function (k) {
+    if (Array.isArray(config[k])) out[k] = config[k].map(members);
+  });
+  ['excludedStudents', 'gradedSeparately'].forEach(function (k) {
+    if (Array.isArray(config[k])) out[k] = members(config[k]);
+  });
+  if (config.groupGradeAside && typeof config.groupGradeAside === 'object') {
+    /** @type {Record<string, any>} */
+    var aside = {};
+    Object.keys(config.groupGradeAside).forEach(function (sid) {
+      if (_sendableStudent(sid)) aside[sid] = config.groupGradeAside[sid];
+    });
+    if (Object.keys(aside).length) out.groupGradeAside = aside;
+    else delete out.groupGradeAside;
+  }
   delete out.eachStudent;
   delete out.apart;
   var each = _groupRowList(config.eachStudent).filter(_isUuid);
@@ -273,8 +305,7 @@ function _groupRowsSendable(config) {
   var apart = {};
   Object.keys(_groupRowApartOf(config)).forEach(function (sid) {
     var rows = _groupRowList(config.apart[sid]).filter(_isUuid);
-    var known = _isSendableId(sid) || _resolveKnownId('student', sid) !== sid;
-    if (known && rows.length) apart[sid] = rows;
+    if (_sendableStudent(sid) && rows.length) apart[sid] = rows;
   });
   if (Object.keys(apart).length) out.apart = apart;
   return out;
@@ -283,7 +314,9 @@ function _groupRowsSendable(config) {
 /* A record made offline has landed (_rekey). A student: every piece naming them takes the server's id in the cache and
    the server baseline together (_rekeyField), and nothing is sent; a save_collab still waiting was re-keyed in the
    outbox, and one already sent waited for the id. A criterion or competency: a piece naming its local id in the two
-   keys takes the server's id and is saved, so save_collab sends it; a piece with neither key is not saved. */
+   keys takes the server's id and is saved, so save_collab sends it; a piece with neither key is not saved. A re-key
+   from another tab saves nothing (that tab sent it and wrote the shared copy): this tab's memory and baseline take the
+   swap only, as for a student. */
 function _rekeyGroupRows(cid, kind, localId, serverId) {
   var swap = function (/** @type {string} */ v) {
     return v === localId ? serverId : v;
@@ -300,20 +333,24 @@ function _rekeyGroupRows(cid, kind, localId, serverId) {
     return;
   }
   if (kind !== 'criterion' && kind !== 'tag') return;
-  var list = _cloneValue(getAssessments(cid) || []);
-  var hit = false;
-  list.forEach(function (/** @type {any} */ a) {
-    if (!a || !(a.eachStudent || a.apart)) return;
-    var before = JSON.stringify([a.eachStudent, a.apart]);
-    if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(swap);
-    var given = _groupRowApartOf(a);
-    /** @type {Record<string, string[]>} */
-    var apart = {};
-    Object.keys(given).forEach(function (sid) {
-      apart[sid] = (apart[sid] || []).concat(_groupRowList(given[sid]).map(swap));
+  var rowsSwapped = function (/** @type {any[]} */ list) {
+    var hit = false;
+    (Array.isArray(list) ? list : []).forEach(function (/** @type {any} */ a) {
+      if (!a || !(a.eachStudent || a.apart)) return;
+      var before = JSON.stringify([a.eachStudent, a.apart]);
+      if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(swap);
+      var given = _groupRowApartOf(a);
+      /** @type {Record<string, string[]>} */
+      var apart = {};
+      Object.keys(given).forEach(function (sid) {
+        apart[sid] = (apart[sid] || []).concat(_groupRowList(given[sid]).map(swap));
+      });
+      if (a.apart) a.apart = apart;
+      if (JSON.stringify([a.eachStudent, a.apart]) !== before) hit = true;
     });
-    if (a.apart) a.apart = apart;
-    if (JSON.stringify([a.eachStudent, a.apart]) !== before) hit = true;
-  });
-  if (hit) saveAssessments(cid, list);
+    return hit;
+  };
+  if (_applyingRemoteRekey) return void _rekeyField('assessments', cid, rowsSwapped);
+  var list = _cloneValue(getAssessments(cid) || []);
+  if (rowsSwapped(list)) saveAssessments(cid, list);
 }

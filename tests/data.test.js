@@ -401,16 +401,19 @@ describe('data-assessments-v2-dispatch', () => {
       });
 
       it('leaves it out for pairs', async () => {
+        // Server ids: a local-shaped student id that is not waiting on its create is never sent.
+        var A = '00000000-0000-4000-8000-00000000000a';
+        var B = '00000000-0000-4000-8000-00000000000b';
         await _canonicalUpdateAssessment(client, CID, AID, {
           title: 'T',
           collaboration: 'pair',
-          pairs: [['a', 'b']],
+          pairs: [[A, B]],
           groupCount: 6,
         });
         var call = client.calls.find(function (c) {
           return c.name === 'save_collab';
         });
-        expect(call.payload.p_config).toEqual({ pairs: [['a', 'b']] });
+        expect(call.payload.p_config).toEqual({ pairs: [[A, B]] });
       });
 
       it('reads it back from the server row', () => {

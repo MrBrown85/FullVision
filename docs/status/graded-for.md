@@ -8,11 +8,11 @@ After review (PR 2233): on a piece carrying either key whose rows cannot be work
 
 Export All (Download All My Data, `teacher/export-all.js`) has nothing to keep: it reads each student's own score rows through the data layer, writes no group settings, and is read-only with no import (its header says so). Each member's own-row marks are their own score rows, so it shows them as held.
 
-Fixed after G1: a pair or group saved with a student whose create had not landed reached the server with their local id inside `p_config`, and the student was not found in their group on the device once they landed. `save_collab`'s `p_config` is now walked for student ids (the pair and group lists, Graded Separately, the excluded list, the keys of `groupGradeAside` and `apart`; `_collabStudentIds`), so the save waits on the create and is re-keyed in the outbox, and every piece takes the server id in the cache and the baseline when they land, with nothing sent (`docs/decisions/2026-12-02-offline-group-ids.md`, `tests/offline-group-ids.test.js`).
+Fixed after G1: a pair or group saved with a student whose create had not landed reached the server with their local id inside `p_config`, and the student was not found in their group on the device once they landed. `save_collab`'s `p_config` is now walked for student ids (the pair and group lists, Graded Separately, the excluded list, the keys of `groupGradeAside` and `apart`; `_collabStudentIds`), so the save waits on the create and is re-keyed in the outbox, and every piece takes the server id in the cache and the baseline when they land, with nothing sent. A student whose create failed for good is left out of the next save's lists, and Change Groups (`change_groups`' `p_groups`) is walked the same way (`docs/decisions/2026-12-02-offline-group-ids.md`, `tests/offline-group-ids.test.js`).
 
 Not handled:
 
-- Local ids already stored on the server in `collab_config` by the old bug below are not repaired.
+- Local ids already stored on the server in `collab_config` by the old bug above are not repaired.
 - The refusals while a rubric is not loaded (Back to Group Grade, Missing and Excused) are silent; the G2 and G3 screens must say why.
 - A piece made Individual and back drops `apart`, as the server drops all of collab_config when the mode is none (`save_collab`). Tests: `tests/group-rows.test.js`, `e2e/group-rows.spec.js`. Not released.
 

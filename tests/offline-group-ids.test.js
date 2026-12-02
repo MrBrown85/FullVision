@@ -302,7 +302,7 @@ describe('a student made offline, put in pairs and groups before their create la
     expect(last.params.p_config.apart).toEqual({ [srv]: [SIM] });
   });
 
-  it('a group piece that does not name the new student sends nothing when they land', async () => {
+  it('a group piece that does not name the new student sends nothing when they land (a guard against re-saving pieces)', async () => {
     const local = addStudent('Rae');
     // Only OTHER is saved while the create waits, and it does not name them.
     s.fake.hold();
@@ -356,6 +356,44 @@ describe('another tab', () => {
   });
 });
 
+describe('another tab, a criterion made offline', () => {
+  it('receiving the re-key saves nothing: no save_collab, and the shared copy (newer groups) is left alone', async () => {
+    const LOCAL = 'sLocalCriterion9';
+    const srv = U(48);
+    const rubrics = getRubrics(CID);
+    rubrics[0].criteria.push({ id: LOCAL, name: 'Reflection', tagIds: [T1], levels: {} });
+    _cache.rubrics[CID] = rubrics;
+    // This tab's memory: the piece before tab A changed its groups.
+    const list = getAssessments(CID);
+    list.find(a => a.id === GRP).eachStudent = [LOCAL];
+    _cache.assessments[CID] = list;
+    _rememberServerState('assessments', CID, list);
+    // The shared copy as tab A left it: new groups, and the criterion already swapped.
+    const newer = structuredClone(list);
+    Object.assign(
+      newer.find(a => a.id === GRP),
+      {
+        groups: [
+          [S1, S3],
+          [S2, S4],
+        ],
+        eachStudent: [srv],
+      },
+    );
+    localStorage.setItem('gb-assessments-' + CID, JSON.stringify(newer));
+    const shared = localStorage.getItem('gb-assessments-' + CID);
+
+    _applyRemoteRekey({ cid: CID, kind: 'criterion', localId: LOCAL, serverId: srv });
+    await settle();
+    await window.v2Queue.flush();
+    await settle();
+    expect(s.fake.calls).toEqual([]);
+    expect(queued()).toEqual([]);
+    expect(localStorage.getItem('gb-assessments-' + CID)).toBe(shared);
+    expect(stored(GRP).eachStudent).toEqual([srv]); // this tab's memory takes the swap
+  });
+});
+
 describe('a create that fails for good', () => {
   it('takes the save_collab waiting on it into the dead letter, as it does a score write waiting on the student', async () => {
     setOnline(false);
@@ -388,6 +426,101 @@ describe('a create that fails for good', () => {
   });
 });
 
+describe('after a create fails for good', () => {
+  it('the next save of the piece leaves the student out of every list, the rest in order; this device keeps its copy', async () => {
+    setOnline(false);
+    const local = addStudent('Vic');
+    placeStudent(local);
+    await settle();
+    s.fake.on('create_student_and_enroll', () => ({ data: null, error: { code: 'P0001', message: 'rejected' } }));
+    setOnline(true);
+    window.v2Queue.resume();
+    await window.v2Queue.flush();
+    await settle();
+    expect(collabSent()).toEqual([]);
+
+    // The teacher reorders the groups on GRP and SEP, and the pair on PAIR.
+    const list = getAssessments(CID);
+    list.find(a => a.id === GRP).groups = [
+      [S2, local, S1],
+      [S4, S3],
+    ];
+    list.find(a => a.id === SEP).groups = [
+      [S2, S1],
+      [S4, local, S3],
+    ];
+    list.find(a => a.id === PAIR).pairs = [
+      [S2, S1],
+      [S3, local],
+    ];
+    saveAssessments(CID, list);
+    await window.v2Queue.flush();
+    await settle();
+
+    collabSent().forEach(c => expect(JSON.stringify(c.params)).not.toContain(local));
+    expect(configsOf(collabSent())).toEqual({
+      [GRP]: {
+        groups: [
+          [S2, S1],
+          [S4, S3],
+        ],
+      },
+      [SEP]: {
+        groups: [
+          [S2, S1],
+          [S4, S3],
+        ],
+        gradedSeparately: [],
+      },
+      [PAIR]: {
+        pairs: [[S2, S1], [S3]],
+      },
+    });
+    // This device keeps its own copy, the student included.
+    expect(stored(GRP).groups[0]).toEqual([S2, local, S1]);
+    expect(stored(GRP).apart).toEqual({ [local]: [SIM] });
+    expect(stored(SEP).gradedSeparately).toEqual([local]);
+    // The excluded list and a grade set aside under them are left out the same way.
+    expect(
+      _groupRowsSendable({
+        groups: [[S1, S2]],
+        excludedStudents: [local, S3],
+        groupGradeAside: { [local]: { entries: [] }, [S1]: { entries: [] } },
+      }),
+    ).toEqual({ groups: [[S1, S2]], excludedStudents: [S3], groupGradeAside: { [S1]: { entries: [] } } });
+  });
+});
+
+describe('Change Groups (change_groups)', () => {
+  it('waits on a student whose create is pending, and goes after it with the server id, in order', async () => {
+    setOnline(false);
+    const local = addStudent('Wren');
+    // The fake server answers with no groups, so the screen's promise refuses: only what is sent is read here.
+    window.TeamRequestsLive.changeGroups(CID, GRP, [
+      [local, S1],
+      [S2, S3],
+    ]).catch(() => {});
+    await settle();
+    const waiting = queued().filter(e => e.endpoint === 'change_groups');
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0].blocked_on).toEqual([local]);
+
+    setOnline(true);
+    window.v2Queue.resume();
+    await window.v2Queue.flush();
+    await settle();
+    await window.v2Queue.flush();
+    await settle();
+    const srv = serverIdOf('Wren');
+    const names = s.fake.calls.map(c => c.name);
+    expect(names.indexOf('change_groups')).toBeGreaterThan(names.indexOf('create_student_and_enroll'));
+    expect(s.fake.calls.find(c => c.name === 'change_groups').params.p_groups).toEqual([
+      [srv, S1],
+      [S2, S3],
+    ]);
+  });
+});
+
 describe('the id walk on save_collab', () => {
   it('names every student in the config, and only students; a key already there keeps its value', () => {
     const seen = [];
@@ -416,6 +549,9 @@ describe('the id walk on save_collab', () => {
     const params = { p_id: GRP, p_mode: 'groups', p_config: { groups: [[S1, local]], apart: { [local]: [SIM] } } };
     _applyKnownRekeys('save_collab', params);
     expect(params.p_config).toEqual({ groups: [[S1, U(150)]], apart: { [U(150)]: [SIM] } });
+    const groups = { p_assessment_id: GRP, p_groups: [[local, S1]] };
+    _applyKnownRekeys('change_groups', groups);
+    expect(groups.p_groups).toEqual([[U(150), S1]]);
     delete _idRekeys[CID][local];
 
     setOnline(false);
