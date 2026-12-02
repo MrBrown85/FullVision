@@ -199,9 +199,10 @@ describe('a real send: start, each file to its link, finish', () => {
       route: 'send-start',
       assessment_id: WORK.fair,
       request_id: expect.stringMatching(UUID),
+      // Each page says where it came from (2026120205): these are photos.
       pages: [
-        { width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length },
-        { width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length },
+        { width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length, from: 'photo' },
+        { width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length, from: 'photo' },
       ],
       note: 'Page 2 has my answers.',
       followed_plan: null,

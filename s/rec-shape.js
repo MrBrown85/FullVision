@@ -37,6 +37,7 @@
     'signed_out',
     'network',
     'not_ready',
+    'kind_off', // the teacher turned off the kind being sent (a recording, a link) while the page was open
   ];
   /** A live half's code → the seam's. @type {Record<string, string>} */
   var FROM = {
@@ -66,6 +67,9 @@
   /** The refusal as the screens get it: an Error named by the seam's code. @param {any} err */
   function refusal(err) {
     var e = /** @type {any} */ (new Error(code(err)));
+    // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
+    var W = /** @type {any} */ (window).SendWaysHeld;
+    if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
     if (err && err.retryAfter) e.retryAfter = err.retryAfter;
     return e;

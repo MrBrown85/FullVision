@@ -270,7 +270,8 @@ describe('a revision asked for (S11-W1)', () => {
       route: 'revise-start',
       assessment_id: WORK.lab,
       request_id: expect.stringMatching(UUID),
-      pages: [{ width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length }],
+      // The page says it is a photo (2026120205).
+      pages: [{ width: 900, height: 1200, bytes: PAGE_JPEG.length, thumb_bytes: THUMB_JPEG.length, from: 'photo' }],
       note: 'I added the magnification.',
       session: token,
       enrollment_id: CECE,

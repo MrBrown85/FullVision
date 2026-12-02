@@ -741,15 +741,14 @@ window.StudentView = (function () {
      row: { id, name, level, text, comment }
      A piece not back yet has its rubric's words and no level in it.
      sent counts work sent and not back yet; it is 0 without a `work` reply
-     (S5-F2). A piece's send: null, or { takes, open, closesOn, lateNow,
-     sent: null | { at, pages, late, note, byTeacher, onPaper, grading,
-     canChange, canSend, teacherPages, thumbs } } (sendOf). */
-  /* What the `work` reply says about sending one piece (S5-F2; the
-     contract is migrations/local-test/batch-b-contract.md, `work`), or null
-     when the class takes no work or the piece takes none and has none in.
-     Read as the contract types it; anything else reads as none. thumbs is
-     the student's own pages to show, as addresses on this device (Demo
-     Mode's, or fetched through `file-links` by s/send.js). */
+     (S5-F2). A piece's send: null, or { takes, kinds, open, closesOn,
+     lateNow, sent: null | { at, pages, late, note, byTeacher, onPaper,
+     grading, canChange, canSend, teacherPages, thumbs } } (sendOf). */
+  /* What the `work` reply says about sending one piece (S5-F2; the contract is
+     migrations/local-test/batch-b-contract.md, `work`), or null when the class takes no work or the piece takes
+     none and has none in. Read as the contract types it; anything else reads as none. kinds is `takes`
+     (2026120205; null without it, s/send-ways.js); thumbs is the student's own pages to show, as addresses on
+     this device (Demo Mode's, or fetched through `file-links` by s/send.js). */
   var TAKES = { photos: 'photos', photos_files: 'photos_files' };
   function sendOf(entry) {
     if (!entry || typeof entry !== 'object') return null;
@@ -761,6 +760,7 @@ window.StudentView = (function () {
     };
     return {
       takes: takes,
+      kinds: entry.takes && typeof entry.takes === 'object' ? entry.takes : null,
       open: entry.open === true,
       closesOn: text(entry.closes_on).slice(0, 10),
       lateNow: entry.late_now === true,

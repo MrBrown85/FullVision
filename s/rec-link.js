@@ -16,6 +16,7 @@ window.RecLink = (function () {
   var WORDS = {
     locked: 'This recording has already been sent. Unsend it to send a link.',
     bad_link: window.RecLinkCheck.SAY.bad,
+    kind_off: window.RecWords.WORDS.kind_off,
   };
 
   /** @type {Record<string, boolean>} */
@@ -42,9 +43,11 @@ window.RecLink = (function () {
     return false;
   }
 
-  /** Paste a Link, the third choice on Send Your Work (artboard 27). @param {{ aid: string }} ctx */
+  /** Paste a Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
+      read carries them (s/send-ways.js): the Link tick says, and the list is not waited on.
+      @param {{ aid: string, kinds?: any }} ctx */
   function choiceHtml(ctx) {
-    if (!allowed(ctx.aid)) return '';
+    if (ctx.kinds ? !ctx.kinds.link : !allowed(ctx.aid)) return '';
     return (
       '<button type="button" class="sp-rec-choice sp-rec-choice-line" data-act="rec-link-start" data-piece="' +
       esc(ctx.aid) +

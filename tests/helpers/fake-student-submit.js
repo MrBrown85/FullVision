@@ -646,6 +646,22 @@ export function fakeStudentSubmit(opts = {}) {
           const found = inSession(params[0], params[1]);
           return found.error ? no(found.error) : clone(state.writing || { ok: true, draft: null, sent: [] });
         }
+        // Write Your Work's save and send, with Send Work's world: a save is kept (state.writingSaves); a send
+        // (state.writingSends) is refused as student_submit._kind_off refuses it when the piece is given kinds,
+        // else handed in at once, its pages not asked for.
+        if (world && fn === 'writing_save') {
+          (state.writingSaves = state.writingSaves || []).push(params[2]);
+          return { ok: true, rev: state.writingSaves.length, chars: 1, saved_at: new Date(now()).toISOString() };
+        }
+        if (world && fn === 'writing_start') {
+          const pages = JSON.parse(params[4] || '[]');
+          (state.writingSends = state.writingSends || []).push({ assessment: params[2], pages });
+          const t = (world.assessments[params[2]] || {}).takes;
+          const need = f =>
+            f === 'photo' ? t.photos : f === 'pdf' ? t.files : f === 'word' ? t.writing : t.photos || t.files;
+          if (t && (!t.writing || pages.some(p => !need(p.from)))) return { ok: false, error: 'kind_off' };
+          return { ok: true, submission_id: '0000000a-0000-4000-8000-00000000000a', state: 'sent', version: 1 };
+        }
         // Recordings (rec-list, on by default since Dec 1 2026): what state.recList holds, else a class where no piece takes one.
         if (fn === 'rec_list') {
           const found = inSession(params[0], params[1]);
