@@ -215,9 +215,9 @@
     if (moves.apart.length)
       parts.push(
         names(cid, moves.apart) +
-          ' hold marks on ' +
+          ' hold different marks on ' +
           row +
-          ' that differ from their group’s, so each keeps their own and is graded on it alone.',
+          ' in their group, so each keeps their own and is graded on it alone.',
       );
     var msg = 'On “' + title.trim() + '”, ' + parts.join(' ') + (takes.length ? ' This changes students’ grades.' : '');
     showConfirm('Grade ' + row + ' as a Group?', msg + ' You can undo it.', 'Grade as a Group', 'primary', go);
