@@ -17,47 +17,48 @@
   margin-left: 0;
 }
 
-/* The selection bar: the selected piece's title, dates, Late Work, Open.
-   With nothing selected it is not drawn and no room is kept for it.
-   Selected, it lies over the top of the grid in a slot of no height, so
-   nothing below it moves, and stays in sight under the Assignments top bar
-   while the month scrolls below it: a bar selected low on the page still
-   shows its dates. The selected bar is brought out from under it
-   (AssignCalendarSelbar.reveal). */
-.acal-sel-slot {
+/* A bar selected: its fields in the month's bar, after Today and Undo
+   (assign-calendar-selbar.js). Nothing lies over the grid and no room is
+   kept: the bar keeps its height, so the grid does not move. Where the
+   fields do not fit on the row they take a line of their own under it,
+   lined up with the month's name: the bar is indented by the previous
+   button's width and that button drawn back over the indent, so only a
+   second line starts there. While selected the bar sticks under the
+   Assignments top bar as the month scrolls, on the page's colour, so a bar
+   selected low on the page still shows its fields. */
+.acal-top.is-sel {
   position: sticky;
   top: var(--space-2);
   z-index: 20;
-  height: 0;
-  /* Placed at once (the reduced-motion rule would otherwise give top and
-     transform a transition). */
-  transition: none;
+  flex-wrap: wrap;
+  padding-left: var(--space-8);
+  background: var(--bg);
+  box-shadow:
+    0 calc(-1 * var(--space-2)) 0 var(--bg),
+    0 var(--space-2) 0 var(--bg);
 }
-/* Lifted (AssignCalendarSelbar.reveal): it sticks lift lower and is drawn
-   lift higher, so near the page's top it sits higher, it is never higher
-   than where it sticks, and it moves on with no jump. */
-.acal-sel-slot.is-lifted {
-  top: calc(var(--space-2) + var(--acal-lift));
-  transform: translateY(calc(-1 * var(--acal-lift)));
+.acal-top.is-sel > :first-child {
+  margin-left: calc(-1 * var(--space-8));
+}
+.acal-top .acal-undo.atb-icon-btn {
+  flex: none;
 }
 .acal-selbar {
   display: flex;
-  align-items: center;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2) var(--space-3);
-  min-height: 48px;
-  padding: var(--space-2) var(--space-3);
-  box-sizing: border-box;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px var(--divider-medium),
-    var(--shadow-md);
+  min-width: 0;
+  margin-left: var(--space-2);
   font-size: var(--text-sm);
 }
 .acal-sel-title {
-  min-width: 0;
-  max-width: 320px;
+  /* It takes the row's room left over (contain: its length does not push
+     the fields to a second line), at least enough for a few words. */
+  flex: 1 1 auto;
+  contain: inline-size;
+  min-width: 120px;
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
@@ -68,10 +69,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--text-2);
-  font-weight: 500;
-}
-.acal-sel-lab {
   color: var(--text-2);
   font-weight: 500;
 }
@@ -103,9 +100,6 @@
 }
 .acal-sel-menu {
   min-width: 220px;
-}
-.acal-sel-gap {
-  flex: 1;
 }
 .acal-selbar .tb-action-btn {
   gap: var(--space-2);

@@ -218,13 +218,23 @@
   }
 
   /* ── The line and the selection bar ───────────────────────── */
-  /* The line beside the month's buttons: the change Undo will undo. */
+  /* The line beside the month's buttons: the change Undo will undo. While
+     a bar is selected (short) its fields take the line's room: Undo is an
+     icon button named Undo, the line its title and so its description. */
   // html-safe: the change's words go through esc
-  /** @param {any} icons */
-  function lineHtml(icons) {
+  /** @param {any} icons @param {boolean} [short] */
+  function lineHtml(icons, short) {
     var last = _history[_history.length - 1];
     var text = _note || (last ? last.text : '');
     if (!text) return '';
+    if (short)
+      return last
+        ? '<button type="button" class="atb-icon-btn acal-undo" data-acal="undo" data-acal-f="undo" aria-label="Undo" title="' +
+            G.esc(text) +
+            '">' +
+            icons.undo +
+            '</button>'
+        : '';
     return (
       '<span class="acal-said">' +
       G.esc(text) +

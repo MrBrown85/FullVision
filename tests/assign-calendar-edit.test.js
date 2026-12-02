@@ -121,7 +121,10 @@ const settled = () => vi.waitFor(() => expect(document.querySelector('.atb-more-
 const bar = aid => document.querySelector('.acal-bar[data-aid="' + aid + '"]');
 const piece = aid => getAssessments(CID).find(a => a.id === aid);
 const work = aid => getAssessmentStudentWork(CID, aid);
-const line = () => document.querySelector('.acal-said')?.textContent || '';
+/* The line naming the change Undo will undo: beside Undo with nothing selected; while a bar is
+   selected its fields take the room, and the line is the Undo icon's title. */
+const line = () =>
+  document.querySelector('.acal-said')?.textContent || document.querySelector('.acal-undo[title]')?.title || '';
 
 beforeEach(async () => {
   wasDemo = window.isDemoMode;
@@ -142,25 +145,60 @@ afterEach(() => {
 });
 
 describe('selecting', () => {
-  it('a click selects a bar: outlined, its handles, and the bar over the grid; Escape lets go', () => {
-    // Nothing selected: no bar and no room kept for one.
-    expect(document.querySelector('.acal-selbar, .acal-sel-slot')).toBeNull();
+  it('a click selects a bar: outlined, its handles, and its fields in the month’s bar; Escape lets go', () => {
+    // Nothing selected: no fields, and nothing kept for them.
+    expect(document.querySelector('.acal-selbar')).toBeNull();
+    expect(document.querySelector('.acal-top').classList.contains('is-sel')).toBe(false);
     click(bar(A1));
     expect(bar(A1).getAttribute('aria-pressed')).toBe('true');
     expect(bar(A1).closest('.acal-piece').classList.contains('is-sel')).toBe(true);
-    const sb = document.querySelector('.acal-sel-slot > .acal-selbar');
+    // In the month's bar, after Today, before the grid.
+    const sb = document.querySelector('.acal-top.is-sel > .acal-selbar');
+    expect(sb.previousElementSibling.dataset.acal).toBe('today');
+    expect(sb.getAttribute('role')).toBe('group');
     expect(sb.querySelector('.acal-sel-title').textContent).toBe('Density Lab');
     expect(sb.querySelector('[data-acal-day="a"]').value).toBe(isoN(today));
     expect(sb.querySelector('[data-acal-day="d"]').value).toBe(isoN(today + 2));
-    expect(sb.querySelector('.acal-sel-late').textContent).toContain('Until');
+    // Until's day is in the field beside it; the button's name says it in full.
+    expect(sb.querySelector('.acal-sel-late').textContent).toBe('Until');
+    expect(sb.querySelector('.acal-sel-late').getAttribute('aria-label')).toContain(
+      AssignCalendarEdit.day(today + 4).replace(/^\w+, /, ''),
+    );
     expect(sb.querySelector('[data-acal-day="u"]').value).toBe(isoN(today + 4));
     expect(sb.querySelector('[data-acal-open]').textContent).toBe('Open');
     expect(sb.querySelector('[data-acal-open] svg')).not.toBeNull();
     const kinds = Array.from(document.querySelectorAll('.acal-hdl')).map(h => h.dataset.acalHdl);
     expect(kinds).toEqual(expect.arrayContaining(['a', 'd', 'u']));
     key(bar(A1), 'Escape');
-    expect(document.querySelector('.acal-selbar, .acal-sel-slot')).toBeNull();
+    expect(document.querySelector('.acal-selbar')).toBeNull();
+    expect(document.querySelector('.acal-top').classList.contains('is-sel')).toBe(false);
     expect(document.querySelectorAll('.acal-hdl').length).toBe(0);
+    // Focus is back on the bar.
+    expect(document.activeElement).toBe(bar(A1));
+  });
+
+  it('selected, Undo is an icon named Undo with the line as its title; let go, the line and Undo show again', () => {
+    click(bar(A1));
+    key(document.querySelector('.acal-hdl[data-acal-hdl="d"]'), 'ArrowRight');
+    const words = 'Set Due for “Density Lab” to ' + AssignCalendarEdit.day(today + 3) + '.';
+    expect(document.querySelector('.acal-said')).toBeNull();
+    const undo = document.querySelector('.acal-top > .acal-undo');
+    expect(undo.getAttribute('aria-label')).toBe('Undo');
+    expect(undo.title).toBe(words);
+    expect(undo.textContent).toBe('');
+    expect(undo.querySelector('svg')).not.toBeNull();
+    // Before the fields, after Today.
+    expect(undo.previousElementSibling.dataset.acal).toBe('today');
+    expect(undo.nextElementSibling.classList.contains('acal-selbar')).toBe(true);
+    key(bar(A1), 'Escape');
+    expect(document.querySelector('.acal-said').textContent).toBe(words);
+    expect(document.querySelector('.acal-top > .acal-undo').textContent).toBe('Undo');
+    click(bar(A1));
+    click(document.querySelector('.acal-top > .acal-undo'));
+    expect(piece(A1).dueDate).toBe(isoN(today + 2));
+    expect(document.querySelector('.acal-undo')).toBeNull();
+    // Still selected.
+    expect(document.querySelector('.acal-selbar')).not.toBeNull();
   });
 
   it('a click on an empty day lets go', () => {
@@ -198,7 +236,7 @@ describe('changing a piece, and Undo', () => {
     expect(line()).toBe('Set Due for “Density Lab” to ' + AssignCalendarEdit.day(today + 3) + '.');
     click(document.querySelector('[data-acal="undo"]'));
     expect(piece(A1).dueDate).toBe(isoN(today + 2));
-    expect(document.querySelector('.acal-said')).toBeNull();
+    expect(line()).toBe('');
   });
 
   it('a due date typed past the Until day makes Late Work Yes, Marked Late; Undo puts the Until day back', () => {
@@ -224,7 +262,7 @@ describe('changing a piece, and Undo', () => {
     expect(line()).toBe('Set Due for “Density Lab” to ' + AssignCalendarEdit.day(today + 3) + '.');
     key(document.body, 'z', { metaKey: true });
     expect(piece(A1).dueDate).toBe(isoN(today + 2));
-    expect(document.querySelector('.acal-said')).toBeNull();
+    expect(line()).toBe('');
   });
 
   it('Late Work picked from the menu: No, then Until a Day with its day typed; Undo steps back', () => {

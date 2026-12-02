@@ -57,7 +57,9 @@ const items = () =>
       '.acal-ctx .acal-menu > .assess-menu-item, .acal-ctx .acal-menu > .acal-sub > .assess-menu-item',
     ),
   ).map(b => b.querySelector('span').textContent);
-const line = () => document.querySelector('.acal-said')?.textContent || '';
+// The line naming the change: beside Undo, or, while a bar is selected, the Undo icon's title.
+const line = () =>
+  document.querySelector('.acal-said')?.textContent || document.querySelector('.acal-undo[title]')?.title || '';
 const undo = () => click(document.querySelector('[data-acal="undo"]'));
 const menuFor = aid => AssignCalendarActions.barMenu(aid, 100, 100);
 const pick = m => click(document.querySelector('.acal-ctx [data-acal-m="' + m + '"]'));

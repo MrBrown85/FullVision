@@ -98,7 +98,8 @@ test('the Due handle dragged a day later saves, names it, and Undo puts it back'
   await expect(page.locator('.acal-piece.is-lift').first()).toBeVisible();
   await expect(page.locator('.acal-piece.is-ghost').first()).toBeAttached();
   await page.mouse.up();
-  await expect(page.locator('.acal-said')).toHaveText(/^Set Due for “E2E Lab” to /);
+  // Still selected: the line is the Undo icon's title (its fields take the line's room).
+  await expect(page.locator('.acal-top > .acal-undo')).toHaveAttribute('title', /^Set Due for “E2E Lab” to /);
   expect((await piece(page, 'e2e-lab')).due).toBe(await iso(page, t + 3));
   await expect(page.locator('.acal-pill')).toBeHidden();
   await page.locator('[data-acal="undo"]').click();
@@ -119,6 +120,9 @@ test('the Until handle dragged back onto Due makes Late Work No', async ({ page 
   await expect(page.locator('.acal-pill')).toHaveText('Late Work: No');
   await page.mouse.up();
   expect(await piece(page, 'e2e-lab')).toMatchObject({ late: 'stop', until: null });
+  await expect(page.locator('.acal-top > .acal-undo')).toHaveAttribute('title', 'Set Late Work for “E2E Lab” to No.');
+  // Let go: the line shows in words.
+  await page.keyboard.press('Escape');
   await expect(page.locator('.acal-said')).toHaveText('Set Late Work for “E2E Lab” to No.');
 });
 
@@ -172,7 +176,7 @@ test('a press that moves under 4 px is a click; letting go outside the grid chan
   await expect(page.locator('.acal-pill')).toBeHidden();
   await page.mouse.up();
   expect(await piece(page, 'e2e-quiz')).toEqual(was);
-  await expect(page.locator('.acal-said')).toHaveCount(0);
+  await expect(page.locator('.acal-said, .acal-undo')).toHaveCount(0);
   // Escape mid-drag: nothing either.
   await drag(page, at, await dayPoint(page, t + 1));
   await page.keyboard.press('Escape');
@@ -231,15 +235,21 @@ for (const [w, h] of [
 }
 
 for (const colorScheme of ['light', 'dark']) {
-  test(`text contrast with a piece selected and the line showing, ${colorScheme} mode`, async ({ page }) => {
+  test(`text contrast with a piece selected and Undo showing, then the line, ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     const t = await demo(page);
     await page.locator('.acal-bar[data-aid="e2e-lab"]').first().click();
     await page.locator('.acal-selbar [data-acal-day="d"]').fill(await iso(page, t + 3));
     await page.locator('.acal-selbar [data-acal-day="d"]').press('Enter');
     await page.locator('.acal-selbar [data-acal-day="d"]').blur();
+    await expect(page.locator('.acal-top > .acal-undo')).toBeVisible();
+    let failures = await findLowContrastText(page, { skip: ['#sidebar-mount', '.page-toolbar'] });
+    expect(failures, JSON.stringify(failures, null, 1)).toEqual([]);
+    // Let go: the line in words, beside Undo.
+    await page.locator('.acal-bar[data-aid="e2e-lab"]').first().focus();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.acal-said')).toBeVisible();
-    const failures = await findLowContrastText(page, { skip: ['#sidebar-mount', '.page-toolbar'] });
+    failures = await findLowContrastText(page, { skip: ['#sidebar-mount', '.page-toolbar'] });
     expect(failures, JSON.stringify(failures, null, 1)).toEqual([]);
   });
 }
@@ -289,10 +299,10 @@ for (const how of ['the window losing focus', 'a lost pointer capture'])
     expect(await piece(page, 'e2e-quiz')).toEqual(was);
   });
 
-/* The selection bar stays in sight under the top bar: at 1366 × 640 with every week open, the last bar
-   selected still shows its dates. No room is kept for it: it lies over the grid's top only while a bar is
-   selected (the first week's numbers show again once it is let go), and neither selecting nor letting go
-   moves the grid. Light and dark. More in e2e/assignments-class-picker.spec.js. */
+/* The selected piece's fields stay in sight: at 1366 × 640 with every week open, the last bar selected
+   still shows its dates (the month's bar sticks under the top bar while a bar is selected). They sit in
+   the month's own bar: nothing lies over the grid, and neither selecting nor letting go moves it. Light
+   and dark. More in e2e/assignments-calendar-selbar.spec.js. */
 for (const colorScheme of ['light', 'dark'])
   test(`the selection bar stays in sight when the last bar is selected (${colorScheme})`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 640 });
@@ -304,17 +314,17 @@ for (const colorScheme of ['light', 'dark'])
     const gridTop = () => page.locator('.acal').evaluate(el => el.getBoundingClientRect().top);
     const before = await gridTop();
     const monthBar = await page.locator('.acal-top').boundingBox();
-    // Nothing selected: no bar, and the grid sits right under the month's bar.
+    // Nothing selected: no fields, and the grid sits right under the month's bar.
     await expect(page.locator('.acal-selbar')).toHaveCount(0);
     expect(before - (monthBar.y + monthBar.height)).toBeLessThanOrEqual(12.5);
-    // Select the first bar: the bar lies over the grid's top, nothing below it moves, the bar selected shows.
+    // Select the first bar: its fields are in the month's bar, nothing below it moves.
     await page.locator('.acal-bar').first().click();
+    await expect(page.locator('.acal-top > .acal-selbar')).toBeVisible();
     expect(await gridTop()).toBe(before);
+    expect(await page.locator('.acal-top').boundingBox()).toEqual(monthBar);
     const bar = await page.locator('.acal-selbar').boundingBox();
-    const first = await page.locator('.acal-piece.is-sel').first().boundingBox();
-    expect(bar.y).toBeGreaterThanOrEqual(monthBar.y + monthBar.height);
-    expect(bar.y + bar.height).toBeLessThanOrEqual(first.y);
-    // Let go: the bar goes, the first week's numbers show, nothing moves.
+    expect(bar.y + bar.height).toBeLessThanOrEqual(before);
+    // Let go: the fields go, nothing moves.
     await page.keyboard.press('Escape');
     await expect(page.locator('.acal-selbar')).toHaveCount(0);
     expect(await gridTop()).toBe(before);

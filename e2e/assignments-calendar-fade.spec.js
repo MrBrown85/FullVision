@@ -208,7 +208,8 @@ test('the Until handle dragged past a week keeps the bar in full, then it fades 
   expect(moving[moving.length - 1].to).toBe(d.until);
   expect(moving.some(b => b.fade || b.endDay)).toBe(false);
   await page.mouse.up();
-  await expect(page.locator('.acal-said')).toBeVisible();
+  // Saved: Undo shows (an icon, the piece still selected).
+  await expect(page.locator('.acal-top > .acal-undo')).toBeVisible();
   const kept = await barsOf(page, 'e2e-short');
   expect(kept[kept.length - 1].to).toBe(d.until);
   expect(kept.some(b => b.fade || b.endDay)).toBe(false);
@@ -257,7 +258,8 @@ test('a bar dragged before it is selected lands on the day under the pointer in 
   // A date assigned moved across a term's end asks first.
   const ok = page.locator('.confirm-overlay .confirm-ok').first();
   if (await ok.count()) await ok.click();
-  await expect(page.locator('.acal-said')).toBeVisible();
+  // Saved: Undo shows (an icon, the piece selected by the drag).
+  await expect(page.locator('.acal-top > .acal-undo')).toBeVisible();
   expect(await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'e2e-keep').dueDate)).toBe(
     target,
   );

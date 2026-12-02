@@ -55,7 +55,7 @@ shots:
 
 The Assignments calendar shows a month at a time. Each assessment is a bar from its date assigned to its due date, in its module's colour. It shows nothing about students or their work.
 
-![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates, fading where it runs longer than a week](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
+![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates, fading after one day where it runs longer than a week](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
 
 ## Open the Calendar
 
@@ -75,13 +75,13 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 
 ## Change Dates
 
-1. Select a bar. It is outlined in every week it crosses, and a bar over the top of the calendar shows its **Assigned** and **Due** dates and its **Late Work**.
+1. Select a bar. It is outlined in every week it crosses, and the row with the month's name shows its title, its **Assigned** and **Due** dates and its **Late Work**. In a narrow window they take a second line under the month's name.
 2. Drag the handle at the start of the bar to change the date assigned, the handle at the due date to change the due date, or the handle at the end of the stripe to change the last day for late work. Drag the middle of the bar to move every date together.
-3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. That bar stays in sight while the month scrolls, and goes when you press Escape or select an empty day. Left and Right arrow keys move a selected handle one day.
+3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. That row stays in sight while the month scrolls, and the dates go when you press Escape or select an empty day. Left and Right arrow keys move a selected handle one day.
 
 A due date moved past the last day for late work makes Late Work Yes, Marked Late. The last day moved back onto the due date makes it No. A change that moves the date assigned past the end of a reporting term asks first, because it changes which term's grade the work counts in.
 
-**Open** opens the assessment's form. Each change is named beside the month's buttons; **Undo** steps back one change at a time.
+**Open** opens the assessment's form. Each change is named beside the month's buttons; **Undo** steps back one change at a time. While a bar is selected, **Undo** is the arrow beside **Today**: point to it to see the change it undoes.
 
 ## The Bar Menu
 
