@@ -11,6 +11,8 @@
     calendar: '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/>',
     // Reopen, Marked Late
     unlock: '<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7"/>',
+    // Until End of Term: a calendar with the term's last day marked
+    termEnd: '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M10.5 9v3"/>',
     // All Dates … Later and … Earlier
     later: '<path d="M3 8h10M9 4l4 4-4 4"/>',
     earlier: '<path d="M13 8H3M7 4L3 8l4 4"/>',

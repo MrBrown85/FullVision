@@ -10,7 +10,14 @@
    and saveAssessmentStudentWork (shared/data-student-work.js), where an Until
    day before the due date reads and saves as Yes, Marked Late
    (shared/data-work-until.js). "Closed" is the student page's own window
-   (_studentWorkWindow), by the class's date (courseToday). */
+   (_studentWorkWindow), by the class's date (courseToday).
+
+   Until End of Term ('term', no day stored) takes late work up to the last
+   day of the class's reporting term that holds the due date
+   (termLastDay, shared/data-work-until.js). It is offered only for a piece
+   whose due date one of the terms holds; a piece that holds it with no such
+   term any more reads Yes, Marked Late, as students get it, and stays
+   stored as 'term'. */
 /** @type {any} */ (window).LateWork = (function () {
   'use strict';
 
@@ -22,6 +29,7 @@
   /** @type {Choice[]} */
   var CHOICES = [
     { value: 'keep', label: 'Yes, Marked Late', icon: 'late' },
+    { value: 'term', label: 'Until End of Term', icon: 'termEnd' },
     { value: 'until', label: 'Until a Day…', icon: 'calendar' },
     { value: 'stop', label: 'No', icon: 'lock' },
   ];
@@ -65,14 +73,39 @@
     return !!a && !!dueOf(a) && takes(cid, a.id);
   }
 
-  /* The words for one piece's setting: "Yes, Marked Late", "Until Feb 7" or "No". */
+  /* The last day of the term that holds the piece's due date, or ''. */
+  /** @param {string} cid @param {any} a */
+  function termEnd(cid, a) {
+    return typeof G.termLastDay === 'function' ? G.termLastDay(cid, dueOf(a)) || '' : '';
+  }
+
+  /* Whether a choice is offered for a piece: Until End of Term only when a
+     term holds its due date, or while it is the piece's setting. */
+  /** @param {string} cid @param {any} a @param {Choice} choice */
+  function offered(cid, a, choice) {
+    if (choice.value !== 'term') return true;
+    return !!termEnd(cid, a) || (!!a && setting(cid, a.id).after_due === 'term');
+  }
+
+  /* The words for one piece's setting: "Yes, Marked Late", "Until End of
+     Term", "Until Feb 7" or "No". */
   /** @param {string} cid @param {string} aid */
   function words(cid, aid) {
     var s = setting(cid, aid);
     if (s.after_due === 'stop') return 'No';
+    if (s.after_due === 'term' && termEnd(cid, _piece(cid, aid))) return CHOICES[1].label;
     if (s.after_due === 'until' && s.accept_until)
       return 'Until ' + G.formatShortDate(s.accept_until, G.courseToday(cid));
     return CHOICES[0].label;
+  }
+
+  /* The words with the day spelled out, for a title and a screen reader:
+     "Until End of Term, Jan 26"; otherwise the same as words(). */
+  /** @param {string} cid @param {string} aid */
+  function fullWords(cid, aid) {
+    var w = words(cid, aid);
+    if (w !== CHOICES[1].label) return w;
+    return w + ', ' + G.formatShortDate(termEnd(cid, _piece(cid, aid)), G.courseToday(cid));
   }
 
   /* A choice's words for one piece: the Until item names the piece's day when it has one. */
@@ -123,6 +156,7 @@
 
   /* Sets Late Work on each of `ids`. 'until' needs its day: without one, a
      piece keeps its own Until day, and one with none is left as it is.
+     'term' is set only where a term holds the due date; the rest are left.
      Returns what each changed piece held, for restore(). */
   /** @param {string} cid @param {string[]} ids @param {string} value @param {string} [until] */
   function set(cid, ids, value, until) {
@@ -132,6 +166,7 @@
       if (!_piece(cid, id)) return;
       var day = value === 'until' ? until || untilDay(cid, id) : null;
       if (value === 'until' && !day) return;
+      if (value === 'term' && !termEnd(cid, _piece(cid, id))) return;
       var w = G.getAssessmentStudentWork(cid, id, true);
       before[id] = { after_due: w.after_due, accept_until: w.accept_until || null };
       _write(cid, id, { after_due: value, accept_until: day });
@@ -153,6 +188,9 @@
     setting: setting,
     applies: applies,
     words: words,
+    fullWords: fullWords,
+    offered: offered,
+    termEnd: termEnd,
     choiceLabel: choiceLabel,
     validUntil: validUntil,
     closedNow: closedNow,

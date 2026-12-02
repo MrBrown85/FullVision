@@ -518,6 +518,7 @@ describe('Late Work', () => {
     const items = Array.from(lateCell(TEST).querySelectorAll('[role="menuitemradio"]'));
     expect(items.map(b => [b.textContent, !!b.querySelector('svg'), b.getAttribute('aria-checked')])).toEqual([
       ['Yes, Marked Late', true, 'true'],
+      ['Until End of Term', true, 'false'],
       ['Until a Day…', true, 'false'],
       ['No', true, 'false'],
     ]);
@@ -615,6 +616,11 @@ describe('Late Work', () => {
     const list = getAssessments(CID);
     list.find(a => a.id === HUNT).dueDate = day(30);
     saveAssessments(CID, list);
+    // One term holding every due date here.
+    saveCourseConfig(CID, {
+      ...getCourseConfig(CID),
+      reportingTerms: [{ ordinal: 1, label: 'Term 1', starts_on: day(-60), ends_on: day(30) }],
+    });
     PageAssignments.render();
     // Late Work… comes before Dates… on the bar.
     const menus = Array.from(main().querySelectorAll('.alv-bulk-btn')).map(b => b.textContent);
@@ -625,6 +631,7 @@ describe('Late Work', () => {
       Array.from(main().querySelectorAll('[data-alv-bulk-late]')).map(b => [b.textContent, !!b.querySelector('svg')]),
     ).toEqual([
       ['Yes, Marked Late', true],
+      ['Until End of Term', true],
       ['Until a Day…', true],
       ['No', true],
     ]);
@@ -633,14 +640,14 @@ describe('Late Work', () => {
       ['keep', null],
       ['keep', null],
     ]);
-    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments.');
+    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments; 2 left as they were.');
     click(bar('[data-alv-act="undo"]'));
     click(bar('[data-alv-bulk-late="keep"]'));
     expect([late(QUIZ), late(TEST)]).toEqual([
       ['keep', null],
       ['keep', null],
     ]);
-    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments.');
+    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments; 2 left as they were.');
     click(bar('[data-alv-act="undo"]'));
     expect([late(QUIZ), late(TEST)]).toEqual([
       ['stop', null],
@@ -662,6 +669,53 @@ describe('Late Work', () => {
     click(bar('[data-alv-bulk-late="until"]'));
     key(bar('[data-alv-bulk-day="until"]'), 'Escape');
     expect(bar('[data-alv-bulk-day]')).toBeNull();
+  });
+
+  it('Late Work… → Until End of Term sets the rows a term holds, says how many were left, and Undo puts all back', () => {
+    const day = openWithWork();
+    saveCourseConfig(CID, {
+      ...getCourseConfig(CID),
+      reportingTerms: [{ ordinal: 1, label: 'Term 1', starts_on: day(-60), ends_on: day(3) }],
+    });
+    PageAssignments.render();
+    tick(ctl(QUIZ, 'tick'), true);
+    tick(ctl(TEST, 'tick'), true);
+    tick(ctl(LAB, 'tick'), true);
+    // Atoms Test is due after the term ends: left as it was, as is Cell Lab with no due date.
+    click(bar('[data-alv-bulk-late="term"]'));
+    expect([late(QUIZ), late(TEST), late(LAB)]).toEqual([
+      ['term', null],
+      ['keep', null],
+      ['keep', null],
+    ]);
+    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 1 assessment; 2 left as they were.');
+    expect(ctl(QUIZ, 'late').textContent).toBe('Until End of Term');
+    expect(ctl(QUIZ, 'late').getAttribute('title')).toBe(
+      'Until End of Term, ' + formatShortDate(day(3), courseToday(CID)),
+    );
+    // Cell Quiz was due ten days ago; its term ends in three days: open, so not Closed.
+    expect(lateCell(QUIZ).querySelector('.alv-sub')).toBeNull();
+    // Atoms Test's menu leaves Until End of Term out: no term holds its due date.
+    expect(ctl(TEST, 'late-term')).toBeNull();
+    click(bar('[data-alv-act="undo"]'));
+    expect([late(QUIZ), late(TEST)]).toEqual([
+      ['stop', null],
+      ['keep', null],
+    ]);
+    // A term already over: Closed, and Reopen's Undo restores Until End of Term.
+    saveCourseConfig(CID, {
+      ...getCourseConfig(CID),
+      reportingTerms: [{ ordinal: 1, label: 'Term 1', starts_on: day(-60), ends_on: day(-2) }],
+    });
+    click(ctl(QUIZ, 'late-term'));
+    expect(late(QUIZ)).toEqual(['term', null]);
+    expect(lateCell(QUIZ).querySelector('.alv-sub.alv-warn').textContent).toBe('Closed');
+    tick(main().querySelector('[data-alv-filter="closed"]'), true);
+    expect(rowIds()).toEqual([QUIZ]);
+    click(main().querySelector('[data-alv-late-reopen]'));
+    expect(late(QUIZ)).toEqual(['keep', null]);
+    click(bar('[data-alv-act="undo"]'));
+    expect(late(QUIZ)).toEqual(['term', null]);
   });
 
   it('Dates… moves every date of the ticked rows together, keeps other Late Work, and Undo puts them back', () => {

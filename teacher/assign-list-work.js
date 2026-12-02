@@ -103,6 +103,33 @@
     );
   }
 
+  /* The cell's menu: the choices offered for the piece, its own checked. */
+  // html-safe: values and labels through esc; ids are ours
+  /** @param {string} cid @param {any} a */
+  function _lateItemsHtml(cid, a) {
+    var LW = G.LateWork;
+    var now = LW.setting(cid, a.id).after_due;
+    return LW.CHOICES.filter(function (/** @type {any} */ c) {
+      return LW.offered(cid, a, c);
+    })
+      .map(function (/** @type {any} */ c) {
+        return (
+          '<button type="button" role="menuitemradio" aria-checked="' +
+          (c.value === now) +
+          '" class="assess-menu-item alv-late-item" data-alv-late-pick="' +
+          G.esc(c.value) +
+          '"' +
+          _f(a.id, 'late-' + c.value) +
+          '>' +
+          LW.icon(c) +
+          '<span>' +
+          G.esc(LW.choiceLabel(cid, a.id, c)) +
+          '</span></button>'
+        );
+      })
+      .join('');
+  }
+
   /* The Late Work cell's inside: the menu button, or the date field. */
   // html-safe: words and labels through esc; ids are ours; dates are YYYY-MM-DD
   /** @param {string} cid @param {any} a */
@@ -121,33 +148,20 @@
         G.esc(LW.untilDay(cid, a.id)) +
         '" aria-label="Last day for late work">';
     } else if (shown) {
-      var now = LW.setting(cid, a.id).after_due;
       var words = LW.words(cid, a.id);
       out +=
         '<span class="assess-menu-wrap alv-late-wrap"><button type="button" class="alv-cell alv-late-btn" data-action="toggleCardMenu" data-alv-late-open aria-haspopup="menu" aria-expanded="false"' +
         _f(a.id, 'late') +
         ' aria-label="Late work: ' +
-        G.esc(words) +
+        G.esc(LW.fullWords(cid, a.id)) +
+        '" title="' +
+        G.esc(LW.fullWords(cid, a.id)) +
         '"><span class="alv-late-words">' +
         G.esc(words) +
         '</span>' +
         CHEVRON +
         '</button><div class="assess-menu alv-late-menu" role="menu" aria-label="Late Work" hidden>' +
-        LW.CHOICES.map(function (/** @type {any} */ c) {
-          return (
-            '<button type="button" role="menuitemradio" aria-checked="' +
-            (c.value === now) +
-            '" class="assess-menu-item alv-late-item" data-alv-late-pick="' +
-            G.esc(c.value) +
-            '"' +
-            _f(a.id, 'late-' + c.value) +
-            '>' +
-            LW.icon(c) +
-            '<span>' +
-            G.esc(LW.choiceLabel(cid, a.id, c)) +
-            '</span></button>'
-          );
-        }).join('') +
+        _lateItemsHtml(cid, a) +
         '</div></span>';
     }
     if (LW.closedNow(cid, a)) out += '<span class="alv-sub alv-warn">Closed</span>';
