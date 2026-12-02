@@ -178,6 +178,13 @@ const resources = (v: unknown): Json[] =>
     })
     .filter((r): r is Json => r !== null);
 
+/* Whose each row is, on pair or group work (G5, migrations/2026120206):
+   { mine: [row ids] }, the rows marked for this student alone. The database
+   sends it only for a member of one of the piece's pairs or groups, and only
+   when the list is not empty. Only the ids are copied, lower-case; anything
+   else, and anything but a list under mine, is left behind. */
+const rowOwner = (v: unknown): Json => ({ mine: ids(object(v).mine).map(id => id.toLowerCase()) });
+
 /* An object keyed by id, each value copied by `each`. A key that is not an
    id is left behind. */
 function byId(from: unknown, each: (v: unknown) => Json): Json {
@@ -257,6 +264,7 @@ function assessment(v: unknown, withCategory: boolean): Json {
     ...typed(a, ['category_percent'], numberOrNull),
     ...typed(a, ['core_competencies'], named),
     ...typed(a, ['resources'], resources),
+    ...typed(a, ['row_owner'], rowOwner),
     ...pick(a, RETURN),
     grade: returned ? gradeCopy(a.grade) : null,
     previous: returned ? gradeCopy(a.previous) : null,
