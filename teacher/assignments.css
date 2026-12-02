@@ -10181,8 +10181,8 @@ button.grader-member-name {
   padding-right: var(--space-3);
 }
 .alv-fchip.is-on {
-  border-color: var(--active);
-  color: var(--active);
+  border-color: var(--active-fill);
+  color: var(--link);
 }
 .alv-fchip select {
   border: 0;

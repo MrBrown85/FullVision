@@ -7,7 +7,7 @@
 
    One row per assessment. Along the row: Title, Module, Category, Date
    Assigned, Due Date, Factor and, in a class with Send Work on, Students
-   Send. Scoring is shown, not changed: switching how work is scored under
+   Send and Late Work (assign-list-work.js). Scoring is shown, not changed: switching how work is scored under
    grades already given belongs in the form (Open). Rows ticked together are
    changed together from the bar above the list, with Undo.
 
@@ -33,11 +33,6 @@
   var G = /** @type {any} */ (window);
   var VIEW_KEY = 'fv-assign-view';
   var FACTOR_PICKS = [0.5, 1, 1.5, 2, 3];
-  var SEND = [
-    { value: 'nothing', label: 'Nothing' },
-    { value: 'photos', label: 'Photos' },
-    { value: 'photos_files', label: 'Photos and Files' },
-  ];
   var SCORING = [
     { value: 'rubric', label: 'Rubric' },
     { value: 'competencies', label: 'Competencies' },
@@ -59,7 +54,7 @@
   var _on = _readView();
   /** @type {string | null} */
   var _cid = null;
-  var _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false };
+  var _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false, closed: false };
   /** @type {string | null} */
   var _sort = null;
   var _dir = 1;
@@ -117,7 +112,7 @@
   function _forClass(cid) {
     if (cid === _cid) return;
     _cid = cid;
-    _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false };
+    _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false, closed: false };
     _sort = null;
     _dir = 1;
     _sel = new Set();
@@ -178,16 +173,6 @@
   }
 
   /** @param {string} cid */
-  function _workOffered(cid) {
-    return (
-      !!G.CmStudentPage &&
-      typeof G.CmStudentPage.workSettings === 'function' &&
-      G.CmStudentPage.workSettings(cid).send_work === true &&
-      typeof G.getAssessmentStudentWork === 'function'
-    );
-  }
-
-  /** @param {string} cid */
   function _studentPageOn(cid) {
     return typeof G.getReturnSettings === 'function' && !!G.getReturnSettings(cid).student_page;
   }
@@ -202,6 +187,7 @@
       if (_filters.scoring && scoringOf(cid, a) !== _filters.scoring) return false;
       if (_filters.noDue && dueOf(a)) return false;
       if (_filters.drafts && !a.isDraft) return false;
+      if (_filters.closed && !G.LateWork.closedNow(cid, a)) return false;
       if (term) {
         var d = dateOf(a);
         if (!d || d < term.starts_on || d > term.ends_on) return false;
@@ -300,27 +286,6 @@
     _write(cid, ids, function (a) {
       before[a.id] = _getField(a, field);
       _setField(a, field, value);
-    });
-    return before;
-  }
-
-  /* What students send for each of `ids`, as the form's Student Work card
-     saves it (Who Sends is Each Student for individual work). */
-  /** @param {string} cid @param {string[]} ids @param {string} value */
-  function setSend(cid, ids, value) {
-    /** @type {Record<string, any>} */
-    var before = {};
-    var list = G.getAssessments(cid);
-    ids.forEach(function (id) {
-      var a = list.find(function (/** @type {any} */ x) {
-        return x && x.id === id;
-      });
-      if (!a) return;
-      var w = G.getAssessmentStudentWork(cid, id);
-      before[id] = w.students_send;
-      var next = Object.assign({}, w, { students_send: value });
-      if (!a.collaboration || a.collaboration === 'individual') next.group_work = 'each';
-      G.saveAssessmentStudentWork(cid, id, next);
     });
     return before;
   }
@@ -440,8 +405,8 @@
         '"><input type="checkbox" data-alv-filter="drafts" data-alv-f="f:drafts"' +
         (_filters.drafts ? ' checked' : '') +
         '><span>Drafts</span></label>';
-    html += '<span class="alv-count">' + shown + ' of ' + total + '</span>';
-    return html + '</div>';
+    html += G.AssignListWork.closedChip(cid, _filters.closed, _all);
+    return html + '<span class="alv-count">' + shown + ' of ' + total + '</span></div>';
   }
 
   /** @param {string} cid @param {any[]} cats @param {any[]} modules @param {boolean} work */
@@ -511,7 +476,7 @@
         ? pick(
             'send',
             'Students Send',
-            SEND.map(function (s) {
+            G.AssignListWork.SEND.map(function (/** @type {any} */ s) {
               return _opt(s.value, s.label);
             }).join(''),
           )
@@ -581,7 +546,7 @@
     });
     var modules = G.getModules(cid) || [];
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
-    var work = _workOffered(cid);
+    var work = G.AssignListWork.offered(cid);
     var pageOn = _studentPageOn(cid);
     var today = typeof G.courseToday === 'function' ? G.courseToday(cid) : '';
     var rows = rowsFor(cid, assessments);
@@ -597,6 +562,7 @@
     var out = '<div class="alv-page">' + formHtml;
     out += _filtersHtml(cid, modules, terms, rows.length, _all.length);
     out += '<div class="alv">' + _bulkHtml(cid, cats, modules, work) + _sortBarHtml();
+    out += G.AssignListWork.reopenHtml(cid, _filters.closed ? rows : []);
     out += '<div class="alv-scroll"><table class="alv-table"><thead><tr>';
     out += '<th class="alv-grip-col" aria-label="Order"></th>';
     out +=
@@ -619,7 +585,7 @@
     out += _th('due', 'Due Date');
     out += _th('factor', 'Factor');
     out += '<th scope="col" class="alv-plain">Scoring</th>';
-    if (work) out += '<th scope="col" class="alv-plain">Students Send</th>';
+    if (work) out += G.AssignListWork.th(cid);
     out += '<th class="alv-open-col" aria-label="Open"></th></tr></thead><tbody>';
 
     rows.forEach(function (a) {
@@ -743,19 +709,7 @@
               : '')) +
         '</td>';
       out += '<td><span class="alv-scoring">' + G.esc(scoringLabel(cid, a)) + '</span></td>';
-      if (work) {
-        var send = G.getAssessmentStudentWork(cid, a.id).students_send || 'nothing';
-        out +=
-          '<td><select class="alv-cell' +
-          (send === 'nothing' ? ' is-empty' : '') +
-          '" data-alv-k="send"' +
-          f('send') +
-          ' aria-label="Students send">' +
-          SEND.map(function (s) {
-            return _opt(s.value, s.label, s.value === send);
-          }).join('') +
-          '</select></td>';
-      }
+      if (work) out += G.AssignListWork.cellsHtml(cid, a);
       out +=
         '<td class="alv-open-col"><button type="button" class="alv-link" data-action="editAssess" data-aid="' +
         id +
@@ -765,7 +719,7 @@
     });
     if (!rows.length)
       out +=
-        '<tr><td class="alv-none" colspan="11">' +
+        '<tr><td class="alv-none" colspan="12">' +
         (_all.length
           ? 'No assessments match these filters. <button type="button" class="alv-link" data-alv-act="clearFilters" data-alv-f="f:clear">Clear List Filters</button>'
           : 'No assessments yet.') +
@@ -896,7 +850,7 @@
       undo: function () {
         if (field === 'send')
           ids.forEach(function (id) {
-            setSend(cid, [id], before[id]);
+            G.AssignListWork.setSend(cid, [id], before[id]);
           });
         else
           _write(cid, ids, function (a) {
@@ -923,7 +877,7 @@
     var active = /** @type {HTMLElement | null} */ (document.activeElement);
     var focus = active && active.dataset ? active.dataset.alvF || null : null;
     function go() {
-      var before = field === 'send' ? setSend(cid, ids, value) : setField(cid, ids, field, value);
+      var before = field === 'send' ? G.AssignListWork.setSend(cid, ids, value) : setField(cid, ids, field, value);
       if (bulk) _keepUndo(cid, 'Set ' + FIELD_NAMES[field] + ' for ' + _plural(ids.length) + '.', before, field);
       else if (ask)
         _keepUndo(
@@ -948,7 +902,7 @@
     var cid = _cid;
     var d = el.dataset;
     if (d.alvFilter) {
-      if (d.alvFilter === 'noDue' || d.alvFilter === 'drafts') _filters[d.alvFilter] = el.checked;
+      if (el.type === 'checkbox') _filters[/** @type {'noDue'} */ (d.alvFilter)] = el.checked;
       else _filters[/** @type {'module'} */ (d.alvFilter)] = el.value;
       _redraw();
       return;
@@ -1040,7 +994,7 @@
       _redraw(true);
       return;
     } else if (act === 'clearFilters') {
-      _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false };
+      _filters = { module: '', term: '', scoring: '', noDue: false, drafts: false, closed: false };
     } else if (act === 'assign') {
       _assignTicked(cid);
     } else return;
@@ -1146,8 +1100,9 @@
   /* Its listeners, on the page's document while the Assignments page is
      open: PageAssignments adds them with its own and takes them off with
      its own. Each acts only inside the List or on the switch. */
-  /** @param {(type: string, handler: (e: any) => void) => void} add */
+  /** @param {(type: string, handler: (e: any) => void, options?: boolean) => void} add */
   function listen(add) {
+    G.AssignListWork.listen(add);
     add('change', _onChange);
     add('click', _onClick);
     add('keydown', _onKeydown);
@@ -1170,7 +1125,11 @@
     shareText: shareText,
     scoringOf: scoringOf,
     setField: setField,
-    setSend: setSend,
     move: move,
+    // For assign-list-work.js: draw again keeping focus, and the Undo line.
+    redraw: _redraw,
+    setUndo: function (/** @type {{ text: string, undo: () => void } | null} */ u) {
+      _undo = u;
+    },
   };
 })();
