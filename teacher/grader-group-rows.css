@@ -1,0 +1,269 @@
+/* Group work graded two ways in the grader (docs/plans/graded-for-plan.md, G3; the board Colin approved Dec 2 2026,
+   grader.css's .gf-* rules). teacher/grader-group-rows*.js draw it. A row Graded Individually is a grid: the level
+   names once, then a line per member, four equal cells that never move between states. */
+.grader-dialog .gf-grid {
+  display: grid;
+  grid-template-columns: 136px repeat(4, minmax(0, 1fr));
+  column-gap: 4px;
+  row-gap: 6px;
+  align-items: center;
+}
+.grader-dialog .gf-grid.has-more {
+  grid-template-columns: 136px repeat(4, minmax(0, 1fr)) 30px;
+}
+.grader-dialog .gf-line {
+  display: contents;
+}
+.grader-dialog .gf-grid-head {
+  min-width: 0;
+  padding-bottom: 2px;
+  font-size: var(--text-xs);
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grader-dialog .gf-who-cell {
+  min-width: 0;
+}
+.grader-dialog .gf-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+}
+.grader-dialog button.gf-who {
+  cursor: pointer;
+}
+.grader-dialog button.gf-who:hover {
+  background: var(--overlay-hover);
+}
+.grader-dialog .gf-who[aria-pressed='true'] {
+  background: var(--active-light);
+}
+.grader-dialog .gf-who[aria-pressed='true'] .gf-name {
+  color: var(--link);
+}
+.grader-dialog .gf-who:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+.grader-dialog .gf-who.is-group .student-avatar {
+  display: none;
+}
+.grader-dialog .gf-name {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+/* A cell: the whole of it picks the level; the chosen one holds − | + over it. */
+.grader-dialog .gf-cell {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(118, 118, 128, 0.12);
+}
+.grader-dialog .gf-cell:hover {
+  background: rgba(118, 118, 128, 0.2);
+}
+.grader-dialog .gf-pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.grader-dialog .gf-pick:focus-visible,
+.grader-dialog .gf-step:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 1px;
+}
+.grader-dialog .gf-pick:disabled,
+.grader-dialog .gf-step:disabled {
+  cursor: default;
+}
+.grader-dialog .gf-cell.is-on {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.grader-dialog .gf-cell.is-on.l1 {
+  background: var(--score-1);
+}
+.grader-dialog .gf-cell.is-on.l2 {
+  background: var(--score-2);
+}
+.grader-dialog .gf-cell.is-on.l3 {
+  background: var(--score-3);
+}
+.grader-dialog .gf-cell.is-on.l4 {
+  background: var(--score-4);
+}
+.grader-dialog .gf-step {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.grader-dialog .gf-step.is-on {
+  background: rgba(255, 255, 255, 0.28);
+}
+.grader-dialog .gf-step:disabled {
+  opacity: 0.45;
+}
+.grader-dialog .gf-cell-sep {
+  position: relative;
+  z-index: 1;
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.5);
+}
+/* Members apart on a group's row: their lines under its levels. */
+.grader-dialog .gf-apart {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-subtle);
+}
+.grader-dialog .gf-each .gf-grid,
+.grader-dialog .gf-each .gf-notes {
+  margin-top: var(--space-3);
+}
+/* A comment for each member on a row Graded Individually. */
+.grader-dialog .gf-notes {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  column-gap: 4px;
+  row-gap: 8px;
+  align-items: center;
+}
+.grader-dialog .gf-notes-name {
+  padding-left: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grader-dialog .gf-notes .gf-note {
+  margin: 0;
+}
+/* The ⋯ menus: a group's row, and a line apart. */
+.grader-dialog .gf-more-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.grader-dialog .gf-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  min-width: 200px;
+  padding: var(--space-1);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 0.5px var(--divider-medium),
+    0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.grader-dialog .gf-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px var(--space-3);
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 19.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.grader-dialog .gf-menu button:hover,
+.grader-dialog .gf-menu button:focus-visible {
+  background: rgba(0, 122, 255, 0.1);
+}
+.grader-dialog .gf-menu button svg {
+  flex: none;
+  color: var(--text-2);
+}
+/* Comment, then ⋯, at the right of a row's name. */
+.grader-dialog .grdr-head > .gf-more-wrap,
+.grader-dialog .grdl-name-row > .gf-more-wrap {
+  margin-left: auto;
+}
+.grader-dialog .grdr-head .rsg-crit-comment + .gf-more-wrap {
+  margin-left: 0;
+}
+/* A competency's card stacks when it holds a grid. */
+.grader-dialog .grdl-card.gf-each,
+.grader-dialog .grdl-card:has(.gf-apart) {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Members card: each member's own grade where "Same as group" was. */
+.grader-member > .gf-own-grade {
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: right;
+}
+/* Why the rows are set aside, or what this grader cannot do here. */
+.grader-dialog .gf-refused,
+.grader-dialog .gf-all-apart {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.grader-dialog .gf-blocked .grdt-tiles,
+.grader-dialog .gf-blocked .grdl-cards {
+  opacity: 0.5;
+  pointer-events: none;
+}

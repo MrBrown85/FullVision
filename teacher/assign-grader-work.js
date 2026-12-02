@@ -129,7 +129,7 @@
   function _workSubOf(cid, sid, aid) {
     var own = getStudentSubmission(cid, sid, aid);
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
-    if (!group) return own;
+    if (!group || GraderGroupRows.ownWork(cid, aid)) return GraderGroupRows.asSent(own, group, sid);
     var subs = getGroupSubmissions(cid, sid, aid);
     if (!subs.length) return null;
     var first = subs.slice().sort(function (x, y) {
@@ -318,7 +318,7 @@
     // Unsubmit puts one student's own piece back to not handed in (in ⋯); a group's is not offered here.
     w.canUnsubmit = !!sub && !sub.group && !onFirst;
     if (window.GraderAudio && GraderAudio.has(cid, a, st.id)) return GraderAudio.graPaneHtml(cid, a, st);
-    if (!sub) return _addWorkHtml(cid, a, st, first);
+    if (!sub) return _addWorkHtml(cid, a, st, first, !!(view && view.noPaper));
     var links = GraderTools.linksHtml(sub);
     if (!files.length && !links && !WritingWork.has(sub))
       return KeptFile.paneOr(cid, sub, 'Handed in on paper. Grade it from the paper.'); // or a kept .doc or Pages file
@@ -355,9 +355,9 @@
 
   /* Nothing in: Add Work, and Grade From Paper's Set Logan To. */
   // html-safe: the name goes through esc; labels are fixed words; levels are numbers
-  function _addWorkHtml(cid, a, st, first) {
+  function _addWorkHtml(cid, a, st, first, noPaper) {
     var w = pageState._grader.work;
-    var levels = !isPointsScored(a) && !isCompletionScored(a) && _setEveryonePlan(cid, a.id).perStudent > 0;
+    var levels = !noPaper && !isPointsScored(a) && !isCompletionScored(a) && _setEveryonePlan(cid, a.id).perStudent > 0;
     var open = w.setTo === st.id;
     return (
       '<div class="grader-addwork">' +
@@ -507,7 +507,7 @@
       ) || pageState._grader.overlay.querySelector('.grader-work-surface');
     if (!el) return null;
     var a = _assessmentById(pageState.activeCourse, pageState._grader.aid);
-    var sub = a && _workPaneSubOf(pageState.activeCourse, pageState.focusStudentId, a.id);
+    var sub = a && _workPaneSubOf(pageState.activeCourse, GraderGroupRows.workSid(pageState), a.id);
     var file =
       sub &&
       (sub.files || []).find(function (f) {
@@ -519,7 +519,7 @@
       img: el.querySelector('.grader-work-img'),
       cid: pageState.activeCourse,
       aid: a.id,
-      sid: pageState.focusStudentId,
+      sid: GraderGroupRows.workSid(pageState),
       fileId: file.id,
       page: parseInt(el.dataset.page, 10),
       turn: pageState._grader.work.turns[file.id] || 0,
@@ -535,7 +535,7 @@
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
     var a = _assessmentById(cid, pageState._grader.aid);
-    var sid = pageState.focusStudentId;
+    var sid = GraderGroupRows.workSid(pageState);
     if (!a || !sid) return;
     var w = pageState._grader.work;
     var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
@@ -618,8 +618,8 @@
   /* A new student opens on their first page. */
   function _graderWorkStudentChanged() {
     var w = pageState._grader && pageState._grader.work;
-    if (!w || w.sid === pageState.focusStudentId) return;
-    w.sid = pageState.focusStudentId;
+    if (!w || w.sid === GraderGroupRows.workSid(pageState)) return;
+    w.sid = GraderGroupRows.workSid(pageState);
     w.page = 0;
     w.msg = '';
     w.setTo = null;
@@ -657,12 +657,10 @@
     if (!files.length || !window.PhotoShrink) return;
     var cid = pageState.activeCourse;
     var aid = pageState._grader.aid;
-    var sid = pageState.focusStudentId;
+    var sid = GraderGroupRows.workSid(pageState);
     var g = pageState._grader;
     var same = function () {
-      return (
-        pageState._grader === g && pageState.activeCourse === cid && g.aid === aid && pageState.focusStudentId === sid
-      );
+      return pageState._grader === g && pageState.activeCourse === cid && g.aid === aid && g.work.sid === sid;
     };
     g.work.busy = true;
     g.work.msg = '';

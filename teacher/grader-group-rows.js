@@ -1,0 +1,362 @@
+// @ts-check
+/* grader-group-rows.js — Group work graded two ways in the desktop grader (G3; docs/plans/graded-for-plan.md,
+   docs/decisions/2026-12-02-group-rows-and-student-rows.md; the board Colin approved on Dec 2 2026).
+
+   On a pair or group piece whose two keys split its rows (assessment.eachStudent, assessment.apart, read through
+   shared/data-group-rows.js):
+   - the group's rows are marked once, as before, on the lead: a linked member who is with the group on every one of
+     its rows (lead), so the grade is drawn from them and the copy carries it to the others;
+   - a row Graded Individually is a grid: the level names once, then a line per linked member with four equal cells;
+   - a member apart on a group row has a line of their own under its levels, its ⋯ holding Back to Group Grade; the
+     row's ⋯ takes a member apart on it (GraderRowActs does both);
+   - the members card shows each member's own grade (the footer's, through calc.js), never "Same as group";
+   - choosing a member's line shows that member's own pages beside the rubric (workSid, workView, asSent).
+   The rubric drawn by assign-card-list.js is changed in place after each draw (draw), so a piece with neither key
+   is drawn byte for byte as before: every hook here answers as if this file were not loaded. */
+/** @type {any} */ (window).GraderGroupRows = (function () {
+  'use strict';
+  var W = /** @type {any} */ (window);
+
+  var MORE_ICON =
+    '<svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.8" fill="currentColor"/><circle cx="8" cy="2" r="1.8" fill="currentColor"/><circle cx="14" cy="2" r="1.8" fill="currentColor"/></svg>';
+  var BACK_ICON =
+    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5a4.5 4.5 0 0 1 9 0"/><path d="M10.5 3.2a2.5 2.5 0 0 1 0 4.6"/><path d="M12 9.6a4.5 4.5 0 0 1 2.5 3.9"/></svg>';
+  var COUNT_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+  /** The Assignments page's state, handed over by each draw (the grader lives there). @type {any} */
+  var _ps = null;
+
+  /* The piece's split ({ each, apart }: row id sets, apart by student), or null when nothing on it is anyone's own,
+     or when its rows cannot be worked out (then nothing is drawn differently, and draw says why). */
+  function _splitOf(cid, a) {
+    /** @type {any} */
+    var split = a ? _groupRowSplit(cid, a) : null;
+    return split && !split.unknown ? split : null;
+  }
+  /* True when the piece has rows of a member's own: a row Graded Individually, or a member apart on a row. */
+  function on(cid, a) {
+    return !!_splitOf(cid, a);
+  }
+
+  /* The member the group's grade is drawn from and saved for: a linked member with the group on every row (not apart
+     on any), not Missing or Excused; else the group's source, as before. With no split, the source. */
+  function lead(cid, a, view) {
+    if (!view) return null;
+    var split = _splitOf(cid, a);
+    if (!split) return view.source;
+    var apart = split.apart;
+    return (
+      view.linked.find(function (/** @type {string} */ m) {
+        return !apart[m] && !isGroupWithheld(cid, m, a.id);
+      }) || view.source
+    );
+  }
+
+  function student(cid, sid) {
+    return (
+      getStudents(cid).find(function (s) {
+        return s.id === sid;
+      }) || null
+    );
+  }
+
+  /* The group view the grader shows now, its piece and its split, or null. */
+  function _now() {
+    var g = _ps && _ps._grader;
+    if (!g) return null;
+    var cid = _ps.activeCourse;
+    var a = _assessmentById(cid, g.aid);
+    var view = a && _ps.focusStudentId ? W.AssignGraderParts._graderGroupView(cid, a, _ps.focusStudentId) : null;
+    var split = view && _splitOf(cid, a);
+    return split ? { g: g, cid: cid, a: a, view: view, split: split } : null;
+  }
+
+  /* The member whose work the pane shows: on a split piece the member chosen (a line's name), else the lead; with
+     no split, the student the grader is on, as before. */
+  function workSid(ps) {
+    _ps = ps || _ps;
+    var focus = _ps && _ps.focusStudentId;
+    var now = _now();
+    var chosen = now && now.g.rowsMember;
+    return now && chosen && now.view.linked.indexOf(chosen) >= 0 ? chosen : focus;
+  }
+  /* What the work pane is drawn for: { st, view }. On a split piece, the member chosen, named in full ("Add Work
+     for Liam Chen"), and no Grade From Paper (it would set the group's rows too). Otherwise as given. */
+  function workView(ps, cid, a, st, view) {
+    _ps = ps;
+    if (!view || !on(cid, a)) return { st: st, view: view };
+    var member = student(cid, workSid(ps)) || st;
+    return { st: member, view: { label: displayNameWithLast(member), noPaper: true } };
+  }
+  /* The work shown for one member of a One per Group piece (AssignGraderWork._workSubOf): with the grader on a split
+     piece, the member's own send, as sent by them ("Sent by Priya K. Nov 28"); otherwise `own` as before. */
+  function ownWork(cid, aid) {
+    var g = _ps && _ps._grader;
+    return !!g && g.aid === aid && on(cid, _assessmentById(cid, aid));
+  }
+  function asSent(own, group, sid) {
+    if (!group || !own) return own;
+    return Object.assign({}, own, { group: true, sender: sid, noteBy: own.note ? sid : null, own: own });
+  }
+
+  /* ── The members card ─────────────────────────────────────── */
+
+  /* Where "Same as group" was: on a split piece, the member's own grade, as the footer shows a grade (_graderGrade:
+     calc.js's cell, in the class's grading style). */
+  // html-safe: the grade's text through esc; the tone is a fixed word
+  function sameHtml(cid, a, sid) {
+    if (!on(cid, a)) return '<p class="grader-member-same">Same as group</p>';
+    var grade = W.AssignGraderNotes._graderGrade(cid, a, sid);
+    return (
+      '<p class="gf-own-grade"><span class="grader-grade' +
+      (grade.tone ? ' tone-' + grade.tone : '') +
+      '">' +
+      esc(grade.text) +
+      '</span></p>'
+    );
+  }
+  /* The card's line under its title: "One grade for all three. …", not true on a split piece, so not drawn there. */
+  // html-safe: fixed words and a count, through esc
+  function hintHtml(cid, a, n) {
+    if (on(cid, a)) return '';
+    return (
+      '<p class="grader-members-hint">' +
+      esc(
+        (n === 2 ? 'One grade for both' : 'One grade for all ' + (COUNT_WORDS[n] || n)) +
+          '. Change one student only when their part was different.',
+      ) +
+      '</p>'
+    );
+  }
+
+  /* ── The rows ─────────────────────────────────────────────── */
+
+  /* What `sid` holds on row `rowId`: { level, mod }. A row's score is kept under its own id. */
+  function held(cid, sid, aid, rowId) {
+    var e = (getScores(cid)[sid] || []).find(function (x) {
+      return x && x.assessmentId === aid && x.tagId === rowId;
+    });
+    var level = e ? Number(e.score) || 0 : 0;
+    return { level: level, mod: level ? e.mod || 0 : 0 };
+  }
+  /* The row's name: its criterion's, or its competency's. */
+  function rowName(cid, a, rowId) {
+    var info = scoreKeyInfo(cid, a, rowId);
+    return (info && info.label) || 'Criterion';
+  }
+  /* The member a group row is drawn and saved for: the lead when with the group on it, else the first linked member
+     who is (not Missing or Excused), else none (everyone is apart on it). */
+  function rowFor(cid, a, view, split, rowId) {
+    var withGroup = function (/** @type {string} */ m) {
+      return !(split.apart[m] && split.apart[m][rowId]);
+    };
+    var first = lead(cid, a, view);
+    if (withGroup(first)) return first;
+    return (
+      view.linked.find(function (/** @type {string} */ m) {
+        return withGroup(m) && !isGroupWithheld(cid, m, a.id);
+      }) || null
+    );
+  }
+
+  /* One cell of a member's line. The chosen cell holds the level's − | +; picking it again clears it. */
+  // html-safe: the name through esc; ids are ours; levels are numbers
+  function _cellHtml(lv, now, name, locked) {
+    var label = esc(name + ', ' + PROF_LABELS[lv]);
+    if (now.level !== lv) {
+      return (
+        '<span class="gf-cell" role="gridcell"><button type="button" class="gf-pick" data-gr="level" data-level="' +
+        lv +
+        '" aria-label="' +
+        label +
+        '" aria-pressed="false"' +
+        (locked ? ' disabled' : '') +
+        '></button></span>'
+      );
+    }
+    var step = function (/** @type {number} */ m, /** @type {string} */ mark, /** @type {string} */ word) {
+      var off = locked || normalizeScoreMod(lv, m) !== m;
+      return (
+        '<button type="button" class="gf-step' +
+        (now.mod === m ? ' is-on' : '') +
+        '" data-gr="mod" data-mod="' +
+        m +
+        '" aria-label="' +
+        esc(word + ' ' + PROF_LABELS[lv] + ', ' + name) +
+        '" aria-pressed="' +
+        (now.mod === m) +
+        '"' +
+        (off ? ' disabled' : '') +
+        '>' +
+        mark +
+        '</button>'
+      );
+    };
+    return (
+      '<span class="gf-cell is-on l' +
+      lv +
+      '" role="gridcell"><button type="button" class="gf-pick" data-gr="level" data-level="' +
+      lv +
+      '" aria-label="' +
+      label +
+      ', chosen" aria-pressed="true"' +
+      (locked ? ' disabled' : '') +
+      '></button>' +
+      step(-1, '−', 'Low') +
+      '<span class="gf-cell-sep" aria-hidden="true"></span>' +
+      step(1, '+', 'High') +
+      '</span>'
+    );
+  }
+
+  /* ⋯ on a line apart: Back to Group Grade. */
+  // html-safe: the name through esc; the icons are fixed
+  function _lineMoreHtml(cid, a, rowId, name, open) {
+    return (
+      '<span class="gf-more-wrap"><button type="button" class="grader-member-more" data-gr="apart-menu" aria-label="' +
+      esc('More for ' + name + ' on ' + rowName(cid, a, rowId)) +
+      '" aria-haspopup="menu" aria-expanded="' +
+      open +
+      '">' +
+      MORE_ICON +
+      '</button>' +
+      (open
+        ? '<div class="gf-menu" role="menu" aria-label="' +
+          esc(name) +
+          '"><button type="button" role="menuitem" data-gr="back">' +
+          BACK_ICON +
+          '<span>Back to Group Grade</span></button></div>'
+        : '') +
+      '</span>'
+    );
+  }
+
+  /* A member's line: who (choosing them shows their pages), the cells, and ⋯ on a line apart. `opts.label` draws a
+     group's line instead (the group's grade saved for `sid`), with no choosing and no ⋯. */
+  // html-safe: names through esc; ids are ours; levels are numbers; icons are fixed
+  function lineHtml(cid, a, rowId, sid, opts) {
+    var st = student(cid, sid);
+    var name = opts.label || (st ? displayNameWithLast(st) : '');
+    var now = held(cid, sid, a.id, rowId);
+    var locked = isScoreLocked(cid, sid, a.id);
+    var face =
+      '<span class="student-avatar" style="background:' +
+      _avatarColor(sid) +
+      '" aria-hidden="true">' +
+      esc(opts.label ? '' : initials(st)) +
+      '</span><span class="gf-name">' +
+      esc(name) +
+      '</span>';
+    var who = opts.label
+      ? '<span class="gf-who is-group">' + face + '</span>'
+      : '<button type="button" class="gf-who" data-gr="who" aria-pressed="' +
+        !!opts.chosen +
+        '" aria-label="' +
+        esc(name + ', show their pages') +
+        '">' +
+        face +
+        '</button>';
+    var more = opts.apart ? _lineMoreHtml(cid, a, rowId, name, !!opts.menu) : '<span aria-hidden="true"></span>';
+    var cells = levelOrderFor(cid)
+      .map(function (/** @type {number} */ lv) {
+        return _cellHtml(lv, now, name, locked);
+      })
+      .join('');
+    return (
+      '<div class="gf-line" role="row" data-sid="' +
+      sid +
+      '" data-row="' +
+      esc(rowId) +
+      '"><span class="gf-who-cell" role="rowheader">' +
+      who +
+      '</span>' +
+      cells +
+      more +
+      '</div>'
+    );
+  }
+
+  /* A grid: the level names once, then `lines` (lineHtml's). `kind` names it for a screen reader. */
+  // html-safe: the row's name through esc; level names are fixed; lines are lineHtml's
+  function gridHtml(cid, a, rowId, kind, lines, extra) {
+    return (
+      '<div class="gf-grid' +
+      (extra || '') +
+      '" role="grid" aria-label="' +
+      esc(rowName(cid, a, rowId) + ', ' + kind) +
+      '"><div class="gf-line gf-head" role="row"><span aria-hidden="true"></span>' +
+      levelOrderFor(cid)
+        .map(function (/** @type {number} */ lv) {
+          return '<span class="gf-grid-head" role="columnheader">' + PROF_LABELS[lv] + '</span>';
+        })
+        .join('') +
+      '<span aria-hidden="true"></span></div>' +
+      lines +
+      '</div>'
+    );
+  }
+
+  /* A comment for each member on a row Graded Individually, on their sheet and student page only: a rubric
+     criterion's line of their own (critOwn), a competency's comment. */
+  // html-safe: names and comments through esc; ids are ours
+  function notesHtml(cid, a, rowId, members) {
+    var crit = _rubricCriterionById(cid, a, rowId);
+    return (
+      '<div class="gf-notes">' +
+      members
+        .map(function (/** @type {string} */ m) {
+          var st = student(cid, m);
+          if (!st) return '';
+          var id = 'gf-note-' + esc(a.id) + '-' + esc(rowId) + '-' + m;
+          var text = crit ? getRubricCriterionOwn(cid, m, a.id, crit) : getTagComment(cid, m, a.id, rowId);
+          return (
+            '<label class="gf-notes-name" for="' +
+            id +
+            '">' +
+            esc(displayNameWithLast(st)) +
+            '</label><textarea id="' +
+            id +
+            '" class="grdt-note gf-note" rows="1" data-gr-note="' +
+            (crit ? 'own' : 'tag') +
+            '" data-sid="' +
+            m +
+            '" data-row="' +
+            esc(rowId) +
+            '" placeholder="' +
+            esc('Only on ' + displayNameFirst(st) + '’s sheet and page') +
+            '">' +
+            esc(text || '') +
+            '</textarea>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
+  }
+
+  /* The grader's rows after each draw (AssignGraderKeys._renderGrader), changed in place: GraderRowDraw. */
+  function draw(dialog, ps, cid, a, view) {
+    _ps = ps;
+    W.GraderRowDraw.draw(dialog, ps, cid, a, view, _splitOf(cid, a));
+  }
+
+  return {
+    MORE_ICON: MORE_ICON,
+    asSent: asSent,
+    draw: draw,
+    gridHtml: gridHtml,
+    held: held,
+    hintHtml: hintHtml,
+    lead: lead,
+    lineHtml: lineHtml,
+    notesHtml: notesHtml,
+    on: on,
+    ownWork: ownWork,
+    rowFor: rowFor,
+    rowName: rowName,
+    sameHtml: sameHtml,
+    student: student,
+    workSid: workSid,
+    workView: workView,
+  };
+})();
