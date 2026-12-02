@@ -62,6 +62,7 @@
       // Handouts and Links added or removed (_formResSnapshot).
       res: _formResSnapshot(),
       quiz: window.QuizBuilder ? QuizBuilder.snapshot() : '',
+      each: AssignFormEach.snapshot(pageState),
       collab: JSON.stringify([
         pageState.newCollaboration || 'individual',
         Array.from(pageState.collabExcluded || []).sort(),

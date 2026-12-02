@@ -383,6 +383,7 @@
       esc(c.name || '') +
       '</textarea>' +
       (chips ? '<div class="af-ge-chips">' + chips + '</div>' : '') +
+      AssignFormEach.blankTick(pageState, c, i) +
       '<div class="af-ge-tools"><button type="button" class="af-link-btn" data-action="gePicker" data-i="' +
       i +
       '">+ Competency</button><button type="button" class="af-ge-more" data-action="geMenu" data-i="' +

@@ -498,7 +498,8 @@
     var copyTargets = window.AssessmentCopy ? AssessmentCopy.readTargets(pageState.activeCourse) : [];
     if (copyTargets.length && !next.copyGroup) next.copyGroup = AssessmentCopy.newCopyGroup();
     if (!edited && !copyTargets.length) {
-      // Only the Student Work card or Handouts and Links changed, or nothing: they are kept apart.
+      // Only Grade Individually, the Student Work card or Handouts and Links changed, or nothing: kept apart.
+      AssignFormEach.save(pageState, aid, render);
       _saveFormWork(pageState.activeCourse, aid, pageState._formWork);
       if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, aid);
       _saveFormRes(pageState.activeCourse, aid, pageState._formRes);
@@ -524,6 +525,7 @@
     pageState._scoreMoveAfterSave = null;
     if (move && move.aid === aid && after.rubricId === move.rubricId)
       Grader.moveToRubric(pageState.activeCourse, aid, move);
+    AssignFormEach.save(pageState, aid, render);
     var carried = _carryOverallToCompetencies(pageState.activeCourse, before, after);
     pageState.openAssessIds.add(aid);
     hideNewForm();

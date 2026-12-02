@@ -1114,8 +1114,9 @@ window.PageAssignments = (function () {
   function setCollaboration(mode) {
     AC.setCollaboration(mode);
     _syncCollabState();
-    // Who Sends the Work? shows only for pairs and groups.
+    // Who Sends the Work? and Grade Individually (teacher/assign-form-each.js) show only for pairs and groups.
     _refreshFormWorkCard();
+    _syncCodes();
   }
   function renderCollabPanel() {
     AC.renderCollabPanel();
@@ -1485,6 +1486,7 @@ window.PageAssignments = (function () {
     var srcCid = pageState.activeCourse;
     assessments.push(newAssess);
     saveAssessments(pageState.activeCourse, assessments);
+    AssignFormEach.save(pageState, id, render);
     _saveFormWork(pageState.activeCourse, id, formWork);
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, id);
     _saveFormRes(pageState.activeCourse, id, formRes);
