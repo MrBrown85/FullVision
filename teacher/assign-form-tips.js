@@ -621,10 +621,12 @@
     pageState._keepingForm = !!keptForm;
     pageState._drawnReturns = {};
     try {
-      // html-safe: AssignList.html escapes every title and name (assign-list.js); renderAssessmentList is reviewed
-      /** @type {any} */ (document.getElementById('main')).innerHTML = AssignList.on()
-        ? AssignList.html(cid, assessments, allAssessments, _newFormHtml(cid))
-        : renderAssessmentList(cid, assessments, allAssessments, students, scores, modules, nums, shownIds);
+      // html-safe: AssignCalendar.html and AssignList.html escape every title and name; renderAssessmentList is reviewed
+      /** @type {any} */ (document.getElementById('main')).innerHTML = AssignCalendar.on()
+        ? AssignCalendar.html(cid, assessments, _newFormHtml(cid))
+        : AssignList.on()
+          ? AssignList.html(cid, assessments, allAssessments, _newFormHtml(cid))
+          : renderAssessmentList(cid, assessments, allAssessments, students, scores, modules, nums, shownIds);
     } finally {
       pageState._keepingForm = false;
     }

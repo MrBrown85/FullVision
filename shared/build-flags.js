@@ -35,6 +35,9 @@
    stay: these four are the ones a device can still turn OFF, as the escape
    hatch if one misbehaves in a classroom.
 
+   assignCalendar (the Assignments calendar, docs/plans/assignments-calendar-plan.md)
+   is off until its last slice (B4) turns it on.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -56,6 +59,7 @@
     workTogether: true,
     writingMarks: true,
     keepFile: true,
+    assignCalendar: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

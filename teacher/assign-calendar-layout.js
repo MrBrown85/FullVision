@@ -1,0 +1,210 @@
+// @ts-check
+/* ── assign-calendar-layout.js — the Assignments calendar's rules ──────
+   Pure: no page, no data layer. assign-calendar.js turns the class's
+   assessments into pieces and draws what these return
+   (docs/plans/assignments-calendar-plan.md, section B; the board's
+   layout() in Spans.dc.html is where the rules were tried).
+
+   Days are whole numbers, days since 1970-01-01 in UTC, so a date never
+   moves with the device's zone. A piece is
+     { id, a, d, close }
+   a: the date assigned; d: the due date, or null; close: the last day late
+   work is taken, Infinity while it is taken with no end (Yes, Marked
+   Late), or null when none is.
+
+   A month shows six weeks, Sunday to Saturday. A week shows at most three
+   rows of bars; the rest wait behind "+ N More" until the week is opened.
+   Within a week: pieces assigned, due or closing that week come first (by
+   that day), then dated pieces passing through, then pieces with no due
+   date. The selected piece always shows, and a piece keeps the row it had
+   (memo) when it still fits there, so nothing jumps while one is dragged
+   (B2 uses both). */
+/** @type {any} */ (window).AssignCalendarLayout = (function () {
+  'use strict';
+
+  var DAY = 86400000;
+  var ROWS = 3;
+
+  /** @typedef {{ id: string, a: number, d: number | null, close: number | null }} Piece */
+  /** @typedef {{ piece: any, lane: number, p: number, q: number }} Placed */
+
+  /** @param {string} iso @returns {number | null} */
+  function dayOf(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / DAY : null;
+  }
+  /** @param {number} n */
+  function isoOf(n) {
+    return new Date(n * DAY).toISOString().slice(0, 10);
+  }
+  /** 0 is Sunday. @param {number} n */
+  function weekday(n) {
+    return new Date(n * DAY).getUTCDay();
+  }
+
+  /** A month ('2026-12') moved by k months. @param {string} ym @param {number} k */
+  function addMonths(ym, k) {
+    var y = Number(ym.slice(0, 4));
+    var m = Number(ym.slice(5, 7)) - 1 + k;
+    var d = new Date(Date.UTC(y, m, 1));
+    return d.toISOString().slice(0, 7);
+  }
+
+  /** The six weeks a month shows. @param {string} ym */
+  function monthGrid(ym) {
+    var first = /** @type {number} */ (dayOf(ym + '-01'));
+    var last = /** @type {number} */ (dayOf(addMonths(ym, 1) + '-01')) - 1;
+    var start = first - weekday(first);
+    return { first: first, last: last, start: start, end: start + 41 };
+  }
+
+  /** The first day a piece's bar covers. @param {Piece} p */
+  function startOf(p) {
+    return p.d != null && p.d < p.a ? p.d : p.a;
+  }
+  /** The last day it covers: Infinity for an open end. @param {Piece} p */
+  function endOf(p) {
+    if (p.d == null) return Infinity;
+    return p.close != null && p.close > p.d ? p.close : p.d;
+  }
+
+  /* The days in [ws, we] on which something happens to the piece: it is
+     assigned, due, or late work closes. */
+  /** @param {Piece} p @param {number} ws @param {number} we */
+  function eventsIn(p, ws, we) {
+    return [startOf(p), p.d, p.close].filter(function (x) {
+      return x != null && isFinite(x) && x >= ws && x <= we;
+    });
+  }
+
+  /* The order a week's pieces take rows in. */
+  /** @param {Piece[]} pieces @param {number} ws */
+  function weekOrder(pieces, ws) {
+    var we = ws + 6;
+    return pieces
+      .map(function (p, i) {
+        var ev = eventsIn(p, ws, we);
+        return { p: p, i: i, ev: ev.length ? Math.min.apply(null, ev) : null };
+      })
+      .filter(function (x) {
+        return startOf(x.p) <= we && endOf(x.p) >= ws;
+      })
+      .sort(function (x, y) {
+        var rx = x.ev != null ? 0 : x.p.d != null ? 1 : 2;
+        var ry = y.ev != null ? 0 : y.p.d != null ? 1 : 2;
+        return rx - ry || (rx === 0 ? Number(x.ev) - Number(y.ev) : 0) || startOf(x.p) - startOf(y.p) || x.i - y.i;
+      })
+      .map(function (x) {
+        return x.p;
+      });
+  }
+
+  /* One week's rows. opts: open (the week shows every row), sel (the
+     selected piece's id), memo (id + ':' + ws → the row it had; filled in).
+     Returns the pieces placed (each with its row and the days it covers in
+     the week), how many wait behind "+ N More", and how many rows show. */
+  /**
+   * @param {Piece[]} pieces @param {number} ws
+   * @param {{ open?: boolean, sel?: string | null, memo?: Record<string, number> }} [opts]
+   * @returns {{ placed: Placed[], hidden: number, rows: number }}
+   */
+  function weekRows(pieces, ws, opts) {
+    var o = opts || {};
+    var we = ws + 6;
+    var memo = o.memo || {};
+    var order = weekOrder(pieces, ws);
+    /** @type {number[][][]} */
+    var lanes = [];
+    /** @type {Record<string, number>} */
+    var at = {};
+    /** @param {Piece} p */
+    function span(p) {
+      return [Math.max(startOf(p), ws), Math.min(endOf(p), we)];
+    }
+    /** @param {number} l @param {number[]} s */
+    function fits(l, s) {
+      return !(lanes[l] || []).some(function (r) {
+        return !(s[1] < r[0] || s[0] > r[1]);
+      });
+    }
+    /** @param {Piece} p @param {number} from */
+    function put(p, from) {
+      var s = span(p);
+      var l = from;
+      while (!fits(l, s)) l++;
+      (lanes[l] = lanes[l] || []).push(s);
+      at[p.id] = l;
+    }
+    order.forEach(function (p) {
+      if (p.id !== o.sel) return;
+      var k = memo[p.id + ':' + ws];
+      put(p, k != null && k < ROWS ? k : 0);
+    });
+    order.forEach(function (p) {
+      var k = memo[p.id + ':' + ws];
+      if (at[p.id] == null && k != null && fits(k, span(p))) put(p, k);
+    });
+    order.forEach(function (p) {
+      if (at[p.id] == null) put(p, 0);
+    });
+    var hidden = 0;
+    var rows = ROWS;
+    /** @type {Placed[]} */
+    var placed = [];
+    order.forEach(function (p) {
+      var l = at[p.id];
+      memo[p.id + ':' + ws] = l;
+      if (l >= ROWS && !o.open && p.id !== o.sel) {
+        hidden++;
+        return;
+      }
+      rows = Math.max(rows, l + 1);
+      var s = span(p);
+      placed.push({ piece: p, lane: l, p: s[0], q: s[1] });
+    });
+    return { placed: placed, hidden: hidden, rows: rows };
+  }
+
+  /* The parts of a piece's bar in one week: 'due' (assigned to due) and
+     'late' (the days after the due date late work is taken). start: the
+     bar begins in this week. end: 'round' where the bar ends in this week,
+     'open' where it runs past the last day shown (gridEnd) with no end,
+     '' where it carries on into the next week. */
+  /** @param {Piece} p @param {number} ws @param {number} gridEnd */
+  function parts(p, ws, gridEnd) {
+    var we = ws + 6;
+    var out = [];
+    var s = startOf(p);
+    var dueEnd = p.d == null ? Infinity : p.d;
+    var p0 = Math.max(s, ws);
+    var q0 = Math.min(dueEnd, we);
+    var late = p.d != null && p.close != null && p.close > p.d;
+    if (p0 <= q0) out.push({ kind: 'due', p: p0, q: q0, start: p0 === s, end: _end(dueEnd, q0, gridEnd, late) });
+    if (late) {
+      var p1 = Math.max(/** @type {number} */ (p.d) + 1, ws);
+      var q1 = Math.min(/** @type {number} */ (p.close), we);
+      if (p1 <= q1) out.push({ kind: 'late', p: p1, q: q1, start: false, end: _end(p.close, q1, gridEnd, false) });
+    }
+    return out;
+  }
+  /** @param {any} last @param {number} q @param {number} gridEnd @param {boolean} more */
+  function _end(last, q, gridEnd, more) {
+    if (more) return '';
+    if (last === q) return 'round';
+    return last === Infinity && q === gridEnd ? 'open' : '';
+  }
+
+  return {
+    ROWS: ROWS,
+    dayOf: dayOf,
+    isoOf: isoOf,
+    weekday: weekday,
+    addMonths: addMonths,
+    monthGrid: monthGrid,
+    startOf: startOf,
+    endOf: endOf,
+    weekOrder: weekOrder,
+    weekRows: weekRows,
+    parts: parts,
+  };
+})();

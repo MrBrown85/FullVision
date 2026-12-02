@@ -2479,6 +2479,7 @@ window.PageAssignments = (function () {
     _addDocListener('scroll', _hideChipTip, true);
     _addDocListener('fv:id-rekeyed', _handleRekey);
     AssignList.listen(_addDocListener);
+    AssignCalendar.listen(_addDocListener);
     AssignDraft.listen(_addDocListener);
     ['click', 'change', 'focusout', 'fv:rubric-prints-changed'].forEach(function (type) {
       _addDocListener(type, _queuePrintMarks);
