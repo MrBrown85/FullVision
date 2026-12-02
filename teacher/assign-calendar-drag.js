@@ -82,10 +82,12 @@
     return null;
   }
 
+  /* The day cells where they are drawn now. Measured again whenever the
+     weeks are drawn again: a dragged piece drawn at its whole length (it is
+     selected) can take a row more in a week and move the weeks under it. */
   /** @param {Drag} d */
-  function _begin(d) {
+  function _measure(d) {
     var L = G.AssignCalendarLayout;
-    d.on = true;
     d.cells = Array.from(document.querySelectorAll('.acal-day')).map(function (el) {
       var r = el.getBoundingClientRect();
       return {
@@ -96,6 +98,12 @@
         b: r.bottom,
       };
     });
+  }
+
+  /** @param {Drag} d */
+  function _begin(d) {
+    d.on = true;
+    _measure(d);
     // A handle starts from its own day (it sits on that day's edge); the bar from the day pressed.
     var p = d.piece;
     var own = { a: p.a, d: p.d, u: p.until != null ? p.until : p.close, setdue: p.a };
@@ -107,6 +115,9 @@
     document.querySelectorAll('.acal-week').forEach(function (w) {
       d.weeks.push(w.outerHTML);
     });
+    // Drawn lifted where it is (selected, at its whole length), then measured there.
+    _preview(d);
+    d.drawn = true;
     var root = document.querySelector('.acal');
     if (root) {
       root.classList.add(d.kind === 'move' ? 'is-drag' : 'is-drag-edge');
@@ -164,13 +175,17 @@
     });
     var weeks = G.AssignCalendarDraw.weeksHtml(pieces, view);
     var els = document.querySelectorAll('.acal-week');
+    var changed = false;
     weeks.forEach(function (/** @type {string} */ h, /** @type {number} */ i) {
       if (h === d.weeks[i] || !els[i]) return;
       d.weeks[i] = h;
+      changed = true;
       var tpl = document.createElement('template');
       tpl.innerHTML = h; // html-safe: built by AssignCalendarDraw.weeksHtml, which escapes every title
       els[i].replaceWith(tpl.content);
     });
+    // A week's height can change with its rows: the pointer is read against what is drawn.
+    if (changed) _measure(d);
   }
 
   /* The label by the pointer. */

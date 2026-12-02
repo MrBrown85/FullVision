@@ -171,27 +171,69 @@ describe('long late work fades', () => {
     expect(L().isLong(due('seven', day('2026-12-08'), 'until'))).toBe(false);
   });
 
-  it('an Until day 10 days out is drawn 7 days, fading over the last 2, and nowhere after', () => {
+  const latesOf = (p, ws) =>
+    L()
+      .parts(L().view([p])[0], ws, END)
+      .filter(b => b.kind === 'late');
+  const endMark = c => ({
+    kind: 'late',
+    p: c,
+    q: c,
+    start: false,
+    end: 'round',
+    fade: [
+      [0, 0],
+      [0.5, 1],
+      [1, 1],
+    ],
+  });
+
+  it('an Until day 10 days out is drawn 7 days, fading over the last 2, then its last day marked', () => {
     const p = due('ten', day('2026-12-11'), 'until');
     expect(L().isLong(p)).toBe(true);
     // Its first week shows in full; the fade is in the second, which also holds its last day.
     expect(lateOf(p, W1).fade).toBeUndefined();
-    expect(shown([p], W2)).toEqual([['ten', '2026-12-06', '2026-12-08']]);
-    expect(lateOf(p, W2)).toEqual({
-      kind: 'late',
-      p: day('2026-12-06'),
-      q: day('2026-12-08'),
-      start: false,
-      end: 'fade',
-      fade: [
-        [0, 1],
-        [1, 1],
-        [3, 0],
-      ],
-    });
+    expect(shown([p], W2)).toEqual([['ten', '2026-12-06', '2026-12-11']]);
+    expect(latesOf(p, W2)).toEqual([
+      {
+        kind: 'late',
+        p: day('2026-12-06'),
+        q: day('2026-12-08'),
+        start: false,
+        end: 'fade',
+        fade: [
+          [0, 1],
+          [1, 1],
+          [3, 0],
+        ],
+      },
+      // Nothing on Dec 9 and 10; Dec 11 fades in and ends round.
+      endMark(day('2026-12-11')),
+    ]);
     expect(shown([p], W3)).toEqual([]);
     // Its words name the real day.
     expect(window.AssignCalendarDraw.label(p)).toBe('ten, Nov 30 to Dec 1, late work until Dec 11');
+  });
+
+  it('due Mon Dec 7, Until Tue Dec 15: the fade ends Mon Dec 14 and Tue Dec 15 is marked, in one week', () => {
+    const p = { ...piece('tue', '2026-12-07', '2026-12-07', day('2026-12-15')), late: 'until', title: 'tue' };
+    expect(shown([p], W3)).toEqual([['tue', '2026-12-13', '2026-12-15']]);
+    const bits = latesOf(p, W3);
+    expect(bits.map(b => [L().isoOf(b.p), L().isoOf(b.q), b.end])).toEqual([
+      ['2026-12-13', '2026-12-14', 'fade'],
+      ['2026-12-15', '2026-12-15', 'round'],
+    ]);
+    // The bar's end is round: it is not open-ended.
+    const at = L().weekRows([p], W3).placed[0];
+    expect(window.AssignCalendarBars.html(at, W3, END, {})).toContain('acal-bar is-end');
+  });
+
+  it('counts the 7 days from the later of the due date and the date assigned', () => {
+    // Due Dec 1 but assigned Dec 3: late work starts after Dec 3, so Until Dec 10 is within 7 days.
+    const back = { ...piece('back', '2026-12-03', '2026-12-01', day('2026-12-10')), late: 'until' };
+    expect(L().isLong(back)).toBe(false);
+    expect(L().isLong({ ...back, close: day('2026-12-11') })).toBe(true);
+    expect(L().view([{ ...back, close: Infinity }])[0].cut).toBe(day('2026-12-10'));
   });
 
   it('Yes, Marked Late fades the same way and is gone from the weeks after', () => {
@@ -207,18 +249,7 @@ describe('long late work fades', () => {
     expect(shown([p], W3)).toEqual([]);
     expect(shown([p], JAN - 7)).toEqual([]);
     expect(shown([p], JAN)).toEqual([['term', '2027-01-26', '2027-01-26']]);
-    expect(lateOf(p, JAN)).toEqual({
-      kind: 'late',
-      p: day('2027-01-26'),
-      q: day('2027-01-26'),
-      start: false,
-      end: 'round',
-      fade: [
-        [0, 0],
-        [0.5, 1],
-        [1, 1],
-      ],
-    });
+    expect(latesOf(p, JAN)).toEqual([endMark(day('2027-01-26'))]);
     expect(window.AssignCalendarDraw.label(p)).toBe('term, Nov 30 to Dec 1, late work until the end of term, Jan 26');
   });
 

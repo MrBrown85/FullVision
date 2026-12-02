@@ -117,7 +117,9 @@
     return bits
       .map(function (/** @type {any} */ b) {
         var span = 'grid-column:' + (b.p - p + 1) + ' / ' + (b.q - p + 2);
-        if (b.fade) return '<span class="acal-late is-fade" style="' + span + ';--acal-fade:' + _mask(b) + '"></span>';
+        // The day late work ends, after a fade: is-endday.
+        var cls = 'acal-late is-fade' + (b.end === 'round' ? ' is-endday' : '');
+        if (b.fade) return '<span class="' + cls + '" style="' + span + ';--acal-fade:' + _mask(b) + '"></span>';
         return '<span class="acal-' + b.kind + '" style="' + span + '"></span>';
       })
       .join('');

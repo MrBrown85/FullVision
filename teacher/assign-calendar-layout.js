@@ -26,8 +26,10 @@
    Marked Late, Until End of Term, an Until day further out) is drawn FADE
    days long, fading out over the last TAIL of them, so the bar does not
    fill every later week; view() marks such a piece with cut, the last day
-   drawn. It still shows in the week its late work ends, as that day alone,
-   fading in. The selected piece is never cut: it shows its whole length,
+   drawn. The day its late work ends is always drawn, in whatever week it
+   falls, fading in with a round end (after a gap, in the fade's own week).
+   FADE counts from the later of its due date and date assigned, where its
+   late work starts. The selected piece is never cut: it shows its whole length,
    with its Until handle, and fades again once let go. */
 /** @type {any} */ (window).AssignCalendarLayout = (function () {
   'use strict';
@@ -106,17 +108,23 @@
   }
 
   /* The days of week ws a piece is drawn on, or null: its bar to its last
-     day drawn (cut, or its real end); a cut piece also on the day its late
-     work ends, in a week the rest of it does not reach. */
+     day drawn (cut, or its real end), and for a cut piece on to the day its
+     late work ends when that day is in this week (after a gap when the fade
+     is in this week too; that day alone when the rest is not). */
   /** @param {Piece} p @param {number} ws @returns {number[] | null} */
   function spanIn(p, ws) {
     var we = ws + 6;
     var s = Math.max(startOf(p), ws);
     var e = Math.min(p.cut != null ? p.cut : endOf(p), we);
-    if (s <= e) return [s, e];
+    var c = endDay(p, ws);
+    if (c != null) return s <= e ? [s, c] : [c, c];
+    return s <= e ? [s, e] : null;
+  }
+  /* A cut piece's last day of late work when it falls in week ws, or null. */
+  /** @param {Piece} p @param {number} ws */
+  function endDay(p, ws) {
     var c = p.close;
-    if (p.cut != null && c != null && isFinite(c) && c >= ws && c <= we) return [c, c];
-    return null;
+    return p.cut != null && c != null && isFinite(c) && c >= ws && c <= ws + 6 ? c : null;
   }
 
   /* The days in [ws, we] on which something happens to the piece: it is
@@ -255,7 +263,6 @@
       return out;
     }
     // Cut: full until the last TAIL days drawn, then out to nothing.
-    var c = /** @type {number} */ (p.close);
     if (p1 <= q1)
       out.push(
         _faded(p1, q1, q1 === cut ? 'fade' : '', [
@@ -263,8 +270,9 @@
           [cut + 1, 0],
         ]),
       );
-    // The day late work ends, in a week the rest does not reach: fading in.
-    else if (isFinite(c) && c >= ws && c <= we)
+    // The day late work ends, whenever it is in this week: fading in, its end round.
+    var c = endDay(p, ws);
+    if (c != null)
       out.push(
         _faded(c, c, 'round', [
           [c, 0],

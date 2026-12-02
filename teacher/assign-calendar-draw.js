@@ -73,8 +73,15 @@
      faint tint alone. 'r,g,b' in, 'r,g,b' out. */
   var DAYS_LIGHT = ['#ffffff', '#eeeff2', '#efeff0'];
   var DAYS_DARK = ['#2c2c2e', '#1c1c1e', '#3e3e42'];
-  /** @param {string} rgb @param {boolean} dark */
+  /** @type {Record<string, string>} */
+  var _inks = {};
+  /** Worked out once per colour and mode. @param {string} rgb @param {boolean} dark */
   function inkOf(rgb, dark) {
+    var key = rgb + (dark ? ':d' : ':l');
+    return _inks[key] || (_inks[key] = _ink(rgb, dark));
+  }
+  /** @param {string} rgb @param {boolean} dark */
+  function _ink(rgb, dark) {
     var c = rgb.split(',').map(Number);
     var days = (dark ? DAYS_DARK : DAYS_LIGHT).map(function (h) {
       return _lum([1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));

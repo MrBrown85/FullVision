@@ -45,8 +45,8 @@ async function demo(page) {
     saveAssessmentStudentWork(cid, 'e2e-keep', { students_send: 'photos', after_due: 'keep' });
     return { due, iso: [0, 4, 6, 7, 8, 12].map(n => L.isoOf(due + n)) };
   });
-  const [, short, tail, cut, after, until] = d.iso;
-  return { short, tail, cut, after, until };
+  const [due, short, tail, cut, after, until] = d.iso;
+  return { due, short, tail, cut, after, until };
 }
 
 async function openCalendar(page) {
@@ -68,11 +68,22 @@ const barsOf = (page, id) =>
           const x = c.getBoundingClientRect();
           return x.right > r.left + 4 && x.left < r.right - 4;
         });
-        const late = b.querySelector('.acal-late.is-fade');
+        // The day under a point x across the bar.
+        const dayAt = x =>
+          (days.find(c => c.getBoundingClientRect().left <= x && c.getBoundingClientRect().right > x) || {}).dataset;
+        const masked = el =>
+          !!el && /gradient/.test(getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage);
+        const late = b.querySelector('.acal-late.is-fade:not(.is-endday)');
+        const mark = b.querySelector('.acal-late.is-endday');
         return {
           from: days[0].dataset.day,
           to: days[days.length - 1].dataset.day,
-          fade: !!late && /gradient/.test(getComputedStyle(late).maskImage || getComputedStyle(late).webkitMaskImage),
+          // Its late work fading out, and the day that ends on.
+          fade: masked(late),
+          fadeTo: late ? dayAt(late.getBoundingClientRect().right - 2).day : null,
+          // The day its late work ends, drawn on its own after the fade.
+          endDay: masked(mark) ? dayAt(mark.getBoundingClientRect().left + 2).day : null,
+          end: b.classList.contains('is-end') ? 'round' : b.classList.contains('is-open') ? 'open' : '',
         };
       }),
     id,
@@ -114,12 +125,16 @@ for (const [w, h] of [
       // Within a week: striped to its day, nothing faded.
       const short = await barsOf(page, 'e2e-short');
       expect(short[short.length - 1].to).toBe(d.short);
-      expect(short.some(b => b.fade)).toBe(false);
-      // Longer: drawn to 7 days after the due date and faded there; not in the weeks after.
+      expect(short.some(b => b.fade || b.endDay)).toBe(false);
+      // Longer: striped to 7 days after the due date and faded there; not in the weeks after. Until
+      // 12 days out: its last day, in the fade's own week, is drawn too, its end round.
+      const faded = {
+        'e2e-long': { to: d.until, fade: true, fadeTo: d.cut, endDay: d.until, end: 'round' },
+        'e2e-keep': { to: d.cut, fade: true, fadeTo: d.cut, endDay: null, end: '' },
+      };
       for (const id of ['e2e-long', 'e2e-keep']) {
         const bars = await barsOf(page, id);
-        expect(bars[bars.length - 1].to, id).toBe(d.cut);
-        expect(bars[bars.length - 1].fade, id).toBe(true);
+        expect(bars[bars.length - 1], id).toEqual({ from: expect.any(String), ...faded[id] });
         await expect(page.locator('.acal-bar[data-aid="' + id + '"]').first()).toHaveAttribute(
           'aria-label',
           id === 'e2e-keep' ? /late work, no last day$/ : /late work until [A-Z][a-z]{2} \d+$/,
@@ -132,7 +147,7 @@ for (const [w, h] of [
       await page.locator('.acal-bar[data-aid="e2e-long"]').first().click();
       const full = await barsOf(page, 'e2e-long');
       expect(full[full.length - 1].to).toBe(d.until);
-      expect(full.some(b => b.fade)).toBe(false);
+      expect(full.some(b => b.fade || b.endDay)).toBe(false);
       const handle = page.locator('.acal-hdl-u[data-aid="e2e-long"]');
       await expect(handle).toHaveCount(1);
       const fit = await page.evaluate(day => {
@@ -148,7 +163,7 @@ for (const [w, h] of [
       await page.keyboard.press('Escape');
       await expect(handle).toHaveCount(0);
       const again = await barsOf(page, 'e2e-long');
-      expect(again[again.length - 1]).toEqual({ from: expect.any(String), to: d.cut, fade: true });
+      expect(again[again.length - 1]).toEqual({ from: expect.any(String), ...faded['e2e-long'] });
     });
   }
 }
@@ -183,16 +198,68 @@ test('the Until handle dragged past a week keeps the bar in full, then it fades 
   await expect(page.locator('.acal-pill')).toHaveText(/^Until /);
   const moving = await barsOf(page, 'e2e-short');
   expect(moving[moving.length - 1].to).toBe(d.until);
-  expect(moving.some(b => b.fade)).toBe(false);
+  expect(moving.some(b => b.fade || b.endDay)).toBe(false);
   await page.mouse.up();
   await expect(page.locator('.acal-said')).toBeVisible();
   const kept = await barsOf(page, 'e2e-short');
   expect(kept[kept.length - 1].to).toBe(d.until);
-  expect(kept.some(b => b.fade)).toBe(false);
+  expect(kept.some(b => b.fade || b.endDay)).toBe(false);
   await page.keyboard.press('Escape');
   await expect(page.locator('.acal-hdl-u[data-aid="e2e-short"]')).toHaveCount(0);
   const faded = await barsOf(page, 'e2e-short');
-  expect(faded[faded.length - 1]).toEqual({ from: expect.any(String), to: d.cut, fade: true });
+  expect(faded[faded.length - 1]).toEqual({
+    from: expect.any(String),
+    to: d.until,
+    fade: true,
+    fadeTo: d.cut,
+    endDay: d.until,
+    end: 'round',
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+/* A bar that is not selected, dragged: once it lifts it is drawn at its whole length, which takes a
+   fourth row in each full three-row week it now crosses and moves the weeks under them down. The day
+   under the pointer is read from the weeks as drawn then: dropped near the foot of a lower week, the
+   bar lands on that week's day, not a week later. CPU slowed six times. */
+test('a bar dragged before it is selected lands on the day under the pointer in a lower week', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 1200 });
+  const d = await demo(page);
+  await page.goto('/assignments');
+  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await expect(page.locator('#main .acal-page')).toBeVisible();
+  // Every week has three full rows (the sample class's pieces with no due date) and + N More; only
+  // the due date's week is opened, so the bar can be pressed there.
+  const dueWeek = page.locator('.acal-week', { has: page.locator('.acal-day[data-day="' + d.due + '"]') });
+  await dueWeek.locator('.acal-more').click();
+  expect(await page.locator('.acal-more[aria-expanded="false"]').count()).toBeGreaterThan(2);
+  const target = await page.evaluate(due => AssignCalendarLayout.isoOf(AssignCalendarLayout.dayOf(due) + 21), d.due);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // Pressed on its due date, in the due date's week.
+  const bar = await dueWeek.locator('.acal-bar[data-aid="e2e-keep"]').boundingBox();
+  const cell = await page.locator('.acal-day[data-day="' + d.due + '"]').boundingBox();
+  const from = { x: cell.x + cell.width / 2, y: bar.y + bar.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 8, from.y);
+  await frame();
+  // Near the foot of the target day's cell, as it is drawn while the bar is lifted.
+  for (let i = 0; i < 3; i++) {
+    const t = await page.locator('.acal-day[data-day="' + target + '"]').boundingBox();
+    await page.mouse.move(t.x + t.width / 2, t.y + t.height - 8);
+    await frame();
+  }
+  await expect(page.locator('.acal-pill')).toBeVisible();
+  await page.mouse.up();
+  // A date assigned moved across a term's end asks first.
+  const ok = page.locator('.confirm-overlay .confirm-ok').first();
+  if (await ok.count()) await ok.click();
+  await expect(page.locator('.acal-said')).toBeVisible();
+  expect(await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'e2e-keep').dueDate)).toBe(
+    target,
+  );
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
