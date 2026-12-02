@@ -1,11 +1,11 @@
 // @ts-check
 /* ── assign-calendar-form.js — a bar's form, in view ───────────────────
-   A click on a calendar bar opens its assessment's form (data-action
-   editAssess, as Open does in Bulk Edit). The form's place is at the top of
+   Open in the selection bar opens the selected assessment's form
+   (data-action editAssess, as Open does in Bulk Edit). The form's place is at the top of
    the calendar, which can be far above the bar clicked, so the form is
    brought into view under the top bar with the keyboard in its title; when
-   it closes (Cancel, Save Changes, Assign) the keyboard goes back to the
-   bar, or to the month's name when the bar is no longer drawn.
+   it closes (Cancel, Save Changes, Assign) the keyboard goes back to
+   Open, or to Today when nothing is selected any more.
 
    assign-calendar.js calls click() after the page has answered a click
    (its listener is added after the page's) and drawn() each time it draws. */
@@ -52,7 +52,7 @@
 
   /** @param {HTMLElement} t the element clicked */
   function click(t) {
-    var bar = /** @type {HTMLElement | null} */ (t.closest('.acal-bar'));
+    var bar = /** @type {HTMLElement | null} */ (t.closest('[data-acal-open]'));
     if (bar && _open()) {
       _from = bar.dataset.acalF || null;
       var form = /** @type {HTMLElement} */ (_form());

@@ -4,12 +4,6 @@
    toolbar's 32 px buttons); the bars' colours are worked out in
    assign-calendar-draw.js from each module's colour. */
 
-/* Open, the calendar takes the student list's room; the list is only
-   hidden, so it comes back as it was. */
-.page-layout:has(.acal-page) #sidebar-mount {
-  display: none;
-}
-
 .assess-toolbar .atb-back,
 .acal-top .tb-action-btn {
   gap: var(--space-2);

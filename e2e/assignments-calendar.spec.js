@@ -137,14 +137,16 @@ test('the month: today’s month and number, the six weeks, the bars and the mon
   const bar = page.locator('.acal-bar').first();
   await expect(bar).toBeVisible();
   const aid = await bar.getAttribute('data-aid');
+  // A click selects it; Open in the bar above the grid opens its form.
   await bar.click();
+  await page.locator('.acal-selbar [data-acal-open]').click();
   await expect(page.locator('#new-assess-form')).toBeVisible();
   expect(await page.evaluate(() => document.querySelector('#af-title')?.value)).toBe(
     await page.evaluate(id => getAssessments(getActiveCourse()).find(a => a.id === id).title, aid),
   );
   await page.locator('#new-assess-form [data-action="cancelAssessForm"]').first().click();
   await expect(page.locator('#new-assess-form')).toBeHidden();
-  await expect(page.locator('.acal-bar[data-aid="' + aid + '"]').first()).toBeFocused();
+  await expect(page.locator('.acal-selbar [data-acal-open]')).toBeFocused();
 
   await page.locator('[data-acal="next"]').click();
   await expect(page.locator('.acal-month')).not.toHaveText(name);
@@ -328,10 +330,10 @@ test('under a CPU slowed five times: in, a month on, + N More, a module, and bac
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
-/* A bar far down the month opens its form in view, under the top bar, with
-   the keyboard in its title; Cancel and Save Changes hand the keyboard back
-   to the bar. */
-test('a bar’s form opens in view with the keyboard in it, and the keyboard comes back to the bar', async ({ page }) => {
+/* A bar far down the month, selected, opens its form (Open) in view, under
+   the top bar, with the keyboard in its title; Cancel and Save Changes hand
+   the keyboard back to Open. */
+test('a bar’s form opens in view with the keyboard in it, and the keyboard comes back to Open', async ({ page }) => {
   await demo(page);
   await openCalendar(page);
   while (await page.locator('.acal-more[aria-expanded="false"]').count())
@@ -346,8 +348,8 @@ test('a bar’s form opens in view with the keyboard in it, and the keyboard com
   for (const how of ['cancelAssessForm', 'saveEditAssess']) {
     const last = page.locator('.acal-bar').last();
     await last.scrollIntoViewIfNeeded();
-    const key = await last.getAttribute('data-acal-f');
     await last.click();
+    await page.locator('.acal-selbar [data-acal-open]').click();
     await expect(page.locator('#af-title')).toBeFocused();
     expect(await inView()).toBe(true);
     await page
@@ -355,6 +357,6 @@ test('a bar’s form opens in view with the keyboard in it, and the keyboard com
       .first()
       .click();
     await expect(page.locator('#new-assess-form')).toBeHidden();
-    await expect(page.locator('[data-acal-f="' + key + '"]')).toBeFocused();
+    await expect(page.locator('.acal-selbar [data-acal-open]')).toBeFocused();
   }
 });
