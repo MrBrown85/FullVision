@@ -354,6 +354,7 @@ for (const rate of [1, 6])
     page.on('pageerror', e => errors.push(String(e)));
     await page.setViewportSize({ width: 1366, height: 640 });
     const d = await openBulkEdit(page);
+    await dateOrder(page);
     if (rate > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
     await tickRow(page, NO);
     await tickRow(page, OPEN);
