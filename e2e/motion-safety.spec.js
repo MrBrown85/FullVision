@@ -208,11 +208,15 @@ test('with Reduce Motion the net does nothing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  /* The toast is raised for the net to watch, not for its own timer: a GitHub runner's page stayed busy over 6 s
+     with Demo Mode's first load after this (main run 46776628712: the next evaluate took 6.45 s), and the toast's
+     5 s ran out before it was ever looked at, so it was gone (#undo-toast not found). It stays up a minute here. */
   await page.evaluate(() =>
     showUndoToast(
       'Moved a thing.',
       () => {},
       () => {},
+      60000,
     ),
   );
   await expect(page.locator('#undo-toast')).toBeVisible();
