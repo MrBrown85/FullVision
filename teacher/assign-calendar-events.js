@@ -27,8 +27,13 @@
     var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (keep) key = active && active.dataset ? active.dataset.acalF || null : null;
     if (G.PageAssignments) G.PageAssignments.render();
+    // A bar is often named without its week ('bar:<id>'): its first one drawn.
     var el =
-      key && /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f="' + CSS.escape(key) + '"]'));
+      key &&
+      /** @type {HTMLElement | null} */ (
+        document.querySelector('[data-acal-f="' + CSS.escape(key) + '"]') ||
+          document.querySelector('[data-acal-f^="' + CSS.escape(key) + ':"]')
+      );
     if (el) el.focus({ preventScroll: true });
   }
 

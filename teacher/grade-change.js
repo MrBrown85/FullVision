@@ -49,11 +49,16 @@
      whether the move takes work out of it (later) or into it (earlier). */
   /** @param {string} cid @param {string} from @param {string} to */
   function termCrossed(cid, from, to) {
-    if (!from || !to || from === to) return null;
+    if (from === to || (!from && !to)) return null;
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
     for (var i = 0; i < terms.length; i++) {
       var end = terms[i].ends_on;
-      if (end && from <= end !== to <= end) return { label: terms[i].label || 'the term', out: to > end };
+      if (!end) continue;
+      // A piece with no date assigned counts in every term (calc.js): given one
+      // after a term's end it leaves that term; losing it, it joins.
+      if (!from || !to) {
+        if ((from || to) > end) return { label: terms[i].label || 'the term', out: !from };
+      } else if (from <= end !== to <= end) return { label: terms[i].label || 'the term', out: to > end };
     }
     return null;
   }

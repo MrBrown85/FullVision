@@ -74,13 +74,31 @@
     if (_from && !_open()) _back();
   }
 
+  /* A piece the app's Delete question is open for: once the calendar is
+     drawn without it, the keyboard goes to Today. */
+  /** @type {string | null} */
+  var _deleting = null;
+  /** @param {string} aid */
+  function watchDelete(aid) {
+    _deleting = aid;
+  }
+
   // The calendar is being drawn: once it is in, a closed form hands the keyboard back.
   function drawn() {
+    if (_deleting) {
+      var gone = _deleting;
+      queueMicrotask(function () {
+        if (_deleting !== gone || document.querySelector('[data-acal-f^="bar:' + CSS.escape(gone) + ':"]')) return;
+        _deleting = null;
+        var today = /** @type {HTMLElement | null} */ (document.querySelector('.acal-top [data-acal="today"]'));
+        if (today) today.focus({ preventScroll: true });
+      });
+    }
     if (!_from) return;
     queueMicrotask(function () {
       if (_from && !_open() && document.querySelector('.acal-page')) _back();
     });
   }
 
-  return { click: click, drawn: drawn, opened: opened };
+  return { click: click, drawn: drawn, opened: opened, watchDelete: watchDelete };
 })();

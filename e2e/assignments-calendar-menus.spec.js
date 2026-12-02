@@ -2,14 +2,14 @@
  * The Assignments calendar, slice B3 (docs/plans/assignments-calendar-plan.md, section B): the bar's menu
  * and its submenus stay inside the window at both edges, a right-click on an empty weekday opens its
  * menu, and a drag across empty days opens the form with those dates, in view with the keyboard in it.
- * Demo Mode, the build flag assignCalendar on, at 1366 × 740. Each test is one interaction; the drag runs
+ * Demo Mode, the build flag assignCalendar on, at 1366 × 640. Each test is one interaction; the drag runs
  * with the CPU slowed six times and waits on frames. What each item does is unit tested
  * (tests/assign-calendar-menus.test.js).
  */
 import { test, expect } from '@playwright/test';
 import { clickToolbarItem } from './helpers.js';
 
-test.use({ viewport: { width: 1366, height: 740 } });
+test.use({ viewport: { width: 1366, height: 640 } });
 
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
@@ -94,4 +94,60 @@ test('a drag across empty days opens the form with those dates, in view, the key
   expect(await page.locator('#af-date-assigned').inputValue()).toBe(await days.nth(1).getAttribute('data-day'));
   expect(await page.locator('#af-due').inputValue()).toBe(await days.nth(3).getAttribute('data-day'));
   expect(await inside(page.locator('#af-title'))).toBe(true);
+});
+
+/* Drawing: a drag from one week's Friday to the next week's Tuesday, and Cancel on the drawn form
+   closes it without asking (nothing was typed). */
+async function drawAcross(page, a, b) {
+  const from = await page.locator('.acal-day[data-day="' + a + '"]').boundingBox();
+  const to = await page.locator('.acal-day[data-day="' + b + '"]').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height - 8);
+  await page.mouse.down();
+  for (const f of [0.3, 0.6, 1]) {
+    await page.mouse.move(
+      from.x + from.width / 2 + (to.x + to.width / 2 - from.x - from.width / 2) * f,
+      from.y + from.height - 8 + (to.y - from.y) * f,
+    );
+    await frame(page);
+  }
+  await page.mouse.up();
+}
+async function emptyMonth(page) {
+  await demo(page);
+  await page.locator('[data-acal="undated"]').click();
+  await page.locator('[data-acal="next"]').click();
+  await page.locator('[data-acal="next"]').click();
+  return page.locator('.acal-week').nth(1).locator('.acal-day');
+}
+
+test('a draw across a week row gives both dates; Cancel on the untouched form asks nothing', async ({ page }) => {
+  const days = await emptyMonth(page);
+  const fri = await days.nth(5).getAttribute('data-day');
+  const tue = await page.locator('.acal-week').nth(2).locator('.acal-day').nth(2).getAttribute('data-day');
+  await page.locator('.acal-week').nth(2).scrollIntoViewIfNeeded();
+  await drawAcross(page, fri, tue);
+  await expect(page.locator('#af-title')).toBeFocused();
+  expect(await page.locator('#af-date-assigned').inputValue()).toBe(fri);
+  expect(await page.locator('#af-due').inputValue()).toBe(tue);
+  await page.locator('#new-assess-form [data-action="cancelAssessForm"]').click();
+  await expect(page.locator('.confirm-overlay')).toHaveCount(0);
+  await expect(page.locator('#new-assess-form')).toBeHidden();
+});
+
+test('a draw across a month’s end, with a form open and typed in, asks first', async ({ page }) => {
+  const days = await emptyMonth(page);
+  const last = await page.locator('.acal-day:not(.is-out)').last().getAttribute('data-day');
+  const next = await page.locator('.acal-day.is-out').last().getAttribute('data-day');
+  await page.locator('.acal-day.is-out').last().scrollIntoViewIfNeeded();
+  // A form already open, with a title typed.
+  await page.locator('.atb-new [data-action="showNewForm"]').click();
+  await page.locator('#af-title').fill('Half Written');
+  await page.locator('.acal-day.is-out').last().scrollIntoViewIfNeeded();
+  await drawAcross(page, last, next);
+  await expect(page.locator('.confirm-overlay')).toContainText('Discard This Assessment?');
+  await page.locator('.confirm-overlay button', { hasText: 'Discard' }).click();
+  await expect(page.locator('#af-title')).toHaveValue('');
+  expect(await page.locator('#af-date-assigned').inputValue()).toBe(last);
+  expect(await page.locator('#af-due').inputValue()).toBe(next);
+  expect(days).toBeTruthy();
 });

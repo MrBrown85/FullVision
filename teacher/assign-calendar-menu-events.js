@@ -25,8 +25,14 @@
   function _onClick(e) {
     var t = /** @type {HTMLElement} */ (e.target);
     if (!t || !t.closest || !_on()) return;
+    // A calendar menu the page has closed (a click outside it) leaves the page.
+    var ctx = document.querySelector('.acal-ctx');
+    if (ctx && !G.AssignCalendarMenu.isOpen() && !t.closest('.acal-ctx')) ctx.remove();
     var m = /** @type {HTMLElement | null} */ (t.closest('[data-acal-m]'));
     if (m) return G.AssignCalendarAct.act(m, _after);
+    // Duplicate: the page has drawn the copy; the keyboard back on the bar it came from.
+    var dupe = /** @type {HTMLElement | null} */ (t.closest('.acal-ctx [data-action="dupeAssess"]'));
+    if (dupe) return _focusBar(dupe.dataset.aid || '');
     var day = /** @type {HTMLElement | null} */ (t.closest('[data-acal="day"]'));
     if (day) {
       var r = day.getBoundingClientRect();
@@ -80,12 +86,45 @@
     }
     if (e.key === 'Escape' && G.AssignCalendarNew.cancel()) return e.preventDefault();
     // CardMenu has closed the menu on Escape (the page's listener runs first): back to where it came from.
-    if (e.key === 'Escape' && document.querySelector('.acal-ctx') && !G.AssignCalendarMenu.isOpen())
+    if (e.key === 'Escape' && t && t.closest && t.closest('.acal-ctx') && !G.AssignCalendarMenu.isOpen())
       G.AssignCalendarMenu.back();
+  }
+
+  /** @param {string} aid */
+  function _focusBar(aid) {
+    G.AssignCalendarMenu.close();
+    var el = /** @type {HTMLElement | null} */ (
+      document.querySelector('[data-acal-f^="bar:' + CSS.escape(aid) + ':"]') ||
+        document.querySelector('.acal-top [data-acal="today"]')
+    );
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  /* Before the page answers Delete… or Duplicate: the keyboard onto the bar,
+     so the app's own Delete question gives it back there on Cancel. After a
+     delete the bar is gone and the calendar hands it to Today when drawn
+     (AssignCalendarForm.drawn). */
+  /** @param {MouseEvent} e */
+  function _onClickFirst(e) {
+    var t = /** @type {HTMLElement} */ (e.target);
+    var item =
+      t && t.closest
+        ? /** @type {HTMLElement | null} */ (
+            t.closest('.acal-ctx [data-action="deleteAssess"], .acal-ctx [data-action="dupeAssess"]')
+          )
+        : null;
+    if (!item) return;
+    var aid = item.dataset.aid || '';
+    var bar = /** @type {HTMLElement | null} */ (
+      document.querySelector('[data-acal-f^="bar:' + CSS.escape(aid) + ':"]')
+    );
+    if (bar) bar.focus({ preventScroll: true });
+    if (item.dataset.action === 'deleteAssess') G.AssignCalendarForm.watchDelete(aid);
   }
 
   /** @param {(type: string, handler: (e: any) => void, capture?: boolean) => void} add */
   function listen(add) {
+    add('click', _onClickFirst, true);
     add('click', _onClick);
     add('contextmenu', _onContext);
     add('keydown', _onKeydown);

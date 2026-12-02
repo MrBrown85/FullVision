@@ -139,7 +139,8 @@
         ? M.SEP +
           M.item('data-acal-m="later"', I.later, '1 Week Later', 'Due ' + _day(p.d + 7)) +
           M.item('data-acal-m="earlier"', I.earlier, '1 Week Earlier', 'Due ' + _day(p.d - 7)) +
-          M.item('data-acal-m="nodue"', I.noDue, 'Remove Due Date')
+          // Not on a piece with no date assigned: it would have neither date and leave the calendar.
+          (p.noA ? '' : M.item('data-acal-m="nodue"', I.noDue, 'Remove Due Date'))
         : '') +
       M.SEP +
       M.item('data-acal-m="hide"', I.hide, 'Hide From Calendar') +

@@ -62,9 +62,20 @@
     var m = (G.getModules(cid) || []).filter(function (/** @type {any} */ x) {
       return x.id === mid;
     })[0];
-    _E().push('Moved ' + _q(p.title) + ' to ' + (m ? m.name || 'Untitled' : 'No Module') + '.', function () {
-      G.AssignList.setField(cid, [p.id], 'module', before[p.id] || '');
-    });
+    _E().push(
+      'Moved ' + _q(p.title) + ' to ' + (m ? m.name || 'Untitled' : 'No Module') + '.',
+      function () {
+        G.AssignList.setField(cid, [p.id], 'module', before[p.id] || '');
+      },
+      // Undo only while it is still in that module.
+      function () {
+        var a = (G.getAssessments(cid) || []).find(function (/** @type {any} */ x) {
+          return x && x.id === p.id;
+        });
+        return !!a && (a.moduleId || '') === mid;
+      },
+      p.title,
+    );
   }
 
   /* An item clicked. after(key): draws the page again, the keyboard on `key`. */

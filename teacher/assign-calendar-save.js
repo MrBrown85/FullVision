@@ -68,11 +68,21 @@
     });
   }
 
+  /* What a piece holds after `to` is saved: an Until day before the due
+     date becomes Yes, Marked Late, as the server's trigger (and
+     moveAssessmentDates) make it, whether Late Work is shown or not. */
+  /** @param {{ a: number | null, d: number | null, late: string, until: number | null }} to */
+  function after(to) {
+    if (to.late === 'until' && to.d != null && to.until != null && to.until < to.d)
+      return { a: to.a, d: to.d, late: 'keep', until: null };
+    return to;
+  }
+
   /** @param {string} cid @param {string} aid @param {Record<string, any>} fields @returns {Promise<boolean>} */
   function write(cid, aid, fields) {
     if (!Object.keys(fields).length) return Promise.resolve(true);
     return G.moveAssessmentDates(cid, aid, fields);
   }
 
-  return { stored: stored, diff: diff, matches: matches, write: write };
+  return { stored: stored, diff: diff, matches: matches, write: write, after: after };
 })();

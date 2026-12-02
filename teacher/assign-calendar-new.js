@@ -23,6 +23,16 @@
   /* Opens the form for a new assessment from day `a` to day `b`. */
   /** @param {number} a @param {number} b */
   function open(a, b) {
+    // A form open with changes asks first, with the form's own question (Keep Editing / Discard).
+    var form = document.getElementById('new-assess-form');
+    if (form && form.style.display !== 'none' && form.querySelector('#af-title') && G.AssignCrud)
+      return G.AssignCrud.cancelAssessForm(function () {
+        _open(a, b);
+      });
+    _open(a, b);
+  }
+  /** @param {number} a @param {number} b */
+  function _open(a, b) {
     var L = G.AssignCalendarLayout;
     var btn = /** @type {HTMLElement | null} */ (document.querySelector('.atb-new [data-action="showNewForm"]'));
     if (!btn) return;
@@ -37,6 +47,8 @@
     };
     set('af-date-assigned', L.isoOf(Math.min(a, b)));
     set('af-due', L.isoOf(Math.max(a, b)));
+    // The form opened with these dates: Cancel with nothing else typed closes it without asking.
+    if (G.AssignFormChecks) G.AssignFormChecks._markFormStart();
     G.AssignCalendarForm.opened(null);
   }
 
