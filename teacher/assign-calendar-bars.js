@@ -189,8 +189,9 @@
       _parts(bits, at.p) +
       '<span class="acal-title">' +
       (piece.draft ? '<span class="acal-draft">Draft</span>' : '') +
+      '<span class="acal-name">' +
       esc(piece.title || 'Untitled') +
-      '</span></button>'
+      '</span></span></button>'
     );
   }
 
@@ -222,5 +223,35 @@
     return open + ' data-aid="' + G.esc(piece.id) + '">' + _button(at, ws, bits, shape, sel) + hdl + '</div>';
   }
 
-  return { cols: cols, handles: handles, html: html };
+  /* A long piece's late work past its drawn days while it is selected or
+     dragged (AssignCalendarDraw): a 2 px dashed line in the module's colour
+     along the foot of its row, from day tr[0] to tr[1], over whatever
+     shares the row and never pushing it; it takes no clicks. With hdl, the
+     Until handle on its last day. */
+  // html-safe: the id through esc; the handle and style build their own
+  /** @param {any} piece @param {number} lane @param {number[]} tr @param {number} ws @param {number} gridEnd @param {boolean} hdl */
+  function trackHtml(piece, lane, tr, ws, gridEnd, hdl) {
+    var at = { piece: piece, lane: lane, p: tr[0], q: tr[1] };
+    var u = hdl
+      ? handles(piece, tr[0], tr[1], gridEnd)
+          .filter(function (h) {
+            return h[0] === 'u';
+          })
+          .map(function (h) {
+            return _handleHtml(piece, h, tr[0], ws);
+          })
+          .join('')
+      : '';
+    return (
+      '<div class="acal-track" style="' +
+      _place(at, ws) +
+      '" data-aid="' +
+      G.esc(piece.id) +
+      '"><span class="acal-track-line"></span>' +
+      u +
+      '</div>'
+    );
+  }
+
+  return { cols: cols, handles: handles, html: html, trackHtml: trackHtml };
 })();

@@ -172,7 +172,7 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
       accept_until: L.isoOf(t + 4),
     });
     saveAssessmentStudentWork(cid, 'e2e-keep', { students_send: 'photos', after_due: 'keep' });
-    return { until: L.isoOf(t + 4), fades: L.isoOf(t + 7) };
+    return { until: L.isoOf(t + 4), fades: L.isoOf(t + 2) };
   });
   await openCalendar(page);
   // Open every week, so no bar waits behind "+ N More".
@@ -189,12 +189,23 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
   }, ids.until);
   expect(ends).toBeLessThan(4);
   await expect(page.locator('.acal-bar[data-aid="e2e-until"].is-end')).toHaveCount(1);
-  // Yes, Marked Late: seven days of stripe, fading (e2e/assignments-calendar-fade.spec.js);
-  // selected, on to the last day shown, dashed there.
+  // Yes, Marked Late: one day of stripe, fading (e2e/assignments-calendar-fade.spec.js);
+  // selected, a dashed track on to the last day shown.
   if (await page.locator('.acal-day[data-day="' + ids.fades + '"]').count())
     await expect(page.locator('.acal-bar[data-aid="e2e-keep"] .acal-late.is-fade').first()).toBeAttached();
   await page.locator('.acal-bar[data-aid="e2e-keep"]').first().click();
-  await expect(page.locator('.acal-bar[data-aid="e2e-keep"]').last()).toHaveClass(/is-open/);
+  // Its late work runs on as a dashed track to the last day shown (its bars and rows as they were).
+  const reach = await page.evaluate(() => {
+    const tracks = document.querySelectorAll('.acal-track[data-aid="e2e-keep"]');
+    const days = document.querySelectorAll('.acal-day');
+    return tracks.length
+      ? Math.abs(
+          tracks[tracks.length - 1].getBoundingClientRect().right - days[days.length - 1].getBoundingClientRect().right,
+        )
+      : null;
+  });
+  expect(reach).not.toBeNull();
+  expect(reach).toBeLessThan(4);
 });
 
 test('the foot: a module hides its bars and is remembered for the class; the key', async ({ page }) => {

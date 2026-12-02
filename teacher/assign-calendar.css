@@ -201,7 +201,8 @@
    it: assigned to due is the tint; the late days are striped over the
    tint, with a line along the foot in the module's colour at 3:1 against
    the day (--acal-ink, assign-calendar-draw.js inkOf). */
-.acal-piece {
+.acal-piece,
+.acal-track {
   --acal-ink: var(--acal-ink-l, var(--acal-rgb));
 }
 .acal-due,
@@ -242,6 +243,13 @@
   line-height: var(--acal-row);
   color: var(--text);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The name ends in an ellipsis where the bar is short (a flex box's own
+   text would be cut mid-letter); the bar's title and name say it whole. */
+.acal-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -374,7 +382,8 @@
     --acal-a: 0.38;
     --acal-b: 0.18;
   }
-  .acal-piece {
+  .acal-piece,
+  .acal-track {
     --acal-ink: var(--acal-ink-d, var(--acal-rgb));
   }
   .acal-sw-late {
