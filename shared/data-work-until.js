@@ -20,7 +20,10 @@
       the piece is Keep Accepting (termLastDay, lateWorkWindow).
 
    afterDueChoices and afterDueTermDay are the form's row, "Can Students Send
-   After <due>?" (teacher/assign-form-work.js, and the Quiz card through it).
+   After <due>?" (teacher/assign-form-work.js). The Quiz card asks through the
+   same row without Until End of Term: four answers do not fit its side. The
+   server takes 'term' for a quiz all the same, and a quiz that holds it is
+   read by the same rule.
 
    Used by shared/data-student-work.js (getAssessmentStudentWork,
    saveAssessmentStudentWork, _studentWorkWindow). Loaded before it. */
@@ -79,11 +82,13 @@ function lateWorkWindow(cid, due, settings, today) {
  * one of the class's terms holds the due date, and stays while it is the choice made.
  * @param {string} cid @param {string} due @param {string} chosen @param {string} until the day Until shows
  * @param {string} [keepLabel] the Quiz card's word for the first choice
+ * @param {boolean} [noTerm] the Quiz card: Until End of Term is left out
  * @returns {{ value: string, label: string }[]}
  */
-function afterDueChoices(cid, due, chosen, until, keepLabel) {
+function afterDueChoices(cid, due, chosen, until, keepLabel, noTerm) {
   var list = [{ value: 'keep', label: keepLabel || 'Yes, Marked Late' }];
-  if (chosen === 'term' || termLastDay(cid, due)) list.push({ value: 'term', label: 'Until End of Term' });
+  var term = !noTerm && (chosen === 'term' || !!termLastDay(cid, due));
+  if (term) list.push({ value: 'term', label: 'Until End of Term' });
   list.push({ value: 'until', label: 'Until ' + formatShortDate(until) });
   list.push({ value: 'stop', label: 'No' });
   return list;

@@ -256,8 +256,8 @@ var QuizBuilder = (function () {
       action: 'quizAfterDue',
       change: 'quizAfterDueUntil',
       dateId: 'quiz-accept-until',
-      // Quiz answers carry no late mark: the first answer is a plain Yes.
-      keepLabel: 'Yes',
+      keepLabel: 'Yes', // a quiz answer carries no late mark
+      noTerm: true, // Until End of Term is not offered here: four answers do not fit the card's side
     });
   }
   function _collab() {
@@ -814,7 +814,7 @@ var QuizBuilder = (function () {
         return _useOther();
       case 'quizAfterDue': {
         var when = String(el.dataset.value || '');
-        if (['keep', 'term', 'until', 'stop'].indexOf(when) < 0) return;
+        if (['keep', 'until', 'stop'].indexOf(when) < 0) return;
         S.settings.after_due = when;
         if (when === 'until' && !S.settings.accept_until && _pageTools) {
           S.settings.accept_until = _pageTools.untilDefault(S.cid);

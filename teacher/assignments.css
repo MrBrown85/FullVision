@@ -9158,6 +9158,22 @@ button.grader-member-name {
   padding: 0 var(--space-4);
   white-space: nowrap;
 }
+/* Can Students Send After …? has four answers since Until End of Term. Where they do not fit beside a question
+   of two lines (1366 wide in a wider font, a longer date), they go under it instead of squeezing it. */
+.af-work-row[data-work-row='after_due'] {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+.af-work-row[data-work-row='after_due'] .af-work-ask {
+  flex: 1 1 18ch;
+}
+.af-work-row[data-work-row='after_due'] .af-work-answer {
+  margin-left: auto;
+}
+.af-work-row[data-work-row='after_due'] .seg-btn {
+  padding: 0 var(--space-3);
+}
 .af-work-until {
   display: flex;
   align-items: center;
@@ -9284,6 +9300,9 @@ button.grader-member-name {
   }
   .af-work-answer {
     align-items: flex-start;
+  }
+  .af-work-row[data-work-row='after_due'] .af-work-answer {
+    margin-left: 0;
   }
 }
 

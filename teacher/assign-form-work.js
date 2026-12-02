@@ -205,18 +205,18 @@
      term holds the due date), Until a last day, or No: the choices are
      shared/data-work-until.js's. `to` names where a press goes; the Quiz
      card asks the same question through it (teacher/quiz-builder.js), with
-     its own field, actions and date box. */
+     its own field, actions and date box, and without Until End of Term. */
   // html-safe: fixed labels; the dates are esc'd or formatted
   function _afterDueRowHtml(due, chosen, until, to) {
     var t = to || { field: 'after_due', action: 'setFormWork', change: 'setFormWorkUntil', dateId: 'af-accept-until' };
-    var cid = pageState.activeCourse;
-    var term = afterDueTermDay(cid, due, chosen);
+    var term = t.noTerm ? null : afterDueTermDay(pageState.activeCourse, due, chosen);
+    var list = afterDueChoices(pageState.activeCourse, due, chosen, until, t.keepLabel, t.noTerm);
     return _formWorkRowHtml(
       t.field,
       'Can Students Send After ' + formatShortDate(due) + '?',
       term && term.none ? 'No term holds this due date, so it stays open.' : '',
       function (id) {
-        return _formWorkSegHtml(t.field, id, afterDueChoices(cid, due, chosen, until, t.keepLabel), chosen, t.action);
+        return _formWorkSegHtml(t.field, id, list, chosen, t.action);
       },
       chosen === 'until'
         ? '<span class="af-work-until"><label class="af-work-until-label" for="' +

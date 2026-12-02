@@ -476,8 +476,13 @@ describe('Until End of Term', () => {
       'until',
       'stop',
     ]);
-    // The Quiz card's first answer is a plain Yes.
+    // The Quiz card's first answer is a plain Yes, and it leaves Until End of Term out (no room for four).
     expect(afterDueChoices(CID, '2026-11-05', 'stop', '2026-11-12', 'Yes')[0]).toEqual({ value: 'keep', label: 'Yes' });
+    expect(afterDueChoices(CID, '2026-11-05', 'term', '2026-11-12', 'Yes', true).map(c => c.value)).toEqual([
+      'keep',
+      'until',
+      'stop',
+    ]);
     expect(afterDueTermDay(CID, '2026-11-05', 'term')).toEqual({ day: '2026-11-13' });
     expect(afterDueTermDay(CID, '2026-11-20', 'term')).toEqual({ none: true });
     expect(afterDueTermDay(CID, '2026-11-05', 'keep')).toBeNull();
