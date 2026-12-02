@@ -263,7 +263,7 @@
       selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"][data-tag="' + tagId + '"]';
       toastMsg = value ? 'Column filled' : 'Column cleared';
     } else if (scope === 'row') {
-      if (!assess) return;
+      if (!assess || AssignGroupLines.fillRefused(cid, assess, tagId)) return;
       // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
       var rows = scoreTagIds(assess, cid).map(function (tid) {
         return { id: tid, keys: [tid] };

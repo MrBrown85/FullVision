@@ -67,28 +67,43 @@
       })
       .join('');
   }
-  // html-safe: names through esc; lines are the list's own row builders'
+  /* Why a group's row has no line for the group: everyone is apart on it, or each member with the group on it is
+     Missing or Excused (GraderGroupRows.rowFor draws the group's line for none of them). */
+  function _noGroupWords(cid, a, view, split, rowId) {
+    var away = view.linked.filter(function (/** @type {string} */ m) {
+      return !_isApart(split, m, rowId);
+    });
+    if (!away.length) return 'Everyone in ' + view.label + ' is graded separately on this row.';
+    var who = away.map(function (/** @type {string} */ m) {
+      var st = W.GraderGroupRows.student(cid, m);
+      var word = getAssignmentStatus(cid, m, a.id) === 'EXC' ? 'Excused' : 'Missing';
+      return (st ? displayNameWithLast(st) : '') + ' is ' + word;
+    });
+    return who.join(' and ') + ', so no one in ' + view.label + ' is graded for the group on this row.';
+  }
+  /* A row with lines of a member's own: its name above them, then (as the desktop grader names its grids) the lines
+     Graded Individually, or the group's line, Graded for the Group, and the lines Graded Separately. */
+  // html-safe: names and words through esc; lines are the list's own row builders'
   function _rowHtml(cid, a, view, split, row, draw) {
     var name = W.GraderGroupRows.rowName(cid, a, row.id);
     var who = _lineSids(cid, a, view, split, row.id);
-    if (who.group === undefined)
-      return _wrapHtml(
-        name + ', Graded Individually',
-        ' is-each',
-        '<div class="rsg-criterion-label gfl-row-name"><span class="rsg-criterion-name">' +
-          esc(name) +
-          '</span></div>' +
-          _linesHtml(cid, a, who.own, row, draw),
-      );
     if (!who.own.length && who.group) return draw(who.group, row);
+    var head =
+      '<div class="rsg-criterion-label gfl-row-name"><span class="rsg-criterion-name">' + esc(name) + '</span></div>';
+    var own = _linesHtml(cid, a, who.own, row, draw);
+    if (who.group === undefined) return _wrapHtml(name + ', Graded Individually', ' is-each', head + own);
     var group = who.group
       ? draw(who.group, row)
-      : '<div class="gfl-all-apart"><div class="rsg-criterion-label"><span class="rsg-criterion-name">' +
-        esc(name) +
-        '</span></div><p class="gfl-all-apart-text">' +
-        esc('Everyone in ' + view.label + ' is graded separately on this row.') +
+      : '<div class="gfl-all-apart"><span aria-hidden="true"></span><p class="gfl-all-apart-text">' +
+        esc(_noGroupWords(cid, a, view, split, row.id)) +
         '</p></div>';
-    return _wrapHtml(name, '', group + _linesHtml(cid, a, who.own, row, draw));
+    return _wrapHtml(
+      name,
+      '',
+      head +
+        _wrapHtml(name + ', Graded for the Group', '', group) +
+        (own ? _wrapHtml(name + ', Graded Separately', '', own) : ''),
+    );
   }
 
   /* The rows of `sid`'s block, each drawn by `draw(sid, row)` for the student it writes for. `rows` are objects with
@@ -125,7 +140,8 @@
     var a = _assessmentById(cid, aid);
     if (!a || !(a.eachStudent || a.apart) || !isLinkedGroupMember(cid, aid, sid)) return html;
     var split = _split(cid, a);
-    if (!split || !(split.each[rowId] || _isApart(split, sid, rowId))) return html;
+    if (!split) return html;
+    if (!(split.each[rowId] || _isApart(split, sid, rowId))) return _groupLabelHtml(cid, a, split, sid, rowId, html);
     var st = W.GraderGroupRows.student(cid, sid);
     if (!st) return html;
     return (
@@ -135,6 +151,20 @@
       esc(initials(st)) +
       '</span><span class="rsg-criterion-name">' +
       esc(displayNameWithLast(st)) +
+      '</span></div>'
+    );
+  }
+
+  /* The group's line on a row with lines Graded Separately under it is named for the group, as the grader's is (its
+     face hidden); elsewhere `html`. */
+  // html-safe: the group's name through esc
+  function _groupLabelHtml(cid, a, split, sid, rowId, html) {
+    var view = _blockView(a.id, sid);
+    var who = view ? _lineSids(cid, a, view, split, rowId) : null;
+    if (!who || who.group !== sid || !who.own.length) return html;
+    return (
+      '<div class="rsg-criterion-label gfl-who is-group"><span class="rsg-criterion-name">' +
+      esc(view.label) +
       '</span></div>'
     );
   }
@@ -149,7 +179,7 @@
     var statuses = getAssignmentStatuses(cid);
     var view = _view(a, sid);
     var split = view ? _split(cid, a) : null;
-    var blocked = !!view && !split && (a.eachStudent || a.apart) && _groupRowsBlocked(cid, a);
+    var blocked = fillRefused(cid, a, sid);
     /** @type {string[]} */
     var sids = split || blocked ? [] : [sid];
     rows.forEach(function (/** @type {any} */ row) {
@@ -167,11 +197,16 @@
         });
       });
     });
-    return sids
+    return (sids.length ? sids : ['']) // a selector that matches no row when nothing was written
       .map(function (m) {
         return base + '[data-assess="' + a.id + '"][data-student="' + m + '"]';
       })
       .join(', ');
+  }
+  /* True when Fill Row on `sid`'s block writes nothing: a group whose rows split, while they can't be read. The
+     callers then leave before writing, showing no "Row filled" and no Undo. */
+  function fillRefused(cid, a, sid) {
+    return !!a && !!_view(a, sid) && !!(a.eachStudent || a.apart) && !_split(cid, a) && !!_groupRowsBlocked(cid, a);
   }
 
   /* ── For the criterion comment (teacher/crit-comment.js) ───── */
@@ -252,6 +287,7 @@
   return {
     critDeps: critDeps,
     critLabelHtml: critLabelHtml,
+    fillRefused: fillRefused,
     fillRow: fillRow,
     groupRow: groupRow,
     labelHtml: labelHtml,

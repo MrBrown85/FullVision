@@ -94,10 +94,13 @@ test('a level on a row Graded Individually is the member’s alone; the group’
 
 test('a member apart on a row has a line of their own; keys and Fill Row follow the lines', async ({ page }) => {
   const block = await setUp(page);
-  // Data & Analysis: the pair's line (drawn for Aiden), then Olivia's own.
+  // Data & Analysis: its name, the pair's line (drawn for Aiden, named for the group), then Olivia's own.
   await expect(block.locator(`.rsg-criterion-row[data-criterion="${DATA}"]`)).toHaveCount(2);
-  await expect(row(block, AIDEN, DATA).locator('.rsg-criterion-name')).toHaveText('Data & Analysis');
+  await expect(block.locator('[aria-label="Data & Analysis, Graded for the Group"]')).toHaveCount(1);
+  await expect(block.locator('[aria-label="Data & Analysis, Graded Separately"]')).toHaveCount(1);
+  await expect(row(block, AIDEN, DATA).locator('.gfl-who.is-group')).toHaveText('Group 1');
   await expect(row(block, OLIVIA, DATA).locator('.gfl-who')).toContainText('Olivia Tam');
+  await expect(row(block, OLIVIA, DATA).locator('.student-avatar')).toHaveCSS('width', '28px');
 
   await row(block, AIDEN, DATA).locator('.rsg-level.l3').click();
   expect(await held(page)).toEqual([{ [DATA]: '3' }, {}]);
@@ -142,9 +145,9 @@ for (const width of [1280, 1440, 1680]) {
       await row(block, OLIVIA, INQUIRY).locator('.rsg-level.l3').click();
       await row(block, AIDEN, DATA).locator('.rsg-level.l2').click();
       await block.scrollIntoViewIfNeeded();
-      // Each member's face and name stay inside the row's name column; their levels line up with the group's.
+      // Each face and name (a member's, or the group's) stays inside the row's name column; the levels line up.
       const bad = await block.evaluate(el =>
-        Array.from(el.querySelectorAll('.gfl-line .rsg-criterion-row')).flatMap(r => {
+        Array.from(el.querySelectorAll('.gfl-rows .rsg-criterion-row')).flatMap(r => {
           const side = r.querySelector('.rsg-criterion-side').getBoundingClientRect();
           const out = [];
           r.querySelectorAll('.gfl-who, .gfl-who .rsg-criterion-name').forEach(x => {
@@ -152,7 +155,7 @@ for (const width of [1280, 1440, 1680]) {
             if (b.right > side.right + 0.5 || x.scrollWidth > x.clientWidth + 1) out.push(x.className);
           });
           const levels = r.querySelector('.rsg-levels').getBoundingClientRect();
-          const group = el.querySelector('.rsg-criterion-row:not(.gfl-line .rsg-criterion-row) .rsg-levels');
+          const group = el.querySelector('.rsg-criterion-row:not(.gfl-rows .rsg-criterion-row) .rsg-levels');
           if (Math.abs(levels.left - group.getBoundingClientRect().left) > 0.5) out.push('levels');
           return out;
         }),

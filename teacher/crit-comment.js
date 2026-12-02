@@ -396,7 +396,7 @@
     var student = _studentOf(cid, sid);
     var row = _critRowEl(aid, sid, critId);
     var main = row && row.querySelector('.rsg-criterion-main');
-    if (!crit || !student || !main) return;
+    if (!crit || !student || !main || main.closest('.gfl-line.is-away')) return;
     _critCommentFlowEl = null;
     // own: each line for one student shown in the field, as typed.
     var st = { cid: cid, sid: sid, aid: aid, critId: critId, draft: null, own: {} };
@@ -535,7 +535,7 @@
     );
     return Array.prototype.filter.call(all, function (el) {
       if (el.classList.contains('grdr-chip')) return false;
-      if (el.closest('.rsg-student.has-status')) return false;
+      if (el.closest('.rsg-student.has-status, .gfl-line.is-away')) return false;
       return !!el.getClientRects().length;
     });
   }

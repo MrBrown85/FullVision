@@ -237,11 +237,19 @@ describe('the Assignments list on group work whose rows split', () => {
         'BBBen Brown',
         'CCCara Chen',
       ]);
-      // Method: the group's line (for Ava, who is with the group there), then Cara's own line.
+      // Method: its name, then the group's line (for Ava, who is with the group there), named for the group, then
+      // Cara's own line; each part named as the desktop grader names its grids.
       const method = Array.from(g1.querySelectorAll('.rsg-criterion-row[data-criterion="' + METHOD + '"]'));
       expect(method.map(r => r.dataset.student)).toEqual([AVA, CARA]);
-      expect(method[0].querySelector('.rsg-criterion-name').textContent).toBe('Method');
+      const wrap = method[0].closest('.gfl-rows').parentElement;
+      expect(wrap.querySelector('.gfl-row-name').textContent).toBe('Method');
+      expect(Array.from(wrap.querySelectorAll('.gfl-rows')).map(el => el.getAttribute('aria-label'))).toEqual([
+        'Method, Graded for the Group',
+        'Method, Graded Separately',
+      ]);
+      expect(method[0].querySelector('.gfl-who.is-group').textContent).toBe('Group 1');
       expect(method[1].querySelector('.gfl-who').textContent).toContain('Cara Chen');
+      expect(method[1].querySelector('.student-avatar')).not.toBe(null);
       // Report: the group's line alone, as before.
       expect(
         Array.from(g1.querySelectorAll('.rsg-criterion-row[data-criterion="' + REPORT + '"]')).map(
@@ -278,11 +286,32 @@ describe('the Assignments list on group work whose rows split', () => {
       expect(g1.querySelector('.gfl-all-apart-text').textContent).toBe(
         'Everyone in Group 1 is graded separately on this row.',
       );
+      expect(g1.querySelector('.rsg-criterion-row[data-criterion="' + REPORT + '"] .gfl-who.is-group')).toBe(null);
       expect(
         Array.from(g1.querySelectorAll('.rsg-criterion-row[data-criterion="' + REPORT + '"]')).map(
           r => r.dataset.student,
         ),
       ).toEqual([AVA, BEN, CARA]);
+    });
+
+    it('with the only member left with the group Missing, a sentence says so, and there is nothing to grade', () => {
+      openAssignments(
+        () => {
+          seed({ statuses: { [BEN + ':' + LAB]: 'NS' } });
+          getAssessments(CID).find(x => x.id === LAB).apart = { [AVA]: [REPORT], [CARA]: [METHOD, REPORT] };
+        },
+        CID,
+        { open: LAB },
+      );
+      const g1 = groupBlock(LAB, 0);
+      expect(g1.querySelector('.gfl-all-apart-text').textContent).toBe(
+        'Ben Brown is Missing, so no one in Group 1 is graded for the group on this row.',
+      );
+      expect(
+        Array.from(g1.querySelectorAll('.rsg-criterion-row[data-criterion="' + REPORT + '"]')).map(
+          r => r.dataset.student,
+        ),
+      ).toEqual([AVA, CARA]);
     });
 
     it('rows that cannot be read are set aside with a sentence, and Fill Row writes nothing', () => {
@@ -301,6 +330,23 @@ describe('the Assignments list on group work whose rows split', () => {
       expect(g1.querySelector('.rsg-criterion-row')).toBe(null);
       click(g1.querySelector('[data-action="fillScoresAndClose"][data-score="3"]'));
       expect(all(LAB)).toEqual([{}, {}, {}, {}, {}, {}]);
+      // Nothing written, nothing thrown (it ran querySelectorAll('') and threw), no "Row filled", no Undo.
+      const lab = getAssessments(CID).find(a => a.id === LAB);
+      expect(AssignGroupLines.fillRefused(CID, lab, AVA)).toBe(true);
+      expect(() => AssignLevels.fillScores(LAB, AVA, 3, 'row')).not.toThrow();
+      expect(() => AssignRubricGrading.fillRubricScores(LAB, AVA, 3, 'row')).not.toThrow();
+      const selector = AssignGroupLines.fillRow(
+        CID,
+        lab,
+        AVA,
+        3,
+        [{ id: SAFETY, keys: [SAFETY] }],
+        '.rsg-criterion-row',
+      );
+      expect(document.querySelectorAll(selector).length).toBe(0);
+      expect(all(LAB)).toEqual([{}, {}, {}, {}, {}, {}]);
+      expect(document.querySelector('#undo-toast.show, #undo-toast.visible')).toBe(null);
+      expect(document.querySelector('.col-fill-menu.open')).toBe(null);
     });
 
     it('Grade by Competencies is not offered on rubric work whose rows split, and the rubric is always drawn', () => {
@@ -396,6 +442,26 @@ describe('the Assignments list on group work whose rows split', () => {
       expect(all(LAB)).toEqual([two, {}, two, {}, {}, {}]);
     });
 
+    it('Fill Column sets the criterion on every line, each for its own student, and leaves out a student Missing', () => {
+      open(LAB, { statuses: { [BEN + ':' + LAB]: 'NS' } });
+      // Fill Column has no button on the list; it is the page's own fill, run for one criterion.
+      AssignRubricGrading.fillRubricScores(LAB, SAFETY, 3, 'col');
+      expect(all(LAB)).toEqual([
+        { [SAFETY]: 3 },
+        {},
+        { [SAFETY]: 3 },
+        { [SAFETY]: 3 },
+        { [SAFETY]: 3 },
+        { [SAFETY]: 3 },
+      ]);
+      // A group's row with Cara apart: Ava's write is copied to the group (Ben is Missing), Cara's is her own.
+      AssignRubricGrading.fillRubricScores(LAB, METHOD, 2, 'col');
+      expect([AVA, BEN, CARA].map(sid => levels(CID, sid, LAB)[METHOD])).toEqual([2, undefined, 2]);
+      expect(critRow(LAB, CARA, METHOD).querySelector('.rsg-level.active').classList).toContain('l2');
+      expect(toastText()).toBe('Criterion filled');
+      expect(separately(LAB)).toEqual([]);
+    });
+
     it('Set Everyone To sets each line with nothing on it, and leaves a member’s own marks', () => {
       open(LAB, {
         scores: { [BEN]: [entry(BEN, LAB, SAFETY, 1)], [CARA]: [entry(CARA, LAB, METHOD, 2)] },
@@ -478,6 +544,26 @@ describe('the Assignments list on group work whose rows split', () => {
       key(field(), 'Escape');
       const held = entries(CID, AVA, LAB).find(e => e.tagId === SAFETY) || {};
       expect([held.critOwn, held.critNote || '']).toEqual(['Tie your hair back', '']);
+    });
+
+    it('Tab and the arrow keys pass over a member’s line while they are Missing; no comment opens there', () => {
+      open(LAB, { statuses: { [BEN + ':' + LAB]: 'NS' } });
+      // The arrow keys: from Ava's Safety line down to Cara's, past Ben's.
+      click(critRow(LAB, AVA, SAFETY));
+      key(document.body, 'ArrowDown');
+      expect(critRow(LAB, CARA, SAFETY).classList).toContain('kb-focus');
+      key(document.body, '2');
+      expect([AVA, BEN, CARA].map(sid => levels(CID, sid, LAB))).toEqual([{}, {}, { [SAFETY]: 2 }]);
+      // Tab from Ava's Safety comment goes on to Cara's. (linkedom draws nothing: every Comment has a box here.)
+      allIn(LAB, '.rsg-crit-comment, .rsg-overall-comment').forEach(el => (el.getClientRects = () => [{}]));
+      click(critRow(LAB, AVA, SAFETY).querySelector('[data-action="openCriterionComment"]'));
+      key(field(), 'Tab');
+      expect(field().getAttribute('aria-label')).toBe('Comment on Safety for Cara');
+      key(field(), 'Escape');
+      // Nothing opens on Ben's line, so no line of his own is written there.
+      CritComment.open(LAB, BEN, SAFETY);
+      expect(field()).toBe(null);
+      expect((entries(CID, BEN, LAB).find(e => e.tagId === SAFETY) || {}).critOwn || '').toBe('');
     });
 
     it('a member’s own line shows the line of their own they hold there', () => {

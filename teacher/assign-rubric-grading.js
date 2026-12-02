@@ -133,7 +133,7 @@
       toastMsg = value ? 'Criterion filled' : 'Criterion cleared';
     } else if (scope === 'row') {
       var rubric = assess && assess.rubricId && getRubricById(cid, assess.rubricId);
-      if (!rubric) return;
+      if (!rubric || AssignGroupLines.fillRefused(cid, assess, critId)) return;
       // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
       var rows = rubric.criteria.map(function (crit) {
         return { id: crit.id, keys: rubricCriterionScoreKeys(crit) };

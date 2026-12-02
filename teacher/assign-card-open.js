@@ -200,7 +200,10 @@
     if (pageState._kbFocusEl.classList.contains('rsg-criterion-row')) {
       var grid = pageState._kbFocusEl.closest('.rsg-grid');
       if (!grid) return;
-      var allCritRows = Array.from(grid.querySelectorAll('.rsg-criterion-row'));
+      // A member's own line while they are Missing or Excused is passed over (teacher/assign-group-lines.js).
+      var allCritRows = Array.from(grid.querySelectorAll('.rsg-criterion-row')).filter(function (r) {
+        return r === pageState._kbFocusEl || !r.closest('.gfl-line.is-away');
+      });
       var curIdx = allCritRows.indexOf(pageState._kbFocusEl);
       if (curIdx < 0) return;
       var newIdx = curIdx;

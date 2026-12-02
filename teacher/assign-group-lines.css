@@ -14,21 +14,21 @@
   gap: var(--space-2);
   font-weight: 600;
 }
-.gfl-who .student-avatar {
-  width: 24px;
-  height: 24px;
-}
 .gfl-who .rsg-criterion-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* A member marked Missing or Excused: their line stays, its levels dimmed and closed, as a student's are. */
+/* A member marked Missing or Excused: their line stays, its levels dimmed, and nothing on it takes a click (the
+   arrow keys and Tab pass over it too), as a student's are. */
+.gfl-line.is-away {
+  pointer-events: none;
+}
 .gfl-line.is-away .rsg-criterion-main,
 .gfl-line.is-away .rsg-crit-tools {
   opacity: 0.2;
-  pointer-events: none;
 }
-/* Everyone apart on a group's row: the row's name and a sentence, nothing to grade. */
+/* No line for the group on a group's row (everyone apart, or those with it Missing or Excused): a sentence where
+   its levels would be, nothing to grade. */
 .gfl-all-apart {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
