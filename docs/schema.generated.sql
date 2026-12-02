@@ -1162,17 +1162,18 @@ table public.recording_part (rls on)
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
   ready_at timestamp with time zone
+  file_id uuid
   constraint recording_part_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
   constraint recording_part_bytes_check CHECK (((bytes >= 1) AND (bytes <= 104857600)))
   constraint recording_part_course_id_fkey FOREIGN KEY (course_id) REFERENCES public.course(id) ON DELETE CASCADE
   constraint recording_part_declared_bytes_check CHECK (((declared_bytes >= 1) AND (declared_bytes <= 104857600)))
   constraint recording_part_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
+  constraint recording_part_file_not_self CHECK ((file_id IS DISTINCT FROM id))
   constraint recording_part_keep CHECK (public._rec_keep_ok(keep, ms))
   constraint recording_part_mime_check CHECK ((mime = ANY (ARRAY['audio/webm'::text, 'audio/ogg'::text, 'audio/mp4'::text, 'audio/x-m4a'::text, 'audio/mpeg'::text, 'audio/wav'::text, 'audio/x-wav'::text, 'audio/wave'::text, 'audio/aac'::text, 'audio/flac'::text, 'audio/x-flac'::text])))
   constraint recording_part_ms_check CHECK (((ms >= 1) AND (ms <= 10800000)))
   constraint recording_part_name_check CHECK (((name IS NULL) OR (((char_length(name) >= 1) AND (char_length(name) <= 30)) AND (name = btrim(name)) AND ((name COLLATE "C") !~ '[[:cntrl:]]'::text))))
-  constraint recording_part_path_key UNIQUE (path)
-  constraint recording_part_path_shape CHECK ((path = (((((((course_id)::text || '/'::text) || (assessment_id)::text) || '/'::text) || (enrollment_id)::text) || '/'::text) || (id)::text)))
+  constraint recording_part_path_shape CHECK ((path = (((((((course_id)::text || '/'::text) || (assessment_id)::text) || '/'::text) || (enrollment_id)::text) || '/'::text) || (COALESCE(file_id, id))::text)))
   constraint recording_part_peaks CHECK (public._rec_peaks_ok(peaks))
   constraint recording_part_pkey PRIMARY KEY (id)
   constraint recording_part_position_check CHECK ((("position" >= 1) AND ("position" <= 100000)))
@@ -1183,7 +1184,7 @@ table public.recording_part (rls on)
   constraint recording_part_speakers CHECK ((((cardinality(speakers) >= 1) AND (cardinality(speakers) <= 60)) AND (array_position(speakers, NULL::uuid) IS NULL)))
   constraint recording_part_status_check CHECK ((status = ANY (ARRAY['uploading'::text, 'ready'::text])))
   CREATE INDEX recording_part_course ON public.recording_part USING btree (course_id)
-  CREATE UNIQUE INDEX recording_part_path_key ON public.recording_part USING btree (path)
+  CREATE INDEX recording_part_path ON public.recording_part USING btree (path)
   CREATE INDEX recording_part_piece ON public.recording_part USING btree (assessment_id, enrollment_id)
   CREATE UNIQUE INDEX recording_part_pkey ON public.recording_part USING btree (id)
   CREATE UNIQUE INDEX recording_part_request ON public.recording_part USING btree (enrollment_id, request_id)
@@ -2573,6 +2574,7 @@ function student_submit.rec_list(p_session_token text, p_enrollment_id uuid, p_i
 function student_submit.rec_part_delete(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_finish(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_accepted boolean, p_sha256 text, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_move(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_before_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.rec_part_split(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_at integer, p_request_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_name text, p_ms integer, p_peaks jsonb, p_mime text, p_bytes bigint, p_request_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_update(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_patch jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_part_where(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text) returns jsonb security definer

@@ -16,6 +16,7 @@ const load = f => runInThisContext(readFileSync(new URL('../' + f, import.meta.u
   'shared/audio-output.js',
   'shared/audio-player.js',
   's/rec-data-files.js',
+  's/rec-data-split.js',
   's/rec-data.js',
 ].forEach(load);
 

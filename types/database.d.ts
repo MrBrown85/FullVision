@@ -2529,6 +2529,7 @@ export type Database = {
           created_at: string
           declared_bytes: number
           enrollment_id: string
+          file_id: string | null
           id: string
           keep: NonNullable<Json>
           mime: string
@@ -2553,6 +2554,7 @@ export type Database = {
           created_at?: string
           declared_bytes: number
           enrollment_id: string
+          file_id?: string | null
           id: string
           keep: NonNullable<Json>
           mime: string
@@ -2576,6 +2578,7 @@ export type Database = {
           created_at?: string
           declared_bytes?: number
           enrollment_id?: string
+          file_id?: string | null
           id?: string
           keep?: NonNullable<Json>
           mime?: string

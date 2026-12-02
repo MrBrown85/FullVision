@@ -181,7 +181,7 @@ const START_BODY = {
 };
 
 describe('the routes', () => {
-  it('are the twelve', () => {
+  it('are the thirteen', () => {
     expect(Object.keys(RECORDING_ROUTES).sort()).toEqual([
       'rec',
       'rec-feedback',
@@ -191,6 +191,7 @@ describe('the routes', () => {
       'rec-part-delete',
       'rec-part-finish',
       'rec-part-move',
+      'rec-part-split',
       'rec-part-start',
       'rec-part-update',
       'rec-send',

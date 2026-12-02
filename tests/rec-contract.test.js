@@ -24,6 +24,7 @@ import {
 
 const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
 load('s/rec-data-files.js');
+load('s/rec-data-split.js');
 load('s/rec-data.js');
 load('s/rec-shape.js');
 load('s/rec-words.js');

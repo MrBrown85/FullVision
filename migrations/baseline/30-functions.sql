@@ -2777,6 +2777,11 @@ AS $function$
 -- is queued for deletion, as a page is. The queue deletes it again once its upload link has died, so an upload
 -- that lands late goes too.
 begin
+    -- 2026120203: a split's other half still plays this file: it stays. (Halves going in one statement are both
+    -- gone by the time this runs, so the file is queued once.)
+    if exists (select 1 from recording_part p where p.path = old.path) then
+        return null;
+    end if;
     insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
     values ('student-audio', old.path, old.course_id,
             coalesce(nullif(current_setting('fv.work_removal_reason', true), ''), 'row_deleted'),
@@ -3911,8 +3916,10 @@ AS $function$
      -- 2026120101: a class's recordings count with its photos once they are stored (a part still uploading
      -- counts only against its student's own limits, so no one student's uploads can fill the class)
      cross join lateral (select u0.pages,
-                                u0.bytes + (select coalesce(sum(p.bytes), 0)
-                                              from recording_part p where p.course_id = p_course_id and p.status = 'ready')::bigint as bytes) u,
+                                u0.bytes + (select coalesce(sum(f.bytes), 0)
+                                              -- 2026120203: a file two parts play (a split) counts once
+                                              from (select distinct p.path, p.bytes from recording_part p
+                                                     where p.course_id = p_course_id and p.status = 'ready') f)::bigint as bytes) u,
            (select count(*) as pages,
                    coalesce(sum(coalesce((x->>'bytes')::bigint, _work_max_bytes()) + coalesce((x->>'thumb_bytes')::bigint, _work_max_bytes())), 0)::bigint as bytes
               from jsonb_array_elements(p_pages) x) n;
@@ -16046,7 +16053,7 @@ AS $function$
         select 262144::bigint * greatest(0, t.links_to - (public._take_landed(t)->>'count')::int)
           from recording_take t where t.enrollment_id = p_enrollment_id and t.links_at > now() - interval '2 hours 10 minutes'
         union all
-        select p.declared_bytes from recording_part p where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour'
+        select p.declared_bytes from recording_part p where p.enrollment_id = p_enrollment_id and p.file_id is null and p.created_at > now() - interval '1 hour'
     ) x;
 $function$;
 
@@ -18253,7 +18260,7 @@ begin
     _m := _rec_members(p_assessment_id, p_enrollment_id);
     _sub := _rec_sent(p_assessment_id, _m);
     return jsonb_build_object('ok', true, 'bucket', 'student-audio', 'parts', coalesce((
-        select jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'mime', p.mime) order by p.position, p.created_at, p.id)
+        select jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'mime', p.mime, 'file', coalesce(p.file_id, p.id)) order by p.position, p.created_at, p.id)
           from recording_part p
          where p.status = 'ready'
            and ((p.assessment_id = p_assessment_id and p.enrollment_id = any (_m) and p.removed_at is null)
@@ -18458,6 +18465,97 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.rec_part_split(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_at integer, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Split Here (2026120203): the part splits at p_at, milliseconds into its file. The first half keeps its id, name and
+-- place, and what was kept before p_at; the second is a new part right after it, keeping the rest, playing the same
+-- file (file_id). Nothing is uploaded, cut or copied. Only the student who recorded the part, while the piece is
+-- open and the recording not sent; at least a second inside what is kept from each end. The same request again
+-- answers the same two parts.
+declare
+    _a     uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
+    _ctx   jsonb;
+    _m     uuid[];
+    _p     recording_part%rowtype;
+    _n     recording_part%rowtype;
+    _first jsonb;
+    _rest  jsonb;
+    _order uuid[];
+    _at    int;
+    _lim   jsonb;
+begin
+    if p_request_id is null or p_at is null or p_at not between 1 and 10800000 then
+        raise exception 'a split is a part, a moment of its file (at most 3 hours) and a request id' using errcode = '22023';
+    end if;
+    if p_part_id is null or _a is null then
+        _ctx := _send_session(p_session_token, p_enrollment_id);
+        return jsonb_build_object('ok', false, 'error', coalesce(_ctx->>'error', 'not_found'));
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(_a, p_enrollment_id);
+    select * into _p from recording_part where id = p_part_id and enrollment_id = any (_m) and removed_at is null for update;
+    if _p.id is null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+    -- The same request again: the two parts it made, as they are now.
+    select * into _n from recording_part where enrollment_id = p_enrollment_id and request_id = p_request_id;
+    if found then
+        if _n.file_id is distinct from coalesce(_p.file_id, _p.id) then
+            raise exception 'that request id was used for something else' using errcode = '22023';
+        end if;
+        return jsonb_build_object('ok', true, 'replayed', true, 'part', _rec_part_json(_p), 'second', _rec_part_json(_n),
+                                  'order', to_jsonb(array(select p.id from recording_part p
+                                                           where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null
+                                                           order by p.position, p.created_at, p.id)));
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    -- Changes, like a send, only while the piece is open.
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _rec_locked(_a, _m) then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+    -- A split changes what is kept: only the student who recorded the part (rec_part_update's rule).
+    if _p.enrollment_id <> p_enrollment_id then return jsonb_build_object('ok', false, 'error', 'not_yours'); end if;
+    if _p.status <> 'ready' then return jsonb_build_object('ok', false, 'error', 'uploading'); end if;
+    if (_p.keep->0->>0)::int > p_at - 1000 or (_p.keep->-1->>1)::int < p_at + 1000
+       or not exists (select 1 from jsonb_array_elements(_p.keep) r where p_at between (r->>0)::int and (r->>1)::int) then
+        return jsonb_build_object('ok', false, 'error', 'bad_split');
+    end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    if (select count(*) from recording_part p where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null) >= 60 then
+        return jsonb_build_object('ok', false, 'error', 'too_many_parts');
+    end if;
+    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at).
+    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
+                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
+    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
+                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
+    insert into recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, peaks, speakers, mime,
+                                declared_bytes, bytes, sha256, status, path, file_id, request_id, created_at, updated_at, ready_at)
+    values (gen_random_uuid(), _p.course_id, _p.assessment_id, _p.enrollment_id, _p.position, null, _p.ms, _rest, _p.peaks,
+            _p.speakers, _p.mime, _p.declared_bytes, _p.bytes, _p.sha256, 'ready', _p.path, coalesce(_p.file_id, _p.id),
+            p_request_id, _p.created_at, now(), now())
+    returning * into _n;
+    update recording_part set keep = _first, updated_at = now() where id = _p.id returning * into _p;
+    -- The second half right after the first; the group's parts numbered again 1, 2, 3 (as rec_part_move does).
+    _order := array(select p.id from recording_part p
+                     where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null and p.id <> _n.id
+                     order by p.position, p.created_at, p.id);
+    _at := array_position(_order, _p.id);
+    _order := _order[1:_at] || _n.id || _order[_at + 1:];
+    update recording_part p set position = x.n
+      from unnest(_order) with ordinality as x(id, n)
+     where p.id = x.id and p.position is distinct from x.n::int;
+    select * into _n from recording_part where id = _n.id;
+    return jsonb_build_object('ok', true, 'replayed', false, 'part', _rec_part_json(_p), 'second', _rec_part_json(_n),
+                              'order', to_jsonb(_order));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.rec_part_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_name text, p_ms integer, p_peaks jsonb, p_mime text, p_bytes bigint, p_request_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -18507,7 +18605,7 @@ begin
         return jsonb_build_object('ok', false, 'error', 'too_many_uploading');
     end if;
     if p_bytes + (select coalesce(sum(p.declared_bytes), 0) from recording_part p
-                   where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour') > 1073741824 then
+                   where p.enrollment_id = p_enrollment_id and p.file_id is null and p.created_at > now() - interval '1 hour') > 1073741824 then
         return jsonb_build_object('ok', false, 'error', 'too_many',
                                   'retry_after_s', greatest(1, ceil(extract(epoch from (
                                       (select min(p.created_at) from recording_part p where p.enrollment_id = p_enrollment_id
