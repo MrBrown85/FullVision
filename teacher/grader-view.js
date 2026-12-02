@@ -29,6 +29,7 @@
   var NAMES = { width: 'Fit Width', page: 'Whole Page', all: 'Side by Side' };
   var GAP = 12; // between pages, as the pane's CSS draws them
   var GLIDE = 240; // the glide's 180 ms and a little room
+  var HOLD_CAP = 2500; // the longest a zoom's hold waits for the page to stop growing
   var LETTER = 11 / 8.5;
 
   function _read(key) {
@@ -276,24 +277,46 @@
       return;
     }
     if (!at) return;
-    if (typeof requestAnimationFrame !== 'function') return _hold(scroll, at);
-    // One hold at a time: a zoom pressed during a glide stops the last glide's hold, which
-    // would pull toward its own point (a runner drawing a few frames a second drifted 5%).
+    _holdThrough(scroll, at);
+  }
+
+  /* Whether a page's size transition is still running or waiting for its first frame. */
+  function _growing(scroll) {
+    return scroll.getAnimations({ subtree: true }).some(function (a) {
+      return !!a.transitionProperty && a.playState !== 'finished';
+    });
+  }
+
+  /* The point at the centre is held, every frame, until the pages have stopped growing, and only then
+     does the glide end (its class comes off). The end is read from the transitions themselves, not from a
+     timer: on a slow machine the first frame can come hundreds of milliseconds after the press, the
+     transition starts then, and a hold that had already ended on the clock left the page growing from under
+     the point (issue #2086, CI run 46774263170). One hold at a time: a zoom pressed during a glide stops the
+     last glide's hold, which would pull toward its own point (a runner drawing a few frames a second drifted
+     5%). HOLD_CAP ends it if the page's animation clock never moves. */
+  function _holdThrough(scroll, at) {
     var id = (scroll._holdId = (scroll._holdId || 0) + 1);
     scroll._holdAt = at;
-    var end = Date.now() + GLIDE;
-    var frame = function () {
-      if (scroll._holdId !== id) return;
-      _hold(scroll, at);
-      if (Date.now() < end) requestAnimationFrame(frame);
-    };
-    frame();
-    // And once more when the glide has landed, whatever the frame rate.
-    setTimeout(function () {
+    clearTimeout(scroll._glideTimer);
+    var now = Date.now();
+    var least = now + GLIDE;
+    var cap = now + HOLD_CAP;
+    var land = function () {
       if (scroll._holdId !== id) return;
       _hold(scroll, at);
       scroll._holdAt = null;
-    }, GLIDE + 20);
+      scroll.classList.remove('zoom-glide');
+    };
+    var frame = function () {
+      if (scroll._holdId !== id) return;
+      _hold(scroll, at);
+      var t = Date.now();
+      if (t < cap && (t < least || _growing(scroll))) requestAnimationFrame(frame);
+      else land();
+    };
+    if (typeof requestAnimationFrame !== 'function') return land();
+    frame();
+    setTimeout(land, HOLD_CAP + 20);
   }
 
   /* The pane's own size follows the window and the rubric column: the

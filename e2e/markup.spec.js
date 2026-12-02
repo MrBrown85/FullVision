@@ -135,10 +135,7 @@ test('draw, erase and write on a page in place; Return gives the student what is
    Also with the CPU slowed five times, as GitHub's runners are: there three
    quick presses drifted the centre 7% (issue #2024, CI run 46331500522). */
 for (const slow of [1, 5]) {
-  // The x1 run is set aside (#2086); the x5 run still gates.
-  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})${slow === 1 ? ' @flaky' : ''}`, async ({
-    page,
-  }) => {
+  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})`, async ({ page }) => {
     // Slowed once the gradebook is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s
     // (CI run 46371672416), and reloading the gradebook at x5 ran past its 10 s wait (CI run 46685707275, PR 2156;
     // 6.9 s of the 10 on a run that passed). What is tested here is the grader, not the page load.
@@ -210,6 +207,64 @@ for (const slow of [1, 5]) {
     const tb = await ticks.last().boundingBox();
     expect(Math.abs(tb.x + tb.width / 2 - spot.x)).toBeLessThan(24);
     expect(Math.abs(tb.y + tb.height / 2 - spot.y)).toBeLessThan(24);
+  });
+}
+
+/* A page that stalls right after the zoom is pressed (a slow laptop decoding a photo): the first frame, and so
+   the page's growing, comes hundreds of milliseconds late. The hold of the centre used to end on the clock, before
+   the page had begun to grow, and the glide's class came off the same way: the point the teacher was looking at
+   ended 4 to 7% of the view away, and Mark Up read a page still growing (issue #2086, CI run 46774263170). */
+for (const stall of [400, 1200]) {
+  test(`zoom in with the page busy for ${stall} ms, then Mark Up lands where the teacher is looking`, async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await openDemo(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const dialog = await openGrader(page, JORDAN);
+    const sheet = dialog.locator('.grader-work-sheet').first();
+    await expect(sheet.locator('.grader-work-img')).toHaveJSProperty('complete', true);
+    await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+    // Zoom three times, the page held busy right after the first press; read the point under the centre and
+    // the page's width at the moment the glide's class comes off (the same task, so nothing moves between).
+    const out = await dialog.evaluate(async (el, ms) => {
+      const scroll = el.querySelector('.grader-work-scroll');
+      const pg = () => el.querySelector('.grader-work-sheet');
+      const centre = () => {
+        const r = scroll.getBoundingClientRect();
+        const k = r.width / scroll.offsetWidth;
+        const s = pg().getBoundingClientRect();
+        return {
+          fx: (r.left + (scroll.clientLeft + scroll.clientWidth / 2) * k - s.left) / s.width,
+          fy: (r.top + (scroll.clientTop + scroll.clientHeight / 2) * k - s.top) / s.height,
+        };
+      };
+      const was = centre();
+      const plus = () => el.querySelector('[data-grader="work-zoom"][data-step="1"]');
+      plus().click();
+      const t = performance.now();
+      while (performance.now() - t < ms);
+      for (let i = 0; i < 2; i++) {
+        await new Promise(done => setTimeout(done, 60));
+        plus().click();
+      }
+      // The glide ends when the class comes off: the page has stopped growing by then, and the point is held.
+      await new Promise(done => {
+        const look = () => (scroll.classList.contains('zoom-glide') ? requestAnimationFrame(look) : done(undefined));
+        look();
+      });
+      const w0 = pg().getBoundingClientRect().width;
+      const growing = pg().getAnimations().length;
+      const c = centre();
+      return { w0, growing, drift: Math.max(Math.abs(c.fx - was.fx), Math.abs(c.fy - was.fy)) };
+    }, stall);
+    expect(out.growing).toBe(0);
+    expect(out.drift).toBeLessThan(0.03);
+    // Mark Up after zooming: the page does not move.
+    const at = await sheet.boundingBox();
+    expect(Math.abs(at.width - out.w0)).toBeLessThan(1);
+    await dialog.locator('[data-grader="work-markup"]').click();
+    expect(await sheet.boundingBox()).toEqual(at);
   });
 }
 
