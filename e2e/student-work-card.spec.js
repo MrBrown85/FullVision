@@ -399,3 +399,56 @@ for (const [width, height] of [
     }
   }
 }
+
+/* The form's Save with a grade question first (teacher/grade-change.js, termCrossed): a piece with no date assigned
+   given one after a term's end leaves that term, so the form asks. Cancel keeps the form and saves nothing, the
+   Student Work card included; the question's Yes saves both. */
+test('a date assigned set across a term end asks first, and the Student Work card saves only on Yes', async ({
+  page,
+}) => {
+  const aid = await openForm(page);
+  const d = await page.evaluate(a => {
+    const day = n => {
+      const t = new Date(courseToday('sci8') + 'T12:00:00Z');
+      t.setUTCDate(t.getUTCDate() + n);
+      return t.toISOString().slice(0, 10);
+    };
+    saveReportingTerms('sci8', [
+      { ordinal: 1, label: 'Term 1', starts_on: day(-60), ends_on: day(10) },
+      { ordinal: 2, label: 'Term 2', starts_on: day(11), ends_on: day(80) },
+    ]);
+    const list = getAssessments('sci8');
+    const p = list.find(x => x.id === a);
+    delete p.date;
+    delete p.dateAssigned;
+    delete p.dueDate;
+    saveAssessments('sci8', list);
+    return { assigned: day(20), due: day(25), close: day(30) };
+  }, aid);
+  await editForm(page, aid);
+  await page.locator('#af-date-assigned').fill(d.assigned);
+  await setDue(page, d.due);
+  await press(page, 'students_send', 'yes');
+  await card(page).locator('#af-accept-until').fill(d.close);
+  await card(page).locator('#af-accept-until').dispatchEvent('change');
+  const ask = page.locator('.confirm-overlay');
+
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#af-title')).toBeVisible();
+  expect((await kept(page, aid)).students_send).toBe('nothing');
+  // The card is as it was typed.
+  await expect(card(page).locator('#af-accept-until')).toHaveValue(d.close);
+
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(ask).toBeVisible();
+  await ask.locator('#confirm-ok-btn').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  expect(await kept(page, aid)).toMatchObject({
+    students_send: 'photos_files',
+    after_due: 'until',
+    accept_until: d.close,
+  });
+  expect(await page.evaluate(a => getAssessments('sci8').find(x => x.id === a).dueDate, aid)).toBe(d.due);
+});

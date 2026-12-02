@@ -171,7 +171,16 @@ describe('selecting', () => {
   it('Late Work’s menu has its icons and words from shared/late-work.js; an undated piece has no Late Work', () => {
     click(bar(A1));
     const items = Array.from(document.querySelectorAll('.acal-sel-menu [data-acal-late]'));
-    expect(items.map(i => i.dataset.acalLate)).toEqual(LateWork.CHOICES.map(c => c.value));
+    // Those shared/late-work.js offers: no Until End of Term while no term holds the due date.
+    expect(items.map(i => i.dataset.acalLate)).toEqual(['keep', 'until', 'stop']);
+    saveCourseConfig(CID, {
+      ...getCourseConfig(CID),
+      reportingTerms: [{ ordinal: 1, label: 'Term 1', starts_on: isoN(today - 30), ends_on: isoN(today + 30) }],
+    });
+    AssignCalendarEvents.redraw();
+    const offered = Array.from(document.querySelectorAll('.acal-sel-menu [data-acal-late]'));
+    expect(offered.map(i => i.dataset.acalLate)).toEqual(['keep', 'term', 'until', 'stop']);
+    expect(offered[1].textContent).toBe('Until End of Term');
     expect(items.every(i => i.firstElementChild.tagName.toLowerCase() === 'svg')).toBe(true);
     click(bar(A2));
     expect(document.querySelector('.acal-sel-late')).toBeNull();

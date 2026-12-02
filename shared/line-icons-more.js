@@ -21,6 +21,12 @@
     next: '<path d="M6 3l5 5-5 5"/>',
     down: '<path d="M4 6l4 4 4-4"/>',
     up: '<path d="M4 10l4-4 4 4"/>',
+    // The calendar's bar menu: Module, Hide From Calendar and Show, Remove Due Date
+    folder: '<path d="M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/>',
+    hide: '<path d="M1.5 8S4 3.5 8 3.5c1.2 0 2.3.4 3.2 1M14.5 8S12 12.5 8 12.5c-1.2 0-2.3-.4-3.2-1"/><path d="M2 14L14 2"/>',
+    show: '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
+    noDue:
+      '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6 9l4 3.5M10 9l-4 3.5"/>',
   };
   Object.keys(more).forEach(function (k) {
     if (!icons[k]) icons[k] = _LINE_SVG + more[/** @type {'calendar'} */ (k)] + '</svg>';

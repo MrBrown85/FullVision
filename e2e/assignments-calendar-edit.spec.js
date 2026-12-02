@@ -269,3 +269,22 @@ test.describe('touch', () => {
     expect((await piece(page, 'e2e-lab')).due).toBe(await iso(page, t + 3));
   });
 });
+
+for (const how of ['the window losing focus', 'a lost pointer capture'])
+  test(`a drag ends on ${how}, and nothing changes`, async ({ page }) => {
+    const t = await demo(page);
+    const was = await piece(page, 'e2e-quiz');
+    const at = await center(page.locator('.acal-bar[data-aid="e2e-quiz"]').first());
+    await drag(page, at, await dayPoint(page, t + 1));
+    await expect(page.locator('.acal-piece.is-lift').first()).toBeAttached();
+    await page.evaluate(
+      lost =>
+        lost
+          ? document.querySelector('.acal').dispatchEvent(new PointerEvent('lostpointercapture'))
+          : window.dispatchEvent(new Event('blur')),
+      how !== 'the window losing focus',
+    );
+    await expect(page.locator('.acal-piece.is-lift')).toHaveCount(0);
+    await page.mouse.up();
+    expect(await piece(page, 'e2e-quiz')).toEqual(was);
+  });
