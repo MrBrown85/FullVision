@@ -19,6 +19,10 @@
 --                e2's id in capitals
 \set ON_ERROR_STOP on
 
+-- The page as live has it before the migration. migrations/baseline holds the page as it will be after the apply,
+-- so a database rebuilt from it starts from there; the undo puts the live definition back first.
+\i student-page-row-owner-undo.sql
+
 begin;
 insert into auth.users (id, email) values ('9b000000-0000-4000-8000-000000000001', 'g5@example.test');
 select set_config('request.jwt.claim.sub', '9b000000-0000-4000-8000-000000000001', true);

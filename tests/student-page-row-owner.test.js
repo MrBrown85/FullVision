@@ -73,7 +73,15 @@ describe('the migration', () => {
 });
 
 describe('the edge function copies row_owner.mine and nothing else of it', () => {
-  const A = { id: WORK.lab, title: 'Jigsaw', tag_ids: [], status: null, returned_at: null };
+  // Returned, with a grade: the only piece the field goes out on.
+  const A = {
+    id: WORK.lab,
+    title: 'Jigsaw',
+    tag_ids: [],
+    status: null,
+    returned_at: '2026-12-01T20:15:00Z',
+    grade: { v: 1, value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: [] },
+  };
   const page = assessments => ({
     ok: true,
     v: 1,
@@ -100,6 +108,23 @@ describe('the edge function copies row_owner.mine and nothing else of it', () =>
       ]),
     );
     expect(out.assessments[0].row_owner).toEqual({ mine: [R1, R2] });
+  });
+
+  it('goes out only beside a grade: not on work never returned, nor while Missing or Excused', () => {
+    const owner = { mine: [R1] };
+    const out = cardReply(
+      CARD_ROUTES.page,
+      page([
+        { ...A, row_owner: owner, returned_at: null, grade: null },
+        // A returned_at without a grade, as the database sends a piece whose grade it holds back.
+        { ...A, row_owner: owner, grade: null },
+        { ...A, row_owner: owner, status: 'NS' },
+        { ...A, row_owner: owner, status: 'EXC' },
+        { ...A, row_owner: owner, status: 'LATE' },
+      ]),
+    );
+    expect(out.assessments.map(a => a.row_owner || null)).toEqual([null, null, null, null, { mine: [R1] }]);
+    expect(out.assessments.slice(0, 4).every(a => !('row_owner' in a))).toBe(true);
   });
 
   it('a value of the wrong shape is sent as no rows', () => {

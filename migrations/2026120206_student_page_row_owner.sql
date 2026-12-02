@@ -60,6 +60,8 @@
 -- migrations/local-test/student-page-row-owner.sql, its record
 -- migrations/local-test/sections/2026-12-02-student-page-row-owner.md.
 -- Undo: migrations/local-test/student-page-row-owner-undo.sql (the live page back, the new function dropped).
+-- At the end it checks that both functions came out at the md5s above and that no client role can run
+-- _row_owner; otherwise the whole file rolls back.
 --
 -- One transaction: all or nothing.
 
@@ -330,5 +332,30 @@ begin
            else '{}'::jsonb end;
 end;
 $function$;
+
+-- -- 4. The checks after: each function came out as the baseline records it ----
+-- md5 of pg_get_functiondef as migrations/baseline/function-md5.txt holds it after this file. Any other answer
+-- raises, and the whole transaction rolls back: nothing is changed.
+do $lastcheck$
+declare
+    _f record;
+begin
+    for _f in
+        select * from (values
+            ('student_submit.page(text,uuid,text)',      'b7a634670f440fb67b6470a2c94f8154'),
+            ('student_submit._row_owner(uuid,uuid)',     '559ce9b65f6b8d35be49997fda899532')
+        ) as v(fn, becomes)
+    loop
+        if coalesce(md5(pg_get_functiondef(to_regprocedure(_f.fn))), 'absent') <> _f.becomes then
+            raise exception '% did not come out as written (found %, expected %). Nothing was changed.',
+                _f.fn, coalesce(md5(pg_get_functiondef(to_regprocedure(_f.fn))), 'absent'), _f.becomes;
+        end if;
+    end loop;
+    if has_function_privilege('anon', 'student_submit._row_owner(uuid,uuid)', 'execute')
+       or has_function_privilege('authenticated', 'student_submit._row_owner(uuid,uuid)', 'execute') then
+        raise exception 'student_submit._row_owner can be run by a client role. Nothing was changed.';
+    end if;
+end
+$lastcheck$;
 
 commit;
