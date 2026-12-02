@@ -288,3 +288,34 @@ for (const how of ['the window losing focus', 'a lost pointer capture'])
     await page.mouse.up();
     expect(await piece(page, 'e2e-quiz')).toEqual(was);
   });
+
+/* The selection bar stays in sight under the top bar: at 1366 × 640 with every week open, the last bar
+   selected still shows its dates; with nothing scrolled it covers no day's number; it does not move the
+   grid when it fills. Light and dark. */
+for (const colorScheme of ['light', 'dark'])
+  test(`the selection bar stays in sight when the last bar is selected (${colorScheme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 640 });
+    await page.emulateMedia({ colorScheme });
+    await demo(page);
+    while (await page.locator('.acal-more[aria-expanded="false"]').count())
+      await page.locator('.acal-more[aria-expanded="false"]').first().click();
+    await page.evaluate(() => (document.getElementById('main').scrollTop = 0));
+    const gridTop = () => page.locator('.acal').evaluate(el => el.getBoundingClientRect().top);
+    const before = await gridTop();
+    const firstNumbers = await page.locator('.acal-week').first().locator('.acal-n').first().boundingBox();
+    // Select the first bar: the bar fills in place, nothing below it moves, and no day number is covered.
+    await page.locator('.acal-bar').first().click();
+    expect(await gridTop()).toBe(before);
+    const bar = await page.locator('.acal-selbar').boundingBox();
+    expect(bar.y + bar.height).toBeLessThanOrEqual(firstNumbers.y);
+    // The last bar, far down the page.
+    const last = page.locator('.acal-bar').last();
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    const under = await page.locator('#page-toolbar-mount').evaluate(el => el.getBoundingClientRect().bottom);
+    for (const field of ['a', 'd']) {
+      const box = await page.locator('.acal-selbar [data-acal-day="' + field + '"]').boundingBox();
+      expect(box.y).toBeGreaterThanOrEqual(under);
+      expect(box.y + box.height).toBeLessThanOrEqual(640);
+    }
+  });

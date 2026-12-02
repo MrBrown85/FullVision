@@ -36,7 +36,8 @@
    hatch if one misbehaves in a classroom.
 
    assignCalendar (the Assignments calendar, docs/plans/assignments-calendar-plan.md)
-   is off until its last slice (B4) turns it on.
+   is on since B4 (Dec 2 2026) and nothing asks for it any more; the name
+   stays for the same reason as the others.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
@@ -59,7 +60,7 @@
     workTogether: true,
     writingMarks: true,
     keepFile: true,
-    assignCalendar: false,
+    assignCalendar: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

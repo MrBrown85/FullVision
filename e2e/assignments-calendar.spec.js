@@ -53,13 +53,6 @@ const barWords = page =>
 
 test.use({ viewport: { width: 1366, height: 640 } });
 
-test('flag off: the ⋯ menu has no Calendar', async ({ page }) => {
-  await demo(page, false);
-  await page.goto('/assignments');
-  await page.locator('.atb-more-wrap [data-atb="more"]').click();
-  await expect(page.locator('.atb-more-wrap .assess-menu-item')).toHaveText(['Expand All', 'Bulk Edit', 'Rubrics']);
-});
-
 test('in and out: the top bar stays, the student list hides and comes back where it was', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));

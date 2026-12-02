@@ -5,8 +5,13 @@ order: 3
 summary: What's New lists changes to FullVision by release date, newest first.
 keywords:
   - Class Management
-checked: 2026-11-24
+checked: 2026-12-02
 labels:
+  - Calendar
+  - Bulk Edit
+  - Late Work
+  - Closed
+  - No School This Day
   - Write Comments
   - Print
   - Save to Phone
@@ -64,6 +69,14 @@ next:
   - create-a-class
   - add-your-students
 ---
+
+## Dec 2, 2026: The Assignments Calendar
+
+On Assignments, the ⋯ menu has **Calendar**: every assessment as a bar from its date assigned to its due date, with the days late work is taken striped after it. Drag a bar or its ends, or type the dates, to change them; right-click a bar for its menu; mark a day **No School This Day** to move what was due that day. See [Use the Assignments Calendar](use-the-assignments-calendar).
+
+## Dec 2, 2026: Late Work in Bulk Edit
+
+**Bulk Edit** has a **Late Work** column: what students may send after each due date. **Closed** marks a piece students cannot send to today, and the **Closed** filter lists them with a way to reopen them all. The bar over ticked rows can set Late Work and move dates for many at once. See [Edit Many Assessments at Once](edit-many-assessments-at-once).
 
 ## Nov 26, 2026: Write Comments
 
