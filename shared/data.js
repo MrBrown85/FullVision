@@ -2946,7 +2946,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
   }
   _rekeyGradeReturns(cid, localId, serverId);
   if (typeof clearProfCache === 'function') clearProfCache();
-  _rekeyGroupRows(cid, kind, localId, serverId); // the two group-row keys and the piece's group lists
+  _rekeyGroupRows(cid, kind, localId, serverId); // the two group-row keys (shared/data-group-rows-set.js)
   _rewriteQueuedIds(kind, localId, serverId);
   if (!extra.remote) _broadcastRekey(cid, kind, localId, serverId, extra);
 

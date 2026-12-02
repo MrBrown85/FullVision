@@ -235,35 +235,30 @@ function _groupRowsSendable(config) {
   return out;
 }
 
-/* A criterion, competency or student made offline has landed (_rekey): every piece naming its local id in the two
-   keys, or the student in its pairs, groups or lists, takes the server's id, and is saved, so save_collab sends it. */
+/* A criterion, competency or student made offline has landed (_rekey): a piece naming its local id in the two keys
+   (a row id in eachStudent or apart, a student as a key of apart) takes the server's id and is saved, so save_collab
+   sends it. Nothing else on a piece changes, and a piece with neither key is not saved. */
 function _rekeyGroupRows(cid, kind, localId, serverId) {
   if (kind !== 'criterion' && kind !== 'tag' && kind !== 'student') return;
   var list = _cloneValue(getAssessments(cid) || []);
-  var swap = function (/** @type {unknown} */ v) {
+  var swap = function (/** @type {string} */ v) {
     return v === localId ? serverId : v;
   };
+  var row = kind === 'student' ? (/** @type {string} */ v) => v : swap;
   var hit = false;
   list.forEach(function (/** @type {any} */ a) {
-    if (!a) return;
-    var before = JSON.stringify([a.eachStudent, a.apart, a.pairs, a.groups, a.gradedSeparately, a.excludedStudents]);
-    if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(swap);
+    if (!a || !(a.eachStudent || a.apart)) return;
+    var before = JSON.stringify([a.eachStudent, a.apart]);
+    if (a.eachStudent) a.eachStudent = _groupRowList(a.eachStudent).map(row);
     var given = _groupRowApartOf(a);
+    /** @type {Record<string, string[]>} */
+    var apart = {};
     Object.keys(given).forEach(function (sid) {
-      var rows = _groupRowList(given[sid]).map(swap);
-      delete given[sid];
-      given[swap(sid)] = rows.concat(given[swap(sid)] || []);
+      var to = kind === 'student' ? swap(sid) : sid;
+      apart[to] = (apart[to] || []).concat(_groupRowList(given[sid]).map(row));
     });
-    if (kind === 'student') {
-      ['pairs', 'groups'].forEach(function (k) {
-        if (Array.isArray(a[k])) a[k] = a[k].map((/** @type {unknown} */ l) => (Array.isArray(l) ? l.map(swap) : l));
-      });
-      ['gradedSeparately', 'excludedStudents'].forEach(function (k) {
-        if (Array.isArray(a[k])) a[k] = a[k].map(swap);
-      });
-    }
-    var after = JSON.stringify([a.eachStudent, a.apart, a.pairs, a.groups, a.gradedSeparately, a.excludedStudents]);
-    if (before !== after) hit = true;
+    if (a.apart) a.apart = apart;
+    if (JSON.stringify([a.eachStudent, a.apart]) !== before) hit = true;
   });
   if (hit) saveAssessments(cid, list);
 }

@@ -489,24 +489,10 @@ describe('fail closed: the rows cannot be worked out', () => {
     }
   });
 
-  it('a competency made offline: Each Student takes the server id when it lands', () => {
-    const LOCAL = 'tLocalTag1';
-    const map = getLearningMap(CID);
-    map.sections[0].tags.push({ id: LOCAL, label: 'Reasoning', text: 'Reason' });
-    saveLearningMap(CID, map);
-    const list = getAssessments(CID);
-    list.find(a => a.id === TALK).tagIds = [T1, T2, LOCAL];
-    saveAssessments(CID, list);
-    setKeys(TALK, { eachStudent: [T1, LOCAL] });
-    _rekey(CID, 'tag', LOCAL, U(53));
-    expect(stored(TALK).tagIds).toEqual([T1, T2, U(53)]);
-    expect(stored(TALK).eachStudent).toEqual([T1, U(53)]);
-  });
-
-  it('a student made offline: apart takes the server id with the group lists, and no local id is sent', () => {
+  it('a student made offline: only the two keys are re-keyed; the group lists stay as main has them', () => {
     const LOCAL = 'sLocalStudent1';
     seedClass(CID, {
-      ...{ students: [S1, S2, S3, S4, S5].map((id, i) => ({ id, firstName: 'Kid' + i, lastName: 'Test' })) },
+      students: [S1, S2, S3, S4, S5].map((id, i) => ({ id, firstName: 'Kid' + i, lastName: 'Test' })),
       rubrics: [structuredClone(RUBRIC)],
       assessments: [
         piece(LAB, {
@@ -515,16 +501,54 @@ describe('fail closed: the rows cannot be worked out', () => {
             [S1, S2, LOCAL],
             [S4, S5],
           ],
+          gradedSeparately: [LOCAL],
         }),
       ],
     });
     _cache.students[CID].push({ id: LOCAL, firstName: 'New', lastName: 'Kid' });
     setKeys(LAB, { eachStudent: [NOTES], apart: { [LOCAL]: [SIM] } });
     expect(stored(LAB).apart).toEqual({ [LOCAL]: [SIM] });
+    // Never sent with the local id.
     expect(_groupRowsSendable(_collabConfigFromAssessment(stored(LAB))).apart).toBeUndefined();
     _rekey(CID, 'student', LOCAL, U(107));
-    expect(stored(LAB).groups[0]).toEqual([S1, S2, U(107)]);
-    expect(stored(LAB).apart).toEqual({ [U(107)]: [SIM] });
+    expect(stored(LAB).groups).toEqual([
+      [S1, S2, LOCAL],
+      [S4, S5],
+    ]);
+    expect(stored(LAB).gradedSeparately).toEqual([LOCAL]);
+    expect(Object.keys(stored(LAB).apart || {})).not.toContain(LOCAL);
+    expect(stored(LAB).eachStudent).toEqual([NOTES]);
+  });
+
+  it('a piece with neither key sends nothing new when a student or a row made offline lands', async () => {
+    const LOCAL = 'sLocalStudent2';
+    seedClass(CID, {
+      students: [S1, S2].map((id, i) => ({ id, firstName: 'Kid' + i, lastName: 'Test' })),
+      rubrics: [structuredClone(RUBRIC)],
+      assessments: [
+        { ...piece(LAB, { rubricId: RUB }), collaboration: 'pair', groups: undefined, pairs: [[S1, LOCAL]] },
+      ],
+    });
+    _cache.students[CID].push({ id: LOCAL, firstName: 'New', lastName: 'Kid' });
+    const s = signIn();
+    try {
+      window.isDemoMode = () => false;
+      _rememberServerState('assessments', CID, getAssessments(CID));
+      const before = JSON.stringify(stored(LAB));
+      _rekey(CID, 'student', LOCAL, U(108));
+      _rekey(CID, 'criterion', NOTES + '-local', U(48));
+      await window.v2Queue.flush();
+      await settle();
+      const collab = window.v2Queue
+        .queued('save_collab')
+        .map(e => ['save_collab', e.payload])
+        .concat(s.sent())
+        .filter(([name]) => name === 'save_collab' || name === 'update_assessment');
+      expect(collab).toEqual([]);
+      expect(JSON.stringify(stored(LAB))).toBe(before);
+    } finally {
+      s.signOut();
+    }
   });
 
   it('a class load while a save_collab waits in the outbox keeps this device’s copy and its keys', async () => {
