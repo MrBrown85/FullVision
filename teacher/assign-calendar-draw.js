@@ -154,7 +154,7 @@
       '>' +
       (date === 1 || n === v.grid.start ? short(n) : date) +
       '</span>' +
-      (end ? '<span class="acal-flag">' + G.esc(end) + '</span>' : '') +
+      (end ? '<span class="acal-flag" title="' + G.esc(end) + '">' + G.esc(end) + '</span>' : '') +
       '</div>'
     );
   }
