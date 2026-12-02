@@ -146,9 +146,19 @@
           'late-menu',
           LW.icon('late'),
           'Late Work…',
-          LW.CHOICES.map(function (/** @type {any} */ c) {
-            return _item('late', c.value, LW.icon(c), c.label);
-          }).join(''),
+          LW.CHOICES.filter(function (/** @type {any} */ c) {
+            // Until End of Term only when a ticked row's due date is in a term.
+            return (
+              c.value !== 'term' ||
+              _lateRows(cid).some(function (/** @type {any} */ a) {
+                return !!LW.termEnd(cid, a);
+              })
+            );
+          })
+            .map(function (/** @type {any} */ c) {
+              return _item('late', c.value, LW.icon(c), c.label);
+            })
+            .join(''),
         )
       : '';
     var dates = _menu(
@@ -190,8 +200,13 @@
       _field = null;
       return G.AssignList.redraw(false, 'bulk:late-menu');
     }
+    // Rows it cannot apply to (nothing to send, no due date, no term) are left; the line says how many.
+    var left = _ids.length - n;
     _done(
-      'Set Late Work for ' + _plural(n) + '.',
+      'Set Late Work for ' +
+        _plural(n) +
+        (left ? '; ' + (left === 1 ? '1 left as it was' : left + ' left as they were') : '') +
+        '.',
       function () {
         G.LateWork.restore(cid, before);
       },

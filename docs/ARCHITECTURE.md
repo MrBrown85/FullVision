@@ -176,7 +176,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - Supabase SDK (`vendor/supabase.min.js`)
 - `shared/supabase.js`
 - `shared/constants.js`
-- `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, unlock, later, earlier)
+- `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, termEnd, unlock, later, earlier)
 - `shared/reporting-term-presets.js`
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data.js`

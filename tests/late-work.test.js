@@ -55,14 +55,16 @@ describe('the choices', () => {
   it('are named once, in order, each with a line icon', () => {
     expect(LateWork.CHOICES.map(c => [c.value, c.label])).toEqual([
       ['keep', 'Yes, Marked Late'],
+      ['term', 'Until End of Term'],
       ['until', 'Until a Day…'],
       ['stop', 'No'],
     ]);
     LateWork.CHOICES.forEach(c => expect(LateWork.icon(c)).toMatch(/^<svg aria-hidden="true"[^>]*>.+<\/svg>$/));
     // A clock, a calendar and a lock; the calendar and Reopen's open lock join LINE_ICONS.
     expect(LateWork.icon(LateWork.CHOICES[0])).toBe(LINE_ICONS.late);
-    expect(LateWork.icon(LateWork.CHOICES[1])).toBe(LINE_ICONS.calendar);
-    expect(LateWork.icon(LateWork.CHOICES[2])).toBe(LINE_ICONS.lock);
+    expect(LateWork.icon(LateWork.CHOICES[1])).toBe(LINE_ICONS.termEnd);
+    expect(LateWork.icon(LateWork.CHOICES[2])).toBe(LINE_ICONS.calendar);
+    expect(LateWork.icon(LateWork.CHOICES[3])).toBe(LINE_ICONS.lock);
     expect(LateWork.icon('unlock')).toBe(LINE_ICONS.unlock);
   });
 });
@@ -145,11 +147,11 @@ describe('weekAfter, untilDay and validUntil', () => {
   });
 
   it('choiceLabel names the Until day when the piece has one', () => {
-    const until = LateWork.CHOICES[1];
+    const until = LateWork.CHOICES[2];
     expect(LateWork.choiceLabel(CID, B, until)).toBe('Until a Day…');
     work(B, { after_due: 'until', accept_until: day(9) });
     expect(LateWork.choiceLabel(CID, B, until)).toBe('Until ' + formatShortDate(day(9), today));
-    expect(LateWork.choiceLabel(CID, B, LateWork.CHOICES[2])).toBe('No');
+    expect(LateWork.choiceLabel(CID, B, LateWork.CHOICES[3])).toBe('No');
   });
 });
 
@@ -197,5 +199,67 @@ describe('set and restore', () => {
 
   it('skip a piece the class no longer has', () => {
     expect(LateWork.set(CID, ['gone'], 'stop')).toEqual({});
+  });
+});
+
+describe('Until End of Term', () => {
+  // A term that holds both due dates and ends `end` days from today.
+  function terms(end) {
+    saveCourseConfig(CID, {
+      ...getCourseConfig(CID),
+      reportingTerms: [{ ordinal: 1, label: 'Term 1', starts_on: day(-60), ends_on: day(end) }],
+    });
+  }
+  const TERM = LateWork.CHOICES[1];
+
+  it('is offered only for a piece whose due date a term holds', () => {
+    expect(LateWork.offered(CID, piece(B), TERM)).toBe(false);
+    terms(20);
+    expect(LateWork.offered(CID, piece(B), TERM)).toBe(true);
+    expect(LateWork.offered(CID, piece(A), TERM)).toBe(true);
+    due(B, day(40));
+    expect(LateWork.offered(CID, piece(B), TERM)).toBe(false);
+    // Every other choice always is.
+    expect(LateWork.offered(CID, piece(B), LateWork.CHOICES[0])).toBe(true);
+  });
+
+  it('reads Until End of Term, with its day in full; with no term holding the due date, Yes, Marked Late', () => {
+    terms(20);
+    LateWork.set(CID, [B], 'term');
+    expect(LateWork.setting(CID, B)).toEqual({ after_due: 'term', accept_until: null });
+    expect(LateWork.words(CID, B)).toBe('Until End of Term');
+    expect(LateWork.fullWords(CID, B)).toBe('Until End of Term, ' + formatShortDate(day(20), today));
+    due(B, day(40));
+    expect(LateWork.words(CID, B)).toBe('Yes, Marked Late');
+    expect(getAssessmentStudentWork(CID, B, true).after_due).toBe('term');
+    // The menu agrees with the words: Yes, Marked Late ticked, Until End of Term not offered.
+    expect(LateWork.offered(CID, piece(B), TERM)).toBe(false);
+    expect(LateWork.chosen(CID, piece(B))).toBe('keep');
+    // A due date back inside the term reads Until End of Term again.
+    due(B, day(10));
+    expect(LateWork.words(CID, B)).toBe('Until End of Term');
+    expect(LateWork.chosen(CID, piece(B))).toBe('term');
+  });
+
+  it('is open through the term’s last day, in the class’s day, and closed the day after', () => {
+    terms(0);
+    LateWork.set(CID, [A], 'term');
+    expect(LateWork.closedNow(CID, piece(A))).toBe(false);
+    terms(-1);
+    expect(LateWork.closedNow(CID, piece(A))).toBe(true);
+    // A due date no term holds: Yes, Marked Late, never closed.
+    terms(-20);
+    expect(LateWork.closedNow(CID, piece(A))).toBe(false);
+  });
+
+  it('set leaves a piece no term holds; Reopen-style keep and restore bring term back exactly', () => {
+    terms(20);
+    due(B, day(40));
+    expect(Object.keys(LateWork.set(CID, [A, B], 'term'))).toEqual([A]);
+    expect(LateWork.setting(CID, B).after_due).toBe('keep');
+    const before = LateWork.set(CID, [A], 'keep');
+    expect(before).toEqual({ [A]: { after_due: 'term', accept_until: null } });
+    LateWork.restore(CID, before);
+    expect(getAssessmentStudentWork(CID, A, true)).toMatchObject({ after_due: 'term', accept_until: null });
   });
 });

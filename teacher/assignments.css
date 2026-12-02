@@ -10345,7 +10345,7 @@ button.grader-member-name {
 }
 .alv-cell[data-alv-k='module'],
 .alv-cell[data-alv-k='category'] {
-  max-width: 120px;
+  max-width: 116px;
 }
 .alv-date {
   width: 114px;
