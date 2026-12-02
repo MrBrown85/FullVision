@@ -561,6 +561,7 @@ load('teacher/assign-audio-bar.js');
 load('teacher/assign-audio-inbox.js');
 load('teacher/assign-audio-events.js');
 load('teacher/assign-grader-queue.js');
+load('teacher/grader-group-rows-kinds.js');
 load('teacher/grader-group-rows.js');
 load('teacher/grader-group-rows-draw.js');
 load('teacher/grader-group-rows-act.js');

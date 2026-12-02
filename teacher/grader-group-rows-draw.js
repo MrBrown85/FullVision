@@ -2,12 +2,13 @@
 /* grader-group-rows-draw.js — The grader's rubric on a piece whose rows split (G3; teacher/grader-group-rows.js
    says what is drawn and why). After each draw of the grader (AssignGraderKeys._renderGrader), the rows that
    assign-card-list.js drew for the lead are changed in place:
-   - a row Graded Individually: its four levels become a grid, a line per member (GraderGroupRows.gridHtml), with
-     its comment a box per member, shown while its Comment chip is open (a competency's always);
-   - a row of the group's: ⋯ in its head (Grade <Name> Separately), and a grid of the members apart on it under
-     its levels;
-   - rows whose keys cannot be read (the rubric is not loaded): a sentence saying so, and the rows set aside;
-   - a Six-Point or Single-Point rubric: a sentence saying this grader cannot mark a row for each student on it.
+   - a row Graded Individually: its levels become a grid, a line per member (GraderGroupRows.gridHtml; a rubric's
+     own columns or a Single-Point rubric's levels, GraderRowKinds), with its comment a box per member, shown while
+     its Comment chip is open (a competency's always; a Single-Point rubric's Work On and Went Beyond), and an
+     Advanced Rubric's checklist with the chosen member's own ticks;
+   - a row of the group's: ⋯ in its head (Grade <Name> Separately on <Row>), and a grid of the members apart on it
+     under its levels;
+   - rows whose keys cannot be read (the rubric is not loaded): a sentence saying so, and the rows set aside.
    A piece with neither key is left exactly as drawn. */
 /** @type {any} */ (window).GraderRowDraw = (function () {
   'use strict';
@@ -16,15 +17,14 @@
   var BLOCKED =
     'This rubric hasn’t loaded, so FullVision can’t tell which rows are the group’s and which are each student’s. ' +
     'Grading is paused here until it loads: close the grader and open it again in a moment.';
-  var UNSUPPORTED =
-    'This grader can’t mark a row for each student on a Six-Point or Single-Point rubric yet. ' +
-    'The group’s rows are here as before.';
+  // A row's levels as assign-card-list.js draws them: a rubric's (four or its own columns), or a Single-Point one's.
+  var CONTROLS = '.grdl-controls, .grsp-controls';
 
   var APART_ICON =
     '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.25" r="2.75"/><path d="M1 14a5 5 0 0 1 10 0"/><path d="M11.5 6.5h3.5M13.25 4.75L15 6.5l-1.75 1.75"/></svg>';
 
-  /* The row's ⋯ on a group row: Grade <Name> Separately for each linked member with the group on it (the board's
-     words; the member is then marked on their own for this row only). '' when there is no one to take apart. */
+  /* The row's ⋯ on a group row: Grade <Name> Separately on <Row> for each linked member with the group on it (the
+     member is then marked on their own for this row only; the members card's Grade Separately is the whole piece). '' when there is no one to take apart. */
   // html-safe: names through esc; ids are ours; the icons are fixed
   function _rowMoreHtml(cid, a, view, split, rowId, open) {
     var R = W.GraderGroupRows;
@@ -40,7 +40,7 @@
           '">' +
           APART_ICON +
           '<span>' +
-          esc('Grade ' + displayNameWithLast(R.student(cid, m)) + ' Separately') +
+          esc('Grade ' + displayNameWithLast(R.student(cid, m)) + ' Separately on ' + name) +
           '</span></button>'
         );
       });
@@ -95,12 +95,6 @@
     body.insertBefore(p, body.firstChild);
   }
 
-  /* Six-Point and Single-Point rubrics are drawn with other controls, which this grid does not take. */
-  function _unsupported(cid, a) {
-    var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    return !!rubric && (rubricStyle(rubric) === 'single_point' || !!(W.RubricScale && W.RubricScale.has(rubric)));
-  }
-
   /* What any member holds as their own comment on `rowId`: the chip shows it has one. */
   function _anyNote(cid, a, rowId, members) {
     var crit = _rubricCriterionById(cid, a, rowId);
@@ -109,11 +103,38 @@
     });
   }
 
-  /* A row Graded Individually: the grid, a line for each member; the group's comment, checklist and Suggested go
-     (each member's are their own); a comment box each under the chip. */
+  /* An Advanced Rubric's checklist on a row Graded Individually: the chosen member's own ticks, under their name,
+     and the chip counting theirs. */
+  function _eachChecklist(sec, cid, a, rowId, sid) {
+    var K = W.GraderRowKinds;
+    var crit = _rubricCriterionById(cid, a, rowId);
+    var chip = sec.querySelector('.rsg-checks-btn');
+    if (!chip || !crit) return;
+    var n = K.checksChip(cid, a, crit, sid);
+    var st = W.GraderGroupRows.student(cid, sid);
+    var who = st ? displayNameWithLast(st) : '';
+    var icon = chip.querySelector('svg');
+    chip.textContent = n ? String(n) : 'Checklist';
+    if (icon) chip.insertBefore(icon, chip.firstChild);
+    chip.classList.toggle('has-ticks', !!n);
+    chip.setAttribute('aria-label', 'Checklist for ' + crit.name + ', ' + who + ', ' + n + ' ticked');
+    var list = sec.querySelector('.grdr-checklist');
+    if (!list) return;
+    // html-safe: built by GraderRowKinds.checklistHtml, labels through esc
+    list.innerHTML = K.checklistHtml(cid, a, crit, sid);
+    var p = document.createElement('p');
+    p.className = 'gf-checks-who';
+    p.textContent = who + '’s Checklist';
+    list.before(p);
+  }
+
+  /* A row Graded Individually: the grid, a line for each member; the group's comment and Suggested go (each
+     member's are their own); a comment box each under the chip (a Single-Point rubric's two); the checklist is the
+     chosen member's. */
   function _eachRow(sec, ps, cid, a, view, rowId) {
     var R = W.GraderGroupRows;
-    var controls = sec.querySelector('.grdl-controls');
+    var K = W.GraderRowKinds;
+    var controls = sec.querySelector(CONTROLS);
     if (!controls) return;
     var chosen = R.workSid(ps);
     var lines = view.linked
@@ -124,12 +145,14 @@
     controls.replaceWith(_frag(R.gridHtml(cid, a, rowId, 'Graded Individually', lines, ' has-more')));
     _drop(
       sec,
-      '.rsg-checks-btn, .grdr-checklist, .grdr-note, .rsg-crit-own-note, .grdr-suggested, textarea.grdt-note, .grdl-note-label, .grdt-not-scored',
+      '.grdr-note, .rsg-crit-own-note, .grdr-suggested, textarea.grdt-note, .grdl-note-label, .grdt-not-scored, .grsp-note',
     );
     _unchoose(sec);
-    sec.classList.remove('is-open');
     sec.classList.add('gf-each');
     sec.setAttribute('tabindex', '-1');
+    _eachChecklist(sec, cid, a, rowId, chosen);
+    var crit = _rubricCriterionById(cid, a, rowId);
+    if (crit && K.single(cid, a)) return sec.appendChild(_frag(K.singleNotesHtml(cid, a, crit, view.linked)));
     var chip = sec.querySelector('.rsg-crit-comment');
     if (chip) chip.classList.toggle('has-comment', _anyNote(cid, a, rowId, view.linked));
     if (!chip || chip.classList.contains('is-open')) sec.appendChild(_frag(R.notesHtml(cid, a, rowId, view.linked)));
@@ -139,7 +162,7 @@
      the group's line, or with everyone apart on it, a sentence. */
   function _leadApart(sec, cid, a, view, rowId, forSid) {
     var R = W.GraderGroupRows;
-    var controls = sec.querySelector('.grdl-controls');
+    var controls = sec.querySelector(CONTROLS);
     if (!controls || forSid === R.lead(cid, a, view)) return;
     var p = document.createElement('p');
     p.className = 'gf-all-apart';
@@ -160,7 +183,7 @@
     );
     _drop(
       sec,
-      '.grdr-note, textarea.grdt-note, .grdl-note-label, .rsg-crit-own-note, .grdt-not-scored, .rsg-crit-comment',
+      '.grdr-note, textarea.grdt-note, .grdl-note-label, .rsg-crit-own-note, .grdt-not-scored, .rsg-crit-comment, .grsp-note',
     );
     _unchoose(sec);
   }
@@ -170,7 +193,8 @@
   function _groupRow(sec, ps, cid, a, view, split, rowId) {
     var R = W.GraderGroupRows;
     var menu = ps._grader.rowsMenu || {};
-    var head = sec.querySelector('.grdr-head') || sec.querySelector('.grdl-name-row');
+    var head =
+      sec.querySelector('.grdr-head') || sec.querySelector('.grdl-name-row') || sec.querySelector('.grsp-standard');
     var more = _rowMoreHtml(cid, a, view, split, rowId, menu.row === rowId && !menu.sid);
     if (head && more) head.appendChild(_frag(more));
     _leadApart(sec, cid, a, view, rowId, R.rowFor(cid, a, view, split, rowId));
@@ -190,7 +214,7 @@
       .join('');
     var at =
       sec.querySelector('.rsg-words') ||
-      sec.querySelector('.grdl-controls') ||
+      sec.querySelector(CONTROLS) ||
       sec.querySelector('.gf-grid') ||
       sec.querySelector('.gf-all-apart');
     var block = _frag(
@@ -209,14 +233,9 @@
     body.classList.toggle('gf-blocked', blocked);
     if (blocked) return _say(body, BLOCKED);
     if (!view || !split) return;
-    var unsupported = _unsupported(cid, a);
-    _say(body, ps._grader.rowsNotice || (unsupported ? UNSUPPORTED : ''));
+    _say(body, ps._grader.rowsNotice || '');
     body.querySelectorAll('.grdt-crit[data-critid], .grdl-card[data-tag]').forEach(function (/** @type {any} */ sec) {
       var rowId = sec.dataset.critid || sec.dataset.tag;
-      if (unsupported) {
-        if (split.each[rowId]) _drop(sec, '.grdl-controls');
-        return;
-      }
       if (split.each[rowId]) _eachRow(sec, ps, cid, a, view, rowId);
       else _groupRow(sec, ps, cid, a, view, split, rowId);
     });

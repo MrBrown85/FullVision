@@ -129,7 +129,7 @@
   function _workSubOf(cid, sid, aid) {
     var own = getStudentSubmission(cid, sid, aid);
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
-    if (!group || GraderGroupRows.ownWork(cid, aid)) return GraderGroupRows.asSent(own, group, sid);
+    if (!group) return own;
     var subs = getGroupSubmissions(cid, sid, aid);
     if (!subs.length) return null;
     var first = subs.slice().sort(function (x, y) {
@@ -230,7 +230,7 @@
      photo as. Redrawn only when they change. */
   // html-safe: names and words go through esc; ids are ours
   function _workLineHtml(cid, a, sid) {
-    var sub = _workSubOf(cid, sid, a.id);
+    var sub = GraderGroupRows.ownSub(cid, sid, a.id, _workSubOf(cid, sid, a.id));
     var chip = _workChip(cid, a, sid, sub);
     var html =
       GraderTools.chipHtml(chip.text, _workLineText(cid, a, sid, sub)) +
@@ -263,7 +263,7 @@
   /* The work the pane shows: _workSubOf's, or, while a revision is in and
      First is chosen (S11-F3), the first version. */
   function _workPaneSubOf(cid, sid, aid) {
-    var sub = _workSubOf(cid, sid, aid);
+    var sub = GraderGroupRows.ownSub(cid, sid, aid, _workSubOf(cid, sid, aid));
     var w = pageState._grader && pageState._grader.work;
     if (!w || w.version !== 'first' || !sub || sub.group) return sub;
     var a = _assessmentById(cid, aid);

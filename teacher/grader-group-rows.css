@@ -1,15 +1,15 @@
 /* Group work graded two ways in the grader (docs/plans/graded-for-plan.md, G3; the board Colin approved Dec 2 2026,
    grader.css's .gf-* rules). teacher/grader-group-rows*.js draw it. A row Graded Individually is a grid: the level
-   names once, then a line per member, four equal cells that never move between states. */
+   names once, then a line per member, a cell a level (four, or a rubric's own columns) that never moves. */
 .grader-dialog .gf-grid {
   display: grid;
-  grid-template-columns: 136px repeat(4, minmax(0, 1fr));
+  grid-template-columns: 136px repeat(var(--gf-n, 4), minmax(0, 1fr));
   column-gap: 4px;
   row-gap: 6px;
   align-items: center;
 }
 .grader-dialog .gf-grid.has-more {
-  grid-template-columns: 136px repeat(4, minmax(0, 1fr)) 30px;
+  grid-template-columns: 136px repeat(var(--gf-n, 4), minmax(0, 1fr)) 30px;
 }
 .grader-dialog .gf-line {
   display: contents;
@@ -262,4 +262,64 @@
 .grader-dialog .gf-blocked .grdl-cards {
   opacity: 0.5;
   pointer-events: none;
+}
+/* A rubric with columns of its own (Six-Point): each head its number, then its name (cut short as the grader's own
+   six buttons cut theirs; the whole name is the head's title). */
+.grader-dialog .gf-grid-sub {
+  display: block;
+  font-weight: 500;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grader-dialog .gf-cell-word {
+  position: relative;
+  z-index: 1;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  pointer-events: none;
+}
+/* An Advanced Rubric's checklist on a row graded for each member: whose ticks these are. */
+.grader-dialog .gf-checks-who {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* A Single-Point rubric's Work On and Went Beyond, a pair of boxes for each member. */
+.grader-dialog .gf-notes.is-single {
+  grid-template-columns: 136px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+.grader-dialog .gf-notes.is-single > .gf-notes-name {
+  padding-top: 8px;
+}
+/* Two boxes side by side: two lines at rest, so the hint and a short mark show whole; three while typing. */
+.grader-dialog .gf-notes.is-single .gf-note {
+  height: calc(2 * 1.4em + 16px);
+  overflow-y: auto;
+}
+.grader-dialog .gf-notes.is-single .gf-note:focus {
+  height: calc(3 * 1.4em + 16px);
+}
+.grader-dialog .gf-notes.is-single > .grsp-note-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.grader-dialog .grsp-crit.gf-each {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.grader-dialog .grsp-standard {
+  position: relative;
+}
+.grader-dialog .grsp-standard > .gf-more-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
 }

@@ -88,7 +88,7 @@
     var member = student(cid, workSid(ps)) || st;
     return { st: member, view: { label: displayNameWithLast(member), noPaper: true } };
   }
-  /* The work shown for one member of a One per Group piece (AssignGraderWork._workSubOf): with the grader on a split
+  /* The work shown for one member of a One per Group piece in the grader (ownSub): with the grader on a split
      piece, the member's own send, as sent by them ("Sent by Priya K. Nov 28"); otherwise `own` as before. */
   function ownWork(cid, aid) {
     var g = _ps && _ps._grader;
@@ -97,6 +97,12 @@
   function asSent(own, group, sid) {
     if (!group || !own) return own;
     return Object.assign({}, own, { group: true, sender: sid, noteBy: own.note ? sid : null, own: own });
+  }
+  /* The grader's work for `sid` (its pane and chip, never the Assignments page's lines): `sub` as before, or on a
+     split piece the member's own send. */
+  function ownSub(cid, sid, aid, sub) {
+    if (!sub || !sub.group || !ownWork(cid, aid)) return sub;
+    return asSent(getStudentSubmission(cid, sid, aid), true, sid);
   }
 
   /* ── The members card ─────────────────────────────────────── */
@@ -161,28 +167,27 @@
 
   /* One cell of a member's line. The chosen cell holds the level's − | +; picking it again clears it. */
   // html-safe: the name through esc; ids are ours; levels are numbers
-  function _cellHtml(lv, now, name, locked) {
-    var label = esc(name + ', ' + scoreLevelText(lv, 0));
-    if (now.level !== lv) {
-      return (
-        '<span class="gf-cell" role="gridcell"><button type="button" class="gf-pick" data-gr="level" data-level="' +
-        lv +
-        '" aria-label="' +
-        label +
-        '" aria-pressed="false"' +
-        (locked ? ' disabled' : '') +
-        '></button></span>'
-      );
-    }
+  function _cellHtml(col, now, name, locked) {
+    var label = esc(name + ', ' + col.word);
+    var on = now.k === col.k;
+    var pick =
+      '<button type="button" class="gf-pick" data-gr="level" data-level="' +
+      col.k +
+      '" aria-label="' +
+      label +
+      (on ? ', chosen" aria-pressed="true"' : '" aria-pressed="false"') +
+      (locked ? ' disabled' : '') +
+      '></button>';
+    if (!on) return '<span class="gf-cell" role="gridcell">' + pick + '</span>';
     var step = function (/** @type {number} */ m, /** @type {string} */ mark, /** @type {string} */ word) {
-      var off = locked || normalizeScoreMod(lv, m) !== m;
+      var off = locked || normalizeScoreMod(col.k, m) !== m;
       return (
         '<button type="button" class="gf-step' +
         (now.mod === m ? ' is-on' : '') +
         '" data-gr="mod" data-mod="' +
         m +
         '" aria-label="' +
-        esc(word + ' ' + scoreLevelText(lv, 0) + ', ' + name) +
+        esc(word + ' ' + col.word + ', ' + name) +
         '" aria-pressed="' +
         (now.mod === m) +
         '"' +
@@ -194,22 +199,17 @@
     };
     return (
       '<span class="gf-cell is-on l' +
-      lv +
-      '" role="gridcell"><button type="button" class="gf-pick" data-gr="level" data-level="' +
-      lv +
-      '" aria-label="' +
-      label +
-      ', chosen" aria-pressed="true"' +
-      (locked ? ' disabled' : '') +
-      '></button>' +
-      step(-1, '−', 'Low') +
-      '<span class="gf-cell-sep" aria-hidden="true"></span>' +
-      step(1, '+', 'High') +
+      col.tone +
+      '" role="gridcell">' +
+      pick +
+      (col.steps
+        ? step(-1, '−', 'Low') + '<span class="gf-cell-sep" aria-hidden="true"></span>' + step(1, '+', 'High')
+        : '<span class="gf-cell-word" aria-hidden="true">' + esc(col.head) + '</span>') +
       '</span>'
     );
   }
 
-  /* ⋯ on a line apart: Back to Group Grade. */
+  /* ⋯ on a line apart: Back to Group Grade on <Row>. */
   // html-safe: the name through esc; the icons are fixed
   function _lineMoreHtml(cid, a, rowId, name, open) {
     return (
@@ -225,7 +225,9 @@
           esc(name) +
           '"><button type="button" role="menuitem" data-gr="back">' +
           BACK_ICON +
-          '<span>Back to Group Grade</span></button></div>'
+          '<span>' +
+          esc('Back to Group Grade on ' + rowName(cid, a, rowId)) +
+          '</span></button></div>'
         : '') +
       '</span>'
     );
@@ -237,7 +239,6 @@
   function lineHtml(cid, a, rowId, sid, opts) {
     var st = student(cid, sid);
     var name = opts.label || (st ? displayNameWithLast(st) : '');
-    var now = held(cid, sid, a.id, rowId);
     var locked = isScoreLocked(cid, sid, a.id);
     var face =
       '<span class="student-avatar" style="background:' +
@@ -257,9 +258,9 @@
         face +
         '</button>';
     var more = opts.apart ? _lineMoreHtml(cid, a, rowId, name, !!opts.menu) : '<span aria-hidden="true"></span>';
-    var cells = levelOrderFor(cid)
-      .map(function (/** @type {number} */ lv) {
-        return _cellHtml(lv, now, name, locked);
+    var cells = W.GraderRowKinds.cols(cid, a)
+      .map(function (/** @type {any} */ col) {
+        return _cellHtml(col, W.GraderRowKinds.now(cid, a, sid, rowId), name, locked);
       })
       .join('');
     return (
@@ -279,15 +280,25 @@
   /* A grid: the level names once, then `lines` (lineHtml's). `kind` names it for a screen reader. */
   // html-safe: the row's name through esc; level names are fixed; lines are lineHtml's
   function gridHtml(cid, a, rowId, kind, lines, extra) {
+    var cols = W.GraderRowKinds.cols(cid, a);
     return (
       '<div class="gf-grid' +
       (extra || '') +
-      '" role="grid" aria-label="' +
+      '" role="grid" style="--gf-n:' +
+      cols.length +
+      '" aria-label="' +
       esc(rowName(cid, a, rowId) + ', ' + kind) +
       '"><div class="gf-line gf-head" role="row"><span aria-hidden="true"></span>' +
-      levelOrderFor(cid)
-        .map(function (/** @type {number} */ lv) {
-          return '<span class="gf-grid-head" role="columnheader">' + scoreLevelText(lv, 0) + '</span>';
+      cols
+        .map(function (/** @type {any} */ col) {
+          return (
+            '<span class="gf-grid-head" role="columnheader" title="' +
+            esc(col.word) +
+            '">' +
+            esc(col.head) +
+            (col.sub ? '<span class="gf-grid-sub">' + esc(col.sub) + '</span>' : '') +
+            '</span>'
+          );
         })
         .join('') +
       '<span aria-hidden="true"></span></div>' +
@@ -351,6 +362,7 @@
     lineHtml: lineHtml,
     notesHtml: notesHtml,
     on: on,
+    ownSub: ownSub,
     ownWork: ownWork,
     rowFor: rowFor,
     rowName: rowName,

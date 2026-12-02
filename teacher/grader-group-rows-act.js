@@ -63,11 +63,10 @@
   /* A level in a member's line: picking the one they hold clears it (with Undo), as the grader's levels do. */
   function setLevel(c, sid, rowId, level, sel) {
     if (isScoreLocked(c.cid, sid, c.a.id)) return;
-    var now = W.GraderGroupRows.held(c.cid, sid, c.a.id, rowId);
-    var next = now.level === level ? 0 : level;
+    var next = W.GraderRowKinds.now(c.cid, c.a, sid, rowId).k === level ? 0 : level;
     var before = next ? null : structuredClone(getScores(c.cid));
     c.g.rowsNotice = '';
-    Grader.setLevel(c.cid, sid, c.a.id, rowId, next, 0);
+    W.GraderRowKinds.write(c.cid, c.a, sid, rowId, next);
     refreshSidebarGrades(sid);
     _redraw(sel);
     if (before) _offerUndo(c.cid, 'Score cleared', before, null);
@@ -75,7 +74,7 @@
   /* − or + on the level a member holds; again takes it off. */
   function setMod(c, sid, rowId, mod, sel) {
     var now = W.GraderGroupRows.held(c.cid, sid, c.a.id, rowId);
-    if (!now.level || isScoreLocked(c.cid, sid, c.a.id)) return;
+    if (!now.level || isScoreLocked(c.cid, sid, c.a.id) || W.GraderRowKinds.scaled(c.cid, c.a)) return;
     var next = now.mod === mod ? 0 : mod;
     if (normalizeScoreMod(now.level, next) !== next) return;
     Grader.setPlusMinus(c.cid, sid, c.a.id, rowId, now.level, next);
@@ -96,6 +95,16 @@
     _redraw(ok ? _lineSel(sid, rowId, '.gf-who') : '.gf-refused');
   }
 
+  /* What `sid` holds on `rowId`, in words: "Developing +", or a rubric's own column ("5 Proficient"). */
+  function _markWords(c, sid, rowId) {
+    var rubric = W.GraderRowKinds.scaled(c.cid, c.a);
+    if (rubric) {
+      var k = W.GraderRowKinds.now(c.cid, c.a, sid, rowId).k;
+      return k ? W.RubricScale.label(rubric, k) : '';
+    }
+    var held = W.GraderGroupRows.held(c.cid, sid, c.a.id, rowId);
+    return scoreLevelText(held.level, held.mod);
+  }
   /* What Back to Group Grade on one row would move, as a sentence: "Jordan’s Developing on Simulation becomes
      Group 2’s Proficient." '' when nothing would (then it is not asked). */
   function backWordsOnRow(c, sid, rowId) {
@@ -103,11 +112,9 @@
     if (!from || _groupRowValue(c.cid, c.a, from, rowId) === _groupRowValue(c.cid, c.a, sid, rowId)) return '';
     var R = W.GraderGroupRows;
     var row = R.rowName(c.cid, c.a, rowId);
-    var mine = R.held(c.cid, sid, c.a.id, rowId);
-    var theirs = R.held(c.cid, from, c.a.id, rowId);
     var first = _name(c.cid, sid, false);
-    var was = scoreLevelText(mine.level, mine.mod);
-    var will = scoreLevelText(theirs.level, theirs.mod);
+    var was = _markWords(c, sid, rowId);
+    var will = _markWords(c, from, rowId);
     if (!was) return first + ' takes ' + c.view.label + '’s ' + (will || 'mark') + ' on ' + row + '.';
     if (was === will) return first + '’s comments on ' + row + ' become ' + c.view.label + '’s.';
     return first + '’s ' + was + ' on ' + row + ' becomes ' + c.view.label + '’s ' + (will || 'blank row') + '.';
@@ -116,6 +123,7 @@
   function back(c, sid, rowId) {
     c.g.rowsMenu = null;
     var aid = c.a.id;
+    var row = W.GraderGroupRows.rowName(c.cid, c.a, rowId);
     var go = function () {
       var before = structuredClone(getScores(c.cid));
       var ticks = getRubricCheckIds(c.cid, sid, aid).slice();
@@ -127,7 +135,7 @@
       c.g.rowsNotice = '';
       refreshSidebarGrades(sid);
       _redraw(null);
-      _offerUndo(c.cid, _name(c.cid, sid, true) + ' Back to Group Grade', before, function () {
+      _offerUndo(c.cid, _name(c.cid, sid, true) + ' Back to Group Grade on ' + row, before, function () {
         Grader.apartOnRow(c.cid, aid, sid, rowId, true);
         var now = getRubricCheckIds(c.cid, sid, aid);
         var a = _assessmentById(c.cid, aid);
@@ -140,7 +148,7 @@
     };
     var words = backWordsOnRow(c, sid, rowId);
     if (!words) return go();
-    showConfirm('Back to Group Grade?', words, 'Back to Group Grade', 'primary', go);
+    showConfirm('Back to Group Grade on ' + row + '?', words, 'Back to Group Grade', 'primary', go);
   }
 
   /* The whole-student Back to Group Grade's sentence (AssignGraderParts): on a piece whose rows split, the rows
@@ -209,12 +217,10 @@
     if (!c) return;
     var sid = box.dataset.sid;
     var rowId = box.dataset.row;
-    var text = box.value.trim();
-    var crit = _rubricCriterionById(c.cid, c.a, rowId);
-    var was = (crit ? getRubricCriterionOwn(c.cid, sid, c.a.id, crit) : getTagComment(c.cid, sid, c.a.id, rowId)) || '';
-    if (text === was.trim()) return;
-    if (crit) Grader.setCriterionOwn(c.cid, sid, c.a.id, rowId, text);
-    else Grader.setCompetencyComment(c.cid, sid, c.a.id, rowId, text);
+    var kind = box.dataset.grNote || 'own';
+    if (kind === 'own' && !_rubricCriterionById(c.cid, c.a, rowId)) kind = 'tag';
+    if (!W.GraderRowKinds.saveNote(c.cid, c.a, sid, rowId, kind, box.value.trim())) return;
+    if (kind === 'work' || kind === 'beyond') return;
     var sec = box.closest('.gf-each');
     var chip = sec && sec.querySelector('.rsg-crit-comment');
     if (chip)
@@ -247,11 +253,23 @@
     to.scrollIntoView({ block: 'nearest' });
   }
 
+  /* A box on a member's own checklist: their tick, their level. */
+  function _onTick(e) {
+    var box = e.target;
+    if (!box || !box.matches || !box.matches('input[data-gr-tick]')) return;
+    var c = _ctx();
+    if (!c) return;
+    var sid = box.dataset.sid;
+    var id = box.dataset.grTick;
+    c.g.rowsNotice = '';
+    if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row, id, box.checked)) box.checked = !box.checked;
+    _redraw('input[data-gr-tick="' + CSS.escape(id) + '"][data-sid="' + CSS.escape(sid) + '"]');
+  }
   function _onKey(e) {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
     if (!t || !t.closest || /^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName)) return;
-    var level = ['1', '2', '3', '4'].indexOf(e.key) + 1;
+    var level = /^[1-6]$/.test(e.key) ? Number(e.key) : 0;
     var mod = e.key === '+' || e.key === '=' ? 1 : e.key === '-' || e.key === '_' ? -1 : 0;
     // Rows that cannot be read take no keys (the copy would not reach the group).
     if (t.closest('.gf-blocked') && (level || mod)) return e.preventDefault();
@@ -285,6 +303,7 @@
       e.preventDefault();
       return _step(c, t, e.key === 'ArrowDown');
     }
+    if (level) level = W.GraderRowKinds.keyOf(c.cid, c.a, e.key);
     if (!(level || mod) || !(line || each)) return;
     e.preventDefault();
     var sid = line ? line.dataset.sid : W.GraderGroupRows.workSid(_ps);
@@ -302,6 +321,7 @@
     _bound.add(dialog);
     dialog.addEventListener('click', _onClick);
     dialog.addEventListener('focusout', _onFocusOut);
+    dialog.addEventListener('change', _onTick);
     dialog.addEventListener('keydown', _onKey);
   }
 
