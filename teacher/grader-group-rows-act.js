@@ -11,6 +11,8 @@
   var W = /** @type {any} */ (window);
   /** The Assignments page's state, handed over by each draw. @type {any} */
   var _ps = null;
+  /** The dialogs listened to: kept off the markup, which stays as it was. */
+  var _bound = new WeakSet();
 
   /* The grader on a group whose rows split, or null. */
   function _ctx() {
@@ -84,7 +86,7 @@
   /* Grade <Name> Separately on one row: they keep what they hold and are marked on their own for it. */
   function apart(c, sid, rowId) {
     c.g.rowsMenu = null;
-    var ok = setApartOnRow(c.cid, c.a.id, sid, rowId, true);
+    var ok = Grader.apartOnRow(c.cid, c.a.id, sid, rowId, true);
     c.g.rowsNotice = ok
       ? ''
       : _name(c.cid, sid, true) +
@@ -117,7 +119,7 @@
     var go = function () {
       var before = structuredClone(getScores(c.cid));
       var ticks = getRubricCheckIds(c.cid, sid, aid).slice();
-      if (!setApartOnRow(c.cid, aid, sid, rowId, false)) {
+      if (!Grader.apartOnRow(c.cid, aid, sid, rowId, false)) {
         c.g.rowsNotice =
           _name(c.cid, sid, true) + ' could not go back to the group’s grade. Close the grader and try again.';
         return _redraw('.gf-refused');
@@ -126,13 +128,13 @@
       refreshSidebarGrades(sid);
       _redraw(null);
       _offerUndo(c.cid, _name(c.cid, sid, true) + ' Back to Group Grade', before, function () {
-        setApartOnRow(c.cid, aid, sid, rowId, true);
+        Grader.apartOnRow(c.cid, aid, sid, rowId, true);
         var now = getRubricCheckIds(c.cid, sid, aid);
         var a = _assessmentById(c.cid, aid);
         now.concat(ticks).forEach(function (/** @type {string} */ id) {
           if (_groupCheckRow(c.cid, a, id) !== rowId) return;
           var want = ticks.indexOf(id) >= 0;
-          if (want !== now.indexOf(id) >= 0) setRubricCheck(c.cid, sid, aid, id, want);
+          if (want !== now.indexOf(id) >= 0) Grader.setTick(c.cid, sid, aid, id, want);
         });
       });
     };
@@ -296,8 +298,8 @@
   /* Once for each grader dialog; `ps` is kept fresh by every draw. */
   function bind(dialog, ps) {
     _ps = ps;
-    if (dialog.dataset.gfBound) return;
-    dialog.dataset.gfBound = '1';
+    if (_bound.has(dialog)) return;
+    _bound.add(dialog);
     dialog.addEventListener('click', _onClick);
     dialog.addEventListener('focusout', _onFocusOut);
     dialog.addEventListener('keydown', _onKey);

@@ -162,7 +162,7 @@
   /* One cell of a member's line. The chosen cell holds the level's − | +; picking it again clears it. */
   // html-safe: the name through esc; ids are ours; levels are numbers
   function _cellHtml(lv, now, name, locked) {
-    var label = esc(name + ', ' + PROF_LABELS[lv]);
+    var label = esc(name + ', ' + scoreLevelText(lv, 0));
     if (now.level !== lv) {
       return (
         '<span class="gf-cell" role="gridcell"><button type="button" class="gf-pick" data-gr="level" data-level="' +
@@ -182,7 +182,7 @@
         '" data-gr="mod" data-mod="' +
         m +
         '" aria-label="' +
-        esc(word + ' ' + PROF_LABELS[lv] + ', ' + name) +
+        esc(word + ' ' + scoreLevelText(lv, 0) + ', ' + name) +
         '" aria-pressed="' +
         (now.mod === m) +
         '"' +
@@ -287,7 +287,7 @@
       '"><div class="gf-line gf-head" role="row"><span aria-hidden="true"></span>' +
       levelOrderFor(cid)
         .map(function (/** @type {number} */ lv) {
-          return '<span class="gf-grid-head" role="columnheader">' + PROF_LABELS[lv] + '</span>';
+          return '<span class="gf-grid-head" role="columnheader">' + scoreLevelText(lv, 0) + '</span>';
         })
         .join('') +
       '<span aria-hidden="true"></span></div>' +

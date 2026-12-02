@@ -50,7 +50,10 @@ test("grading the group copies the group's criterion, never a member's own", asy
   await expect(dialog.locator('.grader-student')).toHaveText('Group 1');
 
   await dialog.locator(`[data-action="graderLevel"][data-critid="${info.group}"][data-level="4"]`).click();
-  await dialog.locator(`[data-action="graderLevel"][data-critid="${info.own}"][data-level="2"]`).click();
+  // The Each Student criterion is a grid, a line per member (G3): the first member's Developing.
+  await dialog
+    .locator(`.gf-line[data-sid="${info.ids[0]}"][data-row="${info.own}"] [data-gr="level"][data-level="2"]`)
+    .click();
 
   // The group's criterion reached every member of Group 1, and no one in Group 2.
   for (const sid of info.ids.slice(0, 4)) expect(await levelOn(page, info, sid, info.group)).toBe(4);

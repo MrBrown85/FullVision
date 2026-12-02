@@ -303,6 +303,13 @@ describe('Grader: each action passes through to one data.js writer', () => {
       [CID, 'talk', 's1', false],
       [CID, 's1', 'talk', 'backToGroupGrade'],
     ],
+    [
+      'apartOnRow',
+      [CID, 'talk', 's1', 't1', true],
+      'setApartOnRow',
+      [CID, 'talk', 's1', 't1', true],
+      [CID, 's1', 'talk', 'apartOnRow'],
+    ],
     // The Assignments page (S1-T3).
     [
       'undoMissing',

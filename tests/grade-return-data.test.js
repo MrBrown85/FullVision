@@ -1815,6 +1815,7 @@ describe('the grader’s gradebook, phone and Assignments page actions follow th
       'setDibels',
       'gradeSeparately',
       'backToGroupGrade',
+      'apartOnRow',
       'undo',
       'returnGrades',
       // Return for Revision and Take Back (S11): tests/grader-revision.test.js walks them.

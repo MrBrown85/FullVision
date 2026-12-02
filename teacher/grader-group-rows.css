@@ -166,10 +166,6 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--divider-subtle);
 }
-.grader-dialog .gf-each .gf-grid,
-.grader-dialog .gf-each .gf-notes {
-  margin-top: var(--space-3);
-}
 /* A comment for each member on a row Graded Individually. */
 .grader-dialog .gf-notes {
   display: grid;
