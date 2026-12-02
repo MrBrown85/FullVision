@@ -260,6 +260,30 @@ const WRITER_SCENARIOS = {
     if (on) expect(state('s2', 'talk')).toBe('draft');
     if (on) expect(row('s2', 'talk').returned_copy).toEqual(three);
   },
+  setRowForEachStudent(on) {
+    // A row for Each Student: a mark on it is the student's alone, and setting it changes no grade.
+    expect(setRowForEachStudent(CID, 'talk', 't1', true)).toBe(true);
+    level('s1', 'talk', 't1', 3);
+    if (on) expect([state('s1', 'talk'), state('s2', 'talk')]).toEqual(['draft', null]);
+    give('talk', 's1');
+    // Back to The Group: the member with nothing on the row takes the mark, as a draft.
+    expect(setRowForEachStudent(CID, 'talk', 't1', false)).toBe(true);
+    expect(getScores(CID).s2.map(e => e.score)).toEqual([3]);
+    if (on) expect([state('s1', 'talk'), state('s2', 'talk')]).toEqual(['returned', 'draft']);
+  },
+  setApartOnRow(on) {
+    level('s1', 'talk', 't1', 3);
+    give('talk', 's1', 's2');
+    // Apart changes no grade, and the group's next mark does not reach them.
+    expect(setApartOnRow(CID, 'talk', 's2', 't1', true)).toBe(true);
+    if (on) expect(state('s2', 'talk')).toBe('returned');
+    level('s1', 'talk', 't1', 4);
+    if (on) expect([state('s1', 'talk'), state('s2', 'talk')]).toEqual(['draft', 'returned']);
+    // Back with the group on the row: they take its mark, which waits; they keep what they were given.
+    expect(setApartOnRow(CID, 'talk', 's2', 't1', false)).toBe(true);
+    if (on) expect(state('s2', 'talk')).toBe('draft');
+    if (on) expect(row('s2', 'talk').returned_copy).toEqual(three);
+  },
   saveScores(on) {
     // A fill: several students at once.
     const scores = getScores(CID);

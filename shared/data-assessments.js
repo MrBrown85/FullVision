@@ -175,6 +175,7 @@ function _assessmentFieldsAgree(list) {
 
 function saveAssessments(cid, arr) {
   _assessmentFieldsAgree(arr);
+  _tidyGroupRows(cid, arr); // row ids and students no longer on the piece come off (shared/data-group-rows.js)
   var prev = _loadPersistedCourseFieldSnapshot(
     'assessments',
     cid,
@@ -280,6 +281,7 @@ function _assessmentChanged(a, b) {
     (a.groupCount || 0) !== (b.groupCount || 0) ||
     JSON.stringify(a.gradedSeparately || []) !== JSON.stringify(b.gradedSeparately || []) ||
     JSON.stringify(a.groupGradeAside || {}) !== JSON.stringify(b.groupGradeAside || {}) ||
+    _groupRowsSig(a) !== _groupRowsSig(b) ||
     (a.maxPoints || 0) !== (b.maxPoints || 0) ||
     (a.weight || 1) !== (b.weight || 1) ||
     (a.evidenceType || '') !== (b.evidenceType || '') ||
@@ -313,16 +315,13 @@ function _collabConfigFromAssessment(a) {
   var config = {};
   if (a && Array.isArray(a.pairs) && a.pairs.length) config.pairs = a.pairs;
   if (a && Array.isArray(a.groups) && a.groups.length) config.groups = a.groups;
-  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) {
-    config.excludedStudents = a.excludedStudents;
-  }
+  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
   // The group panel's Number of Groups, kept even before any groups are made.
   if (_canonicalCollabModeFromAssessment(a) === 'groups' && a.groupCount > 0) config.groupCount = a.groupCount;
-  if (a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.length) {
-    config.gradedSeparately = a.gradedSeparately;
-  }
+  if (a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.length) config.gradedSeparately = a.gradedSeparately;
   // The group's grade, kept while every member is Missing or Excused.
   if (a && a.groupGradeAside && Object.keys(a.groupGradeAside).length) config.groupGradeAside = a.groupGradeAside;
+  if (a) _groupRowsIntoConfig(a, config); // the rows graded for each student, and members apart on one (data-group-rows.js)
   return Object.keys(config).length ? config : null;
 }
 

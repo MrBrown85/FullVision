@@ -3473,8 +3473,7 @@ function _assessmentFromDetail(existing, detail) {
     if (a.collab_config.excludedStudents) next.excludedStudents = a.collab_config.excludedStudents;
     if (a.collab_config.groupCount) next.groupCount = a.collab_config.groupCount;
     if (a.collab_config.gradedSeparately) next.gradedSeparately = a.collab_config.gradedSeparately;
-    if (a.collab_config.groupGradeAside) next.groupGradeAside = a.collab_config.groupGradeAside;
-    else delete next.groupGradeAside;
+    _groupKeysFromConfig(next, a.collab_config); // groupGradeAside, eachStudent, apart (shared/data-group-rows.js)
   }
   // The server's list is the truth, empty included: an assessment whose last
   // competency was unlinked has none.
@@ -3915,7 +3914,7 @@ function _v2GradebookToCache(cid, payload) {
     if (collabConfig.excludedStudents) assessment.excludedStudents = collabConfig.excludedStudents;
     if (collabConfig.groupCount) assessment.groupCount = collabConfig.groupCount;
     if (collabConfig.gradedSeparately) assessment.gradedSeparately = collabConfig.gradedSeparately;
-    if (collabConfig.groupGradeAside) assessment.groupGradeAside = collabConfig.groupGradeAside;
+    _groupKeysFromConfig(assessment, collabConfig);
     return assessment;
   });
 
@@ -6069,7 +6068,8 @@ function canSetAssignmentStatus(cid, sid, aid, status) {
   // A linked group member's score is the group's copy; Missing or Excused
   // sets it aside (setAssignmentStatus, Group grading). A grade of their own
   // is held to the rule like anyone's.
-  if (isLinkedGroupMember(cid, aid, sid) && _holdsGroupCopy(cid, aid, sid)) return true;
+  if (isLinkedGroupMember(cid, aid, sid) && _holdsGroupCopy(cid, aid, sid) && !_ownGroupRowsHeld(cid, aid, sid))
+    return true;
   return !hasScoreOrFeedback(cid, sid, aid);
 }
 /* The other half of the rule: Missing or Excused work takes no score. A
@@ -8097,12 +8097,13 @@ function backToGroupGradeSource(cid, aid, sid) {
 function _groupGradeHolder(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   var scores = getScores(cid);
+  var split = _groupRowSplit(cid, a); // shared/data-group-rows.js: the rows that are a member's own
   var peers = _linkedGroupPeers(cid, a, sid).filter(function (m) {
     return !isGroupWithheld(cid, m, aid);
   });
   return (
     peers.find(function (m) {
-      return !_groupGradeEmpty(scores, a, m);
+      return !_groupGradeEmpty(scores, a, m, _groupRowSkip(split, sid, m));
     }) ||
     peers[0] ||
     null
@@ -8114,37 +8115,19 @@ function _holdsGroupCopy(cid, aid, sid) {
   var from = _groupGradeHolder(cid, aid, sid);
   if (!from) return true;
   var scores = getScores(cid);
-  return _groupGradeKey(scores, sid, aid) === _groupGradeKey(scores, from, aid);
+  var skip = _groupRowSkip(_groupRowSplit(cid, _assessmentById(cid, aid)), sid, from);
+  return _groupGradeKey(scores, sid, aid, skip) === _groupGradeKey(scores, from, aid, skip);
 }
 
 var _groupWriteDepth = 0;
 
-/* What a member's grade on `aid` is, for telling whether it changed. */
-function _groupGradeKey(scores, sid, aid) {
-  return JSON.stringify(
-    (scores[sid] || [])
-      .filter(function (e) {
-        return e && e.assessmentId === aid;
-      })
-      .map(function (e) {
-        return [e.tagId, e.score, e.mod || 0, e.note || '', e.critNote || '', e.critBeyond || ''];
-      })
-      .sort(),
-  );
-}
-/* True when `sid` has nothing on `aid`: no score, mark or comment. */
-function _groupGradeEmpty(scores, a, sid) {
-  return !(scores[sid] || []).some(function (e) {
-    return e && e.assessmentId === a.id && (isScoreEntered(a, e) || !!e.note || !!e.critNote || !!e.critBeyond);
-  });
-}
-
 /* Copy `sid`'s grade on `aid` to the other linked members who aren't
    Missing or Excused (or only to `onlyTo`). With `prior`, `sid`'s grade
-   before this write, a member whose grade matched neither it nor nothing
-   had a grade of their own: they move to Graded Separately instead of
-   being written over. Nothing is copied from a member who is graded
-   separately, Missing or Excused. */
+   before this write (_groupGradeSnap), a member whose grade matched neither
+   it nor nothing had a grade of their own: they move to Graded Separately
+   instead of being written over. Nothing is copied from a member who is
+   graded separately, Missing or Excused. Only the rows that are the group's
+   for both are copied and compared (shared/data-group-rows.js). */
 function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
   var a = _assessmentById(cid, aid);
   if (!a || !isLinkedGroupMember(cid, aid, sid) || isGroupWithheld(cid, sid, aid) || !_onRoster(cid, sid)) return;
@@ -8155,11 +8138,10 @@ function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
   _groupWriteDepth++;
   try {
     var scores = getScores(cid);
-    var sourceKey = _groupGradeKey(scores, sid, aid);
+    var split = _groupRowSplit(cid, a);
     if (prior != null) {
       var own = targets.filter(function (m) {
-        var key = _groupGradeKey(scores, m, aid);
-        return key !== sourceKey && key !== prior && !_groupGradeEmpty(scores, a, m);
+        return _hasOwnGroupGrade(scores, a, sid, m, prior, _groupRowSkip(split, sid, m));
       });
       if (own.length) {
         var assessments = getAssessments(cid);
@@ -8183,12 +8165,13 @@ function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
     });
     var changed = false;
     targets.forEach(function (m) {
-      if (_groupGradeKey(scores, m, aid) === sourceKey) return;
+      var skip = _groupRowSkip(split, sid, m);
+      if (_groupGradeKey(scores, m, aid, skip) === _groupGradeKey(scores, sid, aid, skip)) return;
       // The diff save sends values and new comments but not cleared ones,
       // so a comment the source no longer has is cleared first.
       if (getScoreComment(cid, m, aid) && !getScoreComment(cid, sid, aid)) saveScoreComment(cid, m, aid, '');
       (scores[m] || []).forEach(function (e) {
-        if (!e || e.assessmentId !== aid) return;
+        if (!e || e.assessmentId !== aid || (skip && skip[e.tagId])) return;
         var src = bySourceTag[e.tagId] || {};
         ['critNote', 'critBeyond'].forEach(function (field) {
           if (!e[field] || src[field]) return;
@@ -8197,20 +8180,11 @@ function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
         });
       });
       scores = getScores(cid);
-      _replaceGroupEntries(cid, scores, a, m, source);
+      _replaceGroupEntries(cid, scores, a, m, source, skip);
       changed = true;
     });
     if (changed) saveScores(cid, scores);
-    var checks = getRubricCheckIds(cid, sid, aid);
-    targets.forEach(function (m) {
-      var mine = getRubricCheckIds(cid, m, aid);
-      checks.forEach(function (id) {
-        if (mine.indexOf(id) < 0) setRubricCheck(cid, m, aid, id, true);
-      });
-      mine.forEach(function (id) {
-        if (checks.indexOf(id) < 0) setRubricCheck(cid, m, aid, id, false);
-      });
-    });
+    _syncGroupChecks(cid, a, sid, targets, split);
     if (changed) _broadcastChange(cid, 'scores');
   } finally {
     _groupWriteDepth--;
@@ -8223,7 +8197,8 @@ function _syncGroupFrom(cid, aid, sid, prior, onlyTo) {
 function _copyGroupGradeTo(cid, aid, sid) {
   var from = backToGroupGradeSource(cid, aid, sid);
   var a = _assessmentById(cid, aid);
-  if ((!from || _groupGradeEmpty(getScores(cid), a, from)) && _restoreGroupGradeAside(cid, aid, sid)) return;
+  var skip = _groupRowSkip(_groupRowSplit(cid, a), sid, from);
+  if ((!from || _groupGradeEmpty(getScores(cid), a, from, skip)) && _restoreGroupGradeAside(cid, aid, sid)) return;
   if (from) _syncGroupFrom(cid, aid, from, null, sid);
 }
 
@@ -8263,14 +8238,15 @@ function _restoreGroupGradeAside(cid, aid, sid) {
   });
   var a = _assessmentById(cid, aid);
   var scores = getScores(cid);
-  if (!holder || !_groupGradeEmpty(scores, a, sid)) return false;
+  var own = _groupRowSkip(_groupRowSplit(cid, a), sid, sid); // the rows that are sid's own stay as they are
+  if (!holder || !_groupGradeEmpty(scores, a, sid, own)) return false;
   var saved = at.stored.groupGradeAside[holder];
   _groupWriteDepth++;
   try {
-    _replaceGroupEntries(cid, scores, a, sid, saved.entries || []);
+    _replaceGroupEntries(cid, scores, a, sid, saved.entries || [], own);
     saveScores(cid, scores);
     (saved.checks || []).forEach(function (id) {
-      setRubricCheck(cid, sid, aid, id, true);
+      if (!own || !own[_groupCheckRow(cid, a, id)]) setRubricCheck(cid, sid, aid, id, true);
     });
   } finally {
     _groupWriteDepth--;
@@ -8280,73 +8256,21 @@ function _restoreGroupGradeAside(cid, aid, sid) {
   return true;
 }
 
-/* `m`'s entries for `aid` become `entries`. A Note for the Report stays on
-   them, or on an empty entry when there are none. */
-function _replaceGroupEntries(cid, scores, a, m, entries) {
-  var aid = a.id;
-  _scoresApart['gb-scores-' + cid] = true; // memory changes here; the save comes later
-  var reportNote = getScoreReportNote(cid, m, aid);
-  // The member's own lines (critOwn) are theirs: kept, never copied.
-  var own = {};
-  (scores[m] || []).forEach(function (e) {
-    if (e && e.assessmentId === aid && e.critOwn) own[e.tagId] = e.critOwn;
-  });
-  var next = entries.map(function (e) {
-    var copy = _cloneValue(e);
-    copy.id = m + ':' + aid + ':' + e.tagId;
-    if (reportNote) copy.reportNote = reportNote;
-    else delete copy.reportNote;
-    if (own[e.tagId]) copy.critOwn = own[e.tagId];
-    else delete copy.critOwn;
-    delete own[e.tagId];
-    return copy;
-  });
-  Object.keys(own).forEach(function (tid) {
-    next.push({
-      id: m + ':' + aid + ':' + tid,
-      assessmentId: aid,
-      tagId: tid,
-      score: 0,
-      date: a.date || courseToday(cid),
-      type: scoreTypeFor(a),
-      note: '',
-      critOwn: own[tid],
-      created: new Date().toISOString(),
-    });
-  });
-  if (!next.length && reportNote) {
-    var key = _noteOnlyScoreKey(cid, a);
-    next.push({
-      id: m + ':' + aid + ':' + key,
-      assessmentId: aid,
-      tagId: key,
-      score: isPointsScored(a) ? null : 0,
-      date: a.date || courseToday(cid),
-      type: scoreTypeFor(a),
-      note: '',
-      reportNote: reportNote,
-      created: new Date().toISOString(),
-    });
-  }
-  scores[m] = (scores[m] || [])
-    .filter(function (e) {
-      return !(e && e.assessmentId === aid);
-    })
-    .concat(next);
-}
-
-/* Remove `sid`'s copy of the group grade on `aid`. When nobody else holds
-   it, it is set aside first. */
+/* Remove `sid`'s copy of the group grade on `aid` (the group's rows only;
+   their own rows stay). When nobody else holds it, it is set aside first. */
 function _clearGroupCopy(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   if (!a) return;
-  var checks = getRubricCheckIds(cid, sid, aid);
+  var split = _groupRowSplit(cid, a);
+  var own = _groupRowSkip(split, sid, sid);
+  var checks = _groupCheckIds(cid, a, sid, own);
   var from = _groupGradeHolder(cid, aid, sid);
   var held = getScores(cid);
-  if ((!from || _groupGradeEmpty(held, a, from)) && (!_groupGradeEmpty(held, a, sid) || checks.length)) {
+  var fromEmpty = !from || _groupGradeEmpty(held, a, from, _groupRowSkip(split, sid, from));
+  if (fromEmpty && (!_groupGradeEmpty(held, a, sid, own) || checks.length)) {
     var entries = (held[sid] || [])
       .filter(function (e) {
-        return e && e.assessmentId === aid;
+        return e && e.assessmentId === aid && !(own && own[e.tagId]);
       })
       .map(function (e) {
         var copy = _cloneValue(e);
@@ -8360,11 +8284,11 @@ function _clearGroupCopy(cid, aid, sid) {
   try {
     if (getScoreComment(cid, sid, aid)) saveScoreComment(cid, sid, aid, '');
     var scores = getScores(cid);
-    if (_groupGradeKey(scores, sid, aid) !== '[]') {
-      _replaceGroupEntries(cid, scores, a, sid, []);
+    if (own || _groupGradeKey(scores, sid, aid) !== '[]') {
+      _replaceGroupEntries(cid, scores, a, sid, [], own);
       saveScores(cid, scores);
     }
-    getRubricCheckIds(cid, sid, aid).forEach(function (id) {
+    _groupCheckIds(cid, a, sid, own).forEach(function (id) {
       setRubricCheck(cid, sid, aid, id, false);
     });
   } finally {
@@ -8394,7 +8318,7 @@ function setGradedSeparately(cid, aid, sid, on) {
    the student's grade is copied to the rest of their group. */
 function _groupWrite(cid, sid, aid, write, args) {
   var outer = _groupWriteDepth === 0;
-  var prior = outer && isLinkedGroupMember(cid, aid, sid) ? _groupGradeKey(getScores(cid), sid, aid) : null;
+  var prior = outer && isLinkedGroupMember(cid, aid, sid) ? _groupGradeSnap(getScores(cid), sid, aid) : null;
   _groupWriteDepth++;
   var out;
   try {
@@ -8444,7 +8368,7 @@ function _groupGradesIn(cid, scores) {
     ((a.collaboration === 'pair' ? a.pairs : a.groups) || []).forEach(function (members) {
       (members || []).forEach(function (sid) {
         if (!isGradedSeparately(a, sid) && _onRoster(cid, sid))
-          linked.push({ aid: a.id, sid: sid, group: members, key: _groupGradeKey(scores || {}, sid, a.id) });
+          linked.push({ aid: a.id, sid: sid, group: members, snap: _groupGradeSnap(scores || {}, sid, a.id) });
       });
     });
   });
@@ -8456,9 +8380,9 @@ function _syncChangedGroups(cid, before, scores) {
   var synced = [];
   before.forEach(function (l) {
     if (synced.indexOf(l.group) >= 0 || isGroupWithheld(cid, l.sid, l.aid)) return;
-    if (_groupGradeKey(scores, l.sid, l.aid) === l.key) return;
+    if (_groupGradeKey(scores, l.sid, l.aid) === _groupPriorKey(l.snap, l.aid)) return;
     synced.push(l.group);
-    _syncGroupFrom(cid, l.aid, l.sid, l.key);
+    _syncGroupFrom(cid, l.aid, l.sid, l.snap);
   });
 }
 
