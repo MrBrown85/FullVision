@@ -176,6 +176,9 @@
   justify-self: start;
   transform: translateX(-50%);
 }
+.acal-hdl.is-edge {
+  transform: none;
+}
 .acal-hdl::after {
   content: '';
   position: absolute;

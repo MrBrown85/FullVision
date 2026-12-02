@@ -118,7 +118,12 @@
   /** @param {number} ws @param {any[]} pieces @param {any} v */
   function weekHtml(ws, pieces, v) {
     var drag = v.drag || null;
-    var lay = _L().weekRows(pieces, ws, { open: v.open, sel: v.sel, memo: drag ? drag.memo : {} });
+    var lay = _L().weekRows(pieces, ws, {
+      open: v.open,
+      sel: v.sel,
+      lift: drag && drag.id,
+      memo: drag ? drag.memo : {},
+    });
     var days = '';
     for (var n = ws; n < ws + 7; n++) days += dayHtml(n, v);
     var ghost = drag && drag.from ? _ghost(drag, ws, v.grid.end) : '';

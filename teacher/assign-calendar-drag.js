@@ -22,7 +22,7 @@
 
   /**
    * @typedef {{ id: string, kind: string, x: number, y: number, pointer: number, piece: any,
-   *   on: boolean, day0: number | null, delta: number, out: boolean, memo: Record<string, number>,
+   *   on: boolean, drawn: boolean, day0: number | null, delta: number, out: boolean, memo: Record<string, number>,
    *   cells: { day: number, l: number, r: number, t: number, b: number }[], weeks: string[] }} Drag
    */
   /** @type {Drag | null} */
@@ -57,6 +57,7 @@
       pointer: e.pointerId,
       piece: piece,
       on: false,
+      drawn: false,
       day0: null,
       delta: 0,
       out: false,
@@ -94,8 +95,10 @@
         b: r.bottom,
       };
     });
-    d.day0 = _dayAt(d, d.x, d.y);
-    if (d.kind === 'setdue') d.day0 = d.piece.a;
+    // A handle starts from its own day (it sits on that day's edge); the bar from the day pressed.
+    var p = d.piece;
+    var own = { a: p.a, d: p.d, u: p.until != null ? p.until : p.close, setdue: p.a };
+    d.day0 = d.kind in own ? own[/** @type {'a'} */ (d.kind)] : _dayAt(d, d.x, d.y);
     // Each piece's row as drawn now: it keeps it until the drag ends.
     var st = _C().state();
     G.AssignCalendarDraw.weeksHtml(st.pieces, Object.assign({}, st.view, { drag: { memo: d.memo } }));
@@ -123,7 +126,8 @@
     var at = _dayAt(d, e.clientX, e.clientY);
     var out = at == null || d.day0 == null;
     var delta = out ? 0 : /** @type {number} */ (at) - /** @type {number} */ (d.day0);
-    if (out !== d.out || delta !== d.delta || !d.weeks.length) {
+    if (out !== d.out || delta !== d.delta || !d.drawn) {
+      d.drawn = true;
       d.out = out;
       d.delta = delta;
       _preview(d);

@@ -58,12 +58,15 @@
   }
 
   // html-safe: the words are fixed words and dates; the id through esc
-  /** @param {any} piece @param {any[]} h @param {number} p */
-  function _handleHtml(piece, h, p) {
+  /** @param {any} piece @param {any[]} h @param {number} p @param {number} ws */
+  function _handleHtml(piece, h, p, ws) {
     var esc = G.esc;
+    // On the week's own edge a handle sits just inside it, where it can be grabbed.
+    var edge = (h[0] === 'a' && h[1] === ws) || (h[0] !== 'a' && h[1] === ws + 6) ? ' is-edge' : '';
     return (
       '<button type="button" class="acal-hdl acal-hdl-' +
       h[0] +
+      edge +
       '" data-acal-hdl="' +
       h[0] +
       '" data-aid="' +
@@ -82,25 +85,10 @@
     );
   }
 
-  /* One piece in one week. v: { sel, lift, ghost } (the selected piece's
-     id, the dragged piece's id, and whether this is its old place). */
-  // html-safe: the title and id through esc; the style is numbers and rgb() of numbers
-  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws @param {number} gridEnd @param {{ sel?: string | null, lift?: string | null, ghost?: boolean }} v */
-  function html(at, ws, gridEnd, v) {
-    var piece = at.piece;
-    var esc = G.esc;
-    var bits = _L().parts(piece, ws, gridEnd);
-    var last = bits[bits.length - 1];
-    var sel = piece.id === v.sel && !v.ghost;
-    var inner = bits
-      .map(function (/** @type {any} */ b) {
-        var span = 'grid-column:' + (b.p - at.p + 1) + ' / ' + (b.q - at.p + 2);
-        return '<span class="acal-' + b.kind + '" style="' + span + '"></span>';
-      })
-      .join('');
-    var shape =
-      (bits[0].start ? ' is-start' : '') + (last.end === 'round' ? ' is-end' : last.end === 'open' ? ' is-open' : '');
-    var style =
+  /* Where a piece sits on the week's grid, the columns it repeats, its colour. */
+  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws */
+  function _place(at, ws) {
+    return (
       'grid-column:' +
       (at.p - ws + 1) +
       ' / ' +
@@ -110,37 +98,30 @@
       ';grid-template-columns:' +
       cols(at.p, at.q) +
       ';--acal-rgb:' +
-      _D().rgbOf(piece.color);
-    var cls =
-      'acal-piece' +
-      (sel ? ' is-sel' : '') +
-      (v.ghost ? ' is-ghost' : piece.id === v.lift ? ' is-lift' : '') +
-      (piece.draft ? ' is-draft' : '');
-    if (v.ghost)
-      return (
-        '<div class="' +
-        cls +
-        '" style="' +
-        style +
-        '" aria-hidden="true"><span class="acal-bar' +
-        shape +
-        '"></span></div>'
-      );
-    var hdl = sel
-      ? handles(piece, at.p, at.q, gridEnd)
-          .map(function (h) {
-            return _handleHtml(piece, h, at.p);
-          })
-          .join('')
-      : '';
+      _D().rgbOf(at.piece.color)
+    );
+  }
+
+  /* The bar's parts (assigned to due, late work) on its own columns. */
+  // html-safe: numbers and fixed class names
+  /** @param {any[]} bits @param {number} p */
+  function _parts(bits, p) {
+    return bits
+      .map(function (/** @type {any} */ b) {
+        var span = 'grid-column:' + (b.p - p + 1) + ' / ' + (b.q - p + 2);
+        return '<span class="acal-' + b.kind + '" style="' + span + '"></span>';
+      })
+      .join('');
+  }
+
+  /* The bar itself: a button that selects the piece. */
+  // html-safe: the title and id through esc; the rest numbers and fixed words
+  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws @param {any[]} bits @param {string} shape @param {boolean} sel */
+  function _button(at, ws, bits, shape, sel) {
+    var piece = at.piece;
+    var esc = G.esc;
     return (
-      '<div class="' +
-      cls +
-      '" data-aid="' +
-      esc(piece.id) +
-      '" style="' +
-      style +
-      '"><button type="button" class="acal-bar' +
+      '<button type="button" class="acal-bar' +
       shape +
       '" style="grid-template-columns:' +
       cols(at.p, at.q) +
@@ -157,14 +138,40 @@
       '" title="' +
       esc(piece.title || 'Untitled') +
       '">' +
-      inner +
+      _parts(bits, at.p) +
       '<span class="acal-title">' +
       (piece.draft ? '<span class="acal-draft">Draft</span>' : '') +
       esc(piece.title || 'Untitled') +
-      '</span></button>' +
-      hdl +
-      '</div>'
+      '</span></button>'
     );
+  }
+
+  /* One piece in one week. v: { sel, lift, ghost } (the selected piece's
+     id, the dragged piece's id, and whether this is its old place). */
+  // html-safe: the id through esc; the bar, handles and style build their own
+  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws @param {number} gridEnd @param {{ sel?: string | null, lift?: string | null, ghost?: boolean }} v */
+  function html(at, ws, gridEnd, v) {
+    var piece = at.piece;
+    var bits = _L().parts(piece, ws, gridEnd);
+    var last = bits[bits.length - 1];
+    var sel = piece.id === v.sel && !v.ghost;
+    var shape =
+      (bits[0].start ? ' is-start' : '') + (last.end === 'round' ? ' is-end' : last.end === 'open' ? ' is-open' : '');
+    var cls =
+      'acal-piece' +
+      (sel ? ' is-sel' : '') +
+      (v.ghost ? ' is-ghost' : piece.id === v.lift ? ' is-lift' : '') +
+      (piece.draft ? ' is-draft' : '');
+    var open = '<div class="' + cls + '" style="' + _place(at, ws) + '"';
+    if (v.ghost) return open + ' aria-hidden="true"><span class="acal-bar' + shape + '"></span></div>';
+    var hdl = sel
+      ? handles(piece, at.p, at.q, gridEnd)
+          .map(function (h) {
+            return _handleHtml(piece, h, at.p, ws);
+          })
+          .join('')
+      : '';
+    return open + ' data-aid="' + G.esc(piece.id) + '">' + _button(at, ws, bits, shape, sel) + hdl + '</div>';
   }
 
   return { cols: cols, handles: handles, html: html };
