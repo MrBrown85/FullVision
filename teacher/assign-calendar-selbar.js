@@ -129,7 +129,9 @@
     var a = _iso(piece.a);
     var d = _iso(piece.d);
     return (
-      '<div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title">' +
+      '<div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title" title="' +
+      esc(piece.title || 'Untitled') +
+      '">' +
       esc(piece.title || 'Untitled') +
       '</span>' +
       field('a', 'Assigned', a, d ? ' max="' + d + '"' : '') +
@@ -145,23 +147,22 @@
 
   /* While a bar is selected the month's bar sticks under the Assignments
      top bar as the month scrolls, so the fields stay in sight. Stuck, it
-     can lie over the selected bar (one picked near the top of the window,
-     or the fields taking a second line in a narrow window): the page
-     scrolls up just enough to bring it out, after the draw. */
+     can lie over the part of the selected bar just clicked or focused (one
+     picked near the top of the window, or the fields taking a second line):
+     the page scrolls up just enough to bring that part out, after the
+     draw. Any other part, and a part already in sight below it, is left. */
   var _queued = false;
   function uncover() {
     _queued = false;
     var top = document.querySelector('.acal-top.is-sel');
     var main = document.getElementById('main');
-    if (!top || !main || !main.scrollTop) return;
-    var view = main.getBoundingClientRect().top;
-    var foot = top.getBoundingClientRect().bottom + 8;
-    var over = 0;
-    document.querySelectorAll('.acal-piece.is-sel').forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.bottom > view && r.top < foot) over = Math.max(over, foot - r.top);
-    });
-    var up = Math.min(Math.ceil(over), main.scrollTop);
+    var el = /** @type {HTMLElement | null} */ (document.activeElement);
+    if (!top || !main || !main.scrollTop || !el || !el.closest || !el.closest('.acal-piece.is-sel, .acal-track'))
+      return;
+    var r = el.getBoundingClientRect();
+    var foot = top.getBoundingClientRect().bottom;
+    if (r.top >= foot || r.bottom <= main.getBoundingClientRect().top) return;
+    var up = Math.min(foot + 8 - r.top, main.scrollTop);
     if (up <= 0 || typeof main.scrollBy !== 'function') return;
     var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     main.scrollBy({ top: -up, behavior: calm ? 'auto' : 'smooth' });

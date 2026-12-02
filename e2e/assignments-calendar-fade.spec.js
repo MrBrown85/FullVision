@@ -3,7 +3,8 @@
  * gradient to indicate it's very long"; teacher/assign-calendar-layout.js). Late work within 7 days of
  * the due date is striped to its last day; longer is striped one day, its first late day, fading out
  * across it (Colin, Dec 2: "just a single day rather than a week"), and leaves the weeks after but for
- * the day it ends. Selected, a bar shows its whole length with its Until handle; let go, it fades again.
+ * the day it ends. Selected or dragged, its bars and rows stay as they are and its late work runs on as a
+ * dashed track to its real end, with its Until handle there; let go, the track goes.
  * Checked at 1366 × 640 and 1920 × 950, in the page's font and a wide one, with no two bars in a row
  * overlapping; the stripe's line keeps 3:1 against the day in light and dark mode. The rules themselves
  * are unit tested (tests/assign-calendar.test.js, "long late work fades").
@@ -100,6 +101,21 @@ const fadedOf = d => ({
   'e2e-keep': [{ from: expect.any(String), to: d.cut, fade: true, fadeTo: d.cut, endDay: null, end: '' }],
 });
 
+/* A piece's tracks (selected or dragged): the days each covers. */
+const tracksOf = (page, id) =>
+  page.evaluate(
+    id =>
+      Array.from(document.querySelectorAll('.acal-track[data-aid="' + id + '"]')).map(t => {
+        const r = t.getBoundingClientRect();
+        const days = Array.from(t.closest('.acal-week').querySelectorAll('.acal-day')).filter(c => {
+          const x = c.getBoundingClientRect();
+          return x.right > r.left + 4 && x.left < r.right - 4;
+        });
+        return { from: days[0].dataset.day, to: days[days.length - 1].dataset.day };
+      }),
+    id,
+  );
+
 /* No two bars in a week's row cover the same pixels. */
 const overlaps = page =>
   page.evaluate(() => {
@@ -125,7 +141,7 @@ for (const [w, h] of [
   [1920, 950],
 ]) {
   for (const wide of [false, true]) {
-    test(`${w} × ${h}${wide ? ' in a wide font' : ''}: long late work fades; selected, it shows in full with its handle`, async ({
+    test(`${w} × ${h}${wide ? ' in a wide font' : ''}: long late work fades; selected, a track to its Until day with its handle`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: w, height: h });
@@ -151,11 +167,14 @@ for (const [w, h] of [
       expect(await overlaps(page)).toEqual([]);
       await shot(page, 'fade-' + w + (wide ? '-wide' : ''));
 
-      // Selected: in full to its Until day, round there, with its Until handle; nothing faded.
+      // Selected: its bars as they were; a track on from the day after the due date to its Until day,
+      // with its Until handle there.
+      const before = await barsOf(page, 'e2e-long');
       await page.locator('.acal-bar[data-aid="e2e-long"]').first().click();
-      const full = await barsOf(page, 'e2e-long');
-      expect(full[full.length - 1].to).toBe(d.until);
-      expect(full.some(b => b.fade || b.endDay)).toBe(false);
+      expect(await barsOf(page, 'e2e-long')).toEqual(before);
+      const tracks = await tracksOf(page, 'e2e-long');
+      expect(tracks[0].from).toBe(d.cut);
+      expect(tracks[tracks.length - 1].to).toBe(d.until);
       const handle = page.locator('.acal-hdl-u[data-aid="e2e-long"]');
       await expect(handle).toHaveCount(1);
       const fit = await page.evaluate(day => {
@@ -167,18 +186,19 @@ for (const [w, h] of [
       expect(await overlaps(page)).toEqual([]);
       await shot(page, 'fade-selected-' + w + (wide ? '-wide' : ''));
 
-      // Let go: it fades again.
+      // Let go: the track goes; it fades as before.
       await page.keyboard.press('Escape');
       await expect(handle).toHaveCount(0);
+      await expect(page.locator('.acal-track')).toHaveCount(0);
       const again = await barsOf(page, 'e2e-long');
       expect(again.slice(-2)).toEqual(faded['e2e-long']);
     });
   }
 }
 
-/* The Until handle dragged out past 7 days, with the CPU slowed six times: drawn in full while it
-   moves and once let go (still selected); let go of the selection, it fades. */
-test('the Until handle dragged past a week keeps the bar in full, then it fades when let go', async ({ page }) => {
+/* The Until handle dragged out past 7 days, with the CPU slowed six times: while it moves and once let
+   go (still selected) its track runs to the new day; let go of the selection, it fades. */
+test('the Until handle dragged past a week runs a track to its day, then it fades when let go', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 950 });
   const d = await demo(page);
   await page.goto('/assignments');
@@ -204,15 +224,14 @@ test('the Until handle dragged past a week keeps the bar in full, then it fades 
     await frame();
   }
   await expect(page.locator('.acal-pill')).toHaveText(/^Until /);
-  const moving = await barsOf(page, 'e2e-short');
+  const moving = await tracksOf(page, 'e2e-short');
   expect(moving[moving.length - 1].to).toBe(d.until);
-  expect(moving.some(b => b.fade || b.endDay)).toBe(false);
   await page.mouse.up();
   // Saved: Undo shows (an icon, the piece still selected).
   await expect(page.locator('.acal-top > .acal-undo')).toBeVisible();
-  const kept = await barsOf(page, 'e2e-short');
+  const kept = await tracksOf(page, 'e2e-short');
   expect(kept[kept.length - 1].to).toBe(d.until);
-  expect(kept.some(b => b.fade || b.endDay)).toBe(false);
+  await expect(page.locator('.acal-hdl-u[data-aid="e2e-short"]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.locator('.acal-hdl-u[data-aid="e2e-short"]')).toHaveCount(0);
   const faded = await barsOf(page, 'e2e-short');
@@ -220,8 +239,8 @@ test('the Until handle dragged past a week keeps the bar in full, then it fades 
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
-/* A bar that is not selected, dragged: once it lifts it is drawn at its whole length, which takes a
-   fourth row in each full three-row week it now crosses and moves the weeks under them down. The day
+/* A bar that is not selected, dragged: once it lifts it shows in each week it now crosses, taking a
+   fourth row in a full three-row week and moving the weeks under it down. The day
    under the pointer is read from the weeks as drawn then: dropped near the foot of a lower week, the
    bar lands on that week's day, not a week later. CPU slowed six times. */
 test('a bar dragged before it is selected lands on the day under the pointer in a lower week', async ({ page }) => {

@@ -74,11 +74,21 @@ describe('the rows in a week', () => {
     ]);
   });
 
-  it('always shows the selected piece, in a row that shows', () => {
+  /* Selecting never moves another bar (the orchestrator, Dec 2): rows take no selection; a piece
+     being dragged shows in a row of its own past the three, and the others keep theirs. */
+  it('a dragged piece behind + N More shows in a fourth row; no other piece moves', () => {
     const pieces = ['a', 'b', 'c', 'd'].map(id => piece(id, '2026-11-30', '2026-12-04'));
-    const lay = L().weekRows(pieces, ws, { sel: 'd' });
-    expect(lay.placed.find(x => x.piece.id === 'd').lane).toBe(0);
-    expect(lay.hidden).toBe(1);
+    const rows = lay => lay.placed.map(x => [x.piece.id, x.lane]);
+    const plain = L().weekRows(pieces, ws);
+    expect(rows(plain)).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+    expect(plain.hidden).toBe(1);
+    const lifted = L().weekRows(pieces, ws, { lift: 'd' });
+    expect(rows(lifted)).toEqual([...rows(plain), ['d', 3]]);
+    expect(lifted.hidden).toBe(0);
   });
 
   it('keeps a piece in the row it had while it still fits there', () => {
@@ -267,20 +277,24 @@ describe('long late work fades', () => {
     expect(shown([p], W3 + 7)).toEqual([]);
   });
 
-  it('selected, a bar shows its whole length, its Until handle on its last day', () => {
+  /* Selected (the orchestrator, Dec 2): its rows and drawn days do not change; its late work runs on
+     as a thin track to its real end, with its Until handle there. */
+  it('selected, its rows and days stay; a track runs to its Until day, its handle on that day', () => {
     const p = { ...due('ten', day('2026-12-11'), 'until'), takes: true };
-    expect(shown([p], W2, 'ten')).toEqual([['ten', '2026-12-06', '2026-12-11']]);
-    expect(lateOf(p, W2, 'ten')).toEqual({
-      kind: 'late',
-      p: day('2026-12-06'),
-      q: day('2026-12-11'),
-      start: false,
-      end: 'round',
-    });
-    expect(window.AssignCalendarBars.handles(p, W2, W2 + 6, END).map(h => h[0])).toEqual(['u']);
-    const keep = due('keep', Infinity, 'keep');
-    expect(shown([keep], JAN, 'keep')).toEqual([['keep', '2027-01-24', '2027-01-30']]);
-    expect(L().parts(keep, JAN, END)[0].end).toBe('open');
+    for (const ws of [W1, W2, W3]) expect(shown([p], ws, 'ten')).toEqual(shown([p], ws));
+    expect(L().track(p, W1, END)).toEqual([day('2026-12-02'), day('2026-12-05')]);
+    expect(L().track(p, W2, END)).toEqual([day('2026-12-06'), day('2026-12-11')]);
+    expect(L().track(p, W3, END)).toBeNull();
+    // The handle on the track's last day, in its own row.
+    const html = window.AssignCalendarBars.trackHtml(p, 1, L().track(p, W2, END), W2, END, true);
+    expect(html).toContain('class="acal-track"');
+    expect(html).toContain('grid-row:2;');
+    expect(html).toContain('acal-hdl acal-hdl-u');
+    expect(html).toContain('aria-label="Until Dec 11, Left or Right Arrow to move it"');
+    // Yes, Marked Late: on to the last day shown.
+    expect(L().track(due('keep', Infinity, 'keep'), JAN, END)).toEqual([JAN, END]);
+    // Short late work has no track: it is drawn to its day.
+    expect(L().track(due('five', day('2026-12-06'), 'until'), W2, END)).toBeNull();
   });
 
   it('rows pack again: a later week holds only what is on it', () => {
@@ -542,6 +556,8 @@ describe('the month', () => {
     expect([...ids].sort()).toEqual([A1, A2, A3, A4].sort());
     const quiz = bars.find(b => b.dataset.aid === A2);
     expect(quiz.querySelector('.acal-title').textContent).toBe('Unit <Quiz>');
+    // The name in its own span, so a short bar ends it in an ellipsis.
+    expect(quiz.querySelector('.acal-title > .acal-name').textContent).toBe('Unit <Quiz>');
     expect(quiz.innerHTML).toContain('Unit &lt;Quiz&gt;');
   });
 
@@ -568,11 +584,15 @@ describe('the month', () => {
     expect(keep.some(b => b.classList.contains('is-open'))).toBe(false);
     expect(keep[0].getAttribute('aria-label')).toContain('late work, no last day');
     expect(keep[0].getAttribute('title')).toBe('Field Notes, late work, no last day');
-    // Selected: striped on to the last day shown, dashed there, nothing faded.
+    // Selected: its bars stay as they were; a dashed track runs on to the last day shown.
+    const drawn = keep.map(b => b.closest('.acal-piece').getAttribute('style'));
     click(keep[0]);
     keep = bars();
-    expect(keep[keep.length - 1].classList.contains('is-open')).toBe(true);
-    expect(document.querySelector('.acal-bar[data-aid="' + A4 + '"] .is-fade')).toBeNull();
+    expect(keep.map(b => b.closest('.acal-piece').getAttribute('style'))).toEqual(drawn);
+    const tracks = Array.from(document.querySelectorAll('.acal-track[data-aid="' + A4 + '"]'));
+    expect(tracks.length).toBeGreaterThan(0);
+    expect(tracks[tracks.length - 1].getAttribute('style')).toMatch(/grid-column:\d+ \/ 8;/);
+    expect(tracks.every(t => t.querySelector('.acal-track-line'))).toBe(true);
     // A piece in no module is shown, so the key names No Module.
     const keys = Array.from(document.querySelectorAll('.acal-key-item')).map(k => k.textContent);
     expect(keys).toEqual(['No Module', 'Assigned to Due', 'Late Work']);
@@ -649,7 +669,7 @@ describe('long late work on the page', () => {
     expect(bars(T2)[0].getAttribute('aria-label')).toContain('late work, no last day');
   });
 
-  it('selected, the long piece shows to its Until day with its handle; let go, it fades again', () => {
+  it('selected, the long piece runs on as a track to its Until day with its handle; let go, the track goes', () => {
     const handle = () => document.querySelector('.acal-hdl-u[data-aid="' + LONG + '"]');
     const visible = () => bars(LONG).some(b => b.querySelector('.is-fade'));
     // In view, the Until day's week: next month's when it is not in this one.
@@ -659,10 +679,11 @@ describe('long late work on the page', () => {
     if (!inMonth()) click(document.querySelector('[data-acal="next"]'));
     expect(handle()).not.toBeNull();
     expect(handle().getAttribute('aria-label')).toContain('Until ' + window.AssignCalendarDraw.short(today + 11));
-    expect(document.querySelector('.acal-bar[data-aid="' + LONG + '"] .is-fade')).toBeNull();
-    // Escape lets go: the bar fades again and its Until handle is gone.
+    expect(document.querySelector('.acal-track[data-aid="' + LONG + '"]')).not.toBeNull();
+    // Escape lets go: the track and its Until handle are gone; the bar still fades.
     key(document.querySelector('.acal-bar[data-aid="' + LONG + '"]'), 'Escape');
     expect(handle()).toBeNull();
+    expect(document.querySelector('.acal-track')).toBeNull();
     expect(AssignCalendarEdit.sel()).toBe(null);
     click(document.querySelector('[data-acal="today"]'));
     while (document.querySelector('.acal-more[aria-expanded="false"]'))

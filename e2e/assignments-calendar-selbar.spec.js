@@ -11,8 +11,12 @@
  * - While selected, Undo is an icon named Undo whose title is the line; let go, the line and Undo show.
  * - The keyboard: Tab from Today reaches Undo and the fields; Escape lets go and gives focus to the bar.
  * - Late Work's menu opens from the month's bar over the grid and takes a click.
+ * - Selecting and letting go of each bar in Demo Mode leaves every bar's row and week and every
+ *   "+ N More" count as they were (rows are packed as if nothing were selected); a short bar's name ends
+ *   in an ellipsis, whole in its title and name.
  * - Scrolled down, the month's bar sticks under the top bar while a bar is selected; a bar picked under
- *   it is scrolled out from under it (motion on and the CPU slowed six times too).
+ *   it is scrolled out from under it (motion on and the CPU slowed six times too); another part of the
+ *   same bar under it, the part clicked in sight, scrolls nothing.
  * - A narrow window in a wide font: the first bar of the month selected, the grid moves down for the
  *   fields' line and the bar is not covered; let go, it moves back (CPU slowed six times).
  */
@@ -218,6 +222,12 @@ test('the keyboard: Tab from Today reaches Undo and the fields; Escape lets go a
   );
   // The live region said it.
   await expect(page.locator('#acal-live')).toHaveText(/Set Due for/);
+  // Undo with more to undo keeps focus on Undo; the last one gives it to the bar it changed, not Today.
+  await page.locator('.acal-top > .acal-undo').click();
+  await expect(page.locator('.acal-top > .acal-undo')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('.acal-undo')).toHaveCount(0);
+  await expect(page.locator('.acal-bar[data-aid="e2e-long"]').first()).toBeFocused();
   // Escape from a field lets go and gives focus back to the bar.
   await page.locator('.acal-selbar [data-acal-open]').focus();
   await page.keyboard.press('Escape');
@@ -335,4 +345,95 @@ test('a narrow window, a wide font: the fields take a line of their own; letting
   await expect(page.locator('.acal-selbar')).toHaveCount(0);
   expect(await box(page, '.acal')).toEqual(grid0);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+/* Every bar's place in the month as drawn: each week's pieces (id, row and days) and its "+ N More". */
+const layout = page =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('.acal-week')).map(w => ({
+      pieces: Array.from(w.querySelectorAll('.acal-piece'))
+        .map(p => p.dataset.aid + ' ' + /grid-column:[^;]+;grid-row:\d+/.exec(p.getAttribute('style'))[0])
+        .sort(),
+      more: (w.querySelector('.acal-more') || {}).textContent || '',
+    })),
+  );
+
+for (const wide of [false, true])
+  test(`selecting and letting go of each bar moves no bar and no + N More${wide ? ' (a wide font)' : ''}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 640 });
+    await demo(page);
+    if (wide) await page.addStyleTag({ content: WIDE });
+    const before = await layout(page);
+    // A real click on the bar the review named: Plate Boundaries Explainer.
+    await page.locator('.acal-bar', { hasText: 'Plate Boundaries Explainer' }).first().click();
+    await expect(page.locator('.acal-selbar')).toBeVisible();
+    expect(await layout(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    // Then every bar drawn, selected and let go in turn.
+    const ids = await page.evaluate(() =>
+      Array.from(new Set(Array.from(document.querySelectorAll('.acal-bar')).map(b => b.dataset.aid))),
+    );
+    expect(ids.length).toBeGreaterThan(5);
+    const moved = [];
+    for (const id of ids) {
+      await page.evaluate(id => document.querySelector('.acal-bar[data-aid="' + CSS.escape(id) + '"]').click(), id);
+      await expect(page.locator('.acal-top.is-sel')).toHaveCount(1);
+      if (JSON.stringify(await layout(page)) !== JSON.stringify(before)) moved.push(id + ' selected');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.acal-top.is-sel')).toHaveCount(0);
+      if (JSON.stringify(await layout(page)) !== JSON.stringify(before)) moved.push(id + ' let go');
+    }
+    expect(moved).toEqual([]);
+  });
+
+test('a short bar’s name ends in an ellipsis; its title and name say it whole', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await demo(page);
+  const cut = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.acal-name'))
+      .filter(n => n.scrollWidth > n.clientWidth + 1)
+      .map(n => {
+        const bar = n.closest('.acal-bar');
+        const s = getComputedStyle(n);
+        return {
+          ellipsis: s.textOverflow === 'ellipsis' && s.overflow === 'hidden' && s.whiteSpace === 'nowrap',
+          whole: bar.title.startsWith(n.textContent) && bar.getAttribute('aria-label').startsWith(n.textContent),
+        };
+      }),
+  );
+  expect(cut.length).toBeGreaterThan(0);
+  expect(cut.every(c => c.ellipsis && c.whole)).toBe(true);
+});
+
+/* A bar across two weeks, its first week's part only just in sight at the top of the window: a click on
+   its second week's part, in full sight below the month's bar, scrolls nothing. */
+test('a click on a part in sight scrolls nothing, though another part of the bar is under the month’s bar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await demo(page);
+  // The pieces with no due date hidden, so the weeks are short and both parts fit the window.
+  await page.locator('[data-acal="undated"]').click();
+  while (await page.locator('.acal-more[aria-expanded="false"]').count())
+    await page.locator('.acal-more[aria-expanded="false"]').first().click();
+  const parts = page.locator('.acal-bar[data-aid="e2e-long"]');
+  expect(await parts.count()).toBeGreaterThan(1);
+  // The first part 6 px below the top of the window, so the stuck month's bar will lie over it.
+  await page.evaluate(() => {
+    const main = document.getElementById('main');
+    const b = document.querySelector('.acal-bar[data-aid="e2e-long"]').getBoundingClientRect();
+    main.scrollTop += b.top - main.getBoundingClientRect().top - 6;
+  });
+  const second = parts.nth(1);
+  const top0 = await page.locator('#main').evaluate(el => el.getBoundingClientRect().top);
+  const at = await second.boundingBox();
+  expect(at.y).toBeGreaterThan(top0 + 80);
+  expect(at.y + at.height).toBeLessThan(640);
+  const scroll0 = await page.locator('#main').evaluate(el => el.scrollTop);
+  await second.click();
+  await expect(page.locator('.acal-selbar')).toBeVisible();
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect(await page.locator('#main').evaluate(el => el.scrollTop)).toBe(scroll0);
 });

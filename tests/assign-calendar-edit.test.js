@@ -265,6 +265,30 @@ describe('changing a piece, and Undo', () => {
     expect(line()).toBe('');
   });
 
+  it('after Undo focus stays on Undo while there is more to undo, else goes to the bar it changed', () => {
+    click(bar(A1));
+    key(document.querySelector('.acal-hdl[data-acal-hdl="d"]'), 'ArrowRight');
+    key(document.querySelector('.acal-hdl[data-acal-hdl="d"]'), 'ArrowRight');
+    click(document.querySelector('[data-acal="undo"]'));
+    expect(document.activeElement).toBe(document.querySelector('.acal-top > .acal-undo'));
+    click(document.querySelector('[data-acal="undo"]'));
+    expect(document.querySelector('.acal-undo')).toBeNull();
+    expect(document.activeElement).toBe(bar(A1));
+    // Cmd/Ctrl+Z the same, with nothing selected.
+    key(bar(A1), 'Escape');
+    click(bar(A1));
+    key(document.querySelector('.acal-hdl[data-acal-hdl="d"]'), 'ArrowRight');
+    key(bar(A1), 'Escape');
+    key(document.body, 'z', { metaKey: true });
+    expect(piece(A1).dueDate).toBe(isoN(today + 2));
+    expect(document.activeElement).toBe(bar(A1));
+  });
+
+  it('the selected title carries its whole name as its title', () => {
+    click(bar(A1));
+    expect(document.querySelector('.acal-sel-title').getAttribute('title')).toBe('Density Lab');
+  });
+
   it('Late Work picked from the menu: No, then Until a Day with its day typed; Undo steps back', () => {
     click(bar(A1));
     click(document.querySelector('[data-acal-late="stop"]'));

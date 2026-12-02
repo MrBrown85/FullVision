@@ -16,9 +16,11 @@
    rows of bars; the rest wait behind "+ N More" until the week is opened.
    Within a week: pieces assigned, due or closing that week come first (by
    that day), then dated pieces passing through, then pieces with no due
-   date. The selected piece always shows, and a piece keeps the row it had
-   (memo) when it still fits there, so nothing jumps while one is dragged
-   (B2 uses both).
+   date. A piece keeps the row it had (memo) when it still fits there, so
+   nothing jumps while one is dragged (B2), and the dragged piece always
+   shows. Rows are packed as if nothing were selected, so selecting never
+   moves another bar (the orchestrator, Dec 2, on the design council's
+   stable-layout rule).
 
    Long late work fades (Colin, Dec 2: "it can have a bar that fades in a
    gradient to indicate it's very long"; then "just a single day rather
@@ -30,8 +32,9 @@
    work ends is always drawn, in whatever week it falls, fading in with a
    round end (after a gap, in the fade's own week). Both count from the
    later of its due date and date assigned, where its late work starts.
-   The selected piece is never cut: it shows its whole length, with its
-   Until handle, and fades again once let go. */
+   Selected or dragged, a cut piece keeps its row and its drawn days; its
+   late work runs on to its real end as a thin track along its row
+   (track()), with its Until handle at that end. */
 /** @type {any} */ (window).AssignCalendarLayout = (function () {
   'use strict';
 
@@ -128,6 +131,18 @@
     return p.cut != null && c != null && isFinite(c) && c >= ws && c <= ws + 6 ? c : null;
   }
 
+  /* A long piece's late work as a thin track (selected or dragged): the
+     days of week ws from its first late day to its real last day (the
+     grid's last day for no last day), or null. */
+  /** @param {Piece} p @param {number} ws @param {number} gridEnd @returns {number[] | null} */
+  function track(p, ws, gridEnd) {
+    if (!isLong(p)) return null;
+    var c = /** @type {number} */ (p.close);
+    var s = Math.max(dueEndOf(p) + 1, ws);
+    var e = Math.min(isFinite(c) ? c : gridEnd, ws + 6);
+    return s <= e ? [s, e] : null;
+  }
+
   /* The days in [ws, we] on which something happens to the piece: it is
      assigned, due, or late work closes. */
   /** @param {Piece} p @param {number} ws @param {number} we */
@@ -159,11 +174,10 @@
       });
   }
 
-  /* Gives each piece of a week a row: the selected piece first (in the row
-     it had while that row shows), then pieces in the row they had, then
+  /* Gives each piece of a week a row: pieces in the row they had, then
      the rest in order, each in the first row it fits. */
-  /** @param {Piece[]} order @param {number} ws @param {string | null | undefined} sel @param {Record<string, number>} memo */
-  function _pack(order, ws, sel, memo) {
+  /** @param {Piece[]} order @param {number} ws @param {Record<string, number>} memo */
+  function _pack(order, ws, memo) {
     /** @type {number[][][]} */
     var lanes = [];
     /** @type {Record<string, number>} */
@@ -188,10 +202,6 @@
     }
     order.forEach(function (p) {
       var k = memo[p.id + ':' + ws];
-      if (p.id === sel) put(p, k != null && k < ROWS ? k : 0);
-    });
-    order.forEach(function (p) {
-      var k = memo[p.id + ':' + ws];
       if (at[p.id] == null && k != null && fits(k, span(p))) put(p, k);
     });
     order.forEach(function (p) {
@@ -200,26 +210,23 @@
     return at;
   }
 
-  /* One week's rows. opts: open (the week shows every row), sel (the
-     selected piece's id), memo (id + ':' + ws → the row it had; filled in).
+  /* One week's rows. opts: open (the week shows every row), lift (the
+     dragged piece's id), memo (id + ':' + ws → the row it had; filled in).
      Returns the pieces placed (each with its row and the days it covers in
-     the week), how many wait behind "+ N More", and how many rows show. */
+     the week; a long piece cut short, selected or not), how many wait
+     behind "+ N More", and how many rows show. A piece being dragged never
+     moves another: it takes a free row, a fourth if it must, and shows
+     there. */
   /**
    * @param {Piece[]} pieces @param {number} ws
-   * @param {{ open?: boolean, sel?: string | null, lift?: string | null, memo?: Record<string, number> }} [opts]
+   * @param {{ open?: boolean, lift?: string | null, memo?: Record<string, number> }} [opts]
    * @returns {{ placed: Placed[], hidden: number, rows: number }}
    */
   function weekRows(pieces, ws, opts) {
     var o = opts || {};
     var memo = o.memo || {};
-    // Long late work is cut short, but not the selected piece's (view).
-    var order = weekOrder(view(pieces, o.sel), ws);
-    // The selected piece keeps its place; only one that would wait behind
-    // "+ N More" is given a row that shows first.
-    var at = _pack(order, ws, null, memo);
-    // A piece being dragged (lift) never moves another: it takes a free row,
-    // a fourth if it must, and shows there.
-    if (o.sel && o.sel !== o.lift && at[o.sel] >= ROWS && !o.open) at = _pack(order, ws, o.sel, memo);
+    var order = weekOrder(view(pieces, null), ws);
+    var at = _pack(order, ws, memo);
     var hidden = 0;
     var rows = ROWS;
     /** @type {Placed[]} */
@@ -227,7 +234,7 @@
     order.forEach(function (p) {
       var l = at[p.id];
       memo[p.id + ':' + ws] = l;
-      if (l >= ROWS && !o.open && p.id !== o.sel && p.id !== o.lift) {
+      if (l >= ROWS && !o.open && p.id !== o.lift) {
         hidden++;
         return;
       }
@@ -331,6 +338,7 @@
     FADE: FADE,
     isLong: isLong,
     view: view,
+    track: track,
     spanIn: spanIn,
     dayOf: dayOf,
     isoOf: isoOf,

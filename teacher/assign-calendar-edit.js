@@ -21,8 +21,10 @@
 
   /** @type {string | null} */
   var _sel = null;
-  /** @type {{ text: string, undo: () => any, check?: () => boolean, title?: string }[]} */
+  /** @type {{ text: string, undo: () => any, check?: () => boolean, title?: string, aid?: string }[]} */
   var _history = [];
+  // The piece the last Undo put back ('' for a change to no one piece): focus goes to its bar.
+  var _undone = '';
   // Said once, in place of the line, when an Undo was skipped.
   var _note = '';
   // Late Work's Until chosen with no day yet: its day field shows.
@@ -119,6 +121,7 @@
           return x.e.title;
         });
     });
+    _history[_history.length - 1].aid = entries.length ? entries[0].aid : '';
   }
   /** @param {Promise<any>} p */
   function _settled(p) {
@@ -187,6 +190,7 @@
   function undo() {
     var last = _history.pop();
     if (!last) return false;
+    _undone = last.aid || '';
     var skipped = last.check && !last.check() ? [last.title || ''] : last.undo();
     _note = '';
     if (Array.isArray(skipped) && skipped.length) {
@@ -265,6 +269,9 @@
     },
     history: function () {
       return _history.length;
+    },
+    undone: function () {
+      return _undone;
     },
   };
 })();

@@ -189,7 +189,6 @@
     var drag = v.drag || null;
     var lay = _L().weekRows(pieces, ws, {
       open: v.open,
-      sel: v.sel,
       lift: drag && drag.id,
       memo: drag ? drag.memo : {},
     });
@@ -202,7 +201,8 @@
         .map(function (at) {
           return G.AssignCalendarBars.html(at, ws, v.grid.end, { sel: v.sel, lift: drag && drag.id });
         })
-        .join('');
+        .join('') +
+      _track(ws, pieces, v, lay);
     var more = lay.hidden
       ? v.icons.down + '+ ' + lay.hidden + ' More'
       : v.open && lay.rows > _L().ROWS
@@ -231,6 +231,43 @@
         : '') +
       '</div>'
     );
+  }
+
+  /* The selected (or dragged) piece's late work past its drawn days, as a
+     thin track in its own row (layout track()): its row in this week, else
+     its row in the week of its first late day, kept within the rows shown.
+     Its Until handle is on the track's end unless the bar holds that day. */
+  // html-safe: built by AssignCalendarBars.trackHtml
+  /** @param {number} ws @param {any[]} pieces @param {any} v @param {{ placed: any[], rows: number }} lay */
+  function _track(ws, pieces, v, lay) {
+    var L = _L();
+    var p = v.sel
+      ? pieces.filter(function (x) {
+          return x.id === v.sel;
+        })[0]
+      : null;
+    var tr = p ? L.track(p, ws, v.grid.end) : null;
+    if (!tr) return '';
+    var here = lay.placed.filter(function (at) {
+      return at.piece.id === p.id;
+    })[0];
+    var lane = here ? here.lane : _laneAt(pieces, p, v);
+    var inBar = !!here && here.p <= p.close && p.close <= here.q;
+    return G.AssignCalendarBars.trackHtml(p, Math.min(lane, lay.rows - 1), tr, ws, v.grid.end, !inBar);
+  }
+  /* A piece's row in the week of its first late day (the rows kept while
+     dragging, if any; never changed here). */
+  /** @param {any[]} pieces @param {any} p @param {any} v */
+  function _laneAt(pieces, p, v) {
+    var first = _L().dueEndOf(p) + 1;
+    var ws = first - _L().weekday(first);
+    var memo = Object.assign({}, v.drag ? v.drag.memo : {});
+    var at = _L()
+      .weekRows(pieces, ws, { lift: v.drag && v.drag.id, memo: memo })
+      .placed.filter(function (x) {
+        return x.piece.id === p.id;
+      })[0];
+    return at ? at.lane : 0;
   }
 
   /* Where the dragged piece was, in this week: its old days in its row. */
