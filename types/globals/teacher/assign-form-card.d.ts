@@ -5,6 +5,4 @@ declare var AssignFormCard: {
   closeDate(w: any, v: string, due: string): boolean;
   holdSave(w: any): boolean;
   kinds(w: any): { photos: boolean; files: boolean; writing: boolean; recording: boolean; link: boolean };
-  icon(name: string): string;
-  START_MINUTES: number;
 };

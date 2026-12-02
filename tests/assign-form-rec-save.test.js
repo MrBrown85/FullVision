@@ -205,6 +205,41 @@ describe('saving the Student Work answers, signed in', () => {
 
   /* Saved untouched, a piece sends nothing: no field differs from what was stored. One row per stored variant. */
   const STORED = [
+    ['a quiz (Students Send stays No)', 'individual', { students_send: 'nothing' }, { quiz: true }],
+    [
+      'Yes with a recording and a link',
+      'individual',
+      { students_send: 'photos_files', takes_recording: true, takes_link: true },
+    ],
+    [
+      'Yes, In All with a length',
+      'group',
+      {
+        students_send: 'photos',
+        takes_recording: true,
+        recording_minutes: 6,
+        recording_minutes_per: 'all',
+        group_work: 'group',
+      },
+    ],
+    [
+      'a pair stored Each Student',
+      'pair',
+      {
+        students_send: 'photos',
+        group_work: 'each',
+        takes_recording: true,
+        recording_minutes: 4,
+        recording_minutes_per: 'each',
+      },
+    ],
+    ['Photos off', 'individual', { students_send: 'photos_files', takes_photos: false }],
+    ['Text Editor off', 'individual', { students_send: 'photos', takes_writing: false }],
+    [
+      'Photos and Text Editor off, Files on',
+      'individual',
+      { students_send: 'photos_files', takes_photos: false, takes_writing: false },
+    ],
     [
       'No, holding a recording, a link and 5 minutes',
       'individual',
@@ -246,7 +281,7 @@ describe('saving the Student Work answers, signed in', () => {
     ],
   ];
   for (const kinds of [false, true])
-    for (const [name, collab, stored] of STORED) {
+    for (const [name, collab, stored, opts] of STORED) {
       it('saved untouched sends nothing' + (kinds ? ', to a server that keeps the kinds: ' : ': ') + name, async () => {
         flag('recordings', true);
         flag('workTogether', true);
@@ -271,6 +306,9 @@ describe('saving the Student Work answers, signed in', () => {
         await refreshStudentWork(CID);
         await quiet();
         const ac = { collaboration: collab };
+        const quizWas = window.QuizBuilder;
+        // A quiz piece as the form holds one: the Quiz card says it is picked.
+        if (opts && opts.quiz) window.QuizBuilder = { ...quizWas, chosen: () => 'quiz', picked: () => true };
         const was = window.AssignCollab;
         window.AssignCollab = ac;
         AssignFormWork.configure({ AC: ac });
@@ -284,6 +322,7 @@ describe('saving the Student Work answers, signed in', () => {
           expect(settingsSent).toEqual([]);
         } finally {
           window.AssignCollab = was;
+          window.QuizBuilder = quizWas;
         }
       });
     }

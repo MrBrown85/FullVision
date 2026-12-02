@@ -150,6 +150,16 @@ test('a close date before the due date is refused, said in the field, and holds 
   await expect(box).not.toHaveAttribute('aria-invalid', 'true');
   await save(page);
   expect(await kept(page, aid)).toMatchObject({ after_due: 'until', accept_until: '2026-11-27' });
+  // A day refused, then the due date moved earlier: the day is taken as typed, and Save goes ahead.
+  await editForm(page, aid);
+  await box.fill('2026-11-18');
+  await box.dispatchEvent('change');
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await setDue(page, '2026-11-15');
+  await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(box).toHaveValue('2026-11-18');
+  await save(page);
+  expect(await kept(page, aid)).toMatchObject({ after_due: 'until', accept_until: '2026-11-18' });
   // The due date moved past it in the top card: the card says so before Save.
   await editForm(page, aid);
   await setDue(page, '2026-12-01');

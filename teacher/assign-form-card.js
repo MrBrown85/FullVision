@@ -220,9 +220,9 @@
     ];
     if (yes) {
       // Until End of Term (set in Bulk Edit or the calendar) shows its term's last day; left alone it stays term.
+      var bad = earlyDay(w, due); // first: it takes a refused day the due date now allows
       var term = w.after_due === 'term' && typeof termLastDay === 'function' ? termLastDay(cid, due) : '';
       var day = w.after_due === 'until' ? w.accept_until || '' : term;
-      var bad = earlyDay(w, due);
       rows.push(
         rowHtml(
           'af-sw-q-until',
@@ -365,9 +365,11 @@
 
   /* A close date before the due date: one typed (the answer keeps what it held, the box shows the day and says why),
      or a set one the due date has since moved past. The server would quietly make either "stays open"; the form says
-     so first and will not save until it is changed. '' when there is none. @param {any} w @param {string} due */
+     so first and will not save until it is changed; a refused day is taken as typed once the due date allows it.
+     '' when there is none. @param {any} w @param {string} due */
   function earlyDay(w, due) {
     if (!due || w.students_send === 'nothing' || w.after_due === 'stop') return '';
+    if (w._untilBad && w._untilBad >= due) closeDate(w, w._untilBad, due);
     if (w._untilBad) return w._untilBad;
     return w.after_due === 'until' && w.accept_until && w.accept_until < due ? w.accept_until : '';
   }
@@ -393,7 +395,5 @@
     closeDate: closeDate,
     holdSave: holdSave,
     kinds: kinds,
-    icon: icon,
-    START_MINUTES: START_MINUTES,
   };
 })();

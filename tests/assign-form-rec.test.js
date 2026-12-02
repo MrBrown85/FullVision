@@ -259,6 +259,17 @@ describe('the rows on Yes', () => {
     }
   });
 
+  it('take a refused close date as typed once the due date is moved earlier', () => {
+    const w = form({ ...BASE, students_send: 'photos' });
+    AssignFormCard.closeDate(w, '2026-11-18', '2026-11-20');
+    expect(list(w, { due: '2026-11-20' })).toContain('aria-invalid="true"');
+    expect(w.after_due).toBe('keep');
+    const html = list(w, { due: '2026-11-15' });
+    expect(html).not.toContain('aria-invalid');
+    expect(html).toContain('value="2026-11-18"');
+    expect(w).toMatchObject({ after_due: 'until', accept_until: '2026-11-18', _untilBad: '' });
+  });
+
   it('have no blue blocks, no New tags and no Who Sends', () => {
     const html = list(form({ ...BASE, students_send: 'photos', takes_recording: true }), { collab: 'group' });
     expect(html).not.toContain('af-rec-block');

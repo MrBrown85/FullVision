@@ -181,7 +181,16 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     pickQuiz();
     await settled();
     expect(mount().querySelector('.quiz-card')).not.toBeNull();
-    // Remove Quiz on the card takes it off again.
+    // Once a student has answered a question, Remove Quiz is not offered: the server keeps a started quiz.
+    QuizBuilder._model().qs[0].answered = true;
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    expect(mount().querySelector('.quiz-card')).not.toBeNull();
+    expect(mount().querySelector('.quiz-remove')).toBeNull();
+    QuizBuilder._model().qs[0].answered = false;
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    // Before any answer, Remove Quiz on the card takes it off again.
     expect(mount().querySelector('.quiz-remove').textContent).toBe('Remove Quiz');
     click(mount().querySelector('.quiz-remove'));
     await settled();
