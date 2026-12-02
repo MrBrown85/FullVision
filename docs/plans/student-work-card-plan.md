@@ -1,6 +1,6 @@
 # The Student Work card on the assessment form (2026-12-01)
 
-**Status.** A plan; slices S1 and S2 are being built (draft pull requests). Colin approved the board on Dec 1 ("build it"). What needs new stored data or a call from him is under "Waiting on Colin" and is not built.
+**Status.** A plan; being built. Colin approved the board on Dec 1 ("build it") and the database change for the five ticks the same night ("I approve that, too."). What still needs a call from him is under "Waiting on Colin" and is not built.
 
 **What it is for.** The card asks too much at rest and in long sentences. At rest it becomes one row; every other row shows only on Yes, in short common words ("be accessible for low english speakers"), with one answer column.
 
@@ -22,7 +22,7 @@
 
 - `docs/design.md` and `docs/testing.md` in full. Title Case; the 4 px scale; `LINE_ICONS` on every button with a word; text through `esc`; no grade math; Demo Mode works.
 - **A stored value the form does not offer is left exactly as stored** unless the teacher changes that row. This covers `after_due = 'term'` (PR #2209) and existing "Each Student" group pieces.
-- No migration and no `student-submit` change in S1–S3. Each tick saves to a field that exists today, or is not drawn.
+- Only D1 writes SQL or touches `supabase/functions/`; the form and student-page slices build to the Data section and work in Demo Mode before D1 is applied.
 - New code goes in new files (`teacher/page-assignments.js` and `shared/data-student-work.js` are at their size limits); new styles in a new stylesheet, not `teacher/assignments.css`.
 - Check the form at 1366 × 640, 1536 × 740 and 1920 × 950, in the wide font, light and dark, and by keyboard.
 
@@ -38,11 +38,11 @@
 | Control                                      | Stored (per piece, `set_assessment_student_work` or `RecordingData.settingsOut`)          |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Do Students Send…? No / Yes                  | `students_send`: `nothing` / `photos` / `photos_files`                                    |
-| Photos                                       | none: every piece that takes work takes photos                                            |
+| Photos                                       | `takes_photos` (new, see Data)                                                            |
 | Files                                        | `students_send = 'photos_files'` (off: `photos`)                                          |
-| Text Editor                                  | none: every piece that takes work takes writing (student-writing plan, decision 6)        |
+| Text Editor                                  | `takes_writing` (new, see Data)                                                           |
 | Recording                                    | `takes_recording`                                                                         |
-| Link                                         | `takes_link`, kept only with a recording                                                  |
+| Link                                         | `takes_link`, on its own (see Data)                                                       |
 | Maximum Length, In All / Each                | `recording_minutes` (null: No Limit), `recording_minutes_per` (`all` / `each`)            |
 | Can Students Send It Late?, date             | `after_due` `stop` (No) / `keep` (Yes, empty box) / `until` + `accept_until` (Yes, a day) |
 | Can Students Read Your Feedback?             | `students_see_markup`                                                                     |
@@ -50,28 +50,46 @@
 | How Many in a Group?                         | `self_group_max` (null: Any Number)                                                       |
 | (gone) Who Sends the Work?                   | `group_work`: new pair and group pieces save `group`; a stored `each` is left as it is    |
 
-**What today's data can say.** Files, Recording and Link-with-Recording can be turned on and off. Photos and Text Editor are always on and cannot be turned off; a Link with no Recording cannot be stored. S1 draws only the ticks that can be pressed honestly (Files, Recording, and Link while Recording is on); the preview shows that photos and writing are always taken. The full five come with S4.
+## Data: the contract every slice builds to
+
+Two new columns and one rule changed; nothing else in the schema moves. Every existing piece keeps behaving exactly as today.
+
+| Tick        | Stored                                                                                                | Default, and what existing pieces hold   |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Photos      | `assessment.takes_photos boolean not null`                                                            | `true` (every piece takes photos today)  |
+| Files       | `students_send = 'photos_files'` on, `'photos'` off (the names stay; `'photos'` now means "no files") | unchanged                                |
+| Text Editor | `assessment.takes_writing boolean not null`                                                           | `true` (every piece takes writing today) |
+| Recording   | `takes_recording` (exists)                                                                            | unchanged                                |
+| Link        | `takes_link` (exists), now allowed with `takes_recording` false                                       | unchanged                                |
+
+- **Yes / No** stays `students_send`: `'nothing'` is No; `'photos'` or `'photos_files'` is Yes. A piece set to No keeps its ticks as stored, so No then Yes brings them back.
+- **At least one kind.** With `students_send <> 'nothing'`, at least one of `takes_photos`, Files (`students_send = 'photos_files'`), `takes_writing`, `takes_recording`, `takes_link` is on. The server refuses a change that leaves none (`22023`); the form never sends one (the last tick on cannot be turned off).
+- **`set_assessment_student_work(p_assessment_id, p_patch, p_idempotency_key)`** takes two more patch keys, `takes_photos` and `takes_writing` (booleans; anything else `22023`), and its answer (`_assessment_work_json`, also in `list_course_submissions`' `assessments`) carries both. `set_assessment_recording` is unchanged except that the at-least-one rule applies to it too when it turns a recording or link off. Both stay idempotent through their keys.
+- **The student page's read** (`student_submit.work`, each piece's `send` in `s/`) adds `takes: { photos, files, writing, recording, link }`, booleans, beside today's `takes` (`'photos'` / `'photos_files'`, kept for an old cached page). The recording read (`settings`) already carries `takes_recording` and `takes_link`.
+- **`student-submit` refuses a kind that is off** with `{ ok: false, error: 'kind_off' }` and stores nothing: a photo page (an image) when `takes_photos` is false; a PDF or Word file when Files is off; `writing_start` / a send carrying writing when `takes_writing` is false (`writing_save` drafts are kept, never refused, so nothing typed is lost); a recording part when `takes_recording` is false; `rec-link` when `takes_link` is false. A piece's kinds are read when the send starts.
+- **The client data layer** (`shared/data-student-work.js`, at its size limit, so the code goes in a new `shared/data-work-kinds.js` it calls): `getAssessmentStudentWork(cid, aid)` adds `takes_photos` and `takes_writing` (`true` when absent: Demo Mode's stored rows and an older server); `saveAssessmentStudentWork(cid, aid, w)` sends them when they differ from what is stored; `window.WorkKinds.of(w)` → `{ photos, files, writing, recording, link }` from a piece's answers, and `WorkKinds.anyOn(kinds)`, for the form and the student page. Demo Mode keeps both keys on its stored row like the others.
+
+**Before D1 is applied**, the form reads `takes_photos` and `takes_writing` as `true` when absent. Signed in, it offers turning Photos or Text Editor off, and a Link with no Recording, only when the stored row already carries `takes_photos` (the server knows the keys); otherwise those ticks stay on and pressing them does nothing, so a patch an older server would refuse is never sent. Demo Mode has all five from the start. D1 merges first all the same.
 
 **`after_due = 'term'`** (PR #2209, set from Bulk Edit and the calendar, never from this form): the row shows Yes with the term's last day in the date box (`lateWorkWindow` / `termLastDay`). Leaving the box alone keeps `term`; a different day saves `until`; clearing it saves `keep`; No saves `stop`. Any other value the row does not know is left as stored until the row is pressed.
 
 ## Slices
 
-| Slice | What                                                                                                                                                                                                                         | Files it owns                                                                                                                                                             |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1    | The card's new shape: the rest row, What Can They Send? (as above), Maximum Length, the late row with its date box, Can Students Read Your Feedback?, Who Sends off, the quiz answer off the card, icons, the answer column. | `teacher/assign-form-work.js`, `teacher/assign-form-rec.js`, a new `teacher/assign-form-work-*.js` and stylesheet, `teacher/quiz-builder.js`, `teacher/quiz-card-draw.js` |
-| S2    | The group switches in the Students row.                                                                                                                                                                                      | `teacher/assign-form.js` (the row), a new file beside it, the S1 stylesheet                                                                                               |
-| S2b   | New Quiz's own way in, if S1's form-side change is not enough: the smallest edit to `newQuiz`.                                                                                                                               | `teacher/page-assignments.js` handler only; `teacher/assign-toolbar.js` untouched if possible                                                                             |
-| S3    | After #2209 merges: `term` in the late row as above.                                                                                                                                                                         | the late row                                                                                                                                                              |
-| S4    | (waiting) Photos and Text Editor ticks that turn off; Link without a Recording. A migration and a `student-submit` change.                                                                                                   | `migrations/`, `supabase/functions/student-submit/`, `shared/data-student-work.js`, `s/`                                                                                  |
-| S5    | (waiting) The student page's line under the ways in, in Colin's words.                                                                                                                                                       | `s/send-writing.js`                                                                                                                                                       |
+| Slice | What                                                                                                                                                                                                                                                     | Files it owns                                                                                                                                                                              |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1    | The database and data layer, from the Data section: the migration (after #2209), `set_assessment_student_work`, `student-submit`'s refusals and read, `shared/data-work-kinds.js`. A draft until applied; Colin sees the SQL.                            | `migrations/`, `supabase/functions/student-submit/`, `shared/data-student-work.js`, `shared/data-work-kinds.js`                                                                            |
+| F1    | The card's new shape: the rest row, the five ticks, Maximum Length, the late row and its date box, Can Students Read Your Feedback?, Who Sends off, the quiz answer off the card, New Quiz's own way in, icons, the answer column, the preview lighting. | `teacher/assign-form-work.js`, `teacher/assign-form-rec.js`, new `teacher/assign-form-kinds.js` and `teacher/assign-form-card.css`, `teacher/quiz-builder.js`, `teacher/quiz-card-draw.js` |
+| F2    | The group switches in the Students row.                                                                                                                                                                                                                  | `teacher/assign-form.js` (the row), a new file beside it, F1's stylesheet                                                                                                                  |
+| F3    | After #2209: `term` in the late row as above.                                                                                                                                                                                                            | the late row                                                                                                                                                                               |
+| P1    | The student page's ways in follow the ticks (`takes` from D1): no camera without Photos, no Write It Here without Text Editor, and so on.                                                                                                                | `s/`                                                                                                                                                                                       |
+| P2    | (waiting) The student page's line under the ways in, in Colin's words.                                                                                                                                                                                   | `s/send-writing.js`                                                                                                                                                                        |
 
-Order: S1 and S2 now; #2209 merges first, then S1 merges main in and takes S3's rule. S4 and S5 wait for Colin. Each pull request gets an independent review against the board before it merges.
+Order: #2209, then D1 (migration applied on Colin's OK), then F1 and F2 (one pull request or two), F3 folded into F1 if #2209 is in by then, then P1. Each pull request gets an independent review before it merges.
 
 ## Waiting on Colin
 
-1. **New stored data.** Turning Photos off, turning Text Editor off, a Link without a Recording. Each needs a migration and a `student-submit` edge-function change; he sees the SQL first (CLAUDE.md rule 1).
-2. **Existing "Each Student" group pieces.** What they become changes what group-mates can see on work already handed in. Until he decides they keep `each`, with no control showing it.
-3. **The student page's line** "Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here." (`s/send-writing.js`, and the same line in the form's preview) needs his wording now that files of other kinds are taken.
-4. **Does a recording stop at Maximum Length, or only warn?** Today the number is a target ("About How Long?") and the student page shows it as one.
-5. **The groups switch on a piece that takes no work.** Students make their own groups only from the send block, so S2 shows the switch only when the Student Work answer is Yes. He may want it always.
-6. **`term` shown as a date** (the orchestrator's call above) until he says otherwise.
+1. **Existing "Each Student" group pieces.** What they become changes what group-mates can see on work already handed in. Until he decides they keep `each`, with no control showing it.
+2. **The student page's line** "Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here." (`s/send-writing.js`, and the same line in the form's preview) needs his wording now that files of other kinds are taken.
+3. **Does a recording stop at Maximum Length, or only warn?** Today the number is a target ("About How Long?") and the student page shows it as one.
+4. **The groups switch on a piece that takes no work.** Students make their own groups only from the send block, so F2 shows the switch only when the Student Work answer is Yes. He may want it always.
+5. **`term` shown as a date** (the orchestrator's call above) until he says otherwise.
