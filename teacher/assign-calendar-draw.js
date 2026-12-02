@@ -229,8 +229,8 @@
      hollow swatch and its name struck through while hidden), then the
      key, naming No Module when a piece in no module is shown. */
   // html-safe: module names and ids through esc; colours are numbers
-  /** @param {{ id: string, name: string, color: string, hidden: boolean }[]} mods @param {boolean} loose */
-  function footHtml(mods, loose) {
+  /** @param {{ id: string, name: string, color: string, hidden: boolean }[]} mods @param {boolean} loose @param {string} [extra] the foot's No Due Date and N Hidden (B3) */
+  function footHtml(mods, loose, extra) {
     var esc = G.esc;
     var buttons = mods
       .map(function (m) {
@@ -262,6 +262,7 @@
     return (
       '<div class="acal-foot">' +
       (buttons ? '<div class="acal-mods" role="group" aria-label="Modules">' + buttons + '</div>' : '') +
+      (extra || '') +
       '<div class="acal-key" aria-label="Key">' +
       (loose ? key('acal-sw-none', 'No Module') : '') +
       key('acal-sw-due', 'Assigned to Due') +

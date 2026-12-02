@@ -44,23 +44,33 @@
   function _back() {
     var key = _from;
     _from = null;
+    // A bar is named without its week ('bar:<id>'): its first one.
     var el =
       (key && /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f="' + CSS.escape(key) + '"]'))) ||
+      (key &&
+        /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f^="' + CSS.escape(key) + ':"]'))) ||
       /** @type {HTMLElement | null} */ (document.querySelector('.acal-top [data-acal="today"]'));
     if (el) el.focus({ preventScroll: false });
+  }
+
+  /* The form has just opened (Open, a menu's Open, or a new assessment
+     drawn on the calendar, B3): into view, the keyboard in its title.
+     from: the data-acal-f to go back to when it closes (null: Today). */
+  /** @param {string | null} from */
+  function opened(from) {
+    if (!_open()) return;
+    _from = from || 'today';
+    var form = /** @type {HTMLElement} */ (_form());
+    _intoView(form);
+    var title = /** @type {HTMLElement | null} */ (form.querySelector('#af-title'));
+    if (title) title.focus({ preventScroll: true });
   }
 
   /** @param {HTMLElement} t the element clicked */
   function click(t) {
     var bar = /** @type {HTMLElement | null} */ (t.closest('[data-acal-open]'));
-    if (bar && _open()) {
-      _from = bar.dataset.acalF || null;
-      var form = /** @type {HTMLElement} */ (_form());
-      _intoView(form);
-      var title = /** @type {HTMLElement | null} */ (form.querySelector('#af-title'));
-      if (title) title.focus({ preventScroll: true });
-      return;
-    }
+    if (bar && _open())
+      return opened(bar.closest('.acal-menu') ? 'bar:' + (bar.dataset.aid || '') : bar.dataset.acalF || null);
     if (_from && !_open()) _back();
   }
 
@@ -72,5 +82,5 @@
     });
   }
 
-  return { click: click, drawn: drawn };
+  return { click: click, drawn: drawn, opened: opened };
 })();

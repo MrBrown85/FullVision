@@ -41,8 +41,9 @@
   function moveOf(p, n, next) {
     var to = _dates(p);
     if (p.d === n) to.d = next;
-    if (p.late === 'until' && p.until === n) to.until = next;
-    if (to.late === 'until' && to.d != null && to.until != null && to.until < to.d) {
+    // Late work's last day moves only where the piece takes work (it is shown).
+    if (p.takes && p.late === 'until' && p.until === n) to.until = next;
+    if (p.takes && to.late === 'until' && to.d != null && to.until != null && to.until < to.d) {
       to.late = 'keep';
       to.until = null;
     }
@@ -65,20 +66,28 @@
       var to = moveOf(p, n, next);
       if (to) moved.push({ aid: p.id, from: _dates(p), to: to });
     });
+    var S = G.AssignCalendarSave;
     moved.forEach(function (m) {
-      G.AssignCalendarSave.write(cid, m.aid, m.to);
+      S.write(cid, m.aid, S.diff(m.from, m.to, true));
     });
     K.setNoSchool(cid, n, moved);
     var day = G.AssignCalendarEdit.day(n);
     var text = moved.length
       ? 'No School on ' + day + ': ' + _count(moved, 'Moved') + ' to ' + G.AssignCalendarEdit.day(next) + '.'
       : 'No School on ' + day + '.';
-    G.AssignCalendarEdit.push(text, function () {
-      moved.forEach(function (m) {
-        G.AssignCalendarSave.write(cid, m.aid, m.from);
-      });
-      K.setNoSchool(cid, n, null);
-    });
+    G.AssignCalendarEdit.push(
+      text,
+      function () {
+        moved.forEach(function (m) {
+          if (S.matches(cid, m.aid, S.diff(m.from, m.to, true))) S.write(cid, m.aid, S.diff(m.to, m.from, true));
+        });
+        K.setNoSchool(cid, n, null);
+      },
+      function () {
+        return !!K.noSchool(cid)[String(n)];
+      },
+      day,
+    );
     return moved.length;
   }
 
@@ -87,26 +96,30 @@
   /** @param {string} cid @param {number} n */
   function markOn(cid, n) {
     var K = G.AssignCalendarKeep;
-    var R = G.AssignCalendarRules;
+    var S = G.AssignCalendarSave;
     var kept = K.noSchool(cid)[String(n)] || [];
-    var now = {};
-    _all(cid).forEach(function (/** @type {any} */ p) {
-      now[p.id] = _dates(p);
-    });
+    // Only what still sits where the day put it: a piece changed since is left alone.
     var back = kept.filter(function (m) {
-      return now[m.aid] && R.same(now[m.aid], m.to);
+      return S.matches(cid, m.aid, S.diff(m.from, m.to, true));
     });
     back.forEach(function (m) {
-      G.AssignCalendarSave.write(cid, m.aid, m.from);
+      S.write(cid, m.aid, S.diff(m.to, m.from, true));
     });
     K.setNoSchool(cid, n, null);
     var text = back.length ? _count(back, 'Moved Back') + '.' : 'School Is On ' + G.AssignCalendarEdit.day(n) + '.';
-    G.AssignCalendarEdit.push(text, function () {
-      back.forEach(function (m) {
-        G.AssignCalendarSave.write(cid, m.aid, m.to);
-      });
-      K.setNoSchool(cid, n, kept);
-    });
+    G.AssignCalendarEdit.push(
+      text,
+      function () {
+        back.forEach(function (m) {
+          if (S.matches(cid, m.aid, S.diff(m.to, m.from, true))) S.write(cid, m.aid, S.diff(m.from, m.to, true));
+        });
+        K.setNoSchool(cid, n, kept);
+      },
+      function () {
+        return !K.noSchool(cid)[String(n)];
+      },
+      G.AssignCalendarEdit.day(n),
+    );
     return back.length;
   }
 

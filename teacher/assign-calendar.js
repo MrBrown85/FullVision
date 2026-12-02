@@ -295,7 +295,7 @@
     var loose = shown.some(function (p) {
       return p.color == null;
     });
-    return G.AssignCalendarDraw.footHtml(mods, loose);
+    return G.AssignCalendarDraw.footHtml(mods, loose, G.AssignCalendarAct.footHtml(cid));
   }
 
   /* The calendar, in #main: the form's place (formHtml, as the cards and

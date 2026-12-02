@@ -122,5 +122,57 @@
     return a ? a.title : '';
   }
 
-  return { act: act, toggleUndated: toggleUndated, title: _title };
+  /* The foot's No Due Date (while the class has a piece with none) and
+     N Hidden (while pieces are hidden): a menu of them, each with Show,
+     then Show All. */
+  // html-safe: titles through esc; ids through esc; the rest fixed words and numbers
+  /** @param {string} cid */
+  function footHtml(cid) {
+    var all = G.getAssessments(cid) || [];
+    var I = G.AssignCalendarMenu.icons();
+    var undated = all.some(function (/** @type {any} */ a) {
+      return a && !(a.dueDate || a.due_date);
+    });
+    var off = _K().undatedHidden(cid);
+    var out = undated
+      ? '<button type="button" class="acal-mod acal-undated' +
+        (off ? ' is-hidden' : '') +
+        '" data-acal="undated" data-acal-f="undated" aria-pressed="' +
+        !off +
+        '" title="' +
+        (off ? 'Show' : 'Hide') +
+        ' Pieces With No Due Date"><span class="acal-sw acal-sw-open"></span>No Due Date</button>'
+      : '';
+    var ids = _K()
+      .hiddenPieces(cid)
+      .filter(function (id) {
+        return all.some(function (/** @type {any} */ a) {
+          return a && a.id === id;
+        });
+      });
+    if (!ids.length) return out;
+    var items =
+      ids
+        .map(function (id) {
+          return G.AssignCalendarMenu.item(
+            'data-acal-m="show" data-v="' + G.esc(id) + '"',
+            I.show,
+            G.esc(_title(cid, id) || 'Untitled'),
+          );
+        })
+        .join('') +
+      G.AssignCalendarMenu.SEP +
+      G.AssignCalendarMenu.item('data-acal-m="showall"', I.show, 'Show All');
+    return (
+      out +
+      '<span class="assess-menu-wrap acal-hidden-wrap"><button type="button" class="acal-mod acal-hidden" data-action="toggleCardMenu" data-acal-f="hidden" aria-haspopup="menu" aria-expanded="false">' +
+      I.hide +
+      ids.length +
+      ' Hidden</button><div class="assess-menu acal-hidden-menu" role="menu" aria-label="Hidden From the Calendar" hidden>' +
+      items +
+      '</div></span>'
+    );
+  }
+
+  return { act: act, toggleUndated: toggleUndated, title: _title, footHtml: footHtml };
 })();

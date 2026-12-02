@@ -72,7 +72,7 @@
   /** @param {MouseEvent} e */
   function _onClick(e) {
     var t = /** @type {HTMLElement} */ (e.target);
-    if (!t || !t.closest || G.AssignCalendarDrag.swallow()) return;
+    if (!t || !t.closest || G.AssignCalendarDrag.swallow() || G.AssignCalendarNew.swallow()) return;
     var el = /** @type {HTMLElement | null} */ (t.closest('[data-acal]'));
     if (el) _act(el);
     if (!_C().on()) return;
@@ -138,7 +138,11 @@
       e.preventDefault();
       return _nudge(h, e.key === 'ArrowLeft' ? -1 : 1);
     }
-    if (e.key === 'Escape' && _E().sel() && !document.querySelector('.assess-menu:not([hidden]), .confirm-overlay')) {
+    if (
+      e.key === 'Escape' &&
+      _E().sel() &&
+      !document.querySelector('.assess-menu:not([hidden]), .confirm-overlay, .acal-ctx')
+    ) {
       if (G.AssignCalendarDrag.cancel()) return;
       if (t && t.closest && t.closest('#new-assess-form')) return;
       var aid = _E().sel();
@@ -167,6 +171,8 @@
     add('pointerdown', function (/** @type {PointerEvent} */ e) {
       G.AssignCalendarDrag.down(e);
     });
+    // B3: the menus, No School, hiding and drawing a new assessment.
+    G.AssignCalendarMenuEvents.listen(add);
   }
 
   return { listen: listen, redraw: redraw };
