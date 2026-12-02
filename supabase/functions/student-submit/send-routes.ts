@@ -191,7 +191,8 @@ const ERRORS = {
     'too_many_pages',
     'too_many',
     'class_full',
-    // 2026120205: a kind of work the piece does not take (a photo with Photos off, a PDF's page with Files off).
+    // 2026120205: a kind of work the piece does not take (a photo with Photos off, a PDF's page with Files off, a
+    // page from a Word file with Text Editor off).
     'kind_off',
   ],
   replace: [
@@ -246,8 +247,9 @@ export function session(body: Json): string | null {
   return typeof v === 'string' && v.length > 0 && v.length <= 128 ? v : null;
 }
 
-/* Where a page came from, when the phone says (2026120205): a photo, a page of a PDF, or a picture in a Word
-   file. The database holds a send to the kinds its piece takes (student_submit._kind_off). */
+/* Where a page came from, when the phone says (2026120205): a photo (held to Photos), a page of a PDF chosen on
+   its own (Files), or a page made inside the Word-file flow (Text Editor, as the writing it comes with). The
+   database holds a send to the kinds its piece takes (student_submit._kind_off). */
 export const PAGE_FROM = ['photo', 'pdf', 'word'];
 
 /* p_pages, as the database checks it: 1 to 30 objects, each with any of

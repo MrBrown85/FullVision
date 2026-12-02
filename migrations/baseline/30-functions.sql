@@ -10119,6 +10119,9 @@ begin
     end if;
     return jsonb_build_object(
         'bucket', _work_bucket(),
+        -- 2026120205: this server keeps the five kinds of work (takes_photos, takes_writing); the app asks before
+        -- it sends one, and a class with no piece has no row to show it
+        'work_kinds', true,
         'course', (select jsonb_build_object('send_work', c.send_work, 'keep_photos_until', c.keep_photos_until)
                      from course c where c.id = p_course_id),
         'assessments', coalesce((
@@ -15256,25 +15259,25 @@ AS $function$
     end;
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean, p_file boolean)
+CREATE OR REPLACE FUNCTION student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean)
  RETURNS boolean
  LANGUAGE plpgsql
  IMMUTABLE
  SET search_path TO 'public', 'student_submit', 'pg_temp'
 AS $function$
 -- (2026120205) Whether a send carries a kind of work its piece does not take. p_takes is public._work_takes'
--- answer; p_pages the send's pages; p_writing whether it carries writing; p_file whether it is a file sent as it
--- is (a .doc or a Pages file). A page may say where it came from: 'photo' needs Photos, 'pdf' and 'word' (a
--- picture in a Word file) need Files. A page that does not say needs either: a PDF reaches the server as pictures
--- of its pages, so only the phone knows which it was. Any other word for `from` is the caller's bug (22023).
+-- answer; p_pages the send's pages; p_writing whether it carries writing. A page may say where it came from:
+-- 'photo' needs Photos; 'pdf' needs Files; 'word' (a page made inside the Word-file flow) needs Text Editor, as
+-- the writing it comes with does, whatever Photos and Files say. A page that does not say needs Photos or Files:
+-- a PDF reaches the server as pictures of its pages, so only the phone knows which it was. Any other word for
+-- `from` is the caller's bug (22023). A file sent as it is (file_start) and a Word file's original
+-- (original_start) are not asked about here: they are taken whatever the ticks say until the student page follows
+-- them (docs/plans/student-work-card-plan.md, slice D2).
 declare
     _p    jsonb;
     _from text;
 begin
     if coalesce(p_writing, false) and not (p_takes->>'writing')::boolean then
-        return true;
-    end if;
-    if coalesce(p_file, false) and not (p_takes->>'files')::boolean then
         return true;
     end if;
     for _p in select x from jsonb_array_elements(case when jsonb_typeof(p_pages) = 'array' then p_pages else '[]'::jsonb end) x loop
@@ -15284,7 +15287,7 @@ begin
         end if;
         if not (case _from when 'photo' then (p_takes->>'photos')::boolean
                            when 'pdf' then (p_takes->>'files')::boolean
-                           when 'word' then (p_takes->>'files')::boolean
+                           when 'word' then (p_takes->>'writing')::boolean
                            else (p_takes->>'photos')::boolean or (p_takes->>'files')::boolean end) then
             return true;
         end if;
@@ -16033,10 +16036,10 @@ begin
         end if;
     end if;
 
-    -- 2026120205: a kind of work the piece does not take (pages, writing, or a file sent as it is, which
-    -- file_start says for its own transaction) is refused here, before anything is stored.
+    -- 2026120205: pages or writing of a kind the piece does not take are refused here, before anything is
+    -- stored. A file sent as it is (file_start, no pages and no writing) is not asked about: slice D2.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -17710,13 +17713,6 @@ declare
     _lim jsonb;
 begin
     if _no is not null then return _no; end if;
-    -- 2026120205: the Word file is a file: kept only while the piece takes Files. The writing it became is in.
-    if not coalesce((select (public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
-                                                a.takes_link)->>'files')::boolean
-                       from submission s join assessment a on a.id = s.assessment_id
-                      where s.id = p_submission_id), false) then
-        return jsonb_build_object('ok', false, 'error', 'kind_off');
-    end if;
     _lim := _write_limit((_session_class(p_session_token, p_enrollment_id)->>'card_id')::uuid, 'writing', 900);
     if _lim is not null then return _lim; end if;
     return _original_begin(p_submission_id, p_bytes, 'student');
@@ -19705,7 +19701,7 @@ begin
     -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
     -- anything is stored.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, false) then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 

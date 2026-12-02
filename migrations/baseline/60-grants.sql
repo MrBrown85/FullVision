@@ -1059,7 +1059,7 @@ revoke all on routine student_submit._device_session(p_token text) from public;
 revoke all on routine student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid) from public;
 revoke all on routine student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) from public;
 revoke all on routine student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) from public;
-revoke all on routine student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean, p_file boolean) from public;
+revoke all on routine student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean) from public;
 revoke all on routine student_submit._listed(p_assessment public.assessment, p_today date) from public;
 revoke all on routine student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) from public;
 revoke all on routine student_submit._midnight(p_tz text) from public;

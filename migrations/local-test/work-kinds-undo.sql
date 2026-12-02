@@ -1,13 +1,13 @@
 -- Undo for 2026120205_work_kinds.sql. Not applied anywhere.
 --
--- PART 0 is the stop that changes no row: the eight student functions that refuse a kind of work go back, byte for
+-- PART 0 is the stop that changes no row: the seven student functions that refuse a kind of work go back, byte for
 -- byte, so every send is taken exactly as before the file and nothing is answered kind_off. The two columns, the
 -- check, the teacher's two saves and the student page's `takes` stay: a teacher's ticks are kept, and are no
 -- longer held to. Run PART 0 alone to stop; run the whole file to remove everything.
 --
 -- The full removal DELETES DATA, so it is Colin's decision: the two columns go, and with them which pieces had
 -- Photos or Text Editor turned off (every piece takes both again, as before the file). A piece left taking only
--- a recording or a link keeps those two answers, which the old rules already held. Then the four other functions
+-- a recording or a link keeps those two answers, which the old rules already held. Then the five other functions
 -- go back byte for byte, the check goes and the two new functions are dropped. PostgreSQL keeps an empty slot for
 -- each dropped column; nothing reads it. Safe to run twice.
 begin;
@@ -96,6 +96,12 @@ begin$s$],
             using errcode = '22023';
     end if;
     update assessment$s$],
+    array['public.list_course_submissions(uuid)',
+          $s$        'bucket', _work_bucket(),$s$,
+          $s$        'bucket', _work_bucket(),
+        -- 2026120205: this server keeps the five kinds of work (takes_photos, takes_writing); the app asks before
+        -- it sends one, and a class with no piece has no row to show it
+        'work_kinds', true,$s$],
     array['student_submit.work(text,uuid,text)',
           $s$                       'students_send', a.students_send,$s$,
           $s$                       'students_send', a.students_send,
@@ -105,10 +111,10 @@ begin$s$],
     array['student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
           $s$    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$,
-          $s$    -- 2026120205: a kind of work the piece does not take (pages, writing, or a file sent as it is, which
-    -- file_start says for its own transaction) is refused here, before anything is stored.
+          $s$    -- 2026120205: pages or writing of a kind the piece does not take are refused here, before anything is
+    -- stored. A file sent as it is (file_start, no pages and no writing) is not asked about: slice D2.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -120,24 +126,12 @@ begin$s$],
           $s$    -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
     -- anything is stored.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, false) then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
     -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$],
-    array['student_submit.original_start(text,uuid,uuid,bigint,text)',
-          $s$    if _no is not null then return _no; end if;
-    _lim := $s$,
-          $s$    if _no is not null then return _no; end if;
-    -- 2026120205: the Word file is a file: kept only while the piece takes Files. The writing it became is in.
-    if not coalesce((select (public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
-                                                a.takes_link)->>'files')::boolean
-                       from submission s join assessment a on a.id = s.assessment_id
-                      where s.id = p_submission_id), false) then
-        return jsonb_build_object('ok', false, 'error', 'kind_off');
-    end if;
-    _lim := $s$],
     array['student_submit._rec_ctx(text,uuid,uuid,boolean)',
           $s$                when _a.students_send = 'nothing' or not (_a.takes_recording or _a.takes_link) then 'not_taking_work' end;$s$,
           $s$                when _a.students_send = 'nothing' then 'not_taking_work'
@@ -169,7 +163,6 @@ begin$s$],
 begin
   for _fn in select unnest(array['student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
                                  'student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)',
-                                 'student_submit.original_start(text,uuid,uuid,bigint,text)',
                                  'student_submit._rec_ctx(text,uuid,uuid,boolean)',
                                  'student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)',
                                  'student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)',
@@ -180,10 +173,10 @@ begin
         ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b', 'c8d1650aea9f6221e4ed524b107ee9de'),
         ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba', '9d07419f815babbcfe493a98ceda5686'),
         ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8', '714d1b7a1d560919a4c380b069ab0a66'),
+        ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725', 'd1c743247920e9d73b30e2a2e2834aba'),
         ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31', '89bd4942f234874ffa251267729d8cb3'),
-        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '97b3f419cc96d0f3f0994454cd4ab018'),
-        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', 'f21196a69ad1f4baa51838d528b75e47'),
-        ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7', 'a4005163de2b06140db52d0e99e505cf'),
+        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '9e4845f1eda68dff37df47d567a1a6e9'),
+        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', '9b0557f8af6e5475bf5d1e3abb110b7c'),
         ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063', 'af227b8472e234dae1c8fe28c7a088c4'),
         ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351', '9b942b68e4fd425c782278054ea6e78f'),
         ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c', '051d33d8541c065e89cefa514680ae10'),
@@ -297,6 +290,12 @@ begin$s$],
             using errcode = '22023';
     end if;
     update assessment$s$],
+    array['public.list_course_submissions(uuid)',
+          $s$        'bucket', _work_bucket(),$s$,
+          $s$        'bucket', _work_bucket(),
+        -- 2026120205: this server keeps the five kinds of work (takes_photos, takes_writing); the app asks before
+        -- it sends one, and a class with no piece has no row to show it
+        'work_kinds', true,$s$],
     array['student_submit.work(text,uuid,text)',
           $s$                       'students_send', a.students_send,$s$,
           $s$                       'students_send', a.students_send,
@@ -306,10 +305,10 @@ begin$s$],
     array['student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
           $s$    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$,
-          $s$    -- 2026120205: a kind of work the piece does not take (pages, writing, or a file sent as it is, which
-    -- file_start says for its own transaction) is refused here, before anything is stored.
+          $s$    -- 2026120205: pages or writing of a kind the piece does not take are refused here, before anything is
+    -- stored. A file sent as it is (file_start, no pages and no writing) is not asked about: slice D2.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -321,24 +320,12 @@ begin$s$],
           $s$    -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
     -- anything is stored.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, false) then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
     -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$],
-    array['student_submit.original_start(text,uuid,uuid,bigint,text)',
-          $s$    if _no is not null then return _no; end if;
-    _lim := $s$,
-          $s$    if _no is not null then return _no; end if;
-    -- 2026120205: the Word file is a file: kept only while the piece takes Files. The writing it became is in.
-    if not coalesce((select (public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
-                                                a.takes_link)->>'files')::boolean
-                       from submission s join assessment a on a.id = s.assessment_id
-                      where s.id = p_submission_id), false) then
-        return jsonb_build_object('ok', false, 'error', 'kind_off');
-    end if;
-    _lim := $s$],
     array['student_submit._rec_ctx(text,uuid,uuid,boolean)',
           $s$                when _a.students_send = 'nothing' or not (_a.takes_recording or _a.takes_link) then 'not_taking_work' end;$s$,
           $s$                when _a.students_send = 'nothing' then 'not_taking_work'
@@ -374,10 +361,10 @@ begin
         ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b', 'c8d1650aea9f6221e4ed524b107ee9de'),
         ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba', '9d07419f815babbcfe493a98ceda5686'),
         ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8', '714d1b7a1d560919a4c380b069ab0a66'),
+        ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725', 'd1c743247920e9d73b30e2a2e2834aba'),
         ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31', '89bd4942f234874ffa251267729d8cb3'),
-        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '97b3f419cc96d0f3f0994454cd4ab018'),
-        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', 'f21196a69ad1f4baa51838d528b75e47'),
-        ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7', 'a4005163de2b06140db52d0e99e505cf'),
+        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '9e4845f1eda68dff37df47d567a1a6e9'),
+        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', '9b0557f8af6e5475bf5d1e3abb110b7c'),
         ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063', 'af227b8472e234dae1c8fe28c7a088c4'),
         ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351', '9b942b68e4fd425c782278054ea6e78f'),
         ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c', '051d33d8541c065e89cefa514680ae10'),
@@ -411,7 +398,7 @@ alter table public.assessment drop constraint if exists assessment_takes_one_che
 -- Which pieces had Photos or Text Editor off goes with these two columns.
 alter table public.assessment drop column if exists takes_photos, drop column if exists takes_writing;
 
-drop function if exists student_submit._kind_off(jsonb, jsonb, boolean, boolean);
+drop function if exists student_submit._kind_off(jsonb, jsonb, boolean);
 drop function if exists public._work_takes(text, boolean, boolean, boolean, boolean);
 
 commit;

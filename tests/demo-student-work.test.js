@@ -394,6 +394,29 @@ describe('Until End of Term', () => {
     expect(termLastDay(CID, '2026-10-01')).toBe('');
   });
 
+  it('two terms that both hold the due date: the lowest number is read, as the server reads it', () => {
+    // The app refuses terms that overlap (saveReportingTerms); the table's check does not, so a class can hold them.
+    // public._term_last_day orders by the term's number; this is the same list as its rehearsal's (late_until_term.py).
+    const held = over => saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { reportingTerms: over }));
+    const year = { ordinal: 2, label: 'Year', starts_on: '2026-09-08', ends_on: '2027-06-25' };
+    const term1 = { ordinal: 1, label: 'Term 1', starts_on: '2026-09-08', ends_on: '2026-11-13' };
+    expect(saveReportingTerms(CID, [term1, year])).toMatch(/overlap/);
+    for (const list of [
+      [year, term1],
+      [term1, year],
+    ]) {
+      held(list);
+      expect(termLastDay(CID, '2026-10-01')).toBe('2026-11-13');
+      // Past the lower-numbered one, the other.
+      expect(termLastDay(CID, '2026-12-01')).toBe('2027-06-25');
+      expect(lateWorkWindow(CID, '2026-10-01', { after_due: 'term' }, '2026-11-14')).toEqual({
+        closes_on: '2026-11-13',
+        open: false,
+      });
+      expect(afterDueTermDay(CID, '2026-10-01', 'term')).toEqual({ day: '2026-11-13' });
+    }
+  });
+
   it('a piece set to it is open up to and including its term’s last day, and closed the day after', () => {
     sendWorkOn();
     setDue(dayFrom(today(), -5));

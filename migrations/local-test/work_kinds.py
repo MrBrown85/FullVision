@@ -11,26 +11,28 @@ will be after the apply). Never against gradebook-prod: a throwaway PostgreSQL 1
 
   rule      public._work_takes for every one of the 48 ways a row can hold the five answers, and the table's check
             beside it: a row is storable exactly when it takes nothing or the rule has one true. _kind_off for
-            every kind of page under every pair of Photos and Files, writing, a file sent as it is, and a page
-            that says something else (22023).
+            every kind of page under every Photos, Files and Text Editor (a photo by Photos, a PDF's page by Files,
+            a page from a Word file by Text Editor), writing, no pages at all, and a page that says something else
+            (22023).
   before    without the file the two keys are refused, and every kind is taken whatever the piece says.
   teacher   set_assessment_student_work: the four keys stored and answered, alone and all five ticks in one save;
             a value that is not true or false refused; a change that leaves no kind on refused with the row as it
             was; No keeps the ticks and Yes brings them back; the same key twice answers once; another teacher's
-            piece is not found; the teacher's list carries both. set_assessment_recording: the last kind cannot be
-            turned off; everything else as before.
+            piece is not found; the teacher's list carries both, and says work_kinds for a class with pieces or
+            none. set_assessment_recording: the last kind cannot be turned off; everything else as before.
   read      the student page's read (work): takes for pieces of every shape, all false for a piece that takes
             nothing; a link alone (no recording) is offered and taken.
-  sends     each kind refused as kind_off when it is off, through every route that starts it (send_start, replace,
-            revision_start, writing_start with each intent, file_start, original_start), with nothing stored; taken
-            when it is on; a draft (writing_save) never refused; the same request again answers as it did after
-            the kind is turned off; a send started before the kind went off still finishes.
+  sends     pages and writing refused as kind_off when their kind is off, through every route that starts them
+            (send_start, replace, revision_start, writing_start with each intent), with nothing stored; taken when
+            it is on; a draft (writing_save) never refused; a file sent as it is (file_start) and a Word file's
+            original (original_start) taken whatever Files says (slice D2 is not in this file); the same request
+            again answers as it did after the kind is turned off; a send started before then still finishes.
   rec       a recording part (rec_part_start, rec_take_start) and its send refused as kind_off without Recording; a
             link without Link; not_taking_work only when the piece takes no work; a link alone taken.
   released  everything the released app and the deployed edge function send, on pieces with every default: the
             saves stored as before, the student routes answering exactly as a copy without the file (but for the
-            new `takes`), a photo, writing, a Word file, a recording and a link each taken. And the one change: a
-            file sent as it is, and a Word file kept, on a piece set to photos.
+            new `takes`), a photo, writing, a Word file, a recording and a link each taken; on a piece set to photos
+            a Word file's original is kept and a .doc sent as it is is taken, as without the file.
   race      the file applied while a save is open waits for it and then applies, and stops cleanly past the lock
             timeout; two saves that would each turn off one of a piece's last two kinds, both orders, three times
             each: the second waits, exactly one is refused, one kind is left; a student's recording start waits
@@ -38,7 +40,7 @@ will be after the apply). Never against gradebook-prod: a throwaway PostgreSQL 1
   roles     no client role can call the two new functions; the twelve patched functions keep the grants they had.
   apply     only what the header names changes in the catalog; a second run changes nothing; each guard stops with
             the catalog unchanged; the precheck before and the postcheck after; plain ASCII, no backslash.
-  undo      PART 0 alone: every send is taken as before the file and the ticks stay stored. The whole file: the
+  undo      PART 0 alone: every send is answered as before the file and the ticks stay stored. The whole file: the
             catalog and every function byte for byte as before (but for two empty column slots); it runs twice;
             the file applies again.
 """
@@ -55,11 +57,12 @@ UNDO = 'work-kinds-undo.sql'
 PRE = 'work-kinds-live-precheck.sql'
 POST = 'work-kinds-live-postcheck.sql'
 A = '11111111-1111-1111-1111-111111111111'; B = '22222222-2222-2222-2222-222222222222'
+# The teacher's four, then the student page's read, then the seven that refuse (the undo's PART 0 takes those back).
 PATCHED = ['public._assessment_work_json(uuid)', 'public.set_assessment_student_work(uuid,jsonb,uuid)',
-           'public.set_assessment_recording(uuid,jsonb,uuid)', 'student_submit.work(text,uuid,text)',
+           'public.set_assessment_recording(uuid,jsonb,uuid)', 'public.list_course_submissions(uuid)',
+           'student_submit.work(text,uuid,text)',
            'student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
-           'student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)',
-           'student_submit.original_start(text,uuid,uuid,bigint,text)', 'student_submit._rec_ctx(text,uuid,uuid,boolean)',
+           'student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'student_submit._rec_ctx(text,uuid,uuid,boolean)',
            'student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)',
            'student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)',
            'student_submit.rec_send(text,uuid,uuid,jsonb,uuid,text)', 'student_submit.rec_link(text,uuid,uuid,text,uuid,text)']
@@ -67,9 +70,10 @@ RELIED = ['student_submit.send_start(text,uuid,uuid,jsonb,text,text,uuid,text)',
           'student_submit.replace(text,uuid,uuid,jsonb,text,text,uuid,text)',
           'student_submit.writing_start(text,uuid,uuid,text,jsonb,integer,text,text,uuid,text)',
           'student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)',
-          'student_submit.writing_save(text,uuid,uuid,jsonb,integer,text)', 'student_submit._original_mine(text,uuid,uuid)',
-          'public.list_course_submissions(uuid)']
-NEW = ['public._work_takes(text,boolean,boolean,boolean,boolean)', 'student_submit._kind_off(jsonb,jsonb,boolean,boolean)']
+          'student_submit.original_start(text,uuid,uuid,bigint,text)',
+          'student_submit.writing_save(text,uuid,uuid,jsonb,integer,text)',
+          'public.list_course_submissions_since(uuid,text)']
+NEW = ['public._work_takes(text,boolean,boolean,boolean,boolean)', 'student_submit._kind_off(jsonb,jsonb,boolean)']
 BUCKET = 'student-photos'; AUDIO = 'student-audio'
 KINDS = ('photos', 'files', 'writing', 'recording', 'link')
 NONE_ON = 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
@@ -237,18 +241,20 @@ def s_rule():
        (refused, unstorable[:3]))
     ok('rule: a new piece takes nothing, with Photos and Text Editor stored as on',
        row(d, w.piece('nothing')) == ('nothing', True, True, False, False))
-    def off(t, pg=None, writing=False, file=False):
-        return d.one('select student_submit._kind_off(cast(:t as jsonb), cast(:p as jsonb), :w, :f)', t=J(t), p=J(pg or []), w=writing, f=file)
+    def off(t, pg=None, writing=False):
+        return d.one('select student_submit._kind_off(cast(:t as jsonb), cast(:p as jsonb), :w)', t=J(t), p=J(pg or []), w=writing)
     bad = []
-    for photos, files in itertools.product((True, False), repeat=2):
-        t = {'photos': photos, 'files': files, 'writing': False, 'recording': False, 'link': False}
-        for src, want in (('photo', not photos), ('pdf', not files), ('word', not files), (None, not (photos or files))):
-            if off(t, pages(2, src)) != want: bad.append((photos, files, src))
+    for photos, files, writing in itertools.product((True, False), repeat=3):
+        t = {'photos': photos, 'files': files, 'writing': writing, 'recording': False, 'link': False}
+        for src, want in (('photo', not photos), ('pdf', not files), ('word', not writing), (None, not (photos or files))):
+            if off(t, pages(2, src)) != want: bad.append((photos, files, writing, src))
         if off(t, pages(1, 'photo') + pages(1, 'pdf')) != (not (photos and files)): bad.append((photos, files, 'photo and pdf'))
-        if off(t, file=True) != (not files): bad.append((photos, files, 'a file sent as it is'))
+        if off(t, pages(1, 'word'), writing=True) != (not writing): bad.append((photos, files, writing, 'a Word file: its writing and a picture'))
+        t = dict(t, writing=False)
+        if off(t) is not False: bad.append((photos, files, 'no pages and no writing (a file sent as it is)'))
         if off(t, pages(1, None) if (photos or files) else [], writing=True) is not True: bad.append((photos, files, 'writing'))
         if off(dict(t, writing=True), [], writing=True) is not False: bad.append((photos, files, 'writing on'))
-    ok('rule: _kind_off for a photo, a PDF page, a Word picture, a page that does not say, a file and writing, under every Photos and Files', not bad, bad)
+    ok('rule: _kind_off for a photo (Photos), a PDF page (Files), a page from a Word file (Text Editor), a page that does not say, no pages at all and writing, under every Photos, Files and Text Editor', not bad, bad)
     ok('rule: nothing sent is nothing refused', off({k: False for k in KINDS}) is False)
     all_on = {k: True for k in KINDS}
     for pg, why in (([{'from': 'scan'}], 'another word'), ([{'from': 7}], 'a number'), ([{'from': ['photo']}], 'a list')):
@@ -264,7 +270,8 @@ def s_before():
     for k in ('takes_photos', 'takes_writing', 'takes_recording', 'takes_link'):
         e = err(lambda: set_work(w, a, {k: False}))
         ok('before: set_assessment_student_work refuses %s' % k, e == ('22023', 'unknown setting %s' % k), e)
-    ok('before: the teacher\'s list has neither key', 'takes_photos' not in T(d, 'list_course_submissions(:c)', c=w.c)['assessments'][0])
+    lst = T(d, 'list_course_submissions(:c)', c=w.c)
+    ok('before: the teacher\'s list has neither key, and does not say work_kinds', 'takes_photos' not in lst['assessments'][0] and 'work_kinds' not in lst, sorted(lst))
     ok('before: the student page\'s read has no takes', 'takes' not in WORK(w)[a])
     r = FILE_START(w, a, 'doc')
     ok('before: a .doc sent as it is is taken on a piece set to photos', r.get('ok') is True, r)
@@ -321,6 +328,15 @@ def s_teacher():
     set_work(w, a, {'takes_writing': False})
     lst = {x['id']: x for x in T(d, 'list_course_submissions(:c)', c=w.c)['assessments']}
     ok('teacher: the teacher\'s list carries both keys', lst[a]['takes_photos'] is True and lst[a]['takes_writing'] is False, lst[a])
+    whole = T(d, 'list_course_submissions(:c)', c=w.c); since = T(d, 'list_course_submissions_since(:c, null)', c=w.c)
+    ok('teacher: the list says this server keeps the kinds (work_kinds), read whole or through _since', whole.get('work_kinds') is True
+       and since.get('work_kinds') is True and sorted(whole) == ['assessments', 'bucket', 'course', 'submissions', 'uploads', 'work_kinds'], sorted(whole))
+    same = T(d, 'list_course_submissions_since(:c, :v)', c=w.c, v=since['version'])
+    ok('teacher: and an unchanged list is still answered in a few bytes', same == {'unchanged': True, 'version': since['version']}, same)
+    empty = str(T(d, "create_course(p_name => 'Empty 9', p_subjects => array['Science'], p_idempotency_key => gen_random_uuid())"))
+    ok('teacher: a class with no piece says so too', T(d, 'list_course_submissions(:c)', c=empty).get('work_kinds') is True)
+    e = err(lambda: T(d, 'list_course_submissions(:c)', B, c=w.c))
+    ok('teacher: another teacher\'s class is still not found', e is not None and e[0] == 'P0002', e)
     r = set_work(w, a, {'after_due': 'stop', 'students_see_markup': False})
     ok('teacher: a save of other settings leaves the ticks', row(d, a) == ('photos', True, False, False, False) and r['after_due'] == 'stop', r)
     # set_assessment_recording: the last kind cannot be turned off there either.
@@ -388,22 +404,28 @@ def s_sends():
     # Photos on, Files off.
     b = made(w)
     refused('a PDF\'s pages with Files off', lambda: PAGES(w, b, pages(2, 'pdf')))
-    refused('a Word file\'s picture with Files off', lambda: PAGES(w, b, pages(1, 'word')))
-    refused('a .doc sent as it is with Files off', lambda: FILE_START(w, b, 'doc'))
-    refused('a Pages file sent as it is with Files off', lambda: FILE_START(w, b, 'pages'))
+    taken('a page from a Word file with Files off: it goes by Text Editor, which is on', lambda: PAGES(w, b, pages(1, 'word'), e=w.dev))
     first = taken('a photo with Photos on', lambda: PAGES(w, b, pages(1, 'photo')))
     FINISH(w, first)
     refused('a Replace with a PDF', lambda: PAGES(w, b, pages(1, 'pdf'), route='replace'))
-    refused('a Replace with a .doc', lambda: FILE_START(w, b, 'doc', intent='replace'))
     taken('a Replace with a photo', lambda: PAGES(w, b, pages(1, 'photo'), route='replace'))
+    # A file sent as it is, and a Word file's original, are taken whatever Files says (slice D2 is not in this file).
+    # (One file of a student's goes up at a time, so this is Cece's only one here; Dev's is below.)
+    b2 = made(w, photos=False, writing=False, recording=True)
+    taken('a Pages file sent as it is with Files off, on a piece that takes only a recording (not asked about until D2)',
+          lambda: FILE_START(w, b2, 'pages'))
     # Neither Photos nor Files: no page of any kind.
     c = made(w, photos=False)
-    for src in ('photo', 'pdf', 'word', None):
+    for src in ('photo', 'pdf', None):
         refused('a page from %s with neither Photos nor Files' % (src or 'nowhere said'), lambda: PAGES(w, c, pages(1, src)))
     rev = SAVE(w, c, 'My essay.')['rev']
     refused('writing with a photo beside it, Photos off', lambda: WRITE(w, c, rev, n=1, src='photo'))
+    # The Word-file flow on a piece that takes only writing: the file's pictures come as pages beside the writing.
+    c2 = made(w, photos=False)
+    rev2 = SAVE(w, c2, 'From a Word file, with a picture.', e=w.dev)['rev']
+    taken('writing with a Word file\'s picture, neither Photos nor Files on', lambda: WRITE(w, c2, rev2, n=1, src='word', e=w.dev))
     sent = taken('writing alone with Text Editor on', lambda: WRITE(w, c, rev))
-    refused('the Word file it came from, Files off', lambda: ORIGINAL(w, sent['submission_id']))
+    taken('the Word file it came from, Files off (not asked about until D2)', lambda: ORIGINAL(w, sent['submission_id']))
     # Text Editor off.
     e = made(w, files=True, writing=False)
     s1 = SAVE(w, e, 'A draft kept while Text Editor is off.')
@@ -412,6 +434,7 @@ def s_sends():
     ok('sends: and saved again', s2.get('ok') is True and s2.get('rev') == 2, s2)
     refused('writing alone with Text Editor off', lambda: WRITE(w, e, 2))
     refused('writing with a photo, Text Editor off', lambda: WRITE(w, e, 2, n=1, src='photo'))
+    refused('a page from a Word file, Text Editor off, Photos and Files on', lambda: PAGES(w, e, pages(1, 'word')))
     ok('sends: the draft is still there after the refusals', d.one('select rev from writing_draft where assessment_id = :a', a=e) == 2)
     taken('a photo on the same piece', lambda: PAGES(w, e, pages(1, 'photo')))
     taken('a .doc sent as it is with Files on', lambda: FILE_START(w, e, 'doc', e=w.dev))
@@ -420,9 +443,6 @@ def s_sends():
     rev = SAVE(w, f, 'From a Word file.')['rev']
     sent = taken('writing with Text Editor on', lambda: WRITE(w, f, rev))
     o = taken('the Word file it came from, Files on', lambda: ORIGINAL(w, sent['submission_id']))
-    set_work(w, f, {'students_send': 'photos'})
-    o2 = ORIGINAL(w, sent['submission_id'])
-    ok('sends: the same Word file asked again after Files went off is refused', o2 == OFF, o2)
     # A revision.
     g = made(w, files=True)
     revision_open(w, g)
@@ -516,7 +536,6 @@ def s_released():
         rev = keep('draft', SAVE(x, pf, 'Typed here.', e=x.dev))['rev']
         s = keep('writing', WRITE(x, pf, rev, e=x.dev))
         keep('word original on photos_files', ORIGINAL(x, s['submission_id'], e=x.dev))
-        keep('doc on photos_files', FILE_START(x, rc, 'doc'))
         rev = keep('draft on photos', SAVE(x, p, 'Typed on a photos piece.', e=x.dev))['rev']
         s = keep('writing on photos', WRITE(x, p, rev, e=x.dev))
         keep('part', PART(x, rc, e=x.dev)); keep('take', TAKE(x, rc, e=x.dev))
@@ -529,14 +548,18 @@ def s_released():
     diff = [k for k in was if was[k] != now.get(k)]
     ok('released: every student route answers as on a copy without the file (%d calls, but for the new takes)' % len(was), not diff and len(was) == len(now),
        [(k, was[k], now.get(k)) for k in diff][:3])
-    # The one change for rows that exist: Files is off on a piece set to photos.
-    r0 = FILE_START(w0, p0, 'doc', e=w0.dev, intent='replace'); r1 = FILE_START(w, p1, 'doc', e=w.dev, intent='replace')
-    ok('released: THE ONE CHANGE: a .doc sent as it is on a piece set to photos was taken, and is now kind_off', r0.get('ok') is True and r1 == OFF, (r0, r1))
-    s0 = w0.d.one("select s.id from submission s join submission_writing sw on sw.submission_id = s.id where s.assessment_id = :a", a=p0)
-    s1 = w.d.one("select s.id from submission s join submission_writing sw on sw.submission_id = s.id where s.assessment_id = :a", a=p1)
-    w0.d.run("update submission set state = 'sent' where id = :s", s=s0)
-    o0 = ORIGINAL(w0, s0, e=w0.dev) if s0 else None; o1 = ORIGINAL(w, s1, e=w.dev) if s1 else None
-    ok('released: and the Word file a piece of writing came from is no longer kept on a piece set to photos', o1 == OFF and o0 is not None and o0 != OFF, (o0, o1))
+    # A piece set to photos ("Yes, Photos": Files off), where the released page says "Photos or Word files.": a
+    # Word file's original is kept and a .doc sent as it is is taken, with the file as without it.
+    def word(x, p):
+        sub = x.d.one("select s.id from submission s join submission_writing sw on sw.submission_id = s.id "
+                      "where s.assessment_id = :a and s.state = 'sent'", a=p)
+        o = ORIGINAL(x, sub, e=x.dev)
+        f = FILE_START(x, p, 'doc', e=x.cece, intent='replace')
+        return o, f, x.d.one('select count(*) from submission_original')
+    o0, f0, n0 = word(w0, p0); o1, f1, n1 = word(w, p1)
+    ok('released: on a piece set to photos a Word file\'s original is kept, as without the file', o0.get('ok') is True and o1.get('ok') is True
+       and row(w.d, p1)[0] == 'photos', (o0, o1))
+    ok('released: and a .doc sent as it is is taken, as without the file', f0.get('ok') is True and f1.get('ok') is True and n0 == n1 and n1 >= 2, (f0, f1, n0, n1))
     w0.d.close()
     # The saves the released app makes are stored as before.
     d = w.d; a = w.piece('nothing')
@@ -661,7 +684,7 @@ def s_roles():
         ok('roles: %s keeps the grants it had' % s.split('(')[0], acl(d, s) == before[s], (before[s], acl(d, s)))
     e = err(lambda: T(d, "_work_takes('photos', true, true, false, false)"))
     ok('roles: a signed-in teacher calling public._work_takes is refused', e is not None and e[0] == '42501', e)
-    e = err(lambda: S(d, "student_submit._kind_off('{}'::jsonb, '[]'::jsonb, false, false)"))
+    e = err(lambda: S(d, "student_submit._kind_off('{}'::jsonb, '[]'::jsonb, false)"))
     ok('roles: the edge functions\' key calling student_submit._kind_off is refused', e is not None and e[0] == '42501', e)
     a = w.piece('photos')
     e = err(lambda: d.role('anon', 'select public.set_assessment_student_work(:a, \'{"takes_photos": false}\'::jsonb, gen_random_uuid())', a=a))
@@ -716,8 +739,8 @@ def s_apply():
          "create or replace function student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) "
          "returns jsonb language sql as $f$ select '{}'::jsonb $f$", 'written against'),
         ('a relied-on function that is not the one tested',
-         "create or replace function student_submit._original_mine(p_session_token text, p_enrollment_id uuid, p_submission_id uuid) "
-         "returns jsonb language sql as $f$ select null::jsonb $f$", 'tested against'),
+         "create or replace function student_submit.original_start(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, "
+         "p_ip_hash text) returns jsonb language sql as $f$ select null::jsonb $f$", 'tested against'),
         ('a new function already there with another body',
          "create function public._work_takes(p_send text, p_photos boolean, p_writing boolean, p_recording boolean, p_link boolean) "
          "returns jsonb language sql as $f$ select '{}'::jsonb $f$", 'already exists'),
@@ -757,12 +780,12 @@ def s_undo():
     ok('undo: before PART 0 a photo is refused on a piece with Photos off', PAGES(w, b, pages(1, 'photo')) == OFF)
     r = d.statements(['begin'] + split(part0()) + ['commit'])
     ok('undo: PART 0 runs', r == 'ok', r)
-    ok('undo: after PART 0 the eight student functions are byte for byte as before the file',
-       all(md5(d, s) == md5s[d.one('select cast(to_regprocedure(:s) as text)', s=s)] for s in PATCHED[4:]))
+    ok('undo: after PART 0 the seven student functions that refuse are byte for byte as before the file', len(PATCHED[5:]) == 7
+       and all(md5(d, s) == md5s[d.one('select cast(to_regprocedure(:s) as text)', s=s)] for s in PATCHED[5:]))
     ok('undo: after PART 0 no row changed: the ticks stay stored', row(d, a) == ('photos', False, False, False, True) and row(d, b) == ('photos_files', False, True, False, False))
-    r1 = PAGES(w, b, pages(1, 'photo')); r2 = FILE_START(w, c, 'doc')
-    ok('undo: after PART 0 every send is taken as before the file (a photo with Photos off, a .doc with Files off)',
-       r1.get('ok') is True and r2.get('ok') is True, (r1, r2))
+    r1 = PAGES(w, b, pages(1, 'photo')); r2 = PART(w, a)
+    ok('undo: after PART 0 every send is answered as before the file (a photo with Photos off taken; a part on a link-only piece not_taking_work)',
+       r1.get('ok') is True and r2 == {'ok': False, 'error': 'not_taking_work'}, (r1, r2))
     ok('undo: after PART 0 a teacher can still save the ticks, and the page is still told them',
        set_work(w, c, {'takes_writing': False})['takes_writing'] is False and WORK(w)[c]['takes']['writing'] is False)
     ok('undo: PART 0 again changes nothing', d.statements(['begin'] + split(part0()) + ['commit']) == 'ok')

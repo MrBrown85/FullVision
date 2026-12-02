@@ -1,0 +1,65 @@
+/* ── Bulk Edit's Late Work column (teacher/assign-list-work.js) ──────
+   A menu button in the row, its card menu placed against the window,
+   the date field for Until, and Reopen above the rows while Closed is on.
+   Board: "Bulk Edit: Late Work Column" (docs/plans/assignments-calendar-plan.md). */
+.alv-late-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: 140px;
+  max-width: none;
+  text-align: left;
+  white-space: nowrap;
+}
+.alv-late-btn svg {
+  flex: none;
+  color: var(--text-3);
+}
+.alv-late-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alv-late-btn[aria-expanded='true'] {
+  border-color: var(--active);
+  background: var(--surface);
+}
+.alv-late-date {
+  width: 140px;
+}
+/* The table scrolls sideways, which would cut off a menu inside it. */
+.assess-menu.alv-late-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 200px;
+}
+.alv-late-item[aria-checked='true'] {
+  font-weight: 600;
+  color: var(--link);
+}
+.alv-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  font-size: 13px;
+}
+
+/* ── The bar's Late Work… and Dates… (teacher/assign-list-bulk.js) ──
+   Menu buttons drawn as the bar's other picks, each with its icon. */
+.alv-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: inherit;
+  font-size: 0.78125rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--divider-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.alv-bulk-btn[aria-expanded='true'] {
+  border-color: var(--active);
+}

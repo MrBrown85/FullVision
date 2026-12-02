@@ -11,16 +11,16 @@ select v.fn as what, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'a
             ('student_submit.replace(text,uuid,uuid,jsonb,text,text,uuid,text)', '1dad4dba0d66dcd87820b72485ecb28c'),
             ('student_submit.writing_start(text,uuid,uuid,text,jsonb,integer,text,text,uuid,text)', '49e18446699e681a1cf843e348bd89ac'),
             ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', 'cc05cace07fec4df9a40e39f457019dd'),
+            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7'),
             ('student_submit.writing_save(text,uuid,uuid,jsonb,integer,text)', 'be98cfa8f342ffb87d3453ca39d6bd6c'),
-            ('student_submit._original_mine(text,uuid,uuid)', '290e73e3752dfa8af3bd6abeb9f812e5'),
-            ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725'),
+            ('public.list_course_submissions_since(uuid,text)', 'e049269c4cb6b33dda39919a4e614678'),
             ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b'),
             ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba'),
             ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8'),
+            ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725'),
             ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31'),
             ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6'),
             ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715'),
-            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7'),
             ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351'),
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c'),
@@ -63,8 +63,8 @@ union all
 select 'count: pieces that take a link and no recording (allowed before and after)', count(*)::text, ''
   from public.assessment a where a.takes_link and not a.takes_recording
 union all
--- The one behaviour that changes for rows that exist: 'photos' pieces stop keeping Word files (the header says how).
-select 'count: Word, .doc and Pages files kept on pieces set to photos (Files off after the file)', count(*)::text, ''
+-- Not changed by the file: a piece set to photos still keeps a Word file and takes a file sent as it is (slice D2).
+select 'count: Word, .doc and Pages files kept on pieces set to photos (Files off; still taken until D2)', count(*)::text, ''
   from public.submission_original o join public.submission s on s.id = o.submission_id
   join public.assessment a on a.id = s.assessment_id
  where a.students_send = 'photos'

@@ -294,7 +294,10 @@ describe('the ticked rows', () => {
     session.since();
     tick(ctl(LAB, 'tick'), true);
     tick(ctl(HUNT, 'tick'), true);
-    enter(main().querySelector('[data-alv-bulk="due"]'), '2026-12-01');
+    // Dates… → Set Due Date: a date field in the bar, saved on Enter.
+    click(main().querySelector('[data-alv-bulk-date="due"]'));
+    enter(main().querySelector('[data-alv-bulk-day="due"]'), '2026-12-01');
+    key(main().querySelector('[data-alv-bulk-day="due"]'), 'Enter');
     await settle();
     expect(updates()).toEqual([
       [LAB, { due_date: '2026-12-01' }],
@@ -461,6 +464,270 @@ describe('Students Send', () => {
     const w = getAssessmentStudentWork(CID, LAB);
     expect(w.students_send).toBe('photos_files');
     expect(w.group_work).toBe('each');
+  });
+});
+
+describe('Late Work', () => {
+  /* Demo Mode with Send Work on: Cell Quiz closed (No, due ten days ago),
+     Atoms Test open (due in five days), Cell Lab taking work with no due date. */
+  function openWithWork() {
+    session.signOut();
+    session = { signOut() {} };
+    window.isDemoMode = () => true;
+    openList();
+    saveDemoStudentWork(CID, { course: { send_work: true }, assessments: [], submissions: [] });
+    setStudentPageSwitch(CID, true, 'on_return');
+    const today = courseToday(CID);
+    const day = n => shift(today, n);
+    const list = getAssessments(CID);
+    list.find(a => a.id === QUIZ).dueDate = day(-10);
+    list.find(a => a.id === TEST).dueDate = day(5);
+    saveAssessments(CID, list);
+    const work = (id, patch) =>
+      saveAssessmentStudentWork(CID, id, Object.assign({}, getAssessmentStudentWork(CID, id), patch));
+    work(QUIZ, { students_send: 'photos', after_due: 'stop' });
+    work(TEST, { students_send: 'photos' });
+    work(LAB, { students_send: 'photos' });
+    PageAssignments.render();
+    return day;
+  }
+  function shift(d, n) {
+    const x = new Date(d + 'T00:00:00Z');
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  }
+  const late = id => [LateWork.setting(CID, id).after_due, LateWork.setting(CID, id).accept_until];
+  const lateCell = id => main().querySelector('tr[data-alv-row="' + id + '"] [data-alv-late-cell]');
+
+  it('shows after Students Send, with each setting, Closed only where students cannot send now', () => {
+    openList();
+    expect(main().querySelector('[data-alv-late-cell]')).toBeNull();
+    expect(main().querySelector('[data-alv-filter="closed"]')).toBeNull();
+    openWithWork();
+    const heads = Array.from(main().querySelectorAll('.alv-table th')).map(th => th.textContent);
+    expect(heads.indexOf('Late Work')).toBe(heads.indexOf('Students Send') + 1);
+    expect(ctl(QUIZ, 'late').textContent).toBe('No');
+    expect(lateCell(QUIZ).querySelector('.alv-sub.alv-warn').textContent).toBe('Closed');
+    expect(ctl(TEST, 'late').textContent).toBe('Yes, Marked Late');
+    expect(lateCell(TEST).querySelector('.alv-sub')).toBeNull();
+    // No due date, or nothing to send: an empty cell.
+    expect(lateCell(LAB).innerHTML).toBe('');
+    expect(lateCell(HUNT).innerHTML).toBe('');
+    // A menu of the choices, each with its icon; never a native select.
+    expect(lateCell(TEST).querySelector('select')).toBeNull();
+    const items = Array.from(lateCell(TEST).querySelectorAll('[role="menuitemradio"]'));
+    expect(items.map(b => [b.textContent, !!b.querySelector('svg'), b.getAttribute('aria-checked')])).toEqual([
+      ['Yes, Marked Late', true, 'true'],
+      ['Until a Day…', true, 'false'],
+      ['No', true, 'false'],
+    ]);
+  });
+
+  it('saves a choice with Undo; Until a Day… saves only the day the teacher commits', () => {
+    const day = openWithWork();
+    click(ctl(TEST, 'late-stop'));
+    expect(late(TEST)).toEqual(['stop', null]);
+    expect(ctl(TEST, 'late').textContent).toBe('No');
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe('Set Late Work of “Atoms Test” to No.');
+    click(main().querySelector('.alv-undo-bar [data-alv-act="undo"]'));
+    expect(late(TEST)).toEqual(['keep', null]);
+    // Until a Day… saves nothing: an empty field from the due date.
+    click(ctl(TEST, 'late-until'));
+    expect(late(TEST)).toEqual(['keep', null]);
+    const field = ctl(TEST, 'until');
+    expect([field.type, field.getAttribute('min'), field.value]).toEqual(['date', day(5), '']);
+    // Typing changes the field but saves and redraws nothing.
+    enter(field, day(20));
+    expect(late(TEST)).toEqual(['keep', null]);
+    expect(ctl(TEST, 'until')).toBe(field);
+    // Escape puts the setting back untouched.
+    key(field, 'Escape');
+    expect(ctl(TEST, 'until')).toBeNull();
+    expect(late(TEST)).toEqual(['keep', null]);
+    // A day before the due date is not saved on Enter.
+    click(ctl(TEST, 'late-until'));
+    enter(ctl(TEST, 'until'), day(1));
+    key(ctl(TEST, 'until'), 'Enter');
+    expect(late(TEST)).toEqual(['keep', null]);
+    // A committed day is saved, with Undo.
+    click(ctl(TEST, 'late-until'));
+    enter(ctl(TEST, 'until'), day(20));
+    key(ctl(TEST, 'until'), 'Enter');
+    expect(late(TEST)).toEqual(['until', day(20)]);
+    const words = 'Until ' + formatShortDate(day(20), courseToday(CID));
+    expect(ctl(TEST, 'late').textContent).toBe(words);
+    expect(ctl(TEST, 'late-until').textContent).toBe(words);
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe(
+      'Set Late Work of “Atoms Test” to ' + words + '.',
+    );
+    // The field opens on the piece's own day.
+    click(ctl(TEST, 'late-until'));
+    expect(ctl(TEST, 'until').value).toBe(day(20));
+  });
+
+  it('a closed piece with no due date shows its setting', () => {
+    openWithWork();
+    saveAssessmentStudentWork(
+      CID,
+      LAB,
+      Object.assign({}, getAssessmentStudentWork(CID, LAB), { after_due: 'until', accept_until: '2020-08-02' }),
+    );
+    PageAssignments.render();
+    expect(ctl(LAB, 'late').textContent).toBe('Until ' + formatShortDate('2020-08-02', courseToday(CID)));
+    expect(lateCell(LAB).querySelector('.alv-sub.alv-warn').textContent).toBe('Closed');
+  });
+
+  it('Closed lists only the closed pieces; Reopen sets them Yes, Marked Late, and Undo puts them back', () => {
+    openWithWork();
+    tick(main().querySelector('[data-alv-filter="closed"]'), true);
+    expect(rowIds()).toEqual([QUIZ]);
+    const reopen = main().querySelector('[data-alv-late-reopen]');
+    expect(reopen.textContent).toBe('Reopen It, Marked Late');
+    click(reopen);
+    expect(late(QUIZ)).toEqual(['keep', null]);
+    expect(rowIds()).toEqual([]);
+    expect(main().querySelector('.alv-undo-bar span').textContent).toBe('Reopened 1 assessment, Marked Late.');
+    click(main().querySelector('.alv-undo-bar [data-alv-act="undo"]'));
+    expect(late(QUIZ)).toEqual(['stop', null]);
+    expect(rowIds()).toEqual([QUIZ]);
+    // Clear List Filters turns it off.
+    tick(main().querySelector('[data-alv-filter="closed"]'), false);
+    tick(main().querySelector('[data-alv-filter="noDue"]'), true);
+    tick(main().querySelector('[data-alv-filter="closed"]'), true);
+    expect(rowIds()).toEqual([]);
+    click(main().querySelector('[data-alv-act="clearFilters"]'));
+    expect(rowIds()).toEqual([LAB, QUIZ, TEST, HUNT]);
+  });
+  /* The bar's menus (teacher/assign-list-bulk.js). */
+  const bar = sel => main().querySelector('.alv-bar ' + sel);
+  const dates = id => {
+    const a = getAssessments(CID).find(x => x.id === id);
+    return [a.date, a.dueDate || null];
+  };
+
+  it('Late Work… sets every ticked row, Until a Day… from the latest due date, with Undo', () => {
+    const day = openWithWork();
+    tick(ctl(QUIZ, 'tick'), true);
+    tick(ctl(TEST, 'tick'), true);
+    // Element Hunt takes nothing and Cell Lab has no due date: Late Work does not apply to them.
+    tick(ctl(HUNT, 'tick'), true);
+    tick(ctl(LAB, 'tick'), true);
+    const list = getAssessments(CID);
+    list.find(a => a.id === HUNT).dueDate = day(30);
+    saveAssessments(CID, list);
+    PageAssignments.render();
+    // Late Work… comes before Dates… on the bar.
+    const menus = Array.from(main().querySelectorAll('.alv-bulk-btn')).map(b => b.textContent);
+    expect(menus).toEqual(['Late Work…', 'Dates…']);
+    // Menu buttons with an icon on each item, not native selects.
+    expect(bar('[data-alv-f="bulk:late-menu"]').textContent).toBe('Late Work…');
+    expect(
+      Array.from(main().querySelectorAll('[data-alv-bulk-late]')).map(b => [b.textContent, !!b.querySelector('svg')]),
+    ).toEqual([
+      ['Yes, Marked Late', true],
+      ['Until a Day…', true],
+      ['No', true],
+    ]);
+    click(bar('[data-alv-bulk-late="stop"]'));
+    expect([late(HUNT), late(LAB)]).toEqual([
+      ['keep', null],
+      ['keep', null],
+    ]);
+    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments.');
+    click(bar('[data-alv-act="undo"]'));
+    click(bar('[data-alv-bulk-late="keep"]'));
+    expect([late(QUIZ), late(TEST)]).toEqual([
+      ['keep', null],
+      ['keep', null],
+    ]);
+    expect(bar('.alv-bar-done').textContent).toBe('Set Late Work for 2 assessments.');
+    click(bar('[data-alv-act="undo"]'));
+    expect([late(QUIZ), late(TEST)]).toEqual([
+      ['stop', null],
+      ['keep', null],
+    ]);
+    // Until a Day… saves nothing until a day is committed; its earliest day is the latest due date.
+    click(bar('[data-alv-bulk-late="until"]'));
+    const field = bar('[data-alv-bulk-day="until"]');
+    // The latest due date of the rows it applies to, not Element Hunt's.
+    expect(field.getAttribute('min')).toBe(day(5));
+    enter(field, day(9));
+    expect(late(QUIZ)).toEqual(['stop', null]);
+    key(field, 'Enter');
+    expect([late(QUIZ), late(TEST)]).toEqual([
+      ['until', day(9)],
+      ['until', day(9)],
+    ]);
+    // Escape closes the field and changes nothing.
+    click(bar('[data-alv-bulk-late="until"]'));
+    key(bar('[data-alv-bulk-day="until"]'), 'Escape');
+    expect(bar('[data-alv-bulk-day]')).toBeNull();
+  });
+
+  it('Dates… moves every date of the ticked rows together, keeps other Late Work, and Undo puts them back', () => {
+    const day = openWithWork();
+    saveAssessmentStudentWork(
+      CID,
+      TEST,
+      Object.assign({}, getAssessmentStudentWork(CID, TEST), { after_due: 'until', accept_until: day(9) }),
+    );
+    saveAssessmentStudentWork(
+      CID,
+      LAB,
+      Object.assign({}, getAssessmentStudentWork(CID, LAB), { after_due: 'term', accept_until: null }),
+    );
+    PageAssignments.render();
+    tick(ctl(QUIZ, 'tick'), true);
+    tick(ctl(TEST, 'tick'), true);
+    tick(ctl(LAB, 'tick'), true);
+    const was = [QUIZ, TEST, LAB].map(dates);
+    expect(Array.from(main().querySelectorAll('[data-alv-bulk-date]')).map(b => b.textContent)).toEqual([
+      'Set Due Date',
+      'All Dates 1 Day Later',
+      'All Dates 1 Week Later',
+      'All Dates 1 Day Earlier',
+      'All Dates 1 Week Earlier',
+    ]);
+    click(bar('[data-alv-bulk-date="7"]'));
+    expect(dates(QUIZ)).toEqual([AssignListBulk.shift(was[0][0], 7), day(-3)]);
+    expect(dates(TEST)).toEqual([AssignListBulk.shift(was[1][0], 7), day(12)]);
+    // No due date stays none.
+    expect(dates(LAB)).toEqual([AssignListBulk.shift(was[2][0], 7), null]);
+    expect(late(TEST)).toEqual(['until', day(16)]);
+    expect(late(QUIZ)).toEqual(['stop', null]);
+    expect(getAssessmentStudentWork(CID, LAB, true).after_due).toBe('term');
+    expect(bar('.alv-bar-done').textContent).toBe('Moved all dates 1 week later for 3 assessments.');
+    click(bar('[data-alv-act="undo"]'));
+    expect([QUIZ, TEST, LAB].map(dates)).toEqual(was);
+    expect(late(TEST)).toEqual(['until', day(9)]);
+    // One day earlier.
+    click(bar('[data-alv-bulk-date="-1"]'));
+    expect(dates(TEST)).toEqual([AssignListBulk.shift(was[1][0], -1), day(4)]);
+    expect(late(TEST)).toEqual(['until', day(8)]);
+  });
+
+  it('a move across a term’s end asks first, naming every piece it moves, in the words chosen; Cancel moves nothing', () => {
+    openWithWork();
+    const list = getAssessments(CID);
+    list.find(a => a.id === QUIZ).date = '2026-09-25';
+    list.find(a => a.id === LAB).date = '2026-09-28';
+    saveAssessments(CID, list);
+    PageAssignments.render();
+    tick(ctl(LAB, 'tick'), true);
+    tick(ctl(QUIZ, 'tick'), true);
+    tick(ctl(HUNT, 'tick'), true);
+    click(bar('[data-alv-bulk-date="7"]'));
+    const card = document.querySelector('.confirm-card');
+    expect(card.querySelector('.confirm-title').textContent).toBe('Change the Date Assigned?');
+    expect(card.querySelector('.confirm-message').textContent).toBe(
+      '“Cell Lab” and “Cell Quiz” move out of Term 1’s grades. This changes students’ grades. You can undo it.',
+    );
+    expect(document.getElementById('confirm-ok-btn').textContent).toBe('All Dates 1 Week Later');
+    document.getElementById('confirm-cancel-btn').onclick();
+    expect(dates(QUIZ)[0]).toBe('2026-09-25');
+    click(bar('[data-alv-bulk-date="7"]'));
+    confirmOk();
+    expect(dates(QUIZ)[0]).toBe('2026-10-02');
   });
 });
 

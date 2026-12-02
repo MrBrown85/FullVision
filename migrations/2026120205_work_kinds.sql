@@ -3,7 +3,7 @@
 --
 -- THIS FILE CHANGES NO ROW'S MEANING AND DELETES NOTHING. Every piece gains two answers, both Yes: it takes photos
 -- and it takes writing, as every piece does today. Until a teacher turns one off, every piece takes exactly what it
--- takes today, with one exception said under "What it does to existing rows".
+-- takes today.
 --
 -- == Why ==
 -- Colin, Dec 1 2026 (docs/plans/student-work-card-plan.md, "Data: the contract every slice builds to"). The Student
@@ -29,8 +29,8 @@
 --   assessment_takes_one_check   students_send 'nothing', or at least one of the five on.
 --   public._work_takes(text, boolean, boolean, boolean, boolean)   the rule above. Runs for no client role
 --                                (postgres only).
---   student_submit._kind_off(jsonb, jsonb, boolean, boolean)   whether a send carries a kind its piece does not
---                                take: its pages, its writing, a file sent as it is. Runs for no client role.
+--   student_submit._kind_off(jsonb, jsonb, boolean)   whether a send carries a kind its piece does not take: its
+--                                pages, its writing. Runs for no client role.
 --
 -- == What it changes that exists ==
 --   public._assessment_work_json          also answers takes_photos and takes_writing (so set_assessment_student_work
@@ -41,35 +41,52 @@
 --                                         Recording on as two calls would be refused or not by which landed first).
 --                                         Refuses a change that leaves a piece taking work with no kind on.
 --   public.set_assessment_recording       refuses the same.
+--   public.list_course_submissions        its answer also says work_kinds: true, so the app knows this server keeps
+--                                         the kinds before it sends one (a class with no piece has no row to show
+--                                         it). list_course_submissions_since answers through it.
 --   student_submit.work                   each piece also carries takes: {photos, files, writing, recording, link}.
---   student_submit._send_begin            a send (send_start, replace, writing_start, file_start) carrying a kind
---   student_submit.revision_start         that is off answers kind_off and stores nothing. A page says where it
---                                         came from ('photo', 'pdf' or 'word') when the phone knows; one that does
---                                         not say is taken while Photos or Files is on (a PDF reaches the server
---                                         as pictures of its pages, so the server cannot tell the two apart).
---   student_submit.original_start         the Word file a piece of writing came from is kept only while Files is on.
+--   student_submit._send_begin            a send (send_start, replace, writing_start) whose pages or writing are
+--   student_submit.revision_start         of a kind that is off answers kind_off and stores nothing. A page says
+--                                         where it came from when the phone knows: 'photo' needs Photos, 'pdf'
+--                                         needs Files, and 'word' (any page made inside the Word-file flow: the
+--                                         file's pictures, and that flow's own "Send a PDF") needs Text Editor,
+--                                         as the writing it comes with does. One that does not say is taken while
+--                                         Photos or Files is on (a PDF reaches the server as pictures of its
+--                                         pages, so the server cannot tell the two apart).
 --   student_submit._rec_ctx               a piece that takes work, but neither a recording nor a link, answers
---                                         kind_off to a recording route's write where it answered not_taking_work.
+--                                         kind_off where it answered not_taking_work, to every recording route
+--                                         that refuses by it: starting a part or a take, sending, a link, and
+--                                         renaming, moving, splitting a part or unsending (rec_part_update,
+--                                         rec_part_move, rec_part_split, rec_unsend, none of them patched: they
+--                                         pass on what _rec_ctx says). No live piece takes a recording or a link.
 --   student_submit.rec_part_start, rec_take_start, rec_send   kind_off, where they answered not_taking_work, when
 --                                         the piece takes no recording.
 --   student_submit.rec_link               kind_off, where it answered not_taking_work, when the piece takes no link.
 -- Each function is patched by exact edits, only if it is exactly as live has it (md5, read from live Dec 1).
 -- Not changed: writing_save (a draft is always kept: nothing a student typed is lost when Text Editor goes off),
--- every finish (a piece's kinds are read when a send starts), send_start, replace, writing_start and file_start
--- themselves (they start through _send_begin), the routes that move, rename, split or delete a part already
--- recorded, and every read. duplicate_assessment and import_json_restore do not copy the Student Work settings (a
--- copy starts taking nothing, with both new answers Yes), as before.
+-- every finish (a piece's kinds are read when a send starts), send_start, replace and writing_start themselves
+-- (they start through _send_begin), deleting a part (rec_part_delete asks nothing of the piece's settings), and
+-- every read. duplicate_assessment and import_json_restore do not copy the Student Work settings (a copy starts
+-- taking nothing, with both new answers Yes), as before.
+--
+-- == The Word-file flow follows Text Editor, not Files ==
+-- The released student page offers a Word file on every piece that takes writing, the 27 live pieces set to
+-- 'photos' (Files off) among them: a .docx comes in as writing, its pictures as pages, its original is kept, and
+-- a .doc or Pages file is sent as it is. So everything in that flow goes by the Text Editor tick (takes_writing),
+-- which every piece has on: a piece with every default behaves exactly as today.
+--
+-- == Not in this file: files sent as they are, and a Word file's original (slice D2) ==
+-- A .doc or Pages file sent as it is (file_start) and the Word file a piece of writing came from (original_start)
+-- are taken exactly as today, whatever the ticks say. The server refuses them when Text Editor is off in a later
+-- migration (D2, docs/plans/student-work-card-plan.md), applied only after the student page that follows the
+-- ticks is released; until then that one rule is the page's alone. file_start and original_start are checked to
+-- be as live has them (relied on), and are not touched.
 --
 -- == What it does to existing rows ==
 -- Every row gets takes_photos true and takes_writing true (the default; no row is rewritten). Live, Dec 1
 -- (read-only, local-test/work-kinds-live-precheck.sql): 209 pieces: 98 take nothing, 27 'photos', 84 'photos_files';
--- none takes a recording or a link. All 111 that take work have Photos on, so none breaks the new check.
--- THE ONE EXCEPTION: the 27 pieces set to 'photos' (the form's "Yes, Photos"). Today the student page offers a
--- Word file on them wherever Write It Here is on, and the server takes it. After this file a .doc or Pages file
--- sent as it is (file_start) is refused on them, and a .docx still comes in as writing but the file itself is no
--- longer kept for the teacher (original_start): Files is off on those pieces. No Word file has ever been sent on
--- live (0 rows in submission_original, 0 in submission_writing, Dec 1). Until the student page that follows the
--- ticks is released, a student who picks a .doc or Pages file on one of those 27 pieces is told it did not send.
+-- none takes a recording or a link. All 111 that take work have Photos on, so none breaks the new check, and every
+-- one takes photos, PDF pages, writing, Word files and files sent as they are exactly as before the file.
 --
 -- == What the app already sends ==
 -- The released app sends set_assessment_student_work only students_send, after_due, accept_until, group_work and
@@ -77,8 +94,9 @@
 -- turns Photos or Text Editor off, so with it no piece that takes work can be left with no kind on. Once the new
 -- form has turned both off on a piece, an older copy of the app still open in a browser can be refused (turning
 -- that piece's recording off, or its Student Work from No to "Yes, Photos"): that one change becomes a failed save
--- on the sync dot. The released student page and the edge function now deployed read none of the new answers; a
--- refusal they do not know (kind_off) reaches the page as not_found.
+-- on the sync dot. The released app, the released student page and the edge function now deployed read none of
+-- the new answers (takes_photos, takes_writing, work_kinds, takes); a refusal they do not know (kind_off) reaches
+-- the page as not_found.
 --
 -- == Order with the app ==
 -- 1. This file. 2. The edge function student-submit from the same pull request (it passes kind_off, takes and a
@@ -86,10 +104,10 @@
 -- Each step works with the one before: see the pull request's table of old and new together.
 --
 -- == What applying it accepts ==
--- The 27 'photos' pieces stop keeping Word files, as above. A teacher's choice of kinds is held to by the server,
--- but between Photos and Files only as far as the phone says: a page of a PDF and a photo are both pictures when
--- they arrive. Text Editor off refuses a send with writing, and a Word .docx comes in as writing, so a piece with
--- Files on and Text Editor off takes a PDF, a .doc or a Pages file but not a .docx.
+-- Nothing changes for a student on any piece that exists. Once a teacher turns a kind off, the server holds a
+-- send's pages and writing to it, but between Photos and Files only as far as the phone says: a page of a PDF and
+-- a photo are both pictures when they arrive. Text Editor off refuses a send with writing and a page from a Word
+-- file; it is not yet held to for a file sent as it is or a Word file's original (D2, above).
 --
 -- == What it depends on ==
 -- Each function it patches as live has it (the guard checks their md5s), public.assessment's checks and columns as
@@ -158,10 +176,10 @@ begin
             ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b', 'c8d1650aea9f6221e4ed524b107ee9de'),
             ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba', '9d07419f815babbcfe493a98ceda5686'),
             ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8', '714d1b7a1d560919a4c380b069ab0a66'),
+            ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725', 'd1c743247920e9d73b30e2a2e2834aba'),
             ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31', '89bd4942f234874ffa251267729d8cb3'),
-            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '97b3f419cc96d0f3f0994454cd4ab018'),
-            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', 'f21196a69ad1f4baa51838d528b75e47'),
-            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7', 'a4005163de2b06140db52d0e99e505cf'),
+            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '9e4845f1eda68dff37df47d567a1a6e9'),
+            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', '9b0557f8af6e5475bf5d1e3abb110b7c'),
             ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063', 'af227b8472e234dae1c8fe28c7a088c4'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351', '9b942b68e4fd425c782278054ea6e78f'),
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c', '051d33d8541c065e89cefa514680ae10'),
@@ -175,7 +193,8 @@ begin
             raise exception '% is not the definition this migration was written against (found %, expected %). Nothing was changed.', _f.fn, _md5, _f.before;
         end if;
     end loop;
-    -- Relied on (the functions that start a send through _send_begin, and what the saves call), as live has them.
+    -- Relied on, as live has them: the functions that start a send through _send_begin, a draft's save, and the two
+    -- this file leaves taking a file whatever the Files tick says (file_start, original_start).
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN relied
@@ -183,9 +202,9 @@ begin
             ('student_submit.replace(text,uuid,uuid,jsonb,text,text,uuid,text)', '1dad4dba0d66dcd87820b72485ecb28c'),
             ('student_submit.writing_start(text,uuid,uuid,text,jsonb,integer,text,text,uuid,text)', '49e18446699e681a1cf843e348bd89ac'),
             ('student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)', 'cc05cace07fec4df9a40e39f457019dd'),
+            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7'),
             ('student_submit.writing_save(text,uuid,uuid,jsonb,integer,text)', 'be98cfa8f342ffb87d3453ca39d6bd6c'),
-            ('student_submit._original_mine(text,uuid,uuid)', '290e73e3752dfa8af3bd6abeb9f812e5'),
-            ('public.list_course_submissions(uuid)', '525db92cdf4129afb9e2bc15aa7d4725')
+            ('public.list_course_submissions_since(uuid,text)', 'e049269c4cb6b33dda39919a4e614678')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -199,7 +218,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN new
             ('public._work_takes(text,boolean,boolean,boolean,boolean)', '76d17c3ec07483aa8c78018e291c7c28'),
-            ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)', 'c67959fea75807f6ef622e30c3a9e5a7')
+            ('student_submit._kind_off(jsonb,jsonb,boolean)', 'f2ecc11f6d229f38a88cf4d94eeaa7f6')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -211,7 +230,7 @@ begin
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                 where (n.nspname, p.proname) in (('public', '_work_takes'), ('student_submit', '_kind_off'))
                   and p.oid not in (coalesce(to_regprocedure('public._work_takes(text,boolean,boolean,boolean,boolean)')::oid, 0),
-                                    coalesce(to_regprocedure('student_submit._kind_off(jsonb,jsonb,boolean,boolean)')::oid, 0))) then
+                                    coalesce(to_regprocedure('student_submit._kind_off(jsonb,jsonb,boolean)')::oid, 0))) then
         raise exception 'a function named _work_takes or _kind_off with other arguments is there. Nothing was changed.';
     end if;
     -- The checks this file relies on, as live has them; its own, absent or as it leaves it.
@@ -271,25 +290,25 @@ as $function$
                'link', p_send <> 'nothing' and p_link);
 $function$;
 
-create or replace function student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean, p_file boolean)
+create or replace function student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean)
  returns boolean
  language plpgsql
  immutable
  set search_path to 'public', 'student_submit', 'pg_temp'
 as $function$
 -- (2026120205) Whether a send carries a kind of work its piece does not take. p_takes is public._work_takes'
--- answer; p_pages the send's pages; p_writing whether it carries writing; p_file whether it is a file sent as it
--- is (a .doc or a Pages file). A page may say where it came from: 'photo' needs Photos, 'pdf' and 'word' (a
--- picture in a Word file) need Files. A page that does not say needs either: a PDF reaches the server as pictures
--- of its pages, so only the phone knows which it was. Any other word for `from` is the caller's bug (22023).
+-- answer; p_pages the send's pages; p_writing whether it carries writing. A page may say where it came from:
+-- 'photo' needs Photos; 'pdf' needs Files; 'word' (a page made inside the Word-file flow) needs Text Editor, as
+-- the writing it comes with does, whatever Photos and Files say. A page that does not say needs Photos or Files:
+-- a PDF reaches the server as pictures of its pages, so only the phone knows which it was. Any other word for
+-- `from` is the caller's bug (22023). A file sent as it is (file_start) and a Word file's original
+-- (original_start) are not asked about here: they are taken whatever the ticks say until the student page follows
+-- them (docs/plans/student-work-card-plan.md, slice D2).
 declare
     _p    jsonb;
     _from text;
 begin
     if coalesce(p_writing, false) and not (p_takes->>'writing')::boolean then
-        return true;
-    end if;
-    if coalesce(p_file, false) and not (p_takes->>'files')::boolean then
         return true;
     end if;
     for _p in select x from jsonb_array_elements(case when jsonb_typeof(p_pages) = 'array' then p_pages else '[]'::jsonb end) x loop
@@ -299,7 +318,7 @@ begin
         end if;
         if not (case _from when 'photo' then (p_takes->>'photos')::boolean
                            when 'pdf' then (p_takes->>'files')::boolean
-                           when 'word' then (p_takes->>'files')::boolean
+                           when 'word' then (p_takes->>'writing')::boolean
                            else (p_takes->>'photos')::boolean or (p_takes->>'files')::boolean end) then
             return true;
         end if;
@@ -311,7 +330,7 @@ $function$;
 -- Called only inside SECURITY DEFINER functions owned by this role. Supabase's default privileges grant a new
 -- function in public to authenticated and service_role: taken back here, service_role too.
 revoke all on function public._work_takes(text, boolean, boolean, boolean, boolean) from public, anon, authenticated, service_role;
-revoke all on function student_submit._kind_off(jsonb, jsonb, boolean, boolean) from public, anon, authenticated, service_role;
+revoke all on function student_submit._kind_off(jsonb, jsonb, boolean) from public, anon, authenticated, service_role;
 
 -- == 4. Twelve existing functions, each patched by exact edits from the body the guard checked ==
 do $patch$
@@ -394,6 +413,12 @@ begin$s$],
             using errcode = '22023';
     end if;
     update assessment$s$],
+    array['public.list_course_submissions(uuid)',
+          $s$        'bucket', _work_bucket(),$s$,
+          $s$        'bucket', _work_bucket(),
+        -- 2026120205: this server keeps the five kinds of work (takes_photos, takes_writing); the app asks before
+        -- it sends one, and a class with no piece has no row to show it
+        'work_kinds', true,$s$],
     array['student_submit.work(text,uuid,text)',
           $s$                       'students_send', a.students_send,$s$,
           $s$                       'students_send', a.students_send,
@@ -403,10 +428,10 @@ begin$s$],
     array['student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
           $s$    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$,
-          $s$    -- 2026120205: a kind of work the piece does not take (pages, writing, or a file sent as it is, which
-    -- file_start says for its own transaction) is refused here, before anything is stored.
+          $s$    -- 2026120205: pages or writing of a kind the piece does not take are refused here, before anything is
+    -- stored. A file sent as it is (file_start, no pages and no writing) is not asked about: slice D2.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -418,24 +443,12 @@ begin$s$],
           $s$    -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
     -- anything is stored.
     if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
-                 p_pages, p_draft_rev is not null, false) then
+                 p_pages, p_draft_rev is not null) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
     -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$],
-    array['student_submit.original_start(text,uuid,uuid,bigint,text)',
-          $s$    if _no is not null then return _no; end if;
-    _lim := $s$,
-          $s$    if _no is not null then return _no; end if;
-    -- 2026120205: the Word file is a file: kept only while the piece takes Files. The writing it became is in.
-    if not coalesce((select (public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
-                                                a.takes_link)->>'files')::boolean
-                       from submission s join assessment a on a.id = s.assessment_id
-                      where s.id = p_submission_id), false) then
-        return jsonb_build_object('ok', false, 'error', 'kind_off');
-    end if;
-    _lim := $s$],
     array['student_submit._rec_ctx(text,uuid,uuid,boolean)',
           $s$                when _a.students_send = 'nothing' or not (_a.takes_recording or _a.takes_link) then 'not_taking_work' end;$s$,
           $s$                when _a.students_send = 'nothing' then 'not_taking_work'
@@ -470,10 +483,10 @@ begin
         ('public._assessment_work_json(uuid)', 'c8d1650aea9f6221e4ed524b107ee9de'),
         ('public.set_assessment_student_work(uuid,jsonb,uuid)', '9d07419f815babbcfe493a98ceda5686'),
         ('public.set_assessment_recording(uuid,jsonb,uuid)', '714d1b7a1d560919a4c380b069ab0a66'),
+        ('public.list_course_submissions(uuid)', 'd1c743247920e9d73b30e2a2e2834aba'),
         ('student_submit.work(text,uuid,text)', '89bd4942f234874ffa251267729d8cb3'),
-        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '97b3f419cc96d0f3f0994454cd4ab018'),
-        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'f21196a69ad1f4baa51838d528b75e47'),
-        ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'a4005163de2b06140db52d0e99e505cf'),
+        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '9e4845f1eda68dff37df47d567a1a6e9'),
+        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', '9b0557f8af6e5475bf5d1e3abb110b7c'),
         ('student_submit._rec_ctx(text,uuid,uuid,boolean)', 'af227b8472e234dae1c8fe28c7a088c4'),
         ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9b942b68e4fd425c782278054ea6e78f'),
         ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '051d33d8541c065e89cefa514680ae10'),
@@ -507,14 +520,14 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN check
             ('public._work_takes(text,boolean,boolean,boolean,boolean)', '76d17c3ec07483aa8c78018e291c7c28'),
-            ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)', 'c67959fea75807f6ef622e30c3a9e5a7'),
+            ('student_submit._kind_off(jsonb,jsonb,boolean)', 'f2ecc11f6d229f38a88cf4d94eeaa7f6'),
             ('public._assessment_work_json(uuid)', 'c8d1650aea9f6221e4ed524b107ee9de'),
             ('public.set_assessment_student_work(uuid,jsonb,uuid)', '9d07419f815babbcfe493a98ceda5686'),
             ('public.set_assessment_recording(uuid,jsonb,uuid)', '714d1b7a1d560919a4c380b069ab0a66'),
+            ('public.list_course_submissions(uuid)', 'd1c743247920e9d73b30e2a2e2834aba'),
             ('student_submit.work(text,uuid,text)', '89bd4942f234874ffa251267729d8cb3'),
-            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '97b3f419cc96d0f3f0994454cd4ab018'),
-            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'f21196a69ad1f4baa51838d528b75e47'),
-            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'a4005163de2b06140db52d0e99e505cf'),
+            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '9e4845f1eda68dff37df47d567a1a6e9'),
+            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', '9b0557f8af6e5475bf5d1e3abb110b7c'),
             ('student_submit._rec_ctx(text,uuid,uuid,boolean)', 'af227b8472e234dae1c8fe28c7a088c4'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9b942b68e4fd425c782278054ea6e78f'),
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '051d33d8541c065e89cefa514680ae10'),
@@ -531,7 +544,7 @@ begin
         end if;
     end loop;
     if exists (select 1 from (values ('anon'), ('authenticated'), ('service_role')) r(role),
-                             (values ('public._work_takes(text,boolean,boolean,boolean,boolean)'), ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)')) f(fn)
+                             (values ('public._work_takes(text,boolean,boolean,boolean,boolean)'), ('student_submit._kind_off(jsonb,jsonb,boolean)')) f(fn)
                 where has_function_privilege(r.role, to_regprocedure(f.fn), 'execute')) then
         raise exception 'public._work_takes or student_submit._kind_off can be called by a client role. Nothing was changed.';
     end if;
@@ -560,10 +573,14 @@ begin
     if _t <> '{"photos": false, "files": true, "writing": false, "recording": false, "link": true}'::jsonb then
         raise exception 'public._work_takes does not answer as written (files and a link). Nothing was changed.';
     end if;
-    -- And a send is held to it: a page that says photo needs Photos; one that does not say needs Photos or Files.
-    if not student_submit._kind_off(_t, '[{"from": "photo"}]'::jsonb, false, false)
-       or student_submit._kind_off(_t, '[{"from": "pdf"}, {"width": 10}]'::jsonb, false, true)
-       or not student_submit._kind_off(_t, '[]'::jsonb, true, false) then
+    -- And a send is held to it: a page that says photo needs Photos; one that does not say needs Photos or Files;
+    -- one from a Word file needs Text Editor, not Files; a send with no pages and no writing is never refused.
+    if not student_submit._kind_off(_t, '[{"from": "photo"}]'::jsonb, false)
+       or student_submit._kind_off(_t, '[{"from": "pdf"}, {"width": 10}]'::jsonb, false)
+       or not student_submit._kind_off(_t, '[{"from": "word"}]'::jsonb, false)
+       or not student_submit._kind_off(_t, '[]'::jsonb, true)
+       or student_submit._kind_off(public._work_takes('photos', true, true, false, false), '[{"from": "word"}]'::jsonb, true)
+       or student_submit._kind_off(public._work_takes('photos', true, true, false, false), '[]'::jsonb, false) then
         raise exception 'student_submit._kind_off does not answer as written. Nothing was changed.';
     end if;
 end
