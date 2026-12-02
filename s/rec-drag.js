@@ -1,8 +1,8 @@
 // @ts-check
 /* rec-drag.js — moving a part by its handle (artboards 29 and 16): the row
-   follows the finger one to one and stays where it is let go, the rows it
-   passes step aside, nothing is animated (a row that takes taps never glides
-   under a finger). Every drag has a tap way: the handle moves a part with the
+   follows the finger one to one, the rows it passes step aside under it, and
+   on release it glides from where it was let go to its place (s/rec-glide.js;
+   a gliding row takes no taps). Every drag has a tap way: the handle moves a part with the
    Up and Down arrow keys, and the part's sheet has Move Up and Move Down.
    `onMove(partId, beforeId)` is called once on release; beforeId null is the
    end of the list. */
@@ -66,12 +66,13 @@ window.RecDrag = (function () {
       handle.removeEventListener('pointerup', up);
       handle.removeEventListener('pointercancel', up);
       li.classList.remove('is-drag');
-      rows.forEach(r => lift(r, 0));
-      if (u.type === 'pointercancel' || to === from) return;
+      if (u.type === 'pointercancel' || to === from) return rows.forEach(r => lift(r, 0));
       var order = rows.map(r => r.dataset.part || '');
       var id = order.splice(from, 1)[0];
       order.splice(to, 0, id);
+      // Moved while still where it was let go: the row glides from there to its place (s/rec-glide.js).
       onMove(id, order[to + 1] || null);
+      rows.forEach(r => lift(r, 0));
     }
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);

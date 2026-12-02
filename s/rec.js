@@ -268,6 +268,7 @@ window.RecStudent = (function () {
   /** After every draw of a screen of this file. @param {Element} root */
   function drawn(root) {
     var R = S && S.rec;
+    if (/** @type {any} */ (window).RecGlide) /** @type {any} */ (window).RecGlide.drawn(root);
     if (on() && /** @type {any} */ (window).RecRecover) /** @type {any} */ (window).RecRecover.seen(S);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
     if (!R || S.screen !== 'rec') return window.RecScript.stop();
