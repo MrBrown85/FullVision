@@ -1248,7 +1248,7 @@ window.StudentPageView = (function () {
             .map(function (row) {
               return (
                 '<li class="sp-fb-row"><span class="sp-fb-row-name">' +
-                esc(row.name) +
+                (window.RowOwner ? RowOwner.nameHtml(row) : esc(row.name)) +
                 '</span>' +
                 (row.was
                   ? '<span class="sp-was-wrap">' +
@@ -1334,7 +1334,7 @@ window.StudentPageView = (function () {
      Rubric, not here (Colin, 2026-11-14: the rubric scores and the
      teacher's comments, cleanly). */
   function criterionHtml(style, row) {
-    var notes = '';
+    var notes = window.RowOwner ? RowOwner.lineHtml(row) : ''; // On pair or group work: You or Your Group.
     if (style === 'single_point') {
       if (row.beyond) notes += partHtml('blue', 'Went Beyond', wordsHtml(row.beyond));
       if (row.comment) notes += partHtml('amber', 'Work On', wordsHtml(row.comment));
