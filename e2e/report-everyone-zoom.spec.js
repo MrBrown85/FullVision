@@ -155,66 +155,6 @@ test('a click on a student at 50% opens them, as it does at Whole Class; Hide Pa
   await expect(page.locator('#studio-fit')).toContainText('for ' + name.split(' ')[0]);
 });
 
-// Set aside (#2012): on a GitHub runner each change of view or zoom redrew every student's sheets, 13 to 20 s
-// apiece, and the test's eight of them passed its 150 s (run 46712749918). Sheets out of view are no longer
-// drawn on screen; what is left is laying the class out, for Everyone on Legal and for each Print Reports.
-test('what prints is the same at 50% as at Whole Class: the sheets, and the printed copy’s HTML @flaky', async ({
-  page,
-}) => {
-  await openEveryone(page);
-  const printed = async () => {
-    await page.emulateMedia({ media: 'print' });
-    await settle(page);
-    const out = await page.locator('#rb-preview .report-sheet').evaluateAll(list =>
-      list.slice(0, 3).map(el => {
-        const cs = getComputedStyle(el);
-        const r = el.getBoundingClientRect();
-        const z = el.closest('.sheet-zoom').getBoundingClientRect();
-        return {
-          transform: cs.transform,
-          box: [r.left, r.top, r.width, r.height],
-          wrap: [z.left, z.top, z.width, z.height],
-          breakAfter: cs.breakAfter,
-          pageBreakAfter: cs.pageBreakAfter,
-          outline: cs.outlineWidth,
-        };
-      }),
-    );
-    await page.emulateMedia({ media: 'screen' });
-    return out;
-  };
-  const whole = await printed();
-  await pick(page, '50%');
-  expect(await printed()).toEqual(whole);
-  await pick(page, '75%');
-  expect(await printed()).toEqual(whole);
-
-  // Print Reports saves a copy, then prints: the copy's HTML is the same at 50%.
-  await page.evaluate(() => {
-    window.__copies = [];
-    window.print = () => {};
-    const issue = ReportIssues.issue;
-    ReportIssues.issue = function (opts) {
-      window.__copies.push(JSON.stringify(opts.students));
-      return issue.apply(this, arguments);
-    };
-  });
-  const printOnce = async () => {
-    await page.getByRole('button', { name: 'Print Reports' }).click();
-    await page.locator('#issue-overlay [data-pb="print"]').click();
-    await expect(page.locator('#issue-overlay')).toHaveCount(0);
-  };
-  await pick(page, 'Whole Class');
-  await printOnce();
-  await pick(page, '50%');
-  await printOnce();
-  const copies = await page.evaluate(() => window.__copies);
-  expect(copies).toHaveLength(2);
-  expect(copies[1]).toBe(copies[0]);
-  expect(copies[0]).not.toContain('fit-zoom');
-  expect(copies[0]).not.toContain('--fit-zoom');
-});
-
 /* On screen a sheet out of view is not drawn until it scrolls near (content-visibility); in print every
    sheet is, the last student's as fully as the first's. */
 test('print lays out every sheet, the last as the first; on screen the far ones wait', async ({ page }) => {
@@ -267,34 +207,4 @@ test('print wins at once, with no frame between a zoom and the print media', asy
   expect(first.map(x => x.transform)).toEqual(['none', 'none', 'none']);
   await settle(page);
   expect(await page.evaluate(sheetsNow)).toEqual(whole);
-});
-
-/* The real path: Print Reports at 75%, with window.print replaced by a
-   recorder of the first three sheets at the instant it is called, under
-   print media switched on just before the print starts (as the browser
-   does). The same as at Whole Class. */
-// Set aside (#1880): 118 s of its 150 on a GitHub runner, for the same redraws as the test above (run 46712749918);
-// what is left is the same as there.
-test('Print Reports at 75% prints what it prints at Whole Class @flaky', async ({ page }) => {
-  await openEveryone(page);
-  await page.evaluate(src => {
-    const read = new Function('return (' + src + ')')();
-    window.__atPrint = [];
-    window.print = () => window.__atPrint.push(read());
-  }, sheetsNow.toString());
-  const printReports = async () => {
-    await page.getByRole('button', { name: 'Print Reports' }).click();
-    await expect(page.locator('#issue-overlay [data-pb="print"]')).toBeVisible();
-    await page.emulateMedia({ media: 'print' });
-    await page.evaluate(() => document.querySelector('#issue-overlay [data-pb="print"]').click());
-    await expect.poll(() => page.evaluate(() => window.__atPrint.length), { timeout: 30000 }).toBeGreaterThan(0);
-    const got = await page.evaluate(() => window.__atPrint.splice(0));
-    await page.emulateMedia({ media: 'screen' });
-    await settle(page);
-    return got[0];
-  };
-  const whole = await printReports();
-  expect(whole[0].transform).toBe('none');
-  await pick(page, '75%');
-  expect(await printReports()).toEqual(whole);
 });

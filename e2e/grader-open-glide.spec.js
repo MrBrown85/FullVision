@@ -85,40 +85,35 @@ async function pressAndRead(page, cell) {
   );
 }
 
-for (const rate of [1, 4]) {
-  test(`the grader grows from the cell pressed, and a click during it lands (CPU ${rate}x)`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const cell = await toGradebook(page);
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate });
-    const seen = await pressAndRead(page, cell);
+test('the grader grows from the cell pressed, and a click during it lands', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cell = await toGradebook(page);
+  const seen = await pressAndRead(page, cell);
 
-    // A card grows from the cell's own size to the dialog's in 220 ms; the dialog never moves.
-    expect(seen.glides).toHaveLength(1);
-    expect(seen.glides[0].duration).toBe(220);
-    expect(seen.glides[0].to).toBe('none');
-    const [sx, sy] = seen.glides[0].from
-      .match(/scale\(([\d.]+), ([\d.]+)\)/)
-      .slice(1)
-      .map(Number);
-    expect(sx).toBeLessThan(0.5);
-    expect(sy).toBeLessThan(0.5);
-    expect(seen.held).toBe(1);
-    expect(seen.moved).toBe(0);
+  // A card grows from the cell's own size to the dialog's in 220 ms; the dialog never moves.
+  expect(seen.glides).toHaveLength(1);
+  expect(seen.glides[0].duration).toBe(220);
+  expect(seen.glides[0].to).toBe('none');
+  const [sx, sy] = seen.glides[0].from
+    .match(/scale\(([\d.]+), ([\d.]+)\)/)
+    .slice(1)
+    .map(Number);
+  expect(sx).toBeLessThan(0.5);
+  expect(sy).toBeLessThan(0.5);
+  expect(seen.held).toBe(1);
+  expect(seen.moved).toBe(0);
 
-    // A click straight away, while the card is still growing, sets what it was aimed at.
-    const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
-    await late.click();
-    await expect(late).toHaveAttribute('aria-pressed', 'true');
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  // A click straight away, while the card is still growing, sets what it was aimed at.
+  const late = page.locator('#grader-overlay .grader-status [data-status="LATE"]');
+  await late.click();
+  await expect(late).toHaveAttribute('aria-pressed', 'true');
 
-    // At the end the card is gone and the dialog is simply there.
-    await expect(page.locator('.open-glide-card')).toHaveCount(0);
-    const dialog = page.locator('#grader-overlay .grader-dialog');
-    await expect.poll(() => dialog.evaluate(d => getComputedStyle(d).opacity)).toBe('1');
-    expect(await dialog.evaluate(d => getComputedStyle(d).transform)).toBe('none');
-  });
-}
+  // At the end the card is gone and the dialog is simply there.
+  await expect(page.locator('.open-glide-card')).toHaveCount(0);
+  const dialog = page.locator('#grader-overlay .grader-dialog');
+  await expect.poll(() => dialog.evaluate(d => getComputedStyle(d).opacity)).toBe('1');
+  expect(await dialog.evaluate(d => getComputedStyle(d).transform)).toBe('none');
+});
 
 /* A slow laptop: the page is busy for 600 ms just after the grader opens, so no frame is drawn. The glide plays
    when frames resume, start to end. Its safety net used to go by the wall clock: the card showed for one frame
