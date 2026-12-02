@@ -162,7 +162,10 @@
     var o = opts || {};
     var memo = o.memo || {};
     var order = weekOrder(pieces, ws);
-    var at = _pack(order, ws, o.sel, memo);
+    // The selected piece keeps its place; only one that would wait behind
+    // "+ N More" is given a row that shows first.
+    var at = _pack(order, ws, null, memo);
+    if (o.sel && at[o.sel] >= ROWS && !o.open) at = _pack(order, ws, o.sel, memo);
     var hidden = 0;
     var rows = ROWS;
     /** @type {Placed[]} */

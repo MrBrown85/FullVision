@@ -66,16 +66,6 @@
     }
   }
 
-  /** The columns a bar from day p to day q repeats. @param {number} p @param {number} q */
-  function _cols(p, q) {
-    var out = [];
-    for (var n = p; n <= q; n++) {
-      var wd = _L().weekday(n);
-      out.push(wd === 0 || wd === 6 ? 'var(--acal-wknd)' : 'minmax(0,1fr)');
-    }
-    return out.join(' ');
-  }
-
   /* What a bar says to a screen reader: its title and its days. */
   /** @param {any} piece */
   function label(piece) {
@@ -90,75 +80,10 @@
     return words;
   }
 
-  /* Where a bar sits and its colours, as its style: the days it spans on
-     the week's grid, those days' columns inside it, and the module's colour
-     (--acal-rgb, which assign-calendar.css lays over the card). */
-  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws */
-  function _style(at, ws) {
-    return (
-      'grid-column:' +
-      (at.p - ws + 1) +
-      ' / ' +
-      (at.q - ws + 2) +
-      ';grid-row:' +
-      (at.lane + 1) +
-      ';grid-template-columns:' +
-      _cols(at.p, at.q) +
-      ';--acal-rgb:' +
-      rgbOf(at.piece.color)
-    );
-  }
-
-  // html-safe: the title goes through esc; ids through esc; the style is numbers and rgb() of numbers
-  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws @param {number} gridEnd */
-  function barHtml(at, ws, gridEnd) {
-    var piece = at.piece;
-    var esc = G.esc;
-    var bits = _L().parts(piece, ws, gridEnd);
-    var last = bits[bits.length - 1];
-    var inner = bits
-      .map(function (/** @type {any} */ b) {
-        return (
-          '<span class="acal-' +
-          b.kind +
-          '" style="grid-column:' +
-          (b.p - at.p + 1) +
-          ' / ' +
-          (b.q - at.p + 2) +
-          '"></span>'
-        );
-      })
-      .join('');
-    return (
-      '<button type="button" class="acal-bar' +
-      (bits[0].start ? ' is-start' : '') +
-      (last.end === 'round' ? ' is-end' : last.end === 'open' ? ' is-open' : '') +
-      (piece.draft ? ' is-draft' : '') +
-      '" data-action="editAssess" data-aid="' +
-      esc(piece.id) +
-      '" data-acal-f="bar:' +
-      esc(piece.id) +
-      ':' +
-      ws +
-      '" style="' +
-      _style(at, ws) +
-      '" aria-label="' +
-      esc(label(piece)) +
-      '" title="' +
-      esc(piece.title || 'Untitled') +
-      '">' +
-      inner +
-      '<span class="acal-title">' +
-      (piece.draft ? '<span class="acal-draft">Draft</span>' : '') +
-      esc(piece.title || 'Untitled') +
-      '</span></button>'
-    );
-  }
-
   /* One day's cell: its number (the month's name on the 1st and on the
      first day shown), today marked, a term's end. */
   // html-safe: the term's words go through esc; the rest are numbers and fixed words
-  /** @param {number} n @param {{ grid: any, today: number | null, ends: Record<number, string> }} v */
+  /** @param {number} n @param {{ grid: any, today: number | null, ends: Record<number, string>, target?: number[] | null }} v */
   function dayHtml(n, v) {
     var wd = _L().weekday(n);
     var date = new Date(n * 86400000).getUTCDate();
@@ -169,6 +94,7 @@
       (n < v.grid.first || n > v.grid.last ? ' is-out' : '') +
       (n === v.today ? ' is-today' : '') +
       (end ? ' is-term' : '') +
+      (v.target && n >= v.target[0] && n <= v.target[1] ? ' is-target' : '') +
       '" data-day="' +
       _L().isoOf(n) +
       '"><span class="acal-n"' +
@@ -184,16 +110,25 @@
   /* One week: the days behind, the bars over them, and "+ N More" or
      "Show Less" under them when the week has more than three rows. */
   // html-safe: bars and days build their own; the counts are numbers
-  /** @param {number} ws @param {any[]} pieces @param {{ grid: any, today: number | null, ends: Record<number, string>, open: boolean, icons: any }} v */
+  /* v also carries the selection and a drag (B2): sel, the selected piece's
+     id; drag, { id, from, memo } while one is dragged (from: the piece as it
+     was, drawn as a dashed outline in its row; memo: each piece's row, so
+     nothing else moves until the drag ends); target, the days it will
+     cover. */
+  /** @param {number} ws @param {any[]} pieces @param {any} v */
   function weekHtml(ws, pieces, v) {
-    var lay = _L().weekRows(pieces, ws, { open: v.open });
+    var drag = v.drag || null;
+    var lay = _L().weekRows(pieces, ws, { open: v.open, sel: v.sel, memo: drag ? drag.memo : {} });
     var days = '';
     for (var n = ws; n < ws + 7; n++) days += dayHtml(n, v);
-    var bars = lay.placed
-      .map(function (at) {
-        return barHtml(at, ws, v.grid.end);
-      })
-      .join('');
+    var ghost = drag && drag.from ? _ghost(drag, ws, v.grid.end) : '';
+    var bars =
+      ghost +
+      lay.placed
+        .map(function (at) {
+          return G.AssignCalendarBars.html(at, ws, v.grid.end, { sel: v.sel, lift: drag && drag.id });
+        })
+        .join('');
     var more = lay.hidden
       ? v.icons.down + '+ ' + lay.hidden + ' More'
       : v.open && lay.rows > _L().ROWS
@@ -224,6 +159,18 @@
     );
   }
 
+  /* Where the dragged piece was, in this week: its old days in its row. */
+  // html-safe: built by AssignCalendarBars.html
+  /** @param {{ from: any, memo: Record<string, number> }} drag @param {number} ws @param {number} gridEnd */
+  function _ghost(drag, ws, gridEnd) {
+    var f = drag.from;
+    var lane = drag.memo[f.id + ':' + ws];
+    var p = Math.max(_L().startOf(f), ws);
+    var q = Math.min(_L().endOf(f), ws + 6);
+    if (lane == null || p > q) return '';
+    return G.AssignCalendarBars.html({ piece: f, lane: lane, p: p, q: q }, ws, gridEnd, { ghost: true });
+  }
+
   /* The six weeks under their day names. */
   // html-safe: weeks build their own; day names are fixed words
   /** @param {any[]} pieces @param {{ grid: any, today: number | null, ends: Record<number, string>, openWeeks: Record<number, boolean>, icons: any }} v */
@@ -234,11 +181,20 @@
         return '<div class="acal-dn' + (i === 0 || i === 6 ? ' is-wknd' : '') + '">' + d + '</div>';
       }).join('') +
       '</div>';
+    return out + weeksHtml(pieces, v).join('') + '</div>';
+  }
+
+  /* Each week's markup, in order: a drag draws again only the weeks that
+     change. */
+  // html-safe: weeks build their own
+  /** @param {any[]} pieces @param {any} v */
+  function weeksHtml(pieces, v) {
+    var out = [];
     for (var w = 0; w < 6; w++) {
       var ws = v.grid.start + w * 7;
-      out += weekHtml(ws, pieces, Object.assign({}, v, { open: !!v.openWeeks[ws] }));
+      out.push(weekHtml(ws, pieces, Object.assign({}, v, { open: !!v.openWeeks[ws] })));
     }
-    return out + '</div>';
+    return out;
   }
 
   /* The foot: each module as a button that hides or shows its bars (a
@@ -286,5 +242,5 @@
     );
   }
 
-  return { rgbOf: rgbOf, footHtml: footHtml, label: label, short: short, barHtml: barHtml, gridHtml: gridHtml };
+  return { rgbOf: rgbOf, footHtml: footHtml, label: label, short: short, gridHtml: gridHtml, weeksHtml: weeksHtml };
 })();

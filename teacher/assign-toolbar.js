@@ -178,7 +178,7 @@
       return '<button type="button" class="tb-action-btn tb-action-secondary" data-alv-view="cards">Done Editing</button>';
     if (!_calendar()) return '';
     return (
-      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close">' +
+      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close" data-acal-f="close">' +
       G.AssignCalendar.ICONS.back +
       'Back to List</button>'
     );
