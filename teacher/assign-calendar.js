@@ -323,9 +323,7 @@
     };
     G.AssignCalendarForm.drawn();
     return (
-      '<div class="acal-page" data-hides-student-list' +
-      (G.AssignCalendarSelbar.room() ? ' style="--acal-room:' + G.AssignCalendarSelbar.room() + 'px"' : '') +
-      '>' +
+      '<div class="acal-page" data-hides-student-list>' +
       formHtml +
       _barHtml() +
       G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS) +
@@ -359,7 +357,6 @@
   function listen(add) {
     _cid = null;
     G.AssignCalendarEdit.reset();
-    G.AssignCalendarSelbar.resetRoom();
     G.AssignCalendarEvents.listen(add);
   }
 

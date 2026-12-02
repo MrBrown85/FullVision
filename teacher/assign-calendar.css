@@ -17,9 +17,7 @@
   --acal-a: 0.24;
   --acal-b: 0.09;
   --acal-head: 28px;
-  /* Room added at the foot so a selected bar can be scrolled out from under
-     the selection bar (AssignCalendarSelbar.reveal). */
-  padding: var(--space-3) var(--space-3) calc(var(--space-6) + var(--acal-room, 0px));
+  padding: var(--space-3) var(--space-3) var(--space-6);
 }
 
 /* Under the top bar: previous month, its name, next month, Today. */

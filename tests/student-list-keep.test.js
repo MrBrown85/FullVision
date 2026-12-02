@@ -65,7 +65,9 @@ describe('the class picker', () => {
   it('is hidden beside the student list only outside a view that takes the list’s room', () => {
     const rule = css.match(/^([^{}\n]*\.assess-course-select)\s*\{\s*display:\s*none;/m);
     expect(rule).not.toBeNull();
-    expect(rule[1]).toBe('.page-layout:not(.sidebar-hidden):not(:has([data-hides-student-list])) .assess-course-select');
+    expect(rule[1]).toBe(
+      '.page-layout:not(.sidebar-hidden):not(:has([data-hides-student-list])) .assess-course-select',
+    );
     // No other rule hides it for the saved preference.
     expect(css.match(/assess-course-select\s*\{/g)).toHaveLength(1);
   });

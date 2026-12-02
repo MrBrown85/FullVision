@@ -88,7 +88,9 @@ test('in and out: the top bar stays, the student list hides and comes back where
   await expect(back).toHaveText('Back to List');
   await expect(back.locator('svg')).toHaveCount(1);
   await expect(back).toBeFocused();
-  expect(await barWords(page)).toEqual(before);
+  // The class picker shows here, the list (which has its own) being hidden; the rest as it was.
+  expect(before).not.toContain('Select course');
+  expect(await barWords(page)).toEqual(['Select course', ...before]);
   await shot(page, 'calendar-1366');
 
   await back.click();

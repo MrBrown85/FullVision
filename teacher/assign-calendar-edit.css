@@ -22,13 +22,20 @@
    Selected, it lies over the top of the grid in a slot of no height, so
    nothing below it moves, and stays in sight under the Assignments top bar
    while the month scrolls below it: a bar selected low on the page still
-   shows its dates. The selected bar is scrolled out from under it
+   shows its dates. The selected bar is brought out from under it
    (AssignCalendarSelbar.reveal). */
 .acal-sel-slot {
   position: sticky;
   top: var(--space-2);
   z-index: 20;
   height: 0;
+}
+/* Lifted over the month's buttons when the selected bar sits at the very
+   top of the month: it sticks lift lower and is drawn lift higher, so it
+   is never higher than where it sticks and moves on with no jump. */
+.acal-sel-slot.is-lifted {
+  top: calc(var(--space-2) + var(--acal-lift));
+  transform: translateY(calc(-1 * var(--acal-lift)));
 }
 .acal-selbar {
   display: flex;
