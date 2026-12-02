@@ -255,6 +255,7 @@ load('shared/data-term-ratings.js');
 load('shared/data-student-records.js');
 load('shared/data-student-cards.js');
 load('shared/data-work-until.js');
+load('shared/data-work-kinds.js');
 load('shared/data-student-work.js');
 load('shared/data-assessment-dates.js');
 load('shared/late-work.js');

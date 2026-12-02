@@ -191,6 +191,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-student-records.js` (student records: flags, goals and goal dates, Core Competency self-assessments, reflections and notes; and the class's modules)
 - `shared/data-student-cards.js` (student cards: the printed cards that open a student's page, and Cards Work Until)
 - `shared/data-work-until.js` (when a piece stops taking late work: Until a day before the due date reads and saves as Yes, Marked Late; Until End of Term closes on the last day of the term that holds the due date; the choices of the form's late-work row)
+- `shared/data-work-kinds.js` (the five kinds of work a piece takes: Photos, Files, Text Editor, Recording and Link read from its Student Work answers as the server reads them; a save that would leave a piece taking work with no kind on is refused; `WorkKinds` for the form and the student page)
 - `shared/data-student-work.js` (student work: what students sent and the settings that let them send, group work's reader, work a teacher adds, and the same for a signed-in teacher from the server)
 - `shared/data-assessment-dates.js` (an assessment's dates and its Late Work moved together: the two writes sent one after the other, in the order the server accepts)
 - `shared/late-work.js` (Late Work: its choices with their words and icons, the words for one piece's setting, whether students can send to a piece today, and setting it)

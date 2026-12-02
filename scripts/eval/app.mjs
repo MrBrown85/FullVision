@@ -57,6 +57,7 @@ const FILES = [
   'shared/data-student-records.js',
   'shared/data-student-cards.js',
   'shared/data-work-until.js',
+  'shared/data-work-kinds.js',
   'shared/data-student-work.js',
   'shared/data-assessment-dates.js',
   'shared/late-work.js',
