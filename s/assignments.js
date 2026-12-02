@@ -70,6 +70,8 @@
       if (bulletins) view.bulletins = bulletins;
       // A quiz's button words, from what this tab has seen of it (s/quiz.js).
       if (typeof StudentPage.quizMarks === 'function') StudentPage.quizMarks(view, state);
+      // On pair or group work, whose each row is: You or Your Group (s/row-owner.js).
+      if (window.RowOwner) window.RowOwner.mark(view, reply);
       return view;
     } catch (e) {
       return null;

@@ -1817,6 +1817,8 @@ describe('the grader’s gradebook, phone and Assignments page actions follow th
       'backToGroupGrade',
       // One member apart on one row and back (G4): tests/grader.test.js and tests/phone-group-rows.test.js walk them.
       'apartOnRow',
+      // Grade Individually on the assessment form (G2) writes a row, not one student's grade.
+      'gradeRowIndividually',
       'undo',
       'returnGrades',
       // Return for Revision and Take Back (S11): tests/grader-revision.test.js walks them.

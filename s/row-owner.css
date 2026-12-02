@@ -1,0 +1,22 @@
+/* Whose each row is, on a returned pair or group piece (s/row-owner.js; the board's "The Student Page, Whose Each
+   Row Is"): a small line under the row, a mark and "You" or "Your Group". */
+.sp-view .sp-fb-whose {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--sp-text-2);
+}
+.sp-view .sp-fb-whose svg {
+  flex: none;
+}
+/* Under a competency's name on Your Result: the name keeps its line, the mark goes under it. */
+.sp-view .sp-fb-row-name .sp-fb-whose {
+  margin-top: 2px;
+}
+.sp-view .sp-fb-row:has(.sp-fb-whose) {
+  padding: 6px 0;
+}

@@ -67,11 +67,21 @@
     else if (act === 'more') _C().toggleWeek(Number(el.dataset.acalWeek));
     else if (act === 'mod') G.AssignCalendar.toggleModule(_C().state().cid, el.dataset.acalMod || '');
     else if (act === 'bar') _E().select(el.dataset.aid || null);
-    else if (act === 'undo') {
-      _E().undo();
-      if (!_E().history()) key = 'today';
-    } else return;
+    else if (act === 'undo') return _undo();
+    else return;
     redraw(key);
+  }
+
+  /* Undo, by click or key: focus stays on Undo while there is more to
+     undo, else goes to the bar it changed (Today only when it changed no
+     one bar, or that bar is not drawn). */
+  function _undo() {
+    _E().undo();
+    var aid = _E().undone();
+    redraw(_E().history() ? 'undo' : aid ? 'bar:' + aid : 'today');
+    var at = document.activeElement;
+    var today = /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f="today"]'));
+    if ((!at || !at.closest || !at.closest('.acal-page')) && today) today.focus({ preventScroll: true });
   }
 
   /** @param {MouseEvent} e */
@@ -135,8 +145,7 @@
       // Not while the grade question (or any dialog) is open.
       if (!_E().history() || document.querySelector('.confirm-overlay')) return;
       e.preventDefault();
-      _E().undo();
-      return redraw(_E().history() ? 'undo' : 'today');
+      return _undo();
     }
     var h = t && t.closest ? /** @type {HTMLElement | null} */ (t.closest('.acal-hdl')) : null;
     if (h && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

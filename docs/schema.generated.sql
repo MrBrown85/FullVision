@@ -2520,6 +2520,7 @@ function student_submit._rec_revision_target(p_ctx jsonb, p_enrollment_id uuid, 
 function student_submit._rec_sent(p_assessment_id uuid, p_members uuid[]) returns uuid security definer
 function student_submit._rec_state(p_assessment_id uuid, p_enrollment_id uuid, p_members uuid[], p_ctx jsonb) returns jsonb security definer
 function student_submit._returned_grade(p_enrollment_id uuid, p_assessment_id uuid) returns jsonb security definer
+function student_submit._row_owner(p_assessment_id uuid, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_draft_rev integer) returns jsonb security definer
 function student_submit._send_session(p_session_token text, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._session_class(p_session_token text, p_enrollment_id uuid) returns jsonb security definer

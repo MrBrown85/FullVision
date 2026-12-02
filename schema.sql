@@ -270,7 +270,7 @@ create table assessment (
   rubric_id      uuid                references rubric(id) on delete set null,
   module_id      uuid                references module(id) on delete set null,
   collab_mode    text        not null default 'none',               -- none | pairs | groups
-  collab_config  jsonb,
+  collab_config  jsonb,                                              -- pairs, groups, excludedStudents, groupCount, gradedSeparately, groupGradeAside, eachStudent, apart (shared/data-assessments.js, shared/data-group-rows.js)
   copy_group     uuid,                                              -- shared by an assessment and its copies in the teacher's other classes; null = never copied (20261018_assessment_copy_group)
   core_competency_ids text[]  not null default '{}',                -- BC Core Competency codes COM COL CT CRT PPI PAR SAR; check: only those (20261027_assessment_core_competencies)
   -- The form's Student Work card (2026111101_student_work_submissions; not applied when this was written)
@@ -929,6 +929,13 @@ create table student_submit.card_key (
 -- class's to_do: pieces on the page that take a grade and are Missing, or
 -- not Excused and never returned, asked of _returned_grade. It adds no
 -- table, column or grant.
+-- page sends, on a pair or group piece, row_owner {mine: [row ids]}: the
+-- rows marked for this student alone, from collab_config's eachStudent and
+-- this student's own apart list, asked of _row_owner (2026120206; not
+-- applied when this was written). Only for a member in one of the piece's
+-- pairs or groups, not graded separately or excluded, on work with rows, and
+-- only when mine is not empty. Nothing else of collab_config reaches a
+-- student.
 create table student_submit.device_session (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null unique,                                    -- the phone holds the token

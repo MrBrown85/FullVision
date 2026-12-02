@@ -178,6 +178,16 @@ const resources = (v: unknown): Json[] =>
     })
     .filter((r): r is Json => r !== null);
 
+/* Whose each row is, on pair or group work (G5, migrations/2026120206):
+   { mine: [row ids] }, the rows marked for this student alone. The database
+   sends it only for a member of one of the piece's pairs or groups, and only
+   when the list is not empty. Only the ids are copied, lower-case; anything
+   else, and anything but a list under mine, is left behind. It goes out only
+   beside a grade the student is sent: never on work not returned, nor while
+   the piece is Missing or Excused (no grade is sent under either), so a
+   student never learns how their rows will be marked before the grade. */
+const rowOwner = (v: unknown): Json => ({ mine: ids(object(v).mine).map(id => id.toLowerCase()) });
+
 /* An object keyed by id, each value copied by `each`. A key that is not an
    id is left behind. */
 function byId(from: unknown, each: (v: unknown) => Json): Json {
@@ -249,6 +259,8 @@ const RETURN = ['status', 'returned_at', 'updated_at', 'seen_at'];
 function assessment(v: unknown, withCategory: boolean): Json {
   const a = object(v);
   const returned = typeof a.returned_at === 'string' && a.returned_at !== '';
+  // A grade goes out with the piece: returned, holding one, and neither Missing nor Excused.
+  const withGrade = returned && isObject(a.grade) && a.status !== 'NS' && a.status !== 'EXC';
   return {
     ...pick(a, ASSESSMENT),
     tag_ids: ids(a.tag_ids),
@@ -257,6 +269,7 @@ function assessment(v: unknown, withCategory: boolean): Json {
     ...typed(a, ['category_percent'], numberOrNull),
     ...typed(a, ['core_competencies'], named),
     ...typed(a, ['resources'], resources),
+    ...(withGrade ? typed(a, ['row_owner'], rowOwner) : {}),
     ...pick(a, RETURN),
     grade: returned ? gradeCopy(a.grade) : null,
     previous: returned ? gradeCopy(a.previous) : null,
