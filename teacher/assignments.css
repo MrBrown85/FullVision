@@ -1,7 +1,10 @@
 /* assignments.css — Assignments page styles */
 
-/* Hide toolbar course picker when sidebar (which has its own picker) is visible */
-.page-layout:not(.sidebar-hidden) .assess-course-select {
+/* The toolbar's class picker is hidden while the student list (which has
+   its own picker) is beside the page. A view that takes the list's room
+   (the Calendar, Bulk Edit: data-hides-student-list) always shows it,
+   whatever the saved preference. */
+.page-layout:not(.sidebar-hidden):not(:has([data-hides-student-list])) .assess-course-select {
   display: none;
 }
 

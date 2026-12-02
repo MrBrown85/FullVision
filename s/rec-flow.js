@@ -277,7 +277,11 @@ window.RecFlow = (function () {
           },
         ),
       )
-      .then(part => (window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part))
+      .then(function (/** @type {any} */ part) {
+        // Saved: once the page's list has this part, the length limit counts it there, not here (s/rec-limit.js).
+        up.partId = part && part.id;
+        return window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part;
+      })
       .then(function (/** @type {any} */ part) {
         if (!up.replaces) return part;
         return window.RecData.movePart(R.aid, part.id, up.replaces).then(() =>

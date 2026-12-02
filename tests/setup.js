@@ -263,6 +263,7 @@ load('shared/late-work.js');
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
 load('shared/data-recordings-shape.js');
+load('shared/recording-over.js');
 load('shared/data-teacher-writing.js');
 load('shared/data-handout-files.js');
 load('shared/data-feedback-live.js');

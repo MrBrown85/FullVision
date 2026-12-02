@@ -2618,7 +2618,7 @@ document.addEventListener('click', function (e) {
       );
     },
     toggleSidebar: function () {
-      toggleSidebar();
+      if (!(window.StudentListKeep && StudentListKeep.held())) toggleSidebar();
     },
     sidebarStudentClick: function () {
       if (!_sidebarClickFnName) return;

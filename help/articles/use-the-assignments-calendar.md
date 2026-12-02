@@ -48,34 +48,36 @@ shots:
       - click role=button[name="More"]
       - click role=menuitem[name="Calendar"]
       - click [data-acal="undated"]
-      - click [data-acal="prev"]
+      - scroll .acal-top
       - wait 400
     clip: 0,100,1440,800
 ---
 
 The Assignments calendar shows a month at a time. Each assessment is a bar from its date assigned to its due date, in its module's colour. It shows nothing about students or their work.
 
-![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
+![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates, fading where it runs longer than a week](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
 
 ## Open the Calendar
 
 1. On **Assignments**, choose the ⋯ menu, then **Calendar**.
 2. The arrows beside the month's name show the month before or after. **Today** returns to the month holding today.
 3. **Back to List** returns to the assessment cards. The student list is hidden while the calendar is open and returns as it was.
+4. The class menu at the left of the top bar shows another class's calendar, on the same month.
 
 ## Read the Bars
 
 - The solid part of a bar runs from the date assigned to the due date (**Assigned to Due** in the key).
-- The striped part after it is **Late Work**: the days students may still send work. It ends on the Until day, or on the term's last day for Until End of Term, or runs on with a dashed end for Yes, Marked Late. A piece that takes no late work has no stripe.
+- The striped part after it is **Late Work**: the days students may still send work. When late work ends within a week of the due date, the stripe ends on its last day. When it runs longer (Yes, Marked Late, Until End of Term, or an Until day further out), the stripe fades out after a week, and the day late work ends is marked on its own with a rounded end. Yes, Marked Late has no last day to mark. Point to a bar to see its last day. A piece that takes no late work has no stripe.
+- A selected bar shows all of its late work: to the Until day, to the term's last day, or on with a dashed end for Yes, Marked Late.
 - A bar with no due date runs on from its date assigned with a dashed end.
 - A week shows three rows of bars. When it holds more, the number left out appears under it; select it to open the week, and **Show Less** to close it.
 - A line at the end of a day, labelled with the term's name, marks the last day of a reporting term.
 
 ## Change Dates
 
-1. Select a bar. It is outlined in every week it crosses, and the bar above the calendar shows its **Assigned** and **Due** dates and its **Late Work**.
+1. Select a bar. It is outlined in every week it crosses, and a bar over the top of the calendar shows its **Assigned** and **Due** dates and its **Late Work**.
 2. Drag the handle at the start of the bar to change the date assigned, the handle at the due date to change the due date, or the handle at the end of the stripe to change the last day for late work. Drag the middle of the bar to move every date together.
-3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. The bar above the calendar stays in sight while the month scrolls. Left and Right arrow keys move a selected handle one day.
+3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. That bar stays in sight while the month scrolls, and goes when you press Escape or select an empty day. Left and Right arrow keys move a selected handle one day.
 
 A due date moved past the last day for late work makes Late Work Yes, Marked Late. The last day moved back onto the due date makes it No. A change that moves the date assigned past the end of a reporting term asks first, because it changes which term's grade the work counts in.
 

@@ -151,7 +151,7 @@ window.GraderAudioPlay = (function () {
     paintTime(s, s.player.time());
     paintTransport(s);
     var t = q('[data-gra-total]', s.root);
-    if (t) t.textContent = RM.fmt(s.total);
+    if (t) t.textContent = window.RecordingOver.words(s.total, window.RecordingOver.limit(s.cid, s.aid, s.rec));
     paintResumed(s);
     window.GraderAudioComments.decorate(s);
     window.GraderAudioAgain.decorate(s);

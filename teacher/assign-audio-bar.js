@@ -46,7 +46,7 @@ window.AssignAudioBar = (function () {
     if (n.textContent !== text) n.textContent = text;
   }
 
-  /** @param {{ playing:boolean, at:number, total:number, rec:any }} e @param {{ list:any[], i:number }} all */
+  /** @param {{ playing:boolean, at:number, total:number, rec:any, limit:number | null }} e @param {{ list:any[], i:number }} all */
   function paint(e, all) {
     var el = document.getElementById(ID);
     if (!el) return;
@@ -60,7 +60,7 @@ window.AssignAudioBar = (function () {
     }
     setText(el, '.aa-bar-name', M.whose(e.rec));
     setText(el, '.aa-bar-count', all.i + 1 + ' of ' + all.list.length);
-    setText(el, '.aa-bar-time', M.timeText(e.at, e.total));
+    setText(el, '.aa-bar-time', M.timeText(e.at, e.total, e.limit));
   }
 
   return { open: open, close: close, paint: paint };

@@ -88,7 +88,9 @@ test('in and out: the top bar stays, the student list hides and comes back where
   await expect(back).toHaveText('Back to List');
   await expect(back.locator('svg')).toHaveCount(1);
   await expect(back).toBeFocused();
-  expect(await barWords(page)).toEqual(before);
+  // The class picker shows here, the list (which has its own) being hidden; the rest as it was.
+  expect(before).not.toContain('Select course');
+  expect(await barWords(page)).toEqual(['Select course', ...before]);
   await shot(page, 'calendar-1366');
 
   await back.click();
@@ -170,7 +172,7 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
       accept_until: L.isoOf(t + 4),
     });
     saveAssessmentStudentWork(cid, 'e2e-keep', { students_send: 'photos', after_due: 'keep' });
-    return { until: L.isoOf(t + 4) };
+    return { until: L.isoOf(t + 4), fades: L.isoOf(t + 7) };
   });
   await openCalendar(page);
   // Open every week, so no bar waits behind "+ N More".
@@ -187,7 +189,11 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
   }, ids.until);
   expect(ends).toBeLessThan(4);
   await expect(page.locator('.acal-bar[data-aid="e2e-until"].is-end')).toHaveCount(1);
-  // Yes, Marked Late: on to the last day shown, dashed there.
+  // Yes, Marked Late: seven days of stripe, fading (e2e/assignments-calendar-fade.spec.js);
+  // selected, on to the last day shown, dashed there.
+  if (await page.locator('.acal-day[data-day="' + ids.fades + '"]').count())
+    await expect(page.locator('.acal-bar[data-aid="e2e-keep"] .acal-late.is-fade').first()).toBeAttached();
+  await page.locator('.acal-bar[data-aid="e2e-keep"]').first().click();
   await expect(page.locator('.acal-bar[data-aid="e2e-keep"]').last()).toHaveClass(/is-open/);
 });
 

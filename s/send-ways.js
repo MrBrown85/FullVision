@@ -174,7 +174,7 @@ window.SendWays = (function () {
     if (!files) return 'Photos or Word files.';
     return writing
       ? 'Photos, PDFs or Word files.'
-      : 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.';
+      : 'Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first.';
   }
 
   /** The ways in, before any page is chosen. @param {any} send @param {any} p @param {function} pick s/send.js's file chooser button */
