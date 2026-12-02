@@ -150,17 +150,30 @@ describe('the sidebar button', () => {
   });
 });
 
-describe('switching class in the calendar', () => {
-  it('keeps the month on screen; the page opened again starts at today’s month', () => {
+describe('switching class and the calendar’s month', () => {
+  const month = () => document.querySelector('.acal-month').textContent;
+
+  it('switched in the calendar: the same month; opened on another class: today’s month; the same class: its month', async () => {
     seedClass(CID2, { assessments: [] });
-    const month = html => /class="acal-month"[^>]*>([^<]*)</.exec(html)[1];
-    AssignCalendar.listen(() => {});
-    const now = month(AssignCalendar.html(CID, [], ''));
-    AssignCalendar.nav('next');
-    const next = month(AssignCalendar.html(CID, [], ''));
+    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    const now = month();
+    click(document.querySelector('[data-acal="next"]'));
+    const next = month();
     expect(next).not.toBe(now);
-    expect(month(AssignCalendar.html(CID2, [], ''))).toBe(next);
-    AssignCalendar.listen(() => {});
-    expect(month(AssignCalendar.html(CID2, [], ''))).toBe(now);
+    await PageAssignments.switchCourse(CID2);
+    expect(document.querySelector('.acal-page')).not.toBeNull();
+    expect(month()).toBe(next);
+
+    // Back to the cards, another class, the calendar again: today's month.
+    click(document.querySelector('[data-acal="close"]'));
+    await PageAssignments.switchCourse(CID);
+    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    expect(month()).toBe(now);
+
+    // The same class again: the month it was on.
+    click(document.querySelector('[data-acal="next"]'));
+    click(document.querySelector('[data-acal="close"]'));
+    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    expect(month()).toBe(next);
   });
 });

@@ -89,12 +89,15 @@
     return typeof G.courseToday === 'function' ? G.courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
 
-  /* The page opened again: the month holding today. Another class picked
-     on the page: the same month, so the teacher compares like with like. */
+  /* Another class picked in the calendar (the calendar still on the page
+     as it draws again): the same month, so the teacher compares like with
+     like. The page opened again, or the calendar opened on another class
+     than it last showed: the month holding today. */
   /** @param {string} cid */
   function _forClass(cid) {
     if (cid === _cid) return;
-    if (!_cid || !_month) _month = _today(cid).slice(0, 7);
+    var shown = !!_cid && !!_month && !!document.querySelector('.acal-page');
+    if (!shown) _month = _today(cid).slice(0, 7);
     _cid = cid;
     _openWeeks = {};
   }

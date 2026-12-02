@@ -35,7 +35,6 @@
           document.querySelector('[data-acal-f^="' + CSS.escape(key) + ':"]')
       );
     if (el) el.focus({ preventScroll: true });
-    if (_E().sel()) G.AssignCalendarSelbar.reveal();
   }
 
   /* The selected piece, as last drawn. */

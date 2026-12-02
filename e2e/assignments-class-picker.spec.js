@@ -102,21 +102,30 @@ for (const [name, view] of Object.entries(views)) {
       await expect(picker(page)).toBeVisible();
       expect(await button(page).boundingBox()).toEqual(place);
 
-      // Switching class stays in the view; the calendar on the month it showed.
+      // Switching class stays in the view; the calendar on the month it showed, its Undo list cleared.
       let month = null;
       if (name === 'calendar') {
+        await page.locator('.acal-week').nth(1).locator('.acal-bar').first().click();
+        await page.locator('.acal-hdl[data-acal-hdl="d"]').first().focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator('.acal-undo')).toBeVisible();
         await page.locator('[data-acal="next"]').click();
         month = await page.locator('.acal-month').textContent();
+        await expect(page.locator('.acal-undo')).toBeVisible();
       }
       await picker(page).selectOption(b);
       await expect(picker(page)).toHaveValue(b);
       await expect(page.locator(view.root)).toBeVisible();
-      if (name === 'calendar') await expect(page.locator('.acal-month')).toHaveText(month);
-      else await expect(page.locator('.alv tr[data-alv-row]')).toHaveCount(1);
+      if (name === 'calendar') {
+        await expect(page.locator('.acal-month')).toHaveText(month);
+        await expect(page.locator('.acal-undo')).toHaveCount(0);
+        expect(await page.evaluate(() => AssignCalendarEdit.history())).toBeFalsy();
+      } else await expect(page.locator('.alv tr[data-alv-row]')).toHaveCount(1);
       await expect(picker(page)).toBeVisible();
       await expect(button(page)).toHaveAttribute('aria-disabled', 'true');
       await picker(page).selectOption(a);
       await expect(page.locator(view.root)).toBeVisible();
+      if (name === 'calendar') await expect(page.locator('.acal-undo')).toHaveCount(0);
       expect(await page.evaluate(() => getActiveCourse())).toBe(a);
 
       // Leaving gives the button and the list back as the preference says.
@@ -212,6 +221,23 @@ const inView = page =>
     });
   });
 
+/* The selectors whose element is not the one found at its own centre: something lies over it. */
+const covered = (page, sel) =>
+  page.evaluate(
+    sel =>
+      Array.from(document.querySelectorAll(sel))
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        })
+        .map(el => el.textContent.trim() || el.getAttribute('aria-label')),
+    sel,
+  );
+const MONTH_BAR =
+  '.acal-top [data-acal="prev"], .acal-top [data-acal="next"], .acal-top [data-acal="today"], .acal-month';
+// The first week's day numbers: the week right after the weekday names.
+const FIRST_NUMBERS = '.acal-head + .acal-week .acal-n';
+
 for (const [w, h] of [
   [1366, 640],
   [1920, 950],
@@ -242,8 +268,16 @@ for (const [w, h] of [
         expect(g1.grid.top + g1.scroll).toBe(g0.grid.top + g0.scroll);
         expect(await hidden(page)).toBe(0);
         expect(await inView(page)).toBe(true);
-        // It lies over the grid's top, under the month bar.
+        // It lies over the weekday names, under the month bar: the first week's day numbers (today's
+        // marker with them) and the month's buttons stay in sight.
         expect(g1.sel.top).toBeGreaterThanOrEqual(g1.top.bottom);
+        expect(await covered(page, FIRST_NUMBERS)).toEqual([]);
+        expect(await covered(page, '.acal-day.is-today .acal-n')).toEqual([]);
+        const numbersTop = await page
+          .locator(FIRST_NUMBERS)
+          .evaluateAll(els => (els.length === 7 ? Math.min(...els.map(el => el.getBoundingClientRect().top)) : 0));
+        expect(g1.sel.bottom).toBeLessThanOrEqual(numbersTop);
+        expect(await covered(page, MONTH_BAR)).toEqual([]);
         await page.keyboard.press('Escape');
         await expect(page.locator('.acal-selbar')).toHaveCount(0);
         const g2 = await geometry(page);
@@ -258,6 +292,8 @@ for (const [w, h] of [
         expect(await inView(page)).toBe(true);
         const g3 = await geometry(page);
         expect(g3.grid.top + g3.scroll).toBe(g0.grid.top + g0.scroll);
+        expect(await covered(page, FIRST_NUMBERS)).toEqual([]);
+        expect(await covered(page, MONTH_BAR)).toEqual([]);
         await shot(page, `selbar-${w}-${wide ? 'wide' : 'page'}-${colorScheme}-first`);
         // Let go on an empty day in sight: nothing moves.
         await page
@@ -339,10 +375,9 @@ for (const [wide, motion] of [
     expect(await inView(page)).toBe(true);
     const g1 = await geometry(page);
     expect(g1.scroll).toBeLessThan(g0.scroll);
-    // Still stuck under the top bar, and not lifted.
+    // Still stuck where it sticks under the top bar, no higher.
     const top = await page.locator('#main').evaluate(el => el.getBoundingClientRect().top);
     expect(Math.round(g1.sel.top - top)).toBe(8);
-    await expect(page.locator('.acal-sel-slot')).not.toHaveClass(/is-lifted/);
     await page.keyboard.press('Escape');
     await expect(page.locator('.acal-selbar')).toHaveCount(0);
     expect((await geometry(page)).scroll).toBe(g1.scroll);
@@ -397,4 +432,32 @@ test('under a CPU slowed six times, two lines: the first bar of the month is not
   expect(g2.scroll).toBe(0);
   expect(g2.grid.top).toBe(g1.grid.top);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+/* 1024 px, a wide font: the first bar of the month selected lifts the two-line selection bar over the
+   month's buttons. Its due date moved a day with the keyboard sorts it lower in the week: the lift is worked
+   out again, so Undo, the line naming the change and the month's buttons are in sight and take clicks. */
+test('the lift is worked out again after a change: Undo and the month’s buttons come back', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await demo(page, true);
+  await page.addStyleTag({ content: WIDE });
+  await views.calendar.open(page);
+  const first = page.locator('.acal-week').first().locator('.acal-bar').first();
+  const aid = await first.getAttribute('data-aid');
+  await first.click();
+  await expect(page.locator('.acal-sel-slot')).toHaveClass(/is-lifted/);
+  await expect.poll(() => hidden(page)).toBe(0);
+  expect((await covered(page, MONTH_BAR)).length).toBeGreaterThan(0);
+  await page.locator('.acal-piece.is-sel .acal-hdl[data-acal-hdl="d"]').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.acal-undo')).toBeVisible();
+  // Still selected, no longer at the top of the month.
+  await expect(page.locator('.acal-piece.is-sel').first()).toBeVisible();
+  expect(await page.locator('.acal-week').first().locator('.acal-bar').first().getAttribute('data-aid')).not.toBe(aid);
+  await expect.poll(() => hidden(page)).toBe(0);
+  // (On two lines it still covers the first week's numbers: only the weekday names' height is free.)
+  expect(await covered(page, MONTH_BAR + ', .acal-undo, .acal-said')).toEqual([]);
+  // Undo takes a click.
+  await page.locator('.acal-undo').click();
+  await expect(page.locator('.acal-undo')).toHaveCount(0);
 });

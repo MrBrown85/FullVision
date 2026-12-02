@@ -98,9 +98,11 @@
   // html-safe: the title and id through esc; dates are ISO days; the rest fixed words
   /** @param {string} cid @param {any} piece @param {boolean} askUntil @param {any} icons */
   function html(cid, piece, askUntil, icons) {
-    if (!piece) {
-      _slot(null);
-      return '';
+    if (!piece) return '';
+    // Placed once the page is drawn, before it is painted.
+    if (!_queued && typeof queueMicrotask === 'function') {
+      _queued = true;
+      queueMicrotask(reveal);
     }
     var esc = G.esc;
     /** @param {string} kind @param {string} words @param {string} value @param {string} limit */
@@ -123,8 +125,7 @@
     var a = _iso(piece.a);
     var d = _iso(piece.d);
     return (
-      _slot(piece) +
-      '<div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title">' +
+      '<div class="acal-sel-slot"><div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title">' +
       esc(piece.title || 'Untitled') +
       '</span>' +
       field('a', 'Assigned', a, d ? ' max="' + d + '"' : '') +
@@ -138,52 +139,54 @@
     );
   }
 
-  /* The selected bar is never left under the selection bar. Stuck under
-     the top bar, the selection bar stays put while the page scrolls up and
-     brings the bar down from under it. A bar at the very top of the month
-     cannot be scrolled clear (the selection bar sits there itself, which
-     happens when it takes two lines): the bar is lifted instead
-     (--acal-lift), over the month's buttons, never above where it sticks,
-     for as long as that piece stays selected. */
-  var _lift = 0;
-  /** @type {string | null} */
-  var _liftFor = null;
-  /** @param {any} piece */
-  function _slot(piece) {
-    if (!piece || piece.id !== _liftFor) _lift = 0;
-    _liftFor = piece ? piece.id : null;
-    return _lift
-      ? '<div class="acal-sel-slot is-lifted" style="--acal-lift:' + _lift + 'px">'
-      : '<div class="acal-sel-slot">';
-  }
+  /* Where the selection bar lies, worked out afresh after every draw of
+     the calendar with something selected (a click, a drag, a typed date,
+     a key, Undo, a save settling), from the slot it is drawn in.
+     Unstuck (the page near its top), it is lifted (--acal-lift) so it
+     covers the weekday names, not the first week's day numbers, as far as
+     the gap under the month's buttons allows. The selected bar is never
+     left under it: stuck under the top bar, the page scrolls up and brings
+     the bar down from under it; a bar at the very top of the month that no
+     scroll can bring out (the selection bar on two lines) is shown by
+     lifting it further, over the month's buttons, never above where it
+     sticks. A lift lasts only until the next draw. */
+  var _queued = false;
   function reveal() {
+    _queued = false;
     var sb = document.querySelector('.acal-selbar');
     var main = document.getElementById('main');
     var slot = sb && /** @type {HTMLElement} */ (sb.parentElement);
     var next = slot && slot.nextElementSibling;
-    if (!sb || !main || !slot || !next) return;
-    var cover = sb.getBoundingClientRect();
+    var week = document.querySelector('.acal-week');
+    var bar = document.querySelector('.acal-top');
+    if (!sb || !main || !slot || !next || !week || !bar) return;
+    slot.classList.remove('is-lifted');
+    slot.style.removeProperty('--acal-lift');
     var view = main.getBoundingClientRect();
+    var stuck = view.top + (parseFloat(getComputedStyle(slot).top) || 0);
+    var natural = next.getBoundingClientRect().top;
+    var height = sb.getBoundingClientRect().height;
+    // Over the weekday names, as far as the gap under the month's buttons.
+    var lift = Math.max(
+      0,
+      Math.min(natural + height - week.getBoundingClientRect().top, natural - bar.getBoundingClientRect().bottom),
+    );
+    var top = Math.max(natural - lift, stuck);
     var over = 0;
     document.querySelectorAll('.acal-piece.is-sel').forEach(function (el) {
       var r = el.getBoundingClientRect();
-      if (r.bottom > view.top && r.top < view.bottom && r.top < cover.bottom && r.bottom > cover.top)
-        over = Math.max(over, cover.bottom + 8 - r.top);
+      if (r.bottom > view.top && r.top < view.bottom && r.top < top + height && r.bottom > top)
+        over = Math.max(over, top + height + 8 - r.top);
     });
-    if (over <= 0) return;
-    // Where it sticks, and where it would be unstuck (the grid's top).
-    var stuck = view.top + parseFloat(getComputedStyle(slot).top) - _lift;
-    var natural = next.getBoundingClientRect().top;
-    var up = Math.max(0, Math.min(over, stuck + _lift - natural, main.scrollTop));
-    if (up > 0) {
+    var up = Math.max(0, Math.min(over, stuck + lift - natural, main.scrollTop));
+    if (up > 0 && typeof main.scrollBy === 'function') {
       var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
       main.scrollBy({ top: -up, behavior: calm ? 'auto' : 'smooth' });
     }
-    var rest = Math.min(over - up, natural + up - _lift - stuck);
-    if (rest <= 0) return;
-    _lift += rest;
+    lift += Math.max(0, Math.min(over - up, natural + up - lift - stuck));
+    if (lift <= 0) return;
     slot.classList.add('is-lifted');
-    slot.style.setProperty('--acal-lift', _lift + 'px');
+    slot.style.setProperty('--acal-lift', lift + 'px');
   }
 
   /* A typed or picked day in one of the bar's date fields, as a change:

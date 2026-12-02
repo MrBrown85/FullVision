@@ -29,10 +29,13 @@
   top: var(--space-2);
   z-index: 20;
   height: 0;
+  /* Placed at once (the reduced-motion rule would otherwise give top and
+     transform a transition). */
+  transition: none;
 }
-/* Lifted over the month's buttons when the selected bar sits at the very
-   top of the month: it sticks lift lower and is drawn lift higher, so it
-   is never higher than where it sticks and moves on with no jump. */
+/* Lifted (AssignCalendarSelbar.reveal): it sticks lift lower and is drawn
+   lift higher, so near the page's top it sits higher, it is never higher
+   than where it sticks, and it moves on with no jump. */
 .acal-sel-slot.is-lifted {
   top: calc(var(--space-2) + var(--acal-lift));
   transform: translateY(calc(-1 * var(--acal-lift)));
