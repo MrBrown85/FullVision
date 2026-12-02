@@ -34,6 +34,11 @@
 .sp-rec-uploading {
   background: var(--rec-soft);
 }
+/* A row gliding to its new place (s/rec-glide.js) takes no taps until it is there. */
+.sp-rec-row.is-gliding {
+  z-index: 1;
+  pointer-events: none;
+}
 .sp-rec-row.is-drag {
   z-index: 2;
   background: var(--rec-soft);
