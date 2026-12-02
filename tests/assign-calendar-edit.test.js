@@ -142,12 +142,13 @@ afterEach(() => {
 });
 
 describe('selecting', () => {
-  it('a click selects a bar: outlined, its handles, and the bar above the grid; Escape lets go', () => {
-    expect(document.querySelector('.acal-selbar.is-empty')).not.toBeNull();
+  it('a click selects a bar: outlined, its handles, and the bar over the grid; Escape lets go', () => {
+    // Nothing selected: no bar and no room kept for one.
+    expect(document.querySelector('.acal-selbar, .acal-sel-slot')).toBeNull();
     click(bar(A1));
     expect(bar(A1).getAttribute('aria-pressed')).toBe('true');
     expect(bar(A1).closest('.acal-piece').classList.contains('is-sel')).toBe(true);
-    const sb = document.querySelector('.acal-selbar');
+    const sb = document.querySelector('.acal-sel-slot > .acal-selbar');
     expect(sb.querySelector('.acal-sel-title').textContent).toBe('Density Lab');
     expect(sb.querySelector('[data-acal-day="a"]').value).toBe(isoN(today));
     expect(sb.querySelector('[data-acal-day="d"]').value).toBe(isoN(today + 2));
@@ -158,7 +159,7 @@ describe('selecting', () => {
     const kinds = Array.from(document.querySelectorAll('.acal-hdl')).map(h => h.dataset.acalHdl);
     expect(kinds).toEqual(expect.arrayContaining(['a', 'd', 'u']));
     key(bar(A1), 'Escape');
-    expect(document.querySelector('.acal-selbar.is-empty')).not.toBeNull();
+    expect(document.querySelector('.acal-selbar, .acal-sel-slot')).toBeNull();
     expect(document.querySelectorAll('.acal-hdl').length).toBe(0);
   });
 

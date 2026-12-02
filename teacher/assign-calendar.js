@@ -89,12 +89,13 @@
     return typeof G.courseToday === 'function' ? G.courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
 
-  // Another class, or the page opened again: the month holding today.
+  /* The page opened again: the month holding today. Another class picked
+     on the page: the same month, so the teacher compares like with like. */
   /** @param {string} cid */
   function _forClass(cid) {
     if (cid === _cid) return;
+    if (!_cid || !_month) _month = _today(cid).slice(0, 7);
     _cid = cid;
-    _month = _today(cid).slice(0, 7);
     _openWeeks = {};
   }
 
@@ -322,7 +323,9 @@
     };
     G.AssignCalendarForm.drawn();
     return (
-      '<div class="acal-page" data-hides-student-list>' +
+      '<div class="acal-page" data-hides-student-list' +
+      (G.AssignCalendarSelbar.room() ? ' style="--acal-room:' + G.AssignCalendarSelbar.room() + 'px"' : '') +
+      '>' +
       formHtml +
       _barHtml() +
       G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS) +
@@ -356,6 +359,7 @@
   function listen(add) {
     _cid = null;
     G.AssignCalendarEdit.reset();
+    G.AssignCalendarSelbar.resetRoom();
     G.AssignCalendarEvents.listen(add);
   }
 

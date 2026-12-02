@@ -4,8 +4,10 @@
    from shared/late-work.js; only for a piece that takes work and has a due
    date) and, for Until, its day, then Open, which opens the form. Each date
    field saves when a whole day is typed or picked, by the same rules a
-   drag follows (AssignCalendarEdit.change). With nothing selected the bar
-   keeps its height, so the grid does not jump. */
+   drag follows (AssignCalendarEdit.change). With nothing selected there is
+   no bar and no room kept for one; selected, it lies over the top of the
+   grid (a slot of no height, assign-calendar-edit.css), so nothing below it
+   moves, and reveal() scrolls the selected bar out from under it. */
 /** @type {any} */ (window).AssignCalendarSelbar = (function () {
   'use strict';
 
@@ -96,7 +98,7 @@
   // html-safe: the title and id through esc; dates are ISO days; the rest fixed words
   /** @param {string} cid @param {any} piece @param {boolean} askUntil @param {any} icons */
   function html(cid, piece, askUntil, icons) {
-    if (!piece) return '<div class="acal-selbar is-empty" aria-hidden="true"></div>';
+    if (!piece) return '';
     var esc = G.esc;
     /** @param {string} kind @param {string} words @param {string} value @param {string} limit */
     var field = function (kind, words, value, limit) {
@@ -118,7 +120,7 @@
     var a = _iso(piece.a);
     var d = _iso(piece.d);
     return (
-      '<div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title">' +
+      '<div class="acal-sel-slot"><div class="acal-selbar" role="group" aria-label="The selected assessment"><span class="acal-sel-title">' +
       esc(piece.title || 'Untitled') +
       '</span>' +
       field('a', 'Assigned', a, d ? ' max="' + d + '"' : '') +
@@ -128,8 +130,41 @@
       esc(piece.id) +
       '" data-acal-f="sel:open">' +
       icons.edit +
-      'Open</button></div>'
+      'Open</button></div></div>'
     );
+  }
+
+  /* The selected bar is never left under the selection bar: if a piece of
+     it is, the page scrolls until it shows just below. Where the month
+     fits the window with no room to scroll, room is added at the page's
+     foot (--acal-room) and kept for the visit, so letting go moves
+     nothing. */
+  var _room = 0;
+  function room() {
+    return _room;
+  }
+  function resetRoom() {
+    _room = 0;
+  }
+  function reveal() {
+    var sb = document.querySelector('.acal-selbar');
+    var main = document.getElementById('main');
+    var page = /** @type {HTMLElement | null} */ (document.querySelector('.acal-page'));
+    if (!sb || !main || !page) return;
+    var cover = sb.getBoundingClientRect();
+    var by = 0;
+    document.querySelectorAll('.acal-piece.is-sel').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < cover.bottom && r.bottom > cover.top) by = Math.max(by, Math.ceil(cover.bottom + 8 - r.top));
+    });
+    if (by <= 0) return;
+    var short = by - (main.scrollHeight - main.clientHeight - main.scrollTop);
+    if (short > 0) {
+      _room += short;
+      page.style.setProperty('--acal-room', _room + 'px');
+    }
+    var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    main.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
   }
 
   /* A typed or picked day in one of the bar's date fields, as a change:
@@ -145,5 +180,5 @@
     return ['u', n - from];
   }
 
-  return { html: html, typed: typed, lateChoices: lateChoices };
+  return { html: html, typed: typed, lateChoices: lateChoices, reveal: reveal, room: room, resetRoom: resetRoom };
 })();
