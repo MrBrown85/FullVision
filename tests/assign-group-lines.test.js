@@ -20,6 +20,7 @@ import {
   fire,
   key,
   tick,
+  typeAndLeave,
   confirmOk,
   toastText,
   openAssignments,
@@ -37,6 +38,7 @@ const LAB = U(31); // a rubric, rows split
 const PLAIN = U(32); // a rubric, group work with nothing split
 const ESSAY = U(33); // competencies, rows split
 const SIX = U(34); // a Six-Point rubric, rows split
+const SP = U(35); // a Single-Point rubric, rows split
 const QUESTION = U(41);
 const PLAN = U(42);
 const RUBRIC = U(71);
@@ -46,6 +48,9 @@ const REPORT = U(74);
 const SIX_RUBRIC = U(75);
 const SIX_A = U(76);
 const SIX_B = U(77);
+const SP_RUBRIC = U(78);
+const SP_A = U(79);
+const SP_B = U(80);
 const GOGGLES = U(81);
 const STATION = U(82);
 
@@ -107,6 +112,15 @@ function seed(more) {
         ],
       },
       {
+        id: SP_RUBRIC,
+        name: 'Single Point',
+        style: 'single_point',
+        criteria: [
+          { id: SP_A, name: 'Claim', tagIds: [], levels: { 3: 'Makes a claim' }, checks: [] },
+          { id: SP_B, name: 'Evidence', tagIds: [], levels: { 3: 'Backs it up' }, checks: [] },
+        ],
+      },
+      {
         id: SIX_RUBRIC,
         name: 'Six Point',
         scale: RubricScale.BC_SIX.map(c => ({ ...c })),
@@ -149,6 +163,17 @@ function seed(more) {
         groups: GROUPS,
         eachStudent: [QUESTION],
         apart: { [BEN]: [PLAN] },
+      },
+      {
+        id: SP,
+        title: 'Single',
+        rubricId: SP_RUBRIC,
+        tagIds: [],
+        date: '2026-10-15',
+        type: 'summative',
+        collaboration: 'group',
+        groups: GROUPS,
+        eachStudent: [SP_A],
       },
       {
         id: SIX,
@@ -457,6 +482,26 @@ describe('the Assignments list on group work whose rows split', () => {
       const none = { [SAFETY]: 0, [METHOD]: 0, [REPORT]: 0 };
       expect(all(LAB)).toEqual([{ [SAFETY]: 3 }, none, {}, {}, {}, {}]);
       expect(inCard(LAB, '.gfl-line.is-away .rsg-criterion-row').dataset.student).toBe(BEN);
+    });
+  });
+
+  describe('a Single-Point rubric', () => {
+    it('Work On and Went Beyond on a member’s line are theirs; on the group’s line they reach the group', () => {
+      open(SP);
+      const box = (sid, crit, which) =>
+        critRow(SP, sid, crit).querySelector('[data-action-blur="' + which + '"][data-sid="' + sid + '"]');
+      const held = (sid, crit, f) => (entries(CID, sid, SP).find(e => e.tagId === crit) || {})[f] || '';
+      typeAndLeave(box(CARA, SP_A, 'rsgWorkOn'), 'Say why');
+      typeAndLeave(box(BEN, SP_A, 'rsgBeyond'), 'Two sources');
+      expect([AVA, BEN, CARA].map(sid => held(sid, SP_A, 'critNote'))).toEqual(['', '', 'Say why']);
+      expect([AVA, BEN, CARA].map(sid => held(sid, SP_A, 'critBeyond'))).toEqual(['', 'Two sources', '']);
+      typeAndLeave(box(AVA, SP_B, 'rsgWorkOn'), 'Cite the page');
+      expect([AVA, BEN, CARA].map(sid => held(sid, SP_B, 'critNote'))).toEqual([
+        'Cite the page',
+        'Cite the page',
+        'Cite the page',
+      ]);
+      expect([AVA, BEN, CARA].map(sid => held(sid, SP_A, 'critNote'))).toEqual(['', '', 'Say why']);
     });
   });
 
