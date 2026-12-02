@@ -1192,52 +1192,6 @@ window.MGrade = (function () {
       MGradePhotos.hydrate(swiper, cid); // after the jump: the cards round the one on screen
     }
 
-    function gradeSeparately(cid, aid, sid) {
-      MC.dismissSheet();
-      Grader.gradeSeparately(cid, aid, sid);
-      MC.haptic();
-      _redrawSwiper(cid, aid);
-    }
-    // Back to Group Grade asks first: it replaces the member's own grade.
-    function confirmBackToGroup(cid, aid, sid) {
-      var a = getAssignedAssessments(cid).find(function (x) {
-        return x.id === aid;
-      });
-      var st = getStudents(cid).find(function (x) {
-        return x.id === sid;
-      });
-      var group = getCollabGroupOf(a, sid);
-      if (!st || !group) return;
-      // Nobody to copy from: nothing is replaced, so nothing to ask.
-      if (!backToGroupGradeSource(cid, aid, sid)) return backToGroup(cid, aid, sid);
-      MC.presentSheet(
-        '<div class="m-group-sheet">' +
-          '<div class="m-group-sheet-title is-question">Back to Group Grade?</div>' +
-          '<p class="m-group-sheet-text">' +
-          MC.esc(
-            displayNameFirst(st) +
-              '’s own levels, comments and Overall Comment will be replaced by ' +
-              collabGroupLabel(group) +
-              '’s.',
-          ) +
-          '</p>' +
-          '<button class="m-group-sheet-btn" data-action="m-grade-rejoin-yes" data-sid="' +
-          sid +
-          '" data-aid="' +
-          aid +
-          '">Back to Group Grade</button>' +
-          '<button class="m-group-sheet-btn m-group-sheet-cancel" data-action="m-sheet-cancel">Cancel</button>' +
-          '</div>',
-        { half: true },
-      );
-    }
-    function backToGroup(cid, aid, sid) {
-      MC.dismissSheet();
-      Grader.backToGroupGrade(cid, aid, sid);
-      MC.haptic();
-      _redrawSwiper(cid, aid);
-    }
-
     // opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
     function renderSwiper(cid, aid, opts) {
       _swiperCid = cid;
@@ -1645,6 +1599,7 @@ window.MGrade = (function () {
        Return and Next's own slide runs, the bar already shows the card it is
        going to and stays on it. */
     function _syncReturnBar(scrolled) {
+      MGroupRows.paint(); // each member's grade on a group's split card
       var cid = _swiperCid;
       var a = _assessmentById(cid, _swiperAid);
       if (!a) return;
@@ -1916,30 +1871,46 @@ window.MGrade = (function () {
       );
     }
 
+    // A competency's name and its section's colour, as its row shows them.
+    function _tagInfo(cid, assessment, tid) {
+      var tag = getTagById(cid, tid);
+      var sec = getSectionForTag(cid, tid);
+      var key = tag ? null : scoreKeyInfo(cid, assessment, tid);
+      var label = tag
+        ? tag.label || tag.name || tag.shortName || tag.code || ''
+        : key
+          ? key.label
+          : 'No longer in the learning map';
+      return { label: label, color: sec ? sec.color : '#888' };
+    }
+
     /* A competency's row (work scored by competency, not by rubric
        criterion): its name over a track, with − and + beside the name once a
-       level is chosen. */
+       level is chosen, and `more` (a ⋯ on a group's split card) after them. */
     // html-safe: labels go through MC.esc; colours through cssColor; ids and levels are ours or numbers
-    function _tagGroupHtml(cid, st, assessment, tid, tagLabel, tagColor, level, mod, mixed) {
+    function _tagGroupHtml(cid, st, assessment, tid, stScores, more) {
       var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
+      var info = _tagInfo(cid, assessment, tid);
+      var now = _tagState(cid, st.id, assessment, tid, stScores);
       return (
         '<div class="m-score-group" data-level="' +
-        (mixed ? 0 : level) +
+        (now.mixed ? 0 : now.level) +
         '"><div class="m-crit-head"><span class="m-crit-name"><span class="m-score-tag-dot" style="background:' +
-        cssColor(tagColor) +
+        cssColor(info.color) +
         '"></span>' +
-        MC.esc(tagLabel) +
+        MC.esc(info.label) +
         '</span><div class="m-crit-tools">' +
-        _fineTuneHtml(rowIds, mixed ? 0 : level, mod, tagLabel) +
+        _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label) +
+        (more || '') +
         '</div></div>' +
         '<div class="m-score-btns" role="radiogroup" aria-label="Level for ' +
-        MC.esc(tagLabel) +
+        MC.esc(info.label) +
         '">' +
         MC.levelButtonsHTML({
           order: levelOrderFor(cid),
-          level: level,
-          mod: mod,
-          mixed: mixed,
+          level: now.level,
+          mod: now.mod,
+          mixed: now.mixed,
           action: 'm-grade-score',
           attrs: rowIds,
         }) +
@@ -2035,33 +2006,23 @@ window.MGrade = (function () {
       // Competencies view does (rubricCompetencyRowKeys).
       (isCompletionScored(assessment) || rubric ? [] : rubricCompetencyRowKeys(cid, assessment)).forEach(
         function (tid) {
-          var tag = getTagById(cid, tid);
-          var sec = getSectionForTag(cid, tid);
-          var key = tag ? null : scoreKeyInfo(cid, assessment, tid);
-          var tagLabel = tag
-            ? tag.label || tag.name || tag.shortName || tag.code || ''
-            : key
-              ? key.label
-              : 'No longer in the learning map';
-          var tagColor = sec ? sec.color : '#888';
-
-          if (isPoints && assessment.maxPoints) {
-            // Points mode: one score for the assessment, drawn after the loop
-            // under every competency it assesses.
-            ptsTagLines +=
-              '<div class="m-score-tag-label"><span class="m-score-tag-dot" style="background:' +
-              cssColor(tagColor) +
-              '"></span>' +
-              MC.esc(tagLabel) +
-              '</div>';
-            if (ptsTid === null) ptsTid = tid;
-            return;
-          }
-          var now = _tagState(cid, st.id, assessment, tid, stScores);
-          tagGroups += _tagGroupHtml(cid, st, assessment, tid, tagLabel, tagColor, now.level, now.mod, now.mixed);
+          if (!(isPoints && assessment.maxPoints))
+            return (tagGroups += _tagGroupHtml(cid, st, assessment, tid, stScores));
+          // Points mode: one score for the assessment, drawn after the loop
+          // under every competency it assesses.
+          var info = _tagInfo(cid, assessment, tid);
+          ptsTagLines +=
+            '<div class="m-score-tag-label"><span class="m-score-tag-dot" style="background:' +
+            cssColor(info.color) +
+            '"></span>' +
+            MC.esc(info.label) +
+            '</div>';
+          if (ptsTid === null) ptsTid = tid;
         },
       );
       if (ptsTid !== null) tagGroups += _pointsHtml(cid, st, assessment, unit, ptsTagLines, ptsTid);
+      // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.js).
+      tagGroups = MGroupRows.marks(cid, st, assessment, unit, tagGroups);
 
       // The Overall Comment: the one feedback box on the work, as on the
       // desktop (score.comment; it prints on the rubric handout).
@@ -2371,7 +2332,23 @@ window.MGrade = (function () {
        behind it: an Advanced Rubric's checklist, a Standard rubric's level
        words), − and + and the comment beside it, then the track. */
     // html-safe: names and descriptors go through MC.esc; ids and levels are ours or numbers; _checklistHtml, _levelWordsHtml, MCritOwn.html and MC.levelButtonsHTML are checked
-    function _criterionGroupHtml(cid, st, assessment, rubric, crit) {
+    /* The board's "Suggested: Proficient" over the levels, from the ticks
+       (`show`: an Advanced criterion whose checklist is closed; an open one
+       says it in its own head). */
+    // html-safe: the words go through MC.esc; the tone is a number
+    function _suggestedHtml(cid, st, assessment, crit, six, show) {
+      var suggested = show ? RubricChecks.suggestedLevel(crit, getRubricCheckIds(cid, st.id, assessment.id)) : 0;
+      return suggested
+        ? '<div class="m-crit-suggested l' +
+            (six ? RubricScale.tone(six, suggested) : suggested) +
+            '">' +
+            MC.esc('Suggested: ' + (six ? RubricScale.label(six, suggested) : scoreLevelText(suggested))) +
+            '</div>'
+        : '';
+    }
+
+    // `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.js).
+    function _criterionGroupHtml(cid, st, assessment, rubric, crit, more) {
       var state = _critState(cid, st.id, assessment.id, crit);
       // A Six-Point criterion: six scores, no ±, an Advanced checklist.
       var six = _isSix(rubric);
@@ -2401,20 +2378,11 @@ window.MGrade = (function () {
           name +
           '</span><svg class="m-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
       }
-      // The board's "Suggested: Proficient" over the levels, from the ticks;
-      // an open checklist says it in its own head.
-      var suggested =
-        advanced && !open ? RubricChecks.suggestedLevel(crit, getRubricCheckIds(cid, st.id, assessment.id)) : 0;
-      var suggestedLine = suggested
-        ? '<div class="m-crit-suggested l' +
-          (six ? RubricScale.tone(six, suggested) : suggested) +
-          '">' +
-          MC.esc('Suggested: ' + (six ? RubricScale.label(six, suggested) : scoreLevelText(suggested))) +
-          '</div>'
-        : '';
       var sixNow = six ? _sixNow(six, state) : 0;
       return (
-        '<div class="m-score-group m-crit-group" data-critid="' +
+        '<div class="m-score-group m-crit-group" data-sid="' +
+        st.id +
+        '" data-critid="' +
         crit.id +
         '" data-level="' +
         (six ? (sixNow ? RubricScale.toStored(six, sixNow).level : 0) : state.mixed ? 0 : state.level || 0) +
@@ -2423,8 +2391,9 @@ window.MGrade = (function () {
         '<div class="m-crit-tools">' +
         (six ? '' : _critFineTuneHtml(st, assessment, crit, state)) +
         _critCommentBtnHtml(cid, st.id, assessment.id, crit) +
+        (more || '') +
         '</div></div>' +
-        suggestedLine +
+        _suggestedHtml(cid, st, assessment, crit, six, advanced && !open) +
         '<div class="m-score-btns' +
         (six ? ' m-six-btns' : '') +
         '" role="radiogroup" aria-label="' +
@@ -2504,6 +2473,7 @@ window.MGrade = (function () {
 
     // Comment tapped: show the criterion's box and put the cursor in it.
     function openCritComment(btn) {
+      if (MCritOwn.openOwnRow(btn)) return; // a member's own row: their line alone
       var group = btn.closest('.m-crit-group');
       var box = group && group.querySelector('.m-crit-comment');
       if (!box) return;
@@ -2583,21 +2553,31 @@ window.MGrade = (function () {
     }
 
     /* Redraw one student's card in place after a criterion change. */
+    /* The card a student's marks are on: their own, or their group's (on a
+       split card a member's rows carry their id, grade-group-rows.js). */
+    function _cardOf(sid) {
+      var mark = document.querySelector('#m-swiper [data-sid="' + sid + '"]');
+      return (
+        document.querySelector('.m-swiper-card[data-sid="' + sid + '"]') || (mark && mark.closest('.m-swiper-card'))
+      );
+    }
+
     function _refreshCard(cid, sid, aid) {
-      var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+      var card = _cardOf(sid);
       var assessment = _assessmentById(cid, aid);
+      var on = card && card.getAttribute('data-sid');
       var st = getStudents(cid).find(function (s) {
-        return s.id === sid;
+        return s.id === on;
       });
       if (!card || !assessment || !st) return;
       var unit = _drawnUnits(cid, assessment).find(function (u) {
-        return u.st.id === sid;
+        return u.st.id === on;
       });
       // The card is its own vertical scroller: keep its place, or every tap on
       // a lower criterion jumps back to the top.
       var top = card.scrollTop;
       card.outerHTML = _renderStudentCard(cid, st, assessment, getScores(cid), getAssignmentStatuses(cid), unit);
-      var fresh = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+      var fresh = document.querySelector('.m-swiper-card[data-sid="' + on + '"]');
       if (!fresh) return;
       _fitCritComments(fresh);
       MGradePhotos.hydrate(fresh, cid);
@@ -2609,11 +2589,11 @@ window.MGrade = (function () {
        and open checklist, and each competency row on rubric work, whose
        level comes from its criteria. The button tapped keeps the focus. */
     function _paintCard(cid, sid, a) {
-      var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+      var card = _cardOf(sid);
       if (card && card.querySelector('.m-paper-crits')) return _refreshCard(cid, sid, a.id);
       var crits = (card && (_ownRubric(cid, a) || {}).criteria) || [];
       crits.forEach(function (crit) {
-        var group = card.querySelector('.m-crit-group[data-critid="' + crit.id + '"]');
+        var group = card.querySelector('.m-crit-group[data-critid="' + crit.id + '"][data-sid="' + sid + '"]');
         if (!group) return;
         var state = _critState(cid, sid, a.id, crit);
         var own = _isSix(_ownRubric(cid, a));
@@ -2623,7 +2603,7 @@ window.MGrade = (function () {
         // html-safe: _checklistHtml escapes its labels; ids are ours
         if (list) list.outerHTML = _checklistHtml(cid, sid, a.id, crit, state);
       });
-      (card ? card.querySelectorAll('.m-score-mods[data-tid]') : []).forEach(function (box) {
+      (card ? card.querySelectorAll('.m-score-mods[data-tid][data-sid="' + sid + '"]') : []).forEach(function (box) {
         var state = _rubricRowState(cid, sid, a, box.getAttribute('data-tid'));
         if (state) _paintRow(box.closest('.m-score-group'), state.level ? roundLevel(state.level) : 0, state);
       });
@@ -2903,17 +2883,14 @@ window.MGrade = (function () {
 
     // A competency row after a save or an undo: its levels and Fine-tune.
     function _syncModBtns(cid, sid, aid, tid) {
-      var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+      var card = _cardOf(sid);
       if (!card) return;
       var e = _currentEntry(cid, sid, aid, tid);
       var level = e && e.score > 0 ? roundLevel(e.score) : 0;
       var mod = level ? normalizeScoreMod(level, e.mod) : 0;
-      MC.paintLevelButtons(
-        card.querySelectorAll('.m-score-btn[data-aid="' + aid + '"][data-tid="' + tid + '"]'),
-        level,
-        mod,
-      );
-      var box = card.querySelector('.m-score-mods[data-aid="' + aid + '"][data-tid="' + tid + '"]');
+      var row = '[data-sid="' + sid + '"][data-aid="' + aid + '"][data-tid="' + tid + '"]';
+      MC.paintLevelButtons(card.querySelectorAll('.m-score-btn' + row), level, mod);
+      var box = card.querySelector('.m-score-mods' + row);
       if (!box) return;
       box.closest('.m-score-group').setAttribute('data-level', level);
       box.setAttribute('aria-label', MC.fineTuneLabel(level, box.getAttribute('data-name')));
@@ -3218,6 +3195,8 @@ window.MGrade = (function () {
 
     var _commentTimers = {};
     // The Line for One Student (teacher-mobile/crit-own.js) borrows these.
+    // A group's split card draws its rows here (teacher-mobile/grade-group-rows.js).
+    MGroupRows.configure({ critRow: _criterionGroupHtml, tagRow: _tagGroupHtml });
     MCritOwn.configure({
       findCriterion: _findCriterion,
       assessmentById: _assessmentById,
@@ -3462,7 +3441,9 @@ window.MGrade = (function () {
         a: a,
         unit: unit,
         // 'rubric' or 'tags' on work with a rubric of its own, else null.
-        scoredBy: _ownRubric(cid, a) ? (_rubricViewOn(cid, a) ? 'rubric' : 'tags') : null,
+        // A group's split card is always graded by its rows (grade-group-rows.js).
+        scoredBy:
+          _ownRubric(cid, a) && !MGroupRows.on(cid, a, unit) ? (_rubricViewOn(cid, a) ? 'rubric' : 'tags') : null,
         canUnsubmit: MGradePhotos.canUnsubmit(cid, a, unit.st, unit),
       };
     }
@@ -3493,9 +3474,9 @@ window.MGrade = (function () {
       setupSwiper: setupSwiper,
       jumpToStudent: jumpToStudent,
       studentCardIndex: studentCardIndex,
-      gradeSeparately: gradeSeparately,
-      confirmBackToGroup: confirmBackToGroup,
-      backToGroup: backToGroup,
+      gradeSeparately: MGroupMoves.gradeSeparately,
+      confirmBackToGroup: MGroupMoves.confirmBackToGroup,
+      backToGroup: MGroupMoves.backToGroup,
       returnAndNext: returnAndNext,
       openRevisionSheet: openRevisionSheet,
       sendRevision: sendRevision,
