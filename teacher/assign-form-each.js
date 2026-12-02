@@ -8,8 +8,8 @@
    Individual, Points, Complete/Incomplete or DIBELS work, and never in the Rubric Bank's editor window.
 
    The setting is the piece's, not the rubric's. The form holds what the teacher changed (pageState._formEach) and
-   Save writes it once the piece is saved, through the data layer's writers (setRowForEachStudent,
-   shared/data-group-rows-set.js), which keep it with the piece's group settings. Ticking changes no score and asks
+   Save writes it once the piece is saved, through Grader.gradeRowIndividually (shared/grader.js) to the data layer
+   (shared/data-group-rows-set.js), which keeps it with the piece's group settings. Ticking changes no score and asks
    nothing. Unticking a row of saved work asks first when anyone would move (backToGroupRowMoves), and after Save
    Undo puts the row and the marks back (Colin, Nov 16). Text reaches the HTML only through esc. */
 /** @type {any} */ (window).AssignFormEach = (function () {
@@ -243,7 +243,7 @@
       var want = isOn(s, id);
       if (want === isRowForEachStudent(cid, piece(cid, aid), row)) return;
       var moves = want ? null : backToGroupRowMoves(cid, aid, row);
-      if (!setRowForEachStudent(cid, aid, row, want) || !moves) return;
+      if (!Grader.gradeRowIndividually(cid, aid, row, want) || !moves) return;
       if (moves.takes.length || moves.apart.length) back.push({ row: row, takes: takesOf(moves) });
     });
     if (back.length) offerUndo(cid, aid, back, before, redraw);
@@ -276,7 +276,7 @@
       ' graded as a group again.';
     showUndoToast(text, function () {
       back.forEach(function (b) {
-        setRowForEachStudent(cid, aid, b.row, true);
+        Grader.gradeRowIndividually(cid, aid, b.row, true);
       });
       Grader.undo(cid, before, after);
       back.forEach(function (b) {

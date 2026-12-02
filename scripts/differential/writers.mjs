@@ -98,6 +98,7 @@ export const WRITERS = {
   'Grader.setDibels': ['dibels', 'a DIBELS window'],
   'Grader.gradeSeparately': ['group', 'Grade Separately'],
   'Grader.backToGroupGrade': ['group', 'Back to Group Grade'],
+  'Grader.gradeRowIndividually': ['group', 'Grade Individually on the assessment form'],
   'Grader.typeLevel': ['score', 'a level typed on a gradebook cell'],
   'Grader.typePlusMinus': ['score', '+ or − typed on a gradebook cell, with its comment'],
   'Grader.clearScore': ['score', 'Clear Score in the cell menu'],

@@ -303,6 +303,14 @@ describe('Grader: each action passes through to one data.js writer', () => {
       [CID, 'talk', 's1', false],
       [CID, 's1', 'talk', 'backToGroupGrade'],
     ],
+    [
+      // Grade Individually on the assessment form (G2): a row, not a student.
+      'gradeRowIndividually',
+      [CID, 'talk', 'r1', true],
+      'setRowForEachStudent',
+      [CID, 'talk', 'r1', true],
+      [CID, null, 'talk', 'eachStudent'],
+    ],
     // The Assignments page (S1-T3).
     [
       'undoMissing',
