@@ -36,7 +36,6 @@
   /* ── Assessment CRUD ────────────────────────────────────── */
   function showNewForm() {
     _resetCollabState();
-    pageState._formEach = null; // Grade Individually's ticks (teacher/assign-form-each.js)
     pageState._showingNewForm = true;
     pageState._editingAssessId = null;
     var form = document.getElementById('new-assess-form');

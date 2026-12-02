@@ -174,15 +174,16 @@
 }
 /* Grade Individually (teacher/assign-form-each.js): the same tick, the width of the criterion column, under its name.
    32 px at one line; in a narrow column or a wider font its name wraps and the tick grows with it (the Student Work
-   card's ticks stay 32 px). */
+   card's ticks stay 32 px). The rubric's criterion column is 186 px inside: tighter gaps leave the name 132 px, room
+   for Inter's 121 px on Linux and ChromeOS, which round each letter's width up (a Mac does not). */
 .af-sw-kind.af-each {
   box-sizing: border-box;
   width: 100%;
   height: auto;
   min-height: 32px;
   margin-top: var(--space-2);
-  padding-top: 7px;
-  padding-bottom: 7px;
+  padding: 7px 6px;
+  gap: 4px;
 }
 .af-each > svg {
   width: 16px;
@@ -197,6 +198,10 @@
   font-weight: 400;
   line-height: 1.35;
   color: var(--text);
+}
+/* Always in the page under its tick, so a sentence put into it is announced; empty, it takes no room. */
+.af-each-note:empty {
+  display: none;
 }
 
 /* A number: a stepper, 32 px. */

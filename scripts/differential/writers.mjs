@@ -131,6 +131,7 @@ export const NOT_WRITERS = {
   backToGroupGradeSource: 'a read: the member Back to Group Grade would copy from',
   backToGroupOnRowSource: 'a read: the member putting a student back on a row would copy from',
   backToGroupRowMoves: 'a read: what setting a row back to The Group would move',
+  groupRowMovesOn: 'a read: the same, for a piece as the form will save it',
   deleteRubric: 'deletes a rubric; the pieces it leaves are saved with saveAssessments',
   deleteStudentWork: "a student's sent photo, not a mark",
   markStudentCardsPrinted: 'the printed sign-in cards',

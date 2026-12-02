@@ -147,24 +147,28 @@ for (const throttled of [false, true]) {
 
     await editForm(page, info.aid);
     await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'true');
+    // The press asks nothing: Save asks, on the groups it saves.
     await tick(page, info.own).click();
+    await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
     const dialog = page.locator('.confirm-overlay');
+    await expect(dialog).toHaveCount(0);
+    await page.locator('[data-action="saveEditAssess"]').click();
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(`Grade ${info.names[1]} as a Group?`);
     await expect(dialog).toContainText(
-      `On “Science Fair Proposal”, ${others[0]}, ${others[1]} and ${others[2]} have no mark on ${info.names[1]} yet and will take the group’s mark when you save.`,
+      `On “Science Fair Proposal”, ${others[0]}, ${others[1]} and ${others[2]} have nothing on ${info.names[1]} yet and will take the group’s mark when you save.`,
     );
     if (SHOTS && !throttled) await page.screenshot({ path: `${SHOTS}/form-ask.png`, animations: 'disabled' });
-    // Cancel leaves the tick on.
+    // Cancel: the form stays open and nothing is written.
     await dialog.locator('.confirm-cancel').click();
     await expect(dialog).toHaveCount(0);
-    await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'true');
-
-    await tick(page, info.own).click();
-    await page.locator('.confirm-overlay .confirm-ok').click();
-    await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
+    await expect(page.locator('#af-title')).toBeVisible();
     expect(await levelOn(page, info.aid, info.ids[1], info.own)).toBe(0);
-    await save(page);
+    expect((await stored(page, info.aid)).eachStudent).toEqual([info.own]);
+
+    await page.locator('[data-action="saveEditAssess"]').click();
+    await page.locator('.confirm-overlay .confirm-ok').click();
+    await expect(page.locator('#af-title')).toHaveCount(0);
     for (const sid of info.ids.slice(0, 4)) expect(await levelOn(page, info.aid, sid, info.own)).toBe(3);
     expect(await levelOn(page, info.aid, info.ids[4], info.own)).toBe(0);
     expect((await stored(page, info.aid)).eachStudent).toBeUndefined();
@@ -234,7 +238,8 @@ test('a rubric unloaded before Save: Save stops at the tick and says why; pressi
   }, info.aid);
   await page.locator('[data-action="saveEditAssess"]').click();
   await expect(page.locator('#af-title')).toBeVisible();
-  const note = page.locator('.af-each-note');
+  const note = page.locator(`#af-each-note-${info.own}`);
+  await expect(note).toHaveAttribute('aria-live', 'polite');
   await expect(note).toHaveText(
     'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
   );
@@ -264,10 +269,10 @@ test('a Factor change and a row back to the group in one Save: one message, and 
   await page.fill('#af-weight', String(weight + 1));
   await page.locator('#af-weight').blur();
   await tick(page, info.own).click();
-  await page.locator('.confirm-overlay .confirm-ok').click();
-  await expect(page.locator('.confirm-overlay')).toHaveCount(0);
   await page.locator('[data-action="saveEditAssess"]').click();
-  // The Factor asks too, before anything is written.
+  // Both ask before anything is written: the row first, then the Factor.
+  await expect(page.locator('.confirm-overlay')).toContainText(`Grade ${info.names[1]} as a Group?`);
+  await page.locator('.confirm-overlay .confirm-ok').click();
   await expect(page.locator('.confirm-overlay')).toContainText('Change the Factor?');
   await page.locator('.confirm-overlay .confirm-ok').click();
   await expect(page.locator('#af-title')).toHaveCount(0);
@@ -303,6 +308,29 @@ test('Edit a Copy on unscored work: the copy’s criteria keep their ticks', asy
   expect(crits).not.toContain(info.own);
   expect(after.eachStudent).toContain(crits[1]);
   expect(after.eachStudent).not.toContain(crits[0]);
+});
+
+test('unsaved ticks do not outlive the form: leave the page, come back, and Edit starts from what is saved', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  await editForm(page, info.aid);
+  await tick(page, info.own).click();
+  await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'true');
+  // Leave in the app, as a teacher does (no reload): the page's state stays in memory.
+  await page.evaluate(() => window.Router.navigate('/gradebook?course=sci8'));
+  await page.waitForURL(/\/gradebook/);
+  await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
+  await page.waitForSelector('#ac-' + info.aid);
+  await page.evaluate(id => document.querySelector(`[data-action="editAssess"][data-aid="${id}"]`).click(), info.aid);
+  await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
+  // Nothing changed, so Cancel closes without asking, and Save writes nothing.
+  await page.locator('[data-action="cancelAssessForm"]').first().click();
+  await expect(page.locator('.confirm-overlay')).toHaveCount(0);
+  await expect(page.locator('#af-title')).toBeHidden();
+  await editForm(page, info.aid);
+  await save(page);
+  expect((await stored(page, info.aid)).eachStudent).toBeUndefined();
 });
 
 test('a new piece: the tick in the rubric editor is saved with the piece', async ({ page }) => {
@@ -396,14 +424,33 @@ for (const [width, height] of [
             )
               bad.push('squeezed ' + r.height);
           });
-          return {
-            bad,
-            heights: [...document.querySelectorAll('.af-each')].map(b => b.getBoundingClientRect().height),
-          };
+          // One line, and what it had to fit in: the name's room and the words' own width.
+          const sizes = [...document.querySelectorAll('.af-each')].map(b => {
+            const name = b.querySelector('.af-sw-kind-name');
+            const words = document.createRange();
+            words.selectNodeContents(name);
+            return {
+              h: b.getBoundingClientRect().height,
+              lines: Math.round(name.getBoundingClientRect().height / 18),
+              room: name.getBoundingClientRect().width,
+              words: words.getBoundingClientRect().width,
+              font: getComputedStyle(name).fontFamily.split(',')[0],
+            };
+          });
+          return { bad, sizes };
         });
       const out = await check();
       expect(out.bad).toEqual([]);
-      if (!wide && width >= 1440) expect(out.heights.every(h => Math.abs(h - 32) < 0.5)).toBe(true);
+      // In the app's font the name fits on one line, and the tick is 32 px (any font, any machine).
+      if (!wide && width >= 1440) {
+        await page.evaluate(() => document.fonts.ready);
+        const sizes = (await check()).sizes;
+        expect(
+          sizes.map(t => t.lines),
+          JSON.stringify(sizes),
+        ).toEqual(sizes.map(() => 1));
+        expect(sizes.every(t => Math.abs(t.h - 32) < 0.5)).toBe(true);
+      }
       if (width === 1440) await shot(page, wide ? 'form-wide-chosen' : 'form-chosen-1440');
     });
   }

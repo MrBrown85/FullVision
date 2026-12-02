@@ -45,6 +45,7 @@ const piece = (id, extra) => ({
 let wasDemo;
 let ps;
 let stubDocument;
+let Custom; // the page's CustomEvent
 
 function seed(extra = {}) {
   seedClass(CID, {
@@ -96,7 +97,9 @@ beforeEach(() => {
   window.isDemoMode = () => true;
   localStorage.clear();
   stubDocument = globalThis.document;
-  globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
+  const page = parseHTML('<!DOCTYPE html><html><body></body></html>');
+  globalThis.document = page.document;
+  Custom = page.CustomEvent;
   seed();
   ps = { activeCourse: CID, _editingAssessId: LAB, newCollaboration: 'group' };
   globalThis.showConfirm = vi.fn();
@@ -159,7 +162,71 @@ describe('the tick', () => {
     draw();
     expect([tick(NOTES), tick(SIM)].map(b => b.getAttribute('aria-checked'))).toEqual(['false', 'false']);
   });
+
+  it('unsaved ticks do not outlive the form: leaving the page, or opening Edit again, starts from what is saved', () => {
+    draw();
+    press(SIM);
+    expect(AssignFormEach.snapshot(ps)).not.toBe('[]');
+    // What the page's init and Edit do (teacher/page-assignments.js: _resetCollabState, loadCollabData).
+    AssignFormEach.reset(ps);
+    draw();
+    expect(tick(SIM).getAttribute('aria-checked')).toBe('false');
+    expect(AssignFormEach.snapshot(ps)).toBe('[]');
+    expect(saveForm().out).toBeNull();
+    expect(stored(LAB).eachStudent).toEqual([NOTES]);
+  });
+
+  it('the piece’s server id landing while its form is open keeps the unsaved ticks', () => {
+    const LOCAL = 'c' + Date.now().toString(36);
+    const SERVER = U(39);
+    const list = getAssessments(CID);
+    list.push(piece(LOCAL, { rubricId: RUB, eachStudent: [NOTES] }));
+    saveAssessments(CID, list);
+    ps._editingAssessId = LOCAL;
+    draw();
+    press(SIM);
+    const was = globalThis.CustomEvent;
+    globalThis.CustomEvent = Custom;
+    try {
+      _rekey(CID, 'assessment', LOCAL, SERVER);
+    } finally {
+      globalThis.CustomEvent = was;
+    }
+    ps._editingAssessId = SERVER; // as the page's _handleRekey does
+    draw();
+    expect(tick(SIM).getAttribute('aria-checked')).toBe('true');
+    expect(AssignFormEach.snapshot(ps)).not.toBe('[]');
+    saveForm(
+      () => {},
+      () => {},
+      SERVER,
+    );
+    expect(stored(SERVER).eachStudent.slice().sort()).toEqual([NOTES, SIM].sort());
+  });
 });
+
+/* Save Changes as teacher/assign-past.js runs it: ask first, on the piece as the form will save it; then save that
+   piece; then its rows. `change` edits the piece as the form would (its groups, say). The result's `out` is what
+   save() gave back, once the save has run (a Yes to the question runs it again). */
+function saveForm(change = () => {}, redraw = () => {}, aid = LAB) {
+  const before = structuredClone(stored(aid));
+  const next = structuredClone(before);
+  change(next);
+  const r = { asked: false, out: null };
+  const go = () => {
+    if (AssignFormEachSave.askFirst(ps, before, next, go)) return (r.asked = true);
+    const cur = getAssessments(CID).find(a => a.id === aid);
+    Object.keys(cur).forEach(k => {
+      if (!(k in next)) delete cur[k];
+    });
+    Object.assign(cur, structuredClone(next));
+    saveAssessments(CID, getAssessments(CID));
+    r.out = AssignFormEachSave.save(ps, aid, redraw);
+  };
+  go();
+  return r;
+}
+const yes = () => showConfirm.mock.calls[showConfirm.mock.calls.length - 1][4]();
 
 describe('Save', () => {
   it('a row ticked is graded for each student, and no score changes (rule 5)', () => {
@@ -167,8 +234,9 @@ describe('Save', () => {
     const before = JSON.stringify(getScores(CID));
     draw();
     press(SIM);
+    const r = saveForm();
     expect(showConfirm).not.toHaveBeenCalled();
-    expect(AssignFormEach.save(ps, LAB, () => {})).toBeNull();
+    expect(r.out.text).toBe('');
     expect(stored(LAB).eachStudent.slice().sort()).toEqual([NOTES, SIM].sort());
     expect(JSON.stringify(getScores(CID))).toBe(before);
   });
@@ -176,28 +244,44 @@ describe('Save', () => {
   it('a row unticked with no marks on it asks nothing and goes back to the group', () => {
     draw();
     press(NOTES);
+    const r = saveForm();
     expect(showConfirm).not.toHaveBeenCalled();
-    expect(AssignFormEach.save(ps, LAB, () => {})).toBeNull();
+    expect(r.out.text).toBe('');
     expect(stored(LAB).eachStudent || []).toEqual([]);
   });
 
-  it('back to the group asks first, naming who takes the mark; Cancel leaves the tick on', () => {
+  it('a press asks nothing; Save asks first, naming who takes the mark; Cancel writes nothing', () => {
     lvl(S1, LAB, NOTES, 3);
     draw();
     press(NOTES);
+    expect(showConfirm).not.toHaveBeenCalled();
+    const r = saveForm();
+    expect(r.asked).toBe(true);
     expect(showConfirm).toHaveBeenCalledTimes(1);
     const [title, message, ok] = showConfirm.mock.calls[0];
     expect(title).toBe('Grade Notes and Highlights as a Group?');
     expect(message).toBe(
-      'On “Jigsaw”, Kid1 Test and Kid2 Test have no mark on Notes and Highlights yet and will take the group’s ' +
+      'On “Jigsaw”, Kid1 Test and Kid2 Test have nothing on Notes and Highlights yet and will take the group’s ' +
         'mark when you save. This changes students’ grades. You can undo it.',
     );
     expect(ok).toBe('Grade as a Group');
-    // Cancel: the dialog's callback never runs.
-    expect(tick(NOTES).getAttribute('aria-checked')).toBe('true');
-    AssignFormEach.save(ps, LAB, () => {});
+    // Cancel: the dialog's callback never runs, and nothing is saved.
     expect(stored(LAB).eachStudent).toEqual([NOTES]);
     expect(levelOf(S2, LAB, NOTES)).toBe(0);
+  });
+
+  it('the question names the comment, Went Beyond note and checkboxes that go with the mark', () => {
+    lvl(S1, LAB, NOTES, 3);
+    saveRubricCriterionComment(CID, S1, LAB, NOTES, 'Good notes');
+    saveRubricCriterionBeyond(CID, S1, LAB, NOTES, 'Went further');
+    setRubricCheck(CID, S1, LAB, K_NOTES, true);
+    draw();
+    press(NOTES);
+    saveForm();
+    expect(showConfirm.mock.calls[0][1]).toBe(
+      'On “Jigsaw”, Kid1 Test and Kid2 Test have nothing on Notes and Highlights yet and will take the group’s ' +
+        'mark, comment, Went Beyond note and checkboxes when you save. This changes students’ grades. You can undo it.',
+    );
   });
 
   it('on Yes, Save gives members with nothing the group’s mark, and Undo puts the row and the marks back', () => {
@@ -206,18 +290,17 @@ describe('Save', () => {
     setRubricCheck(CID, S1, LAB, K_NOTES, true);
     draw();
     press(NOTES);
-    showConfirm.mock.calls[0][4]();
-    expect(tick(NOTES).getAttribute('aria-checked')).toBe('false');
     const redraw = vi.fn();
-    // Save gives back its Undo for the one message (toast() shows it alone).
-    AssignFormEach.toast(AssignFormEach.save(ps, LAB, redraw));
+    const r = saveForm(() => {}, redraw);
+    yes();
     expect(stored(LAB).eachStudent || []).toEqual([]);
     expect([S2, S3].map(s => levelOf(s, LAB, NOTES))).toEqual([3, 3]);
     expect(getRubricCheckIds(CID, S2, LAB)).toEqual([K_NOTES]);
     expect(getRubricCriterionComment(CID, S2, LAB, RUBRIC.criteria[0])).toBe('Good notes');
+    // Save gives back its Undo for the one message (toast() shows it alone).
+    AssignFormEachSave.toast(r.out);
     expect(showUndoToast).toHaveBeenCalledTimes(1);
     expect(showUndoToast.mock.calls[0][0]).toBe('Notes and Highlights is graded as a group again.');
-    expect(getRubricCriterionComment(CID, S1, LAB, RUBRIC.criteria[0])).toBe('Good notes');
 
     showUndoToast.mock.calls[0][1]();
     expect(stored(LAB).eachStudent).toEqual([NOTES]);
@@ -228,6 +311,39 @@ describe('Save', () => {
     expect(redraw).toHaveBeenCalled();
   });
 
+  it('a Yes holds only for the form it was given on', () => {
+    lvl(S1, LAB, NOTES, 3);
+    draw();
+    press(NOTES);
+    const before = structuredClone(stored(LAB));
+    const ask = () => AssignFormEachSave.askFirst(ps, before, structuredClone(before), () => {});
+    expect(ask()).toBe(true);
+    // Yes, but the save stops after it (another question's Cancel): this form does not ask again…
+    showConfirm.mock.calls[0][4]();
+    expect(ask()).toBe(false);
+    // …and once the teacher leaves and opens the form again, nothing they said carries over.
+    AssignFormEach.reset(ps);
+    draw();
+    press(NOTES);
+    expect(ask()).toBe(true);
+  });
+
+  it('Undo puts back every row the save changed: one ticked on, one back with nobody’s mark, one that moved', () => {
+    const list = getAssessments(CID);
+    list.find(a => a.id === LAB).eachStudent = [NOTES];
+    saveAssessments(CID, list);
+    lvl(S1, LAB, NOTES, 3);
+    draw();
+    press(NOTES);
+    press(SIM);
+    const r = saveForm();
+    yes();
+    expect(stored(LAB).eachStudent).toEqual([SIM]);
+    r.out.undo();
+    expect(stored(LAB).eachStudent).toEqual([NOTES]);
+    expect(levelOf(S2, LAB, NOTES)).toBe(0);
+  });
+
   it('marks that differ and no grade moves: nothing is asked; after Save, who keeps their own, with Undo', () => {
     lvl(S1, LAB, NOTES, 3);
     lvl(S2, LAB, NOTES, 2);
@@ -235,9 +351,8 @@ describe('Save', () => {
     const before = JSON.stringify(getScores(CID));
     draw();
     press(NOTES);
+    const undo = saveForm().out;
     expect(showConfirm).not.toHaveBeenCalled();
-    expect(tick(NOTES).getAttribute('aria-checked')).toBe('false');
-    const undo = AssignFormEach.save(ps, LAB, () => {});
     expect(stored(LAB).eachStudent || []).toEqual([]);
     expect(stored(LAB).apart).toEqual({ [S1]: [NOTES], [S2]: [NOTES], [S3]: [NOTES] });
     expect(JSON.stringify(getScores(CID))).toBe(before);
@@ -254,23 +369,79 @@ describe('Save', () => {
     lvl(S4, LAB, NOTES, 4);
     draw();
     press(NOTES);
+    const r = saveForm();
     expect(showConfirm.mock.calls[0][1]).toBe(
-      'On “Jigsaw”, Kid4 Test has no mark on Notes and Highlights yet and will take the group’s mark ' +
-        'when you save. Kid0 Test and Kid1 Test hold different marks on Notes and Highlights in their group, so ' +
-        'each keeps their own and is graded on it alone. This changes students’ grades. You can undo it.',
+      'On “Jigsaw”, Kid4 Test has nothing on Notes and Highlights yet and will take the group’s mark when you ' +
+        'save. Kid0 Test and Kid1 Test hold different marks on Notes and Highlights, so each keeps their own. This ' +
+        'changes students’ grades. You can undo it.',
     );
-    showConfirm.mock.calls[0][4]();
-    const undo = AssignFormEach.save(ps, LAB, () => {});
+    yes();
     expect(levelOf(S5, LAB, NOTES)).toBe(4);
     // Kid2, with nothing, has no one mark in their group to take.
     expect(levelOf(S3, LAB, NOTES)).toBe(0);
-    expect(undo.text).toBe(
+    expect(r.out.text).toBe(
       'Notes and Highlights is graded as a group again. Kid0 Test and Kid1 Test keep their own marks on Notes and ' +
         'Highlights.',
     );
-    undo.undo();
+    r.out.undo();
     expect(levelOf(S5, LAB, NOTES)).toBe(0);
     expect(stored(LAB).eachStudent).toEqual([NOTES]);
+  });
+
+  it('regrouped in the same form: the question is worked out on the new groups, and the write matches it', () => {
+    // The reviewer's case: groups {S1,S2},{S3,S4,S5}; S1=3, S2=2 (they differ: nothing would move there).
+    const list = getAssessments(CID);
+    list.find(a => a.id === LAB).groups = [
+      [S1, S2],
+      [S3, S4, S5],
+    ];
+    saveAssessments(CID, list);
+    lvl(S1, LAB, NOTES, 3);
+    lvl(S2, LAB, NOTES, 2);
+    draw();
+    press(NOTES);
+    expect(showConfirm).not.toHaveBeenCalled();
+    // Regrouped to {S1,S3},{S2,S4,S5}: now S3 would take 3, and S4 and S5 would take 2. Save asks first.
+    const r = saveForm(next => {
+      next.groups = [
+        [S1, S3],
+        [S2, S4, S5],
+      ];
+    });
+    expect(r.asked).toBe(true);
+    expect(showConfirm.mock.calls[0][1]).toContain('Kid2 Test, Kid3 Test and Kid4 Test have nothing on Notes');
+    expect([S3, S4, S5].map(s => levelOf(s, LAB, NOTES))).toEqual([0, 0, 0]);
+    yes();
+    expect([S3, S4, S5].map(s => levelOf(s, LAB, NOTES))).toEqual([3, 2, 2]);
+  });
+
+  it('Individual switched to Group with an old copy of its rows: they are dropped, and nothing moves unasked', () => {
+    // As the server keeps it: Individual work has no rows of its own. An old local copy still names Notes.
+    const list = getAssessments(CID);
+    const lab = list.find(a => a.id === LAB);
+    lab.collaboration = undefined;
+    saveAssessments(CID, list);
+    lvl(S1, LAB, NOTES, 3);
+    ps.newCollaboration = 'group';
+    draw();
+    expect(tick(NOTES).getAttribute('aria-checked')).toBe('false');
+    saveForm(next => {
+      next.collaboration = 'group';
+    });
+    expect(showConfirm).not.toHaveBeenCalled();
+    expect(stored(LAB).eachStudent).toBeUndefined();
+    expect([S2, S3].map(s => levelOf(s, LAB, NOTES))).toEqual([0, 0]);
+  });
+
+  it('switched to Individual, the piece keeps no rows of its own', () => {
+    draw();
+    press(SIM);
+    const r = saveForm(next => {
+      next.collaboration = undefined;
+    });
+    expect(r.out).toBeNull();
+    expect(stored(LAB).eachStudent).toBeUndefined();
+    expect(stored(LAB).apart).toBeUndefined();
   });
 
   it('on a piece scored by competency the rows are its competencies', () => {
@@ -281,26 +452,25 @@ describe('Save', () => {
     ];
     draw('tags', tags);
     press(T2);
-    AssignFormEach.save(ps, TALK, () => {});
+    saveForm(
+      () => {},
+      () => {},
+      TALK,
+    );
     expect(stored(TALK).eachStudent).toEqual([T2]);
-  });
-
-  it('switched to Individual, nothing is written', () => {
-    draw();
-    press(SIM);
-    const list = getAssessments(CID);
-    list.find(a => a.id === LAB).collaboration = undefined;
-    saveAssessments(CID, list);
-    AssignFormEach.save(ps, LAB, () => {});
-    expect(stored(LAB).eachStudent).toEqual([NOTES]);
   });
 
   it('a rubric that is not loaded: a sentence under the tick says so, and nothing changes', () => {
     clearClass(CID);
     seed({ noRubric: true });
     draw('tags', [{ id: T1, name: 'Evidence' }]);
+    const note = document.querySelector('.af-each-note');
+    expect(note.getAttribute('aria-live')).toBe('polite');
     press(T1);
     expect(tick(T1).getAttribute('aria-checked')).toBe('false');
+    // The sentence goes into the live region already in the page, so a screen reader announces it.
+    expect(document.querySelector('.af-each-note')).toBe(note);
+    expect(tick(T1).getAttribute('aria-describedby')).toBe(note.id);
     expect(document.querySelector('.af-each-note').textContent).toBe(
       'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
     );
@@ -314,7 +484,7 @@ describe('Save', () => {
     const focused = vi.spyOn(tick(SIM), 'focus');
     saveRubrics(CID, []);
     expect(AssignFormEach.ok(ps)).toBe(false);
-    expect(document.querySelector('.af-each-note').textContent).toBe(
+    expect(tick(SIM).nextElementSibling.textContent).toBe(
       'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
     );
     expect(focused).toHaveBeenCalled();
@@ -345,7 +515,7 @@ describe('Save', () => {
     const list = getAssessments(CID);
     list.find(a => a.id === LAB).rubricId = COPY;
     saveAssessments(CID, list);
-    expect(AssignFormEach.save(ps, LAB, () => {})).toBeNull();
+    expect(AssignFormEachSave.save(ps, LAB, () => {}).text).toBe('');
     expect(stored(LAB).eachStudent).toContain(C_NOTES);
     expect(stored(LAB).eachStudent).not.toContain(C_SIM);
   });

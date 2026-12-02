@@ -1165,10 +1165,12 @@ window.PageAssignments = (function () {
   function loadCollabData(assess) {
     AC.loadCollabData(assess);
     _syncCollabState();
+    AssignFormEach.reset(pageState); // Edit opens a form: Grade Individually starts from the piece as saved
   }
   function _resetCollabState() {
     AC.resetState();
     _syncCollabState();
+    AssignFormEach.reset(pageState);
   }
 
   // Rubric editor state
@@ -1486,7 +1488,7 @@ window.PageAssignments = (function () {
     var srcCid = pageState.activeCourse;
     assessments.push(newAssess);
     saveAssessments(pageState.activeCourse, assessments);
-    AssignFormEach.toast(AssignFormEach.save(pageState, id, render));
+    AssignFormEachSave.toast(AssignFormEachSave.save(pageState, id, render));
     _saveFormWork(pageState.activeCourse, id, formWork);
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, id);
     _saveFormRes(pageState.activeCourse, id, formRes);

@@ -5,8 +5,9 @@ declare var AssignFormEach: {
   snapshot(ps: any): string;
   press(ps: any, id: string): void;
   ok(ps: any): boolean;
-  save(ps: any, aid: string, redraw: () => void): { text: string; undo: () => void } | null;
-  toast(u: { text: string; undo: () => void } | null): void;
   copied(ps: any, from: Record<string, string>): void;
+  reset(ps: any): void;
+  /** Its helpers, for teacher/assign-form-each-save.js. */
+  _in: any;
   off(): void;
 };

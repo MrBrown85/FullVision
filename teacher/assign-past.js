@@ -485,13 +485,10 @@
     }
     if (changed('factored')) next.studentsSeeFactored = FactorField.factoredOn(document) || undefined;
     if (AssignDraft.assigning === aid && next.isDraft) AssignDraft.assignInto(pageState.activeCourse, next);
-    // A change that moves grades asks first (grade-change.js).
-    if (
-      GradeChange.askFirst(pageState.activeCourse, before, next, function () {
-        saveEditAssess(aid);
-      })
-    )
-      return;
+    // A change that moves grades asks first: a row back to the group (assign-form-each-save.js), then grade-change.js.
+    var retry = saveEditAssess.bind(null, aid);
+    if (AssignFormEachSave.askFirst(pageState, before, next, retry)) return;
+    if (GradeChange.askFirst(pageState.activeCourse, before, next, retry)) return;
     var edited = JSON.stringify(next) !== JSON.stringify(before);
     if (edited) next.successCriteria = undefined;
     // Read before hideNewForm()/render() replace the form.
@@ -499,7 +496,7 @@
     if (copyTargets.length && !next.copyGroup) next.copyGroup = AssessmentCopy.newCopyGroup();
     if (!edited && !copyTargets.length) {
       // Only Grade Individually, the Student Work card or Handouts and Links changed, or nothing: kept apart.
-      AssignFormEach.toast(AssignFormEach.save(pageState, aid, render));
+      AssignFormEachSave.toast(AssignFormEachSave.save(pageState, aid, render));
       _saveFormWork(pageState.activeCourse, aid, pageState._formWork);
       if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, aid);
       _saveFormRes(pageState.activeCourse, aid, pageState._formRes);
@@ -525,7 +522,7 @@
     pageState._scoreMoveAfterSave = null;
     if (move && move.aid === aid && after.rubricId === move.rubricId)
       Grader.moveToRubric(pageState.activeCourse, aid, move);
-    var rowUndo = AssignFormEach.save(pageState, aid, render);
+    var rowUndo = AssignFormEachSave.save(pageState, aid, render);
     var carried = _carryOverallToCompetencies(pageState.activeCourse, before, after);
     pageState.openAssessIds.add(aid);
     hideNewForm();
