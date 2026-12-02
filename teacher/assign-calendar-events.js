@@ -22,8 +22,10 @@
     return G.AssignCalendarEdit;
   }
 
-  /** @param {string | null} [key] the data-acal-f of what to focus after */
-  function redraw(key) {
+  /** @param {string | null} [key] the data-acal-f of what to focus after @param {boolean} [keep] focus stays where it is */
+  function redraw(key, keep) {
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
+    if (keep) key = active && active.dataset ? active.dataset.acalF || null : null;
     if (G.PageAssignments) G.PageAssignments.render();
     var el =
       key && /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f="' + CSS.escape(key) + '"]'));
@@ -40,6 +42,7 @@
     var act = el.dataset.acal;
     var key = el.dataset.acalF || null;
     if (act === 'open') {
+      _E().reset();
       // The student list's room is taken (StudentListKeep): focus in it moves to Back to List.
       var after = G.StudentListKeep.hide('[data-acal-f="close"]');
       _C().setOn(true);
@@ -47,6 +50,8 @@
       return after();
     }
     if (act === 'close') {
+      // Undo is for this visit: changes made elsewhere next are not undone from here.
+      _E().reset();
       _C().setOn(false);
       if (G.PageAssignments) G.PageAssignments.render();
       var more = /** @type {HTMLElement | null} */ (document.querySelector('.atb-more-wrap [data-atb="more"]'));
@@ -122,7 +127,8 @@
     var t = /** @type {HTMLElement} */ (e.target);
     var typing = !!t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing) {
-      if (!_E().history()) return;
+      // Not while the grade question (or any dialog) is open.
+      if (!_E().history() || document.querySelector('.confirm-overlay')) return;
       e.preventDefault();
       _E().undo();
       return redraw(_E().history() ? 'undo' : 'today');

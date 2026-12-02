@@ -100,6 +100,13 @@
   color: var(--link);
 }
 
+/* Bars and handles take a touch as a drag from the start (an iPad would
+   take it to scroll the page and cancel the drag). */
+.acal-bar,
+.acal-hdl {
+  touch-action: none;
+}
+
 /* A piece on the week's grid: the bar fills it, its handles sit on it. */
 .acal-piece {
   position: relative;
@@ -146,9 +153,12 @@
 }
 .acal.is-drag,
 .acal.is-drag-edge {
+  touch-action: none;
+}
+/* A press on a bar or a day drags; it never selects the words. */
+.acal {
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
 }
 .acal-day.is-target {
   background: var(--active-light);
@@ -240,4 +250,17 @@
   white-space: nowrap;
   pointer-events: none;
   box-shadow: var(--shadow-md);
+}
+
+/* The one live region that says each change (assign-calendar-edit.js), out of sight. */
+.acal-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

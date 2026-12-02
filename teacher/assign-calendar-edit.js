@@ -21,8 +21,10 @@
 
   /** @type {string | null} */
   var _sel = null;
-  /** @type {{ text: string, undo: () => void }[]} */
+  /** @type {{ text: string, undo: () => any, check?: () => boolean, title?: string }[]} */
   var _history = [];
+  // Said once, in place of the line, when an Undo was skipped.
+  var _note = '';
   // Late Work's Until chosen with no day yet: its day field shows.
   var _askUntil = false;
 
@@ -52,6 +54,7 @@
   function reset() {
     _sel = null;
     _history = [];
+    _note = '';
     _askUntil = false;
   }
 
@@ -72,9 +75,41 @@
     });
   }
 
-  /** @param {string} text @param {() => void} undo */
-  function _push(text, undo) {
-    _history.push({ text: text, undo: undo });
+  /* A change on the line, with its Undo. check(): whether the piece still
+     holds what the change left (Undo is skipped, and says so, when not). */
+  /** @param {string} text @param {() => any} undo @param {() => boolean} [check] @param {string} [title] */
+  function _push(text, undo, check, title) {
+    _note = '';
+    _history.push({ text: text, undo: undo, check: check, title: title || '' });
+    announce(text);
+  }
+
+  /* Saves `to` over `from` for one piece, with Undo; redraws once the save
+     has settled too, so a write sent later (signed in) is shown, and the
+     next change starts from what is stored then. */
+  /** @param {string} cid @param {any} piece @param {any} from @param {any} to @param {boolean} keepA @param {string} text */
+  function _save(cid, piece, from, to, keepA, text) {
+    var S = G.AssignCalendarSave;
+    var fwd = S.diff(from, to, keepA);
+    var back = S.diff(to, from, keepA);
+    _settled(S.write(cid, piece.id, fwd));
+    _push(
+      text,
+      function () {
+        _settled(S.write(cid, piece.id, back));
+      },
+      function () {
+        return S.matches(cid, piece.id, fwd);
+      },
+      piece.title,
+    );
+  }
+  /** @param {Promise<any>} p */
+  function _settled(p) {
+    Promise.resolve(p).then(function () {
+      if (G.AssignCalendar.on() && document.querySelector('.acal-page') && !G.AssignCalendarDrag.dragging())
+        G.AssignCalendarEvents.redraw('', true);
+    });
   }
 
   /* Moves `kind` of the piece by `delta` days and saves it. Asks first when
@@ -89,18 +124,17 @@
     if (!a) return after();
     var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
     var text = R.words(piece.title, kind, to, day, piece);
+    // A piece with no date assigned keeps none unless its Assigned is what moved.
+    var keepA = !!piece.noA && kind !== 'a';
     function go() {
-      G.AssignCalendarSave.write(cid, piece.id, to);
-      _push(text, function () {
-        G.AssignCalendarSave.write(cid, piece.id, from);
-      });
+      _save(cid, piece, from, to, keepA, text);
       after();
     }
     // A move that takes the date assigned across a term's end asks first, naming it.
     var to1 = {};
     to1[piece.id] = _L().isoOf(to.a);
     var ask =
-      to.a !== piece.a && G.GradeChange
+      to.a !== piece.a && !keepA && G.GradeChange
         ? G.GradeChange.datesQuestion(cid, [a], to1, kind === 'move' ? 'Move It' : 'Change Date')
         : null;
     if (!ask || typeof G.showConfirm !== 'function') return go();
@@ -126,18 +160,41 @@
       return x.value === value;
     })[0];
     var words = value === 'until' ? 'Until ' + day(/** @type {number} */ (dayN)) : c ? c.label : value;
-    G.AssignCalendarSave.write(cid, piece.id, to);
-    _push('Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + words + '.', function () {
-      G.AssignCalendarSave.write(cid, piece.id, from);
-    });
+    _save(cid, piece, from, to, true, 'Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + words + '.');
   }
 
-  /* Steps back one change. Returns whether there was one. */
+  /* Steps back one change. Returns whether there was one. A change whose
+     piece has been changed since (in the form, in Bulk Edit) is not undone:
+     the line says so. */
   function undo() {
     var last = _history.pop();
     if (!last) return false;
+    if (last.check && !last.check()) {
+      _note = 'Not undone: “' + (last.title || 'Untitled') + '” was changed since.';
+      announce(_note);
+      return true;
+    }
     last.undo();
+    _note = '';
+    var next = _history[_history.length - 1];
+    announce('Undone. ' + (next ? 'Next: ' + next.text : ''));
     return true;
+  }
+
+  /* One live region for the calendar's life, outside what is drawn again,
+     so a screen reader hears each change once. */
+  /** @param {string} text */
+  function announce(text) {
+    var el = document.getElementById('acal-live');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'acal-live';
+      el.className = 'acal-live';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
   }
 
   /* ── The line and the selection bar ───────────────────────── */
@@ -146,13 +203,17 @@
   /** @param {any} icons */
   function lineHtml(icons) {
     var last = _history[_history.length - 1];
-    if (!last) return '';
+    var text = _note || (last ? last.text : '');
+    if (!text) return '';
     return (
-      '<span class="acal-said" role="status">' +
-      G.esc(last.text) +
-      '</span><button type="button" class="tb-action-btn tb-action-secondary acal-undo" data-acal="undo" data-acal-f="undo">' +
-      icons.undo +
-      'Undo</button>'
+      '<span class="acal-said">' +
+      G.esc(text) +
+      '</span>' +
+      (last
+        ? '<button type="button" class="tb-action-btn tb-action-secondary acal-undo" data-acal="undo" data-acal-f="undo">' +
+          icons.undo +
+          'Undo</button>'
+        : '')
     );
   }
 

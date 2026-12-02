@@ -22,7 +22,7 @@
 /** @type {any} */ (window).AssignCalendarRules = (function () {
   'use strict';
 
-  /** @typedef {{ a: number, d: number | null, late: string, until: number | null, close?: number | null }} Dates */
+  /** @typedef {{ a: number, d: number | null, late: string, until: number | null, close?: number | null, takes?: boolean }} Dates */
 
   /* The piece's dates after `kind` moves by `delta` days (or, for
      'setdue', to `delta` days after its date assigned). */
@@ -46,7 +46,8 @@
     if (p.d == null) return out;
     if (kind === 'd') {
       out.d = Math.max(p.a, p.d + delta);
-      if (out.late === 'until' && out.until != null && out.d > out.until) {
+      // Only where Late Work is shown (the piece takes work): otherwise its setting is left as stored.
+      if (p.takes !== false && out.late === 'until' && out.until != null && out.d > out.until) {
         out.late = 'keep';
         out.until = null;
       }

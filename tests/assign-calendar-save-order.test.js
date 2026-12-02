@@ -31,12 +31,17 @@ runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8')
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
 const CAUSES = 'e0000000-0000-4000-8000-000000000300'; // assigned and due 2026-09-10
+const WEEK1 = 'e0000000-0000-4000-8000-000000000301'; // assigned and due 2026-09-14
 
 let fake;
 let original;
 let srv;
 // The fake server's own record of the piece: its due date and Late Work.
 let server = null;
+// Every piece's record on the fake server, by id (server is CAUSES's).
+let servers = {};
+// The date fields each update_assessment carried, in order.
+let patches = [];
 let online = true;
 let failWorkOnce = false;
 
@@ -68,13 +73,15 @@ const queuedKeys = () =>
     .filter(e => e.endpoint === 'update_assessment' || e.endpoint === 'set_assessment_student_work')
     .map(e => [e.endpoint, e.key]);
 
-async function start(until) {
-  server = { due: '2026-09-10', after_due: 'until', accept_until: until };
+async function start(until, late = 'until') {
+  server = { due: '2026-09-10', after_due: late, accept_until: late === 'until' ? until : null };
+  servers = { [CAUSES]: server, [WEEK1]: { due: '2026-09-14', after_due: 'keep', accept_until: null } };
+  srv.assessments[1] = { id: WEEK1, students_send: 'photos', after_due: 'keep', accept_until: null };
   srv.assessments[0] = {
     id: CAUSES,
     students_send: 'photos',
-    after_due: 'until',
-    accept_until: until,
+    after_due: late,
+    accept_until: late === 'until' ? until : null,
     group_work: 'each',
     students_see_markup: true,
   };
@@ -107,6 +114,7 @@ beforeEach(() => {
   localStorage.clear();
   online = true;
   failWorkOnce = false;
+  patches = [];
   srv = { bucket: 'student-photos', course: { send_work: true }, assessments: [], submissions: [], uploads: [] };
   fake = makeFakeSupabase();
   fake.on('get_class_bundle', () => ({ data: serverClass(), error: null }));
@@ -119,6 +127,8 @@ beforeEach(() => {
     return { data: out, error: null };
   });
   fake.on('update_assessment', p => {
+    const server = servers[p.p_id] || (servers[p.p_id] = { due: null, after_due: 'keep', accept_until: null });
+    patches.push(Object.keys(p.p_patch || {}).sort());
     const due = p.p_patch && 'due_date' in p.p_patch ? p.p_patch.due_date || null : server.due;
     // The trigger: a due date moved past the Until day makes the piece Yes, Marked Late.
     if (server.after_due === 'until' && due && server.accept_until < due) {
@@ -129,6 +139,8 @@ beforeEach(() => {
     return { data: { id: p.p_id }, error: null };
   });
   fake.on('set_assessment_student_work', p => {
+    const server =
+      servers[p.p_assessment_id] || (servers[p.p_assessment_id] = { due: null, after_due: 'keep', accept_until: null });
     if (failWorkOnce) {
       failWorkOnce = false;
       return { data: null, error: { message: 'network: failed to fetch' } };
@@ -235,5 +247,102 @@ describe('the calendar’s changes, signed in: the order the server gets them, a
     await undo();
     expect(sent()).toEqual(['late work', 'dates']);
     expect(server).toEqual({ due: '2026-09-10', after_due: 'until', accept_until: '2026-09-13' });
+  });
+});
+
+describe('the calendar’s changes, signed in: offline, a failed save, quick changes, and what is left alone', () => {
+  it('offline, then back: the writes wait, go in the server’s order, and land', async () => {
+    await start('2026-09-13');
+    online = false;
+    await change(piece('2026-09-13'), 'd', 10);
+    expect(sent()).toEqual([]);
+    online = true;
+    for (let i = 0; i < 10 && server.due !== '2026-09-20'; i++) {
+      window.v2Queue.resume();
+      await quiet();
+    }
+    expect(sent()).toEqual(['late work', 'dates']);
+    expect(server).toEqual({ due: '2026-09-20', after_due: 'keep', accept_until: null });
+  });
+
+  it('a failed Late Work write is sent again before the dates', async () => {
+    await start('2026-09-13');
+    failWorkOnce = true;
+    await change(piece('2026-09-13'), 'move', 7);
+    for (let i = 0; i < 20 && server.due !== '2026-09-17'; i++) {
+      window.v2Queue.resume();
+      await quiet();
+      await new Promise(r => setTimeout(r, 300));
+    }
+    expect(sent()).toEqual(['late work', 'late work', 'dates']);
+    expect(server).toEqual({ due: '2026-09-17', after_due: 'until', accept_until: '2026-09-20' });
+  }, 20000);
+
+  it('quick changes and Undos on one piece and on two land where they started', async () => {
+    await start('2026-09-13');
+    const other = {
+      id: WEEK1,
+      title: 'Week 1',
+      a: day('2026-09-14'),
+      d: day('2026-09-14'),
+      late: 'keep',
+      until: null,
+      close: Infinity,
+      takes: true,
+    };
+    AssignCalendarEdit.change(CID, piece('2026-09-13'), 'move', 7, () => {});
+    AssignCalendarEdit.change(CID, other, 'd', 2, () => {});
+    const moved = {
+      ...piece('2026-09-13'),
+      a: day('2026-09-17'),
+      d: day('2026-09-17'),
+      until: day('2026-09-20'),
+      close: day('2026-09-20'),
+    };
+    AssignCalendarEdit.change(CID, moved, 'd', 1, () => {});
+    expect(AssignCalendarEdit.undo()).toBe(true);
+    expect(AssignCalendarEdit.undo()).toBe(true);
+    expect(AssignCalendarEdit.undo()).toBe(true);
+    await quiet();
+    await quiet();
+    expect(server).toEqual({ due: '2026-09-10', after_due: 'until', accept_until: '2026-09-13' });
+    expect(servers[WEEK1].due).toBe('2026-09-14');
+  });
+
+  it('Until End of Term moved: only the dates are sent, and it stays Until End of Term', async () => {
+    await start(null, 'term');
+    const term = { ...piece('2026-09-13'), late: 'term', until: null, close: day('2026-11-27') };
+    await change(term, 'd', 3);
+    expect(sent()).toEqual(['dates']);
+    expect(server.after_due).toBe('term');
+  });
+
+  it('a class that takes no work: a move sends only the dates, and its stored Until day is left as it was', async () => {
+    await start('2026-09-13');
+    await change({ ...piece('2026-09-13'), takes: false, close: null }, 'd', 1);
+    expect(sent()).toEqual(['dates']);
+    expect(server).toEqual({ due: '2026-09-11', after_due: 'until', accept_until: '2026-09-13' });
+  });
+
+  it('a piece with no date assigned: moving its due date sends no date assigned, and Undo sends none either', async () => {
+    await start('2026-09-13');
+    await change({ ...piece('2026-09-13'), noA: true }, 'd', 1);
+    expect(patches).toEqual([['due_date']]);
+    await undo();
+    expect(patches).toEqual([['due_date'], ['due_date']]);
+  });
+
+  it('an Undo whose piece was changed since is skipped, and says so', async () => {
+    await start('2026-09-13');
+    await change(piece('2026-09-13'), 'd', 1);
+    // Changed in the form or Bulk Edit afterwards.
+    await move({ dueDate: '2026-09-12' });
+    await quiet();
+    fake.calls.length = 0;
+    expect(AssignCalendarEdit.undo()).toBe(true);
+    await quiet();
+    expect(sent()).toEqual([]);
+    expect(server.due).toBe('2026-09-12');
+    expect(AssignCalendarEdit.lineHtml({ undo: '' })).toContain('Not undone: “Causes” was changed since.');
   });
 });

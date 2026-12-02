@@ -145,11 +145,13 @@
   /** @param {string} cid @param {string} aid @param {number | null} due @param {boolean} work */
   function _late(cid, aid, due, work) {
     var L = G.AssignCalendarLayout;
-    var w = (work && G.getAssessmentStudentWork(cid, aid)) || {};
+    // The setting as stored, always: a change writes it only when it changes it.
+    var w = (typeof G.getAssessmentStudentWork === 'function' && G.getAssessmentStudentWork(cid, aid)) || {};
     var takes = work && !!w.students_send && w.students_send !== 'nothing';
     var out = { takes: takes, late: String(w.after_due || 'keep'), until: L.dayOf(w.accept_until || '') };
     return Object.assign(out, { close: closeFor(cid, { d: due, late: out.late, until: out.until }, takes) });
   }
+
   /* close for dates a change would give ({ d, late, until }), as _late
      works it out from what is stored. */
   /** @param {string} cid @param {{ d: number | null, late: string, until: number | null }} to @param {boolean} takes */
@@ -203,6 +205,8 @@
           // A module's colour ('' for one with none); null for no module.
           color: a.moduleId && a.moduleId in colors ? colors[a.moduleId] : null,
           a: start != null ? start : d,
+          // No date assigned stored: the bar starts on its due date, and none is saved unless set.
+          noA: start == null,
           d: d,
           close: late.close,
           late: late.late,
