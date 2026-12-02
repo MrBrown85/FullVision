@@ -18,38 +18,54 @@
     return n == null || !isFinite(n) ? '' : G.AssignCalendarLayout.isoOf(n);
   }
 
-  /* The Late Work words and icon for a stored value. Until End of Term
-     ('term') is not in shared/late-work.js's list yet: it is named here and
-     saved back untouched. */
+  /* Late Work's choices for one piece, all from shared/late-work.js: those
+     offered for it (Until End of Term only where a term holds its due
+     date), each with its icon and words, the one it reads as ticked; and
+     the words and icon of its setting now. The bar menu's Late Work
+     submenu (AssignCalendarActions) reads the same. */
   /** @param {string} cid @param {any} piece */
-  function _now(cid, piece) {
+  function lateChoices(cid, piece) {
     var LW = G.LateWork;
-    if (piece.late === 'term') return { words: 'Until End of Term', icon: LW.icon('flag') };
-    var c = LW.CHOICES.filter(function (/** @type {any} */ x) {
-      return x.value === piece.late;
+    var a = (G.getAssessments(cid) || []).find(function (/** @type {any} */ x) {
+      return x && x.id === piece.id;
+    });
+    var now = a ? LW.chosen(cid, a) : piece.late;
+    var list = LW.CHOICES.filter(function (/** @type {any} */ c) {
+      return !a || LW.offered(cid, a, c);
+    }).map(function (/** @type {any} */ c) {
+      return { value: c.value, icon: LW.icon(c), label: LW.choiceLabel(cid, piece.id, c), on: c.value === now };
+    });
+    var cur = LW.CHOICES.filter(function (/** @type {any} */ c) {
+      return c.value === now;
     })[0];
-    return { words: LW.words(cid, piece.id), icon: c ? LW.icon(c) : '' };
+    return {
+      list: list,
+      words: LW.words(cid, piece.id),
+      full: LW.fullWords(cid, piece.id),
+      icon: cur ? LW.icon(cur) : '',
+    };
   }
 
   // html-safe: words and values through esc; dates are ISO days
   /** @param {string} cid @param {any} piece @param {boolean} askUntil */
   function _lateHtml(cid, piece, askUntil) {
-    var LW = G.LateWork;
     var esc = G.esc;
-    var now = _now(cid, piece);
-    var items = LW.CHOICES.map(function (/** @type {any} */ c) {
-      return (
-        '<button type="button" role="menuitemradio" class="assess-menu-item" aria-checked="' +
-        (c.value === piece.late) +
-        '" data-acal-late="' +
-        esc(c.value) +
-        '">' +
-        LW.icon(c) +
-        '<span>' +
-        esc(LW.choiceLabel(cid, piece.id, c)) +
-        '</span></button>'
-      );
-    }).join('');
+    var now = lateChoices(cid, piece);
+    var items = now.list
+      .map(function (c) {
+        return (
+          '<button type="button" role="menuitemradio" class="assess-menu-item" aria-checked="' +
+          c.on +
+          '" data-acal-late="' +
+          esc(c.value) +
+          '">' +
+          c.icon +
+          '<span>' +
+          esc(c.label) +
+          '</span></button>'
+        );
+      })
+      .join('');
     var dayField =
       piece.late === 'until' || askUntil
         ? '<input type="date" class="acal-sel-date" data-acal-day="u" data-acal-f="sel:u" min="' +
@@ -61,7 +77,9 @@
     return (
       '<span class="acal-sel-lab">Late Work</span><span class="assess-menu-wrap acal-sel-late-wrap">' +
       '<button type="button" class="acal-sel-late" data-action="toggleCardMenu" data-acal-f="sel:late" aria-haspopup="menu" aria-expanded="false" aria-label="Late Work: ' +
-      esc(now.words) +
+      esc(now.full) +
+      '" title="' +
+      esc(now.full) +
       '">' +
       now.icon +
       '<span>' +
@@ -127,5 +145,5 @@
     return ['u', n - from];
   }
 
-  return { html: html, typed: typed };
+  return { html: html, typed: typed, lateChoices: lateChoices };
 })();

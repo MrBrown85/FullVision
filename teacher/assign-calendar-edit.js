@@ -89,20 +89,36 @@
      next change starts from what is stored then. */
   /** @param {string} cid @param {any} piece @param {any} from @param {any} to @param {boolean} keepA @param {string} text */
   function _save(cid, piece, from, to, keepA, text) {
+    saveMany(cid, [{ aid: piece.id, title: piece.title, from: from, to: to, keepA: keepA }], text);
+  }
+
+  /* Saves several pieces as one change (No School moves them together),
+     with one Undo. Each entry: { aid, title, from, to, keepA }. What a save
+     leaves includes what the server does with it (an Until day before a new
+     due date becomes Yes, Marked Late, AssignCalendarSave.after), so Undo
+     puts the stored Late Work back too, shown or not. Undo skips a piece
+     changed since, and the line names it. */
+  /* also(): what else Undo puts back (No School's records of a day). */
+  /** @param {string} cid @param {{ aid: string, title: string, from: any, to: any, keepA: boolean }[]} entries @param {string} text @param {() => void} [also] */
+  function saveMany(cid, entries, text, also) {
     var S = G.AssignCalendarSave;
-    var fwd = S.diff(from, to, keepA);
-    var back = S.diff(to, from, keepA);
-    _settled(S.write(cid, piece.id, fwd));
-    _push(
-      text,
-      function () {
-        _settled(S.write(cid, piece.id, back));
-      },
-      function () {
-        return S.matches(cid, piece.id, fwd);
-      },
-      piece.title,
-    );
+    var done = entries.map(function (e) {
+      var left = S.after(e.to);
+      _settled(S.write(cid, e.aid, S.diff(e.from, e.to, e.keepA)));
+      return { e: e, left: S.diff(e.from, left, e.keepA), back: S.diff(left, e.from, e.keepA) };
+    });
+    _push(text, function () {
+      if (also) also();
+      return done
+        .filter(function (x) {
+          if (!S.matches(cid, x.e.aid, x.left)) return true;
+          _settled(S.write(cid, x.e.aid, x.back));
+          return false;
+        })
+        .map(function (x) {
+          return x.e.title;
+        });
+    });
   }
   /** @param {Promise<any>} p */
   function _settled(p) {
@@ -122,9 +138,11 @@
     if (R.same(piece, to)) return after();
     var a = _assessment(cid, piece.id);
     if (!a) return after();
-    var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
+    // A piece with no date assigned has none to start from, and keeps none
+    // unless its Assigned is what moved (then GradeChange asks: an undated
+    // piece counts in every term).
+    var from = { a: piece.noA ? null : piece.a, d: piece.d, late: piece.late, until: piece.until };
     var text = R.words(piece.title, kind, to, day, piece);
-    // A piece with no date assigned keeps none unless its Assigned is what moved.
     var keepA = !!piece.noA && kind !== 'a';
     function go() {
       _save(cid, piece, from, to, keepA, text);
@@ -134,7 +152,7 @@
     var to1 = {};
     to1[piece.id] = _L().isoOf(to.a);
     var ask =
-      to.a !== piece.a && !keepA && G.GradeChange
+      to.a !== from.a && !keepA && G.GradeChange
         ? G.GradeChange.datesQuestion(cid, [a], to1, kind === 'move' ? 'Move It' : 'Change Date')
         : null;
     if (!ask || typeof G.showConfirm !== 'function') return go();
@@ -156,11 +174,11 @@
     var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
     var to = { a: piece.a, d: piece.d, late: value, until: dayN };
     if (G.AssignCalendarRules.same(from, to)) return;
-    var c = G.LateWork.CHOICES.filter(function (/** @type {any} */ x) {
-      return x.value === value;
-    })[0];
-    var words = value === 'until' ? 'Until ' + day(/** @type {number} */ (dayN)) : c ? c.label : value;
-    _save(cid, piece, from, to, true, 'Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + words + '.');
+    _save(cid, piece, from, to, true, '');
+    // Its words are shared/late-work.js's, read once saved (Late Work alone is written at once).
+    var last = _history[_history.length - 1];
+    last.text = 'Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + G.LateWork.words(cid, piece.id) + '.';
+    announce(last.text);
   }
 
   /* Steps back one change. Returns whether there was one. A change whose
@@ -169,13 +187,15 @@
   function undo() {
     var last = _history.pop();
     if (!last) return false;
-    if (last.check && !last.check()) {
-      _note = 'Not undone: “' + (last.title || 'Untitled') + '” was changed since.';
+    var skipped = last.check && !last.check() ? [last.title || ''] : last.undo();
+    _note = '';
+    if (Array.isArray(skipped) && skipped.length) {
+      var who =
+        '“' + (skipped[0] || 'Untitled') + '”' + (skipped.length > 1 ? ' and ' + (skipped.length - 1) + ' more' : '');
+      _note = 'Not undone: ' + who + (skipped.length > 1 ? ' were' : ' was') + ' changed since.';
       announce(_note);
       return true;
     }
-    last.undo();
-    _note = '';
     var next = _history[_history.length - 1];
     announce('Undone. ' + (next ? 'Next: ' + next.text : ''));
     return true;
@@ -226,6 +246,9 @@
     change: change,
     setLate: setLate,
     undo: undo,
+    // A change made elsewhere in the calendar (B3: menus, No School, hiding), with its Undo.
+    push: _push,
+    saveMany: saveMany,
     lineHtml: lineHtml,
     askUntil: function () {
       return _askUntil;
