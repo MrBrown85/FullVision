@@ -95,4 +95,4 @@ Two releases, on Colin's word each time. The first carries G1 alone: code that h
 
 ## Not checked yet
 
-- How three separate sends from one group show in the grader, and whether one member's late send marks the whole group Late. G3 reads this before it draws each member's pages.
+- ~~How three separate sends from one group show in the grader, and whether one member's late send marks the whole group Late.~~ Checked in G3 (Dec 2): each send is stored per student, with its own day; Late is per student (their own send's day, or their status set by hand), so one member's late send does not mark the group Late. On a piece whose rows split, the grader shows the chosen member's own send; a member with none while someone in the group has sent reads "Not In", never Late. `docs/status/graded-for-g3.md`.

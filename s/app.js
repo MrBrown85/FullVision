@@ -1121,7 +1121,7 @@
     page: function (body) {
       // Only a class the sample session has opened, as the server answers.
       if (demo.classes.indexOf(body.enrollment_id) < 0) return { ok: false, error: 'not_found' };
-      return demoPage(demo.system, body.enrollment_id);
+      return window.RowOwnerDemo.page(demoPage(demo.system, body.enrollment_id), demo);
     },
     seen: function (body) {
       var ids = body.assessment_ids || [];
@@ -2431,9 +2431,11 @@
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    var m = /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|rec(?:-[a-z]+)?))?$/i.exec(
-      hash || '',
-    );
+    // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
+    var m =
+      /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
+        hash || '',
+      );
     if (!m) return false;
     var kind = (m[1] || '').toLowerCase();
     demo = {

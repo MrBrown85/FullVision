@@ -35,25 +35,52 @@
      and the group's grade is never copied over it. On a group's card the
      members who take its grade (not Missing or Excused) each have a name
      under the comment; tapped, it opens that member's box. */
-  function _critOwnMembers(cid, a, sid) {
+  function _critOwnMembers(cid, a, sid, crit) {
     if (!a || !isLinkedGroupMember(cid, a.id, sid)) return { group: false, ids: [sid] };
+    // A row that is the member's own (graded for each student, or they are
+    // apart on it; grade-group-rows.js): the line is theirs alone.
+    if (isRowForEachStudent(cid, a, crit.id) || isApartOnRow(cid, a, sid, crit.id))
+      return { group: false, own: true, ids: [sid] };
     var g = getCollabGroupOf(a, sid);
     return {
       group: true,
+      // Not a member apart on this row: their line is in their own part, under their own row.
       ids: ((g && g.members) || []).filter(function (m) {
-        return isLinkedGroupMember(cid, a.id, m) && !isGroupWithheld(cid, m, a.id);
+        return isLinkedGroupMember(cid, a.id, m) && !isGroupWithheld(cid, m, a.id) && !isApartOnRow(cid, a, m, crit.id);
       }),
     };
   }
   function _critOwnLines(cid, sid, aid, crit) {
     var a = _deps.assessmentById(cid, aid);
-    return _critOwnMembers(cid, a, sid).ids.filter(function (m) {
+    return _critOwnMembers(cid, a, sid, crit).ids.filter(function (m) {
       return !!getRubricCriterionOwn(cid, m, aid, crit);
     });
   }
+  /* One member's box: named "<Name> Only", or not named on a row that is the
+     member's own (their part of a group's split card already names them). */
   // html-safe: names and lines go through MC.esc; ids are ids; the rest is fixed markup.
+  function _critOwnBoxHtml(st, m, a, crit, text, own) {
+    return (
+      '<label class="m-crit-own"' +
+      (text ? '' : ' hidden') +
+      '>' +
+      (own ? '' : '<span class="m-crit-own-label">' + _esc((st ? displayNameWithLast(st) : '') + ' Only') + '</span>') +
+      '<textarea class="m-crit-own-input" rows="1" maxlength="500" placeholder="' +
+      _esc('Only on ' + (st ? displayNameFirst(st) : '') + '\u2019s sheet and page') +
+      '" data-sid="' +
+      m +
+      '" data-aid="' +
+      a.id +
+      '" data-critid="' +
+      crit.id +
+      '">' +
+      _esc(text) +
+      '</textarea></label>'
+    );
+  }
+  // html-safe: names and lines go through MC.esc; ids are ids; _critOwnBoxHtml is checked; the rest is fixed markup.
   function _critOwnHtml(cid, sid, a, crit) {
-    var who = _critOwnMembers(cid, a, sid);
+    var who = _critOwnMembers(cid, a, sid, crit);
     var students = getStudents(cid);
     var html = '';
     var buttons = '';
@@ -64,23 +91,8 @@
       });
       var text = getRubricCriterionOwn(cid, m, a.id, crit);
       if (text) any = true;
-      if (!text && !who.group) return;
-      html +=
-        '<label class="m-crit-own"' +
-        (text ? '' : ' hidden') +
-        '><span class="m-crit-own-label">' +
-        _esc((st ? displayNameWithLast(st) : '') + ' Only') +
-        '</span><textarea class="m-crit-own-input" rows="1" maxlength="500" placeholder="' +
-        _esc('Only on ' + (st ? displayNameFirst(st) : '') + '\u2019s sheet and page') +
-        '" data-sid="' +
-        m +
-        '" data-aid="' +
-        a.id +
-        '" data-critid="' +
-        crit.id +
-        '">' +
-        _esc(text) +
-        '</textarea></label>';
+      if (!text && !who.group && !who.own) return;
+      html += _critOwnBoxHtml(st, m, a, crit, text, !!who.own);
       if (who.group)
         buttons +=
           '<button type="button" class="m-crit-own-btn" data-action="m-grade-crit-own" data-own="' +
@@ -94,7 +106,9 @@
     if (!html) return '';
     var open = any || !!getRubricCriterionComment(cid, sid, a.id, crit);
     return (
-      '<div class="m-crit-own-wrap"' +
+      '<div class="m-crit-own-wrap' +
+      (who.own ? ' is-own' : '') +
+      '"' +
       (open ? '' : ' hidden') +
       '>' +
       html +
@@ -113,6 +127,18 @@
     btn.hidden = true;
     box.focus();
   }
+  /* The comment button on a member's own row (grade-group-rows.js): it opens
+     their line, the cursor in it. False on any other row. */
+  function openOwnRow(btn) {
+    var group = btn.closest('.m-crit-group');
+    var wrap = group && group.querySelector('.m-crit-own-wrap.is-own');
+    var box = wrap && wrap.querySelector('.m-crit-own-input');
+    if (!box) return false;
+    wrap.hidden = false;
+    box.closest('.m-crit-own').hidden = false;
+    box.focus();
+    return true;
+  }
   function _saveCritOwn(cid, el) {
     var key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
     clearTimeout(_deps.timers[key]);
@@ -126,9 +152,11 @@
     var btn = group && group.querySelector('.m-crit-comment-btn');
     var card = el.closest('.m-swiper-card');
     if (btn && card) {
+      // Whose row it is: the member's own on a group's split card, else the card's.
+      var sid = group.getAttribute('data-sid') || card.dataset.sid;
       var has =
-        !!getRubricCriterionComment(cid, card.dataset.sid, el.dataset.aid, found.crit) ||
-        _critOwnLines(cid, card.dataset.sid, el.dataset.aid, found.crit).length > 0;
+        !!getRubricCriterionComment(cid, sid, el.dataset.aid, found.crit) ||
+        _critOwnLines(cid, sid, el.dataset.aid, found.crit).length > 0;
       btn.classList.toggle('is-on', has);
     }
     _deps.syncReturnBar();
@@ -138,6 +166,7 @@
     if (el.value.trim()) return;
     var label = el.closest('.m-crit-own');
     var wrap = el.closest('.m-crit-own-wrap');
+    if (wrap && wrap.classList.contains('is-own')) return void (wrap.hidden = true);
     var btn = wrap && wrap.querySelector('.m-crit-own-btn[data-own="' + el.dataset.sid + '"]');
     if (!btn) return;
     label.hidden = true;
@@ -159,6 +188,7 @@
     html: _critOwnHtml,
     lines: _critOwnLines,
     open: openCritOwn,
+    openOwnRow: openOwnRow,
     save: _saveCritOwn,
     closeEmpty: _closeEmptyCritOwn,
     input: input,

@@ -106,19 +106,19 @@
     // so this assessment's scores can move to the copy when it's saved
     // (PR 10). Criteria added, removed or reordered in the editor keep or
     // lose their entry by id, never by position.
-    if (pageState._editingAssessId && _scoredStudentCount(cid, pageState._editingAssessId)) {
-      var from = { criteria: {}, checks: {} };
-      (src.criteria || []).forEach(function (c, i) {
-        var made = copy.criteria[i];
-        if (!made) return;
-        from.criteria[made.id] = c.id;
-        (c.checks || []).forEach(function (k, j) {
-          var mk = (made.checks || [])[j];
-          if (mk) from.checks[mk.id] = k.id;
-        });
+    var from = { criteria: {}, checks: {} };
+    (src.criteria || []).forEach(function (c, i) {
+      var made = copy.criteria[i];
+      if (!made) return;
+      from.criteria[made.id] = c.id;
+      (c.checks || []).forEach(function (k, j) {
+        var mk = (made.checks || [])[j];
+        if (mk) from.checks[mk.id] = k.id;
       });
-      copy._copiedFrom = from;
-    }
+    });
+    if (pageState._editingAssessId && _scoredStudentCount(cid, pageState._editingAssessId)) copy._copiedFrom = from;
+    // Grade Individually's ticks follow the copy's criteria, scored work or not (teacher/assign-form-each.js).
+    AssignFormEach.copied(pageState, from.criteria);
     var title = ((document.getElementById('af-title') || /** @type {any} */ ({})).value || '').trim();
     copy.name = src.name + (title ? ' · ' + title : ' (Copy)');
     copy.title = copy.name;
@@ -215,7 +215,7 @@
       '<button type="button" class="btn btn-ghost" data-action="editMyWording">Edit My Wording</button>' +
       '<button type="button" class="btn btn-primary" data-action="useCompetencyRubric">Use This Rubric</button></div>' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      RubricBank.gridHtml(cid, { criteria: criteria }) +
+      RubricBank.gridHtml(cid, { criteria: criteria }, AssignFormEach.gridOpts(pageState, 'tags')) +
       '<div class="af-tag-rubric-note">Your wording is used wherever these competencies appear, in every class. Use This Rubric makes it a rubric you can rename, reword just for this work, and reuse.</div>' +
       '</div>';
     if (!ready) {

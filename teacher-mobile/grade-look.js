@@ -221,10 +221,8 @@
       pill('NS', 'Missing') +
       pill('EXC', 'Excused') +
       '</div>' +
-      // Why Missing and Excused can't be picked, where they can't.
-      (single && !may && status !== 'NS' && status !== 'EXC'
-        ? '<div class="m-more-hint">Clear the score and comment to mark Missing or Excused.</div>'
-        : '')
+      // Why Missing and Excused can't be picked, where they can't (grade-group-moves.js).
+      (!may && status !== 'NS' && status !== 'EXC' ? W.MGroupMoves.statusHint(cid, a, sid, single) : '')
     );
   }
 

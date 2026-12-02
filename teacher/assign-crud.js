@@ -79,6 +79,7 @@
     pageState._pendingFormRubric = null;
     pageState._scoreMoveAfterSave = null;
     pageState._formStart = null;
+    pageState._formEach = null;
     var form = document.getElementById('new-assess-form');
     if (form) form.style.display = 'none';
   }
