@@ -84,9 +84,10 @@
   /** @param {MouseEvent} e */
   function _onClick(e) {
     var t = /** @type {HTMLElement} */ (e.target);
-    if (!t || !t.closest || !_C().on()) return;
+    if (!t || !t.closest || G.AssignCalendarDrag.swallow()) return;
     var el = /** @type {HTMLElement | null} */ (t.closest('[data-acal]'));
     if (el) _act(el);
+    if (!_C().on()) return;
     var pick = /** @type {HTMLElement | null} */ (t.closest('[data-acal-late]'));
     var piece = _piece();
     if (pick && piece) {

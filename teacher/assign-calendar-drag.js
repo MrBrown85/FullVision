@@ -134,11 +134,10 @@
   /* The piece where the drag would put it. */
   /** @param {Drag} d */
   function _moved(d) {
-    var R = G.AssignCalendarRules;
     var p = d.piece;
-    var to = d.out ? p : R.apply(p, d.kind, d.delta);
-    var late = to === p ? p : G.AssignCalendarDragClose(p, to);
-    return Object.assign({}, p, late);
+    if (d.out) return p;
+    var to = G.AssignCalendarRules.apply(p, d.kind, d.delta);
+    return Object.assign({}, p, to, { close: _C().closeFor(_C().state().cid, to, p.takes) });
   }
 
   /* Draws the weeks whose markup changed. */

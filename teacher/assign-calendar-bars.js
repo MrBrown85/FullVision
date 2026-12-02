@@ -142,6 +142,8 @@
       style +
       '"><button type="button" class="acal-bar' +
       shape +
+      '" style="grid-template-columns:' +
+      cols(at.p, at.q) +
       '" data-acal="bar" data-aid="' +
       esc(piece.id) +
       '" data-acal-f="bar:' +

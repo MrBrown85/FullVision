@@ -145,14 +145,19 @@
     var L = G.AssignCalendarLayout;
     var w = (work && G.getAssessmentStudentWork(cid, aid)) || {};
     var takes = work && !!w.students_send && w.students_send !== 'nothing';
-    var out = { takes: takes, late: String(w.after_due || 'keep'), until: L.dayOf(w.accept_until || ''), close: null };
-    if (!takes || due == null) return out;
-    /** @type {number | null} */
-    var close = null;
-    if (out.late === 'keep') close = Infinity;
-    else if (out.late === 'until') close = out.until;
-    else if (out.late === 'term') close = L.dayOf(_termEnd(cid, L.isoOf(due))) || Infinity;
-    return Object.assign(out, { close: close });
+    var out = { takes: takes, late: String(w.after_due || 'keep'), until: L.dayOf(w.accept_until || '') };
+    return Object.assign(out, { close: closeFor(cid, { d: due, late: out.late, until: out.until }, takes) });
+  }
+  /* close for dates a change would give ({ d, late, until }), as _late
+     works it out from what is stored. */
+  /** @param {string} cid @param {{ d: number | null, late: string, until: number | null }} to @param {boolean} takes */
+  function closeFor(cid, to, takes) {
+    if (!takes || to.d == null) return null;
+    if (to.late === 'keep') return Infinity;
+    if (to.late === 'until') return to.until;
+    if (to.late === 'term')
+      return G.AssignCalendarLayout.dayOf(_termEnd(cid, G.AssignCalendarLayout.isoOf(to.d))) || Infinity;
+    return null;
   }
   // The last day of the reporting term holding `day` ('' with none).
   /** @param {string} cid @param {string} day */
@@ -352,7 +357,7 @@
     nav: nav,
     toggleWeek: toggleWeek,
     state: state,
-    late: _late,
+    closeFor: closeFor,
     // For tests: what the calendar reads.
     pieces: pieces,
     hiddenModules: hiddenModules,
