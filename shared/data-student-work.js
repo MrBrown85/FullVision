@@ -24,7 +24,7 @@
        uploads: [] }
    getStudentSubmission(cid, sid, aid)   one student's submission for one
      assessment (the newest version), as in `submissions`, or null.
-   getAssessmentStudentWork(cid, aid)    one entry of `assessments` (data-work-until.js's rule; `true` third: as stored).
+   getAssessmentStudentWork(cid, aid)    one entry of `assessments` (data-work-until.js's and data-work-kinds.js's rules; `true` third: as stored).
    getCourseSendWork(cid)                `course`.
    getStudentWork(cid, sid)              the student page's work(...):
      { ok, v, send_work, assessments: [{ id, students_send, open,
@@ -125,7 +125,7 @@ function getCourseSendWork(cid) {
 function getAssessmentStudentWork(cid, aid, stored) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
   var own = ix && ix.settings.get(aid);
-  var out = Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {});
+  var out = workKindsStored(Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}));
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
   return stored || out.after_due !== 'until' ? out : untilNotBeforeDue(cid, aid, out);
@@ -198,17 +198,11 @@ function studentWorkGradingStarted(cid, sid, aid) {
 function _studentWorkWindow(cid, a, settings) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
-  var closes = settings.after_due === 'until' ? settings.accept_until : settings.after_due === 'stop' ? due : null;
-  var open =
-    settings.after_due === 'until'
-      ? !!closes && today <= closes
-      : settings.after_due === 'stop'
-        ? !due || today <= due
-        : true;
+  var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term
   return {
     listed: !a.date || String(a.date).slice(0, 10) <= today,
-    closes_on: closes || null,
-    open: open,
+    closes_on: w.closes_on,
+    open: w.open,
     late: !!due && today > due,
   };
 }
@@ -263,7 +257,7 @@ function getStudentWork(cid, sid) {
       sending: null,
     });
   });
-  return { ok: true, v: 1, send_work: send, assessments: out };
+  return { ok: true, v: 1, send_work: send, assessments: workKindsEntries(cid, out) };
 }
 
 function studentWorkPageUrl(cid, file, which) {
@@ -1366,9 +1360,9 @@ function setCourseSendWork(cid, patch) {
 /* An assessment's Student Work card, as the form saves it: only what
    differs from what the class holds is sent (set_assessment_student_work).
    `w` is { students_send, after_due, accept_until, group_work,
-   students_see_markup }. Answers { ok } at once. */
+   students_see_markup, the kinds }. Answers { ok } at once. */
 function saveAssessmentStudentWork(cid, aid, w) {
-  if (!cid || !aid || !_plainObject(w)) return { ok: false };
+  if (!cid || !aid || !_plainObject(w) || workKindsNone(cid, aid, w)) return { ok: false };
   var now = getAssessmentStudentWork(cid, aid, true);
   var row = untilNotBeforeDue(cid, aid, {
     students_send: w.students_send,
@@ -1377,7 +1371,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
   });
-  if (window.AssignFormRec) Object.assign(row, window.AssignFormRec.rowKeys(w, now, _isDemoSession(), cid, aid));
+  workKindsInto(cid, aid, w, now, row); // data-work-kinds.js: the form's recording and group keys, then the kinds
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
     work.assessments = (work.assessments || [])
@@ -1402,11 +1396,11 @@ function saveAssessmentStudentWork(cid, aid, w) {
   _workChanged(cid);
   _trackPendingSync(
     Promise.resolve(
-      _writeRpc('set_assessment_student_work', {
-        p_assessment_id: aid,
-        p_patch: patch,
-        p_idempotency_key: _newEntryId(),
-      }),
+      _writeRpc(
+        'set_assessment_student_work',
+        { p_assessment_id: aid, p_patch: patch, p_idempotency_key: _newEntryId() },
+        { key: 'id:' + aid }, // one key with the piece's own writes: sent in order (data-assessment-dates.js)
+      ),
     ).then(function (res) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
       var id = (data && data.id) || aid;

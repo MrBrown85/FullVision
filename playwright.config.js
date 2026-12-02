@@ -23,7 +23,12 @@ function webkitSpecs(project) {
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
+  // GitHub's machines are several times slower than a teacher's computer and
+  // run four browsers at once, so a page that is right can still take longer
+  // than 5 s to show something. On CI a test and each expect get three times
+  // the room; what they assert is the same. Locally the limits stay tight.
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   // One retry on CI: a test that fails twice is real breakage and fails the
   // run; one that passes on the retry is reported as flaky.
   retries: process.env.CI ? 1 : 0,

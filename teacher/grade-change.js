@@ -49,11 +49,16 @@
      whether the move takes work out of it (later) or into it (earlier). */
   /** @param {string} cid @param {string} from @param {string} to */
   function termCrossed(cid, from, to) {
-    if (!from || !to || from === to) return null;
+    if (from === to || (!from && !to)) return null;
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
     for (var i = 0; i < terms.length; i++) {
       var end = terms[i].ends_on;
-      if (end && from <= end !== to <= end) return { label: terms[i].label || 'the term', out: to > end };
+      if (!end) continue;
+      // A piece with no date assigned counts in every term (calc.js): given one
+      // after a term's end it leaves that term; losing it, it joins.
+      if (!from || !to) {
+        if ((from || to) > end) return { label: terms[i].label || 'the term', out: !from };
+      } else if (from <= end !== to <= end) return { label: terms[i].label || 'the term', out: to > end };
     }
     return null;
   }
@@ -144,6 +149,33 @@
     };
   }
 
+  /* The question before moving several pieces' dates assigned by
+     different amounts (Bulk Edit's All Dates): `to` maps each piece's id to
+     its new date, `ok` is the words of what the teacher chose. It names
+     every piece that moves across a term's end, or null when none does. */
+  /** @param {string} cid @param {any[]} pieces @param {Record<string, string>} to @param {string} ok */
+  function datesQuestion(cid, pieces, to, ok) {
+    var hit = pieces.filter(function (a) {
+      return moves(cid, a, 'date', to[a.id]);
+    });
+    if (!hit.length) return null;
+    var crossed = hit.map(function (a) {
+      var c = termCrossed(cid, dateOf(a), to[a.id]);
+      return (c && c.out ? 'out of ' : 'into ') + (c ? c.label : 'the term') + '’s grades';
+    });
+    var same = crossed.every(function (c) {
+      return c === crossed[0];
+    });
+    var names = hit.map(_quoted);
+    var who = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    var where = same ? crossed[0] : 'across the end of a reporting term';
+    return {
+      title: TITLES.date,
+      message: who + (hit.length === 1 ? ' moves ' : ' move ') + where + '.' + TAIL,
+      ok: ok,
+    };
+  }
+
   /* The fields a save from `before` to `after` changes that move grades. */
   /** @param {string} cid @param {any} before @param {any} after */
   function _formFields(cid, before, after) {
@@ -227,6 +259,7 @@
   return {
     moves: moves,
     question: question,
+    datesQuestion: datesQuestion,
     formQuestion: formQuestion,
     askFirst: askFirst,
     offerUndo: offerUndo,

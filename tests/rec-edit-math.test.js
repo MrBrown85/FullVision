@@ -4,6 +4,7 @@ import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
 load('s/rec-edit-math.js');
+load('s/rec-data-split.js');
 const E = () => window.RecEditMath;
 const MS = 220000;
 const whole = [[0, MS]];
@@ -94,7 +95,35 @@ describe('places on the kept timeline', () => {
 });
 
 describe('split', () => {
-  it('needs half a second of sound each side', () => {
+  it('needs a second of kept sound each side: just under is refused, a second is enough', () => {
+    expect(E().splittable(whole, 999)).toBe(false);
+    expect(E().splittable(whole, 1000)).toBe(true);
+    expect(E().splittable(whole, MS - 1000)).toBe(true);
+    expect(E().splittable(whole, MS - 999)).toBe(false);
+  });
+  it('counts kept sound, not file time: a 0.2 s range then a gap leaves too little before', () => {
+    const cut = [
+      [0, 200],
+      [5000, 9000],
+    ];
+    expect(E().splittable(cut, 5000)).toBe(false);
+    expect(E().splittable(cut, 5799)).toBe(false);
+    expect(E().splittable(cut, 5800)).toBe(true);
+    expect(window.RecDataSplit.halves(cut, 5000)).toBe(null);
+    expect(window.RecDataSplit.halves(cut, 5800)).toEqual([
+      [
+        [0, 200],
+        [5000, 5800],
+      ],
+      [[5800, 9000]],
+    ]);
+  });
+  it('the page and Demo Mode draw the line in the same place', () => {
+    for (const at of [999, 1000, 41000, MS - 1000, MS - 999]) {
+      expect(window.RecDataSplit.halves(whole, at) !== null).toBe(E().splittable(whole, at));
+    }
+  });
+  it('needs sound each side', () => {
     expect(E().splittable(whole, 82000)).toBe(true);
     expect(E().splittable(whole, 200)).toBe(false);
     expect(E().splittable(whole, MS - 100)).toBe(false);

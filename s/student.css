@@ -31,6 +31,9 @@
   --sp-red-text: #c62828;
   --sp-said-text: #0058d0;
   --sp-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* Motion, as the teacher's pages (teacher/styles.css): a part gliding to its new place (s/rec-glide.js). */
+  --motion-base: 220ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* Text Size (Settings): how much the page is zoomed, and the screen's
      height in the zoomed page's own pixels. Every sheet, menu and
      full-screen length uses --sp-screen-h, never vh: a zoomed vh is

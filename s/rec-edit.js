@@ -15,10 +15,6 @@ window.RecEdit = (function () {
   /** @type {any} */ var S = null;
   /** @type {Element | null} */ var root = null;
   var MAX_STEPS = 60;
-  var WORDS = {
-    locked: 'This recording has already been sent. Unsend it to change it.',
-    not_yours: 'Only the person who recorded a part can change its sound.',
-  };
 
   /** @returns {any} */
   function cur() {
@@ -198,9 +194,7 @@ window.RecEdit = (function () {
       },
       function (/** @type {any} */ err) {
         E.busy = false;
-        E.msg =
-          /** @type {any} */ (WORDS)[err && err.message] ||
-          'That did not save. Check your connection and press Done again.';
+        E.msg = window.RecWords.say(err, 'That did not save. Check your connection and press Done again.');
         sync();
       },
     );

@@ -1,7 +1,7 @@
 {
-  "lines": 772,
+  "lines": 744,
   "functions": {
-    "make": 737,
+    "make": 709,
     "make > _cardHtml": 78,
     "make > _choiceEditor": 76,
     "make > _editHtml": 75,

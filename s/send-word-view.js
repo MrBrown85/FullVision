@@ -45,6 +45,12 @@ window.SendWordView = (function () {
       '</svg>'
     );
   }
+  /** A PDF chosen inside the Word flow (Send a PDF, Choose a PDF Instead): it stands in for the Word file, so its
+      pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
+      @param {string} html a file chooser button */
+  function wordPdf(html) {
+    return html.replace('<input ', '<input data-from="word" ');
+  }
   /** @param {number} n @param {string} one @param {string} many */
   function count(n, one, many) {
     return n.toLocaleString('en-CA') + ' ' + (n === 1 ? one : many);
@@ -54,9 +60,7 @@ window.SendWordView = (function () {
       @param {string} words @param {boolean} word */
   function hintHtml(words, word) {
     return (
-      '<p class="sp-send-hint">' +
-      esc(words) +
-      '</p>' +
+      (words ? '<p class="sp-send-hint">' + esc(words) + '</p>' : '') +
       (word
         ? '<div class="sp-wd-from-btns">' +
           '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-docs">' +
@@ -121,7 +125,7 @@ window.SendWordView = (function () {
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
-        ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
+        ? wordPdf(pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {}))
         : pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
     return (
       '<section class="sp-wd-cant" role="alert" tabindex="-1"><div class="sp-wd-file">' +
@@ -210,7 +214,7 @@ window.SendWordView = (function () {
       '<span class="sp-wd-warn-words">' +
       lines.map(esc).join(' ') +
       '</span>' +
-      pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {}) +
+      wordPdf(pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
       '</div>'
     );
   }

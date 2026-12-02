@@ -122,7 +122,7 @@ describe('the + New Quiz button', () => {
     }
   });
 
-  it('opens the form with They Answer a Quiz chosen and the title Quiz, Student Page on', async () => {
+  it('opens the form as a quiz (the Quiz card, not a Student Work answer) and the title Quiz, Student Page on', async () => {
     openAssignments(seed({ student_page_enabled: true }), CID);
     await settled();
     click(quizBtn());

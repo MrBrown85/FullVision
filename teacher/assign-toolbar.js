@@ -8,10 +8,12 @@
      Only; ticking keeps the menu open, a click outside or Escape closes it.
    - Show (assign-show.js): All, Submitted, To Grade, To Return, Not In.
    - A chip for each filter that is on, with an × that turns it off.
-   - Done Editing (in Bulk Edit), Show All Students (one student open),
-     ⋯, and + New Assessment with a ▾ joined to it.
-   - ⋯ holds Expand All, Collapse All, Bulk Edit and Rubrics (Rubrics only
-     in Bulk Edit). ▾ holds New Quiz and Add From Another Class.
+   - Done Editing (in Bulk Edit) or Back to List (in the calendar), Show
+     All Students (one student open), ⋯, and + New Assessment with a ▾
+     joined to it.
+   - ⋯ holds Expand All, Collapse All, Bulk Edit, Calendar and
+     Rubrics (Rubrics only in Bulk Edit and
+     in the calendar). ▾ holds New Quiz and Add From Another Class.
 
    The two menus are CardMenu's (card-menu.js): the same look, keys and
    focus as a card's ⋯. Every control is the toolbar height (--control-h),
@@ -150,15 +152,38 @@
   /** @param {State} s */
   function moreItemsHtml(s) {
     var rubrics = _item('openRubricBank', LINE_ICONS.rubric, 'Rubrics');
-    if (s.bulk) return rubrics;
+    if (s.bulk || _calendar()) return rubrics;
     return (
       (s.cards && !s.allOpen ? _item('expandAllAssess', LINE_ICONS.expand, 'Expand All') : '') +
       (s.cards && !s.noneOpen ? _item('collapseAllAssess', LINE_ICONS.collapse, 'Collapse All') : '') +
       _item('', LINE_ICONS.checklist, 'Bulk Edit', ' data-alv-view="list"') +
+      (_calendarOffered() ? _item('', LINE_ICONS.calendar, 'Calendar', ' data-acal="open"') : '') +
       '<span class="assess-menu-sep" role="separator"></span>' +
       rubrics
     );
   }
+  /* The calendar (assign-calendar.js):
+     Calendar in the ⋯ menu beside Bulk Edit, and Back to List where Done
+     Editing sits while it is open. */
+  function _calendarOffered() {
+    return !!G.AssignCalendar;
+  }
+  function _calendar() {
+    return !!G.AssignCalendar && G.AssignCalendar.on();
+  }
+  // The way out of Bulk Edit or the calendar. html-safe: fixed words
+  /** @param {State} s */
+  function _doneHtml(s) {
+    if (s.bulk)
+      return '<button type="button" class="tb-action-btn tb-action-secondary" data-alv-view="cards">Done Editing</button>';
+    if (!_calendar()) return '';
+    return (
+      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close" data-acal-f="close">' +
+      LINE_ICONS.earlier +
+      'Back to List</button>'
+    );
+  }
+
   // html-safe: fixed words
   /** @param {State} s */
   function newItemsHtml(s) {
@@ -197,7 +222,7 @@
   /** @param {State} s */
   function syncMore(s) {
     var menu = document.querySelector('.atb-more-wrap .assess-menu');
-    if (!menu || s.bulk) return;
+    if (!menu || s.bulk || _calendar()) return;
     var expand = menu.querySelector('[data-action="expandAllAssess"]');
     var collapse = menu.querySelector('[data-action="collapseAllAssess"]');
     var wantExpand = s.cards > 0 && !s.allOpen;
@@ -271,9 +296,7 @@
       chips.join('') +
       '</div>' +
       '<div class="atb-end">' +
-      (s.bulk
-        ? '<button type="button" class="tb-action-btn tb-action-secondary" data-alv-view="cards">Done Editing</button>'
-        : '') +
+      _doneHtml(s) +
       (s.focusStudent
         ? '<button type="button" class="tb-action-btn tb-show-all-btn" data-action="clearFocusStudent">Show All Students</button>'
         : '') +

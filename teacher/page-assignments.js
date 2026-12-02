@@ -2479,6 +2479,7 @@ window.PageAssignments = (function () {
     _addDocListener('scroll', _hideChipTip, true);
     _addDocListener('fv:id-rekeyed', _handleRekey);
     AssignList.listen(_addDocListener);
+    AssignCalendar.listen(_addDocListener);
     AssignDraft.listen(_addDocListener);
     ['click', 'change', 'focusout', 'fv:rubric-prints-changed'].forEach(function (type) {
       _addDocListener(type, _queuePrintMarks);
@@ -2543,11 +2544,7 @@ window.PageAssignments = (function () {
 
     // ?edit= opens that assessment in the editor (the gradebook's Edit
     // Assignment Details).
-    if (params && params.edit) {
-      setTimeout(function () {
-        editAssess(params.edit);
-      }, 100);
-    }
+    if (params && params.edit) setTimeout(() => editAssess(params.edit), 100);
   }
 
   // A new assessment or student got its server id (shared/data.js).

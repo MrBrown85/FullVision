@@ -4,6 +4,7 @@ import { runInThisContext } from 'vm';
 
 const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
 load('s/rec-data-files.js');
+load('s/rec-data-split.js');
 load('s/rec-data.js');
 load('shared/seed-recordings.js');
 

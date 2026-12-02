@@ -83,7 +83,9 @@ export type Database = {
           students_see_markup: boolean
           students_send: string
           takes_link: boolean
+          takes_photos: boolean
           takes_recording: boolean
+          takes_writing: boolean
           title: string
           updated_at: string
           weight: number
@@ -119,7 +121,9 @@ export type Database = {
           students_see_markup?: boolean
           students_send?: string
           takes_link?: boolean
+          takes_photos?: boolean
           takes_recording?: boolean
+          takes_writing?: boolean
           title: string
           updated_at?: string
           weight?: number
@@ -154,7 +158,9 @@ export type Database = {
           students_see_markup?: boolean
           students_send?: string
           takes_link?: boolean
+          takes_photos?: boolean
           takes_recording?: boolean
+          takes_writing?: boolean
           title?: string
           updated_at?: string
           weight?: number
@@ -2529,6 +2535,7 @@ export type Database = {
           created_at: string
           declared_bytes: number
           enrollment_id: string
+          file_id: string | null
           id: string
           keep: NonNullable<Json>
           mime: string
@@ -2553,6 +2560,7 @@ export type Database = {
           created_at?: string
           declared_bytes: number
           enrollment_id: string
+          file_id?: string | null
           id: string
           keep: NonNullable<Json>
           mime: string
@@ -2576,6 +2584,7 @@ export type Database = {
           created_at?: string
           declared_bytes?: number
           enrollment_id?: string
+          file_id?: string | null
           id?: string
           keep?: NonNullable<Json>
           mime?: string
@@ -4808,6 +4817,7 @@ export type Database = {
       _team_same: { Args: { p_a: Json; p_b: Json }; Returns: boolean }
       _team_sync: { Args: { p_assessment_id: string }; Returns: undefined }
       _team_without: { Args: { p_ids: string[]; p_lists: Json }; Returns: Json }
+      _term_last_day: { Args: { p_on: string; p_terms: Json }; Returns: string }
       _term_rating_audit_field: {
         Args: { p_field: string; p_new: string; p_old: string; p_tr_id: string }
         Returns: undefined
@@ -4869,6 +4879,16 @@ export type Database = {
       _work_settle_files: {
         Args: { p_files: Json; p_submission_id: string }
         Returns: number
+      }
+      _work_takes: {
+        Args: {
+          p_link: boolean
+          p_photos: boolean
+          p_recording: boolean
+          p_send: string
+          p_writing: boolean
+        }
+        Returns: Json
       }
       _work_upload_json: { Args: { p_submission_id: string }; Returns: Json }
       _writing_attach: {

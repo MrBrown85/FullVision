@@ -4,10 +4,9 @@
    Behind the build flag studentWriting; with it off, send.js draws and
    sends exactly as before.
 
-   - A third way in, Write It Here, under Use the Camera and Choose a File;
-     the line under them becomes "Photos, PDFs or Word files." (or "Photos
-     or Word files." for a piece that takes photos only): a Word file
-     chosen becomes writing (s/send-word.js).
+   - A third way in, Write It Here, under Use the Camera and Choose a File,
+     where Text Editor is ticked (s/send-ways.js draws the ways in and the
+     line under them): a Word file chosen becomes writing (s/send-word.js).
    - Once there is writing, its card shows its first line as a title and
      the lines after it, with Edit; photos show below as now.
    - The send button names what goes: Send My Writing, Send 2 Photos, Send
@@ -33,28 +32,30 @@ window.SendWriting = (function () {
     return window.WritingHtml.esc(s);
   }
 
-  /** Whether writing can go with this piece: the flag on, and the piece takes work. @param {any} p */
+  /** Whether writing can go with this piece: the flag on, the piece takes work, and Text Editor is on
+      (s/send-ways.js). @param {any} p */
   function on(p) {
-    return !!(writing() && W.on() && p && p.send && p.send.takes);
+    return !!(
+      writing() &&
+      W.on() &&
+      p &&
+      p.send &&
+      p.send.takes &&
+      (!window.SendWays || window.SendWays.takes(p, 'writing'))
+    );
   }
 
-  /** The writing on this device for a send, if it holds anything. @param {any} send */
+  /** The writing on this device for a send, if it holds anything and the piece takes writing. A draft of a
+      piece whose Text Editor was turned off stays the student's draft; it does not go with a send.
+      @param {any} send */
   function draft(send) {
-    var d = writing() ? W.draftOf(send) : null;
+    var d = writing() && (!window.SendWays || window.SendWays.sendTakes(send, 'writing')) ? W.draftOf(send) : null;
     return d && d.chars > 0 ? d : null;
   }
 
   /** @param {any} send */
   function has(send) {
     return !!draft(send);
-  }
-
-  /** The line under the ways in. Where writing is taken, a Word file is too (s/send-word.js). @param {any} p */
-  function hint(p) {
-    if (p.send.takes !== 'photos_files') return on(p) ? 'Photos or Word files.' : 'Take a photo of each page.';
-    return on(p)
-      ? 'Photos, PDFs or Word files.'
-      : 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.';
   }
 
   /** Write It Here, while there is no writing yet. @param {any} send @param {any} p */
@@ -66,7 +67,7 @@ window.SendWriting = (function () {
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
       drawn, its draft is asked for, and Check and Send drawn again when it is in. @param {any} send @param {any} p */
   function cardHtml(send, p) {
-    if (!on(p)) return '';
+    if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
     if (!send.writingAsked) {
       send.writingAsked = true;
@@ -97,6 +98,26 @@ window.SendWriting = (function () {
         ? ''
         : '<button type="button" class="sp-btn sp-btn-line sp-wr-edit" data-act="writing-open" aria-label="Edit Your Writing">Edit</button>') +
       '</section>'
+    );
+  }
+
+  /** Text Editor turned off while the student has writing for this piece: the writing stays their draft, and one
+      line says it won't be sent (s/send-ways-held.js). The draft is asked for once, as cardHtml does.
+      @param {any} send @param {any} p */
+  function heldHtml(send, p) {
+    if (!writing() || !W.on() || !p || !p.send || !p.send.takes) return '';
+    if (!send.writingAsked) {
+      send.writingAsked = true;
+      W.prefetch(send).then(function (/** @type {any} */ d) {
+        if (d && d.chars > 0) W.repaintSend(send);
+      });
+    }
+    var d = W.draftOf(send);
+    if (!d || !(d.chars > 0)) return '';
+    return (
+      '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
+      esc('Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.') +
+      '</p>'
     );
   }
 
@@ -164,7 +185,6 @@ window.SendWriting = (function () {
   return {
     on: on,
     has: has,
-    hint: hint,
     startHtml: startHtml,
     cardHtml: cardHtml,
     label: label,

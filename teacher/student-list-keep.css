@@ -1,0 +1,10 @@
+/* ── A view that takes the student list's room (teacher/student-list-keep.js) ──
+   While an element with data-hides-student-list is on the page, the list
+   is folded to no width and hidden from sight, the keyboard and screen
+   readers. It stays laid out inside, so its scroll is kept for when it
+   comes back. */
+.page-layout:has([data-hides-student-list]) #sidebar-mount {
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+}

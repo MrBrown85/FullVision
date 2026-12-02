@@ -16,6 +16,8 @@
 //   {route: 'rec-part-update', ..., part_id, patch: {name?, keep?, speakers?}}
 //   {route: 'rec-part-move', ..., part_id, before_id | null}
 //   {route: 'rec-part-delete', ..., part_id}
+//   {route: 'rec-part-split', ..., part_id, at, request_id}           a second part on the same stored file, right after
+//        the first, keeping what was kept from `at` (ms into the file); nothing is uploaded, cut or copied
 //   {route: 'rec-links', ..., assessment_id}                        60-second links to the parts' files
 //   {route: 'rec-send', ..., assessment_id, transcript?, request_id}
 //   {route: 'rec-unsend', ..., assessment_id}
@@ -32,7 +34,7 @@
 import { HEAD_BYTES, MAX_AUDIO_BYTES, WHOLE_BYTES, checkAudio } from '../_shared/audio-check.ts';
 import { sha256Hex } from '../_shared/jpeg-check.ts';
 import { AUDIO_BUCKET, audioPathParts } from '../_shared/storage-rest.ts';
-import { readFinish, readLink, readMove, readPatch, readSend, readStart, recReply } from './rec-shape.ts';
+import { readFinish, readLink, readMove, readPatch, readSend, readSplit, readStart, recReply } from './rec-shape.ts';
 import {
   CHANGE_ERRORS,
   LINK_SECONDS,
@@ -63,6 +65,7 @@ export const RECORDING_ROUTES: Record<string, true> = {
   'rec-part-update': true,
   'rec-part-move': true,
   'rec-part-delete': true,
+  'rec-part-split': true,
   'rec-links': true,
   'rec-send': true,
   'rec-unsend': true,
@@ -83,6 +86,8 @@ export const SQL = {
   update: 'select student_submit.rec_part_update($1::text, $2::uuid, $3::uuid, $4::text::jsonb, $5::text) as r',
   move: 'select student_submit.rec_part_move($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text) as r',
   remove: 'select student_submit.rec_part_delete($1::text, $2::uuid, $3::uuid, $4::text) as r',
+  split:
+    'select student_submit.rec_part_split($1::text, $2::uuid, $3::uuid, $4::text::integer, $5::uuid, $6::text) as r',
   links: 'select student_submit.rec_links($1::text, $2::uuid, $3::uuid, $4::text) as r',
   send: 'select student_submit.rec_send($1::text, $2::uuid, $3::uuid, $4::text::jsonb, $5::uuid, $6::text) as r',
   unsend: 'select student_submit.rec_unsend($1::text, $2::uuid, $3::uuid, $4::text) as r',
@@ -90,7 +95,8 @@ export const SQL = {
   feedback: 'select student_submit.rec_feedback($1::text, $2::uuid, $3::uuid, $4::text) as r',
 };
 
-const WRITE = [...CHANGE_ERRORS, 'send_off', 'not_taking_work', 'too_many'];
+// kind_off (2026120205): the piece takes work, but not a recording (a part, a take, a send) or not a link.
+const WRITE = [...CHANGE_ERRORS, 'send_off', 'not_taking_work', 'kind_off', 'too_many'];
 // Refusals each route passes on by name; any other is not_found.
 export const ERRORS: Record<string, readonly string[]> = {
   'rec-list': SESSION_ERRORS,
@@ -102,6 +108,7 @@ export const ERRORS: Record<string, readonly string[]> = {
   'rec-part-update': [...WRITE, 'work_closed', 'already_sent', 'not_yours', 'not_in_group'],
   'rec-part-move': [...WRITE, 'work_closed', 'already_sent'],
   'rec-part-delete': [...WRITE, 'already_sent', 'not_yours'],
+  'rec-part-split': [...WRITE, 'work_closed', 'already_sent', 'not_yours', 'too_many_parts', 'bad_split', 'uploading'],
   'rec-send': [...WRITE, 'work_closed', 'already_sent', 'uploading', 'no_parts', 'revision_open', 'grading_started'],
   'rec-unsend': [...WRITE, 'work_closed', 'cannot_change', 'grading_started'],
   'rec-link': [...WRITE, 'work_closed', 'already_sent', 'revision_open', 'grading_started'],
@@ -187,17 +194,15 @@ export function makeRecordingRoutes(opts: RecordingOptions) {
     const r = await db.call(SQL.links, [s, e, a, hash]);
     if (!good(r)) return ok(refuse(r, ERRORS['rec-links']));
     if (r.bucket !== AUDIO_BUCKET) throw new TypeError('bucket');
+    // A split's halves play one file: its name ends in the id of the part it was recorded as (`file`).
     const items = list(r.parts).map(x => {
       const it = isObject(x) ? x : {};
       const parts = audioPathParts(it.path);
-      if (!parts || parts.part !== uuid(it.id)) throw new TypeError('path');
-      return { id: parts.part, path: it.path as string };
+      const id = uuid(it.id);
+      if (!parts || !id || parts.part !== uuid(it.file ?? it.id)) throw new TypeError('path');
+      return { id, path: it.path as string };
     });
-    const signed = await store.signDownloads(
-      items.map(i => i.path),
-      LINK_SECONDS,
-      AUDIO_BUCKET,
-    );
+    const signed = await store.signDownloads([...new Set(items.map(i => i.path))], LINK_SECONDS, AUDIO_BUCKET);
     const out: Record<string, string> = {};
     for (const i of items) out[i.id] = signed[i.path];
     return ok({ ok: true, links: out });
@@ -219,6 +224,7 @@ export function makeRecordingRoutes(opts: RecordingOptions) {
     }
     if (route === 'rec-part-update') return readPatch(body, s, e);
     if (route === 'rec-part-move') return readMove(body, s, e);
+    if (route === 'rec-part-split') return readSplit(body, s, e);
     if (route === 'rec-send') return readSend(body, s, e);
     if (route === 'rec-link') return readLink(body, s, e);
     return null;
@@ -232,6 +238,7 @@ export function makeRecordingRoutes(opts: RecordingOptions) {
     'rec-part-delete': SQL.remove,
     'rec-part-update': SQL.update,
     'rec-part-move': SQL.move,
+    'rec-part-split': SQL.split,
     'rec-send': SQL.send,
     'rec-link': SQL.link,
   };

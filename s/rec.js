@@ -22,6 +22,7 @@ window.RecStudent = (function () {
   /** @type {any} */ var S = null; // the page's state (s/student.js)
   /** @type {any[] | null} */ var cache = null; // RecData.list(): which pieces take a recording
   var asking = false;
+  var failed = false; // the list could not be read: asked again every five seconds until it is
   var DEMO_ID = 'demo-rec-1';
 
   function on() {
@@ -43,12 +44,21 @@ window.RecStudent = (function () {
       function (/** @type {any[]} */ rows) {
         cache = rows || [];
         asking = false;
+        failed = false;
         if (then) then();
         else if (S && S.screen === 'send') StudentPage.paintKeepingCaret(); // the note being typed keeps its caret
       },
       function () {
         cache = [];
         asking = false;
+        if (!failed && S && S.screen === 'send') StudentPage.paintKeepingCaret(); // says it could not be read
+        failed = true;
+        // Asked again: now on Send Your Work, else the next time it is drawn (the list is left empty only until then).
+        window.setTimeout(function () {
+          if (asking || !failed) return;
+          cache = null;
+          if (S && S.screen === 'send') warm();
+        }, 5000);
         if (then) then();
       },
     );
@@ -65,11 +75,21 @@ window.RecStudent = (function () {
     StudentPage.paint(sel || '');
   }
 
-  /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27). @param {any} send @param {any} p */
+  /** Takes a recording: the tick where the read carries it (s/send-ways.js), else the list. @param {any} p */
+  function takesPiece(p) {
+    var W = window.SendWays;
+    var k = W && W.kinds(p);
+    return k ? on() && k.recording : takes(p.id);
+  }
+
+  /** Send Your Work's first choice, Record Here, for a piece that takes a recording (artboard 27), drawn from the
+      tick at once; Paste a Link with it when Link is ticked. When the list cannot be read, one line says so and it
+      is asked again. @param {any} send @param {any} p */
   function chooseHtml(send, p) {
     if (!on() || !p || !p.send) return '';
     warm();
-    if (!takes(p.id)) return '';
+    var k = window.SendWays && window.SendWays.kinds(p);
+    if (!takesPiece(p)) return '';
     var U = window.RecUi;
     return (
       '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">How do you want to send it?</h2>' +
@@ -79,7 +99,12 @@ window.RecStudent = (function () {
       U.icon('mic', 30, 2) +
       'Record Here</button>' +
       U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) +
-      U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) +
+      U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title, kinds: k }) +
+      (k
+        ? '<p class="sp-send-hint sp-rec-list-note" role="status">' +
+          (failed ? esc(window.RecWords.WORDS.list_failed) : '') +
+          '</p>'
+        : '') +
       '</section>'
     );
   }
@@ -170,6 +195,12 @@ window.RecStudent = (function () {
         fallback();
       });
     return true;
+  }
+
+  /** The list asked again (the ticks changed, s/send-ways-held.js); Send Your Work is drawn again with it. */
+  function refresh() {
+    cache = null;
+    if (on()) warm();
   }
 
   /** Leaves the recording screens: to Send Your Work if it was opened from there, else to the list. @param {boolean} [list] */
@@ -268,6 +299,7 @@ window.RecStudent = (function () {
   /** After every draw of a screen of this file. @param {Element} root */
   function drawn(root) {
     var R = S && S.rec;
+    if (/** @type {any} */ (window).RecGlide) /** @type {any} */ (window).RecGlide.drawn(root);
     if (on() && /** @type {any} */ (window).RecRecover) /** @type {any} */ (window).RecRecover.seen(S);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
     if (!R || S.screen !== 'rec') return window.RecScript.stop();
@@ -362,5 +394,7 @@ window.RecStudent = (function () {
     DEMO_ID: DEMO_ID,
     takes: takes,
     entry: entry,
+    refresh: refresh,
+    takesPiece: takesPiece,
   };
 })();

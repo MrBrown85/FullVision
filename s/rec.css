@@ -375,3 +375,12 @@ div.sp-rec-center {
 .sp-send:has(.sp-rec-choose) .sp-send-start > .sp-wr-start {
   --rec-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3l4 4L8 20H4v-4L17 3z'/%3E%3C/svg%3E");
 }
+
+/* Send Your Work: the line that says the recording list did not load (s/rec.js). Its place is kept, empty, so
+   the buttons under Record Here's block do not move when it comes and goes; three lines hold it at 320 px, in
+   the wide stand-in font too. */
+.sp-rec-list-note {
+  margin: 0;
+  min-height: calc(3 * 1.4em);
+  line-height: 1.4;
+}

@@ -48,9 +48,8 @@ window.RecTrim = (function () {
     );
   }
 
-  /** A part has just gone up: its trim is saved, and its file kept for a later split. Resolves with the part either way. @param {string} aid @param {any} take @param {any} part */
+  /** A part has just gone up: its trim is saved. Resolves with the part either way. @param {string} aid @param {any} take @param {any} part */
   function apply(aid, take, part) {
-    if (window.RecEditSplit) window.RecEditSplit.remember(part.id, take.blob);
     var t = of(take);
     if (!t) return Promise.resolve(part);
     return window.RecData.updatePart(aid, part.id, { keep: t.keep }).then(

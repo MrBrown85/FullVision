@@ -212,7 +212,7 @@ function quizPayloadProblem(p, tagIds) {
   if ([0, 1, 2].indexOf(p.tries) < 0) return bad('tries');
   if (p.counts !== 'best' && p.counts !== 'latest') return bad('counts');
   if (['grade', 'right', 'answers'].indexOf(p.shows) < 0) return bad('shows');
-  if (['keep', 'stop', 'until'].indexOf(p.after_due) < 0) return bad('after_due');
+  if (['keep', 'stop', 'until', 'term'].indexOf(p.after_due) < 0) return bad('after_due');
   var dated = typeof p.accept_until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.accept_until);
   if (p.after_due === 'until' ? !dated : p.accept_until !== null) return bad('accept_until');
   if (!Array.isArray(p.questions)) return bad('questions');

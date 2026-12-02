@@ -145,6 +145,8 @@ export function fakeWorld(opts = {}) {
             return {
               id,
               students_send: a.students_send,
+              // The five kinds (2026120205, public._work_takes), only for a piece the test gives them to.
+              ...(a.takes ? { takes: a.takes } : {}),
               open: a.open,
               closes_on: null,
               late_now: false,
@@ -213,6 +215,12 @@ export function fakeWorld(opts = {}) {
         };
       }
       if (!piece.open) return { ok: false, error: 'work_closed', closed_on: '2026-11-13' };
+      // student_submit._kind_off, for a piece given kinds: a page from a photo needs Photos, from a PDF Files,
+      // from the Word flow Text Editor, and one that does not say Photos or Files.
+      const t = piece.takes;
+      const need = f =>
+        f === 'photo' ? t.photos : f === 'pdf' ? t.files : f === 'word' ? t.writing : t.photos || t.files;
+      if (t && p.some(page => !need(page.from))) return { ok: false, error: 'kind_off' };
       const sent = sentFor(a, e);
       if (intent === 'new' && sent) return { ok: false, error: 'already_sent' };
       if (intent === 'replace' && !sent) return { ok: false, error: 'nothing_sent' };
@@ -238,6 +246,7 @@ export function fakeWorld(opts = {}) {
         created_at: opts.now ? new Date(opts.now()).toISOString() : '2026-11-11T17:00:00+00:00',
         finish_by: opts.now ? new Date(opts.now() + 7200e3).toISOString() : '2026-11-11T19:00:00+00:00',
         files,
+        from: p.map(page => page.from ?? null), // where each page came from, as the phone said
       };
       subs.set(id, sub);
       return {

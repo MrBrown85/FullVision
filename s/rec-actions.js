@@ -48,8 +48,9 @@ window.RecActions = (function () {
     window.RecPlay.toggle(key, () => sourceFor(R, key));
   }
 
-  /** Moves a part to just before another (null is the end). @param {any} R @param {string} id @param {string | null} before */
+  /** Moves a part to just before another (null is the end), at once on the screen (s/rec-glide.js). @param {any} R @param {string} id @param {string | null} before */
   function moveTo(R, id, before) {
+    if (window.RecGlide) window.RecGlide.moved(R, id, before); // drawn now in the new order; the parts glide
     return run(R, () => window.RecData.movePart(R.aid, id, before));
   }
 

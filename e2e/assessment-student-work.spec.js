@@ -53,13 +53,8 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   const card = page.locator('.af-card-work');
   await expect(card).toBeVisible();
   await expect(card.locator('.af-card-title')).toHaveText('Student Work');
-  // One question until students send something (Colin, Nov 11).
-  // Recordings and Work Together are on by default since Dec 1 2026: their two questions follow it (teacher/assign-form-rec.js).
-  await expect(card.locator('.af-work-q')).toHaveText([
-    'Do Students Send You Their Work?',
-    'Can They Send a Recording?',
-    'Can Students Make Their Own Groups?',
-  ]);
+  // One question until students send something (Colin, Nov 11; again Dec 1: every other row shows only on Yes).
+  await expect(card.locator('.af-sw-q')).toHaveText(['Do Students Send You Their Work?']);
   const on = field => card.locator(`[data-field="${field}"][aria-checked="true"]`);
   await expect(on('students_send')).toHaveText('No');
   await expect(card).not.toContainText('Keep Photos Until');
@@ -68,24 +63,22 @@ test('with Send Work off the form has no Student Work card; on, it does, and its
   // The late question needs a due date to ask about.
   await page.locator('#af-due').fill('2026-11-20');
   await page.locator('#af-due').dispatchEvent('change');
-  await card.locator('[data-field="students_send"][data-value="photos_files"]').click();
-  await expect(card.locator('.af-work-q')).toHaveText([
+  await card.locator('[data-field="students_send"][data-value="yes"]').click();
+  await expect(card.locator('.af-sw-q')).toHaveText([
     'Do Students Send You Their Work?',
-    'Can They Send a Recording?',
-    /^Can Students Send After /,
-    'Can Students Make Their Own Groups?',
-    'Do Students See What You Write on Their Work?',
+    'What Can They Send?',
+    'Can Students Send It Late?',
+    'Assignment Close Date (optional)',
+    'Can Students Read Your Feedback?',
   ]);
-  // Who Sends the Work? is for pairs and groups only.
+  // Who Sends the Work? is off the form (docs/plans/student-work-card-plan.md, call 5).
   await expect(card.locator('[data-field="group_work"]')).toHaveCount(0);
-  await expect(on('after_due')).toHaveText('Yes, Marked Late');
-  await expect(on('students_see_markup')).toHaveText('Yes, When You Return It');
+  await expect(on('late')).toHaveText('Yes');
+  await expect(on('students_see_markup')).toHaveText('Yes');
   await expect(card.locator('.af-work-peek')).toContainText('Choose a File');
-  await card.locator('[data-field="after_due"][data-value="until"]').click();
-  await expect(card.locator('#af-accept-until')).toBeVisible();
   await card.locator('#af-accept-until').fill('2026-12-04');
   await card.locator('#af-accept-until').dispatchEvent('change');
-  await expect(on('after_due')).toHaveText(/^Until Dec\.? 4/);
+  await expect(card.locator('#af-accept-until')).toHaveValue('2026-12-04');
   await card.locator('[data-field="students_see_markup"][data-value="no"]').click();
   if (SHOTS) await page.screenshot({ path: SHOTS + '/S5-F1-assessment-form-1366.png', fullPage: true });
   await page.locator('[data-action="saveEditAssess"]').click();

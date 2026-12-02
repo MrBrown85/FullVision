@@ -171,17 +171,17 @@ describe('Filter and its chips', () => {
 });
 
 describe('the ⋯ menu', () => {
-  it('in the Grade view: Expand All and Bulk Edit, then Rubrics; Collapse All appears once a card is open', async () => {
+  it('in the Grade view: Expand All, Bulk Edit and Calendar, then Rubrics; Collapse All appears once a card is open', async () => {
     openAssignments(() => seed(), CID);
     await settled();
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     expect(document.querySelectorAll('.atb-more-wrap .assess-menu-sep').length).toBe(1);
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
-    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     click(document.querySelector('.atb-more-wrap [data-action="expandAllAssess"]'));
-    expect(moreItems()).toEqual(['Collapse All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     click(document.querySelector('.atb-more-wrap [data-action="collapseAllAssess"]'));
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
   });
 
   it('in Bulk Edit it holds Rubrics alone, and Done Editing returns to the Grade view', async () => {
@@ -205,10 +205,10 @@ describe('the ⋯ menu', () => {
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
     click(document.querySelector('.atb-more-wrap [data-action="expandAllAssess"]'));
     click(document.querySelector('.atb-more-wrap [data-action="collapseAllAssess"]'));
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     expect(iconless('.atb-more-wrap')).toEqual([]);
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
-    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
     expect(iconless('.atb-more-wrap')).toEqual([]);
     click(document.querySelector('.atb-more-wrap [data-alv-view="list"]'));
     expect(moreItems()).toEqual(['Rubrics']);

@@ -1154,7 +1154,9 @@ AS $function$
                               -- 2026120101: the six recording settings, read by the teacher's app with the others
                               'takes_recording', a.takes_recording, 'recording_minutes', a.recording_minutes,
                               'recording_minutes_per', a.recording_minutes_per, 'takes_link', a.takes_link,
-                              'self_groups', a.self_groups, 'self_group_max', a.self_group_max)
+                              'self_groups', a.self_groups, 'self_group_max', a.self_group_max,
+                              -- 2026120205: Photos and Text Editor, the two kinds of work not stored until now
+                              'takes_photos', a.takes_photos, 'takes_writing', a.takes_writing)
       from assessment a
      where a.id = p_assessment_id;
 $function$;
@@ -2777,6 +2779,11 @@ AS $function$
 -- is queued for deletion, as a page is. The queue deletes it again once its upload link has died, so an upload
 -- that lands late goes too.
 begin
+    -- 2026120203: a split's other half still plays this file: it stays. (Halves going in one statement are both
+    -- gone by the time this runs, so the file is queued once.)
+    if exists (select 1 from recording_part p where p.path = old.path) then
+        return null;
+    end if;
     insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
     values ('student-audio', old.path, old.course_id,
             coalesce(nullif(current_setting('fv.work_removal_reason', true), ''), 'row_deleted'),
@@ -3631,6 +3638,23 @@ AS $function$
      where jsonb_array_length(g.kept) > 0;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._term_last_day(p_terms jsonb, p_on date)
+ RETURNS date
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- (2026120204) The last day of the reporting term (course.reporting_terms) whose dates hold p_on. Null with
+    -- no day, no terms, or no term holding it. Two terms that both hold it: the lowest number, as the app's
+    -- reportingTermOn reads them. Until End of Term (after_due 'term') closes a piece on this day.
+    select e.ends
+      from jsonb_array_elements(case when jsonb_typeof(p_terms) = 'array' then p_terms else '[]'::jsonb end) t
+     cross join lateral (select public._fv_date(t->>'starts_on') as starts, public._fv_date(t->>'ends_on') as ends) e
+     where e.starts <= p_on and p_on <= e.ends
+     order by case when jsonb_typeof(t->'ordinal') = 'number' then (t->>'ordinal')::numeric end nulls last, e.ends, e.starts
+     limit 1;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text)
  RETURNS void
  LANGUAGE plpgsql
@@ -3911,8 +3935,10 @@ AS $function$
      -- 2026120101: a class's recordings count with its photos once they are stored (a part still uploading
      -- counts only against its student's own limits, so no one student's uploads can fill the class)
      cross join lateral (select u0.pages,
-                                u0.bytes + (select coalesce(sum(p.bytes), 0)
-                                              from recording_part p where p.course_id = p_course_id and p.status = 'ready')::bigint as bytes) u,
+                                u0.bytes + (select coalesce(sum(f.bytes), 0)
+                                              -- 2026120203: a file two parts play (a split) counts once
+                                              from (select distinct p.path, p.bytes from recording_part p
+                                                     where p.course_id = p_course_id and p.status = 'ready') f)::bigint as bytes) u,
            (select count(*) as pages,
                    coalesce(sum(coalesce((x->>'bytes')::bigint, _work_max_bytes()) + coalesce((x->>'thumb_bytes')::bigint, _work_max_bytes())), 0)::bigint as bytes
               from jsonb_array_elements(p_pages) x) n;
@@ -4076,6 +4102,25 @@ begin
     get diagnostics _n = row_count;
     return _n;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._work_takes(p_send text, p_photos boolean, p_writing boolean, p_recording boolean, p_link boolean)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- (2026120205) The five kinds of work a piece takes, each true or false, from its row's students_send,
+    -- takes_photos, takes_writing, takes_recording and takes_link: what the student page is told
+    -- (student_submit.work), what a send is held to (student_submit._kind_off) and what a save must leave at least
+    -- one of (set_assessment_student_work, set_assessment_recording). All false while the piece takes no work.
+    -- Files is students_send 'photos_files'. The table's assessment_takes_one_check is this rule written out.
+    select jsonb_build_object(
+               'photos', p_send <> 'nothing' and p_photos,
+               'files', p_send = 'photos_files',
+               'writing', p_send <> 'nothing' and p_writing,
+               'recording', p_send <> 'nothing' and p_recording,
+               'link', p_send <> 'nothing' and p_link);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._work_upload_json(p_submission_id uuid)
@@ -10074,6 +10119,9 @@ begin
     end if;
     return jsonb_build_object(
         'bucket', _work_bucket(),
+        -- 2026120205: this server keeps the five kinds of work (takes_photos, takes_writing); the app asks before
+        -- it sends one, and a class with no piece has no row to show it
+        'work_kinds', true,
         'course', (select jsonb_build_object('send_work', c.send_work, 'keep_photos_until', c.keep_photos_until)
                      from course c where c.id = p_course_id),
         'assessments', coalesce((
@@ -11975,8 +12023,10 @@ begin
         _bad := 'Counts must be best or latest.';
     elsif jsonb_typeof(p_quiz->'shows') <> 'string' or p_quiz->>'shows' not in ('grade', 'right', 'answers') then
         _bad := 'Shows must be grade, right or answers.';
-    elsif jsonb_typeof(p_quiz->'after_due') <> 'string' or p_quiz->>'after_due' not in ('keep', 'stop', 'until') then
-        _bad := 'After the due date must be keep, stop or until.';
+    -- 2026120204: term = until the last day of the reporting term that holds the piece's due date
+    -- (student_submit._quiz_window); no day is stored with it
+    elsif jsonb_typeof(p_quiz->'after_due') <> 'string' or p_quiz->>'after_due' not in ('keep', 'stop', 'until', 'term') then
+        _bad := 'After the due date must be keep, stop, until or term.';
     elsif (case when p_quiz->>'after_due' = 'until'
                 then jsonb_typeof(p_quiz->'accept_until') <> 'string' or p_quiz->>'accept_until' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                      or not pg_input_is_valid(p_quiz->>'accept_until', 'date')
@@ -12695,6 +12745,7 @@ declare
     _cached jsonb;
     _k      text;
     _a      assessment%rowtype;
+    _n      assessment%rowtype;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -12724,6 +12775,16 @@ begin
             using errcode = '22023';
     end if;
     select * into _a from assessment where id = p_assessment_id for update;
+    -- 2026120205: the piece as this save would leave it. While it takes work, at least one kind stays on
+    -- (public._work_takes; the table's assessment_takes_one_check), so the last one cannot be turned off here.
+    _n := jsonb_populate_record(_a, p_patch);
+    if _n.students_send <> 'nothing'
+       and not exists (select 1 from jsonb_each(public._work_takes(_n.students_send, _n.takes_photos, _n.takes_writing,
+                                                                   _n.takes_recording, _n.takes_link)) k
+                        where k.value = 'true'::jsonb) then
+        raise exception 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
+            using errcode = '22023';
+    end if;
     update assessment
        set takes_recording = case when p_patch ? 'takes_recording' then (p_patch->>'takes_recording')::boolean else takes_recording end,
            recording_minutes = case when p_patch ? 'recording_minutes' then (p_patch->>'recording_minutes')::int else recording_minutes end,
@@ -12757,6 +12818,7 @@ declare
     _a      assessment%rowtype;
     _after  text;
     _until  date;
+    _n      assessment%rowtype;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if not fv_owns_assessment(p_assessment_id) then
@@ -12768,7 +12830,10 @@ begin
         raise exception 'the patch must be an object' using errcode = '22023';
     end if;
     for _k in select jsonb_object_keys(p_patch) loop
-        if _k not in ('students_send', 'after_due', 'accept_until', 'group_work', 'students_see_markup') then
+        -- 2026120205: the four kinds of work that are true or false (Files is students_send 'photos_files').
+        -- takes_recording and takes_link are set_assessment_recording's too: here so all five change in one save.
+        if _k not in ('students_send', 'after_due', 'accept_until', 'group_work', 'students_see_markup',
+                      'takes_photos', 'takes_writing', 'takes_recording', 'takes_link') then
             raise exception 'unknown setting %', _k using errcode = '22023';
         end if;
     end loop;
@@ -12776,9 +12841,11 @@ begin
                                       or p_patch->>'students_send' not in ('nothing', 'photos', 'photos_files')) then
         raise exception 'students_send must be nothing, photos or photos_files' using errcode = '22023';
     end if;
+    -- 2026120204: term = until the last day of the reporting term that holds the due date, worked out when
+    -- read (student_submit._work_window); no day is stored with it
     if p_patch ? 'after_due' and (jsonb_typeof(p_patch->'after_due') <> 'string'
-                                  or p_patch->>'after_due' not in ('keep', 'until', 'stop')) then
-        raise exception 'after_due must be keep, until or stop' using errcode = '22023';
+                                  or p_patch->>'after_due' not in ('keep', 'until', 'stop', 'term')) then
+        raise exception 'after_due must be keep, until, stop or term' using errcode = '22023';
     end if;
     if p_patch ? 'group_work' and (jsonb_typeof(p_patch->'group_work') <> 'string'
                                    or p_patch->>'group_work' not in ('each', 'group')) then
@@ -12787,12 +12854,27 @@ begin
     if p_patch ? 'students_see_markup' and jsonb_typeof(p_patch->'students_see_markup') <> 'boolean' then
         raise exception 'students_see_markup must be true or false' using errcode = '22023';
     end if;
+    for _k in select unnest(array['takes_photos', 'takes_writing', 'takes_recording', 'takes_link']) loop
+        if p_patch ? _k and jsonb_typeof(p_patch->_k) <> 'boolean' then
+            raise exception '% must be true or false', _k using errcode = '22023';
+        end if;
+    end loop;
     if p_patch ? 'accept_until' and jsonb_typeof(p_patch->'accept_until') <> 'null'
        and (jsonb_typeof(p_patch->'accept_until') <> 'string' or _fv_date(p_patch->>'accept_until') is null) then
         raise exception 'accept_until must be a date, YYYY-MM-DD' using errcode = '22023';
     end if;
 
     select * into _a from assessment where id = p_assessment_id for update;
+    -- 2026120205: the piece as this save would leave it. While it takes work, at least one kind stays on
+    -- (public._work_takes; the table's assessment_takes_one_check).
+    _n := jsonb_populate_record(_a, p_patch - 'accept_until');
+    if _n.students_send <> 'nothing'
+       and not exists (select 1 from jsonb_each(public._work_takes(_n.students_send, _n.takes_photos, _n.takes_writing,
+                                                                   _n.takes_recording, _n.takes_link)) k
+                        where k.value = 'true'::jsonb) then
+        raise exception 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
+            using errcode = '22023';
+    end if;
     _after := case when p_patch ? 'after_due' then p_patch->>'after_due' else _a.after_due end;
     -- The date is kept only with "until"; any other choice drops it.
     _until := case when _after <> 'until' then null
@@ -12811,6 +12893,10 @@ begin
            group_work = case when p_patch ? 'group_work' then p_patch->>'group_work' else group_work end,
            students_see_markup = case when p_patch ? 'students_see_markup' then (p_patch->>'students_see_markup')::boolean
                                       else students_see_markup end,
+           takes_photos = _n.takes_photos,
+           takes_writing = _n.takes_writing,
+           takes_recording = _n.takes_recording,
+           takes_link = _n.takes_link,
            updated_at = now()
      where id = p_assessment_id;
     _cached := _assessment_work_json(p_assessment_id);
@@ -15173,6 +15259,43 @@ AS $function$
     end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- (2026120205) Whether a send carries a kind of work its piece does not take. p_takes is public._work_takes'
+-- answer; p_pages the send's pages; p_writing whether it carries writing. A page may say where it came from:
+-- 'photo' needs Photos; 'pdf' needs Files; 'word' (a page made inside the Word-file flow) needs Text Editor, as
+-- the writing it comes with does, whatever Photos and Files say. A page that does not say needs Photos or Files:
+-- a PDF reaches the server as pictures of its pages, so only the phone knows which it was. Any other word for
+-- `from` is the caller's bug (22023). A file sent as it is (file_start) and a Word file's original
+-- (original_start) are not asked about here: they are taken whatever the ticks say until the student page follows
+-- them (docs/plans/student-work-card-plan.md, slice D2).
+declare
+    _p    jsonb;
+    _from text;
+begin
+    if coalesce(p_writing, false) and not (p_takes->>'writing')::boolean then
+        return true;
+    end if;
+    for _p in select x from jsonb_array_elements(case when jsonb_typeof(p_pages) = 'array' then p_pages else '[]'::jsonb end) x loop
+        _from := case when jsonb_typeof(_p) = 'object' and jsonb_typeof(_p->'from') <> 'null' then _p->>'from' end;
+        if _from is not null and (jsonb_typeof(_p->'from') <> 'string' or _from not in ('photo', 'pdf', 'word')) then
+            raise exception 'a page is from photo, pdf or word' using errcode = '22023';
+        end if;
+        if not (case _from when 'photo' then (p_takes->>'photos')::boolean
+                           when 'pdf' then (p_takes->>'files')::boolean
+                           when 'word' then (p_takes->>'writing')::boolean
+                           else (p_takes->>'photos')::boolean or (p_takes->>'files')::boolean end) then
+            return true;
+        end if;
+    end loop;
+    return false;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._listed(p_assessment public.assessment, p_today date)
  RETURNS boolean
  LANGUAGE sql
@@ -15412,14 +15535,20 @@ AS $function$
     -- closed are read as _work_window reads Student Work's, from the quiz's own after_due and accept_until.
     select jsonb_build_object(
                'tries', z.tries,
+               -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
+               -- due date, or no term holding it, t.ends is null and the quiz stays open.
                'open', case z.after_due when 'until' then d.today <= z.accept_until
                                         when 'stop' then a.due_date is null or d.today <= a.due_date
+                                        when 'term' then t.ends is null or d.today <= t.ends
                                         else true end,
-               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date end)
+               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date
+                                             when 'term' then t.ends end)
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select case when z.after_due = 'term'
+                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
      where a.id = p_assessment_id and a.course_id = p_course_id and a.score_mode <> 'dibels'
        and a.collab_mode = 'none' and student_submit._listed(a, d.today);
 $function$;
@@ -15507,7 +15636,9 @@ begin
         return jsonb_build_object('error', 'not_found');
     end if;
     _no := case when not _c.send_work then 'send_off'
-                when _a.students_send = 'nothing' or not (_a.takes_recording or _a.takes_link) then 'not_taking_work' end;
+                when _a.students_send = 'nothing' then 'not_taking_work'
+                -- 2026120205: the piece takes work, but neither a recording nor a link
+                when not (_a.takes_recording or _a.takes_link) then 'kind_off' end;
     return jsonb_build_object('card_id', _in->'card_id', 'course_id', _c.id, 'refusal', _no,
                               'takes_recording', _a.takes_recording and _a.students_send <> 'nothing',
                               'takes_link', _a.takes_link and _a.students_send <> 'nothing',
@@ -15905,6 +16036,13 @@ begin
         end if;
     end if;
 
+    -- 2026120205: pages or writing of a kind the piece does not take are refused here, before anything is
+    -- stored. A file sent as it is (file_start, no pages and no writing) is not asked about: slice D2.
+    if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
+                 p_pages, p_draft_rev is not null) then
+        return jsonb_build_object('ok', false, 'error', 'kind_off');
+    end if;
+
     -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then
         _took := public._writing_take(p_enrollment_id, _a.id, p_draft_rev);
@@ -16046,7 +16184,7 @@ AS $function$
         select 262144::bigint * greatest(0, t.links_to - (public._take_landed(t)->>'count')::int)
           from recording_take t where t.enrollment_id = p_enrollment_id and t.links_at > now() - interval '2 hours 10 minutes'
         union all
-        select p.declared_bytes from recording_part p where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour'
+        select p.declared_bytes from recording_part p where p.enrollment_id = p_enrollment_id and p.file_id is null and p.created_at > now() - interval '1 hour'
     ) x;
 $function$;
 
@@ -16347,14 +16485,20 @@ CREATE OR REPLACE FUNCTION student_submit._work_window(p_assessment_id uuid)
 AS $function$
     select jsonb_build_object(
                'listed', student_submit._listed(a, d.today),
-               'closes_on', case a.after_due when 'until' then a.accept_until when 'stop' then a.due_date end,
+               -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
+               -- due date, or no term holding it, t.ends is null and the piece is Keep Accepting.
+               'closes_on', case a.after_due when 'until' then a.accept_until when 'stop' then a.due_date
+                                             when 'term' then t.ends end,
                'open', case a.after_due when 'until' then d.today <= a.accept_until
                                         when 'stop' then a.due_date is null or d.today <= a.due_date
+                                        when 'term' then t.ends is null or d.today <= t.ends
                                         else true end,
                'late', a.due_date is not null and d.today > a.due_date)
       from assessment a
       join course c on c.id = a.course_id
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select case when a.after_due = 'term'
+                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
      where a.id = p_assessment_id;
 $function$;
 
@@ -18215,7 +18359,8 @@ begin
         return jsonb_build_object('ok', true, 'replayed', true, 'submission_id', _l.submission_id, 'url', _l.url, 'at', _l.added_at);
     end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
-    if not (_ctx->>'takes_link')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    -- 2026120205: the piece takes work (a recording), but not a link
+    if not (_ctx->>'takes_link')::boolean then return jsonb_build_object('ok', false, 'error', 'kind_off'); end if;
     if not (_ctx->>'open')::boolean then
         return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
     end if;
@@ -18253,7 +18398,7 @@ begin
     _m := _rec_members(p_assessment_id, p_enrollment_id);
     _sub := _rec_sent(p_assessment_id, _m);
     return jsonb_build_object('ok', true, 'bucket', 'student-audio', 'parts', coalesce((
-        select jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'mime', p.mime) order by p.position, p.created_at, p.id)
+        select jsonb_agg(jsonb_build_object('id', p.id, 'path', p.path, 'mime', p.mime, 'file', coalesce(p.file_id, p.id)) order by p.position, p.created_at, p.id)
           from recording_part p
          where p.status = 'ready'
            and ((p.assessment_id = p_assessment_id and p.enrollment_id = any (_m) and p.removed_at is null)
@@ -18458,6 +18603,98 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.rec_part_split(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_at integer, p_request_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+-- Split Here (2026120203): the part splits at p_at, milliseconds into its file. The first half keeps its id, name and
+-- place, and what was kept before p_at; the second is a new part right after it, keeping the rest, playing the same
+-- file (file_id). Nothing is uploaded, cut or copied. Only the student who recorded the part, while the piece is
+-- open and the recording not sent; p_at inside a kept range with a second of kept sound on each side. The same
+-- request again answers the same two parts.
+declare
+    _a     uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
+    _ctx   jsonb;
+    _m     uuid[];
+    _p     recording_part%rowtype;
+    _n     recording_part%rowtype;
+    _first jsonb;
+    _rest  jsonb;
+    _order uuid[];
+    _at    int;
+    _lim   jsonb;
+begin
+    if p_request_id is null or p_at is null or p_at not between 1 and 10800000 then
+        raise exception 'a split is a part, a moment of its file (at most 3 hours) and a request id' using errcode = '22023';
+    end if;
+    if p_part_id is null or _a is null then
+        _ctx := _send_session(p_session_token, p_enrollment_id);
+        return jsonb_build_object('ok', false, 'error', coalesce(_ctx->>'error', 'not_found'));
+    end if;
+    _ctx := _rec_ctx(p_session_token, p_enrollment_id, _a, true);
+    if _ctx ? 'error' then return jsonb_build_object('ok', false, 'error', _ctx->>'error'); end if;
+    _m := _rec_members(_a, p_enrollment_id);
+    select * into _p from recording_part where id = p_part_id and enrollment_id = any (_m) and removed_at is null for update;
+    if _p.id is null then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+    -- The same request again: the two parts it made, as they are now.
+    select * into _n from recording_part where enrollment_id = p_enrollment_id and request_id = p_request_id;
+    if found then
+        if _n.file_id is distinct from coalesce(_p.file_id, _p.id) then
+            raise exception 'that request id was used for something else' using errcode = '22023';
+        end if;
+        return jsonb_build_object('ok', true, 'replayed', true, 'part', _rec_part_json(_p), 'second', _rec_part_json(_n),
+                                  'order', to_jsonb(array(select p.id from recording_part p
+                                                           where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null
+                                                           order by p.position, p.created_at, p.id)));
+    end if;
+    if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
+    -- Changes, like a send, only while the piece is open.
+    if not (_ctx->>'open')::boolean then
+        return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
+    end if;
+    if _rec_locked(_a, _m) then return jsonb_build_object('ok', false, 'error', 'already_sent'); end if;
+    -- A split changes what is kept: only the student who recorded the part (rec_part_update's rule).
+    if _p.enrollment_id <> p_enrollment_id then return jsonb_build_object('ok', false, 'error', 'not_yours'); end if;
+    if _p.status <> 'ready' then return jsonb_build_object('ok', false, 'error', 'uploading'); end if;
+    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at). p_at is inside a
+    -- kept range, with at least a second of kept sound on each side (kept time, not file time).
+    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
+                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
+    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
+                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
+    if public._rec_kept_ms(coalesce(_first, '[]'::jsonb)) < 1000 or public._rec_kept_ms(coalesce(_rest, '[]'::jsonb)) < 1000
+       or not exists (select 1 from jsonb_array_elements(_p.keep) r where p_at between (r->>0)::int and (r->>1)::int) then
+        return jsonb_build_object('ok', false, 'error', 'bad_split');
+    end if;
+    _lim := _write_limit((_ctx->>'card_id')::uuid, 'recording', 600);
+    if _lim is not null then return _lim; end if;
+    if (select count(*) from recording_part p where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null) >= 60 then
+        return jsonb_build_object('ok', false, 'error', 'too_many_parts');
+    end if;
+    insert into recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, peaks, speakers, mime,
+                                declared_bytes, bytes, sha256, status, path, file_id, request_id, created_at, updated_at, ready_at)
+    values (gen_random_uuid(), _p.course_id, _p.assessment_id, _p.enrollment_id, _p.position, null, _p.ms, _rest, _p.peaks,
+            _p.speakers, _p.mime, _p.declared_bytes, _p.bytes, _p.sha256, 'ready', _p.path, coalesce(_p.file_id, _p.id),
+            p_request_id, _p.created_at, now(), now())
+    returning * into _n;
+    update recording_part set keep = _first, updated_at = now() where id = _p.id returning * into _p;
+    -- The second half right after the first; the group's parts numbered again 1, 2, 3 (as rec_part_move does).
+    _order := array(select p.id from recording_part p
+                     where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null and p.id <> _n.id
+                     order by p.position, p.created_at, p.id);
+    _at := array_position(_order, _p.id);
+    _order := _order[1:_at] || _n.id || _order[_at + 1:];
+    update recording_part p set position = x.n
+      from unnest(_order) with ordinality as x(id, n)
+     where p.id = x.id and p.position is distinct from x.n::int;
+    select * into _n from recording_part where id = _n.id;
+    return jsonb_build_object('ok', true, 'replayed', false, 'part', _rec_part_json(_p), 'second', _rec_part_json(_n),
+                              'order', to_jsonb(_order));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.rec_part_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_name text, p_ms integer, p_peaks jsonb, p_mime text, p_bytes bigint, p_request_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -18488,7 +18725,8 @@ begin
                                   'finish_by', _p.created_at + _work_hold(), 'part', _rec_part_json(_p));
     end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
-    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    -- 2026120205: the piece takes work (a link), but not a recording
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'kind_off'); end if;
     if not (_ctx->>'open')::boolean then
         return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
     end if;
@@ -18507,7 +18745,7 @@ begin
         return jsonb_build_object('ok', false, 'error', 'too_many_uploading');
     end if;
     if p_bytes + (select coalesce(sum(p.declared_bytes), 0) from recording_part p
-                   where p.enrollment_id = p_enrollment_id and p.created_at > now() - interval '1 hour') > 1073741824 then
+                   where p.enrollment_id = p_enrollment_id and p.file_id is null and p.created_at > now() - interval '1 hour') > 1073741824 then
         return jsonb_build_object('ok', false, 'error', 'too_many',
                                   'retry_after_s', greatest(1, ceil(extract(epoch from (
                                       (select min(p.created_at) from recording_part p where p.enrollment_id = p_enrollment_id
@@ -18648,7 +18886,8 @@ begin
                                   'late', _r.is_late, 'parts', jsonb_array_length(_r.parts), 'ms', _r.ms);
     end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
-    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    -- 2026120205: the piece takes work (a link), but not a recording
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'kind_off'); end if;
     if not (_ctx->>'open')::boolean then
         return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
     end if;
@@ -18884,7 +19123,8 @@ begin
         return jsonb_build_object('ok', false, 'error', 'gone');
     end if;
     if _ctx->>'refusal' is not null then return jsonb_build_object('ok', false, 'error', _ctx->>'refusal'); end if;
-    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'not_taking_work'); end if;
+    -- 2026120205: the piece takes work (a link), but not a recording
+    if not (_ctx->>'takes_recording')::boolean then return jsonb_build_object('ok', false, 'error', 'kind_off'); end if;
     if not (_ctx->>'open')::boolean then
         return jsonb_build_object('ok', false, 'error', 'work_closed', 'closed_on', _ctx->'closes_on');
     end if;
@@ -19457,6 +19697,13 @@ begin
                          (select max(s.version) from submission s
                            where s.assessment_id = _a.id and s.enrollment_id = p_enrollment_id and s.state = 'sent') + 1,
                          _r.first_version + 1);
+
+    -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
+    -- anything is stored.
+    if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
+                 p_pages, p_draft_rev is not null) then
+        return jsonb_build_object('ok', false, 'error', 'kind_off');
+    end if;
 
     -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then
@@ -20296,6 +20543,9 @@ begin
             select jsonb_agg(jsonb_build_object(
                        'id', a.id,
                        'students_send', a.students_send,
+                       -- 2026120205: the five kinds of work the piece takes, each true or false
+                       'takes', public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
+                                                   a.takes_link),
                        -- can work be sent for it right now
                        'open', _course.send_work and a.students_send <> 'nothing' and (w.j->>'open')::boolean,
                        'closes_on', w.j->'closes_on',

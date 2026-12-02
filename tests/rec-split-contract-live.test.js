@@ -1,0 +1,70 @@
+/**
+ * Split Here's contract (tests/helpers/rec-split-contract.js) against the live half: RecData (s/rec-data.js,
+ * s/rec-shape.js) over s/rec-data-live.js, asking the real student-submit handler (handler.ts, recording-routes.ts,
+ * rec-shape.ts), whose database and bucket answer as migrations/2026120203_split_recording_part.sql does
+ * (tests/helpers/fake-rec-database.js). The same suite the Demo half passes, so Edit a Part's split works live.
+ */
+import { afterEach, beforeAll, describe, vi } from 'vitest';
+import { readFileSync } from 'fs';
+import { runInThisContext } from 'vm';
+import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
+import { tokensAtTheDatabase } from './helpers/session-hash.js';
+import { fakeRecWorld } from './helpers/fake-rec-database.js';
+import { describeSplitContract } from './helpers/rec-split-contract.js';
+
+const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const makeHandler = tokensAtTheDatabase(makeRealHandler);
+const URL_ = 'https://x.supabase.co/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
+const PHONE = 's'.repeat(64);
+
+describe('Split Here, the live half through the real edge function', () => {
+  beforeAll(() => {
+    [
+      's/rec-data-files.js',
+      's/rec-data-split.js',
+      's/rec-data.js',
+      's/rec-shape.js',
+      's/rec-words.js',
+      's/rec-data-live.js',
+    ].forEach(load);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  describeSplitContract(async () => {
+    location.hash = '';
+    const world = fakeRecWorld();
+    const handle = makeHandler({ region: 'ca-central-1', ipKey: 'k', store: world.store, db: world.db, log: () => {} });
+    window.StudentPage = {
+      askClass: async (route, body) => {
+        const res = await handle(
+          new Request(URL_, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              origin: 'https://fullvision.ca',
+              'cf-connecting-ip': '203.0.113.7',
+            },
+            body: JSON.stringify(Object.assign({ route, session: PHONE, enrollment_id: world.me }, body)),
+          }),
+        );
+        return res.json();
+      },
+    };
+    vi.stubGlobal('fetch', async () => new Response(new Blob(['RIFF'], { type: 'audio/webm' }), { status: 200 }));
+    const D = window.RecData;
+    return {
+      D,
+      aid: world.piece,
+      async start() {
+        return { mine: world.stored(world.me), partners: world.stored(world.partner) };
+      },
+      async record() {
+        // A new part, recorded and stored, sits at the end (rec-part-start's place).
+        return world.stored(world.me, 15000);
+      },
+      fileOf: async pid => world.pathOf(pid),
+      kept: async path => world.kept(path),
+      send: () => D.send(world.piece, {}),
+    };
+  });
+});

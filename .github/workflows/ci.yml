@@ -82,6 +82,12 @@ jobs:
       - name: Check for undefined names in the covered files
         run: npm run lint:ratchet
 
+      # Fails on a page tag or import that names a file in the wrong case. A
+      # Mac's file system ignores case and Linux's does not
+      # (scripts/check-file-case.mjs).
+      - name: Check file name case
+        run: node scripts/check-file-case.mjs
+
       # Type checks on the files that start with // @ts-check (the list is in
       # tsconfig.json). JSDoc only: no TypeScript files, no build step.
       # A type error fails the job.

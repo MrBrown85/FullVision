@@ -93,6 +93,12 @@ describe('with the quizzes switch on, in Demo Mode', () => {
 
   const page = { student_page_enabled: true, return_grades: 'on_return' };
   const mount = () => document.getElementById('quiz-mount');
+  /* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.js, newQuiz): the
+     quiz answer left the Student Work card (docs/plans/student-work-card-plan.md, call 3). */
+  const pickQuiz = () => {
+    if (document.querySelector('.af-card-work')) AssignFormWork._setFormWork('students_send', 'quiz');
+    else QuizBuilder.takeAnswer('quiz', null, () => {});
+  };
   const model = () => QuizBuilder._model();
   const q = i => model().qs[i];
   const edit = k => mount().querySelector('.quiz-edit[data-k="' + k + '"]');
@@ -127,7 +133,7 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     tick(form().querySelector('.af-tag-cb[value="' + T1 + '"]'), true);
     tick(form().querySelector('.af-tag-cb[value="' + T2 + '"]'), true);
     await settled();
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
   }
 
@@ -166,37 +172,45 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     type(edit(q(3).k).querySelector('.quiz-prompt'), 'What would you test next?');
   }
 
-  it('the Student Work card: with Send Work off, No and They Answer a Quiz of its own', async () => {
+  it('with Send Work off: no Student Work card and no quiz answer; New Quiz makes the form a quiz', async () => {
     await openNew(seedWith(page));
     expect(form().querySelector('.af-card-work')).toBeNull();
-    const own = mount().querySelector('.quiz-work');
-    expect(Array.from(own.querySelectorAll('.seg-btn')).map(b => b.textContent)).toEqual(['No', 'They Answer a Quiz']);
-    expect(own.querySelector('[aria-checked="true"]').textContent).toBe('No');
+    expect(mount().querySelector('.quiz-work')).toBeNull();
+    expect(mount().querySelector('[data-quiz-act="answer"]')).toBeNull();
+    expect(mount().querySelector('.quiz-card')).toBeNull();
+    pickQuiz();
+    await settled();
+    expect(mount().querySelector('.quiz-card')).not.toBeNull();
+    // Once a student has answered a question, Remove Quiz is not offered: the server keeps a started quiz.
+    QuizBuilder._model().qs[0].answered = true;
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    expect(mount().querySelector('.quiz-card')).not.toBeNull();
+    expect(mount().querySelector('.quiz-remove')).toBeNull();
+    QuizBuilder._model().qs[0].answered = false;
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    click(mount().querySelector('[data-quiz-act="preview"]'));
+    // Before any answer, Remove Quiz on the card takes it off again.
+    expect(mount().querySelector('.quiz-remove').textContent).toBe('Remove Quiz');
+    click(mount().querySelector('.quiz-remove'));
+    await settled();
     expect(mount().querySelector('.quiz-card')).toBeNull();
   });
 
-  it('with Send Work on, the fourth answer; Students Send stays Nothing for a quiz', async () => {
+  it('with Send Work on: no quiz answer on the card; a quiz hides the card and Students Send stays Nothing', async () => {
     await openNew(() => {
       seedWith(page)();
       setCourseSendWork(CID, { send_work: true });
     });
     const answers = () => Array.from(form().querySelectorAll('[data-field="students_send"]'));
-    expect(answers().map(b => b.textContent)).toEqual([
-      'No',
-      'Yes, Photos',
-      'Yes, Photos or PDFs',
-      'They Answer a Quiz',
-    ]);
-    expect(mount().querySelector('.quiz-work')).toBeNull();
-    click(form().querySelector('[data-field="students_send"][data-value="photos"]'));
-    click(form().querySelector('[data-field="students_send"][data-value="quiz"]'));
+    expect(answers().map(b => b.textContent)).toEqual(['No', 'Yes']);
+    click(form().querySelector('[data-field="students_send"][data-value="yes"]'));
+    pickQuiz();
     await settled();
-    const on = form().querySelector('[data-field="students_send"][aria-checked="true"]');
-    expect(on.textContent).toBe('They Answer a Quiz');
-    expect(document.activeElement).toBe(on);
     expect(mount().querySelector('.quiz-card')).not.toBeNull();
-    // The photo questions go: a quiz piece takes no photos.
-    expect(form().querySelectorAll('.af-card-work [data-work-row]').length).toBe(1);
+    // The Student Work card is out of view while the piece is a quiz.
+    expect(form().querySelector('.af-card-work').hidden).toBe(true);
+    expect(form().querySelectorAll('.af-card-work .af-sw-row').length).toBe(0);
     const title = form().querySelector('#af-title');
     title.value = 'Quick Check';
     fire(title, 'input');
@@ -391,6 +405,41 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(QuizBuilder._payload()).toMatchObject({ after_due: 'until', accept_until: last });
     // The Student Work card's own question is untouched by the quiz's.
     expect(form().querySelector('#af-accept-until')).toBeNull();
+  });
+
+  it('Until End of Term is not offered on the Quiz card, and a quiz that holds it keeps it', async () => {
+    await newQuiz();
+    writeQuiz();
+    const due = form().querySelector('#af-due').value;
+    const values = () => Array.from(mount().querySelectorAll('[data-action="quizAfterDue"]')).map(b => b.dataset.value);
+    const line = () => mount().querySelector('#quiz-closes').textContent;
+    // A term holds the due date: the form's own row would offer the choice; the card's side has no room for four.
+    const ends = _weekAfterForTest(_weekAfterForTest(due));
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 1', starts_on: '2000-01-01', ends_on: ends }]),
+    ).toBeNull();
+    expect(afterDueChoices(CID, due, 'keep', ends).map(c => c.value)).toEqual(['keep', 'term', 'until', 'stop']);
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="keep"]'));
+    expect(values()).toEqual(['keep', 'until', 'stop']);
+    click(form().querySelector('.af-actions .btn-primary'));
+    await settled();
+    const made = getAssessments(CID).find(a => a.title === 'Food Webs Check');
+    // The quiz set to it some other way (the server takes it since 2026120204).
+    await reopen(made.id);
+    const held = QuizBuilder._payload();
+    const set = Object.assign(held, { after_due: 'term', accept_until: null });
+    expect(QuizData.save(CID, made.id, set, made.tagIds || []).ok).toBe(true);
+    await reopen(made.id);
+    expect(values()).toEqual(['keep', 'until', 'stop']);
+    expect(mount().querySelector('[data-action="quizAfterDue"][aria-checked="true"]')).toBeNull();
+    expect(line()).toBe(
+      'Students see it once you assign it. It stays open until ' + formatShortDate(ends) + ', when the term ends.',
+    );
+    expect(mount().querySelector('.af-work-term-day')).toBeNull();
+    // Saved again untouched, it is still Until End of Term; another answer chosen replaces it.
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'term', accept_until: null });
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="stop"]'));
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'stop', accept_until: null });
   });
 
   it.each([

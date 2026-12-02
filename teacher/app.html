@@ -29,8 +29,13 @@
     <link rel="stylesheet" href="/teacher/dash-inbox-rollcall.css" />
     <link rel="stylesheet" href="/teacher/dash-inbox-targets.css" />
     <link rel="stylesheet" href="/teacher/assignments.css" />
+    <link rel="stylesheet" href="/teacher/assign-list-work.css" />
+    <link rel="stylesheet" href="/teacher/student-list-keep.css" />
     <link rel="stylesheet" href="/teacher/assign-audio.css" />
-    <link rel="stylesheet" href="/teacher/assign-form-rec.css" />
+    <link rel="stylesheet" href="/teacher/assign-calendar.css" />
+    <link rel="stylesheet" href="/teacher/assign-calendar-edit.css" />
+    <link rel="stylesheet" href="/teacher/assign-calendar-menus.css" />
+    <link rel="stylesheet" href="/teacher/assign-form-card.css" />
     <link rel="stylesheet" href="/teacher/grader.css" />
     <link rel="stylesheet" href="/teacher/grader-audio.css" />
     <link rel="stylesheet" href="/teacher/grader-audio-group.css" />
@@ -121,6 +126,7 @@
     <script src="/vendor/supabase.min.js"></script>
     <script src="/shared/supabase.js"></script>
     <script src="/shared/constants.js"></script>
+    <script src="/shared/line-icons-more.js"></script>
     <script src="/shared/reporting-term-presets.js"></script>
     <script src="/shared/data-utilities.js"></script>
     <script src="/shared/data.js"></script>
@@ -135,7 +141,10 @@
     <script src="/shared/data-student-records.js"></script>
     <script src="/shared/data-student-cards.js"></script>
     <script src="/shared/data-work-until.js"></script>
+    <script src="/shared/data-work-kinds.js"></script>
     <script src="/shared/data-student-work.js"></script>
+    <script src="/shared/data-assessment-dates.js"></script>
+    <script src="/shared/late-work.js"></script>
     <script src="/shared/data-teacher-writing.js"></script>
     <script src="/shared/data-handout-files.js"></script>
     <script src="/shared/data-feedback-live.js"></script>
@@ -279,6 +288,8 @@
     <script src="/s/send-word-view.js"></script>
     <script src="/s/send-word-keep.js"></script>
     <script src="/s/send-word.js"></script>
+    <script src="/s/send-ways.js"></script>
+    <script src="/s/send-ways-held.js"></script>
     <script src="/s/send.js"></script>
     <script src="/teacher/preview-student.js"></script>
     <script src="/teacher/view-as-student.js"></script>
@@ -395,7 +406,28 @@
     <script src="/teacher/assign-show.js"></script>
     <script src="/teacher/assign-toolbar.js"></script>
     <script src="/teacher/grade-change.js"></script>
+    <script src="/teacher/assign-list-work.js"></script>
+    <script src="/teacher/student-list-keep.js"></script>
+    <script src="/teacher/assign-list-bulk.js"></script>
     <script src="/teacher/assign-list.js"></script>
+    <script src="/teacher/assign-calendar-layout.js"></script>
+    <script src="/teacher/assign-calendar-draw.js"></script>
+    <script src="/teacher/assign-calendar-form.js"></script>
+    <script src="/teacher/assign-calendar-rules.js"></script>
+    <script src="/teacher/assign-calendar-bars.js"></script>
+    <script src="/teacher/assign-calendar-save.js"></script>
+    <script src="/teacher/assign-calendar-edit.js"></script>
+    <script src="/teacher/assign-calendar-selbar.js"></script>
+    <script src="/teacher/assign-calendar-drag.js"></script>
+    <script src="/teacher/assign-calendar-events.js"></script>
+    <script src="/teacher/assign-calendar-keep.js"></script>
+    <script src="/teacher/assign-calendar-menu.js"></script>
+    <script src="/teacher/assign-calendar-actions.js"></script>
+    <script src="/teacher/assign-calendar-act.js"></script>
+    <script src="/teacher/assign-calendar-days.js"></script>
+    <script src="/teacher/assign-calendar-new.js"></script>
+    <script src="/teacher/assign-calendar-menu-events.js"></script>
+    <script src="/teacher/assign-calendar.js"></script>
     <script src="/teacher/rubric-words.js"></script>
     <script src="/teacher/assign-draft.js"></script>
     <script src="/teacher/assessment-type-field.js"></script>
@@ -405,6 +437,9 @@
     <script src="/teacher/assign-form-tips.js"></script>
     <script src="/teacher/assign-form.js"></script>
     <script src="/teacher/assign-form-rec.js"></script>
+    <script src="/teacher/assign-form-card.js"></script>
+    <script src="/teacher/assign-form-peek.js"></script>
+    <script src="/teacher/assign-form-groups.js"></script>
     <script src="/teacher/assign-form-work.js"></script>
     <script src="/teacher/assign-form-helpers.js"></script>
     <script src="/teacher/assign-form-checks.js"></script>

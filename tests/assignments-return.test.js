@@ -425,6 +425,11 @@ describe('with the build switch off the Assignments page is what it was', () => 
   // of the list is still what it was.
   const CHANGE_GROUPS =
     /<button type="button" role="menuitem" class="assess-menu-item team-menu-change" data-team-act="change"[^>]*><svg[^>]*>[\s\S]*?<\/svg><span>Change Groups<\/span><\/button>/g;
+  // Added on purpose (Colin, Dec 1 2026: "Build it", docs/plans/assignments-calendar-plan.md, slice B4): Calendar,
+  // in the toolbar's ⋯ menu beside Bulk Edit, now that the calendar is on for every teacher. It is taken out before
+  // comparing, so every other byte of the toolbar is still what it was.
+  const CALENDAR =
+    /<button type="button" role="menuitem" class="assess-menu-item"\s+data-acal="open">[\s\S]*?<\/button>/g;
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
@@ -439,6 +444,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
         .replace(NEW_QUIZ, '')
         .replace(VIEW_AS, '')
         .replace(CHANGE_GROUPS, '')
+        .replace(CALENDAR, '')
         .replace(PILL, '<span$1</span>')
         .replace(DRAG, ' draggable="true" data-$1-drag="');
       stripped[name] = EMPTY_NEW_MENU.test(html) ? html.replace(EMPTY_NEW_MENU, '').replace(' atb-split', '') : html;

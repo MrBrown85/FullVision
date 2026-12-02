@@ -14,26 +14,6 @@
     if ('_weekAfter' in h) _weekAfter = h._weekAfter;
   }
 
-  var WORK_SEND = [
-    { value: 'nothing', label: 'Nothing' },
-    { value: 'photos', label: 'Photos' },
-    { value: 'photos_files', label: 'Photos and Files' },
-  ];
-  var WORK_GROUP = [
-    { value: 'each', label: 'Each Student' },
-    { value: 'group', label: 'One per Group' },
-  ];
-  var WORK_MARKUP = [
-    { value: 'yes', label: 'Yes' },
-    { value: 'no', label: 'No' },
-  ];
-
-  function _hasChoice(list, value) {
-    return list.some(function (c) {
-      return c.value === value;
-    });
-  }
-
   function _formWorkOffered(cid) {
     return (
       typeof CmStudentPage !== 'undefined' &&
@@ -55,6 +35,9 @@
           students_see_markup: true,
         };
     return AssignFormRec.seed(w, {
+      // Who Sends the Work? is off the form: group work is shared (plan, call 5); a stored Each Student stays.
+      _collabWas: assess ? assess.collaboration || 'individual' : null,
+      _dueWas: assess ? String(assess.dueDate || '').slice(0, 10) : '',
       students_send: w.students_send,
       after_due: w.after_due,
       accept_until: w.accept_until,
@@ -123,76 +106,24 @@
     );
   }
 
-  // html-safe: built from fixed labels, esc'd dates and the form's own values
+  /* The card (docs/plans/student-work-card-plan.md): rows in assign-form-card.js; a quiz's card stays out of view. */
+  // html-safe: built by AssignFormCard.listHtml and _workPeekHtml, which escape every value
   function _formWorkCardHtml(cid) {
     var w = pageState._formWork;
+    if (window.QuizBuilder && QuizBuilder.picked()) return '<section class="af-card af-card-work" hidden></section>';
     var dueEl = /** @type {any} */ (document.getElementById('af-due'));
-    var due = dueEl ? dueEl.value || '' : pageState._formSeedDue;
-    var sending = w.students_send !== 'nothing';
     var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
-    var until = w.accept_until || _formWorkUntilDefault(cid);
-    var rows = [];
-    rows.push(
-      _formWorkRowHtml(
-        'students_send',
-        'Do Students Send You Their Work?',
-        w.students_send === 'photos_files' ? 'PDFs become pages, so Mark Up works on them.' : '',
-        function (id) {
-          return _formWorkSegHtml(
-            'students_send',
-            id,
-            [
-              { value: 'nothing', label: 'No' },
-              { value: 'photos', label: 'Yes, Photos' },
-              { value: 'photos_files', label: 'Yes, Photos or PDFs' },
-            ].concat(window.QuizBuilder ? QuizBuilder.answers(cid) : []),
-            window.QuizBuilder ? QuizBuilder.chosen(w.students_send) : w.students_send,
-          );
-        },
-      ),
-    );
-    // With no due date there is nothing to be late for.
-    if (sending && due) rows.push(_afterDueRowHtml(due, w.after_due, until));
-    if (sending && collab !== 'individual' && (_formWorkDemo() || _formWorkLive()))
-      rows.push(
-        _formWorkRowHtml('group_work', 'Who Sends the Work?', '', function (id) {
-          return _formWorkSegHtml(
-            'group_work',
-            id,
-            [
-              { value: 'group', label: collab === 'pair' ? 'One for the Pair' : 'One for the Group' },
-              { value: 'each', label: 'Each Student' },
-            ],
-            w.group_work,
-          );
-        }),
-      );
-    if (sending && (_formWorkDemo() || _formWorkLive()))
-      rows.push(
-        _formWorkRowHtml(
-          'students_see_markup',
-          'Do Students See What You Write on Their Work?',
-          'The ticks, notes and drawings you add to their photos while you assess.',
-          function (id) {
-            return _formWorkSegHtml(
-              'students_see_markup',
-              id,
-              [
-                { value: 'yes', label: 'Yes, When You Return It' },
-                { value: 'no', label: 'No' },
-              ],
-              w.students_see_markup ? 'yes' : 'no',
-            );
-          },
-        ),
-      );
+    var list = AssignFormCard.listHtml(w, {
+      due: dueEl ? dueEl.value || '' : pageState._formSeedDue,
+      collab: collab,
+      markup: _formWorkDemo() || _formWorkLive(),
+      cid: cid,
+    });
     return (
       '<section class="af-card af-card-work" aria-labelledby="af-work-title">' +
       '<div class="af-card-head"><span class="af-card-title" id="af-work-title">Student Work</span></div>' +
       '<div class="af-work-body">' +
-      '<div class="af-work-list">' +
-      AssignFormRec.rows(rows, cid, w, collab).join('') +
-      '</div>' +
+      list +
       '<div class="af-work-peek" id="af-work-peek">' +
       _workPeekHtml(cid) +
       '</div>' +
@@ -201,29 +132,22 @@
     );
   }
 
-  /* Can Students Send After <due>?: Keep Accepting, Until a last day, or
-     No. `to` names where a press goes; the Quiz card asks the same question
-     through it (teacher/quiz-builder.js), with its own field, actions and
-     date box. */
+  /* Can Students Send After <due>?: Keep Accepting, Until End of Term (when a
+     term holds the due date), Until a last day, or No: the choices are
+     shared/data-work-until.js's. `to` names where a press goes; the Quiz
+     card asks the same question through it (teacher/quiz-builder.js), with
+     its own field, actions and date box, and without Until End of Term. */
   // html-safe: fixed labels; the dates are esc'd or formatted
   function _afterDueRowHtml(due, chosen, until, to) {
     var t = to || { field: 'after_due', action: 'setFormWork', change: 'setFormWorkUntil', dateId: 'af-accept-until' };
+    var term = t.noTerm ? null : afterDueTermDay(pageState.activeCourse, due, chosen);
+    var list = afterDueChoices(pageState.activeCourse, due, chosen, until, t.keepLabel, t.noTerm);
     return _formWorkRowHtml(
       t.field,
       'Can Students Send After ' + formatShortDate(due) + '?',
-      '',
+      term && term.none ? 'No term holds this due date, so it stays open.' : '',
       function (id) {
-        return _formWorkSegHtml(
-          t.field,
-          id,
-          [
-            { value: 'keep', label: t.keepLabel || 'Yes, Marked Late' },
-            { value: 'until', label: 'Until ' + formatShortDate(until) },
-            { value: 'stop', label: 'No' },
-          ],
-          chosen,
-          t.action,
-        );
+        return _formWorkSegHtml(t.field, id, list, chosen, t.action);
       },
       chosen === 'until'
         ? '<span class="af-work-until"><label class="af-work-until-label" for="' +
@@ -236,7 +160,10 @@
             '" value="' +
             esc(until) +
             '"></span>'
-        : '',
+        : term && term.day
+          ? '<span class="af-work-until"><span class="af-work-until-label">Last Day</span>' +
+            ('<span class="af-work-term-day">' + esc(formatShortDate(term.day)) + '</span></span>')
+          : '',
     );
   }
 
@@ -264,7 +191,6 @@
       var d = new Date(due + 'T12:00:00');
       dueText = 'Due ' + d.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
     }
-    var sending = w.students_send !== 'nothing' && !AssignFormRec.peekOwns(w);
     var excluded = typeof AC !== 'undefined' && AC.excluded ? AC.excluded.size : 0;
     var facts =
       excluded > 0 && students.length ? ['Only the ' + (students.length - excluded) + ' students chosen see it.'] : [];
@@ -284,17 +210,8 @@
       esc(title || 'Your Title') +
       '</div>' +
       (cat ? '<span class="af-peek-cat">' + esc(cat) + '</span>' : '') +
-      (sending
-        ? '<div class="af-peek-send"><span class="af-peek-btn">Use the Camera</span><span class="af-peek-btn is-tint">Choose a File</span>' +
-          '<span class="af-peek-hint">' +
-          esc(
-            w.students_send === 'photos_files'
-              ? 'Photos or PDFs. Working in Word, PowerPoint or Google? Save it as a PDF, then choose it here.'
-              : 'Take a photo of each page.',
-          ) +
-          '</span></div>'
-        : '') +
-      AssignFormRec.peekHtml(w) +
+      AssignFormPeek.sendHtml(w) +
+      AssignFormPeek.togetherHtml(w, AssignFormRec.togOn(w)) +
       '</div>' +
       facts
         .map(function (f) {
@@ -312,7 +229,7 @@
     peek.innerHTML = _workPeekHtml(pageState.activeCourse);
   }
 
-  // Redraws the card where it is; the rest of the form is left as typed.
+  // Redraws the card where it is, and the Students row's group switches; the rest of the form is left as typed.
   function _refreshFormWorkCard(focusSel) {
     var card = document.querySelector('.af-card-work');
     if (!card || !pageState._formWork) return;
@@ -320,36 +237,37 @@
     // html-safe: built by _formWorkCardHtml
     tpl.innerHTML = _formWorkCardHtml(pageState.activeCourse);
     card.replaceWith(/** @type {any} */ (tpl.content.firstChild));
+    AssignFormGroups.refresh(pageState._formWork);
     var to = focusSel && document.querySelector(focusSel);
     if (to) to.focus({ preventScroll: true });
   }
 
-  function _setFormWork(field, value) {
-    if (!pageState._formWork || AssignFormRec.set(field, value, pageState._formWork)) return;
+  /* A press on the card or the group switches. `focusSel` is where the keyboard goes after (the pressed answer). */
+  function _setFormWork(field, value, focusSel) {
+    var w = pageState._formWork;
+    if (!w) return;
+    var sel = focusSel || '.af-card-work [data-field="' + field + '"][data-value="' + value + '"]';
+    if (AssignFormGroups.press(field, value, w) || AssignFormCard.press(field, value, w))
+      return _refreshFormWorkCard(sel);
     var again = function () {
       _setFormWork(field, value);
     };
-    // They Answer a Quiz: Students Send stays Nothing (teacher/quiz-builder.js).
-    if (field === 'students_send' && window.QuizBuilder && QuizBuilder.takeAnswer(value, pageState._formWork, again))
-      return _refreshFormWorkCard('.af-card-work [data-field="students_send"][data-value="' + value + '"]');
-    if (field === 'students_send' && _hasChoice(WORK_SEND, value)) pageState._formWork.students_send = value;
-    else if (field === 'group_work' && _hasChoice(WORK_GROUP, value)) pageState._formWork.group_work = value;
+    // New Quiz (teacher/quiz-builder.js): Students Send stays Nothing.
+    if (field === 'students_send' && window.QuizBuilder && QuizBuilder.takeAnswer(value, w, again))
+      return _refreshFormWorkCard();
+    if (field === 'students_send' && value === 'nothing') w.students_send = 'nothing';
     else if (field === 'students_see_markup' && (value === 'yes' || value === 'no'))
-      pageState._formWork.students_see_markup = value === 'yes';
-    else if (field === 'after_due' && ['keep', 'until', 'stop'].indexOf(value) >= 0) {
-      pageState._formWork.after_due = value;
-      if (value === 'until' && !pageState._formWork.accept_until)
-        pageState._formWork.accept_until = _formWorkUntilDefault(pageState.activeCourse);
-    } else return;
-    _refreshFormWorkCard('.af-card-work [data-field="' + field + '"][data-value="' + value + '"]');
+      w.students_see_markup = value === 'yes';
+    else return;
+    _refreshFormWorkCard(sel);
   }
 
+  // The Assignment Close Date: a day is Until it; an empty box keeps it open (Yes, Marked Late).
   function _setFormWorkUntil(el) {
     if (!pageState._formWork || !el) return;
-    var v = String(el.value || '');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-    pageState._formWork.accept_until = v;
-    _refreshFormWorkCard('#af-accept-until');
+    var due = /** @type {any} */ (document.getElementById('af-due') || {}).value || '';
+    if (AssignFormCard.closeDate(pageState._formWork, String(el.value || ''), due))
+      _refreshFormWorkCard('#af-accept-until');
   }
 
   function _formWorkDemo() {
@@ -366,10 +284,12 @@
      what is stored. */
   function _saveFormWork(cid, aid, w) {
     if (!w || !aid || !_formWorkOffered(cid) || typeof saveAssessmentStudentWork !== 'function') return;
-    // Who Sends only applies to pairs and groups.
-    if (typeof AC !== 'undefined' && AC.collaboration === 'individual' && w.group_work !== 'each')
-      w = Object.assign({}, w, { group_work: 'each' });
-    saveAssessmentStudentWork(cid, aid, AssignFormRec.forSave(w));
+    var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
+    // Group work is shared (plan, call 5): a new or once-Individual group piece is One for the Group; a stored Each stays.
+    var group = collab === 'individual' ? 'each' : /^(individual)?$/.test(w._collabWas || '') ? 'group' : w.group_work;
+    w = Object.assign({}, w, { group_work: group });
+    AssignFormGroups.forSave(w);
+    AssignFormRec.save(cid, aid, w);
   }
 
   var RES_MAX_PAGES = 20;
@@ -763,11 +683,11 @@
       });
   }
 
-  /* Before a save: a PDF still being read holds it until it is in the
-     list, and an address typed in the open link row is added (or, when it
-     is not a web address, holds the save with the reason), so neither is
-     lost. */
+  /* Before a save: a close date before the due date holds it (teacher/assign-form-card.js); a PDF still being read
+     holds it until it is in the list; an address typed in the open link row is added (or, when it is not a web
+     address, holds the save with the reason), so nothing is lost. */
   function _formResBusy() {
+    if (AssignFormCard.holdSave(pageState._formWork)) return true;
     if (!pageState._formRes) return false;
     if (pageState._formRes.busy) {
       _formResSay('The file is still being read. Save once it is in the list.');

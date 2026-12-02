@@ -35,12 +35,12 @@ var QuizCardDraw = (function () {
     /* When the quiz closes, as the setting shown says it. */
     function _closesText() {
       var s = S.settings;
-      if (s.after_due === 'until') {
-        var day = s.accept_until && typeof formatShortDate === 'function' ? formatShortDate(s.accept_until) : '';
-        return day ? 'It stays open until ' + day + '.' : 'It stays open until the last day you choose.';
-      }
+      var term = s.after_due === 'term'; // Until End of Term: the last day of the term that holds the due date
+      var day = formatShortDate(term ? termLastDay(S.cid, api.due()) : s.after_due === 'until' ? s.accept_until : '');
+      if (day) return 'It stays open until ' + day + (term ? ', when the term ends.' : '.');
+      if (s.after_due === 'until') return 'It stays open until the last day you choose.';
       if (!api.due()) return 'It has no due date, so it stays open.';
-      if (s.after_due === 'keep') return 'It stays open after the due date.';
+      if (s.after_due === 'keep' || term) return 'It stays open after the due date.'; // no term holds it: as keep
       return 'It closes on the due date unless you keep it open.';
     }
     /** @param {any} q */
@@ -617,6 +617,16 @@ var QuizCardDraw = (function () {
       );
     }
 
+    /* The head's last button, and its end: Remove Quiz, gone once a student has answered (the server keeps it). */
+    function _removeHtml() {
+      var btn = '<button type="button" class="btn btn-ghost quiz-remove" data-quiz-act="answer" data-value="nothing">';
+      var off = S.qs.some((/** @type {any} */ q) => q.answered);
+      return (
+        (off ? '' : btn + (typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.trash : '') + 'Remove Quiz</button>') +
+        '</span></div>'
+      );
+    }
+
     // html-safe: built from the pieces above
     function _cardHtml() {
       var why = api.quizProblem();
@@ -634,7 +644,7 @@ var QuizCardDraw = (function () {
           : '<button type="button" class="btn btn-ghost" data-quiz-act="add"' +
             (S.qs.length >= api.limits().questions ? ' disabled' : '') +
             '>Add Question</button>') +
-        '</span></div>';
+        _removeHtml();
       var lead =
         '<p class="cm-hint quiz-lead">' +
         esc(
@@ -697,47 +707,9 @@ var QuizCardDraw = (function () {
       );
     }
 
-    /* Where Send Work is off the page draws no Student Work card: this one asks
-     the same question with the two answers a quiz class has. */
-    // html-safe: fixed labels
-    function _ownWorkHtml() {
-      var answer = function (/** @type {string} */ v, /** @type {string} */ label) {
-        var on = (v === 'quiz') === !!S.picked;
-        return (
-          '<button type="button" class="seg-btn' +
-          (on ? ' active' : '') +
-          '" role="radio" aria-checked="' +
-          on +
-          '" data-quiz-act="answer" data-value="' +
-          v +
-          '">' +
-          label +
-          '</button>'
-        );
-      };
-      return (
-        '<section class="af-card quiz-work" aria-labelledby="quiz-work-title">' +
-        '<div class="af-card-head"><span class="af-card-title" id="quiz-work-title">Student Work</span></div>' +
-        '<div class="af-work-list"><div class="af-work-row"><div class="af-work-ask"><span class="af-work-q" id="quiz-work-q">Do Students Send You Their Work?</span></div>' +
-        '<div class="af-work-answer">' +
-        (api.blocked()
-          ? '<p class="af-work-hint quiz-not-offered" id="quiz-not-offered">' + esc(api.blocked()) + '</p>'
-          : '<div class="seg af-work-seg" role="radiogroup" aria-labelledby="quiz-work-q">' +
-            answer('nothing', 'No') +
-            (S.picked || api.canAdd() ? answer('quiz', 'They Answer a Quiz') : '') +
-            '</div>') +
-        '</div></div></div></section>'
-      );
-    }
-
-    // html-safe: built from _ownWorkHtml and _cardHtml
+    // html-safe: built from _cardHtml
     function _mountInner() {
-      var blocked = api.blocked();
       return (
-        (S.pageCard ? '' : _ownWorkHtml()) +
-        (S.pageCard && blocked
-          ? '<p class="cm-hint quiz-not-offered" id="quiz-not-offered">' + esc(blocked) + '</p>'
-          : '') +
         (!S.picked && S.note ? '<p class="cm-hint quiz-note">' + esc(S.note) + '</p>' : '') +
         (S.picked ? _cardHtml() : '')
       );

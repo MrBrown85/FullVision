@@ -28,6 +28,7 @@
     'not_yours',
     'not_in_group',
     'too_many_parts',
+    'bad_split', // a split less than a second from either end of what the part keeps
     'not_audio',
     'class_full',
     'too_many',
@@ -36,6 +37,7 @@
     'signed_out',
     'network',
     'not_ready',
+    'kind_off', // the teacher turned off the kind being sent (a recording, a link) while the page was open
   ];
   /** A live half's code → the seam's. @type {Record<string, string>} */
   var FROM = {
@@ -65,6 +67,9 @@
   /** The refusal as the screens get it: an Error named by the seam's code. @param {any} err */
   function refusal(err) {
     var e = /** @type {any} */ (new Error(code(err)));
+    // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
+    var W = /** @type {any} */ (window).SendWaysHeld;
+    if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;
     if (err && err.retryAfter) e.retryAfter = err.retryAfter;
     return e;
@@ -156,6 +161,7 @@
     if (name === 'list') return (Array.isArray(v) ? v : []).map(listRow);
     if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink') return recording(v);
     if (name === 'addPart' || name === 'updatePart') return v ? part(v) : v;
+    if (name === 'splitPart') return v ? { first: part(v.first), second: part(v.second), replayed: !!v.replayed } : v;
     return v;
   }
 
