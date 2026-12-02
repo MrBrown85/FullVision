@@ -6,6 +6,7 @@
  *   StickerPages.small()                 small JPEG pages: rotated, damaged, two stickers, upside down, none
  *   StickerPages.scan()                  the 12 pages of e2e/add-work-stickers.spec.js's scan
  *   StickerPages.trial(size, dpi, n)     scripts/sticker-read-trial.mjs's pages, its six cases, n of each
+ *   StickerPages.two(kind)               ('small' or 'letter', or both) two different stickers on a page (and each alone); one sticker on overlaps
  * Each answers [{ name, picture }]; JPEG pages go through PhotoShrink.prepare, as the app's pages do. */
 
 export async function installStickerPages(page) {
@@ -116,15 +117,24 @@ export async function installStickerPages(page) {
 
     // A small page (600 x 780) with a sticker drawn `turn` degrees round, and what else the case asks for.
     async function smallPage(o) {
-      const [c, x] = canvasOf(600, 780);
+      const [c, x] = canvasOf(o.w || 600, o.h || 780);
       x.fillStyle = '#333';
       for (let line = 0; line < 12; line++) x.fillRect(60, 200 + line * 40, 420 - ((line * 37) % 140), 5);
       if (o.handout) drawQr(x, 'https://example.com/handouts/unit-3', 'Byte', 0, 'M', 30, 30, 110);
       for (const s of o.stickers || []) {
         x.save();
-        x.translate(s.x + 40, s.y + 40);
+        if (s.cx !== undefined) x.translate(s.cx, s.cy);
+        else x.translate(s.x + 40, s.y + 40);
         x.rotate(((s.turn || 0) * Math.PI) / 180);
-        drawQr(x, 'FVS' + s.code, 'Alphanumeric', 1, 'Q', -36, -36, 72);
+        const side = s.side || 72;
+        // A printed sticker is a white label: the code has a quiet zone of four squares round it (QR's own
+        // rule). `bare` draws the code straight onto the page, its lines showing through, with no margin.
+        if (!s.bare) {
+          const quiet = (side * 4) / 21;
+          x.fillStyle = '#fff';
+          x.fillRect(-side / 2 - quiet, -side / 2 - quiet, side + 2 * quiet, side + 2 * quiet);
+        }
+        drawQr(x, 'FVS' + s.code, 'Alphanumeric', 1, 'Q', -side / 2, -side / 2, side);
         x.restore();
       }
       // A damaged sticker: a torn corner and a pen line through it.
@@ -173,6 +183,73 @@ export async function installStickerPages(page) {
       ];
       const out = [];
       for (const [name, o] of cases) out.push({ name, picture: await smallPage(o) });
+      return out;
+    }
+
+    /* Two different stickers on one page, at several sizes, places and turns, on a small page and on a
+       scanned letter page (1275 x 1650, 150 dots per inch) and a 200 dots per inch page shrunk to 2000 px
+       ('scan200'); and each of the two alone, so a test can tell which stickers today's reader finds on their
+       own. Then one sticker where parts overlap (the middle, the edges between parts), which must still be
+       one sticker. Every sticker is a white label with a quiet zone, as printed, except the 'bare' pages. */
+    async function two(only) {
+      const A = 'TWAAAAAAAAAA';
+      const B = 'TWBBBBBBBBBB';
+      const pages = [
+        ['small', 600, 780, 72, [460, 76, 0], [100, 680, 0]],
+        ['small', 600, 780, 96, [500, 90, 0], [110, 660, 90]],
+        ['small', 600, 780, 96, [120, 90, 0], [480, 690, 180]],
+        ['small', 600, 780, 120, [470, 100, 270], [140, 640, 0]],
+        ['small', 600, 780, 96, [380, 90, 0], [500, 90, 0]],
+        ['letter', 1275, 1650, 90, [1020, 110, 0], [160, 1500, 0]],
+        ['letter', 1275, 1650, 120, [1000, 120, 0], [1000, 1480, 180]],
+        ['letter', 1275, 1650, 120, [200, 140, 90], [1080, 1500, 0]],
+        ['letter', 1275, 1650, 150, [640, 820, 0], [1080, 140, 0]],
+        ['letter', 1275, 1650, 90, [900, 110, 0], [1080, 110, 0]],
+        // A letter page at 200 dots per inch (shrunk to the app's 2000 px, as every page is), stickers 0.3 to 0.35 inch.
+        ['scan200', 1700, 2200, 60, [1300, 120, 0], [250, 2050, 0]],
+        ['scan200', 1700, 2200, 60, [1350, 150, 0], [1400, 2000, 180]],
+        ['scan200', 1700, 2200, 70, [300, 150, 90], [1400, 2050, 0]],
+        ['scan200', 1700, 2200, 70, [1300, 140, 0], [1500, 140, 0]],
+        ['scan200', 1700, 2200, 64, [850, 1100, 0], [1400, 150, 270]],
+      ];
+      const out = [];
+      for (const [kind, w, h, side, a, b] of pages) {
+        if (only && kind !== only) continue;
+        const tag = kind + ' ' + side + ' px, ' + a.join(',') + ' and ' + b.join(',');
+        const st = ([cx, cy, turn], code) => ({ code, cx, cy, turn, side });
+        out.push({
+          name: 'two: ' + tag,
+          pair: tag,
+          picture: await smallPage({ w, h, stickers: [st(a, A), st(b, B)] }),
+        });
+        out.push({ name: 'alone A: ' + tag, pair: tag, picture: await smallPage({ w, h, stickers: [st(a, A)] }) });
+        out.push({ name: 'alone B: ' + tag, pair: tag, picture: await smallPage({ w, h, stickers: [st(b, B)] }) });
+      }
+      // One sticker on the overlaps between parts: the middle of the page and the edges between tiles.
+      for (const [kind, w, h, side, cx, cy] of [
+        ['small', 600, 780, 96, 300, 390],
+        ['small', 600, 780, 72, 200, 260],
+        ['small', 600, 780, 120, 400, 520],
+        ['letter', 1275, 1650, 120, 637, 825],
+        ['letter', 1275, 1650, 90, 425, 550],
+        ['letter', 1275, 1650, 150, 850, 1100],
+      ])
+        if (!only || kind === only)
+          out.push({
+            name: 'overlap: ' + kind + ' ' + side + ' px at ' + cx + ',' + cy,
+            picture: await smallPage({ w, h, stickers: [{ code: A, cx, cy, side }] }),
+          });
+      // The code drawn straight onto the ruled lines, with no white label and no quiet zone: not how a sticker is
+      // printed, kept as its own case because jsQR cannot find these (issue 2185).
+      if (!only || only === 'small')
+        for (const [cx, cy] of [
+          [300, 390],
+          [100, 420],
+        ])
+          out.push({
+            name: 'bare: small 96 px on the ruled lines at ' + cx + ',' + cy + ', no margin',
+            picture: await smallPage({ stickers: [{ code: A, cx, cy, side: 96, bare: true }] }),
+          });
       return out;
     }
 
@@ -276,6 +353,6 @@ export async function installStickerPages(page) {
       return out;
     }
 
-    window.StickerPages = { unit, small, scan, trial };
+    window.StickerPages = { unit, small, scan, trial, two };
   });
 }
