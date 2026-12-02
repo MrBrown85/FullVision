@@ -197,8 +197,7 @@
     return rowHtml('af-sw-q-len', 'Maximum Length', step + per, { sub: true, label: 'af-rec-minutes' });
   }
 
-  /* Can Students Send It Late?: No is stop; Yes is keep (the box empty) or until (a day in it). A value this row
-     does not offer (Until End of Term) shows as Yes and is kept as stored until the row is pressed. */
+  /* Can Students Send It Late?: No is stop; Yes is keep (box empty) or until (a day). Until End of Term shows as Yes. */
   /** @param {any} w @param {string} due @param {string} cid */
   function lateHtml(w, due, cid) {
     var yes = w.after_due !== 'stop';
@@ -219,21 +218,24 @@
       ),
     ];
     if (yes) {
-      // Until End of Term (set in Bulk Edit or the calendar) shows its term's last day; left alone it stays term.
       var bad = earlyDay(w, due); // first: it takes a refused day the due date now allows
       var term = w.after_due === 'term' && typeof termLastDay === 'function' ? termLastDay(cid, due) : '';
       var day = w.after_due === 'until' ? w.accept_until || '' : term;
+      var isTerm = !bad && !!term && w.after_due === 'term'; // still Until End of Term: the box says so
       rows.push(
         rowHtml(
           'af-sw-q-until',
           'Assignment Close Date (optional)',
-          '<div class="af-sw-field"><input type="date" class="af-sw-date" id="af-accept-until" data-action-change="setFormWorkUntil" min="' +
+          '<div class="af-sw-field"><div class="af-sw-date-line"><input type="date" class="af-sw-date" id="af-accept-until" data-action-change="setFormWorkUntil" min="' +
             esc(due) +
             '" value="' +
             esc(bad || day) +
             '"' +
             (bad ? ' aria-invalid="true" aria-describedby="af-accept-until-hint"' : '') +
+            (isTerm ? ' aria-describedby="af-accept-until-term"' : '') +
             '>' +
+            (isTerm ? '<span class="af-sw-term-tag" id="af-accept-until-term">End of Term</span>' : '') +
+            '</div>' +
             (bad
               ? '<p class="af-category-hint" id="af-accept-until-hint">Choose the due date or a later day.</p>'
               : '') +
@@ -348,8 +350,7 @@
     return true;
   }
 
-  /** The Assignment Close Date as typed: a day is Until it, an empty box is Keep, a day before the due date is
-      refused (the answer keeps what it held). @param {any} w @param {string} v @param {string} due */
+  /** The Close Date as typed: a day is Until it, empty is Keep, a day before the due date is refused. @param {any} w @param {string} v @param {string} due */
   function closeDate(w, v, due) {
     w._untilBad = '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(v) && due && v < due) w._untilBad = v;

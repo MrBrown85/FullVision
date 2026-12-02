@@ -211,3 +211,77 @@ for (const font of ['own', 'wide']) {
     }
   });
 }
+
+/* "End of Term" beside the Assignment Close Date while the piece is still Until End of Term. */
+test('the close date says End of Term while the piece is Until End of Term, and not once the day is changed', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  const d = await demo(page);
+  await setTerm(page, d.aid);
+  await editForm(page, d.aid);
+  const card = page.locator('.af-card-work');
+  await setDue(page, d.due);
+  const box = card.locator('#af-accept-until');
+  const tag = card.locator('.af-sw-term-tag');
+  await expect(tag).toHaveText('End of Term');
+  await expect(box).toHaveAttribute('aria-describedby', 'af-accept-until-term');
+  // Untouched: saved as term.
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  const kept = () => page.evaluate(id => getAssessmentStudentWork('sci8', id), d.aid);
+  expect(await kept()).toMatchObject({ after_due: 'term', accept_until: null });
+  // Another day typed: the tag goes and it saves Until that day.
+  await editForm(page, d.aid);
+  await setDue(page, d.due);
+  await expect(tag).toHaveCount(1);
+  await box.fill(d.inTerm2);
+  await box.dispatchEvent('change');
+  await expect(tag).toHaveCount(0);
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  expect(await kept()).toMatchObject({ after_due: 'until', accept_until: d.inTerm2 });
+  // A due date no term holds: the box is empty and there is no tag.
+  await setTerm(page, d.aid);
+  await editForm(page, d.aid);
+  await setDue(page, d.outside);
+  await expect(box).toHaveValue('');
+  await expect(tag).toHaveCount(0);
+});
+
+for (const font of ['own', 'wide']) {
+  for (const scheme of ['light', 'dark']) {
+    test(`the End of Term tag fits beside the box in the ${font} font, ${scheme}`, async ({ page }) => {
+      test.setTimeout(90000);
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 1366, height: 640 });
+      const d = await demo(page);
+      await setTerm(page, d.aid);
+      await editForm(page, d.aid);
+      if (font === 'wide') await page.addStyleTag({ content: WIDE });
+      await setDue(page, d.due);
+      for (const [w, h] of [
+        [1366, 640],
+        [1536, 740],
+        [1920, 950],
+      ]) {
+        await page.setViewportSize({ width: w, height: h });
+        const m = await page.evaluate(() => {
+          const list = document.querySelector('.af-sw-list').getBoundingClientRect();
+          const out = [];
+          const t = document.querySelector('.af-sw-term-tag');
+          const b = document.querySelector('#af-accept-until');
+          if (!t) return ['no tag'];
+          for (const el of [t, b]) {
+            const r = el.getBoundingClientRect();
+            if (r.left < list.left - 0.5 || r.right > list.right + 0.5) out.push('out ' + el.id + el.className);
+          }
+          if (t.scrollWidth > t.clientWidth + 1) out.push('clipped');
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls');
+          return out;
+        });
+        expect(m, `at ${w}`).toEqual([]);
+      }
+    });
+  }
+}
