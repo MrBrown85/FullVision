@@ -71,18 +71,20 @@
   // html-safe: choices' words through esc; values are ours
   /** @param {string} cid @param {any} p */
   function _lateSub(cid, p) {
-    var LW = G.LateWork;
-    var items = LW.CHOICES.map(function (/** @type {any} */ c) {
-      return _M()
-        .item(
-          'data-acal-m="late" data-v="' + G.esc(c.value) + '" aria-checked="' + (c.value === p.late) + '"',
-          LW.icon(c),
-          G.esc(LW.choiceLabel(cid, p.id, c)),
-        )
-        .replace('role="menuitem"', 'role="menuitemradio"');
-    }).join('');
-    var now = p.late === 'term' ? 'Until End of Term' : LW.words(cid, p.id);
-    return _M().sub(LW.icon('late'), 'Late Work', G.esc(now), items);
+    // The same choices, words and icons as the selection bar's (shared/late-work.js).
+    var now = G.AssignCalendarSelbar.lateChoices(cid, p);
+    var items = now.list
+      .map(function (/** @type {any} */ c) {
+        return _M()
+          .item(
+            'data-acal-m="late" data-v="' + G.esc(c.value) + '" aria-checked="' + c.on + '"',
+            c.icon,
+            G.esc(c.label),
+          )
+          .replace('role="menuitem"', 'role="menuitemradio"');
+      })
+      .join('');
+    return _M().sub(G.LateWork.icon('late'), 'Late Work', G.esc(now.words), items);
   }
 
   // html-safe: module names through esc; ids through esc; colours are numbers

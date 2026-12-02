@@ -174,11 +174,11 @@
     var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
     var to = { a: piece.a, d: piece.d, late: value, until: dayN };
     if (G.AssignCalendarRules.same(from, to)) return;
-    var c = G.LateWork.CHOICES.filter(function (/** @type {any} */ x) {
-      return x.value === value;
-    })[0];
-    var words = value === 'until' ? 'Until ' + day(/** @type {number} */ (dayN)) : c ? c.label : value;
-    _save(cid, piece, from, to, true, 'Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + words + '.');
+    _save(cid, piece, from, to, true, '');
+    // Its words are shared/late-work.js's, read once saved (Late Work alone is written at once).
+    var last = _history[_history.length - 1];
+    last.text = 'Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + G.LateWork.words(cid, piece.id) + '.';
+    announce(last.text);
   }
 
   /* Steps back one change. Returns whether there was one. A change whose

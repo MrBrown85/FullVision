@@ -175,6 +175,9 @@ function oldSettings(aid) {
   const out = Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {});
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
+  // 2026120205: Photos and Text Editor, on unless stored off (shared/data-work-kinds.js), written out here.
+  out.takes_photos = !(own && own.takes_photos === false);
+  out.takes_writing = !(own && own.takes_writing === false);
   return out;
 }
 

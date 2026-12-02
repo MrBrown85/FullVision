@@ -95,7 +95,8 @@ export const SQL = {
   feedback: 'select student_submit.rec_feedback($1::text, $2::uuid, $3::uuid, $4::text) as r',
 };
 
-const WRITE = [...CHANGE_ERRORS, 'send_off', 'not_taking_work', 'too_many'];
+// kind_off (2026120205): the piece takes work, but not a recording (a part, a take, a send) or not a link.
+const WRITE = [...CHANGE_ERRORS, 'send_off', 'not_taking_work', 'kind_off', 'too_many'];
 // Refusals each route passes on by name; any other is not_found.
 export const ERRORS: Record<string, readonly string[]> = {
   'rec-list': SESSION_ERRORS,
