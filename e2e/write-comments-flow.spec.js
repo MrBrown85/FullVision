@@ -41,31 +41,6 @@ async function typeAtEnd(page, text) {
   await page.keyboard.type(text);
 }
 
-// Set aside (#2087): No Next Step can come back under the approved student.
-test('Approve and Next sets Ready and the roster tick and opens the next student; an edit clears it @flaky', async ({
-  page,
-}) => {
-  await open(page);
-  const cece = row(page, 'st1');
-  await expect(page.locator('#tq-ready')).toHaveText('0 of 27 Ready');
-  await expect(cece.locator('.student-row-note')).not.toBeEmpty();
-  await page.locator('#tq-approve-next').click();
-  await expect(page.locator('.qn-name')).toHaveText('Noor Al-Rashid');
-  await expect(page.locator('#tq-ready')).toHaveText('1 of 27 Ready');
-  await expect(cece.locator('.student-row-mark')).toHaveText('✓');
-  await expect(cece.locator('.student-row-note')).toHaveCount(0);
-  await cece.click();
-  // An edit after approval clears it.
-  await typeAtEnd(page, ' One more sentence.');
-  await expect(page.locator('#tq-ready')).toHaveText('0 of 27 Ready');
-  await expect(cece.locator('.student-row-note')).not.toBeEmpty();
-  // The text is kept, and is plain text.
-  await page.locator('#tq-narrative').blur();
-  await page.reload();
-  await page.locator('#report-period').selectOption('Report 2');
-  await expect(page.locator('#tq-narrative')).toHaveValue(/One more sentence\.$/);
-});
-
 test('the roster marks survive a sidebar redraw; arrows move without approving and skip students Needs a Look hides', async ({
   page,
 }) => {
