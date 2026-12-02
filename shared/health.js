@@ -19,7 +19,6 @@
   var REPO = 'MrBrown85/FullVision';
   var API = 'https://api.github.com/repos/' + REPO;
   var EVERY_MS = 10 * 60 * 1000;
-  var SHARDS = 4;
 
   /** @param {string} id @returns {HTMLElement} */
   function $(id) {
@@ -149,7 +148,7 @@
     return out;
   }
 
-  /** Passed only when all four browser-test jobs passed. @param {number} runId */
+  /** Passed only when every browser-test job passed (the count is whatever the matrix lists). @param {number} runId */
   async function e2eResult(runId) {
     var jobs = (await gh('/actions/runs/' + runId + '/jobs?per_page=50')).jobs || [];
     var e2e = jobs
@@ -157,7 +156,7 @@
       .map(/** @param {any} j */ j => j.conclusion);
     if (!e2e.length || e2e.every(/** @param {string} c */ c => c === 'skipped')) return 'Not run';
     if (e2e.includes('failure')) return 'Failed';
-    if (e2e.length >= SHARDS && e2e.every(/** @param {string} c */ c => c === 'success')) return 'Passed';
+    if (e2e.every(/** @param {string} c */ c => c === 'success')) return 'Passed';
     return 'Cut short';
   }
 

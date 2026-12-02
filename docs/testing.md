@@ -6,6 +6,8 @@ What to run before a pull request opens, and how to read the results. The merge 
 
 A pull request merges only when both required checks pass: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier) and `browser-tests` (Playwright). The browser tests run again on `main` after each merge, which catches two pull requests that pass alone and fail together.
 
+The browser tests run on twelve machines (the most that fit GitHub's 20 jobs at once on the free plan, with the unit shards, `checks`, `db-rules` and `e2e-flaky` running beside them). `scripts/e2e-shard.mjs` deals the test locations out by their measured time from `scripts/e2e-shard-times.json`, so the shards finish together; refresh that file by hand now and then: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`. A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/` skips the browser shards; `browser-tests` still passes. `main` always runs them all.
+
 Run the checks on your own computer first. A local run is several times faster than GitHub's runners and is the first signal; GitHub's run is the gate, not the place to find out.
 
 ## Before a pull request opens
@@ -103,7 +105,7 @@ A test that fails twice under load is a lead before it is noise. Run it alone, t
 
 ## Reading the results
 
-- A CI run can say "success" while its `e2e (n)` jobs were skipped (a duplicate run for the same commit). To find `main`'s last green commit, read the e2e jobs' own conclusions (`gh run view <id> --json jobs`), not the run's.
+- A CI run can say "success" while its `e2e (n)` jobs were skipped (a duplicate run for the same commit, or a pull request that changed only docs). To find `main`'s last green commit, read the e2e jobs' own conclusions (`gh run view <id> --json jobs`), not the run's.
 - Auto-merge can turn itself off after the checks pass. Confirm `gh pr view N --json state` says `MERGED`; if not, merge it by hand.
 - A green pull request whose checks ran before `main` moved can still be broken by what merged since. Update the branch (`gh pr update-branch`) and let the checks run again.
 - `e2e/work-wall.spec.js` fails on a Mac on a clean `main` and passes on GitHub; don't chase it locally. Layout-heavy specs need more time on GitHub's slower runners.
