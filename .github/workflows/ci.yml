@@ -16,57 +16,12 @@ permissions:
   contents: read
 
 jobs:
-  # Where the unit shards run. They run on the owner's Mac (a self-hosted
-  # runner, so they stop using GitHub's limit of 20 jobs at once) only when
-  # the Mac is awake and the pull request is not from a fork. The Mac's
-  # heartbeat (scripts/mac-runner-heartbeat.sh, every minute while it is
-  # awake) saves the time in the repository variable FV_MAC_SEEN. A variable
-  # older than 150 seconds, or none, means the Mac is asleep or off, and the
-  # shards run on GitHub, so a sleeping Mac never holds up a merge. A job sent
-  # to a runner that is not there waits forever, which is why the choice is
-  # made here and not in a fixed runs-on. Everything else stays on GitHub.
-  where:
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    outputs:
-      labels: ${{ steps.pick.outputs.labels }}
-    steps:
-      - name: Choose the machine for the unit shards
-        id: pick
-        env:
-          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-          SEEN: ${{ vars.FV_MAC_SEEN }}
-        run: |
-          set -euo pipefail
-          mac='["self-hosted","macOS","ARM64","fv-mac"]'
-          github='["ubuntu-latest"]'
-          now=$(date +%s)
-          if [ "$FROM_FORK" = true ]; then
-            labels="$github"; why="the pull request is from a fork"
-          elif ! [[ "$SEEN" =~ ^[0-9]+$ ]]; then
-            labels="$github"; why="the Mac has not reported (FV_MAC_SEEN is not set)"
-          elif [ $((now - SEEN)) -ge 150 ]; then
-            labels="$github"; why="the Mac last reported $((now - SEEN)) seconds ago (limit 150)"
-          else
-            labels="$mac"; why="the Mac reported $((now - SEEN)) seconds ago"
-          fi
-          echo "labels=$labels" >> "$GITHUB_OUTPUT"
-          echo "Unit shards run on: $labels ($why)"
-          if [ "$labels" = "$mac" ]; then where_ran="the owner's Mac"; else where_ran="GitHub"; fi
-          echo "Unit shards run on $where_ran: $why." >> "$GITHUB_STEP_SUMMARY"
-
   # The unit tests, split by file across four machines that run at once
   # (vitest --shard). One machine took about 5 minutes for the whole suite;
   # each now takes a quarter of it.
   unit:
-    needs: where
-    runs-on: ${{ fromJSON(needs.where.outputs.labels) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # vitest.config.js sets the zone for every test (America/Vancouver), so
-      # this changes nothing the tests see. It keeps the Mac's own zone out of
-      # any step that is not a test.
-      TZ: UTC
     strategy:
       fail-fast: false
       matrix:
@@ -127,9 +82,9 @@ jobs:
       - name: Check for undefined names in the covered files
         run: npm run lint:ratchet
 
-      # Fails on a page tag or import that names a file in the wrong case. The
-      # unit shards may run on a Mac, whose file system ignores case; this job
-      # runs on Linux, which does not (scripts/check-file-case.mjs).
+      # Fails on a page tag or import that names a file in the wrong case. A
+      # Mac's file system ignores case and Linux's does not
+      # (scripts/check-file-case.mjs).
       - name: Check file name case
         run: node scripts/check-file-case.mjs
 
