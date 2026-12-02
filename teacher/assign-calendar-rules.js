@@ -18,7 +18,8 @@
    (assign-calendar-layout.js), late the stored after_due ('keep', 'until',
    'stop', 'term' or another value, passed through untouched), until the
    stored Until day or null. kind: 'a' (Assigned), 'd' (Due), 'u' (Until),
-   'setdue' (the open end of an undated bar) or 'move'. */
+   'setdue' (the open end of an undated bar), 'move' or 'nodue' (Remove
+   Due Date, B3). */
 /** @type {any} */ (window).AssignCalendarRules = (function () {
   'use strict';
 
@@ -37,6 +38,11 @@
     }
     if (kind === 'a') {
       out.a = p.d == null ? p.a + delta : Math.min(p.a + delta, p.d);
+      return out;
+    }
+    // Remove Due Date: an open bar from its date assigned; its late work stays as it is.
+    if (kind === 'nodue') {
+      out.d = null;
       return out;
     }
     if (kind === 'setdue') {
@@ -79,6 +85,7 @@
     var t = '“' + (title || 'Untitled') + '”';
     if (kind === 'move') return 'Moved ' + t + ' to ' + day(to.a) + '.';
     if (kind === 'a') return 'Set Assigned for ' + t + ' to ' + day(to.a) + '.';
+    if (kind === 'nodue') return 'Removed the due date of ' + t + '.';
     if (kind === 'd' || kind === 'setdue') {
       var due = 'Set Due for ' + t + ' to ' + day(/** @type {number} */ (to.d));
       return due + (to.late !== p.late ? '; Late Work is Yes, Marked Late.' : '.');

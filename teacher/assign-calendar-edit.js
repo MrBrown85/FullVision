@@ -165,6 +165,8 @@
     change: change,
     setLate: setLate,
     undo: undo,
+    // A change made elsewhere in the calendar (B3: menus, No School, hiding), with its Undo.
+    push: _push,
     lineHtml: lineHtml,
     askUntil: function () {
       return _askUntil;

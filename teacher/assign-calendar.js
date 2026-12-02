@@ -178,19 +178,22 @@
      starts on its due date. A piece with neither date has no day to be
      drawn on and is left out on purpose: the date assigned is required
      (the form and Bulk Edit ask for it), and the list still shows it. */
-  /** @param {string} cid @param {any[]} assessments */
-  function pieces(cid, assessments) {
+  /* all: every piece, those hidden from the calendar too (No School moves them). */
+  /** @param {string} cid @param {any[]} assessments @param {boolean} [all] */
+  function pieces(cid, assessments, all) {
     var L = G.AssignCalendarLayout;
     /** @type {Record<string, string>} */
     var colors = {};
     (G.getModules(cid) || []).forEach(function (/** @type {any} */ m) {
       colors[m.id] = m.color || '';
     });
-    var hid = hiddenModules(cid);
+    var K = G.AssignCalendarKeep;
+    var hid = all ? [] : hiddenModules(cid).concat(K.hiddenPieces(cid));
+    var noDue = !all && K.undatedHidden(cid);
     var work = _takesWork(cid);
     return assessments
       .filter(function (a) {
-        return !(a.moduleId && hid.indexOf(a.moduleId) >= 0);
+        return hid.indexOf(a.id) < 0 && !(a.moduleId && hid.indexOf(a.moduleId) >= 0) && !(noDue && !_dueOf(a));
       })
       .map(function (a) {
         var d = L.dayOf(_dueOf(a));
@@ -200,6 +203,7 @@
           id: a.id,
           title: a.title || '',
           draft: !!a.isDraft,
+          moduleId: a.moduleId || '',
           // A module's colour ('' for one with none); null for no module.
           color: a.moduleId && a.moduleId in colors ? colors[a.moduleId] : null,
           a: start != null ? start : d,
@@ -310,6 +314,7 @@
       openWeeks: _openWeeks,
       icons: ICONS,
       sel: E.sel(),
+      off: G.AssignCalendarKeep.noSchool(cid),
     };
     G.AssignCalendarForm.drawn();
     return (

@@ -83,27 +83,50 @@
   /* One day's cell: its number (the month's name on the 1st and on the
      first day shown), today marked, a term's end. */
   // html-safe: the term's words go through esc; the rest are numbers and fixed words
-  /** @param {number} n @param {{ grid: any, today: number | null, ends: Record<number, string>, target?: number[] | null }} v */
+  /** @param {number} n @param {{ grid: any, today: number | null, ends: Record<number, string>, target?: number[] | null, off?: Record<string, any> }} v */
   function dayHtml(n, v) {
     var wd = _L().weekday(n);
     var date = new Date(n * 86400000).getUTCDate();
     var end = v.ends[n];
+    var off = !!(v.off && v.off[String(n)]);
+    var school = wd !== 0 && wd !== 6;
     return (
       '<div class="acal-day' +
       (wd === 0 || wd === 6 ? ' is-wknd' : '') +
       (n < v.grid.first || n > v.grid.last ? ' is-out' : '') +
       (n === v.today ? ' is-today' : '') +
       (end ? ' is-term' : '') +
+      (off ? ' is-off' : '') +
       (v.target && n >= v.target[0] && n <= v.target[1] ? ' is-target' : '') +
       '" data-day="' +
       _L().isoOf(n) +
-      '"><span class="acal-n"' +
-      (n === v.today ? ' aria-label="Today, ' + short(n) + '"' : '') +
-      '>' +
-      (date === 1 || n === v.grid.start ? short(n) : date) +
-      '</span>' +
+      '">' +
+      _numberHtml(n, v, date, school, off) +
+      (off ? '<span class="acal-flag acal-off">No School</span>' : '') +
       (end ? '<span class="acal-flag" title="' + G.esc(end) + '">' + G.esc(end) + '</span>' : '') +
       '</div>'
+    );
+  }
+
+  /* A day's number: on a school day a button that opens the day's menu
+     (No School This Day, New Assessment on This Day; B3). */
+  // html-safe: numbers and fixed words
+  /** @param {number} n @param {any} v @param {number} date @param {boolean} school @param {boolean} off */
+  function _numberHtml(n, v, date, school, off) {
+    var words = date === 1 || n === v.grid.start ? short(n) : String(date);
+    var long = (n === v.today ? 'Today, ' : '') + G.AssignCalendarEdit.day(n) + (off ? ', No School' : '');
+    if (!school)
+      return '<span class="acal-n"' + (n === v.today ? ' aria-label="' + long + '"' : '') + '>' + words + '</span>';
+    return (
+      '<button type="button" class="acal-n" data-acal="day" data-day="' +
+      _L().isoOf(n) +
+      '" data-acal-f="day:' +
+      n +
+      '" aria-haspopup="menu" aria-label="' +
+      long +
+      '">' +
+      words +
+      '</button>'
     );
   }
 

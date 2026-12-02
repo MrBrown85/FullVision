@@ -516,6 +516,7 @@ load('teacher/assign-calendar-edit.js');
 load('teacher/assign-calendar-selbar.js');
 load('teacher/assign-calendar-drag.js');
 load('teacher/assign-calendar-events.js');
+load('teacher/assign-calendar-keep.js');
 load('teacher/assign-calendar.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');
