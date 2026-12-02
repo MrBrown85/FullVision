@@ -144,6 +144,7 @@ test('the month: today’s month and number, the six weeks, the bars and the mon
   );
   await page.locator('#new-assess-form [data-action="cancelAssessForm"]').first().click();
   await expect(page.locator('#new-assess-form')).toBeHidden();
+  await expect(page.locator('.acal-bar[data-aid="' + aid + '"]').first()).toBeFocused();
 
   await page.locator('[data-acal="next"]').click();
   await expect(page.locator('.acal-month')).not.toHaveText(name);
@@ -198,7 +199,7 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
 test('the foot: a module hides its bars and is remembered for the class; the key', async ({ page }) => {
   await demo(page);
   await openCalendar(page);
-  await expect(page.locator('.acal-key-item')).toHaveText(['Assigned to Due', 'Late Work']);
+  await expect(page.locator('.acal-key-item')).toHaveText(['No Module', 'Assigned to Due', 'Late Work']);
   const mod = page.locator('.acal-mod').first();
   const mid = await mod.getAttribute('data-acal-mod');
   const inMod = await page.evaluate(
@@ -325,4 +326,35 @@ test('under a CPU slowed five times: in, a month on, + N More, a module, and bac
   await expect(page.locator('#main .acal-page')).toHaveCount(0);
   await expect(page.locator('#sidebar-mount')).toBeVisible();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+/* A bar far down the month opens its form in view, under the top bar, with
+   the keyboard in its title; Cancel and Save Changes hand the keyboard back
+   to the bar. */
+test('a bar’s form opens in view with the keyboard in it, and the keyboard comes back to the bar', async ({ page }) => {
+  await demo(page);
+  await openCalendar(page);
+  while (await page.locator('.acal-more[aria-expanded="false"]').count())
+    await page.locator('.acal-more[aria-expanded="false"]').first().click();
+  const inView = () =>
+    page.evaluate(() => {
+      const f = document.getElementById('new-assess-form').getBoundingClientRect();
+      const t = document.querySelector('#af-title').getBoundingClientRect();
+      const under = document.getElementById('page-toolbar-mount').getBoundingClientRect().bottom;
+      return f.top >= under && t.bottom <= innerHeight;
+    });
+  for (const how of ['cancelAssessForm', 'saveEditAssess']) {
+    const last = page.locator('.acal-bar').last();
+    await last.scrollIntoViewIfNeeded();
+    const key = await last.getAttribute('data-acal-f');
+    await last.click();
+    await expect(page.locator('#af-title')).toBeFocused();
+    expect(await inView()).toBe(true);
+    await page
+      .locator('#new-assess-form [data-action="' + how + '"]')
+      .first()
+      .click();
+    await expect(page.locator('#new-assess-form')).toBeHidden();
+    await expect(page.locator('[data-acal-f="' + key + '"]')).toBeFocused();
+  }
 });

@@ -5,7 +5,7 @@
  * assignCalendar. The look and the fit are in e2e/assignments-calendar.spec.js.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, seedClass, clearClass, click, openAssignments, closePages } from './helpers/pin-save-paths.js';
 
 const L = () => window.AssignCalendarLayout;
@@ -134,12 +134,51 @@ describe('the parts of a bar', () => {
   });
 });
 
+describe('dates that do not line up', () => {
+  const ws = day('2026-11-29');
+  const end = day('2027-01-09');
+
+  it('a piece due before its date assigned covers both days, from the due date to the date assigned', () => {
+    const p = piece('back', '2026-12-03', '2026-12-01', day('2026-12-02'));
+    expect(L().parts(p, ws, end)).toEqual([
+      { kind: 'due', p: day('2026-12-01'), q: day('2026-12-03'), start: true, end: 'round' },
+    ]);
+    // Late work after the later day still shows.
+    const late = piece('back', '2026-12-03', '2026-12-01', day('2026-12-04'));
+    expect(L().parts(late, ws, end)[1]).toEqual({
+      kind: 'late',
+      p: day('2026-12-04'),
+      q: day('2026-12-04'),
+      start: false,
+      end: 'round',
+    });
+    expect(window.AssignCalendarDraw.label({ ...p, title: 'Lab' })).toBe(
+      'Lab, due Dec 1, before its date assigned Dec 3',
+    );
+  });
+
+  it('a bar from December into January crosses the year in both months', () => {
+    const p = piece('x', '2026-12-30', '2027-01-04');
+    const lastDec = day('2027-01-03') - 7; // Sun Dec 27
+    expect(L().parts(p, lastDec, end)).toEqual([
+      { kind: 'due', p: day('2026-12-30'), q: day('2027-01-02'), start: true, end: '' },
+    ]);
+    const jan = L().monthGrid('2027-01');
+    expect(L().isoOf(jan.start)).toBe('2026-12-27');
+    expect(L().parts(p, jan.start + 7, jan.end)).toEqual([
+      { kind: 'due', p: day('2027-01-03'), q: day('2027-01-04'), start: false, end: 'round' },
+    ]);
+  });
+});
+
 /* ── On the page ─────────────────────────────────────────── */
 const CID = U(1);
 const MOD = U(71);
 const A1 = U(31);
 const A2 = U(32);
 const A3 = U(33);
+const A4 = U(34);
+const MOD2 = U(72);
 const Q = U(41);
 let wasDemo;
 
@@ -157,11 +196,15 @@ function seed() {
       _version: 1,
       _flatVersion: 2,
     },
-    modules: [{ id: MOD, name: 'Chemistry', color: '#8b5cf6', sortOrder: 0 }],
+    modules: [
+      { id: MOD, name: 'Chemistry', color: '#8b5cf6', sortOrder: 0 },
+      { id: MOD2, name: 'Physics', sortOrder: 1 },
+    ],
     assessments: [
       { id: A1, title: 'Density Lab', tagIds: [Q], date: iso(today), dueDate: iso(today + 2), moduleId: MOD },
       { id: A2, title: 'Unit <Quiz>', tagIds: [Q], date: iso(today), dueDate: iso(today + 1) },
       { id: A3, title: 'Reading Log', tagIds: [Q], date: iso(today) },
+      { id: A4, title: 'Field Notes', tagIds: [Q], date: iso(today), dueDate: iso(today + 1), moduleId: MOD2 },
     ],
     courseConfigs: {
       student_page_enabled: true,
@@ -173,6 +216,7 @@ function seed() {
     assessments: [
       { id: A1, students_send: 'photos', after_due: 'until', accept_until: iso(today + 4) },
       { id: A2, students_send: 'photos', after_due: 'stop' },
+      { id: A4, students_send: 'photos', after_due: 'keep' },
     ],
     submissions: [],
   });
@@ -188,7 +232,8 @@ const FLAG = { 'fv-build-assignCalendar': '1' };
 
 const moreItems = () =>
   Array.from(document.querySelectorAll('.atb-more-wrap .assess-menu-item')).map(b => b.textContent.trim());
-const settled = () => new Promise(r => setTimeout(r, 10));
+// The page is drawn: its toolbar's ⋯ menu is there.
+const settled = () => vi.waitFor(() => expect(document.querySelector('.atb-more-wrap')).not.toBeNull());
 const openCalendar = () => click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
 
 beforeEach(() => {
@@ -235,7 +280,7 @@ describe('the way in and out', () => {
     click(back);
     expect(AssignCalendar.on()).toBe(false);
     expect(document.querySelector('#main .acal-page')).toBeNull();
-    expect(document.querySelectorAll('#main .assess-card').length).toBe(3);
+    expect(document.querySelectorAll('#main .assess-card').length).toBe(4);
     expect(document.querySelector('.atb-end > [data-acal="close"]')).toBeNull();
   });
 });
@@ -269,7 +314,7 @@ describe('the month', () => {
     const bars = Array.from(document.querySelectorAll('.acal-bar'));
     expect(bars.every(b => b.tagName === 'BUTTON' && b.dataset.action === 'editAssess')).toBe(true);
     const ids = new Set(bars.map(b => b.dataset.aid));
-    expect([...ids].sort()).toEqual([A1, A2, A3].sort());
+    expect([...ids].sort()).toEqual([A1, A2, A3, A4].sort());
     const quiz = bars.find(b => b.dataset.aid === A2);
     expect(quiz.querySelector('.acal-title').textContent).toBe('Unit <Quiz>');
     expect(quiz.innerHTML).toContain('Unit &lt;Quiz&gt;');
@@ -285,8 +330,18 @@ describe('the month', () => {
     expect(document.querySelectorAll('.acal-bar[data-aid="' + A3 + '"] .acal-late').length).toBe(0);
     expect(first(A3).classList.contains('is-end')).toBe(false);
     // The module's colour; grey for none.
-    expect(first(A1).getAttribute('style')).toContain('--acal-c:rgb(139,92,246)');
-    expect(first(A2).getAttribute('style')).toContain('--acal-c:rgb(142,142,147)');
+    expect(first(A1).getAttribute('style')).toContain('--acal-rgb:139,92,246');
+    expect(first(A2).getAttribute('style')).toContain('--acal-rgb:142,142,147');
+    // A module with no colour of its own takes the app's module colour, never grey.
+    expect(first(A4).getAttribute('style')).toContain('--acal-rgb:99,102,241');
+    // Yes, Marked Late: striped on to the last day shown, dashed there.
+    const keep = Array.from(document.querySelectorAll('.acal-bar[data-aid="' + A4 + '"]'));
+    expect(keep[0].querySelector('.acal-late')).not.toBeNull();
+    expect(keep[keep.length - 1].classList.contains('is-open')).toBe(true);
+    expect(keep[0].getAttribute('aria-label')).toContain('late work taken, marked late');
+    // A piece in no module is shown, so the key names No Module.
+    const keys = Array.from(document.querySelectorAll('.acal-key-item')).map(k => k.textContent);
+    expect(keys).toEqual(['No Module', 'Assigned to Due', 'Late Work']);
     expect(first(A1).getAttribute('aria-label')).toContain('late work until');
   });
 
@@ -309,7 +364,47 @@ describe('the month', () => {
     expect(document.querySelector('.acal-bar[data-aid="' + A1 + '"]')).not.toBeNull();
     expect(localStorage.getItem('gb-assign-cal-hidden-' + CID)).toBeNull();
     const key = Array.from(document.querySelectorAll('.acal-key-item')).map(k => k.textContent);
-    expect(key).toEqual(['Assigned to Due', 'Late Work']);
+    expect(key).toEqual(['No Module', 'Assigned to Due', 'Late Work']);
+  });
+});
+
+describe('what the calendar reads', () => {
+  it('starts a piece with no date assigned on its due date, and leaves out one with neither date', async () => {
+    openAssignments(
+      seedWith(FLAG, () =>
+        saveAssessments(
+          CID,
+          getAssessments(CID).concat([
+            { id: U(61), title: 'Due Only', tagIds: [Q], dueDate: iso(today + 2) },
+            { id: U(62), title: 'No Dates', tagIds: [Q] },
+          ]),
+        ),
+      ),
+      CID,
+    );
+    await settled();
+    const got = AssignCalendar.pieces(CID, getAssessments(CID));
+    const dueOnly = got.find(p => p.id === U(61));
+    expect([dueOnly.a, dueOnly.d]).toEqual([today + 2, today + 2]);
+    expect(got.find(p => p.id === U(62))).toBeUndefined();
+  });
+
+  it('names both terms when two end on one day', async () => {
+    openAssignments(
+      seedWith(FLAG, () =>
+        saveCourseConfig(CID, {
+          ...getCourseConfig(CID),
+          reportingTerms: [
+            { ordinal: 1, label: 'Term 1', starts_on: iso(today - 30), ends_on: iso(today + 3) },
+            { ordinal: 2, label: 'Semester 1', starts_on: iso(today - 60), ends_on: iso(today + 3) },
+          ],
+        }),
+      ),
+      CID,
+    );
+    await settled();
+    openCalendar();
+    expect(document.querySelector('.acal-day.is-term .acal-flag').textContent).toBe('Term 1 Ends, Semester 1 Ends');
   });
 });
 
@@ -331,12 +426,44 @@ describe('more than three rows', () => {
     await settled();
     openCalendar();
     const more = () => document.querySelector('.acal-day.is-today').closest('.acal-week').querySelector('.acal-more');
-    expect(more().textContent).toMatch(/^\+ \d+ More$/);
+    // Nine pieces cover today: three rows show, six wait.
+    expect(more().textContent).toBe('+ 6 More');
     expect(more().getAttribute('aria-expanded')).toBe('false');
     click(more());
     expect(more().textContent).toBe('Show Less');
     expect(more().getAttribute('aria-expanded')).toBe('true');
     click(more());
-    expect(more().textContent).toMatch(/More$/);
+    expect(more().textContent).toBe('+ 6 More');
+  });
+
+  it('with every week open, no two bars in a row share a day', async () => {
+    openAssignments(
+      seedWith(FLAG, () => {
+        const list = [1, 2, 3, 4, 5, 6].map(n => ({
+          id: U(90 + n),
+          title: 'Piece ' + n,
+          tagIds: [Q],
+          date: iso(today - n),
+          dueDate: iso(today + n),
+        }));
+        saveAssessments(CID, getAssessments(CID).concat(list));
+      }),
+      CID,
+    );
+    await settled();
+    openCalendar();
+    while (document.querySelector('.acal-more[aria-expanded="false"]'))
+      click(document.querySelector('.acal-more[aria-expanded="false"]'));
+    document.querySelectorAll('.acal-week').forEach(week => {
+      const taken = {};
+      week.querySelectorAll('.acal-bar').forEach(bar => {
+        const [, from, to] = /grid-column:(\d+) \/ (\d+)/.exec(bar.getAttribute('style'));
+        const row = /grid-row:(\d+)/.exec(bar.getAttribute('style'))[1];
+        for (let c = Number(from); c < Number(to); c++) {
+          expect(taken[row + ':' + c]).toBeUndefined();
+          taken[row + ':' + c] = bar.dataset.aid;
+        }
+      });
+    });
   });
 });

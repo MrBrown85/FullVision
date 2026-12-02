@@ -15,7 +15,8 @@
   'use strict';
 
   var G = /** @type {any} */ (window);
-  var GREY = '#8e8e93';
+  var GREY = '142,142,147';
+  var MODULE = '#6366f1';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   function _L() {
@@ -27,17 +28,42 @@
     return new Date(n * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
 
-  /* A colour mixed into white: share 1 is the colour, 0 is white. Only a
-     #rrggbb colour is read; anything else is grey, so nothing but numbers
-     reaches the style. */
-  /** @param {string} hex @param {number} share */
-  function tint(hex, share) {
-    var m = /^#([0-9a-f]{6})$/i.exec(String(hex || '')) || /^#([0-9a-f]{6})$/i.exec(GREY);
+  /* A colour as 'r,g,b', for the style's rgba(): the bar's tint and
+     stripes are the colour laid over the card, so they are light on a
+     light page and dark on a dark one. A module's colour is read as the
+     browser reads it (#rgb, #rrggbb, rgb(), a name); one the browser does
+     not know, or none, is the app's module colour, #6366f1, never grey.
+     null (a piece in no module) is grey. Only numbers reach the style. */
+  /** @param {string | null} color */
+  function rgbOf(color) {
+    if (color == null) return GREY;
+    var c = String(color).trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);
+    if (!m) c = _normal(c);
+    m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c) || /^#([0-9a-f]{6})$/i.exec(MODULE);
     var h = /** @type {RegExpExecArray} */ (m)[1];
-    var c = [0, 2, 4].map(function (i) {
-      return Math.round(255 + (parseInt(h.slice(i, i + 2), 16) - 255) * share);
-    });
-    return 'rgb(' + c.join(',') + ')';
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [0, 2, 4]
+      .map(function (i) {
+        return parseInt(h.slice(i, i + 2), 16);
+      })
+      .join(',');
+  }
+  // Any CSS colour as #rrggbb through a canvas; '' where there is none.
+  /** @param {string} c */
+  function _normal(c) {
+    var rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c);
+    if (rgb)
+      return '#' + [rgb[1], rgb[2], rgb[3]].map(v => ('0' + Math.min(255, Number(v)).toString(16)).slice(-2)).join('');
+    try {
+      var ctx = document.createElement('canvas').getContext('2d');
+      if (!ctx) return '';
+      ctx.fillStyle = '#010203';
+      ctx.fillStyle = c;
+      return ctx.fillStyle === '#010203' ? '' : String(ctx.fillStyle);
+    } catch (e) {
+      return '';
+    }
   }
 
   /** The columns a bar from day p to day q repeats. @param {number} p @param {number} q */
@@ -53,22 +79,22 @@
   /* What a bar says to a screen reader: its title and its days. */
   /** @param {any} piece */
   function label(piece) {
-    var s = _L().startOf(piece);
     var words = (piece.draft ? 'Draft: ' : '') + (piece.title || 'Untitled') + ', ';
-    if (piece.d == null) return words + 'from ' + short(s) + ', no due date';
-    words += s === piece.d ? 'due ' + short(piece.d) : short(s) + ' to ' + short(piece.d);
+    if (piece.d == null) return words + 'from ' + short(piece.a) + ', no due date';
+    if (piece.d < piece.a) words += 'due ' + short(piece.d) + ', before its date assigned ' + short(piece.a);
+    else words += piece.a === piece.d ? 'due ' + short(piece.d) : short(piece.a) + ' to ' + short(piece.d);
+    var last = _L().endOf(piece);
     if (piece.close === Infinity) return words + ', late work taken, marked late';
-    if (piece.close != null && piece.close > piece.d) return words + ', late work until ' + short(piece.close);
+    if (piece.close != null && last === piece.close && piece.close > piece.d)
+      return words + ', late work until ' + short(piece.close);
     return words;
   }
 
   /* Where a bar sits and its colours, as its style: the days it spans on
      the week's grid, those days' columns inside it, and the module's colour
-     in full (--acal-c), as its tint (--acal-t) and as the light stripe
-     (--acal-l). */
+     (--acal-rgb, which assign-calendar.css lays over the card). */
   /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws */
   function _style(at, ws) {
-    var color = at.piece.color || GREY;
     return (
       'grid-column:' +
       (at.p - ws + 1) +
@@ -78,12 +104,8 @@
       (at.lane + 1) +
       ';grid-template-columns:' +
       _cols(at.p, at.q) +
-      ';--acal-c:' +
-      tint(color, 1) +
-      ';--acal-t:' +
-      tint(color, 0.24) +
-      ';--acal-l:' +
-      tint(color, 0.09)
+      ';--acal-rgb:' +
+      rgbOf(at.piece.color)
     );
   }
 
@@ -219,5 +241,50 @@
     return out + '</div>';
   }
 
-  return { tint: tint, label: label, short: short, barHtml: barHtml, gridHtml: gridHtml };
+  /* The foot: each module as a button that hides or shows its bars (a
+     hollow swatch and its name struck through while hidden), then the
+     key, naming No Module when a piece in no module is shown. */
+  // html-safe: module names and ids through esc; colours are numbers
+  /** @param {{ id: string, name: string, color: string, hidden: boolean }[]} mods @param {boolean} loose */
+  function footHtml(mods, loose) {
+    var esc = G.esc;
+    var buttons = mods
+      .map(function (m) {
+        var name = esc(m.name || 'Untitled');
+        return (
+          '<button type="button" class="acal-mod' +
+          (m.hidden ? ' is-hidden' : '') +
+          '" data-acal="mod" data-acal-mod="' +
+          esc(m.id) +
+          '" data-acal-f="mod:' +
+          esc(m.id) +
+          '" aria-pressed="' +
+          !m.hidden +
+          '" title="' +
+          (m.hidden ? 'Show ' : 'Hide ') +
+          name +
+          '"><span class="acal-sw" style="--acal-rgb:' +
+          rgbOf(m.color) +
+          '"></span>' +
+          name +
+          '</button>'
+        );
+      })
+      .join('');
+    /** @param {string} cls @param {string} words */
+    var key = function (cls, words) {
+      return '<span class="acal-key-item"><span class="acal-sw ' + cls + '"></span>' + words + '</span>';
+    };
+    return (
+      '<div class="acal-foot">' +
+      (buttons ? '<div class="acal-mods" role="group" aria-label="Modules">' + buttons + '</div>' : '') +
+      '<div class="acal-key" aria-label="Key">' +
+      (loose ? key('acal-sw-none', 'No Module') : '') +
+      key('acal-sw-due', 'Assigned to Due') +
+      key('acal-sw-late', 'Late Work') +
+      '</div></div>'
+    );
+  }
+
+  return { rgbOf: rgbOf, footHtml: footHtml, label: label, short: short, barHtml: barHtml, gridHtml: gridHtml };
 })();

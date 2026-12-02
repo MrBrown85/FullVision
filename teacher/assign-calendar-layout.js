@@ -58,21 +58,29 @@
     return { first: first, last: last, start: start, end: start + 41 };
   }
 
+  /* A piece due before its date assigned (Bulk Edit flags it "Before the
+     date assigned") is drawn over both days, from its due date to its date
+     assigned, so neither date is lost; its late work runs on after the
+     later of the two. */
   /** The first day a piece's bar covers. @param {Piece} p */
   function startOf(p) {
     return p.d != null && p.d < p.a ? p.d : p.a;
   }
+  /** The last day of its solid part: Infinity with no due date. @param {Piece} p */
+  function dueEndOf(p) {
+    return p.d == null ? Infinity : Math.max(p.d, p.a);
+  }
   /** The last day it covers: Infinity for an open end. @param {Piece} p */
   function endOf(p) {
-    if (p.d == null) return Infinity;
-    return p.close != null && p.close > p.d ? p.close : p.d;
+    var due = dueEndOf(p);
+    return p.close != null && p.close > due ? p.close : due;
   }
 
   /* The days in [ws, we] on which something happens to the piece: it is
      assigned, due, or late work closes. */
   /** @param {Piece} p @param {number} ws @param {number} we */
   function eventsIn(p, ws, we) {
-    return [startOf(p), p.d, p.close].filter(function (x) {
+    return [p.a, p.d, p.close].filter(function (x) {
       return x != null && isFinite(x) && x >= ws && x <= we;
     });
   }
@@ -182,13 +190,13 @@
     var we = ws + 6;
     var out = [];
     var s = startOf(p);
-    var dueEnd = p.d == null ? Infinity : p.d;
+    var dueEnd = dueEndOf(p);
     var p0 = Math.max(s, ws);
     var q0 = Math.min(dueEnd, we);
-    var late = p.d != null && p.close != null && p.close > p.d;
+    var late = p.close != null && p.close > dueEnd;
     if (p0 <= q0) out.push({ kind: 'due', p: p0, q: q0, start: p0 === s, end: _end(dueEnd, q0, gridEnd, late) });
     if (late) {
-      var p1 = Math.max(/** @type {number} */ (p.d) + 1, ws);
+      var p1 = Math.max(dueEnd + 1, ws);
       var q1 = Math.min(/** @type {number} */ (p.close), we);
       if (p1 <= q1) out.push({ kind: 'late', p: p1, q: q1, start: false, end: _end(p.close, q1, gridEnd, false) });
     }
@@ -209,6 +217,7 @@
     addMonths: addMonths,
     monthGrid: monthGrid,
     startOf: startOf,
+    dueEndOf: dueEndOf,
     endOf: endOf,
     weekOrder: weekOrder,
     weekRows: weekRows,

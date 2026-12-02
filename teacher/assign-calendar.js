@@ -28,7 +28,6 @@
   var G = /** @type {any} */ (window);
   var VIEW_KEY = 'fv-assign-calendar';
   var HIDDEN_KEY = 'gb-assign-cal-hidden-';
-  var GREY = '#8e8e93';
 
   var _S =
     '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
@@ -146,13 +145,17 @@
 
   /* The class's assessments as the calendar's pieces, without the hidden
      modules'. assessments: the ones the page's filters leave, as the List
-     gets them (Drafts included, marked). */
+     gets them (Drafts included, marked). A piece with no date assigned
+     starts on its due date. A piece with neither date has no day to be
+     drawn on and is left out on purpose: the date assigned is required
+     (the form and Bulk Edit ask for it), and the list still shows it. */
   /** @param {string} cid @param {any[]} assessments */
   function pieces(cid, assessments) {
     var L = G.AssignCalendarLayout;
+    /** @type {Record<string, string>} */
     var colors = {};
     (G.getModules(cid) || []).forEach(function (/** @type {any} */ m) {
-      colors[m.id] = m.color || GREY;
+      colors[m.id] = m.color || '';
     });
     var hid = hiddenModules(cid);
     var work = _takesWork(cid);
@@ -167,7 +170,8 @@
           id: a.id,
           title: a.title || '',
           draft: !!a.isDraft,
-          color: (a.moduleId && colors[a.moduleId]) || GREY,
+          // A module's colour ('' for one with none); null for no module.
+          color: a.moduleId && a.moduleId in colors ? colors[a.moduleId] : null,
           a: start != null ? start : d,
           d: d,
           close: _close(cid, a.id, d, work),
@@ -185,7 +189,9 @@
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
     terms.forEach(function (/** @type {any} */ t, /** @type {number} */ i) {
       var n = G.AssignCalendarLayout.dayOf(t.ends_on);
-      if (n != null) out[n] = (t.label || 'Term ' + (i + 1)) + ' Ends';
+      var words = (t.label || 'Term ' + (i + 1)) + ' Ends';
+      // Two terms that end on one day both say so.
+      if (n != null) out[n] = out[n] ? out[n] + ', ' + words : words;
     });
     return out;
   }
@@ -226,11 +232,11 @@
     );
   }
 
-  /* The foot: each module as a button that hides or shows its bars, and
-     the key. Only modules some assessment is in. */
-  // html-safe: module names and ids through esc; colours are rgb() of numbers
-  /** @param {string} cid */
-  function _footHtml(cid) {
+  /* The foot (assign-calendar-draw.js): the modules some assessment is
+     in, each hidden or not, and whether a shown piece is in no module. */
+  /** @param {string} cid @param {any[]} shown */
+  function _footHtml(cid, shown) {
+    /** @type {Record<string, boolean>} */
     var used = {};
     (G.getAssessments(cid) || []).forEach(function (/** @type {any} */ a) {
       if (a && a.moduleId) used[a.moduleId] = true;
@@ -241,34 +247,12 @@
         return used[m.id];
       })
       .map(function (/** @type {any} */ m) {
-        var off = hid.indexOf(m.id) >= 0;
-        var name = G.esc(m.name || 'Untitled');
-        return (
-          '<button type="button" class="acal-mod' +
-          (off ? ' is-hidden' : '') +
-          '" data-acal="mod" data-acal-mod="' +
-          G.esc(m.id) +
-          '" data-acal-f="mod:' +
-          G.esc(m.id) +
-          '" aria-pressed="' +
-          !off +
-          '" title="' +
-          (off ? 'Show ' : 'Hide ') +
-          name +
-          '"><span class="acal-sw" style="--acal-c:' +
-          G.AssignCalendarDraw.tint(m.color || GREY, 1) +
-          '"></span>' +
-          name +
-          '</button>'
-        );
-      })
-      .join('');
-    return (
-      '<div class="acal-foot">' +
-      (mods ? '<div class="acal-mods" role="group" aria-label="Modules">' + mods + '</div>' : '') +
-      '<div class="acal-key" aria-label="Key"><span class="acal-key-item"><span class="acal-sw acal-sw-due"></span>Assigned to Due</span>' +
-      '<span class="acal-key-item"><span class="acal-sw acal-sw-late"></span>Late Work</span></div></div>'
-    );
+        return { id: m.id, name: m.name, color: m.color || '', hidden: hid.indexOf(m.id) >= 0 };
+      });
+    var loose = shown.some(function (p) {
+      return p.color == null;
+    });
+    return G.AssignCalendarDraw.footHtml(mods, loose);
   }
 
   /* The calendar, in #main: the form's place (formHtml, as the cards and
@@ -280,12 +264,14 @@
     var L = G.AssignCalendarLayout;
     var grid = L.monthGrid(_month);
     var view = { grid: grid, today: L.dayOf(_today(cid)), ends: _termEnds(cid), openWeeks: _openWeeks, icons: ICONS };
+    var shown = pieces(cid, assessments);
+    G.AssignCalendarForm.drawn();
     return (
       '<div class="acal-page">' +
       formHtml +
       _barHtml() +
-      G.AssignCalendarDraw.gridHtml(pieces(cid, assessments), view) +
-      _footHtml(cid) +
+      G.AssignCalendarDraw.gridHtml(shown, view) +
+      _footHtml(cid, shown) +
       '</div>'
     );
   }
@@ -345,6 +331,7 @@
     var t = /** @type {HTMLElement} */ (e.target);
     var el = t && t.closest ? /** @type {HTMLElement | null} */ (t.closest('[data-acal]')) : null;
     if (el) _act(el);
+    if (on()) G.AssignCalendarForm.click(t);
   }
 
   /* Its listeners, on the page's document while the Assignments page is

@@ -502,6 +502,7 @@ load('teacher/grade-change.js');
 load('teacher/assign-list.js');
 load('teacher/assign-calendar-layout.js');
 load('teacher/assign-calendar-draw.js');
+load('teacher/assign-calendar-form.js');
 load('teacher/assign-calendar.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');
