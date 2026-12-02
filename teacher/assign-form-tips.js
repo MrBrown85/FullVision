@@ -529,13 +529,11 @@
     _hideAfTip();
     if (pageState._grader) return _renderGrader();
     var cid = pageState.activeCourse;
-    var course = COURSES[cid];
-    if (!course) return;
+    if (!COURSES[cid]) return;
     pageState._pageBehind = false;
     // A signed-in class's student work, read again now and then (S6-W1).
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid);
     _loadDibelsOnce(cid);
-    var sections = getSections(cid);
     var allAssessments = sortAssessmentsForList(getAssessments(cid));
     var students = sortStudents(getStudents(cid), 'lastName');
     var scores = getScores(cid);
@@ -621,10 +619,12 @@
     pageState._keepingForm = !!keptForm;
     pageState._drawnReturns = {};
     try {
-      // html-safe: AssignList.html escapes every title and name (assign-list.js); renderAssessmentList is reviewed
-      /** @type {any} */ (document.getElementById('main')).innerHTML = AssignList.on()
-        ? AssignList.html(cid, assessments, allAssessments, _newFormHtml(cid))
-        : renderAssessmentList(cid, assessments, allAssessments, students, scores, modules, nums, shownIds);
+      // html-safe: AssignCalendar.html and AssignList.html escape every title and name; renderAssessmentList is reviewed
+      /** @type {any} */ (document.getElementById('main')).innerHTML = AssignCalendar.on()
+        ? AssignCalendar.html(cid, assessments, _newFormHtml(cid))
+        : AssignList.on()
+          ? AssignList.html(cid, assessments, allAssessments, _newFormHtml(cid))
+          : renderAssessmentList(cid, assessments, allAssessments, students, scores, modules, nums, shownIds);
     } finally {
       pageState._keepingForm = false;
     }
