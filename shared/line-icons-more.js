@@ -16,6 +16,11 @@
     // All Dates … Later and … Earlier
     later: '<path d="M3 8h10M9 4l4 4-4 4"/>',
     earlier: '<path d="M13 8H3M7 4L3 8l4 4"/>',
+    // The Assignments calendar: previous and next month, + N More and Show Less
+    prev: '<path d="M10 3L5 8l5 5"/>',
+    next: '<path d="M6 3l5 5-5 5"/>',
+    down: '<path d="M4 6l4 4 4-4"/>',
+    up: '<path d="M4 10l4-4 4 4"/>',
   };
   Object.keys(more).forEach(function (k) {
     if (!icons[k]) icons[k] = _LINE_SVG + more[/** @type {'calendar'} */ (k)] + '</svg>';

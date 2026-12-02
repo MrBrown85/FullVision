@@ -157,7 +157,7 @@
       (s.cards && !s.allOpen ? _item('expandAllAssess', LINE_ICONS.expand, 'Expand All') : '') +
       (s.cards && !s.noneOpen ? _item('collapseAllAssess', LINE_ICONS.collapse, 'Collapse All') : '') +
       _item('', LINE_ICONS.checklist, 'Bulk Edit', ' data-alv-view="list"') +
-      (_calendarOffered() ? _item('', G.AssignCalendar.ICONS.calendar, 'Calendar', ' data-acal="open"') : '') +
+      (_calendarOffered() ? _item('', LINE_ICONS.calendar, 'Calendar', ' data-acal="open"') : '') +
       '<span class="assess-menu-sep" role="separator"></span>' +
       rubrics
     );
@@ -178,8 +178,8 @@
       return '<button type="button" class="tb-action-btn tb-action-secondary" data-alv-view="cards">Done Editing</button>';
     if (!_calendar()) return '';
     return (
-      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close">' +
-      G.AssignCalendar.ICONS.back +
+      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close" data-acal-f="close">' +
+      LINE_ICONS.earlier +
       'Back to List</button>'
     );
   }

@@ -14,9 +14,9 @@
    is: Calendar in the ⋯ menu, Back to List where Done Editing sits; both
    carry data-acal, which _onClick answers. PageAssignments asks on() while
    it draws and puts html() in #main (assign-form-tips.js); init adds
-   listen()'s listeners. Open, the calendar hides the student list
-   (assign-calendar.css, while .acal-page is on the page) and Back to List
-   brings it back where it was.
+   listen()'s listeners. Open, the calendar takes the student list's room
+   (data-hides-student-list, teacher/student-list-keep.css, as Bulk Edit
+   does) and Back to List gives it back as it was.
 
    Kept on the device: whether the calendar is open (fv-assign-calendar, as
    Bulk Edit keeps fv-assign-view) and the modules hidden in each class
@@ -29,17 +29,21 @@
   var VIEW_KEY = 'fv-assign-calendar';
   var HIDDEN_KEY = 'gb-assign-cal-hidden-';
 
-  var _S =
-    '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-  var ICONS = {
-    calendar:
-      _S + '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>',
-    back: _S + '<path d="M13 8H3M7 4L3 8l4 4"/></svg>',
-    prev: _S + '<path d="M10 3L5 8l5 5"/></svg>',
-    next: _S + '<path d="M6 3l5 5-5 5"/></svg>',
-    down: _S + '<path d="M4 6l4 4 4-4"/></svg>',
-    up: _S + '<path d="M4 10l4-4 4 4"/></svg>',
-  };
+  /* The calendar's icons, all LINE_ICONS (shared/constants.js and
+     shared/line-icons-more.js), read when drawn. */
+  var ICONS = /** @type {Record<string, string>} */ ({});
+  ['calendar', 'prev', 'next', 'down', 'up', 'undo', 'edit'].forEach(function (k) {
+    Object.defineProperty(ICONS, k, {
+      get: function () {
+        return /** @type {any} */ (LINE_ICONS)[k] || '';
+      },
+    });
+  });
+  Object.defineProperty(ICONS, 'back', {
+    get: function () {
+      return /** @type {any} */ (LINE_ICONS).earlier || '';
+    },
+  });
 
   var _on = _read(VIEW_KEY) === '1';
   /** @type {string | null} */
@@ -47,8 +51,10 @@
   var _month = '';
   /** @type {Record<number, boolean>} */
   var _openWeeks = {};
-  /** @type {{ el: Element, top: number }[]} */
-  var _listScroll = [];
+  /** @type {any} */
+  var _view = null;
+  /** @type {any[]} */
+  var _shown = [];
 
   /** @param {string} key */
   function _read(key) {
@@ -130,17 +136,42 @@
     );
   }
 
-  /* The last day late work is taken: Infinity for Yes, Marked Late; the
-     Until day; null for No, for a piece that takes nothing, and for a class
-     that takes no work. */
+  /* A piece's late work: the stored setting (late: after_due, passed
+     through untouched; until: its Until day) and close, the last day late
+     work is taken: Infinity for Yes, Marked Late; the Until day; the end of
+     the term holding the due date for Until End of Term ('term', Yes,
+     Marked Late when no term holds it); null for No, for a piece that takes
+     nothing, and in a class that takes no work. */
   /** @param {string} cid @param {string} aid @param {number | null} due @param {boolean} work */
-  function _close(cid, aid, due, work) {
-    if (!work || due == null) return null;
-    var w = G.getAssessmentStudentWork(cid, aid) || {};
-    if (!w.students_send || w.students_send === 'nothing') return null;
-    if (w.after_due === 'keep') return Infinity;
-    if (w.after_due === 'until') return G.AssignCalendarLayout.dayOf(w.accept_until);
+  function _late(cid, aid, due, work) {
+    var L = G.AssignCalendarLayout;
+    // The setting as stored, always: a change writes it only when it changes it.
+    var w = (typeof G.getAssessmentStudentWork === 'function' && G.getAssessmentStudentWork(cid, aid)) || {};
+    var takes = work && !!w.students_send && w.students_send !== 'nothing';
+    var out = { takes: takes, late: String(w.after_due || 'keep'), until: L.dayOf(w.accept_until || '') };
+    return Object.assign(out, { close: closeFor(cid, { d: due, late: out.late, until: out.until }, takes) });
+  }
+
+  /* close for dates a change would give ({ d, late, until }), as _late
+     works it out from what is stored. */
+  /** @param {string} cid @param {{ d: number | null, late: string, until: number | null }} to @param {boolean} takes */
+  function closeFor(cid, to, takes) {
+    if (!takes || to.d == null) return null;
+    if (to.late === 'keep') return Infinity;
+    if (to.late === 'until') return to.until;
+    if (to.late === 'term')
+      return G.AssignCalendarLayout.dayOf(_termEnd(cid, G.AssignCalendarLayout.isoOf(to.d))) || Infinity;
     return null;
+  }
+  // The last day of the reporting term holding `day` ('' with none).
+  /** @param {string} cid @param {string} day */
+  function _termEnd(cid, day) {
+    if (typeof G.termLastDay === 'function') return G.termLastDay(cid, day);
+    var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
+    var t = terms.filter(function (/** @type {any} */ x) {
+      return x.starts_on <= day && day <= x.ends_on;
+    })[0];
+    return t ? t.ends_on : '';
   }
 
   /* The class's assessments as the calendar's pieces, without the hidden
@@ -166,6 +197,7 @@
       .map(function (a) {
         var d = L.dayOf(_dueOf(a));
         var start = L.dayOf(_dateOf(a));
+        var late = _late(cid, a.id, d, work);
         return {
           id: a.id,
           title: a.title || '',
@@ -173,8 +205,13 @@
           // A module's colour ('' for one with none); null for no module.
           color: a.moduleId && a.moduleId in colors ? colors[a.moduleId] : null,
           a: start != null ? start : d,
+          // No date assigned stored: the bar starts on its due date, and none is saved unless set.
+          noA: start == null,
           d: d,
-          close: _close(cid, a.id, d, work),
+          close: late.close,
+          late: late.late,
+          until: late.until,
+          takes: late.takes,
         };
       })
       .filter(function (p) {
@@ -228,7 +265,9 @@
       ICONS.next +
       '</button><button type="button" class="tb-action-btn tb-action-secondary" data-acal="today" data-acal-f="today">' +
       ICONS.calendar +
-      'Today</button></div>'
+      'Today</button>' +
+      G.AssignCalendarEdit.lineHtml(ICONS) +
+      '</div>'
     );
   }
 
@@ -260,87 +299,59 @@
   // html-safe: each part builds its own (see above and assign-calendar-draw.js)
   /** @param {string} cid @param {any[]} assessments @param {string} formHtml */
   function html(cid, assessments, formHtml) {
+    if (cid !== _cid) G.AssignCalendarEdit.reset();
     _forClass(cid);
     var L = G.AssignCalendarLayout;
-    var grid = L.monthGrid(_month);
-    var view = { grid: grid, today: L.dayOf(_today(cid)), ends: _termEnds(cid), openWeeks: _openWeeks, icons: ICONS };
+    var E = G.AssignCalendarEdit;
     var shown = pieces(cid, assessments);
+    var sel = E.selected(shown);
+    if (!sel) E.select(null);
+    _shown = shown;
+    _view = {
+      grid: L.monthGrid(_month),
+      today: L.dayOf(_today(cid)),
+      ends: _termEnds(cid),
+      openWeeks: _openWeeks,
+      icons: ICONS,
+      sel: E.sel(),
+    };
     G.AssignCalendarForm.drawn();
     return (
-      '<div class="acal-page">' +
+      '<div class="acal-page" data-hides-student-list>' +
       formHtml +
       _barHtml() +
-      G.AssignCalendarDraw.gridHtml(shown, view) +
+      G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS) +
+      G.AssignCalendarDraw.gridHtml(shown, _view) +
       _footHtml(cid, shown) +
-      '</div>'
+      '<span class="acal-pill" aria-hidden="true" hidden></span></div>'
     );
   }
 
-  /* ── Events ──────────────────────────────────────────────── */
-  /** @param {string} [focus] what to focus after the page is drawn again */
-  function _redraw(focus) {
-    if (G.PageAssignments) G.PageAssignments.render();
-    var el = focus && /** @type {HTMLElement | null} */ (document.querySelector(focus));
-    if (el) el.focus({ preventScroll: true });
+  /* ── What the other parts ask ───────────────────────────── */
+  /* The month moves ('prev', 'next', 'today'), a week opens or shuts. */
+  /** @param {string} act */
+  function nav(act) {
+    if (!_cid) return;
+    _month =
+      act === 'today' ? _today(_cid).slice(0, 7) : G.AssignCalendarLayout.addMonths(_month, act === 'prev' ? -1 : 1);
+    _openWeeks = {};
+  }
+  /** @param {number} ws */
+  function toggleWeek(ws) {
+    _openWeeks[ws] = !_openWeeks[ws];
+  }
+  /* What was drawn last: the class, the view and the pieces shown. */
+  function state() {
+    return { cid: _cid, view: _view, pieces: _shown };
   }
 
-  // The student list's scroll, kept while the calendar hides it.
-  function _keepListScroll() {
-    _listScroll = [];
-    document.querySelectorAll('#sidebar-mount, #sidebar-mount *').forEach(function (el) {
-      if (el.scrollTop > 0) _listScroll.push({ el: el, top: el.scrollTop });
-    });
-  }
-  function _restoreListScroll() {
-    _listScroll.forEach(function (k) {
-      if (k.el.isConnected) k.el.scrollTop = k.top;
-    });
-    _listScroll = [];
-  }
-
-  /** @param {HTMLElement} el */
-  function _act(el) {
-    var act = el.dataset.acal;
-    var key = el.dataset.acalF ? '[data-acal-f="' + CSS.escape(el.dataset.acalF) + '"]' : '';
-    if (act === 'open') {
-      _keepListScroll();
-      setOn(true);
-      return _redraw('.atb-end [data-acal="close"]');
-    }
-    if (act === 'close') {
-      setOn(false);
-      _redraw('.atb-more-wrap [data-atb="more"]');
-      return _restoreListScroll();
-    }
-    if (!_cid || !el.closest('.acal-page')) return;
-    if (act === 'prev' || act === 'next' || act === 'today') {
-      _month =
-        act === 'today' ? _today(_cid).slice(0, 7) : G.AssignCalendarLayout.addMonths(_month, act === 'prev' ? -1 : 1);
-      _openWeeks = {};
-    } else if (act === 'more') {
-      var ws = Number(el.dataset.acalWeek);
-      _openWeeks[ws] = !_openWeeks[ws];
-    } else if (act === 'mod') {
-      toggleModule(_cid, el.dataset.acalMod || '');
-    } else return;
-    _redraw(key);
-  }
-
-  /** @param {MouseEvent} e */
-  function _onClick(e) {
-    var t = /** @type {HTMLElement} */ (e.target);
-    var el = t && t.closest ? /** @type {HTMLElement | null} */ (t.closest('[data-acal]')) : null;
-    if (el) _act(el);
-    if (on()) G.AssignCalendarForm.click(t);
-  }
-
-  /* Its listeners, on the page's document while the Assignments page is
-     open (PageAssignments adds and removes them with its own). Opening the
-     page again starts at the month holding today. */
-  /** @param {(type: string, handler: (e: any) => void) => void} add */
+  /* Opening the page again starts at the month holding today, with nothing
+     selected (assign-calendar-events.js adds the listeners). */
+  /** @param {(type: string, handler: (e: any) => void, capture?: boolean) => void} add */
   function listen(add) {
     _cid = null;
-    add('click', _onClick);
+    G.AssignCalendarEdit.reset();
+    G.AssignCalendarEvents.listen(add);
   }
 
   return {
@@ -349,6 +360,10 @@
     setOn: setOn,
     listen: listen,
     html: html,
+    nav: nav,
+    toggleWeek: toggleWeek,
+    state: state,
+    closeFor: closeFor,
     // For tests: what the calendar reads.
     pieces: pieces,
     hiddenModules: hiddenModules,

@@ -155,14 +155,19 @@
      the week), how many wait behind "+ N More", and how many rows show. */
   /**
    * @param {Piece[]} pieces @param {number} ws
-   * @param {{ open?: boolean, sel?: string | null, memo?: Record<string, number> }} [opts]
+   * @param {{ open?: boolean, sel?: string | null, lift?: string | null, memo?: Record<string, number> }} [opts]
    * @returns {{ placed: Placed[], hidden: number, rows: number }}
    */
   function weekRows(pieces, ws, opts) {
     var o = opts || {};
     var memo = o.memo || {};
     var order = weekOrder(pieces, ws);
-    var at = _pack(order, ws, o.sel, memo);
+    // The selected piece keeps its place; only one that would wait behind
+    // "+ N More" is given a row that shows first.
+    var at = _pack(order, ws, null, memo);
+    // A piece being dragged (lift) never moves another: it takes a free row,
+    // a fourth if it must, and shows there.
+    if (o.sel && o.sel !== o.lift && at[o.sel] >= ROWS && !o.open) at = _pack(order, ws, o.sel, memo);
     var hidden = 0;
     var rows = ROWS;
     /** @type {Placed[]} */
@@ -170,7 +175,7 @@
     order.forEach(function (p) {
       var l = at[p.id];
       memo[p.id + ':' + ws] = l;
-      if (l >= ROWS && !o.open && p.id !== o.sel) {
+      if (l >= ROWS && !o.open && p.id !== o.sel && p.id !== o.lift) {
         hidden++;
         return;
       }

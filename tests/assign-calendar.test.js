@@ -310,9 +310,9 @@ describe('the month', () => {
     expect(document.querySelector('[data-acal="today"] svg')).not.toBeNull();
   });
 
-  it('draws a bar per piece as a button that opens its form, the title escaped', () => {
+  it('draws a bar per piece as a button that selects it, the title escaped', () => {
     const bars = Array.from(document.querySelectorAll('.acal-bar'));
-    expect(bars.every(b => b.tagName === 'BUTTON' && b.dataset.action === 'editAssess')).toBe(true);
+    expect(bars.every(b => b.tagName === 'BUTTON' && b.dataset.acal === 'bar')).toBe(true);
     const ids = new Set(bars.map(b => b.dataset.aid));
     expect([...ids].sort()).toEqual([A1, A2, A3, A4].sort());
     const quiz = bars.find(b => b.dataset.aid === A2);
@@ -330,10 +330,10 @@ describe('the month', () => {
     expect(document.querySelectorAll('.acal-bar[data-aid="' + A3 + '"] .acal-late').length).toBe(0);
     expect(first(A3).classList.contains('is-end')).toBe(false);
     // The module's colour; grey for none.
-    expect(first(A1).getAttribute('style')).toContain('--acal-rgb:139,92,246');
-    expect(first(A2).getAttribute('style')).toContain('--acal-rgb:142,142,147');
+    expect(first(A1).closest('.acal-piece').getAttribute('style')).toContain('--acal-rgb:139,92,246');
+    expect(first(A2).closest('.acal-piece').getAttribute('style')).toContain('--acal-rgb:142,142,147');
     // A module with no colour of its own takes the app's module colour, never grey.
-    expect(first(A4).getAttribute('style')).toContain('--acal-rgb:99,102,241');
+    expect(first(A4).closest('.acal-piece').getAttribute('style')).toContain('--acal-rgb:99,102,241');
     // Yes, Marked Late: striped on to the last day shown, dashed there.
     const keep = Array.from(document.querySelectorAll('.acal-bar[data-aid="' + A4 + '"]'));
     expect(keep[0].querySelector('.acal-late')).not.toBeNull();
@@ -456,7 +456,7 @@ describe('more than three rows', () => {
       click(document.querySelector('.acal-more[aria-expanded="false"]'));
     document.querySelectorAll('.acal-week').forEach(week => {
       const taken = {};
-      week.querySelectorAll('.acal-bar').forEach(bar => {
+      week.querySelectorAll('.acal-piece').forEach(bar => {
         const [, from, to] = /grid-column:(\d+) \/ (\d+)/.exec(bar.getAttribute('style'));
         const row = /grid-row:(\d+)/.exec(bar.getAttribute('style'))[1];
         for (let c = Number(from); c < Number(to); c++) {
