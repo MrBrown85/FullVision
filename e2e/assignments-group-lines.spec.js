@@ -72,6 +72,24 @@ test('a level on a row Graded Individually is the member’s alone; the group’
   await expect(row(block, OLIVIA, INQUIRY).locator('.rsg-level.active')).toHaveClass(/\bl3\b/);
   const separately = await page.evaluate(aid => getAssessments('sci8').find(a => a.id === aid).gradedSeparately, AID);
   expect(separately || []).toEqual([]);
+
+  // Olivia's comment there is her line of her own (critOwn), the field the graders write on such a row.
+  await row(block, OLIVIA, INQUIRY).locator('.rsg-crit-comment').click();
+  await page.keyboard.type('Name the variable you changed');
+  await page.keyboard.press('Escape');
+  const notes = await page.evaluate(
+    ({ aid, ids, crit }) =>
+      ids.map(sid => {
+        const e = (getScores('sci8')[sid] || []).find(x => x.assessmentId === aid && x.tagId === crit) || {};
+        return [e.critOwn || '', e.critNote || ''];
+      }),
+    { aid: AID, ids: [AIDEN, OLIVIA], crit: INQUIRY },
+  );
+  expect(notes).toEqual([
+    ['', ''],
+    ['Name the variable you changed', ''],
+  ]);
+  await expect(row(block, OLIVIA, INQUIRY).locator('.rsg-crit-note')).toHaveText('Name the variable you changed');
 });
 
 test('a member apart on a row has a line of their own; keys and Fill Row follow the lines', async ({ page }) => {

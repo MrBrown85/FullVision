@@ -6,10 +6,11 @@ On a pair or group piece whose rows split (a row Graded Individually, or a membe
 
 - A row Graded Individually: the row's name, then a line for each linked member, their face and full name at the left. Each line is the list's own criterion row for that member, so a level, − | +, the number keys, Backspace, Comment, the checklist, a Six-Point rubric's scores and a Single-Point rubric's Work On and Went Beyond all write for that member alone, through `shared/grader.js`. A member marked Missing or Excused keeps a dimmed line.
 - A row of the group's: one line, drawn for a member with the group on that row (`GraderGroupRows.rowFor`, G3's rule), so the copy carries what is written there to the members with the group and never to a member apart on it. Under it, a line for each member apart on the row. With everyone apart, "Everyone in Group 2 is graded separately on this row." and nothing to grade.
-- The comment on the group's line is named for the group, and its Line for One Student is offered only for the members with the group there. A member's own line shows the comment they hold there (a member apart keeps the group's, copied before they went apart, until it is changed or cleared) and any line of their own ("Cara Only: …"), and both can be changed or cleared there.
+- The comment on the group's line is named for the group, and its Line for One Student is offered only for the members with the group there.
+- A member's comment is stored in the same field the graders use, so one box is one stored comment everywhere (`GraderRowNotes`). On a row Graded Individually it is their line of their own (`critOwn`; a Single-Point rubric's is its Work On, as the graders'), and a criterion comment they already hold there shows under it as Earlier Comment. On a row they are apart on it is their criterion comment (`critNote`; the group's, copied before they went apart, until it is changed or cleared), with any line of their own under it ("Cara Only: …"). Each can be changed or cleared there.
 - Rows that cannot be read (the rubric has not loaded) are set aside with a sentence, and Fill Row writes nothing.
 - Fill Row and Clear on the group's block write every line the block shows: the group's line on each group row (through a member with the group on it) and each member's own lines. A member with a status (Missing, Excused or Late, as Fill Row already skips a student with one) is left out. Set Everyone To is unchanged: each student's cells with no score, a member's own lines included, and marks already there stay.
-- Rubric work whose rows split is always drawn by its rubric: a competency fed by several criteria would write a group's criterion and a member's own at once, so the card's ⋯ does not offer Grade by Competencies there. (The grader dialog draws through the same choice.)
+- Rubric work whose rows split is always drawn by its rubric, and the card's ⋯ does not offer Grade by Competencies there: a competency fed by several criteria would write a group's criterion and a member's own at once. The grader dialog draws through the same choice.
 
 Work scored by competencies follows the same rules, a competency a row. A piece with neither key, points work, and every student not drawn as a group are drawn as before.
 
@@ -17,8 +18,7 @@ Left to the graders: taking a member apart on one row, and Back to Group Grade o
 
 Not handled:
 
-- A member's comment on a row Graded Individually is their criterion comment (`critNote`), the list's comment for any student. The graders write a member's own line (`critOwn`) there. Each shows the other's, labelled, and both print on the member's sheet.
 - Went Beyond shows in the list only on a Single-Point rubric, as for any student.
-- In a wide font, an Advanced rubric's Checklist and Comment chips run past the 200 px name column on every row of the list, as they did before this change.
+- In a wide font, an Advanced rubric's Checklist and Comment chips run past the 200 px name column on every row of the list. This is older than this change and not fixed here.
 
 Tests: `tests/assign-group-lines.test.js`, `e2e/assignments-group-lines.spec.js`.

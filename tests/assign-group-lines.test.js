@@ -439,17 +439,45 @@ describe('the Assignments list on group work whose rows split', () => {
       key(field(), 'Escape');
       expect([AVA, BEN, CARA].map(note)).toEqual(['Clear steps', 'Clear steps', 'Redo the trial']);
 
-      const safety = sid => (entries(CID, sid, LAB).find(e => e.tagId === SAFETY) || {}).critNote || '';
+      // On a row Graded Individually a member's comment is their line of their own (critOwn), the field the
+      // graders write there (GraderRowNotes.eachHtml), so one box is one stored comment everywhere.
+      const safety = field => sid => (entries(CID, sid, LAB).find(e => e.tagId === SAFETY) || {})[field] || '';
       click(critRow(LAB, BEN, SAFETY).querySelector('[data-action="openCriterionComment"]'));
       expect(field().getAttribute('aria-label')).toBe('Comment on Safety for Ben');
       type('Goggles!');
       key(field(), 'Escape');
-      expect([AVA, BEN, CARA].map(safety)).toEqual(['', 'Goggles!', '']);
+      expect([AVA, BEN, CARA].map(safety('critOwn'))).toEqual(['', 'Goggles!', '']);
+      expect([AVA, BEN, CARA].map(safety('critNote'))).toEqual(['', '', '']);
+      expect(critRow(LAB, BEN, SAFETY).querySelector('.rsg-crit-note').textContent).toBe('Goggles!');
+      expect(critRow(LAB, BEN, SAFETY).querySelector('.rsg-crit-comment').classList).toContain('has-comment');
       // Cleared on his line, for him alone.
       click(critRow(LAB, BEN, SAFETY).querySelector('[data-action="openCriterionComment"]'));
+      expect(field().value).toBe('Goggles!');
       type('');
       key(field(), 'Escape');
-      expect([AVA, BEN, CARA].map(safety)).toEqual(['', '', '']);
+      expect([AVA, BEN, CARA].map(safety('critOwn'))).toEqual(['', '', '']);
+    });
+
+    it('on a row Graded Individually, the graders’ comment shows in the box, and an earlier one under it', () => {
+      open(LAB, {
+        scores: {
+          [AVA]: [entry(AVA, LAB, SAFETY, 2, { critOwn: 'Tie your hair back', critNote: 'All wore goggles' })],
+        },
+      });
+      const line = critRow(LAB, AVA, SAFETY);
+      expect(line.querySelector('.rsg-crit-note').textContent).toBe('Tie your hair back');
+      expect(line.querySelector('.rsg-crit-own-note').textContent).toBe('Earlier Comment: All wore goggles');
+      click(line.querySelector('[data-action="openCriterionComment"]'));
+      expect(field().value).toBe('Tie your hair back');
+      const earlier = critRow(LAB, AVA, SAFETY).querySelector('.rsg-crit-own-input');
+      expect(earlier.closest('.rsg-crit-own').querySelector('label').textContent).toBe('Earlier Comment');
+      expect(earlier.value).toBe('All wore goggles');
+      // The earlier comment cleared there, for Ava alone; her own line stays.
+      earlier.value = '';
+      CritComment.input(earlier);
+      key(field(), 'Escape');
+      const held = entries(CID, AVA, LAB).find(e => e.tagId === SAFETY) || {};
+      expect([held.critOwn, held.critNote || '']).toEqual(['Tie your hair back', '']);
     });
 
     it('a member’s own line shows the line of their own they hold there', () => {

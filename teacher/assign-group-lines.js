@@ -176,14 +176,8 @@
 
   /* ── For the criterion comment (teacher/crit-comment.js) ───── */
 
-  /* What `sid`'s row is, for the comment on row `rowId`: the group's block ({ view }) when `sid` draws the group's
-     line there (its members, less any member apart on the row), or null on a member's own line. Without a row, or
-     on a piece with no split, the block as before (AssignRubricGrading._groupRowFor). */
-  function groupRow(cid, aid, sid, rowId) {
-    var row = W.AssignRubricGrading._groupRowFor(aid, sid);
-    var a = rowId != null ? _assessmentById(cid, aid) : null;
-    var split = a && isLinkedGroupMember(cid, aid, sid) ? _split(cid, a) : null;
-    if (!split) return row;
+  /* The group's block on the list that `sid` is a linked member of (its view), or null. */
+  function _blockView(aid, sid) {
     var blocks = W.AssignRubricGrading._groupRows[aid] || {};
     var block = Object.keys(blocks)
       .map(function (k) {
@@ -192,12 +186,44 @@
       .find(function (b) {
         return b && b.view && b.view.linked.indexOf(sid) >= 0;
       });
-    var view = block && block.view;
+    return (block && block.view) || null;
+  }
+  /* True on `sid`'s own line on a row Graded Individually (not a Single-Point rubric's, whose comment is its Work
+     On): there the Comment box is their line of their own (critOwn), as the graders write it (GraderRowNotes.
+     eachHtml), so one box is one stored comment everywhere; a criterion comment they hold shows under it. */
+  function mine(cid, aid, sid, rowId) {
+    var a = _assessmentById(cid, aid);
+    var split = a && isLinkedGroupMember(cid, aid, sid) ? _split(cid, a) : null;
+    if (!split || !split.each[rowId] || W.GraderRowKinds.single(cid, a)) return false;
+    return !!_blockView(aid, sid);
+  }
+
+  /* What `sid`'s row is, for the comment on row `rowId`: the group's block ({ view }) when `sid` draws the group's
+     line there (its members, less any member apart on the row), or null on a member's own line. Without a row, or
+     on a piece with no split, the block as before (AssignRubricGrading._groupRowFor). */
+  function groupRow(cid, aid, sid, rowId) {
+    var row = W.AssignRubricGrading._groupRowFor(aid, sid);
+    var a = rowId != null ? _assessmentById(cid, aid) : null;
+    var split = a && isLinkedGroupMember(cid, aid, sid) ? _split(cid, a) : null;
+    if (!split) return row;
+    var view = _blockView(aid, sid);
     if (!view || _lineSids(cid, a, view, split, rowId).group !== sid) return null;
     var members = view.members.filter(function (/** @type {string} */ m) {
       return !_isApart(split, m, rowId);
     });
     return { view: Object.assign({}, view, { members: members }) };
+  }
+
+  /* What the criterion comment borrows from here (groupRow and mine), for the class `course()` returns. */
+  function critDeps(course) {
+    return {
+      groupRow: function (/** @type {string} */ aid, /** @type {string} */ sid, /** @type {string} */ rowId) {
+        return groupRow(course(), aid, sid, rowId);
+      },
+      mine: function (/** @type {string} */ aid, /** @type {string} */ sid, /** @type {string} */ rowId) {
+        return mine(course(), aid, sid, rowId);
+      },
+    };
   }
 
   /* ── Grade by Competencies ─────────────────────────────────── */
@@ -224,10 +250,12 @@
   }
 
   return {
+    critDeps: critDeps,
     critLabelHtml: critLabelHtml,
     fillRow: fillRow,
     groupRow: groupRow,
     labelHtml: labelHtml,
+    mine: mine,
     rowsHtml: rowsHtml,
     showRubric: showRubric,
     viewMenuHtml: viewMenuHtml,
