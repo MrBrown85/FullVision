@@ -2,18 +2,21 @@
 --
 -- PART 0 is the stop that changes no row: set_assessment_student_work and save_quiz go back, byte for byte, to
 -- refusing 'term', so no piece or quiz can be newly set to Until End of Term. Pieces and quizzes already set keep
--- closing with their term. Run PART 0 alone to stop; run the whole file to remove everything.
+-- closing with their term. PART 0 is a transaction of its own: to stop, run the lines from "PART 0 begins" to
+-- "PART 0 ends" as they stand (begin to commit). To remove everything, run the whole file: PART 0, then the full
+-- removal as a second transaction. If the removal stops, PART 0's stop stays in place.
 --
 -- The full removal CHANGES ROWS, so it is Colin's decision: the old checks cannot hold 'term', so every piece and
 -- quiz set to it is first given the nearest setting the old rules have. One whose due date is inside a term becomes
 -- Until that term's last day (the day it would have closed; from then on the day no longer follows the term or the
 -- due date). One with no due date, or a due date in no term, becomes Keep Accepting (how it behaved). Then the two
 -- windows go back byte for byte, the two checks go back, and the rule's function is dropped. Safe to run twice.
+
+-- PART 0 begins
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
 
--- PART 0 begins
 do $stop$
 declare
   -- EDITS-BEGIN
@@ -113,7 +116,14 @@ begin
   end loop;
 end
 $stop$;
+
+commit;
 -- PART 0 ends
+
+-- The full removal.
+begin;
+set local lock_timeout = '5s';
+set local search_path = public, pg_temp;
 
 lock table public.assessment, public.quiz in access exclusive mode;
 

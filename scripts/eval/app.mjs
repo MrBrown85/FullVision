@@ -58,6 +58,7 @@ const FILES = [
   'shared/data-work-until.js',
   'shared/data-work-kinds.js',
   'shared/data-student-work.js',
+  'shared/late-work.js',
   'shared/data-feedback-live.js',
   'shared/data-markup.js',
   'shared/data-reflect.js',

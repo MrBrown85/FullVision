@@ -11,9 +11,11 @@ import { describe, expect, it } from 'vitest';
 const ON_SCALE = [
   'teacher/gradebook.css',
   'teacher/assignments.css',
+  'teacher/assign-list-work.css',
   'teacher/grader.css',
   'teacher/grader-audio.css',
   'teacher/grader-audio-group.css',
+  'teacher/assign-calendar.css',
 ];
 
 // Positioning geometry, not spacing: the column resize handle's line is

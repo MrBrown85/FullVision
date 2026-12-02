@@ -32,7 +32,8 @@ will be after the apply). Never against gradebook-prod: a throwaway PostgreSQL 1
   roles     no client role can call the new function; the four patched functions keep exactly the grants they had.
   apply     only what the header names changes in the catalog; a second run changes nothing; each guard stops with
             the catalog unchanged; the precheck before and the postcheck after; plain ASCII, no backslash.
-  undo      PART 0 alone: term is refused again and a piece already set still closes with its term. The whole file:
+  undo      PART 0 alone, exactly as the file holds it (its own begin and commit): committed, term is refused again
+            and a piece already set still closes with its term. The whole file:
             pieces and quizzes set to term become Until their term's last day, or Keep Accepting with none; the
             catalog and every function are byte for byte as before the file; it runs twice; the file applies again.
 """
@@ -41,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import student_writing  # gives Db.verify the hashed device token of 2026112401
 from student_writing import sign_in, put_list, md5, without_last_check, tup, q
-from card_codes_common import Db, ok, finish, nid, split, text_of, sqlstate, message, connect, KEY_ID
+from card_codes_common import Db, ok, finish, nid, split, text_of, sqlstate, message, connect, bare, KEY_ID
 from catalog import catalog, differences
 
 FILE = '../2026120204_late_until_end_of_term.sql'
@@ -530,8 +531,18 @@ def s_undo():
     qa = w.piece('Chapter 1 Quiz', day(w.today, -5), sends='nothing'); save_quiz(w, qa, quiz())
     qb = w.piece('Old Quiz', day(w.today, -90), sends='nothing'); save_quiz(w, qb, quiz())
     up = qrow(d, qa)[2]
-    r = d.statements(['begin'] + split(part0()) + ['commit'])
-    ok('undo: PART 0 runs', r == 'ok', r)
+    # PART 0 as it stands in the file, with nothing added: it is a transaction of its own (begin to commit).
+    sts = split(part0())
+    ok('undo: PART 0 opens and commits its own transaction', [bare(s).lower() for s in (sts[0], sts[-1])] == ['begin', 'commit'], (sts[0][:40], sts[-1][:40]))
+    r = d.statements(sts)
+    ok('undo: PART 0 runs alone', r == 'ok', r)
+    other = d.other()
+    seen_md5 = [other.run('select md5(pg_get_functiondef(to_regprocedure(:s)))', s=s)[0][0] for s in PATCHED]
+    idle = other.run("select count(*) from pg_stat_activity where datname = current_database() and state like 'idle in transaction%'")[0][0]
+    other.close()
+    was = [md5s[d.one('select cast(to_regprocedure(:s) as text)', s=s)] for s in PATCHED]
+    ok('undo: run alone it is committed: another connection sees the two saves as before the file and the two windows as the file left them',
+       seen_md5[:2] == was[:2] and seen_md5[2] != was[2] and seen_md5[3] != was[3] and idle == 0, (seen_md5, was, idle))
     e = err(lambda: set_work(w, kept, {'after_due': 'term'}))
     ok('undo: after PART 0 a piece cannot be set to term', e == ('22023', 'after_due must be keep, until or stop'), e)
     e = err(lambda: save_quiz(w, qa, quiz()))
@@ -539,7 +550,7 @@ def s_undo():
     ok('undo: after PART 0 a piece already set still closes with its term', seen(w, inside) == (True, w.t1[1], True), seen(w, inside))
     ok('undo: after PART 0 the two validators are byte for byte as before the file',
        all(md5(d, s) == md5s[d.one('select cast(to_regprocedure(:s) as text)', s=s)] for s in PATCHED[:2]))
-    ok('undo: PART 0 again changes nothing', d.statements(['begin'] + split(part0()) + ['commit']) == 'ok')
+    ok('undo: PART 0 again changes nothing', d.statements(split(part0())) == 'ok')
     r = d.file(UNDO)
     ok('undo: the whole file runs', r == 'ok', r)
     ok('undo: a piece whose term held its due date is Until that term\'s last day', row(d, inside) == ('until', w.t1[1]), row(d, inside))
