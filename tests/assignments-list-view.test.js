@@ -716,6 +716,16 @@ describe('Late Work', () => {
     expect(late(QUIZ)).toEqual(['keep', null]);
     click(bar('[data-alv-act="undo"]'));
     expect(late(QUIZ)).toEqual(['term', null]);
+    // Its due date moved out of every term: the button and the ticked item both say Yes, Marked Late.
+    tick(main().querySelector('[data-alv-filter="closed"]'), false);
+    const list = getAssessments(CID);
+    list.find(a => a.id === QUIZ).dueDate = day(40);
+    saveAssessments(CID, list);
+    PageAssignments.render();
+    expect(ctl(QUIZ, 'late').textContent).toBe('Yes, Marked Late');
+    expect(ctl(QUIZ, 'late-term')).toBeNull();
+    expect(ctl(QUIZ, 'late-keep').getAttribute('aria-checked')).toBe('true');
+    expect(getAssessmentStudentWork(CID, QUIZ, true).after_due).toBe('term');
   });
 
   it('Dates… moves every date of the ticked rows together, keeps other Late Work, and Undo puts them back', () => {

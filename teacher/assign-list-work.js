@@ -108,7 +108,7 @@
   /** @param {string} cid @param {any} a */
   function _lateItemsHtml(cid, a) {
     var LW = G.LateWork;
-    var now = LW.setting(cid, a.id).after_due;
+    var now = LW.chosen(cid, a);
     return LW.CHOICES.filter(function (/** @type {any} */ c) {
       return LW.offered(cid, a, c);
     })

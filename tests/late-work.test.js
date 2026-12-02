@@ -232,8 +232,13 @@ describe('Until End of Term', () => {
     due(B, day(40));
     expect(LateWork.words(CID, B)).toBe('Yes, Marked Late');
     expect(getAssessmentStudentWork(CID, B, true).after_due).toBe('term');
-    // Still offered while it is the setting, so the menu shows what is chosen.
-    expect(LateWork.offered(CID, piece(B), TERM)).toBe(true);
+    // The menu agrees with the words: Yes, Marked Late ticked, Until End of Term not offered.
+    expect(LateWork.offered(CID, piece(B), TERM)).toBe(false);
+    expect(LateWork.chosen(CID, piece(B))).toBe('keep');
+    // A due date back inside the term reads Until End of Term again.
+    due(B, day(10));
+    expect(LateWork.words(CID, B)).toBe('Until End of Term');
+    expect(LateWork.chosen(CID, piece(B))).toBe('term');
   });
 
   it('is open through the term’s last day, in the class’s day, and closed the day after', () => {

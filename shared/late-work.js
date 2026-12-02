@@ -16,8 +16,8 @@
    day of the class's reporting term that holds the due date
    (termLastDay, shared/data-work-until.js). It is offered only for a piece
    whose due date one of the terms holds; a piece that holds it with no such
-   term any more reads Yes, Marked Late, as students get it, and stays
-   stored as 'term'. */
+   term any more reads, and is ticked, as Yes, Marked Late, as students get
+   it, and stays stored as 'term' until the teacher chooses again. */
 /** @type {any} */ (window).LateWork = (function () {
   'use strict';
 
@@ -80,11 +80,20 @@
   }
 
   /* Whether a choice is offered for a piece: Until End of Term only when a
-     term holds its due date, or while it is the piece's setting. */
+     term holds its due date. */
   /** @param {string} cid @param {any} a @param {Choice} choice */
   function offered(cid, a, choice) {
-    if (choice.value !== 'term') return true;
-    return !!termEnd(cid, a) || (!!a && setting(cid, a.id).after_due === 'term');
+    return choice.value !== 'term' || !!termEnd(cid, a);
+  }
+
+  /* The choice a piece reads as, for the ticked menu item: its setting,
+     except Until End of Term with no term holding the due date, which
+     students get as Yes, Marked Late (it stays stored as 'term', and reads
+     as it again once a term holds the due date). */
+  /** @param {string} cid @param {any} a */
+  function chosen(cid, a) {
+    var after = setting(cid, a.id).after_due;
+    return after === 'term' && !termEnd(cid, a) ? 'keep' : after;
   }
 
   /* The words for one piece's setting: "Yes, Marked Late", "Until End of
@@ -190,6 +199,7 @@
     words: words,
     fullWords: fullWords,
     offered: offered,
+    chosen: chosen,
     termEnd: termEnd,
     choiceLabel: choiceLabel,
     validUntil: validUntil,
