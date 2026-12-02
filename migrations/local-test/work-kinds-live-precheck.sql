@@ -2,6 +2,8 @@
 -- Expected: only rows that start "count:". Any other row names what differs from what the file was tested
 -- against: stop, nothing is applied. (The md5 list is built from the migration's own by work_kinds.py
 -- fingerprints.)
+-- Dec 1 on live (after 2026120204): only count rows. 209 pieces: 98 take nothing, 27 photos, 84 photos_files; none
+-- takes a recording or a link. No Word, .doc or Pages file kept on any piece; no send carries writing.
 select v.fn as what, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'absent') as live, v.md5 as tested
   from (values
             -- FINGERPRINTS-BEGIN live

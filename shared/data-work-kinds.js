@@ -154,8 +154,10 @@ function workKindsInto(cid, aid, w, now, row) {
   if (form) Object.assign(row, form.rowKeys(left, now, demo, cid, aid));
   row.takes_photos = after.takes_photos;
   row.takes_writing = after.takes_writing;
-  if (together && 'takes_recording' in w) row.takes_recording = after.takes_recording;
-  if (together && 'takes_link' in w) row.takes_link = after.takes_link;
+  // A tick the form holds as the piece already does is left as stored, so only a change is sent.
+  ['takes_recording', 'takes_link'].forEach(function (k) {
+    if (together && k in w) row[k] = after[k] === (now[k] === true) ? now[k] : after[k];
+  });
   return row;
 }
 
