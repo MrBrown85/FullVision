@@ -223,7 +223,8 @@ The session that keeps the list runs on Opus: it reads results and starts builde
 
 ## How many pull requests
 
-- **Phase 1:** up to 27. Types 12 (declarations, small files, the pilot, nine areas); gathers 4 (Gradebook, Student pages, Student page, Reports); fixes up to 11 (small files, the pilot, and one for each area but Dashboard and Class Settings).
+- **Phase 1:** 27 as planned. Types 12 (declarations, small files, the pilot, nine areas); gathers 4 (Gradebook, Student pages, Student page, Reports); fixes up to 10 (small files, the pilot, and one for each area but Dashboard and Class Settings); the close 1. Expect 5 to 9 more: a fix that waits for Colin is a draft of its own, and each lane with a held file needs a second types pull request once the fix lands. So about 32 to 36.
+- **The first night, if every lane finishes:** 17. Step 1; small files 2; the pilot 2; Assignments and rubrics 2; Student page 3; Phone 2; Dashboard and Class Settings 1; Gradebook 3; Reports and comments' fixes 1, as a draft. The longest chain is 9 pull requests one after another (step 1, then a lane of 2, then two lanes of 3), which is over two hours of waiting on browser tests before any building time. How many finish in a night is not known until the first few are timed.
 - **Phase 2:** 8 as planned (six closure files, the cutter's plain mode, `ui.js`), more if `shared/data.js` is cut.
 
 Each waits about 15 minutes on the browser tests.
