@@ -68,6 +68,7 @@
     document.addEventListener('pointermove', _move);
     document.addEventListener('pointerup', _up);
     document.addEventListener('pointercancel', _cancelEvent);
+    window.addEventListener('blur', _cancelEvent);
   }
 
   /* The day under the pointer, from the cells as they were when the drag
@@ -109,6 +110,8 @@
     var root = document.querySelector('.acal');
     if (root) {
       root.classList.add(d.kind === 'move' ? 'is-drag' : 'is-drag-edge');
+      // Capture lost (the window lost the pointer): the drag ends and nothing changes.
+      root.addEventListener('lostpointercapture', _cancelEvent);
       try {
         root.setPointerCapture(d.pointer);
       } catch (e) {
@@ -183,9 +186,13 @@
   }
 
   function _stop() {
+    if (!_drag) return null;
     document.removeEventListener('pointermove', _move);
     document.removeEventListener('pointerup', _up);
     document.removeEventListener('pointercancel', _cancelEvent);
+    window.removeEventListener('blur', _cancelEvent);
+    var root = document.querySelector('.acal');
+    if (root) root.removeEventListener('lostpointercapture', _cancelEvent);
     var d = _drag;
     _drag = null;
     return d;

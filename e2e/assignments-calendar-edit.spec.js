@@ -91,7 +91,7 @@ test('the Due handle dragged a day later saves, names it, and Undo puts it back'
   const h = page.locator('.acal-hdl[data-acal-hdl="d"]').first();
   await expect(h).toBeVisible();
   const from = await center(h);
-  const to = { x: (await dayPoint(page, t + 3)).x, y: from.y };
+  const to = await dayPoint(page, t + 3);
   await drag(page, from, to);
   // While dragging: the label by the pointer, the bar lifted, its old place outlined.
   await expect(page.locator('.acal-pill')).toHaveText(/^Due /);
@@ -108,9 +108,14 @@ test('the Due handle dragged a day later saves, names it, and Undo puts it back'
 test('the Until handle dragged back onto Due makes Late Work No', async ({ page }) => {
   const t = await demo(page);
   await page.locator('.acal-bar[data-aid="e2e-lab"]').first().click();
+  // Shut today's week again: the selected piece still shows, and both days are in sight.
+  const less = page.locator('.acal-more', { hasText: 'Show Less' });
+  if (await less.count()) await less.click();
   const h = page.locator('.acal-hdl[data-acal-hdl="u"]').first();
+  await h.scrollIntoViewIfNeeded();
   const from = await center(h);
-  await drag(page, from, { x: (await dayPoint(page, t + 2)).x, y: from.y });
+  // Onto the due date's own day (it can be in the week before the Until day).
+  await drag(page, from, await dayPoint(page, t + 2));
   await expect(page.locator('.acal-pill')).toHaveText('Late Work: No');
   await page.mouse.up();
   expect(await piece(page, 'e2e-lab')).toMatchObject({ late: 'stop', until: null });
@@ -238,3 +243,29 @@ for (const colorScheme of ['light', 'dark']) {
     expect(failures, JSON.stringify(failures, null, 1)).toEqual([]);
   });
 }
+
+/* An iPad: a finger on the Due handle drags it (the page does not take the
+   touch to scroll). */
+test.describe('touch', () => {
+  test.use({ hasTouch: true });
+  test('a finger drags the Due handle a day later', async ({ page }) => {
+    const t = await demo(page);
+    await page.locator('.acal-bar[data-aid="e2e-lab"]').first().click();
+    const h = await center(page.locator('.acal-hdl[data-acal-hdl="d"]').first());
+    const to = await dayPoint(page, t + 3);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, f) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: h.x + (to.x - h.x) * f, y: h.y + (to.y - h.y) * f }],
+      });
+    await touch('touchStart', 0);
+    for (const f of [0.25, 0.5, 0.75, 1]) {
+      await touch('touchMove', f);
+      await frame(page);
+    }
+    await touch('touchEnd', 1);
+    await frame(page);
+    expect((await piece(page, 'e2e-lab')).due).toBe(await iso(page, t + 3));
+  });
+});
