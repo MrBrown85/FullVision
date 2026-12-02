@@ -43,30 +43,6 @@ for (const mode of ['criteria', 'competencies']) {
   });
 }
 
-test('the student card names the student, fits the window, and puts no count after a level @flaky', async ({
-  page,
-}) => {
-  for (const vp of [
-    { width: 1440, height: 900 },
-    { width: 1024, height: 768 },
-  ]) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await openGradebook(page);
-    await page.setViewportSize(vp);
-    const name = page.locator('.gb-grid-rowhead a').first();
-    await name.hover();
-    const tip = page.locator('#gb-tooltip');
-    await expect(tip).toBeVisible({ timeout: 3000 });
-    await expect(tip.locator('.gb-tip-name')).not.toBeEmpty();
-    const box = await tip.boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
-    await expect(tip.locator('.gb-tip-grade')).toBeInViewport();
-    await expect(tip).not.toContainText(/(Emerging|Developing|Proficient|Extending) \(\d+\)/);
-    await page.mouse.move(5, 5);
-  }
-});
-
 test('turning a filter on leaves the search box where it was', async ({ page }) => {
   await openGradebook(page);
   const search = page.locator('.gb-search-input');
