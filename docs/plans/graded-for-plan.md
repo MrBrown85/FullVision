@@ -81,7 +81,7 @@ Each is a test in G1.
 | G3    | The desktop grader: the group's rows once, Each Student rows as a grid (members down, levels across) with each member's own pages beside their row, apart on a row and back.                                                     | The board, approved.                      |
 | G4    | The phone grader, the same.                                                                                                                                                                                                      | The board, approved.                      |
 | G5    | The student page says whose each row is ("Your Group" / "You"; wording waits on the board). A student never sees a group-mate's own rows (already true: each reads their own rows).                                              | The board, approved.                      |
-| G6    | A rubric keeps its rows' settings as a default. A piece takes a copy when the rubric is attached; editing the rubric later never changes a piece. May need a column on the rubric's criteria: a migration, shown to Colin first. | G2.                                       |
+| G6    | A rubric keeps its rows' settings as a default. A piece takes a copy when the rubric is attached; editing the rubric later never changes a piece. May need a column on the rubric's criteria: a migration, shown to Colin first. | G2. Built: status/graded-for-g6.md.       |
 | G7    | Help article and pictures.                                                                                                                                                                                                       | G2 to G5 released.                        |
 
 ## Release order
