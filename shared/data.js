@@ -2479,24 +2479,19 @@ function _paramKind(endpoint, name) {
    keep. Returns the (possibly new) payload and whether anything changed. */
 function _mapIdParams(endpoint, params, visit) {
   var changed = false;
+  var one = function (kind, v) {
+    var out = typeof v === 'string' ? visit(kind, v) : v;
+    if (out !== v) changed = true;
+    return out;
+  };
   var next = {};
   Object.keys(params || {}).forEach(function (name) {
     var value = params[name];
     var kind = _paramKind(endpoint, name);
-    if (kind) {
-      if (Array.isArray(value)) {
-        var arr = value.map(function (v) {
-          var out = typeof v === 'string' ? visit(kind, v) : v;
-          if (out !== v) changed = true;
-          return out;
-        });
-        value = arr;
-      } else if (typeof value === 'string') {
-        var out = visit(kind, value);
-        if (out !== value) changed = true;
-        value = out;
-      }
-    }
+    if (kind && Array.isArray(value)) value = value.map(v => one(kind, v));
+    else if (kind) value = one(kind, value);
+    // The students named inside save_collab's jsonb (shared/data-group-rows-set.js).
+    else if (endpoint === 'save_collab' && name === 'p_config') value = _collabStudentIds(value, one);
     next[name] = value;
   });
   return { payload: next, changed: changed };
@@ -2946,7 +2941,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
   }
   _rekeyGradeReturns(cid, localId, serverId);
   if (typeof clearProfCache === 'function') clearProfCache();
-  _rekeyGroupRows(cid, kind, localId, serverId); // the two group-row keys (shared/data-group-rows-set.js)
+  _rekeyGroupRows(cid, kind, localId, serverId); // pair and group pieces (shared/data-group-rows-set.js)
   _rewriteQueuedIds(kind, localId, serverId);
   if (!extra.remote) _broadcastRekey(cid, kind, localId, serverId, extra);
 
