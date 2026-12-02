@@ -172,7 +172,7 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
       accept_until: L.isoOf(t + 4),
     });
     saveAssessmentStudentWork(cid, 'e2e-keep', { students_send: 'photos', after_due: 'keep' });
-    return { until: L.isoOf(t + 4), fades: L.isoOf(t + 7) };
+    return { until: L.isoOf(t + 4), fades: L.isoOf(t + 2) };
   });
   await openCalendar(page);
   // Open every week, so no bar waits behind "+ N More".
@@ -189,7 +189,7 @@ test('late work: striped to its Until day, on past the last day shown for Yes, M
   }, ids.until);
   expect(ends).toBeLessThan(4);
   await expect(page.locator('.acal-bar[data-aid="e2e-until"].is-end')).toHaveCount(1);
-  // Yes, Marked Late: seven days of stripe, fading (e2e/assignments-calendar-fade.spec.js);
+  // Yes, Marked Late: one day of stripe, fading (e2e/assignments-calendar-fade.spec.js);
   // selected, on to the last day shown, dashed there.
   if (await page.locator('.acal-day[data-day="' + ids.fades + '"]').count())
     await expect(page.locator('.acal-bar[data-aid="e2e-keep"] .acal-late.is-fade').first()).toBeAttached();

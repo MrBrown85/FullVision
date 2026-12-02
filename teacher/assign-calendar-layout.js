@@ -21,23 +21,24 @@
    (B2 uses both).
 
    Long late work fades (Colin, Dec 2: "it can have a bar that fades in a
-   gradient to indicate it's very long"). Late work that ends within FADE
-   days of the due date is drawn to its last day. Longer late work (Yes,
-   Marked Late, Until End of Term, an Until day further out) is drawn FADE
-   days long, fading out over the last TAIL of them, so the bar does not
-   fill every later week; view() marks such a piece with cut, the last day
-   drawn. The day its late work ends is always drawn, in whatever week it
-   falls, fading in with a round end (after a gap, in the fade's own week).
-   FADE counts from the later of its due date and date assigned, where its
-   late work starts. The selected piece is never cut: it shows its whole length,
-   with its Until handle, and fades again once let go. */
+   gradient to indicate it's very long"; then "just a single day rather
+   than a week"). Late work that ends within FADE days of the due date is
+   drawn to its last day. Longer late work (Yes, Marked Late, Until End of
+   Term, an Until day further out) is drawn DRAWN day long, its first late
+   day, fading out across it, so the bar does not fill the weeks after;
+   view() marks such a piece with cut, the last day drawn. The day its late
+   work ends is always drawn, in whatever week it falls, fading in with a
+   round end (after a gap, in the fade's own week). Both count from the
+   later of its due date and date assigned, where its late work starts.
+   The selected piece is never cut: it shows its whole length, with its
+   Until handle, and fades again once let go. */
 /** @type {any} */ (window).AssignCalendarLayout = (function () {
   'use strict';
 
   var DAY = 86400000;
   var ROWS = 3;
   var FADE = 7;
-  var TAIL = 2;
+  var DRAWN = 1;
 
   /** @typedef {{ id: string, a: number, d: number | null, close: number | null, cut?: number }} Piece */
   /** @typedef {{ piece: any, lane: number, p: number, q: number }} Placed */
@@ -97,13 +98,13 @@
   }
 
   /* The pieces as they are drawn: a long one that is not selected carries
-     cut, the last day of the FADE days drawn. Nothing else changes: close
+     cut, the last of the DRAWN days drawn. Nothing else changes: close
      stays its real last day, for its words. */
   /** @param {Piece[]} pieces @param {string | null | undefined} sel @returns {Piece[]} */
   function view(pieces, sel) {
     return pieces.map(function (p) {
       if (p.id === sel || !isLong(p)) return p;
-      return Object.assign({}, p, { cut: dueEndOf(p) + FADE });
+      return Object.assign({}, p, { cut: dueEndOf(p) + DRAWN });
     });
   }
 
@@ -262,11 +263,11 @@
       if (p1 <= q1) out.push({ kind: 'late', p: p1, q: q1, start: false, end: _end(p.close, q1, gridEnd, false) });
       return out;
     }
-    // Cut: full until the last TAIL days drawn, then out to nothing.
+    // Cut: from full at the start of its DRAWN days out to nothing at their end.
     if (p1 <= q1)
       out.push(
         _faded(p1, q1, q1 === cut ? 'fade' : '', [
-          [cut - TAIL + 1, 1],
+          [dueEnd + 1, 1],
           [cut + 1, 0],
         ]),
       );

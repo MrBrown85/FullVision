@@ -1,8 +1,9 @@
 /**
  * The Assignments calendar: long late work fades (Colin, Dec 2: "it can have a bar that fades in a
  * gradient to indicate it's very long"; teacher/assign-calendar-layout.js). Late work within 7 days of
- * the due date is striped to its last day; longer is striped 7 days, fading over the last 2, and leaves
- * the weeks after. Selected, a bar shows its whole length with its Until handle; let go, it fades again.
+ * the due date is striped to its last day; longer is striped one day, its first late day, fading out
+ * across it (Colin, Dec 2: "just a single day rather than a week"), and leaves the weeks after but for
+ * the day it ends. Selected, a bar shows its whole length with its Until handle; let go, it fades again.
  * Checked at 1366 × 640 and 1920 × 950, in the page's font and a wide one, with no two bars in a row
  * overlapping; the stripe's line keeps 3:1 against the day in light and dark mode. The rules themselves
  * are unit tested (tests/assign-calendar.test.js, "long late work fades").
@@ -43,10 +44,10 @@ async function demo(page) {
     saveAssessmentStudentWork(cid, 'e2e-short', until(4));
     saveAssessmentStudentWork(cid, 'e2e-long', until(12));
     saveAssessmentStudentWork(cid, 'e2e-keep', { students_send: 'photos', after_due: 'keep' });
-    return { due, iso: [0, 4, 6, 7, 8, 12].map(n => L.isoOf(due + n)) };
+    return { due, iso: [0, 4, 1, 12].map(n => L.isoOf(due + n)) };
   });
-  const [due, short, tail, cut, after, until] = d.iso;
-  return { due, short, tail, cut, after, until };
+  const [due, short, cut, until] = d.iso;
+  return { due, short, cut, until };
 }
 
 async function openCalendar(page) {
@@ -89,6 +90,16 @@ const barsOf = (page, id) =>
     id,
   );
 
+/* A long piece's last bars, not selected: the due date's week to the day after it, fading across that
+   day; for an Until day, that day alone in its own week, fading in, its end round. */
+const fadedOf = d => ({
+  'e2e-long': [
+    { from: expect.any(String), to: d.cut, fade: true, fadeTo: d.cut, endDay: null, end: '' },
+    { from: d.until, to: d.until, fade: false, fadeTo: null, endDay: d.until, end: 'round' },
+  ],
+  'e2e-keep': [{ from: expect.any(String), to: d.cut, fade: true, fadeTo: d.cut, endDay: null, end: '' }],
+});
+
 /* No two bars in a week's row cover the same pixels. */
 const overlaps = page =>
   page.evaluate(() => {
@@ -126,15 +137,12 @@ for (const [w, h] of [
       const short = await barsOf(page, 'e2e-short');
       expect(short[short.length - 1].to).toBe(d.short);
       expect(short.some(b => b.fade || b.endDay)).toBe(false);
-      // Longer: striped to 7 days after the due date and faded there; not in the weeks after. Until
-      // 12 days out: its last day, in the fade's own week, is drawn too, its end round.
-      const faded = {
-        'e2e-long': { to: d.until, fade: true, fadeTo: d.cut, endDay: d.until, end: 'round' },
-        'e2e-keep': { to: d.cut, fade: true, fadeTo: d.cut, endDay: null, end: '' },
-      };
+      // Longer: striped the day after the due date, faded across it; not in the weeks after. Until
+      // 12 days out: its last day, the next week, is drawn alone, its end round.
+      const faded = fadedOf(d);
       for (const id of ['e2e-long', 'e2e-keep']) {
         const bars = await barsOf(page, id);
-        expect(bars[bars.length - 1], id).toEqual({ from: expect.any(String), ...faded[id] });
+        expect(bars.slice(-faded[id].length), id).toEqual(faded[id]);
         await expect(page.locator('.acal-bar[data-aid="' + id + '"]').first()).toHaveAttribute(
           'aria-label',
           id === 'e2e-keep' ? /late work, no last day$/ : /late work until [A-Z][a-z]{2} \d+$/,
@@ -163,7 +171,7 @@ for (const [w, h] of [
       await page.keyboard.press('Escape');
       await expect(handle).toHaveCount(0);
       const again = await barsOf(page, 'e2e-long');
-      expect(again[again.length - 1]).toEqual({ from: expect.any(String), ...faded['e2e-long'] });
+      expect(again.slice(-2)).toEqual(faded['e2e-long']);
     });
   }
 }
@@ -207,14 +215,7 @@ test('the Until handle dragged past a week keeps the bar in full, then it fades 
   await page.keyboard.press('Escape');
   await expect(page.locator('.acal-hdl-u[data-aid="e2e-short"]')).toHaveCount(0);
   const faded = await barsOf(page, 'e2e-short');
-  expect(faded[faded.length - 1]).toEqual({
-    from: expect.any(String),
-    to: d.until,
-    fade: true,
-    fadeTo: d.cut,
-    endDay: d.until,
-    end: 'round',
-  });
+  expect(faded.slice(-2)).toEqual(fadedOf(d)['e2e-long']);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
