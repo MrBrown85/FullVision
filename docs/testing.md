@@ -6,7 +6,7 @@ What to run before a pull request opens, and how to read the results. The merge 
 
 A pull request merges only when both required checks pass: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier) and `browser-tests` (Playwright). The browser tests run again on `main` after each merge, which catches two pull requests that pass alone and fail together.
 
-The browser tests run on twelve machines (the most that fit GitHub's 20 jobs at once on the free plan, with the unit shards (when GitHub runs them), `checks`, `db-rules` and `e2e-flaky` running beside them). `scripts/e2e-shard.mjs` deals the test locations out by their measured time from `scripts/e2e-shard-times.json`, so the shards finish together; refresh that file by hand now and then: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`. A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/` skips the browser shards; `browser-tests` still passes. `main` always runs them all.
+The browser tests run on twelve machines (the most that fit GitHub's 20 jobs at once on the free plan, with the unit shards, `checks`, `db-rules` and `e2e-flaky` running beside them). `scripts/e2e-shard.mjs` deals the test locations out by their measured time from `scripts/e2e-shard-times.json`, so the shards finish together; refresh that file by hand now and then: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`. A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/` skips the browser shards; `browser-tests` still passes. `main` always runs them all.
 
 Run the checks on your own computer first. A local run is several times faster than GitHub's runners and is the first signal; GitHub's run is the gate, not the place to find out.
 
@@ -75,14 +75,6 @@ Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 
 
 - linkedom has no capture phase, so a menu opened inside a click handler is closed by its own click-away. Open it with `contextmenu` in a unit test and test the click in Playwright.
 - A CSS `var()` does not work in an SVG `stroke` attribute; use `style`.
-
-## Where the checks run
-
-The four unit shards run on the owner's Mac (a GitHub self-hosted runner, two at a time), so they stop using GitHub's limit of 20 jobs at once. Everything else stays on GitHub's Linux machines: `checks`, `db-rules` (it needs a PostgreSQL service container), `test-and-format`, every browser job and `changes`. Linux is what caught real faults, and the Mac's file system ignores the case of file names, so `checks` also runs `scripts/check-file-case.mjs` to catch a name in the wrong case.
-
-The job `where` chooses the machine on each run. The Mac's heartbeat (`scripts/mac-runner-heartbeat.sh`, every minute while it is awake) saves the time in the repository variable `FV_MAC_SEEN`. The shards go to the Mac only when that is under 150 seconds old and the pull request is not from a fork; otherwise they run on GitHub. A sleeping Mac therefore costs a pull request at most about two and a half minutes before it falls back, and never blocks a merge. A fork's pull request runs everything on GitHub. The run's summary says which machine was chosen and why.
-
-Is the runner online: `gh api repos/MrBrown85/FullVision/actions/runners --jq '.runners[] | {name, status, busy}'`.
 
 ## More than one pull request
 
