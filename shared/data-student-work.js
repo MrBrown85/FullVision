@@ -1396,11 +1396,11 @@ function saveAssessmentStudentWork(cid, aid, w) {
   _workChanged(cid);
   _trackPendingSync(
     Promise.resolve(
-      _writeRpc('set_assessment_student_work', {
-        p_assessment_id: aid,
-        p_patch: patch,
-        p_idempotency_key: _newEntryId(),
-      }),
+      _writeRpc(
+        'set_assessment_student_work',
+        { p_assessment_id: aid, p_patch: patch, p_idempotency_key: _newEntryId() },
+        { key: 'id:' + aid }, // one key with the piece's own writes: sent in order (data-assessment-dates.js)
+      ),
     ).then(function (res) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
       var id = (data && data.id) || aid;

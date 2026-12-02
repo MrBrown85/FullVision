@@ -9,6 +9,7 @@
  * - A server from before the keys (no work_kinds, no row with takes_photos) is never sent them, with pieces or
  *   with none: it refuses a key it does not know, and the whole save with it. Recording and Link go as they did.
  * - A save that would leave a piece taking work with no kind on is refused here, and nothing is queued.
+ * - The one call that carries all five ticks goes to the outbox under the piece's key, `id:<piece>`.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -189,8 +190,21 @@ describe('a server that knows the kinds (its list says work_kinds, its rows carr
       takes_recording: true,
       takes_link: true,
     });
-    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    // The outbox's key for the call: the piece's own (`id:<piece>`), so it is sent in order with the piece's other
+    // writes (shared/data-assessment-dates.js).
+    const keys = [];
+    const push = window.v2Queue.push;
+    window.v2Queue.push = function (endpoint, payload, opts) {
+      if (endpoint === 'set_assessment_student_work') keys.push(opts && opts.key);
+      return push.apply(this, arguments);
+    };
+    try {
+      expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    } finally {
+      window.v2Queue.push = push;
+    }
     await quiet();
+    expect(keys).toEqual(['id:' + WEEK1]);
     expect(calls().map(c => c.p_patch)).toEqual([
       {
         students_send: 'photos_files',
