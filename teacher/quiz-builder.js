@@ -814,7 +814,7 @@ var QuizBuilder = (function () {
         return _useOther();
       case 'quizAfterDue': {
         var when = String(el.dataset.value || '');
-        if (['keep', 'until', 'stop'].indexOf(when) < 0) return;
+        if (['keep', 'term', 'until', 'stop'].indexOf(when) < 0) return;
         S.settings.after_due = when;
         if (when === 'until' && !S.settings.accept_until && _pageTools) {
           S.settings.accept_until = _pageTools.untilDefault(S.cid);

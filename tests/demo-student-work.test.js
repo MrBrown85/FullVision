@@ -340,6 +340,161 @@ describe('a due date moved past the last day for sending', () => {
   });
 });
 
+/* Until End of Term (2026120204_late_until_end_of_term.sql): late work is taken up to the last day of the reporting
+   term that holds the due date, worked out when read, so it follows the due date and the class's terms. */
+describe('Until End of Term', () => {
+  const dayFrom = (iso, n) => {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  // Dated from the class's own today, as the code under test takes it.
+  const today = () => courseToday(CID);
+  const terms = (...spans) =>
+    expect(
+      saveReportingTerms(
+        CID,
+        spans.map(([a, b], i) => ({ ordinal: i + 1, label: 'Term ' + (i + 1), starts_on: a, ends_on: b })),
+      ),
+    ).toBeNull();
+  const setDue = due =>
+    saveAssessments(
+      CID,
+      getAssessments(CID).map(a => (a.id === KMT ? Object.assign({}, a, { dueDate: due }) : a)),
+    );
+  const setTerm = () =>
+    expect(
+      saveAssessmentStudentWork(CID, KMT, Object.assign({}, getAssessmentStudentWork(CID, KMT), { after_due: 'term' }))
+        .ok,
+    ).toBe(true);
+  const kmt = () => getStudentWork(CID, 'st11').assessments.find(a => a.id === KMT);
+
+  it('termLastDay is the last day of the term that holds the day, and nothing outside every term', () => {
+    terms(['2026-09-08', '2026-11-13'], ['2026-11-16', '2027-01-29']);
+    expect(termLastDay(CID, '2026-10-01')).toBe('2026-11-13');
+    expect(termLastDay(CID, '2026-09-08')).toBe('2026-11-13');
+    expect(termLastDay(CID, '2026-11-13')).toBe('2026-11-13');
+    expect(termLastDay(CID, '2026-11-16')).toBe('2027-01-29');
+    expect(termLastDay(CID, '2027-01-29T00:00:00')).toBe('2027-01-29');
+    expect(termLastDay(CID, '2026-11-14')).toBe('');
+    expect(termLastDay(CID, '2026-09-07')).toBe('');
+    expect(termLastDay(CID, '2027-01-30')).toBe('');
+    expect(termLastDay(CID, '')).toBe('');
+    expect(termLastDay(CID, null)).toBe('');
+    terms();
+    expect(termLastDay(CID, '2026-10-01')).toBe('');
+  });
+
+  it('a piece set to it is open up to and including its term’s last day, and closed the day after', () => {
+    sendWorkOn();
+    setDue(dayFrom(today(), -5));
+    terms([dayFrom(today(), -60), dayFrom(today(), 10)], [dayFrom(today(), 11), dayFrom(today(), 80)]);
+    setTerm();
+    // No day is stored with it.
+    expect(getCourseSubmissions(CID).assessments.find(a => a.id === KMT)).toMatchObject({
+      after_due: 'term',
+      accept_until: null,
+    });
+    expect(kmt()).toMatchObject({ open: true, closes_on: dayFrom(today(), 10), late_now: true });
+    terms([dayFrom(today(), -60), today()], [dayFrom(today(), 1), dayFrom(today(), 80)]);
+    expect(kmt()).toMatchObject({ open: true, closes_on: today() });
+    terms([dayFrom(today(), -60), dayFrom(today(), -1)], [today(), dayFrom(today(), 80)]);
+    expect(kmt()).toMatchObject({ open: false, closes_on: dayFrom(today(), -1) });
+  });
+
+  it('follows the due date into another term, and is Keep Accepting with no term or no due date', () => {
+    sendWorkOn();
+    terms([dayFrom(today(), -60), dayFrom(today(), -1)], [today(), dayFrom(today(), 80)]);
+    setDue(dayFrom(today(), -5));
+    setTerm();
+    expect(kmt().open).toBe(false);
+    setDue(dayFrom(today(), 20));
+    expect(kmt()).toMatchObject({ open: true, closes_on: dayFrom(today(), 80), late_now: false });
+    // A due date outside every term, then none at all.
+    setDue(dayFrom(today(), -90));
+    expect(kmt()).toMatchObject({ open: true, closes_on: null, late_now: true });
+    setDue('');
+    expect(kmt()).toMatchObject({ open: true, closes_on: null, late_now: false });
+    // The class's terms removed.
+    setDue(dayFrom(today(), -5));
+    terms();
+    expect(kmt()).toMatchObject({ open: true, closes_on: null });
+    // The setting itself is untouched through all of it.
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'term', accept_until: null });
+  });
+
+  it('lateWorkWindow answers the other three choices as before', () => {
+    const t = '2026-11-10';
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'keep', accept_until: null }, t)).toEqual({
+      closes_on: null,
+      open: true,
+    });
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'until', accept_until: '2026-11-10' }, t)).toEqual({
+      closes_on: '2026-11-10',
+      open: true,
+    });
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'until', accept_until: '2026-11-09' }, t)).toEqual({
+      closes_on: '2026-11-09',
+      open: false,
+    });
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'until', accept_until: null }, t)).toEqual({
+      closes_on: null,
+      open: false,
+    });
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'stop' }, t)).toEqual({
+      closes_on: '2026-11-05',
+      open: false,
+    });
+    expect(lateWorkWindow(CID, '2026-11-10', { after_due: 'stop' }, t)).toEqual({
+      closes_on: '2026-11-10',
+      open: true,
+    });
+    expect(lateWorkWindow(CID, null, { after_due: 'stop' }, t)).toEqual({ closes_on: null, open: true });
+    // A word this app does not know (a newer server's): open, as Keep Accepting.
+    expect(lateWorkWindow(CID, '2026-11-05', { after_due: 'later' }, t)).toEqual({ closes_on: null, open: true });
+  });
+
+  it('the form offers it only when a term holds the due date, and keeps it while it is the choice made', () => {
+    terms(['2026-09-08', '2026-11-13']);
+    const labels = list => list.map(c => c.value + ': ' + c.label);
+    expect(labels(afterDueChoices(CID, '2026-11-05', 'keep', '2026-11-12'))).toEqual([
+      'keep: Yes, Marked Late',
+      'term: Until End of Term',
+      'until: Until ' + formatShortDate('2026-11-12'),
+      'stop: No',
+    ]);
+    // A due date in no term: the three choices there were.
+    expect(afterDueChoices(CID, '2026-11-20', 'keep', '2026-11-27').map(c => c.value)).toEqual([
+      'keep',
+      'until',
+      'stop',
+    ]);
+    // Already set to it, then the due date moved out of every term: the choice still shows, so it reads as chosen.
+    expect(afterDueChoices(CID, '2026-11-20', 'term', '2026-11-27').map(c => c.value)).toEqual([
+      'keep',
+      'term',
+      'until',
+      'stop',
+    ]);
+    // The Quiz card's first answer is a plain Yes.
+    expect(afterDueChoices(CID, '2026-11-05', 'stop', '2026-11-12', 'Yes')[0]).toEqual({ value: 'keep', label: 'Yes' });
+    expect(afterDueTermDay(CID, '2026-11-05', 'term')).toEqual({ day: '2026-11-13' });
+    expect(afterDueTermDay(CID, '2026-11-20', 'term')).toEqual({ none: true });
+    expect(afterDueTermDay(CID, '2026-11-05', 'keep')).toBeNull();
+  });
+
+  it('a day sent with it is not stored, and switching away from it works', () => {
+    terms([dayFrom(today(), -60), dayFrom(today(), 10)]);
+    setDue(dayFrom(today(), -5));
+    const w = Object.assign({}, getAssessmentStudentWork(CID, KMT), { after_due: 'term', accept_until: today() });
+    expect(saveAssessmentStudentWork(CID, KMT, w).ok).toBe(true);
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'term', accept_until: null });
+    const back = Object.assign({}, getAssessmentStudentWork(CID, KMT), { after_due: 'stop' });
+    expect(saveAssessmentStudentWork(CID, KMT, back).ok).toBe(true);
+    expect(getAssessmentStudentWork(CID, KMT)).toMatchObject({ after_due: 'stop', accept_until: null });
+  });
+});
+
 describe('started grading (Colin’s rule)', () => {
   function ungraded(sid) {
     saveScores(

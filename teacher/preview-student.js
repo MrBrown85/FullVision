@@ -233,7 +233,7 @@ window.PreviewStudent = (function () {
       return p.id === aid;
     })[0];
     var today = (view && view.today) || '';
-    var closes = q.after_due === 'until' ? q.accept_until : q.after_due === 'stop' && piece ? piece.dueDate : null;
+    var closes = lateWorkWindow(cid, piece ? piece.dueDate : null, q, today).closes_on; // keep, until, stop, term
     var closed = !!closes && !!today && String(closes) < today;
     // Rule 2: no unsent try the student may still answer (a reopened one, or an ordinary one while the quiz is open),
     // and the quiz closed or no ordinary tries left. Tries are counted as quiz counts them: reopened_at null only.

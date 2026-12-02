@@ -9172,6 +9172,13 @@ button.grader-member-name {
   width: 168px;
   height: 32px;
 }
+/* Until End of Term: the day its term ends, where Until shows its date box. */
+.af-work-term-day {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--text);
+}
 /* Cece Sees: the student page's card, small (s/page-view.css's look). */
 .af-work-peek {
   padding: var(--space-4);

@@ -393,6 +393,59 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(form().querySelector('#af-accept-until')).toBeNull();
   });
 
+  it('Until End of Term: offered when a term holds the due date, saved with no day, and the line names the day', async () => {
+    await newQuiz();
+    writeQuiz();
+    const settings = () => mount().querySelector('#quiz-settings');
+    const due = form().querySelector('#af-due').value;
+    const values = () =>
+      Array.from(settings().querySelectorAll('[data-action="quizAfterDue"]')).map(b => b.dataset.value);
+    const line = () => settings().querySelector('#quiz-closes').textContent;
+    // A term that holds the due date: the choice joins the row, after Yes.
+    const ends = _weekAfterForTest(_weekAfterForTest(due));
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 1', starts_on: '2000-01-01', ends_on: ends }]),
+    ).toBeNull();
+    click(settings().querySelector('[data-action="quizAfterDue"][data-value="keep"]'));
+    expect(values()).toEqual(['keep', 'term', 'until', 'stop']);
+    const term = settings().querySelector('[data-action="quizAfterDue"][data-value="term"]');
+    expect(term.textContent).toBe('Until End of Term');
+    click(term);
+    expect(settings().querySelector('[data-action="quizAfterDue"][aria-checked="true"]').dataset.value).toBe('term');
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'term', accept_until: null });
+    expect(line()).toBe(
+      'Students see it once you assign it. It stays open until ' + formatShortDate(ends) + ', when the term ends.',
+    );
+    expect(settings().querySelector('.af-work-term-day').textContent).toBe(formatShortDate(ends));
+    expect(settings().querySelector('#quiz-accept-until')).toBeNull();
+    click(form().querySelector('.af-actions .btn-primary'));
+    await settled();
+    const made = getAssessments(CID).find(a => a.title === 'Food Webs Check');
+    expect(QuizData.get(CID, made.id).quiz).toMatchObject({ after_due: 'term', accept_until: null });
+    await reopen(made.id);
+    expect(mount().querySelector('[data-action="quizAfterDue"][aria-checked="true"]').dataset.value).toBe('term');
+    // The class's terms changed so none holds the due date: the choice stays shown, and the row says what it does.
+    expect(saveReportingTerms(CID, [])).toBeNull();
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="term"]'));
+    expect(values()).toEqual(['keep', 'term', 'until', 'stop']);
+    expect(mount().querySelector('[data-work-row="quiz_after_due"] .af-work-hint').textContent).toBe(
+      'No term holds this due date, so it stays open.',
+    );
+    expect(line()).toBe('Students see it once you assign it. It stays open after the due date.');
+  });
+
+  it('with no term holding the due date, Until End of Term is not offered', async () => {
+    await newQuiz();
+    writeQuiz();
+    expect(saveReportingTerms(CID, [])).toBeNull();
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="keep"]'));
+    expect(Array.from(mount().querySelectorAll('[data-action="quizAfterDue"]')).map(b => b.dataset.value)).toEqual([
+      'keep',
+      'until',
+      'stop',
+    ]);
+  });
+
   it.each([
     ['stop', null],
     ['keep', null],

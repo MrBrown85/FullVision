@@ -198,17 +198,11 @@ function studentWorkGradingStarted(cid, sid, aid) {
 function _studentWorkWindow(cid, a, settings) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
-  var closes = settings.after_due === 'until' ? settings.accept_until : settings.after_due === 'stop' ? due : null;
-  var open =
-    settings.after_due === 'until'
-      ? !!closes && today <= closes
-      : settings.after_due === 'stop'
-        ? !due || today <= due
-        : true;
+  var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term
   return {
     listed: !a.date || String(a.date).slice(0, 10) <= today,
-    closes_on: closes || null,
-    open: open,
+    closes_on: w.closes_on,
+    open: w.open,
     late: !!due && today > due,
   };
 }
