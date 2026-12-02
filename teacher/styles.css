@@ -1065,6 +1065,74 @@ body.offline-active #app-dock {
 .help-article .next-links a {
   text-decoration: none;
 }
+/* A video's poster in the panel, with a play button over it. A click opens
+   the video viewer (ui.js, openHelpVideo). */
+.help-article .help-video {
+  position: relative;
+  display: block;
+  margin: 0 0 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.help-article .help-video img {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.help-article .help-video::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23000' fill-opacity='.6'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='%23fff'/%3E%3C/svg%3E")
+    center / 56px no-repeat;
+  transition: transform var(--duration-fast) ease-out;
+}
+.help-article .help-video:hover::after {
+  transform: scale(1.06);
+}
+.help-article .help-video:hover span {
+  text-decoration: underline;
+}
+
+/* The video viewer: as large as the window allows at 16:9, with room for
+   its title row. */
+.help-video-card {
+  --help-video-head: 56px;
+  width: min(1280px, calc(100vw - 48px), calc((100vh - 48px - var(--help-video-head)) * 16 / 9));
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  font-family: var(--font-base);
+  color: var(--text);
+}
+.help-video-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--help-video-head);
+  padding: 0 12px 0 20px;
+  box-sizing: border-box;
+}
+.help-video-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.help-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
 @media print {
   .help-panel {
     display: none !important;

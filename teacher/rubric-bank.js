@@ -707,7 +707,8 @@ window.RubricBank = (function () {
 
   /* The rubric as a read-only table in `cid`'s level order. `opts.srcCid`
      is where the rubric's competencies live (another class when browsing);
-     `opts.match` marks the chips with no match in this class. */
+     `opts.match` marks the chips with no match in this class; `opts.rowExtra`
+     adds HTML under a criterion's name (the form's Grade Individually). */
   function gridHtml(cid, rubric, opts) {
     opts = opts || {};
     var srcCid = opts.srcCid || cid;
@@ -757,7 +758,9 @@ window.RubricBank = (function () {
         (chips ? '<span class="rb-chips">' + chips + '</span>' : '') +
         '<span class="rb-weight">Weight ' +
         esc(String(c.weight != null ? c.weight : 1)) +
-        '</span></div>' +
+        '</span>' +
+        (opts.rowExtra ? opts.rowExtra(c) : '') +
+        '</div>' +
         _pieHtml(cid, opts.stats && opts.stats.byCrit[c.id]) +
         '</div></th>';
       levels.forEach(function (lv) {

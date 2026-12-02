@@ -238,6 +238,55 @@ test('an article opens inside the panel, cleaned, with Back and Open in Help Sit
   await expect(panel.getByRole('heading', { name: 'Gradebook', level: 3 })).toBeVisible();
 });
 
+// The poster links to its own article's page. Before the viewer, the panel
+// read that link as "open this article" and a click did nothing.
+test('a video poster opens the video in a viewer as large as the window allows', async ({ page }) => {
+  await serveHelp(page);
+  await page.route('**/help/fragments/create-a-class.html', route =>
+    route.fulfill({
+      contentType: 'text/html',
+      body:
+        '<article class="help-article"><p class="lead">Build a class.</p>' +
+        '<a class="help-video" href="/help/create-a-class" target="_blank" rel="noopener">' +
+        '<img src="/help/video/create-a-class.jpg" alt="Create a Class: the video" /><span>Watch the Video (1:08)</span></a>' +
+        '<h2>Steps</h2></article>',
+    }),
+  );
+  await page.route('**/help/video/*', route => route.fulfill({ status: 404, body: '' }));
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const panel = page.locator('#help-panel');
+  await panel.getByRole('button', { name: /Create a Class From the BC Curriculum/ }).click();
+  const poster = panel.locator('a.help-video');
+  await poster.click();
+
+  const viewer = page.getByRole('dialog', { name: 'Create a Class From the BC Curriculum' });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator('video')).toHaveAttribute('src', '/help/video/create-a-class.mp4');
+  await expect(viewer.locator('video')).toHaveAttribute('controls', '');
+  // 1440 × 900: the widest it goes, 1280, at 16:9.
+  const v = await viewer.locator('video').boundingBox();
+  expect(Math.round(v.width)).toBe(1280);
+  expect(Math.round(v.height)).toBe(720);
+  // The article is still the one shown; the app stays where it was.
+  await expect(panel.getByRole('link', { name: 'Open in Help Site' })).toHaveAttribute('href', '/help/create-a-class');
+  await expect(page).toHaveURL(/\/dashboard/);
+
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+  await expect(poster).toBeFocused();
+  await expect(panel).toBeVisible();
+
+  // Close and a click outside close it too.
+  await poster.click();
+  await viewer.getByRole('button', { name: 'Close' }).click();
+  await expect(viewer).toHaveCount(0);
+  await poster.click();
+  await page.mouse.click(10, 450);
+  await expect(viewer).toHaveCount(0);
+  await expect(panel).toBeVisible();
+});
+
 test('the panel stays open across a reload; Close Help and Escape close it', async ({ page }) => {
   await serveHelp(page);
   await openDemo(page);

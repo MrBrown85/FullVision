@@ -62,11 +62,11 @@ async function expectAnswerColumn(page) {
       if (Math.abs(r.width - answers[0].width) > 0.5) bad.push('width ' + r.width + ' vs ' + answers[0].width);
       if (r.right > list.right + 0.5) bad.push('out of the list');
     });
-    document.querySelectorAll('.af-sw-list .seg, .af-sw-kind, .af-sw-step, .af-sw-date').forEach(el => {
+    document.querySelectorAll('.af-sw-list .seg, .af-card-work .af-sw-kind, .af-sw-step, .af-sw-date').forEach(el => {
       const r = el.getBoundingClientRect();
       if (Math.abs(r.height - 32) > 0.5) bad.push('height ' + r.height + ' ' + el.className);
     });
-    document.querySelectorAll('.af-sw-list .seg-btn, .af-sw-kind-name, .af-peek-btn').forEach(el => {
+    document.querySelectorAll('.af-sw-list .seg-btn, .af-card-work .af-sw-kind-name, .af-peek-btn').forEach(el => {
       if (el.scrollWidth > el.clientWidth + 1) bad.push('clipped ' + el.textContent);
     });
     const body = document.querySelector('.af-work-body');

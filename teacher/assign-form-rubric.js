@@ -91,7 +91,7 @@
         '<button type="button" class="btn btn-ghost" data-action="chooseRubric">Pick Another Rubric</button>' +
         '</div>' +
         // html-safe: RubricBank.gridHtml escapes every name and descriptor
-        (window.RubricBank ? RubricBank.gridHtml(cid, rubric) : '') +
+        (window.RubricBank ? RubricBank.gridHtml(cid, rubric, AssignFormEach.gridOpts(pageState, 'rubric')) : '') +
         '</div>';
       return;
     }

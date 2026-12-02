@@ -118,6 +118,11 @@ window.Grader = (function () {
     return _saved(cid, sid, aid, 'apartOnRow', setApartOnRow(cid, aid, sid, rowId, on));
   }
 
+  /* Group work: one rubric row or competency graded for each student (on) or as a group again (off). */
+  function gradeRowIndividually(cid, aid, rowId, on) {
+    return _saved(cid, null, aid, 'eachStudent', setRowForEachStudent(cid, aid, rowId, on));
+  }
+
   /* ── The gradebook and Class Results (S1-T1) ─────────────────────────
      What the gradebook's cells, keys and menus write, and Class Results'
      Mark Missing. A click on a gradebook cell opens the grader dialog,
@@ -1163,6 +1168,7 @@ window.Grader = (function () {
     gradeSeparately: gradeSeparately,
     backToGroupGrade: backToGroupGrade,
     apartOnRow: apartOnRow,
+    gradeRowIndividually: gradeRowIndividually,
     // The gradebook and Class Results (S1-T1)
     typeLevel: typeLevel,
     typePlusMinus: typePlusMinus,

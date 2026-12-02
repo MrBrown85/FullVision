@@ -864,17 +864,17 @@ function _helpOpenArticle(slug) {
   if (back) back.focus();
 }
 
-// A link inside an article to another help article opens it in the panel.
+// A link inside an article to another help article opens it in the panel;
+// the video poster, which links to its own article, opens the video (help-video.js).
 document.addEventListener('click', function (e) {
   var link = e.target.closest && e.target.closest('#help-article a[href^="/help/"]');
   if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-  var slug = link
-    .getAttribute('href')
-    .replace(/^\/help\//, '')
-    .replace(/[?#].*$/, '');
-  if (!_helpArticle(slug)) return;
+  var href = link.getAttribute('href'); // starts with /help/
+  var a = _helpArticle(href.slice(6).replace(/[?#].*$/, ''));
+  if (!a) return;
   e.preventDefault();
-  _helpOpenArticle(slug);
+  if (link.classList.contains('help-video') && a.video && window.HelpVideo) HelpVideo.open(a, link);
+  else _helpOpenArticle(a.slug);
 });
 
 /* Escape closes the panel when the focus is in it (or on nothing), and no

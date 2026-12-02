@@ -24,7 +24,11 @@ window.OpenGlide = (function () {
   // Smaller than this is an icon or a word inside the thing pressed.
   var MIN = 24;
   // The dialogs that grow: the overlay added to the page, and the dialog in it.
-  var DIALOGS = [{ overlay: 'grader-overlay', dialog: '.grader-dialog' }];
+  var DIALOGS = [
+    { overlay: 'grader-overlay', dialog: '.grader-dialog' },
+    // The Help panel's video viewer grows from the poster (teacher/ui.js, openHelpVideo).
+    { overlay: 'help-video-overlay', dialog: '.help-video-card' },
+  ];
 
   /** @type {{ rect: DOMRect, at: number } | null} */
   var last = null;

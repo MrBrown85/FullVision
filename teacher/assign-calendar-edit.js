@@ -21,8 +21,10 @@
 
   /** @type {string | null} */
   var _sel = null;
-  /** @type {{ text: string, undo: () => any, check?: () => boolean, title?: string }[]} */
+  /** @type {{ text: string, undo: () => any, check?: () => boolean, title?: string, aid?: string }[]} */
   var _history = [];
+  // The piece the last Undo put back ('' for a change to no one piece): focus goes to its bar.
+  var _undone = '';
   // Said once, in place of the line, when an Undo was skipped.
   var _note = '';
   // Late Work's Until chosen with no day yet: its day field shows.
@@ -119,6 +121,7 @@
           return x.e.title;
         });
     });
+    _history[_history.length - 1].aid = entries.length ? entries[0].aid : '';
   }
   /** @param {Promise<any>} p */
   function _settled(p) {
@@ -187,6 +190,7 @@
   function undo() {
     var last = _history.pop();
     if (!last) return false;
+    _undone = last.aid || '';
     var skipped = last.check && !last.check() ? [last.title || ''] : last.undo();
     _note = '';
     if (Array.isArray(skipped) && skipped.length) {
@@ -218,13 +222,23 @@
   }
 
   /* ── The line and the selection bar ───────────────────────── */
-  /* The line beside the month's buttons: the change Undo will undo. */
+  /* The line beside the month's buttons: the change Undo will undo. While
+     a bar is selected (short) its fields take the line's room: Undo is an
+     icon button named Undo, the line its title and so its description. */
   // html-safe: the change's words go through esc
-  /** @param {any} icons */
-  function lineHtml(icons) {
+  /** @param {any} icons @param {boolean} [short] */
+  function lineHtml(icons, short) {
     var last = _history[_history.length - 1];
     var text = _note || (last ? last.text : '');
     if (!text) return '';
+    if (short)
+      return last
+        ? '<button type="button" class="atb-icon-btn acal-undo" data-acal="undo" data-acal-f="undo" aria-label="Undo" title="' +
+            G.esc(text) +
+            '">' +
+            icons.undo +
+            '</button>'
+        : '';
     return (
       '<span class="acal-said">' +
       G.esc(text) +
@@ -255,6 +269,9 @@
     },
     history: function () {
       return _history.length;
+    },
+    undone: function () {
+      return _undone;
     },
   };
 })();

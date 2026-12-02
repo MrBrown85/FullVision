@@ -15894,6 +15894,57 @@ AS $function$
            and not exists (select 1 from assessment a where a.id = p_assessment_id and a.score_mode = 'dibels');
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._row_owner(p_assessment_id uuid, p_enrollment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    -- G5 (2026120206): {"row_owner": {"mine": [...]}}, the rows of this pair or group piece marked for this student
+    -- alone (eachStudent, and the rows they are apart on), or {} when there are none or they are not linked.
+    with a as (
+        select case when jsonb_typeof(x.collab_config) = 'object' then x.collab_config else '{}'::jsonb end as cfg,
+               case x.collab_mode when 'pairs' then 'pairs' else 'groups' end as list_key
+          from assessment x
+         where x.id = p_assessment_id
+           and x.collab_mode in ('pairs', 'groups')
+           and x.score_mode not in ('points', 'complete', 'dibels')),
+    linked as (
+        select a.cfg from a
+         where exists (select 1
+                         from jsonb_array_elements(case when jsonb_typeof(a.cfg->a.list_key) = 'array'
+                                                        then a.cfg->a.list_key else '[]'::jsonb end) g
+                        where jsonb_typeof(g) = 'array'
+                          and exists (select 1 from jsonb_array_elements_text(g) m where lower(m) = p_enrollment_id::text))
+           and not exists (select 1
+                             from jsonb_array_elements(case when jsonb_typeof(a.cfg->'gradedSeparately') = 'array'
+                                                            then a.cfg->'gradedSeparately' else '[]'::jsonb end
+                                                       || case when jsonb_typeof(a.cfg->'excludedStudents') = 'array'
+                                                               then a.cfg->'excludedStudents' else '[]'::jsonb end) s
+                            where jsonb_typeof(s) = 'string' and lower(s #>> '{}') = p_enrollment_id::text)),
+    rows as (
+        select lower(r #>> '{}') as id
+          from linked l
+         cross join lateral jsonb_array_elements(case when jsonb_typeof(l.cfg->'eachStudent') = 'array'
+                                                      then l.cfg->'eachStudent' else '[]'::jsonb end) r
+         where jsonb_typeof(r) = 'string'
+        union
+        select lower(r #>> '{}')
+          from linked l
+         cross join lateral jsonb_each(case when jsonb_typeof(l.cfg->'apart') = 'object'
+                                            then l.cfg->'apart' else '{}'::jsonb end) p
+         cross join lateral jsonb_array_elements(case when jsonb_typeof(p.value) = 'array'
+                                                      then p.value else '[]'::jsonb end) r
+         where lower(p.key) = p_enrollment_id::text
+           and jsonb_typeof(r) = 'string'),
+    mine as (
+        select distinct id::uuid as id from rows
+         where id ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+    select coalesce((select jsonb_build_object('row_owner', jsonb_build_object('mine', jsonb_agg(m.id order by m.id)))
+                       from mine m
+                     having count(*) > 0), '{}'::jsonb);
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._send_begin(p_intent text, p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_request_id uuid, p_draft_rev integer DEFAULT NULL::integer)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -17847,6 +17898,8 @@ begin
                        -- E9: the piece's category id, only when Show My Learning is on
                        || case when _course.show_my_learning then jsonb_build_object('category_id', k.id) else '{}'::jsonb end
                        || _returned_grade(p_enrollment_id, a.id)
+                       -- G5 (2026120206): on pair or group work, the rows marked for this student alone
+                       || _row_owner(a.id, p_enrollment_id)
                      order by a.date_assigned nulls first, a.display_order, a.created_at, a.id)
               from assessment a
               left join category k on k.id = a.category_id and k.course_id = _course.id
