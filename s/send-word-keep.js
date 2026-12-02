@@ -16,7 +16,8 @@ window.SendWordKeep = (function () {
   /** The file's pictures as pages, while the send has room: {pages, left}. A picture the browser can't draw,
       or too small to read, is left out. @param {any} send @param {any[]} list @param {any} host */
   function pictures(send, list, host) {
-    var prepare = host.prepare();
+    // A Word file's pictures are pages only where Files is ticked; elsewhere they are left out (s/send-ways.js).
+    var prepare = !window.SendWays || window.SendWays.sendTakes(send, 'files') ? host.prepare() : null;
     var room = send.room - send.pages.length;
     /** @type {any[]} */ var pages = [];
     var left = 0;
@@ -138,6 +139,7 @@ window.SendWordKeep = (function () {
     var file = send.wordFile;
     send.wordFile = null;
     if (!file || !send.real || !send.submission || typeof StudentPage.askClass !== 'function') return Promise.resolve();
+    if (window.SendWays && !window.SendWays.sendTakes(send, 'files')) return Promise.resolve(); // kept only where Files is ticked
     var ask = function (/** @type {string} */ route, /** @type {any} */ body) {
       return StudentPage.askClass(route, Object.assign({ submission_id: send.submission }, body), send.student);
     };

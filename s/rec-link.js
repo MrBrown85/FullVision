@@ -16,6 +16,7 @@ window.RecLink = (function () {
   var WORDS = {
     locked: 'This recording has already been sent. Unsend it to send a link.',
     bad_link: window.RecLinkCheck.SAY.bad,
+    kind_off: window.RecWords.WORDS.kind_off,
   };
 
   /** @type {Record<string, boolean>} */

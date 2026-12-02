@@ -69,7 +69,8 @@ window.RecStudent = (function () {
   function chooseHtml(send, p) {
     if (!on() || !p || !p.send) return '';
     warm();
-    if (!takes(p.id)) return '';
+    var W = window.SendWays; // the teacher's ticks, where the page's read carries them (s/send-ways.js)
+    if (!takes(p.id) || (W && !W.takes(p, 'recording'))) return '';
     var U = window.RecUi;
     return (
       '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">How do you want to send it?</h2>' +
@@ -79,7 +80,7 @@ window.RecStudent = (function () {
       U.icon('mic', 30, 2) +
       'Record Here</button>' +
       U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) +
-      U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) +
+      (!W || W.takes(p, 'link') ? U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title }) : '') +
       '</section>'
     );
   }
@@ -170,6 +171,12 @@ window.RecStudent = (function () {
         fallback();
       });
     return true;
+  }
+
+  /** The list asked again (the teacher changed the ticks, s/send-ways.js); Send Your Work is drawn again when it answers. */
+  function refresh() {
+    cache = null;
+    if (on()) warm();
   }
 
   /** Leaves the recording screens: to Send Your Work if it was opened from there, else to the list. @param {boolean} [list] */
@@ -363,5 +370,6 @@ window.RecStudent = (function () {
     DEMO_ID: DEMO_ID,
     takes: takes,
     entry: entry,
+    refresh: refresh,
   };
 })();

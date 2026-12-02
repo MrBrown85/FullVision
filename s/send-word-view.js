@@ -54,9 +54,7 @@ window.SendWordView = (function () {
       @param {string} words @param {boolean} word */
   function hintHtml(words, word) {
     return (
-      '<p class="sp-send-hint">' +
-      esc(words) +
-      '</p>' +
+      (words ? '<p class="sp-send-hint">' + esc(words) + '</p>' : '') +
       (word
         ? '<div class="sp-wd-from-btns">' +
           '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-docs">' +
@@ -119,9 +117,12 @@ window.SendWordView = (function () {
     var copy = cantSteps(c.reason);
     // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
     var kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
+    var pdf = !window.SendWays || window.SendWays.sendTakes(send, 'files'); // a PDF only where Files is ticked
     var second =
       c.reason === 'too_long' || c.reason === 'no_words'
-        ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
+        ? pdf
+          ? pick('Choose a PDF Instead', 'sp-btn-tint sp-wd-again', 'application/pdf,.pdf', {})
+          : ''
         : pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
     return (
       '<section class="sp-wd-cant" role="alert" tabindex="-1"><div class="sp-wd-file">' +
@@ -196,8 +197,9 @@ window.SendWordView = (function () {
       .join('');
   }
 
-  /** What didn't come across, in one amber row with Send a PDF; '' when everything did. @param {any} word @param {function} pick */
-  function missed(word, pick) {
+  /** What didn't come across, in one amber row with Send a PDF (where Files is ticked); '' when everything did.
+      @param {any} word @param {function} pick @param {boolean} pdf */
+  function missed(word, pick, pdf) {
     var lines = [
       word.equations ? count(word.equations, 'equation', 'equations') + ' didn’t come across.' : '',
       word.left ? count(word.left, 'picture was', 'pictures were') + ' left out.' : '',
@@ -210,7 +212,7 @@ window.SendWordView = (function () {
       '<span class="sp-wd-warn-words">' +
       lines.map(esc).join(' ') +
       '</span>' +
-      pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {}) +
+      (pdf ? pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {}) : '') +
       '</div>'
     );
   }
@@ -252,10 +254,11 @@ window.SendWordView = (function () {
     var off = word.saving ? ' disabled' : '';
     // Always "All": the words did come across; what didn't has its own line above (64).
     var all = 'All ' + count(word.words, 'word', 'words') + ' came across.';
+    var files = !window.SendWays || window.SendWays.sendTakes(send, 'files'); // the Word file is kept for the teacher only then
     return (
       at.head('Check Your Writing', 'From ' + word.name, status(word)) +
       '<div class="sp-wd-said">' +
-      missed(word, pick) +
+      missed(word, pick, files) +
       '<details class="sp-wd-more"><summary>' +
       icon(TICK, 16) +
       '<span>' +
@@ -263,9 +266,8 @@ window.SendWordView = (function () {
       '</span><span class="sp-wd-more-link">What Changed</span></summary><ul class="sp-wd-changed">' +
       changed(word) +
       '</ul></details>' +
-      '<p class="sp-wd-teacher">' +
-      esc('Your teacher also gets ' + word.name + '.') +
-      '</p></div>' +
+      (files ? '<p class="sp-wd-teacher">' + esc('Your teacher also gets ' + word.name + '.') + '</p>' : '') +
+      '</div>' +
       '<div class="sp-wr-sheet sp-wd-sheet-words" role="article" aria-label="Your writing from the Word file">' +
       window.WritingHtml.toHTML(word.doc) +
       '</div>' +

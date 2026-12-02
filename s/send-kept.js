@@ -45,7 +45,8 @@ window.SendKept = (function () {
   function takes(send, reason) {
     var c = send && send.wordCant;
     var k = /** @type {any} */ (KINDS)[reason];
-    return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
+    var files = !window.SendWays || window.SendWays.sendTakes(send, 'files'); // a file sent as it is needs Files ticked
+    return !!(on() && files && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
   }
 
   /** The card's words after its name, and its second button, for a Pages or .doc file; null for any other.
