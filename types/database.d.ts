@@ -83,7 +83,9 @@ export type Database = {
           students_see_markup: boolean
           students_send: string
           takes_link: boolean
+          takes_photos: boolean
           takes_recording: boolean
+          takes_writing: boolean
           title: string
           updated_at: string
           weight: number
@@ -119,7 +121,9 @@ export type Database = {
           students_see_markup?: boolean
           students_send?: string
           takes_link?: boolean
+          takes_photos?: boolean
           takes_recording?: boolean
+          takes_writing?: boolean
           title: string
           updated_at?: string
           weight?: number
@@ -154,7 +158,9 @@ export type Database = {
           students_see_markup?: boolean
           students_send?: string
           takes_link?: boolean
+          takes_photos?: boolean
           takes_recording?: boolean
+          takes_writing?: boolean
           title?: string
           updated_at?: string
           weight?: number
@@ -4873,6 +4879,16 @@ export type Database = {
       _work_settle_files: {
         Args: { p_files: Json; p_submission_id: string }
         Returns: number
+      }
+      _work_takes: {
+        Args: {
+          p_link: boolean
+          p_photos: boolean
+          p_recording: boolean
+          p_send: string
+          p_writing: boolean
+        }
+        Returns: Json
       }
       _work_upload_json: { Args: { p_submission_id: string }; Returns: Json }
       _writing_attach: {

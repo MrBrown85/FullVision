@@ -94,6 +94,8 @@ const ERRORS = {
     'grading_started',
     'too_many',
     'class_full',
+    // 2026120205: a kind of work the piece does not take.
+    'kind_off',
   ],
   'revise-finish': [
     ...CHANGE_ERRORS,
