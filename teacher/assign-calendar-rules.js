@@ -74,14 +74,14 @@
 
   /* The words of a change, for the line above the grid: "Moved the Due
      Date of Density Lab to Fri, Dec 4." day(n) names a day. */
-  /** @param {string} title @param {string} kind @param {Dates} to @param {(n: number) => string} day */
-  function words(title, kind, to, day) {
+  /** @param {string} title @param {string} kind @param {Dates} to @param {(n: number) => string} day @param {Dates} p what it was */
+  function words(title, kind, to, day, p) {
     var t = '“' + (title || 'Untitled') + '”';
     if (kind === 'move') return 'Moved ' + t + ' to ' + day(to.a) + '.';
     if (kind === 'a') return 'Set Assigned for ' + t + ' to ' + day(to.a) + '.';
     if (kind === 'd' || kind === 'setdue') {
       var due = 'Set Due for ' + t + ' to ' + day(/** @type {number} */ (to.d));
-      return due + (to.late === 'keep' && kind === 'd' ? '; Late Work is Yes, Marked Late.' : '.');
+      return due + (to.late !== p.late ? '; Late Work is Yes, Marked Late.' : '.');
     }
     if (to.late === 'stop') return 'Set Late Work for ' + t + ' to No.';
     return 'Set Late Work for ' + t + ' to Until ' + day(/** @type {number} */ (to.until)) + '.';

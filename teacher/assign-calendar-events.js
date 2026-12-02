@@ -30,24 +30,6 @@
     if (el) el.focus({ preventScroll: true });
   }
 
-  // The student list's scroll, kept while the calendar hides it.
-  /** @type {{ el: Element, top: number }[]} */
-  var _listScroll = [];
-  function _keepList() {
-    if (G.StudentListKeep) return G.StudentListKeep.keep();
-    _listScroll = [];
-    document.querySelectorAll('#sidebar-mount, #sidebar-mount *').forEach(function (el) {
-      if (el.scrollTop > 0) _listScroll.push({ el: el, top: el.scrollTop });
-    });
-  }
-  function _restoreList() {
-    if (G.StudentListKeep) return G.StudentListKeep.restore();
-    _listScroll.forEach(function (k) {
-      if (k.el.isConnected) k.el.scrollTop = k.top;
-    });
-    _listScroll = [];
-  }
-
   /* The selected piece, as last drawn. */
   function _piece() {
     return _E().selected(_C().state().pieces);
@@ -58,16 +40,17 @@
     var act = el.dataset.acal;
     var key = el.dataset.acalF || null;
     if (act === 'open') {
-      _keepList();
+      // The student list's room is taken (StudentListKeep): focus in it moves to Back to List.
+      var after = G.StudentListKeep.hide('[data-acal-f="close"]');
       _C().setOn(true);
-      return redraw('close');
+      redraw('close');
+      return after();
     }
     if (act === 'close') {
       _C().setOn(false);
       if (G.PageAssignments) G.PageAssignments.render();
       var more = /** @type {HTMLElement | null} */ (document.querySelector('.atb-more-wrap [data-atb="more"]'));
-      if (more) more.focus({ preventScroll: true });
-      return _restoreList();
+      return more && more.focus({ preventScroll: true });
     }
     if (!_C().state().cid || !el.closest('.acal-page')) return;
     if (act === 'prev' || act === 'next' || act === 'today') _C().nav(act);

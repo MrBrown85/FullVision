@@ -14,9 +14,9 @@
    is: Calendar in the ⋯ menu, Back to List where Done Editing sits; both
    carry data-acal, which _onClick answers. PageAssignments asks on() while
    it draws and puts html() in #main (assign-form-tips.js); init adds
-   listen()'s listeners. Open, the calendar hides the student list
-   (assign-calendar.css, while .acal-page is on the page) and Back to List
-   brings it back where it was.
+   listen()'s listeners. Open, the calendar takes the student list's room
+   (data-hides-student-list, teacher/student-list-keep.css, as Bulk Edit
+   does) and Back to List gives it back as it was.
 
    Kept on the device: whether the calendar is open (fv-assign-calendar, as
    Bulk Edit keeps fv-assign-view) and the modules hidden in each class
@@ -29,19 +29,21 @@
   var VIEW_KEY = 'fv-assign-calendar';
   var HIDDEN_KEY = 'gb-assign-cal-hidden-';
 
-  var _S =
-    '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-  var ICONS = {
-    calendar:
-      _S + '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>',
-    back: _S + '<path d="M13 8H3M7 4L3 8l4 4"/></svg>',
-    prev: _S + '<path d="M10 3L5 8l5 5"/></svg>',
-    next: _S + '<path d="M6 3l5 5-5 5"/></svg>',
-    down: _S + '<path d="M4 6l4 4 4-4"/></svg>',
-    undo: _S + '<path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>',
-    edit: _S + '<path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z"/></svg>',
-    up: _S + '<path d="M4 10l4-4 4 4"/></svg>',
-  };
+  /* The calendar's icons, all LINE_ICONS (shared/constants.js and
+     shared/line-icons-more.js), read when drawn. */
+  var ICONS = /** @type {Record<string, string>} */ ({});
+  ['calendar', 'prev', 'next', 'down', 'up', 'undo', 'edit'].forEach(function (k) {
+    Object.defineProperty(ICONS, k, {
+      get: function () {
+        return /** @type {any} */ (LINE_ICONS)[k] || '';
+      },
+    });
+  });
+  Object.defineProperty(ICONS, 'back', {
+    get: function () {
+      return /** @type {any} */ (LINE_ICONS).earlier || '';
+    },
+  });
 
   var _on = _read(VIEW_KEY) === '1';
   /** @type {string | null} */
@@ -311,7 +313,7 @@
     };
     G.AssignCalendarForm.drawn();
     return (
-      '<div class="acal-page">' +
+      '<div class="acal-page" data-hides-student-list>' +
       formHtml +
       _barHtml() +
       G.AssignCalendarSelbar.html(cid, sel, E.askUntil(), ICONS) +

@@ -88,37 +88,47 @@
     var a = _assessment(cid, piece.id);
     if (!a) return after();
     var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
-    var text = R.words(piece.title, kind, to, day);
+    var text = R.words(piece.title, kind, to, day, piece);
     function go() {
-      G.AssignCalendarSave.write(cid, piece.id, from, to);
+      G.AssignCalendarSave.write(cid, piece.id, to);
       _push(text, function () {
-        G.AssignCalendarSave.write(cid, piece.id, to, from);
+        G.AssignCalendarSave.write(cid, piece.id, from);
       });
       after();
     }
-    var newDate = _L().isoOf(to.a);
+    // A move that takes the date assigned across a term's end asks first, naming it.
+    var to1 = {};
+    to1[piece.id] = _L().isoOf(to.a);
     var ask =
-      to.a !== piece.a && G.GradeChange && G.GradeChange.moves(cid, a, 'date', newDate)
-        ? G.GradeChange.question(cid, [a], 'date', newDate, false)
+      to.a !== piece.a && G.GradeChange
+        ? G.GradeChange.datesQuestion(cid, [a], to1, kind === 'move' ? 'Move It' : 'Change Date')
         : null;
     if (!ask || typeof G.showConfirm !== 'function') return go();
     after();
     G.showConfirm(ask.title, ask.message, ask.ok, 'primary', go);
   }
 
-  /* Late Work picked in the selection bar (shared/late-work.js saves it). */
+  /* Late Work picked in the selection bar: its words and choices are
+     shared/late-work.js's; it is saved with the piece's dates, as a drag
+     is. Until with no day yet waits for one (its field shows). */
   /** @param {string} cid @param {any} piece @param {string} value @param {string} [until] */
   function setLate(cid, piece, value, until) {
-    var LW = G.LateWork;
-    if (value === 'until' && !until) {
+    var dayN = value === 'until' ? (until ? _L().dayOf(until) : piece.late === 'until' ? piece.until : null) : null;
+    if (value === 'until' && dayN == null) {
       _askUntil = true;
       return;
     }
     _askUntil = false;
-    var before = LW.set(cid, [piece.id], value, until);
-    if (!Object.keys(before).length) return;
-    _push('Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + LW.words(cid, piece.id) + '.', function () {
-      LW.restore(cid, before);
+    var from = { a: piece.a, d: piece.d, late: piece.late, until: piece.until };
+    var to = { a: piece.a, d: piece.d, late: value, until: dayN };
+    if (G.AssignCalendarRules.same(from, to)) return;
+    var c = G.LateWork.CHOICES.filter(function (/** @type {any} */ x) {
+      return x.value === value;
+    })[0];
+    var words = value === 'until' ? 'Until ' + day(/** @type {number} */ (dayN)) : c ? c.label : value;
+    G.AssignCalendarSave.write(cid, piece.id, to);
+    _push('Set Late Work for “' + (piece.title || 'Untitled') + '” to ' + words + '.', function () {
+      G.AssignCalendarSave.write(cid, piece.id, from);
     });
   }
 
