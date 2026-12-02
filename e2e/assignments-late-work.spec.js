@@ -8,9 +8,6 @@ import { test, expect } from '@playwright/test';
 import { clickToolbarItem } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
-// The date field's digits are typed in Canadian order, year first.
-test.use({ locale: 'en-CA' });
-
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
@@ -79,14 +76,49 @@ const setting = (page, id) =>
     return [w.after_due, w.accept_until];
   }, id);
 const focusedKey = page => page.evaluate(() => document.activeElement && document.activeElement.dataset.alvF);
-/* A day typed into the focused date field key by key: the year, → to the month, → to the day. */
+/* A day typed into the focused date field key by key, as a teacher types it, in the order the
+   browser lays the field out: year first on a Mac in Canada, month first on GitHub's Linux runners
+   and on many teachers' computers (en-US). The order is the browser's, not the page's locale, so
+   it is found by typing a probe day into a field of the same kind. Two digits fill a month or a
+   day and move on by themselves; a year takes → to move on. */
+const ORDERS = { ymd: ['y', 'm', 'd'], mdy: ['m', 'd', 'y'], dmy: ['d', 'm', 'y'] };
+async function typeInOrder(page, iso, order) {
+  const [y, m, d] = iso.split('-');
+  const parts = { y, m, d };
+  for (let i = 0; i < 3; i++) {
+    const k = ORDERS[order][i];
+    await page.keyboard.type(parts[k], { delay: 30 });
+    if (k === 'y' && i < 2) await page.keyboard.press('ArrowRight');
+  }
+}
+let fieldOrder = null;
+async function dateOrder(page) {
+  if (fieldOrder) return fieldOrder;
+  for (const order of Object.keys(ORDERS)) {
+    await page.evaluate(() => {
+      const probe = document.createElement('input');
+      probe.type = 'date';
+      probe.id = 'e2e-date-probe';
+      document.body.appendChild(probe);
+      probe.focus();
+    });
+    await typeInOrder(page, '2033-11-22', order);
+    const got = await page.evaluate(() => {
+      const probe = document.getElementById('e2e-date-probe');
+      const v = probe.value;
+      probe.remove();
+      return v;
+    });
+    if (got === '2033-11-22') {
+      fieldOrder = order;
+      break;
+    }
+  }
+  if (!fieldOrder) throw new Error('could not find the order of a date field');
+  return fieldOrder;
+}
 async function typeDay(page, iso) {
-  const [y, m, dd] = iso.split('-');
-  await page.keyboard.type(y, { delay: 30 });
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.type(m, { delay: 30 });
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.type(dd, { delay: 30 });
+  await typeInOrder(page, iso, await dateOrder(page));
 }
 const short = (page, day) => page.evaluate(d => formatShortDate(d, courseToday(getActiveCourse())), day);
 
@@ -99,6 +131,8 @@ for (const rate of [1, 6])
     page.on('pageerror', e => errors.push(String(e)));
     await page.setViewportSize({ width: 1366, height: 900 });
     const d = await openBulkEdit(page);
+    // The order this browser lays a date field out in, found before any field is open.
+    await dateOrder(page);
     if (rate > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
 
     // The column follows Students Send.
