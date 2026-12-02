@@ -45,6 +45,10 @@ describe('WorkKinds', () => {
     expect(WorkKinds.KINDS).toEqual(['photos', 'files', 'writing', 'recording', 'link']);
   });
 
+  it('known() is true in Demo Mode: every tick can be kept', () => {
+    expect(WorkKinds.known(CID)).toBe(true);
+  });
+
   it('of() answers as the server’s rule does, for every way a row can hold the five', () => {
     let n = 0;
     for (const students_send of ['nothing', 'photos', 'photos_files']) {

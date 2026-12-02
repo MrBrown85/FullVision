@@ -69,7 +69,7 @@ RELIED = ['student_submit.send_start(text,uuid,uuid,jsonb,text,text,uuid,text)',
           'student_submit.file_start(text,uuid,uuid,text,text,bigint,text,text,uuid,text)',
           'student_submit.writing_save(text,uuid,uuid,jsonb,integer,text)', 'student_submit._original_mine(text,uuid,uuid)',
           'public.list_course_submissions(uuid)']
-NEW = ['public._work_takes(public.assessment)', 'student_submit._kind_off(jsonb,jsonb,boolean,boolean)']
+NEW = ['public._work_takes(text,boolean,boolean,boolean,boolean)', 'student_submit._kind_off(jsonb,jsonb,boolean,boolean)']
 BUCKET = 'student-photos'; AUDIO = 'student-audio'
 KINDS = ('photos', 'files', 'writing', 'recording', 'link')
 NONE_ON = 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
@@ -81,7 +81,7 @@ HOLDS = ('submission', 'submission_file', 'submission_writing', 'submission_orig
 def T(d, sql, uid=A, **kw): return d.teacher(sql, uid, **kw)
 def S(d, sql, **kw): return d.service(sql, **kw)
 def J(x): return json.dumps(x)
-def applied(d): return d.one("select to_regprocedure('public._work_takes(public.assessment)') is not null")
+def applied(d): return d.one("select to_regprocedure('public._work_takes(text,boolean,boolean,boolean,boolean)') is not null")
 def err(fn):
     try: fn()
     except Exception as e: return (sqlstate(e), message(e))
@@ -230,8 +230,7 @@ def s_rule():
             refused += 0 if e is None else 1
             if (e is None) != fits or (e is not None and (e[0] != '23514' or 'assessment_takes_one_check' not in e[1])):
                 unstorable.append((send, photos, writing, rec, link, e))
-            got = d.one("select public._work_takes(jsonb_populate_record(null::public.assessment, cast(:j as jsonb)))",
-                        j=J({'students_send': send, 'takes_photos': photos, 'takes_writing': writing, 'takes_recording': rec, 'takes_link': link}))
+            got = d.one('select public._work_takes(:s, :p, :w, :r, :l)', s=send, p=photos, w=writing, r=rec, l=link)
             if got != want: wrong.append((send, photos, writing, rec, link, got))
     ok('rule: public._work_takes answers every one of the %d ways a row can hold the five' % n, n == 48 and not wrong, wrong[:3])
     ok('rule: the check stores a row exactly when it takes nothing or one kind is on (1 of the 48 refused)', not unstorable and refused == 1,
@@ -612,7 +611,8 @@ def s_race():
                 th = threading.Thread(target=later); th.start(); time.sleep(0.4)
                 waited = 'two' not in out
                 c1.run('commit'); th.join(30)
-                left = sum(1 for v in d.one('select public._work_takes(a) from assessment a where a.id = :a', a=a).values() if v)
+                left = sum(1 for v in d.one('select public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording, '
+                                            'a.takes_link) from assessment a where a.id = :a', a=a).values() if v)
                 ok('race %d (%s, %s first): the second waits and is refused; one kind is left' % (rnd, name, 'one' if first is one else 'other'),
                    waited and out.get('two') == ('22023', NONE_ON) and left == 1, (waited, out, left))
                 c1.close(); c2.close()
@@ -659,7 +659,7 @@ def s_roles():
             ok('roles: %s cannot call %s' % (role, s.split('(')[0]), not d.one('select has_function_privilege(:r, to_regprocedure(:s), \'execute\')', r=role, s=s))
     for s in PATCHED:
         ok('roles: %s keeps the grants it had' % s.split('(')[0], acl(d, s) == before[s], (before[s], acl(d, s)))
-    e = err(lambda: T(d, "_work_takes(jsonb_populate_record(null::public.assessment, '{}'::jsonb))"))
+    e = err(lambda: T(d, "_work_takes('photos', true, true, false, false)"))
     ok('roles: a signed-in teacher calling public._work_takes is refused', e is not None and e[0] == '42501', e)
     e = err(lambda: S(d, "student_submit._kind_off('{}'::jsonb, '[]'::jsonb, false, false)"))
     ok('roles: the edge functions\' key calling student_submit._kind_off is refused', e is not None and e[0] == '42501', e)
@@ -676,7 +676,7 @@ def s_roles():
     ok('roles: with Supabase\'s default grants in place the file still applies', r == 'ok', r)
     for role in ('anon', 'authenticated', 'service_role'):
         ok('roles: and %s still cannot call public._work_takes' % role,
-           not d.one("select has_function_privilege(:r, to_regprocedure('public._work_takes(public.assessment)'), 'execute')", r=role))
+           not d.one("select has_function_privilege(:r, to_regprocedure(:s), 'execute')", r=role, s=NEW[0]))
     d.close()
 
 # == apply ==
@@ -719,7 +719,8 @@ def s_apply():
          "create or replace function student_submit._original_mine(p_session_token text, p_enrollment_id uuid, p_submission_id uuid) "
          "returns jsonb language sql as $f$ select null::jsonb $f$", 'tested against'),
         ('a new function already there with another body',
-         "create function public._work_takes(p_a public.assessment) returns jsonb language sql as $f$ select '{}'::jsonb $f$", 'already exists'),
+         "create function public._work_takes(p_send text, p_photos boolean, p_writing boolean, p_recording boolean, p_link boolean) "
+         "returns jsonb language sql as $f$ select '{}'::jsonb $f$", 'already exists'),
         ('a function of a new name with other arguments',
          "create function student_submit._kind_off(p jsonb) returns boolean language sql as $f$ select false $f$", 'other arguments'),
         ('one of the new columns there as something else', "alter table public.assessment add column takes_photos boolean", 'takes_photos'),

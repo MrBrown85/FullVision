@@ -23,14 +23,20 @@
    WorkKinds.of(w)        { photos, files, writing, recording, link } from a
                           piece's answers (getAssessmentStudentWork's shape).
    WorkKinds.anyOn(kinds) whether one of the five is on.
+   WorkKinds.known(cid)   whether a save for this class may name the kinds:
+                          Demo Mode always; signed in, when the server's rows
+                          carry takes_photos. The form asks this before it
+                          lets Photos or Text Editor be turned off, or a Link
+                          stand without a Recording. getAssessmentStudentWork
+                          cannot say: it adds both keys when they are absent.
    WorkKinds.KINDS        the five names, in the card's order.
 
    Used by shared/data-student-work.js, which is at its size limit, so its
    part of the rule is here: workKindsStored (getAssessmentStudentWork),
-   workKindsNone, workKindsRow and workKindsRecKeys (saveAssessmentStudentWork)
-   and workKindsEntries (getStudentWork). Loaded before it. The pure part
-   (WorkKinds) names nothing of the data layer, so a page without it can load
-   this file too. */
+   workKindsNone and workKindsInto (saveAssessmentStudentWork) and
+   workKindsEntries (getStudentWork). Loaded before it. WorkKinds.of and
+   anyOn name nothing of the data layer, so a page without it can load this
+   file too. */
 
 var WORK_KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
 
@@ -72,25 +78,31 @@ function workKindsStored(out) {
 }
 
 /**
- * Whether this class's saves may name the kinds: Demo Mode always; signed in, once the server's own row for the
- * piece carries takes_photos (a server from before 2026120205 refuses a key it does not know, and the whole save
- * with it).
- * @param {string} cid @param {string} aid @returns {boolean}
+ * Whether this class's saves may name the kinds: Demo Mode always; signed in, when a row of the server's own list
+ * for the class carries takes_photos (a server from before 2026120205 refuses a key it does not know, and the
+ * whole save with it). A class whose list has no piece yet says nothing either way and is taken as knowing: the
+ * migration is applied before this code is released.
+ * @param {string} cid @returns {boolean}
  */
-function workKindsKnown(cid, aid) {
+function workKindsKnown(cid) {
   if (_isDemoSession()) return true;
-  var ix = _workIndexOf(cid, true);
-  var own = ix && ix.settings.get(aid);
-  return !!own && 'takes_photos' in own;
+  var srv = /** @type {Record<string, any>} */ (_workServer)[cid];
+  var rows = (srv && Array.isArray(srv.assessments) && srv.assessments) || [];
+  return (
+    !rows.length ||
+    rows.some(function (/** @type {any} */ r) {
+      return !!r && 'takes_photos' in r;
+    })
+  );
 }
 
 /**
  * The piece as a save of `w` would leave it: the form's answers over what is stored, for the keys the save sends.
- * @param {string} cid @param {string} aid @param {Record<string, any>} w @param {Record<string, any>} now
+ * @param {string} cid @param {Record<string, any>} w @param {Record<string, any>} now
  * @returns {Record<string, any>}
  */
-function workKindsAfter(cid, aid, w, now) {
-  var known = workKindsKnown(cid, aid);
+function workKindsAfter(cid, w, now) {
+  var known = workKindsKnown(cid);
   var pick = function (/** @type {string} */ k, /** @type {boolean} */ may) {
     return may && k in w ? w[k] : now[k];
   };
@@ -110,46 +122,41 @@ function workKindsAfter(cid, aid, w, now) {
  */
 function workKindsNone(cid, aid, w) {
   if (w.students_send !== 'photos' && w.students_send !== 'photos_files') return false;
-  var after = workKindsAfter(cid, aid, w, getAssessmentStudentWork(cid, aid, true));
-  return !workKindsAnyOn(workKindsOf(after));
+  return !workKindsAnyOn(workKindsOf(workKindsAfter(cid, w, getAssessmentStudentWork(cid, aid, true))));
 }
 
 /**
- * `row` (what saveAssessmentStudentWork keeps or sends) with the kinds added. Photos and Text Editor: the form's
- * answer when it gave one and the server knows the key, else what is stored. Signed in with a server that knows
- * them, Recording and Link too, so all five ticks go in one save (set_assessment_student_work): as two calls,
- * turning Photos off and Recording on would be refused or not by which landed first.
+ * `row` (what saveAssessmentStudentWork keeps or sends) with the form's recording and group keys and the kinds
+ * added. Changed and given back.
+ *
+ * The recording and group keys are teacher/assign-form-rec.js's (rowKeys): Demo Mode keeps them in the row; signed
+ * in they go through set_assessment_recording. Photos and Text Editor are the form's answer when it gave one and
+ * the server knows the key, else what is stored, whatever rowKeys made of them. Signed in with a server that knows
+ * them, Recording and Link go in the row too and are kept from rowKeys, so all five ticks land in one save
+ * (set_assessment_student_work): as two calls, turning Photos off and Recording on would be refused or not by
+ * which landed first.
  * @param {string} cid @param {string} aid @param {Record<string, any>} w the form's answers
  * @param {Record<string, any>} now what is stored @param {Record<string, any>} row
  * @returns {Record<string, any>}
  */
-function workKindsRow(cid, aid, w, now, row) {
-  var after = workKindsAfter(cid, aid, w, now);
+function workKindsInto(cid, aid, w, now, row) {
+  var demo = _isDemoSession();
+  var after = workKindsAfter(cid, w, now);
+  var together = !demo && workKindsKnown(cid);
+  var left = Object.assign({}, w);
+  delete left.takes_photos;
+  delete left.takes_writing;
+  if (together) {
+    delete left.takes_recording;
+    delete left.takes_link;
+  }
+  var form = /** @type {any} */ (window).AssignFormRec;
+  if (form) Object.assign(row, form.rowKeys(left, now, demo, cid, aid));
   row.takes_photos = after.takes_photos;
   row.takes_writing = after.takes_writing;
-  if (!_isDemoSession() && workKindsKnown(cid, aid)) {
-    if ('takes_recording' in w) row.takes_recording = after.takes_recording;
-    if ('takes_link' in w) row.takes_link = after.takes_link;
-  }
+  if (together && 'takes_recording' in w) row.takes_recording = after.takes_recording;
+  if (together && 'takes_link' in w) row.takes_link = after.takes_link;
   return row;
-}
-
-/**
- * The form's recording and group keys for the row (teacher/assign-form-rec.js's rowKeys: Demo Mode keeps them in
- * the row; signed in they go through set_assessment_recording). The two that `row` already holds (Recording and
- * Link, above) are left out, so each is sent once.
- * @param {string} cid @param {string} aid @param {Record<string, any>} w @param {Record<string, any>} now
- * @param {Record<string, any>} row @returns {Record<string, any>}
- */
-function workKindsRecKeys(cid, aid, w, now, row) {
-  var form = /** @type {any} */ (window).AssignFormRec;
-  if (!form) return {};
-  var left = Object.assign({}, w);
-  if (!_isDemoSession()) {
-    if ('takes_recording' in row) delete left.takes_recording;
-    if ('takes_link' in row) delete left.takes_link;
-  }
-  return form.rowKeys(left, now, _isDemoSession(), cid, aid);
 }
 
 /**
@@ -164,4 +171,9 @@ function workKindsEntries(cid, entries) {
   });
 }
 
-/** @type {any} */ (window).WorkKinds = { KINDS: WORK_KINDS.slice(), of: workKindsOf, anyOn: workKindsAnyOn };
+/** @type {any} */ (window).WorkKinds = {
+  KINDS: WORK_KINDS.slice(),
+  of: workKindsOf,
+  anyOn: workKindsAnyOn,
+  known: workKindsKnown,
+};

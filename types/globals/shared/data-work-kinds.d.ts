@@ -8,4 +8,6 @@ declare var WorkKinds: {
   of(w: Record<string, any> | null | undefined): WorkKindsAnswer;
   /** Whether one of the five is on. */
   anyOn(kinds: Record<string, any> | null | undefined): boolean;
+  /** Whether a save for this class may name the kinds: Demo Mode always; signed in, when the server's rows carry takes_photos. */
+  known(cid: string): boolean;
 };

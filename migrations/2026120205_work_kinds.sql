@@ -12,7 +12,8 @@
 -- are not: every piece that takes work takes both, and the server takes any kind whatever the teacher chose.
 --
 -- == The rule, in one place ==
--- public._work_takes(assessment row): the five answers, each true or false.
+-- public._work_takes(students_send, takes_photos, takes_writing, takes_recording, takes_link): the five answers,
+-- each true or false, from a piece's five stored settings.
 --   photos     takes_photos                        (new column, default true)
 --   files      students_send = 'photos_files'      (as today; 'photos' now means "no files")
 --   writing    takes_writing                       (new column, default true)
@@ -26,7 +27,8 @@
 -- == What it adds ==
 --   assessment.takes_photos, assessment.takes_writing   boolean, not null, default true.
 --   assessment_takes_one_check   students_send 'nothing', or at least one of the five on.
---   public._work_takes(public.assessment)   the rule above. Runs for no client role (postgres only).
+--   public._work_takes(text, boolean, boolean, boolean, boolean)   the rule above. Runs for no client role
+--                                (postgres only).
 --   student_submit._kind_off(jsonb, jsonb, boolean, boolean)   whether a send carries a kind its piece does not
 --                                take: its pages, its writing, a file sent as it is. Runs for no client role.
 --
@@ -154,12 +156,12 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
             ('public._assessment_work_json(uuid)', '7d6c4ec11842c13d6d1c2da74f2e868b', 'c8d1650aea9f6221e4ed524b107ee9de'),
-            ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba', '8bf8a475f46924f15959e99225f2e3ec'),
-            ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8', '95898cc9a6a0531c9595b07541a2340b'),
-            ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31', 'c3341a7210c658beaae41af5fa6d31bd'),
-            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', 'd23bc62f7dd4c4a1725250ca2852f4d8'),
-            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', 'ca1be979d1ee261d76f86f392b2c3942'),
-            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7', 'df5e05b567fdeacba079d63a1f6dd575'),
+            ('public.set_assessment_student_work(uuid,jsonb,uuid)', '5e0739e369e11059098be427ece2eaba', '9d07419f815babbcfe493a98ceda5686'),
+            ('public.set_assessment_recording(uuid,jsonb,uuid)', 'b23a740d333e918996ea493ce46080e8', '714d1b7a1d560919a4c380b069ab0a66'),
+            ('student_submit.work(text,uuid,text)', '99e40fcbb96e14a007e674d99adc0f31', '89bd4942f234874ffa251267729d8cb3'),
+            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'ac971be89e84e18103eea2e7be220ab6', '97b3f419cc96d0f3f0994454cd4ab018'),
+            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'a489d7771345b6a75c43cd038733b715', 'f21196a69ad1f4baa51838d528b75e47'),
+            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'ee5977f3ef3c016bdac4d470240794f7', 'a4005163de2b06140db52d0e99e505cf'),
             ('student_submit._rec_ctx(text,uuid,uuid,boolean)', '323fad058910c01e936cd4b5ddb7a063', 'af227b8472e234dae1c8fe28c7a088c4'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351', '9b942b68e4fd425c782278054ea6e78f'),
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', 'd75e3db8e2dbbf4e575bf2d28933e25c', '051d33d8541c065e89cefa514680ae10'),
@@ -196,7 +198,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('public._work_takes(public.assessment)', 'b37ca80a16055528620207106105826b'),
+            ('public._work_takes(text,boolean,boolean,boolean,boolean)', '76d17c3ec07483aa8c78018e291c7c28'),
             ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)', 'c67959fea75807f6ef622e30c3a9e5a7')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
@@ -208,7 +210,7 @@ begin
     end loop;
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                 where (n.nspname, p.proname) in (('public', '_work_takes'), ('student_submit', '_kind_off'))
-                  and p.oid not in (coalesce(to_regprocedure('public._work_takes(public.assessment)')::oid, 0),
+                  and p.oid not in (coalesce(to_regprocedure('public._work_takes(text,boolean,boolean,boolean,boolean)')::oid, 0),
                                     coalesce(to_regprocedure('student_submit._kind_off(jsonb,jsonb,boolean,boolean)')::oid, 0))) then
         raise exception 'a function named _work_takes or _kind_off with other arguments is there. Nothing was changed.';
     end if;
@@ -250,22 +252,23 @@ end
 $check$;
 
 -- == 3. The rule: the five kinds a piece takes ==
-create or replace function public._work_takes(p_a public.assessment)
+create or replace function public._work_takes(p_send text, p_photos boolean, p_writing boolean, p_recording boolean, p_link boolean)
  returns jsonb
  language sql
  immutable
  set search_path to 'public', 'pg_temp'
 as $function$
-    -- (2026120205) The five kinds of work a piece takes, each true or false, from its row: what the student page
-    -- is told (student_submit.work), what a send is held to (student_submit._kind_off) and what a save must leave
-    -- at least one of (set_assessment_student_work, set_assessment_recording). All false while the piece takes no
-    -- work. Files is students_send 'photos_files'. The table's assessment_takes_one_check is this rule written out.
+    -- (2026120205) The five kinds of work a piece takes, each true or false, from its row's students_send,
+    -- takes_photos, takes_writing, takes_recording and takes_link: what the student page is told
+    -- (student_submit.work), what a send is held to (student_submit._kind_off) and what a save must leave at least
+    -- one of (set_assessment_student_work, set_assessment_recording). All false while the piece takes no work.
+    -- Files is students_send 'photos_files'. The table's assessment_takes_one_check is this rule written out.
     select jsonb_build_object(
-               'photos', p_a.students_send <> 'nothing' and p_a.takes_photos,
-               'files', p_a.students_send = 'photos_files',
-               'writing', p_a.students_send <> 'nothing' and p_a.takes_writing,
-               'recording', p_a.students_send <> 'nothing' and p_a.takes_recording,
-               'link', p_a.students_send <> 'nothing' and p_a.takes_link);
+               'photos', p_send <> 'nothing' and p_photos,
+               'files', p_send = 'photos_files',
+               'writing', p_send <> 'nothing' and p_writing,
+               'recording', p_send <> 'nothing' and p_recording,
+               'link', p_send <> 'nothing' and p_link);
 $function$;
 
 create or replace function student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean, p_file boolean)
@@ -307,7 +310,7 @@ $function$;
 
 -- Called only inside SECURITY DEFINER functions owned by this role. Supabase's default privileges grant a new
 -- function in public to authenticated and service_role: taken back here, service_role too.
-revoke all on function public._work_takes(public.assessment) from public, anon, authenticated, service_role;
+revoke all on function public._work_takes(text, boolean, boolean, boolean, boolean) from public, anon, authenticated, service_role;
 revoke all on function student_submit._kind_off(jsonb, jsonb, boolean, boolean) from public, anon, authenticated, service_role;
 
 -- == 4. Twelve existing functions, each patched by exact edits from the body the guard checked ==
@@ -354,7 +357,9 @@ begin$s$],
     -- (public._work_takes; the table's assessment_takes_one_check).
     _n := jsonb_populate_record(_a, p_patch - 'accept_until');
     if _n.students_send <> 'nothing'
-       and not exists (select 1 from jsonb_each(public._work_takes(_n)) k where k.value = 'true'::jsonb) then
+       and not exists (select 1 from jsonb_each(public._work_takes(_n.students_send, _n.takes_photos, _n.takes_writing,
+                                                                   _n.takes_recording, _n.takes_link)) k
+                        where k.value = 'true'::jsonb) then
         raise exception 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
             using errcode = '22023';
     end if;
@@ -382,7 +387,9 @@ begin$s$],
     -- (public._work_takes; the table's assessment_takes_one_check), so the last one cannot be turned off here.
     _n := jsonb_populate_record(_a, p_patch);
     if _n.students_send <> 'nothing'
-       and not exists (select 1 from jsonb_each(public._work_takes(_n)) k where k.value = 'true'::jsonb) then
+       and not exists (select 1 from jsonb_each(public._work_takes(_n.students_send, _n.takes_photos, _n.takes_writing,
+                                                                   _n.takes_recording, _n.takes_link)) k
+                        where k.value = 'true'::jsonb) then
         raise exception 'a piece that takes work takes at least one of photos, files, writing, a recording or a link'
             using errcode = '22023';
     end if;
@@ -391,14 +398,15 @@ begin$s$],
           $s$                       'students_send', a.students_send,$s$,
           $s$                       'students_send', a.students_send,
                        -- 2026120205: the five kinds of work the piece takes, each true or false
-                       'takes', public._work_takes(a),$s$],
+                       'takes', public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
+                                                   a.takes_link),$s$],
     array['student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)',
           $s$    -- 2026112702: the writing is the student's draft at the revision the phone saved last, not empty.
     if p_draft_rev is not null then$s$,
           $s$    -- 2026120205: a kind of work the piece does not take (pages, writing, or a file sent as it is, which
     -- file_start says for its own transaction) is refused here, before anything is stored.
-    if _kind_off(public._work_takes(_a), p_pages, p_draft_rev is not null,
-                 coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
+    if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
+                 p_pages, p_draft_rev is not null, coalesce(current_setting('fv.send_kept_file', true), '') = 'on') then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -409,7 +417,8 @@ begin$s$],
     if p_draft_rev is not null then$s$,
           $s$    -- 2026120205: a kind of work the piece does not take (pages or writing) is refused here, before
     -- anything is stored.
-    if _kind_off(public._work_takes(_a), p_pages, p_draft_rev is not null, false) then
+    if _kind_off(public._work_takes(_a.students_send, _a.takes_photos, _a.takes_writing, _a.takes_recording, _a.takes_link),
+                 p_pages, p_draft_rev is not null, false) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
     end if;
 
@@ -420,7 +429,8 @@ begin$s$],
     _lim := $s$,
           $s$    if _no is not null then return _no; end if;
     -- 2026120205: the Word file is a file: kept only while the piece takes Files. The writing it became is in.
-    if not coalesce((select (public._work_takes(a)->>'files')::boolean
+    if not coalesce((select (public._work_takes(a.students_send, a.takes_photos, a.takes_writing, a.takes_recording,
+                                                a.takes_link)->>'files')::boolean
                        from submission s join assessment a on a.id = s.assessment_id
                       where s.id = p_submission_id), false) then
         return jsonb_build_object('ok', false, 'error', 'kind_off');
@@ -458,12 +468,12 @@ begin
     if md5(_def) = (select v.becomes from (values
         -- FINGERPRINTS-BEGIN patched
         ('public._assessment_work_json(uuid)', 'c8d1650aea9f6221e4ed524b107ee9de'),
-        ('public.set_assessment_student_work(uuid,jsonb,uuid)', '8bf8a475f46924f15959e99225f2e3ec'),
-        ('public.set_assessment_recording(uuid,jsonb,uuid)', '95898cc9a6a0531c9595b07541a2340b'),
-        ('student_submit.work(text,uuid,text)', 'c3341a7210c658beaae41af5fa6d31bd'),
-        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'd23bc62f7dd4c4a1725250ca2852f4d8'),
-        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'ca1be979d1ee261d76f86f392b2c3942'),
-        ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'df5e05b567fdeacba079d63a1f6dd575'),
+        ('public.set_assessment_student_work(uuid,jsonb,uuid)', '9d07419f815babbcfe493a98ceda5686'),
+        ('public.set_assessment_recording(uuid,jsonb,uuid)', '714d1b7a1d560919a4c380b069ab0a66'),
+        ('student_submit.work(text,uuid,text)', '89bd4942f234874ffa251267729d8cb3'),
+        ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '97b3f419cc96d0f3f0994454cd4ab018'),
+        ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'f21196a69ad1f4baa51838d528b75e47'),
+        ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'a4005163de2b06140db52d0e99e505cf'),
         ('student_submit._rec_ctx(text,uuid,uuid,boolean)', 'af227b8472e234dae1c8fe28c7a088c4'),
         ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9b942b68e4fd425c782278054ea6e78f'),
         ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '051d33d8541c065e89cefa514680ae10'),
@@ -491,20 +501,20 @@ $patch$;
 do $lastcheck$
 declare
     _f record;
-    _a public.assessment;
+    _t jsonb;
 begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('public._work_takes(public.assessment)', 'b37ca80a16055528620207106105826b'),
+            ('public._work_takes(text,boolean,boolean,boolean,boolean)', '76d17c3ec07483aa8c78018e291c7c28'),
             ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)', 'c67959fea75807f6ef622e30c3a9e5a7'),
             ('public._assessment_work_json(uuid)', 'c8d1650aea9f6221e4ed524b107ee9de'),
-            ('public.set_assessment_student_work(uuid,jsonb,uuid)', '8bf8a475f46924f15959e99225f2e3ec'),
-            ('public.set_assessment_recording(uuid,jsonb,uuid)', '95898cc9a6a0531c9595b07541a2340b'),
-            ('student_submit.work(text,uuid,text)', 'c3341a7210c658beaae41af5fa6d31bd'),
-            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', 'd23bc62f7dd4c4a1725250ca2852f4d8'),
-            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'ca1be979d1ee261d76f86f392b2c3942'),
-            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'df5e05b567fdeacba079d63a1f6dd575'),
+            ('public.set_assessment_student_work(uuid,jsonb,uuid)', '9d07419f815babbcfe493a98ceda5686'),
+            ('public.set_assessment_recording(uuid,jsonb,uuid)', '714d1b7a1d560919a4c380b069ab0a66'),
+            ('student_submit.work(text,uuid,text)', '89bd4942f234874ffa251267729d8cb3'),
+            ('student_submit._send_begin(text,text,uuid,uuid,jsonb,text,text,uuid,integer)', '97b3f419cc96d0f3f0994454cd4ab018'),
+            ('student_submit.revision_start(text,uuid,uuid,jsonb,text,uuid,text,integer)', 'f21196a69ad1f4baa51838d528b75e47'),
+            ('student_submit.original_start(text,uuid,uuid,bigint,text)', 'a4005163de2b06140db52d0e99e505cf'),
             ('student_submit._rec_ctx(text,uuid,uuid,boolean)', 'af227b8472e234dae1c8fe28c7a088c4'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9b942b68e4fd425c782278054ea6e78f'),
             ('student_submit.rec_take_start(text,uuid,uuid,text,uuid,uuid,text,text)', '051d33d8541c065e89cefa514680ae10'),
@@ -521,7 +531,7 @@ begin
         end if;
     end loop;
     if exists (select 1 from (values ('anon'), ('authenticated'), ('service_role')) r(role),
-                             (values ('public._work_takes(public.assessment)'), ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)')) f(fn)
+                             (values ('public._work_takes(text,boolean,boolean,boolean,boolean)'), ('student_submit._kind_off(jsonb,jsonb,boolean,boolean)')) f(fn)
                 where has_function_privilege(r.role, to_regprocedure(f.fn), 'execute')) then
         raise exception 'public._work_takes or student_submit._kind_off can be called by a client role. Nothing was changed.';
     end if;
@@ -536,25 +546,24 @@ begin
            and pg_get_expr(d.adbin, d.adrelid) = 'true') <> 2 then
         raise exception 'the two columns did not come out as written. Nothing was changed.';
     end if;
-    -- The rule answers as written: a row with every default takes nothing; "Yes, Photos" takes photos and
-    -- writing; Files is photos_files; the stored ticks read false while the piece takes no work.
-    _a := jsonb_populate_record(null::public.assessment,
-              '{"students_send": "nothing", "takes_photos": true, "takes_writing": true, "takes_recording": true, "takes_link": true}'::jsonb);
-    if public._work_takes(_a) <> '{"photos": false, "files": false, "writing": false, "recording": false, "link": false}'::jsonb then
+    -- The rule answers as written: the stored ticks read false while the piece takes no work; "Yes, Photos" takes
+    -- photos and writing; Files is photos_files.
+    if public._work_takes('nothing', true, true, true, true)
+           <> '{"photos": false, "files": false, "writing": false, "recording": false, "link": false}'::jsonb then
         raise exception 'public._work_takes does not answer as written (a piece that takes nothing). Nothing was changed.';
     end if;
-    _a.students_send := 'photos'; _a.takes_recording := false; _a.takes_link := false;
-    if public._work_takes(_a) <> '{"photos": true, "files": false, "writing": true, "recording": false, "link": false}'::jsonb then
+    if public._work_takes('photos', true, true, false, false)
+           <> '{"photos": true, "files": false, "writing": true, "recording": false, "link": false}'::jsonb then
         raise exception 'public._work_takes does not answer as written (photos). Nothing was changed.';
     end if;
-    _a.students_send := 'photos_files'; _a.takes_photos := false; _a.takes_writing := false; _a.takes_link := true;
-    if public._work_takes(_a) <> '{"photos": false, "files": true, "writing": false, "recording": false, "link": true}'::jsonb then
+    _t := public._work_takes('photos_files', false, false, false, true);
+    if _t <> '{"photos": false, "files": true, "writing": false, "recording": false, "link": true}'::jsonb then
         raise exception 'public._work_takes does not answer as written (files and a link). Nothing was changed.';
     end if;
     -- And a send is held to it: a page that says photo needs Photos; one that does not say needs Photos or Files.
-    if not student_submit._kind_off(public._work_takes(_a), '[{"from": "photo"}]'::jsonb, false, false)
-       or student_submit._kind_off(public._work_takes(_a), '[{"from": "pdf"}, {"width": 10}]'::jsonb, false, true)
-       or not student_submit._kind_off(public._work_takes(_a), '[]'::jsonb, true, false) then
+    if not student_submit._kind_off(_t, '[{"from": "photo"}]'::jsonb, false, false)
+       or student_submit._kind_off(_t, '[{"from": "pdf"}, {"width": 10}]'::jsonb, false, true)
+       or not student_submit._kind_off(_t, '[]'::jsonb, true, false) then
         raise exception 'student_submit._kind_off does not answer as written. Nothing was changed.';
     end if;
 end

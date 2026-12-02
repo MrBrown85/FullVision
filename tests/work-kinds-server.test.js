@@ -67,8 +67,16 @@ async function quiet() {
   }
 }
 const form = (aid, change) => Object.assign({}, getAssessmentStudentWork(CID, aid), change);
+const OLD_ROW = {
+  students_send: 'photos',
+  after_due: 'keep',
+  accept_until: null,
+  group_work: 'each',
+  students_see_markup: true,
+};
 
-beforeEach(async () => {
+/** A signed-in class whose server holds these rows of Student Work settings. */
+async function start(rows) {
   original = {
     getSupabase: globalThis.getSupabase,
     useSupabase: _useSupabase,
@@ -84,19 +92,7 @@ beforeEach(async () => {
   srv = {
     bucket: 'student-photos',
     course: { send_work: true },
-    assessments: [
-      // A server with the migration: the row carries both keys.
-      Object.assign({ id: WEEK1 }, NEW_ROW),
-      // A server from before it: neither key.
-      {
-        id: CAUSES,
-        students_send: 'photos',
-        after_due: 'keep',
-        accept_until: null,
-        group_work: 'each',
-        students_see_markup: true,
-      },
-    ],
+    assessments: rows,
     submissions: [],
     uploads: [],
   };
@@ -106,7 +102,8 @@ beforeEach(async () => {
   fake.on('list_course_submissions_since', () => ({ data: structuredClone(srv), error: null }));
   // The stand-in server keeps what it is sent, as the real one does, so a read after the save agrees with it.
   fake.on('set_assessment_student_work', p => {
-    const row = srv.assessments.find(a => a.id === p.p_assessment_id);
+    let row = srv.assessments.find(a => a.id === p.p_assessment_id);
+    if (!row) srv.assessments.push((row = Object.assign({ id: p.p_assessment_id }, rows.length ? rows[0] : NEW_ROW)));
     Object.assign(row, p.p_patch);
     return { data: structuredClone(row), error: null };
   });
@@ -131,7 +128,7 @@ beforeEach(async () => {
   await settle();
   flag('recordings', true);
   flag('workTogether', true);
-});
+}
 
 afterEach(() => {
   if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
@@ -150,9 +147,22 @@ afterEach(() => {
   delete _classVersion[CID];
 });
 
-describe('a server that knows the kinds (its row carries takes_photos)', () => {
-  it('reads both keys as the server holds them', () => {
+describe('a server that knows the kinds (its rows carry takes_photos)', () => {
+  beforeEach(() => start([Object.assign({ id: WEEK1 }, NEW_ROW)]));
+
+  it('reads both keys as the server holds them, and says it knows them', () => {
     expect(getAssessmentStudentWork(CID, WEEK1)).toMatchObject({ takes_photos: true, takes_writing: true });
+    expect(WorkKinds.known(CID)).toBe(true);
+  });
+
+  it('a piece the server has no row for yet (one just made) is sent the kinds too', async () => {
+    const w = form(CAUSES, { students_send: 'photos', takes_photos: false, takes_recording: true });
+    expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([
+      { students_send: 'photos', takes_photos: false, takes_recording: true },
+    ]);
+    expect(settingsSent).toEqual([]);
   });
 
   it('sends Photos and Text Editor only when they differ from what it holds', async () => {
@@ -229,9 +239,25 @@ describe('a server that knows the kinds (its row carries takes_photos)', () => {
   });
 });
 
-describe('a server from before the kinds (its row has no takes_photos)', () => {
-  it('reads both as on', () => {
+describe('a server from before the kinds (its rows have no takes_photos)', () => {
+  beforeEach(() => start([Object.assign({ id: CAUSES }, OLD_ROW)]));
+
+  it('reads both as on, and says it does not know them', () => {
     expect(getAssessmentStudentWork(CID, CAUSES)).toMatchObject({ takes_photos: true, takes_writing: true });
+    expect(WorkKinds.known(CID)).toBe(false);
+  });
+
+  it('is not sent them by a form whose own row keys hand them back (teacher/assign-form-rec.js after slice F1)', async () => {
+    const real = AssignFormRec.rowKeys;
+    AssignFormRec.rowKeys = () => ({ takes_photos: false, takes_writing: false });
+    try {
+      const w = form(CAUSES, { students_send: 'photos_files', takes_photos: false, takes_writing: false });
+      expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
+      await quiet();
+      expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files' }]);
+    } finally {
+      AssignFormRec.rowKeys = real;
+    }
   });
 
   it('is never sent the two keys, whatever the form holds', async () => {
@@ -248,5 +274,17 @@ describe('a server from before the kinds (its row has no takes_photos)', () => {
     await quiet();
     expect(calls()).toEqual([]);
     expect(settingsSent).toEqual([[CID, CAUSES, { takes_recording: true, takes_link: true }]]);
+  });
+});
+
+describe('a class whose list holds no piece yet', () => {
+  beforeEach(() => start([]));
+
+  it('is taken as knowing the kinds: the migration is applied before this code is released', async () => {
+    expect(WorkKinds.known(CID)).toBe(true);
+    const w = form(WEEK1, { students_send: 'photos', takes_writing: false });
+    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos', takes_writing: false }]);
   });
 });

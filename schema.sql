@@ -274,7 +274,9 @@ create table assessment (
   copy_group     uuid,                                              -- shared by an assessment and its copies in the teacher's other classes; null = never copied (20261018_assessment_copy_group)
   core_competency_ids text[]  not null default '{}',                -- BC Core Competency codes COM COL CT CRT PPI PAR SAR; check: only those (20261027_assessment_core_competencies)
   -- The form's Student Work card (2026111101_student_work_submissions; not applied when this was written)
-  students_send  text        not null default 'nothing',            -- nothing | photos | photos_files (a PDF may be chosen too; it arrives as JPEG pages either way)
+  students_send  text        not null default 'nothing',            -- nothing | photos | photos_files (a PDF may be chosen too; it arrives as JPEG pages either way). Since 2026120205 'photos_files' is the Files tick and 'photos' means no files
+  takes_photos   boolean     not null default true,                 -- the Photos tick (2026120205_work_kinds; not applied when this was written). With takes_writing, students_send, takes_recording and takes_link: the five kinds a piece takes (public._work_takes)
+  takes_writing  boolean     not null default true,                 -- the Text Editor tick (2026120205). Check assessment_takes_one_check: students_send 'nothing', or at least one of the five kinds on
   after_due      text        not null default 'keep',               -- keep (Keep Accepting) | until (accept_until is the last day) | stop (the due date is the last day) | term (the last day of the reporting term that holds the due date, worked out when read: 2026120204)
   accept_until   date,                                              -- there exactly when after_due is 'until' (check)
   group_work     text        not null default 'each',               -- each | group. Stored only; one submission for a group is Batch C

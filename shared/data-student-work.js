@@ -1371,7 +1371,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
     group_work: w.group_work,
     students_see_markup: w.students_see_markup !== false,
   });
-  Object.assign(workKindsRow(cid, aid, w, now, row), workKindsRecKeys(cid, aid, w, now, row)); // data-work-kinds.js
+  workKindsInto(cid, aid, w, now, row); // data-work-kinds.js: the form's recording and group keys, then the kinds
   if (_isDemoSession()) {
     var work = getCourseSubmissions(cid);
     work.assessments = (work.assessments || [])
