@@ -122,13 +122,30 @@
     return kept;
   }
 
-  /* Can Photos, Text Editor and a Link alone be kept? In Demo Mode, and signed in once the plan's data slice (D1)
-     is in: it brings shared/data-work-kinds.js (window.WorkKinds) with the database change. */
+  /* Can Photos, Text Editor and a Link alone be kept? In Demo Mode, and signed in when the class's server knows the
+     keys (WorkKinds.known, shared/data-work-kinds.js, the plan's data slice D1). */
   function kindsLive() {
-    return (typeof isDemoMode === 'function' && isDemoMode()) || typeof win.WorkKinds !== 'undefined';
+    if (typeof isDemoMode === 'function' && isDemoMode()) return true;
+    var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
+    return !!(win.WorkKinds && win.WorkKinds.known && cid && win.WorkKinds.known(cid));
+  }
+
+  /* The save itself. The server takes the piece's dates and its Late Work only in one order
+     (shared/data-assessment-dates.js): this write is queued at once and the dates a step later, which is right for a
+     due date moved later. Moved earlier or cleared, Late Work waits for the dates, as moveAssessmentDates does.
+     `w._dueWas` is the due date the form opened with. */
+  function save(cid, aid, w) {
+    var out = forSave(w);
+    var a = (getAssessments(cid) || []).find((/** @type {any} */ x) => x && x.id === aid);
+    var due = a && a.dueDate ? String(a.dueDate).slice(0, 10) : '';
+    var queued = typeof _assessmentDispatchQueue !== 'undefined' ? _assessmentDispatchQueue[cid] : null;
+    if (w._dueWas && (!due || due < w._dueWas) && queued)
+      Promise.resolve(queued).then(() => saveAssessmentStudentWork(cid, aid, out));
+    else saveAssessmentStudentWork(cid, aid, out);
   }
 
   win.AssignFormRec = {
+    save: save,
     seed: seed,
     togOn: togOn,
     kindsLive: kindsLive,

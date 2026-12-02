@@ -42,6 +42,7 @@ export function readJson(path, what) {
 const FILES = [
   'shared/html.js',
   'shared/constants.js',
+  'shared/line-icons-more.js',
   'shared/reporting-term-presets.js',
   'shared/data-utilities.js',
   'shared/data.js',
@@ -56,7 +57,10 @@ const FILES = [
   'shared/data-student-records.js',
   'shared/data-student-cards.js',
   'shared/data-work-until.js',
+  'shared/data-work-kinds.js',
   'shared/data-student-work.js',
+  'shared/data-assessment-dates.js',
+  'shared/late-work.js',
   'shared/data-feedback-live.js',
   'shared/data-markup.js',
   'shared/data-reflect.js',

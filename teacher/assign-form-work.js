@@ -37,6 +37,7 @@
     return AssignFormRec.seed(w, {
       // Who Sends the Work? is off the form: group work is shared (plan, call 5); a stored Each Student stays.
       _collabWas: assess ? assess.collaboration || 'individual' : null,
+      _dueWas: assess ? String(assess.dueDate || '').slice(0, 10) : '',
       students_send: w.students_send,
       after_due: w.after_due,
       accept_until: w.accept_until,
@@ -116,6 +117,7 @@
       due: dueEl ? dueEl.value || '' : pageState._formSeedDue,
       collab: collab,
       markup: _formWorkDemo() || _formWorkLive(),
+      cid: cid,
     });
     return (
       '<section class="af-card af-card-work" aria-labelledby="af-work-title">' +
@@ -130,29 +132,22 @@
     );
   }
 
-  /* Can Students Send After <due>?: Keep Accepting, Until a last day, or
-     No. `to` names where a press goes; the Quiz card asks the same question
-     through it (teacher/quiz-builder.js), with its own field, actions and
-     date box. */
+  /* Can Students Send After <due>?: Keep Accepting, Until End of Term (when a
+     term holds the due date), Until a last day, or No: the choices are
+     shared/data-work-until.js's. `to` names where a press goes; the Quiz
+     card asks the same question through it (teacher/quiz-builder.js), with
+     its own field, actions and date box, and without Until End of Term. */
   // html-safe: fixed labels; the dates are esc'd or formatted
   function _afterDueRowHtml(due, chosen, until, to) {
     var t = to || { field: 'after_due', action: 'setFormWork', change: 'setFormWorkUntil', dateId: 'af-accept-until' };
+    var term = t.noTerm ? null : afterDueTermDay(pageState.activeCourse, due, chosen);
+    var list = afterDueChoices(pageState.activeCourse, due, chosen, until, t.keepLabel, t.noTerm);
     return _formWorkRowHtml(
       t.field,
       'Can Students Send After ' + formatShortDate(due) + '?',
-      '',
+      term && term.none ? 'No term holds this due date, so it stays open.' : '',
       function (id) {
-        return _formWorkSegHtml(
-          t.field,
-          id,
-          [
-            { value: 'keep', label: t.keepLabel || 'Yes, Marked Late' },
-            { value: 'until', label: 'Until ' + formatShortDate(until) },
-            { value: 'stop', label: 'No' },
-          ],
-          chosen,
-          t.action,
-        );
+        return _formWorkSegHtml(t.field, id, list, chosen, t.action);
       },
       chosen === 'until'
         ? '<span class="af-work-until"><label class="af-work-until-label" for="' +
@@ -165,7 +160,10 @@
             '" value="' +
             esc(until) +
             '"></span>'
-        : '',
+        : term && term.day
+          ? '<span class="af-work-until"><span class="af-work-until-label">Last Day</span>' +
+            ('<span class="af-work-term-day">' + esc(formatShortDate(term.day)) + '</span></span>')
+          : '',
     );
   }
 
@@ -287,13 +285,11 @@
   function _saveFormWork(cid, aid, w) {
     if (!w || !aid || !_formWorkOffered(cid) || typeof saveAssessmentStudentWork !== 'function') return;
     var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
-    // Group work is shared (plan, call 5): a new pair or group piece, or one that was Individual, sends One for
-    // the Group; a pair or group piece stored as Each Student keeps it (Waiting on Colin, 1).
-    var was = w._collabWas;
-    var group = collab === 'individual' ? 'each' : was == null || was === 'individual' ? 'group' : w.group_work;
+    // Group work is shared (plan, call 5): a new or once-Individual group piece is One for the Group; a stored Each stays.
+    var group = collab === 'individual' ? 'each' : /^(individual)?$/.test(w._collabWas || '') ? 'group' : w.group_work;
     w = Object.assign({}, w, { group_work: group });
     AssignFormGroups.forSave(w);
-    saveAssessmentStudentWork(cid, aid, AssignFormRec.forSave(w));
+    AssignFormRec.save(cid, aid, w);
   }
 
   var RES_MAX_PAGES = 20;

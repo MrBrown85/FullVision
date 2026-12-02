@@ -168,7 +168,7 @@ describe('saving the Student Work answers, signed in', () => {
     expect(settingsSent).toEqual([[CID, WEEK1, { self_groups: 'ok', self_group_max: 3 }]]);
   });
 
-  it('before the data slice, Photos and Text Editor cannot be turned off and are never sent', async () => {
+  it('a server that does not keep the kinds yet: Photos and Text Editor cannot be turned off and are never sent', async () => {
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
     AssignFormCard.press('kind', 'photos', w);
     AssignFormCard.press('kind', 'writing', w);
@@ -179,8 +179,8 @@ describe('saving the Student Work answers, signed in', () => {
     expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
   });
 
-  it('with the data slice in, Photos off goes in the Student Work patch, never through saveSettings', async () => {
-    window.WorkKinds = {};
+  it('a server that keeps the kinds: Photos off goes in the Student Work patch, never through saveSettings', async () => {
+    srv.work_kinds = true;
     srv.assessments.push({
       id: WEEK1,
       students_send: 'photos',
@@ -194,16 +194,13 @@ describe('saving the Student Work answers, signed in', () => {
     _workRead = {};
     await refreshStudentWork(CID);
     await quiet();
-    try {
-      const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
-      AssignFormCard.press('kind', 'photos', w);
-      saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
-      await quiet();
-      expect(calls().pop().p_patch).toEqual({ students_send: 'photos_files', takes_photos: false });
-      expect(settingsSent).toEqual([]);
-    } finally {
-      delete window.WorkKinds;
-    }
+    expect(WorkKinds.known(CID)).toBe(true);
+    const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
+    AssignFormCard.press('kind', 'photos', w);
+    saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
+    await quiet();
+    expect(calls().pop().p_patch).toEqual({ students_send: 'photos_files', takes_photos: false });
+    expect(settingsSent).toEqual([]);
   });
 
   /* Saved untouched, a piece sends nothing: no field differs from what was stored. One row per stored variant. */
@@ -248,45 +245,48 @@ describe('saving the Student Work answers, signed in', () => {
       { students_send: 'photos', after_due: 'stop', students_see_markup: false },
     ],
   ];
-  for (const [name, collab, stored] of STORED) {
-    it('saved untouched sends nothing: ' + name, async () => {
-      flag('recordings', true);
-      flag('workTogether', true);
-      const row = {
-        id: WEEK1,
-        after_due: 'keep',
-        accept_until: null,
-        group_work: 'each',
-        students_see_markup: true,
-        takes_recording: false,
-        recording_minutes: null,
-        recording_minutes_per: 'all',
-        takes_link: false,
-        self_groups: 'no',
-        self_group_max: null,
-        ...stored,
-      };
-      srv.assessments.push(row);
-      _workRead = {};
-      await refreshStudentWork(CID);
-      await quiet();
-      const ac = { collaboration: collab };
-      const was = window.AssignCollab;
-      window.AssignCollab = ac;
-      AssignFormWork.configure({ AC: ac });
-      try {
-        const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: collab });
-        // The form holds what was stored.
-        Object.keys(stored).forEach(k => expect(w[k], k).toEqual(stored[k]));
-        AssignFormWork._saveFormWork(CID, WEEK1, w);
+  for (const kinds of [false, true])
+    for (const [name, collab, stored] of STORED) {
+      it('saved untouched sends nothing' + (kinds ? ', to a server that keeps the kinds: ' : ': ') + name, async () => {
+        flag('recordings', true);
+        flag('workTogether', true);
+        if (kinds) srv.work_kinds = true;
+        const row = {
+          id: WEEK1,
+          after_due: 'keep',
+          accept_until: null,
+          group_work: 'each',
+          students_see_markup: true,
+          takes_recording: false,
+          recording_minutes: null,
+          recording_minutes_per: 'all',
+          takes_link: false,
+          self_groups: 'no',
+          self_group_max: null,
+          ...(kinds ? { takes_photos: true, takes_writing: true } : {}),
+          ...stored,
+        };
+        srv.assessments.push(row);
+        _workRead = {};
+        await refreshStudentWork(CID);
         await quiet();
-        expect(calls()).toEqual([]);
-        expect(settingsSent).toEqual([]);
-      } finally {
-        window.AssignCollab = was;
-      }
-    });
-  }
+        const ac = { collaboration: collab };
+        const was = window.AssignCollab;
+        window.AssignCollab = ac;
+        AssignFormWork.configure({ AC: ac });
+        try {
+          const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: collab });
+          // The form holds what was stored.
+          Object.keys(stored).forEach(k => expect(w[k], k).toEqual(stored[k]));
+          AssignFormWork._saveFormWork(CID, WEEK1, w);
+          await quiet();
+          expect(calls()).toEqual([]);
+          expect(settingsSent).toEqual([]);
+        } finally {
+          window.AssignCollab = was;
+        }
+      });
+    }
 
   it('No on a piece with a recording sends only No: its ticks are kept for Yes again', async () => {
     flag('recordings', true);
@@ -338,6 +338,36 @@ describe('saving the Student Work answers, signed in', () => {
     expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'nothing' }]);
     expect(settingsSent).toEqual([]);
   });
+
+  /* The form's Save writes the piece's dates, then its Student Work: a due date moved earlier sends the dates first
+     (the server refuses a close date before the due date it holds); moved later, Late Work first. */
+  for (const [name, shift, first] of [
+    ['earlier: the dates first', -7, 'update_assessment'],
+    ['later: Late Work first', 7, 'set_assessment_student_work'],
+  ]) {
+    it('a due date moved ' + name, async () => {
+      const list = getAssessments(CID);
+      const a = list.find(x => x.id === WEEK1);
+      const was = String(a.dueDate).slice(0, 10);
+      const day = n => {
+        const d = new Date(was + 'T12:00:00Z');
+        d.setUTCDate(d.getUTCDate() + n);
+        return d.toISOString().slice(0, 10);
+      };
+      const w = AssignFormWork._formWorkFor(CID, { id: WEEK1, collaboration: 'individual', dueDate: was });
+      w.students_send = 'photos';
+      AssignFormCard.closeDate(w, day(shift + 3), day(shift));
+      a.dueDate = day(shift);
+      saveAssessments(CID, list);
+      AssignFormWork._saveFormWork(CID, WEEK1, w);
+      await quiet();
+      const order = fake.calls
+        .map(c => c.name)
+        .filter(n => n === 'update_assessment' || n === 'set_assessment_student_work');
+      expect(order[0]).toBe(first);
+      expect(order).toContain('set_assessment_student_work');
+    });
+  }
 
   it('a flag on with nothing asked adds nothing', async () => {
     flag('recordings', true);

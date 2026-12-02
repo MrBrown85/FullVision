@@ -235,6 +235,30 @@ describe('the rows on Yes', () => {
     expect(list(w, { due: '2026-12-01' })).not.toContain('aria-invalid');
   });
 
+  it('show Until End of Term as Yes with the term’s last day; left alone it stays term, a new day is Until, empty is Keep', () => {
+    const was = window.termLastDay;
+    window.termLastDay = (cid, due) => (cid === 'c1' && due === '2026-11-20' ? '2027-01-29' : '');
+    try {
+      const w = form({ ...BASE, students_send: 'photos', after_due: 'term' });
+      const html = list(w, { due: '2026-11-20', cid: 'c1' });
+      expect(html).toMatch(/aria-checked="true"[^>]*data-field="late" data-value="yes"/);
+      expect(html).toContain(
+        'id="af-accept-until" data-action-change="setFormWorkUntil" min="2026-11-20" value="2027-01-29"',
+      );
+      expect(AssignFormRec.forSave(w).after_due).toBe('term');
+      AssignFormCard.closeDate(w, '2027-01-15', '2026-11-20');
+      expect(w).toMatchObject({ after_due: 'until', accept_until: '2027-01-15' });
+      const cleared = form({ ...BASE, students_send: 'photos', after_due: 'term' });
+      AssignFormCard.closeDate(cleared, '', '2026-11-20');
+      expect(cleared).toMatchObject({ after_due: 'keep', accept_until: null });
+      const closed = form({ ...BASE, students_send: 'photos', after_due: 'term' });
+      press(closed, 'late', 'no');
+      expect(closed.after_due).toBe('stop');
+    } finally {
+      window.termLastDay = was;
+    }
+  });
+
   it('have no blue blocks, no New tags and no Who Sends', () => {
     const html = list(form({ ...BASE, students_send: 'photos', takes_recording: true }), { collab: 'group' });
     expect(html).not.toContain('af-rec-block');

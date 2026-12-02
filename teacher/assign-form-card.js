@@ -199,8 +199,8 @@
 
   /* Can Students Send It Late?: No is stop; Yes is keep (the box empty) or until (a day in it). A value this row
      does not offer (Until End of Term) shows as Yes and is kept as stored until the row is pressed. */
-  /** @param {any} w @param {string} due */
-  function lateHtml(w, due) {
+  /** @param {any} w @param {string} due @param {string} cid */
+  function lateHtml(w, due, cid) {
     var yes = w.after_due !== 'stop';
     var rows = [
       rowHtml(
@@ -219,7 +219,9 @@
       ),
     ];
     if (yes) {
-      var day = w.after_due === 'until' ? w.accept_until || '' : '';
+      // Until End of Term (set in Bulk Edit or the calendar) shows its term's last day; left alone it stays term.
+      var term = w.after_due === 'term' && typeof termLastDay === 'function' ? termLastDay(cid, due) : '';
+      var day = w.after_due === 'until' ? w.accept_until || '' : term;
       var bad = earlyDay(w, due);
       rows.push(
         rowHtml(
@@ -251,7 +253,7 @@
   /**
    * The card's list. `o.due` the form's due date ('' for none), `o.collab` Individual / Pair / Group, `o.markup`
    * whether the feedback row is offered (Demo Mode, or a class the server keeps rows for).
-   * @param {any} w @param {{ due: string, collab: string, markup: boolean }} o
+   * @param {any} w @param {{ due: string, collab: string, markup: boolean, cid?: string }} o
    */
   function listHtml(w, o) {
     var sending = w.students_send !== 'nothing';
@@ -275,7 +277,7 @@
     first.push(rowHtml('af-sw-q-kinds', 'What Can They Send?', kindsHtml(w), { sub: true, tall: true }));
     if (kinds(w).recording) first.push(lengthHtml(w, o.collab));
     var groups = [groupHtml(first, 'af-sw-q-send')];
-    if (o.due) groups.push(lateHtml(w, o.due));
+    if (o.due) groups.push(lateHtml(w, o.due, o.cid || ''));
     if (o.markup) {
       var see = segHtml(
         'students_see_markup',

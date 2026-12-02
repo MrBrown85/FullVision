@@ -56,8 +56,10 @@ table public.assessment (rls on)
   takes_link boolean not null default false
   self_groups text not null default 'no'::text
   self_group_max integer
+  takes_photos boolean not null default true
+  takes_writing boolean not null default true
   constraint assessment_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
-  constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text])))
+  constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text, 'term'::text])))
   constraint assessment_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.category(id) ON DELETE SET NULL
   constraint assessment_collab_mode_check CHECK ((collab_mode = ANY (ARRAY['none'::text, 'pairs'::text, 'groups'::text])))
   constraint assessment_core_competency_ids_check CHECK ((core_competency_ids <@ ARRAY['COM'::text, 'COL'::text, 'CT'::text, 'CRT'::text, 'PPI'::text, 'PAR'::text, 'SAR'::text]))
@@ -74,6 +76,7 @@ table public.assessment (rls on)
   constraint assessment_self_group_max_check CHECK (((self_group_max IS NULL) OR ((self_group_max >= 2) AND (self_group_max <= 99))))
   constraint assessment_self_groups_check CHECK ((self_groups = ANY (ARRAY['no'::text, 'yes'::text, 'ok'::text])))
   constraint assessment_students_send_check CHECK ((students_send = ANY (ARRAY['nothing'::text, 'photos'::text, 'photos_files'::text])))
+  constraint assessment_takes_one_check CHECK (((students_send = 'nothing'::text) OR takes_photos OR (students_send = 'photos_files'::text) OR takes_writing OR takes_recording OR takes_link))
   constraint assessment_weight_check CHECK ((weight >= (0)::numeric))
   CREATE INDEX assessment_category_idx ON public.assessment USING btree (category_id)
   CREATE INDEX assessment_copy_group_idx ON public.assessment USING btree (copy_group) WHERE (copy_group IS NOT NULL)
@@ -1038,7 +1041,7 @@ table public.quiz (rls on)
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
   constraint quiz_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
-  constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text])))
+  constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text, 'term'::text])))
   constraint quiz_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
   constraint quiz_counts_check CHECK ((counts = ANY (ARRAY['best'::text, 'latest'::text])))
   constraint quiz_pkey PRIMARY KEY (assessment_id)
@@ -2220,6 +2223,7 @@ function public._team_plan(p_before jsonb, p_asked jsonb, p_graded text[]) retur
 function public._team_same(p_a jsonb, p_b jsonb) returns boolean
 function public._team_sync(p_assessment_id uuid) returns void security definer
 function public._team_without(p_lists jsonb, p_ids text[]) returns jsonb
+function public._term_last_day(p_terms jsonb, p_on date) returns date
 function public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) returns void security definer
 function public._touch_course_sync_cursor(p_course_id uuid, p_bucket text) returns void security definer
 function public._touch_course_sync_cursor_from_trigger() returns trigger security definer
@@ -2240,6 +2244,7 @@ function public._work_hold() returns interval
 function public._work_max_bytes() returns bigint
 function public._work_object(p_path text) returns TABLE(bytes bigint, mimetype text) security definer
 function public._work_settle_files(p_submission_id uuid, p_files jsonb) returns integer security definer
+function public._work_takes(p_send text, p_photos boolean, p_writing boolean, p_recording boolean, p_link boolean) returns jsonb
 function public._work_upload_json(p_submission_id uuid) returns jsonb security definer
 function public._writing_attach(p_submission_id uuid, p_draft_rev integer) returns void security definer
 function public._writing_back_to_draft(p_submission_id uuid) returns void security definer
@@ -2486,6 +2491,7 @@ function student_submit._device_session(p_token text) returns student_submit.dev
 function student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid) returns boolean security definer
 function student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) returns uuid[] security definer
 function student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) returns text security definer
+function student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean) returns boolean
 function student_submit._listed(p_assessment public.assessment, p_today date) returns boolean
 function student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) returns void security definer
 function student_submit._midnight(p_tz text) returns timestamp with time zone

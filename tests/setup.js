@@ -227,6 +227,7 @@ load('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 load('shared/website-ask.js');
 load('shared/constants.js');
+load('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
 // Only those two are taken from it here, run inside a function so nothing
 // else of the file becomes global: seeding stays the stub above, and a test
@@ -254,7 +255,10 @@ load('shared/data-term-ratings.js');
 load('shared/data-student-records.js');
 load('shared/data-student-cards.js');
 load('shared/data-work-until.js');
+load('shared/data-work-kinds.js');
 load('shared/data-student-work.js');
+load('shared/data-assessment-dates.js');
+load('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
@@ -499,7 +503,21 @@ load('teacher/grading-setup-copy-dialog.js');
 load('teacher/assign-show.js');
 load('teacher/assign-toolbar.js');
 load('teacher/grade-change.js');
+load('teacher/assign-list-work.js');
+load('teacher/student-list-keep.js');
+load('teacher/assign-list-bulk.js');
 load('teacher/assign-list.js');
+load('teacher/assign-calendar-layout.js');
+load('teacher/assign-calendar-draw.js');
+load('teacher/assign-calendar-form.js');
+load('teacher/assign-calendar-rules.js');
+load('teacher/assign-calendar-bars.js');
+load('teacher/assign-calendar-save.js');
+load('teacher/assign-calendar-edit.js');
+load('teacher/assign-calendar-selbar.js');
+load('teacher/assign-calendar-drag.js');
+load('teacher/assign-calendar-events.js');
+load('teacher/assign-calendar.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');
 load('teacher/grader-view.js');

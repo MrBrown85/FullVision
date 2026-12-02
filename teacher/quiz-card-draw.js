@@ -35,12 +35,12 @@ var QuizCardDraw = (function () {
     /* When the quiz closes, as the setting shown says it. */
     function _closesText() {
       var s = S.settings;
-      if (s.after_due === 'until') {
-        var day = s.accept_until && typeof formatShortDate === 'function' ? formatShortDate(s.accept_until) : '';
-        return day ? 'It stays open until ' + day + '.' : 'It stays open until the last day you choose.';
-      }
+      var term = s.after_due === 'term'; // Until End of Term: the last day of the term that holds the due date
+      var day = formatShortDate(term ? termLastDay(S.cid, api.due()) : s.after_due === 'until' ? s.accept_until : '');
+      if (day) return 'It stays open until ' + day + (term ? ', when the term ends.' : '.');
+      if (s.after_due === 'until') return 'It stays open until the last day you choose.';
       if (!api.due()) return 'It has no due date, so it stays open.';
-      if (s.after_due === 'keep') return 'It stays open after the due date.';
+      if (s.after_due === 'keep' || term) return 'It stays open after the due date.'; // no term holds it: as keep
       return 'It closes on the due date unless you keep it open.';
     }
     /** @param {any} q */

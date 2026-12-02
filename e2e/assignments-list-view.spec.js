@@ -58,7 +58,11 @@ test('List: change many rows at once, sort and keep the order, drag a row, open 
     .click({ modifiers: ['Shift'] });
   await expect(page.locator('.alv-bar-n')).toHaveText('3 Selected');
   const before = (await pieces(page, ids.slice(1, 4))).map(a => a.dueDate || a.due_date || null);
-  await page.locator('[data-alv-bulk="due"]').fill('2026-12-01');
+  // Dates… → Set Due Date: a date field in the bar, saved on Enter.
+  await page.locator('[data-alv-f="bulk:dates-menu"]').click();
+  await page.locator('[data-alv-bulk-date="due"]').click();
+  await page.locator('[data-alv-bulk-day="due"]').fill('2026-12-01');
+  await page.locator('[data-alv-bulk-day="due"]').press('Enter');
   await expect(page.locator('.alv-bar-done')).toHaveText('Set Due Date for 3 assessments.');
   expect((await pieces(page, ids.slice(1, 4))).map(a => a.dueDate)).toEqual(['2026-12-01', '2026-12-01', '2026-12-01']);
   await shot(page, 'ticked');

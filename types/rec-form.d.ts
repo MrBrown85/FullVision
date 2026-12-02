@@ -4,6 +4,7 @@ declare var AssignFormRec: {
   togOn(w: any): boolean;
   kindsLive(): boolean;
   forSave(w: any): any;
+  save(cid: string, aid: string, w: any): void;
   rowKeys(w: any, now: any, demo: boolean, cid?: string, aid?: string): Record<string, unknown>;
   REC_KEYS: string[];
   TOG_KEYS: string[];
