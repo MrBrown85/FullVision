@@ -4,7 +4,8 @@
    board Dec 2). The card has a part headed The Group with the group's rows, marked once and copied to every
    member, then a part per member, headed by their name and the grade the piece gives them (shared/calc.js),
    with the rows graded for each student and the rows they are marked on their own for. A group row's ⋯ has
-   "Grade <Name> Separately" for each member; that member's row's ⋯ has Back to Group Grade, which asks first
+   "Grade <Name> Separately on <Row>" for each member; that member's row's ⋯ has "Back to Group Grade on <Row>",
+   which asks first
    when a mark would move and offers Undo. A piece with neither key looks as it always has.
 
    Also here, moved from tab-grade.js: Grade Separately and Back to Group Grade for a whole member, and why

@@ -124,7 +124,9 @@ test('Grade one member separately on a row, then Back to Group Grade asks first 
   await card.locator('.m-gr-more').click();
   const sheet = page.locator('#m-sheet-container .m-gr-sheet');
   await expect(sheet.locator('.m-group-sheet-title')).toHaveText('Simulation');
-  await expect(sheet.locator('.m-more-btn')).toHaveText(info.names.map(n => 'Grade ' + n + ' Separately'));
+  await expect(sheet.locator('.m-more-btn')).toHaveText(
+    info.names.map(n => 'Grade ' + n + ' Separately on Simulation'),
+  );
   await sheet.locator(`[data-action="m-gr-apart"][data-sid="${info.ids[1]}"]`).click();
 
   // The member's part now has Simulation too, with ⋯; no mark moved.
@@ -138,10 +140,10 @@ test('Grade one member separately on a row, then Back to Group Grade asks first 
 
   // Back to Group Grade asks, naming what moves.
   await mine.locator('.m-gr-more').click();
-  await expect(sheet.locator('.m-more-btn')).toHaveText(['Back to Group Grade']);
+  await expect(sheet.locator('.m-more-btn')).toHaveText(['Back to Group Grade on Simulation']);
   await sheet.locator('[data-action="m-gr-back"]').click();
   const ask = page.locator('#m-sheet-container .m-confirm-sheet');
-  await expect(ask.locator('.m-group-sheet-title')).toHaveText('Back to Group Grade?');
+  await expect(ask.locator('.m-group-sheet-title')).toHaveText('Back to Group Grade on Simulation?');
   await expect(ask.locator('.m-group-sheet-text')).toHaveText(
     info.firsts[1] + '’s Developing on Simulation becomes Group 1’s Proficient.',
   );

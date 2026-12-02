@@ -1,8 +1,8 @@
 // @ts-check
 /* grade-group-moves.js — moving a member of a pair or group in and out of the group's grade on the phone: for the
    whole piece (Grade Separately, Back to Group Grade; moved here from tab-grade.js) and for one row (G4 of
-   docs/plans/graded-for-plan.md, rule 7). A row of the group's has ⋯ with "Grade <Name> Separately" for each
-   member; a member's row they are apart on has ⋯ with Back to Group Grade. Putting a member back can move a mark,
+   docs/plans/graded-for-plan.md, rule 7). A row of the group's has ⋯ with "Grade <Name> Separately on <Row>" for each
+   member; a member's row they are apart on has ⋯ with Back to Group Grade on <Row> (the desktop's words, G3). Putting a member back can move a mark,
    so it asks first, naming what moves, and the toast after it offers Undo (Colin, Nov 16). Taking a member apart
    moves no mark and asks nothing. When the data layer refuses because the piece's rubric is not loaded, a toast
    says so. The rows themselves are drawn by grade-group-rows.js; the writes go through the Grader
@@ -97,8 +97,9 @@
 
   /* ── One row ────────────────────────────────────────────────── */
 
-  /* A row's ⋯, as the phone's other ⋯ sheets: the row's name, then on a group row "Grade <Name> Separately" for
-     each member who is not apart on it, or on a member's row Back to Group Grade. */
+  /* A row's ⋯, as the phone's other ⋯ sheets: the row's name, then on a group row "Grade <Name> Separately on
+     <Row>" for each member who is not apart on it, or on a member's row "Back to Group Grade on <Row>" (the
+     desktop's words, G3). */
   // html-safe: names go through _esc; ids are ours; labels are fixed words
   function openRow(/** @type {Element} */ btn) {
     var ctx = W.MGrade.moreContext();
@@ -121,13 +122,14 @@
         '</button>'
       );
     };
-    var html = '<div class="m-group-sheet-title">' + R._esc(R.rowName(cid, ctx.a, row)) + '</div>';
-    if (sid) html += item('m-gr-back', sid, 'Back to Group Grade');
+    var name = R.rowName(cid, ctx.a, row);
+    var html = '<div class="m-group-sheet-title">' + R._esc(name) + '</div>';
+    if (sid) html += item('m-gr-back', sid, 'Back to Group Grade on ' + name);
     else
       ctx.unit.view.linked.forEach(function (/** @type {string} */ m) {
         var st = R._st(cid, m);
         if (st && !isApartOnRow(cid, ctx.a, m, row))
-          html += item('m-gr-apart', m, 'Grade ' + displayNameWithLast(st) + ' Separately');
+          html += item('m-gr-apart', m, 'Grade ' + displayNameWithLast(st) + ' Separately on ' + name);
       });
     MC.presentSheet('<div class="m-more-sheet m-gr-sheet">' + html + '</div>', { half: true });
   }
@@ -139,7 +141,7 @@
     /** @type {string} */ row,
   ) {
     MC.dismissSheet();
-    if (!W.Grader.gradeSeparatelyOnRow(cid, aid, sid, row)) return _refused(cid, R._a(cid, aid));
+    if (!W.Grader.apartOnRow(cid, aid, sid, row, true)) return _refused(cid, R._a(cid, aid));
     MC.haptic();
     _redraw(cid, aid);
   }
@@ -224,7 +226,7 @@
     // After the sheet that offered it has gone, so the question is not shut with it.
     setTimeout(function () {
       MC.confirmSheet(
-        'Back to Group Grade?',
+        'Back to Group Grade on ' + R.rowName(cid, a, row) + '?',
         _moves(cid, a, st, row, mine, _held(cid, a, from, row)),
         'Back to Group Grade',
         go,
@@ -239,7 +241,7 @@
     /** @type {string} */ row,
     /** @type {any} */ mine,
   ) {
-    if (!W.Grader.backToGroupOnRow(cid, a.id, st.id, row)) return _refused(cid, a);
+    if (!W.Grader.apartOnRow(cid, a.id, st.id, row, false)) return _refused(cid, a);
     MC.haptic();
     _redraw(cid, a.id);
     MC.showToast(displayNameWithLast(st) + ' Back to Group Grade', {
@@ -258,7 +260,7 @@
     /** @type {string} */ row,
     /** @type {any} */ mine,
   ) {
-    if (!W.Grader.gradeSeparatelyOnRow(cid, a.id, sid, row)) return _refused(cid, a);
+    if (!W.Grader.apartOnRow(cid, a.id, sid, row, true)) return _refused(cid, a);
     // On copies: the list in memory changes only through the Grader's save.
     var before = JSON.parse(JSON.stringify(getScores(cid)));
     var after = JSON.parse(JSON.stringify(before));

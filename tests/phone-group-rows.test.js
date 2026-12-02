@@ -180,12 +180,12 @@ describe('the Grader’s row actions', () => {
   it('take a member apart with no score moving, and put them back with the group’s mark', () => {
     seed({ eachStudent: [NOTES] });
     lvl(S1, LAB, SIM, 3);
-    expect(Grader.gradeSeparatelyOnRow(CID, LAB, S2, SIM)).toBe(true);
+    expect(Grader.apartOnRow(CID, LAB, S2, SIM, true)).toBe(true);
     expect(level(S2, LAB, SIM)).toBe(3);
     lvl(S2, LAB, SIM, 2);
     expect(level(S1, LAB, SIM)).toBe(3);
     expect(backToGroupOnRowSource(CID, LAB, S2, SIM)).toBe(S1);
-    expect(Grader.backToGroupOnRow(CID, LAB, S2, SIM)).toBe(true);
+    expect(Grader.apartOnRow(CID, LAB, S2, SIM, false)).toBe(true);
     expect(level(S2, LAB, SIM)).toBe(3);
     expect(isApartOnRow(CID, a(LAB), S2, SIM)).toBe(false);
   });
@@ -197,7 +197,7 @@ describe('the Grader’s row actions', () => {
     const rubrics = getRubrics(CID);
     saveRubrics(CID, []);
     expect(MGroupRows.blocked(CID, a(LAB))).toBe(true);
-    expect(Grader.backToGroupOnRow(CID, LAB, S2, SIM)).toBe(false);
+    expect(Grader.apartOnRow(CID, LAB, S2, SIM, false)).toBe(false);
     expect(level(S2, LAB, SIM)).toBe(2);
     saveRubrics(CID, rubrics);
     expect(MGroupRows.blocked(CID, a(LAB))).toBe(false);
