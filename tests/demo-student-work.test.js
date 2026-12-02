@@ -75,6 +75,9 @@ describe('the sample work, in the shape of list_course_submissions', () => {
         'id',
         'students_see_markup',
         'students_send',
+        // 2026120205: Photos and Text Editor, as list_course_submissions carries them (shared/data-work-kinds.js).
+        'takes_photos',
+        'takes_writing',
       ]),
     );
     expect(all.submissions).toHaveLength(19);
@@ -161,6 +164,9 @@ describe('the sample work, in the shape of list_course_submissions', () => {
       accept_until: null,
       group_work: 'each',
       students_see_markup: true,
+      // 2026120205: on unless stored off; the sample's rows hold neither.
+      takes_photos: true,
+      takes_writing: true,
     });
     const kmt = getAssessmentStudentWork(CID, KMT);
     expect(kmt).toMatchObject({ students_send: 'photos_files', after_due: 'until' });
@@ -247,7 +253,10 @@ describe('the student page’s work(...)', () => {
       'sending',
       'sent',
       'students_send',
+      // 2026120205: the five kinds the piece takes, as student_submit.work carries them.
+      'takes',
     ]);
+    expect(lab.takes).toEqual({ photos: true, files: false, writing: true, recording: false, link: false });
     expect(lab).toMatchObject({ students_send: 'photos', open: true, closes_on: null, late_now: false, sending: null });
     // Cece's lab is graded, so she cannot Unsend or Replace it.
     expect(lab.sent).toMatchObject({ sent_by: 'student', pages: 1, grading: true, can_change: false });

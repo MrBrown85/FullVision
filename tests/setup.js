@@ -254,6 +254,7 @@ load('shared/data-term-ratings.js');
 load('shared/data-student-records.js');
 load('shared/data-student-cards.js');
 load('shared/data-work-until.js');
+load('shared/data-work-kinds.js');
 load('shared/data-student-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');

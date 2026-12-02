@@ -1,0 +1,252 @@
+/**
+ * What saveAssessmentStudentWork sends for a signed-in teacher when the form holds the five kinds of work
+ * (shared/data-work-kinds.js; migrations/2026120205_work_kinds.sql). The harness is tests/assign-form-rec-save.test.js's.
+ *
+ * - A server whose row carries takes_photos knows the keys: Photos and Text Editor are sent when they differ from
+ *   what it holds, and Recording and Link go in the same set_assessment_student_work call, so all five ticks land
+ *   as one save. The other recording answers still go through set_assessment_recording.
+ * - A server from before the keys (its row has no takes_photos) is never sent them: it refuses a key it does not
+ *   know, and the whole save with it. Recording and Link go as they did.
+ * - A save that would leave a piece taking work with no kind on is refused here, and nothing is queued.
+ */
+import './setup.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
+import { syntheticClass } from './eval-fixture.js';
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { runInThisContext } from 'vm';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+  filename: 'shared/offline-queue.js',
+});
+
+const CID = 'e0000000-0000-4000-8000-000000000001';
+const WEEK1 = 'e0000000-0000-4000-8000-000000000301';
+const CAUSES = 'e0000000-0000-4000-8000-000000000300';
+
+let fake;
+let original;
+let settingsSent = [];
+let srv;
+const calls = () => fake.calls.filter(c => c.name === 'set_assessment_student_work').map(c => c.params);
+const flag = (name, on) => localStorage.setItem('fv-build-' + name, on ? '1' : '0');
+const NEW_ROW = {
+  students_send: 'photos',
+  after_due: 'keep',
+  accept_until: null,
+  group_work: 'each',
+  students_see_markup: true,
+  takes_recording: false,
+  recording_minutes: null,
+  recording_minutes_per: 'all',
+  takes_link: false,
+  self_groups: 'no',
+  self_group_max: null,
+  takes_photos: true,
+  takes_writing: true,
+};
+
+function serverClass() {
+  const bundle = syntheticClass();
+  bundle.version = 1;
+  Object.assign(bundle.gradebook.course, {
+    student_page_enabled: true,
+    return_grades: 'on_return',
+    send_work: true,
+    keep_photos_until: 'end_of_year',
+  });
+  return bundle;
+}
+async function quiet() {
+  for (let i = 0; i < 6; i++) {
+    await window.v2Queue.flush();
+    await settle();
+  }
+}
+const form = (aid, change) => Object.assign({}, getAssessmentStudentWork(CID, aid), change);
+
+beforeEach(async () => {
+  original = {
+    getSupabase: globalThis.getSupabase,
+    useSupabase: _useSupabase,
+    teacher: _teacherId,
+    quiet: _REFRESH_QUIET_MS,
+  };
+  _REFRESH_QUIET_MS = 0;
+  _useSupabase = true;
+  _supabaseDegraded = false;
+  _teacherId = 'teacher-a';
+  globalThis.__FV_CLASS_BUNDLE = true;
+  localStorage.clear();
+  srv = {
+    bucket: 'student-photos',
+    course: { send_work: true },
+    assessments: [
+      // A server with the migration: the row carries both keys.
+      Object.assign({ id: WEEK1 }, NEW_ROW),
+      // A server from before it: neither key.
+      {
+        id: CAUSES,
+        students_send: 'photos',
+        after_due: 'keep',
+        accept_until: null,
+        group_work: 'each',
+        students_see_markup: true,
+      },
+    ],
+    submissions: [],
+    uploads: [],
+  };
+  fake = makeFakeSupabase();
+  fake.on('get_class_bundle', () => ({ data: serverClass(), error: null }));
+  fake.on('list_course_grade_returns', () => ({ data: {}, error: null }));
+  fake.on('list_course_submissions_since', () => ({ data: structuredClone(srv), error: null }));
+  // The stand-in server keeps what it is sent, as the real one does, so a read after the save agrees with it.
+  fake.on('set_assessment_student_work', p => {
+    const row = srv.assessments.find(a => a.id === p.p_assessment_id);
+    Object.assign(row, p.p_patch);
+    return { data: structuredClone(row), error: null };
+  });
+  globalThis.getSupabase = () => fake;
+  settingsSent = [];
+  window.RecordingDataLive = {
+    saveSettings: (cid, aid, patch) => {
+      settingsSent.push([cid, aid, patch]);
+      return Promise.resolve();
+    },
+  };
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+  window.v2Queue.clear();
+  _workQueueWired = false;
+  _workServer = {};
+  _workCourseRow = {};
+  _workRead = {};
+  saveCourses({ [CID]: { id: CID, name: 'History 12' } });
+  saveConfig({ activeCourse: CID });
+  await initData(CID);
+  await settle();
+  await settle();
+  flag('recordings', true);
+  flag('workTogether', true);
+});
+
+afterEach(() => {
+  if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
+  _loadRetryTimer = null;
+  window.v2Queue.clear();
+  globalThis.getSupabase = original.getSupabase;
+  _useSupabase = original.useSupabase;
+  _teacherId = original.teacher;
+  _REFRESH_QUIET_MS = original.quiet;
+  globalThis.__FV_CLASS_BUNDLE = false;
+  flag('recordings', false);
+  flag('workTogether', false);
+  delete window.RecordingDataLive;
+  localStorage.clear();
+  delete _cache.students[CID];
+  delete _classVersion[CID];
+});
+
+describe('a server that knows the kinds (its row carries takes_photos)', () => {
+  it('reads both keys as the server holds them', () => {
+    expect(getAssessmentStudentWork(CID, WEEK1)).toMatchObject({ takes_photos: true, takes_writing: true });
+  });
+
+  it('sends Photos and Text Editor only when they differ from what it holds', async () => {
+    expect(saveAssessmentStudentWork(CID, WEEK1, form(WEEK1, { takes_photos: false }))).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ takes_photos: false }]);
+    expect(typeof calls()[0].p_idempotency_key).toBe('string');
+    expect(getAssessmentStudentWork(CID, WEEK1)).toMatchObject({ takes_photos: false, takes_writing: true });
+    // The same answers again: nothing differs, nothing is sent.
+    expect(saveAssessmentStudentWork(CID, WEEK1, form(WEEK1))).toEqual({ ok: true });
+    await quiet();
+    expect(calls().length).toBe(1);
+    expect(settingsSent).toEqual([]);
+  });
+
+  it('sends all five ticks in one save: Recording and Link go with the others, not as a second call', async () => {
+    const w = form(WEEK1, {
+      students_send: 'photos_files',
+      takes_photos: false,
+      takes_writing: false,
+      takes_recording: true,
+      takes_link: true,
+    });
+    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([
+      {
+        students_send: 'photos_files',
+        takes_photos: false,
+        takes_writing: false,
+        takes_recording: true,
+        takes_link: true,
+      },
+    ]);
+    expect(settingsSent).toEqual([]);
+  });
+
+  it('a link alone, with no recording, is sent as asked', async () => {
+    const w = form(WEEK1, { takes_photos: false, takes_writing: false, takes_recording: false, takes_link: true });
+    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ takes_photos: false, takes_writing: false, takes_link: true }]);
+    expect(settingsSent).toEqual([]);
+  });
+
+  it('the other recording and group answers still go through set_assessment_recording', async () => {
+    const w = form(WEEK1, {
+      takes_recording: true,
+      recording_minutes: 5,
+      recording_minutes_per: 'each',
+      self_groups: 'ok',
+    });
+    saveAssessmentStudentWork(CID, WEEK1, w);
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ takes_recording: true }]);
+    expect(settingsSent).toEqual([
+      [CID, WEEK1, { recording_minutes: 5, recording_minutes_per: 'each', self_groups: 'ok' }],
+    ]);
+  });
+
+  it('refuses a save that would leave the piece taking work with no kind on, and queues nothing', async () => {
+    const w = form(WEEK1, { takes_photos: false, takes_writing: false });
+    expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: false });
+    await quiet();
+    expect(calls()).toEqual([]);
+    expect(settingsSent).toEqual([]);
+    expect(window.v2Queue.stats().pending || 0).toBe(0);
+    // Turned to No, the same ticks are taken.
+    expect(saveAssessmentStudentWork(CID, WEEK1, Object.assign(w, { students_send: 'nothing' }))).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([
+      { students_send: 'nothing', takes_photos: false, takes_writing: false },
+    ]);
+  });
+});
+
+describe('a server from before the kinds (its row has no takes_photos)', () => {
+  it('reads both as on', () => {
+    expect(getAssessmentStudentWork(CID, CAUSES)).toMatchObject({ takes_photos: true, takes_writing: true });
+  });
+
+  it('is never sent the two keys, whatever the form holds', async () => {
+    const w = form(CAUSES, { students_send: 'photos_files', takes_photos: false, takes_writing: false });
+    expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files' }]);
+    expect(JSON.stringify(calls()[0].p_patch)).toBe('{"students_send":"photos_files"}');
+  });
+
+  it('sends Recording and Link as it did, through set_assessment_recording', async () => {
+    const w = form(CAUSES, { takes_recording: true, takes_link: true });
+    saveAssessmentStudentWork(CID, CAUSES, w);
+    await quiet();
+    expect(calls()).toEqual([]);
+    expect(settingsSent).toEqual([[CID, CAUSES, { takes_recording: true, takes_link: true }]]);
+  });
+});
