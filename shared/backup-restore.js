@@ -449,8 +449,8 @@
           weight: num(c.weight, 1),
           display_order: num(c.displayOrder, i),
         });
-        // The Comment Bank: this criterion's comments per level, only when it has any.
-        if (arr(c.comments).length) p.criteria[p.criteria.length - 1].comments = arr(c.comments);
+        if (arr(c.comments).length) p.criteria[p.criteria.length - 1].comments = arr(c.comments); // the Comment Bank
+        if (c.gradeIndividually === true) p.criteria[p.criteria.length - 1].grade_individually = true; // 2026120207
         arr(c.tagIds).forEach(function (tid) {
           if (tagIds[tid]) p.criterion_tags.push({ criterion_id: c.id, tag_id: tid });
         });

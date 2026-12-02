@@ -218,8 +218,8 @@ window.v2.upsertRubric = function (params, options) {
     if (c.level2Value != null) payload.level_2_value = Number(c.level2Value);
     if (c.level1Value != null) payload.level_1_value = Number(c.level1Value);
     if (_isUuid(c.id)) payload.id = c.id;
-    // The comment bank: only when the caller sent it (the switch is on).
-    if (Array.isArray(c.comments)) payload.comments = c.comments;
+    if (Array.isArray(c.comments)) payload.comments = c.comments; // the comment bank, only when the caller sent it
+    if (typeof c.gradeIndividually === 'boolean') payload.grade_individually = c.gradeIndividually; // 2026120207
     return payload;
   });
   var args = {

@@ -1012,6 +1012,7 @@ export type Database = {
           comments: NonNullable<Json>
           created_at: string
           display_order: number
+          grade_individually: boolean
           id: string
           level_1_descriptor: string | null
           level_1_value: number
@@ -1033,6 +1034,7 @@ export type Database = {
           comments?: NonNullable<Json>
           created_at?: string
           display_order?: number
+          grade_individually?: boolean
           id?: string
           level_1_descriptor?: string | null
           level_1_value?: number
@@ -1053,6 +1055,7 @@ export type Database = {
           comments?: NonNullable<Json>
           created_at?: string
           display_order?: number
+          grade_individually?: boolean
           id?: string
           level_1_descriptor?: string | null
           level_1_value?: number

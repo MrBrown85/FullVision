@@ -122,6 +122,7 @@
     var title = ((document.getElementById('af-title') || /** @type {any} */ ({})).value || '').trim();
     copy.name = src.name + (title ? ' · ' + title : ' (Copy)');
     copy.title = copy.name;
+    copy._heldCopy = true; // keeps the defaults it was copied with (G6)
     _openFormRubricEditor(copy);
   }
 

@@ -6111,13 +6111,13 @@ begin
         insert into criterion (id, rubric_id, name,
             level_4_descriptor, level_3_descriptor, level_2_descriptor, level_1_descriptor,
             level_4_value, level_3_value, level_2_value, level_1_value, weight, display_order,
-            level_5_descriptor, level_6_descriptor, comments)
+            level_5_descriptor, level_6_descriptor, comments, grade_individually)
         values (_new_id, (_rubric_map ->> _row.rubric_id::text)::uuid, _row.name,
             _row.level_4_descriptor, _row.level_3_descriptor,
             _row.level_2_descriptor, _row.level_1_descriptor,
             _row.level_4_value, _row.level_3_value, _row.level_2_value, _row.level_1_value,
             _row.weight, _row.display_order,
-            _row.level_5_descriptor, _row.level_6_descriptor, _row.comments);
+            _row.level_5_descriptor, _row.level_6_descriptor, _row.comments, _row.grade_individually);
         _crit_map := _crit_map || jsonb_build_object(_row.id::text, _new_id::text);
     end loop;
 
@@ -7292,7 +7292,7 @@ begin
                        'level_5_descriptor', c.level_5_descriptor, 'level_6_descriptor', c.level_6_descriptor,
                        'level_4_value', c.level_4_value, 'level_3_value', c.level_3_value,
                        'level_2_value', c.level_2_value, 'level_1_value', c.level_1_value,
-                       'weight', c.weight, 'display_order', c.display_order, 'comments', c.comments
+                       'weight', c.weight, 'display_order', c.display_order, 'comments', c.comments, 'grade_individually', c.grade_individually
                    ) order by c.display_order, c.id)
               from public.criterion c join public.rubric r on r.id = c.rubric_id
              where r.course_id = p_course_id), '[]'::jsonb),
@@ -9026,7 +9026,7 @@ begin
         insert into criterion (id, rubric_id, name,
           level_4_descriptor, level_3_descriptor, level_2_descriptor, level_1_descriptor,
           level_4_value, level_3_value, level_2_value, level_1_value, weight, display_order,
-          level_5_descriptor, level_6_descriptor, comments)
+          level_5_descriptor, level_6_descriptor, grade_individually, comments)
         values ((_row->>'id')::uuid, (_row->>'rubric_id')::uuid,
                 coalesce(_row->>'name',''),
                 _row->>'level_4_descriptor', _row->>'level_3_descriptor',
@@ -9038,6 +9038,8 @@ begin
                 coalesce((_row->>'weight')::numeric, 1.0),
                 coalesce((_row->>'display_order')::int, 0),
                 _row->>'level_5_descriptor', _row->>'level_6_descriptor',
+                coalesce(case when jsonb_typeof(_row->'grade_individually') = 'boolean'
+                              then (_row->'grade_individually')::boolean end, false),
                 case when jsonb_typeof(_row->'comments') = 'array'
                      then public._rubric_comment_list(_row->'comments', true)
                      else '[]'::jsonb end)
@@ -9046,7 +9048,7 @@ begin
           level_4_descriptor=excluded.level_4_descriptor, level_3_descriptor=excluded.level_3_descriptor,
           level_2_descriptor=excluded.level_2_descriptor, level_1_descriptor=excluded.level_1_descriptor,
           level_5_descriptor=excluded.level_5_descriptor, level_6_descriptor=excluded.level_6_descriptor,
-          comments=excluded.comments,
+          comments=excluded.comments, grade_individually=excluded.grade_individually,
           level_4_value=excluded.level_4_value, level_3_value=excluded.level_3_value,
           level_2_value=excluded.level_2_value, level_1_value=excluded.level_1_value,
           weight=excluded.weight, display_order=excluded.display_order, updated_at=now();
@@ -14359,6 +14361,7 @@ declare
     _level       int;
     _comments    jsonb;
     _overall     jsonb;
+    _each        boolean;
 begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
@@ -14423,6 +14426,13 @@ begin
                                and jsonb_typeof(_elem->'comments') is not null
                           then public._rubric_comment_list(_elem->'comments', true)
                      end;
+        -- 2026120207: this criterion's Grade Individually default. No "grade_individually" key (or null) keeps
+        -- what is stored; true or false sets it.
+        if jsonb_typeof(_elem->'grade_individually') not in ('boolean', 'null') then
+            raise exception 'grade_individually must be true, false or null' using errcode = '22023';
+        end if;
+        _each := case when jsonb_typeof(_elem->'grade_individually') = 'boolean'
+                      then (_elem->'grade_individually')::boolean end;
         if _elem ? 'id' and nullif(_elem->>'id','') is not null then
             _crit_id := (_elem->>'id')::uuid;
 
@@ -14441,6 +14451,7 @@ begin
                 weight             = coalesce((_elem->>'weight')::numeric, 1.0),
                 display_order      = coalesce((_elem->>'display_order')::int, 0),
                 comments           = coalesce(_comments, comments),
+                grade_individually = coalesce(_each, grade_individually),
                 updated_at         = now()
             where id = _crit_id and rubric_id = _rubric_id;
 
@@ -14454,7 +14465,7 @@ begin
                 level_4_descriptor, level_3_descriptor,
                 level_2_descriptor, level_1_descriptor,
                 level_4_value, level_3_value, level_2_value, level_1_value,
-                weight, display_order, level_5_descriptor, level_6_descriptor, comments
+                weight, display_order, level_5_descriptor, level_6_descriptor, comments, grade_individually
             ) values (
                 _rubric_id,
                 _elem->>'name',
@@ -14467,7 +14478,7 @@ begin
                 coalesce((_elem->>'weight')::numeric, 1.0),
                 coalesce((_elem->>'display_order')::int, 0),
                 _elem->>'level_5_descriptor', _elem->>'level_6_descriptor',
-                coalesce(_comments, '[]'::jsonb)
+                coalesce(_comments, '[]'::jsonb), coalesce(_each, false)
             ) returning id into _crit_id;
         end if;
 
