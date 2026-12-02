@@ -41,9 +41,9 @@
 --   student_submit._quiz_window          the same for a quiz, from the quiz's own after_due.
 -- Each function is patched by exact edits, only if it is exactly as live has it (md5, read from live Dec 1).
 -- Not changed: the three triggers of 2026120201. They act only on 'until' (a last day before the due date); 'term'
--- has no stored day, and the term that holds a due date never ends before it. public._assessment_work_json,
--- list_course_submissions and the class bundle hand after_due to the teacher's app as stored. duplicate_assessment
--- and import_json_restore do not copy the setting (a copy starts at Keep Accepting, as before). The edge function
+-- has no stored day, and the term that holds a due date never ends before it. public._assessment_work_json (and
+-- list_course_submissions through it) hands after_due to the teacher's app as stored. duplicate_assessment and
+-- import_json_restore do not copy the setting (a copy starts at Keep Accepting, as before). The edge function
 -- student-submit names none of the values: nothing to deploy.
 --
 -- == What it does to existing rows ==
@@ -61,7 +61,9 @@
 --
 -- == Order with the app ==
 -- Apply before the app that offers the choice is released: that app's save of 'term' is refused by the server as
--- it is today ('after_due must be keep, until or stop'). Nothing to deploy with it.
+-- it is today ('after_due must be keep, until or stop'). Nothing to deploy with it. The app in the same pull
+-- request offers the choice on the assessment form only. Its Quiz card does not offer it (four answers do not fit
+-- the card's side), so no quiz is set to 'term' until a later app offers it; the server is ready for that.
 --
 -- == What applying it accepts ==
 -- A piece or quiz set to Until End of Term closes to students the day after its term's last day, by the class's
