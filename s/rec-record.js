@@ -2,7 +2,8 @@
 /* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
    11): the big timer, the live bars, Pause, the round Stop, Cancel, and
    "Show My Script" when the student has Write It Here writing for this piece;
-   "We Can't Hear You" when the microphone is quiet. The microphone is
+   "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
+   Length beside the timer, a warning only (s/rec-limit.js). The microphone is
    shared/audio-recorder.js, which keeps what it hears on the device every few
    seconds, so a call or a crash loses only the last moments (s/rec-trouble.js
    is what the student sees then).
@@ -126,6 +127,7 @@ window.RecRecord = (function () {
       miniLevels(live) +
       '</header>' +
       switchRow(true) +
+      window.RecLimit.html(R) +
       quiet(live) +
       ask() +
       '<div class="sp-rec-prompter">' +
@@ -145,7 +147,9 @@ window.RecRecord = (function () {
       '<div class="sp-rec-stage"><div class="sp-rec-state">' +
       status(live) +
       '</div>' +
-      '<div class="sp-rec-time" data-rtime role="timer" aria-live="off">0:00</div>' +
+      '<div class="sp-rec-clock"><div class="sp-rec-time" data-rtime role="timer" aria-live="off">0:00</div>' +
+      window.RecLimit.html(R) +
+      '</div>' +
       '<div class="sp-rec-wave-big" id="sp-rec-wave" aria-hidden="true">' +
       waveHtml(live, BARS) +
       '</div>' +
@@ -182,6 +186,7 @@ window.RecRecord = (function () {
     document.querySelectorAll('[data-rtime]').forEach(function (n) {
       n.textContent = t;
     });
+    window.RecLimit.tick(R);
   }
 
   /** @param {any} R @param {number} l */
