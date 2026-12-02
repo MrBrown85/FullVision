@@ -1,10 +1,10 @@
 {
-  "lines": 1176,
+  "lines": 1135,
   "functions": {
     "_bulkHtml": 81,
     "_filtersHtml": 70,
     "_onClick": 75,
-    "html": 210,
-    "html > forEach callback 4": 141
+    "html": 199,
+    "html > forEach callback 4": 129
   }
 }
