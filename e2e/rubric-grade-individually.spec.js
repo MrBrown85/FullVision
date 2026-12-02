@@ -122,6 +122,82 @@ for (const throttled of [false, true]) {
   });
 }
 
+test('a rubric built on the form for Group work keeps the piece’s ticks as its own defaults', async ({ page }) => {
+  await setUp(page);
+  await page.goto('/assignments?course=sci8');
+  await page.locator('[data-action="showNewForm"]').first().click();
+  await page.fill('#af-title', 'Jigsaw Built');
+  await page.locator('#af-category').selectOption({ index: 1 });
+  await page.locator('.af-collab-btn[data-collab="group"]').click();
+  await page.locator('[data-action="geAddCrit"]').click();
+  const ticks = page.locator('.af-ge-card .af-each[data-each-row]');
+  await expect(ticks).toHaveCount(2);
+  await expect(ticks.nth(0)).toHaveAttribute('aria-checked', 'false');
+  await ticks.nth(0).click();
+  await expect(ticks.nth(0)).toHaveAttribute('aria-checked', 'true');
+  await page.locator('[data-action="saveNewAssess"]:not([data-draft])').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  const out = await page.evaluate(() => {
+    const a = getAssessments('sci8').find(x => x.title === 'Jigsaw Built');
+    const r = getRubricById('sci8', a.rubricId);
+    return {
+      each: a.eachStudent,
+      ids: r.criteria.map(c => c.id),
+      ticks: r.criteria.map(c => !!c.gradeIndividually),
+      r,
+    };
+  });
+  expect(out.each).toEqual([out.ids[0]]);
+  expect(out.ticks).toEqual([true, false]);
+  expect(JSON.stringify(out.r)).not.toContain('_heldCopy');
+});
+
+test('Edit a Copy on a Group piece: the copy keeps the defaults it was copied with, whatever the form ticks', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  const aid = await page.evaluate(rid => {
+    const list = getAssessments('sci8');
+    const a = list.find(x => x.rubricId === rid);
+    const rubrics = getRubrics('sci8');
+    rubrics.find(r => r.id === rid).criteria[1].gradeIndividually = true;
+    saveRubrics('sci8', rubrics);
+    const sc = getScores('sci8');
+    Object.keys(sc).forEach(sid => (sc[sid] = sc[sid].filter(e => e.assessmentId !== a.id)));
+    saveScores('sci8', sc);
+    const ids = sortStudents(getStudents('sci8'), 'lastName').map(s => s.id);
+    a.collaboration = 'group';
+    a.groups = [ids.slice(0, 4), ids.slice(4, 8)];
+    a.eachStudent = [];
+    saveAssessments('sci8', list);
+    return a.id;
+  }, info.rid);
+  await page.goto('/assignments?course=sci8');
+  await page.waitForSelector('#ac-' + aid);
+  await page.evaluate(id => document.querySelector(`[data-action="editAssess"][data-aid="${id}"]`).click(), aid);
+  await expect(page.locator('#af-title')).toBeVisible();
+  await page.locator('[data-action="editRubricFromForm"]').click();
+  await page.locator('.af-dialog-card button', { hasText: 'Edit a Copy for' }).click();
+  await page.locator('#rubric-modal [data-action="geSave"]').click();
+  await expect(page.locator('#rubric-modal')).toHaveCount(0);
+  const ticks = page.locator('.af-card-scoring .af-each[data-each-row]');
+  await expect(ticks).toHaveCount(2);
+  // The piece's own ticks (none), not the copied defaults.
+  await expect(ticks.nth(1)).toHaveAttribute('aria-checked', 'false');
+  await ticks.nth(0).click();
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  const out = await page.evaluate(id => {
+    const a = getAssessments('sci8').find(x => x.id === id);
+    const r = getRubricById('sci8', a.rubricId);
+    return { each: a.eachStudent, ids: r.criteria.map(c => c.id), ticks: r.criteria.map(c => !!c.gradeIndividually) };
+  }, aid);
+  expect(out.ids).not.toContain(info.crits[0]);
+  expect(out.each).toEqual([out.ids[0]]);
+  expect(out.ticks).toEqual([false, true]);
+  expect(await rubricTicks(page, info.rid)).toEqual([false, true]);
+});
+
 for (const width of [1280, 820, 744])
   for (const wide of [false, true]) {
     test(`the tick fits its criterion cell at ${width}${wide ? ', in a wide font' : ''}`, async ({ page }) => {

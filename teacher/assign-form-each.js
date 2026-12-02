@@ -198,6 +198,18 @@
     btn.setAttribute('aria-checked', String(!!c.gradeIndividually));
   }
 
+  /* A rubric built on this form (Blank or the Competency Rubric, not a copy), saved with the piece: on Pair or Group
+     work the form's ticks become its own defaults (Colin, Dec 2: "Yes, for a new rubric"). */
+  /** @param {any} ps @param {any} rubric */
+  function keepAsDefaults(ps, rubric) {
+    var s = ps._formEach;
+    if (!s || !shown(ps)) return;
+    (rubric.criteria || []).forEach(function (/** @type {any} */ c) {
+      if (c && isOn(s, c.id)) c.gradeIndividually = true;
+      else if (c) delete c.gradeIndividually;
+    });
+  }
+
   /* What the form holds, for telling whether it changed (Cancel asks first). */
   /** @param {any} ps */
   function snapshot(ps) {
@@ -334,6 +346,7 @@
     snapshot: snapshot,
     press: press,
     pressDefault: pressDefault,
+    keepAsDefaults: keepAsDefaults,
     ok: ok,
     copied: copied,
     reset: reset,

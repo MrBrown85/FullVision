@@ -6,6 +6,8 @@ declare var AssignFormEach: {
   press(ps: any, id: string): void;
   /** A press on the Rubric Bank editor window's tick: the rubric's default (G6). */
   pressDefault(btn: HTMLElement): void;
+  /** A rubric built on the form takes the form's ticks as its defaults (G6). */
+  keepAsDefaults(ps: any, rubric: any): void;
   ok(ps: any): boolean;
   copied(ps: any, from: Record<string, string>): void;
   reset(ps: any): void;

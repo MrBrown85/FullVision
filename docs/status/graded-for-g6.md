@@ -10,9 +10,12 @@ Built, not applied, not released:
 - **A piece owns its copy.** A row on the saved piece's rubric keeps the piece's setting, so editing the rubric's default later never changes a piece, and ticking on the form never changes the rubric. Edit a Copy's criteria take their original's tick on the piece, not the copied default.
 - **Data.** Loaded from the bundle and the fallback reader (`shared/data-rubrics.js`), saved with every rubric save (`gradeIndividually` in the payload, `grade_individually` on the wire), so the offline outbox and local-id rekeying carry it. Duplicate in the Rubric Bank and a copy to another class keep it; a linked edit offers a changed default to copies that still had the original's ("Grade Individually on “Notes” → On") and names a copy that changed it there. A backup carries it and a restore sends it. Export All holds no rubric definitions. Demo Mode keeps it in the class's rubrics.
 
+- **A rubric built on the form** (Blank, or Use This Rubric's Competency Rubric) on Pair or Group work takes the piece's ticks as its own defaults when the piece is saved (`keepAsDefaults`, called from `_persistPendingFormRubric` in `teacher/assign-crud.js`). A copy held for the form (Copy From Another Class, Start from Past from another class, Edit a Copy) keeps the defaults it was copied with (`_heldCopy`, never saved).
+
+Colin's calls, Dec 2: the tick is always shown in the Rubric Bank's editor; the hover hint is enough; "Yes, for a new rubric" (a rubric built on the form keeps the piece's ticks; editing an existing rubric from a piece, and the form's ticks on an existing rubric, never change the rubric).
+
 Not handled:
 
-- The form's own rubric editor (a rubric made on the form) does not write the piece's ticks into the new rubric's defaults; that rubric starts with every default off.
 - A rubric changed on a saved piece leaves the old rubric's row ids in `eachStudent`, as G2 does; the data layer ignores ids not on the piece's rubric.
 
 Tests: `tests/rubric-grade-individually.test.js`, `tests/assign-form-each-default.test.js`, `e2e/rubric-grade-individually.spec.js`.

@@ -3,7 +3,8 @@
  * (docs/plans/graded-for-plan.md; teacher/assign-form-each.js `saved`). A row a saved Pair or Group piece does not
  * have yet (a new piece, a rubric changed on the form, work that was Individual) starts from its criterion's default,
  * and Save writes it; a row the piece has keeps the piece's setting, whatever the rubric says later. No score moves.
- * The data layer and the Rubric Bank's tick: tests/rubric-grade-individually.test.js.
+ * A rubric built on the form takes the form’s ticks as its defaults (keepAsDefaults). The data layer and the Rubric
+ * Bank’s tick: tests/rubric-grade-individually.test.js.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -186,5 +187,39 @@ describe('a piece owns its copy', () => {
       { id: C_SIM, name: 'Simulation', levels: {}, checks: [], gradeIndividually: true },
     ];
     expect(ticked(copy)).toEqual(['true', 'false']);
+  });
+});
+
+describe('a rubric built on the form (Colin, Dec 2: "Yes, for a new rubric")', () => {
+  const built = () => ({
+    id: 'c-built',
+    name: 'Built',
+    criteria: [
+      { id: 'c-b1', name: 'One', levels: {}, checks: [] },
+      { id: 'c-b2', name: 'Two', levels: {}, checks: [], gradeIndividually: true },
+    ],
+  });
+
+  it('on Pair or Group work it takes the form’s ticks as its own defaults, on and off', () => {
+    ps._editingAssessId = null;
+    const r = built();
+    ticked(r.criteria);
+    AssignFormEach.press(ps, 'c-b1');
+    AssignFormEach.press(ps, 'c-b2');
+    AssignFormEach.keepAsDefaults(ps, r);
+    expect(r.criteria.map(c => c.gradeIndividually)).toEqual([true, undefined]);
+  });
+
+  it('on Individual work, or with no form open, it keeps what it has', () => {
+    ps._editingAssessId = null;
+    const r = built();
+    ticked(r.criteria);
+    AssignFormEach.press(ps, 'c-b1');
+    ps.newCollaboration = 'individual';
+    AssignFormEach.keepAsDefaults(ps, r);
+    expect(r.criteria.map(c => !!c.gradeIndividually)).toEqual([false, true]);
+    const none = built();
+    AssignFormEach.keepAsDefaults({ activeCourse: CID, newCollaboration: 'group' }, none);
+    expect(none.criteria.map(c => !!c.gradeIndividually)).toEqual([false, true]);
   });
 });
