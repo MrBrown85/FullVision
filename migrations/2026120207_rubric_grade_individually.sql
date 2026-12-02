@@ -1,4 +1,4 @@
--- Grade Individually kept on a rubric's criteria (2026-12-02). NOT APPLIED. Slice G6 of group work graded two ways
+-- Grade Individually kept on a rubric's criteria (2026-12-02). Applied to live Dec 2 2026. Slice G6 of group work graded two ways
 -- (docs/plans/graded-for-plan.md, docs/status/graded-for-g6.md).
 --
 -- == What broke, and why this file ==
@@ -34,7 +34,8 @@
 --
 -- == What it does to existing rows ==
 -- Nothing but the new column: every existing criterion reads false (a constant default, stored once; no row is
--- rewritten, no trigger fires, no sync cursor moves). Count on live: see the pre-check's "count: criteria" row.
+-- rewritten, no trigger fires, no sync cursor moves). Count on live before the apply (Dec 2 2026): 454 criteria,
+-- from the pre-check's "count: criteria" row (select count(*) from public.criterion).
 --
 -- == What applying it accepts ==
 -- A browser still on the old app ignores the new key in the bundle, and its rubric saves keep the setting. A

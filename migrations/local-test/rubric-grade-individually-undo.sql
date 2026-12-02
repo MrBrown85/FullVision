@@ -5,15 +5,24 @@
 --
 -- == PART 0, the stop that deletes nothing (recommended) ==
 -- Puts upsert_rubric, get_class_bundle, duplicate_course and import_json_restore back word for word as live had
--- them before the file (each edit reversed, then checked against the md5 live had). Every rubric save, class load,
--- Duplicate Class and backup restore is then exactly as before the file: the "grade_individually" key is ignored on
--- a save and a restore, a new criterion gets the column's default (false), the bundle leaves the key out, and a
--- duplicated class's criteria read false. The column and what it holds stay. The app then shows every rubric's
--- criteria unticked in the Rubric editor and seeds nothing; a piece keeps its own rows (collab_config). Run PART 0
--- alone (from "PART 0 begins" to "PART 0 ends"). On a database without the file it changes nothing; a second run
--- changes nothing.
+-- them before the file (each edit reversed, then checked against the md5 live had). On the server every rubric save,
+-- class load, Duplicate Class and backup restore is then exactly as before the file: the "grade_individually" key is
+-- ignored on a save and a restore, a new criterion gets the column's default (false), the bundle leaves the key out,
+-- and a duplicated class's criteria read false. The column and what it holds stay.
+-- What the app released with the file (shared/data-rubrics.js) then does: a class loaded from the bundle shows its
+-- criteria unticked, but the app's own rubric reader (_loadCanonicalRubrics: the read-back after a save that adds
+-- a criterion or checkbox, and the older get_gradebook class load) selects the column itself, so the ticks stored
+-- before PART 0 show again there. A tick changed in the
+-- Rubric editor is not stored: the save succeeds and the key is silently dropped. The form still starts a new
+-- Group piece's rows from whatever default it shows. No grade, score or piece changes; a piece keeps its own rows
+-- (collab_config). Run PART 0 alone (from "PART 0 begins" to "PART 0 ends"). On a database without the file it
+-- changes nothing; a second run changes nothing.
 --
 -- == PART 1, the full removal: the rest of this file ==
+-- Only after an app that no longer reads the column has been released and open tabs have reloaded. The app
+-- released with the file selects grade_individually in its rubric read-back (shared/data-rubrics.js,
+-- _loadCanonicalRubrics): with the column gone that read fails, so a class's rubric reloads keep stale rubrics, and
+-- a new criterion's queued writes are dead-lettered when its id cannot be read back (giveUp in shared/data.js).
 -- Needs PART 0 first (run whole, the file is PART 0 and then PART 1; alone, it stops if PART 0 has not run), then
 -- drops the column. Dropping it leaves one dropped-column slot on the
 -- table. It stops with nothing changed while any criterion is ticked: dropping the column would lose the setting.

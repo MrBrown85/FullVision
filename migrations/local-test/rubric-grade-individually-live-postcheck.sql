@@ -29,6 +29,7 @@ union all select 'criterion.grade_individually: boolean, not null, default false
                           where a.attrelid = 'public.criterion'::regclass and a.attname = 'grade_individually'
                             and not a.attisdropped and a.attnotnull and a.atttypid = 'boolean'::regtype
                             and pg_get_expr(d.adbin, d.adrelid) = 'false') then 'ok' else 'NOT AS EXPECTED' end
+-- Meaningful only right after the apply: once teachers tick a criterion this row reads NOT AS EXPECTED, as it should.
 union all select 'no criterion is ticked yet (the default)',
        case when not exists (select 1 from public.criterion where grade_individually) then 'ok' else 'NOT AS EXPECTED' end
 union all select 'a teacher and the service role may run upsert_rubric; a visitor may not',
