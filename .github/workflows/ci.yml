@@ -250,7 +250,8 @@ jobs:
   # (playwright.config.js) and run in e2e-flaky.
   e2e:
     runs-on: ubuntu-latest
-    # Six shards, each held to 30 minutes (Nov 26, 2026). With four, a shard
+    # Twelve shards (Dec 1, 2026, Colin: "Yes, double them"), each held to 30
+    # minutes. Six since Nov 26, 2026. With four, a shard
     # averaged 13.5 minutes against a 20-minute limit: over the last 40 runs
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
@@ -273,7 +274,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
     steps:
       - name: Check out repository
@@ -315,7 +316,7 @@ jobs:
       # Playwright's --shard cuts the test list into contiguous blocks, which
       # put a whole slow file in one shard (the old Page Studio spec, half
       # the run's time: 4 minutes against 10 with two shards). Each shard
-      # takes every fourth test location (file:line) instead, so slow files
+      # takes every Nth test location (N is the shard count) (file:line) instead, so slow files
       # split evenly. Tests made on one line (a loop) stay together. The
       # count check fails the shard if its locations select more or fewer
       # tests than the list holds.
