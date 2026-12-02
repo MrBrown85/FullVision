@@ -167,10 +167,16 @@ describe('the contract’s rules, as Demo Mode refuses them', () => {
     ['tries of 3', p => (p.tries = 3)],
     ['an unknown key', p => (p.timer = 10)],
     ['Until with no date', p => (p.after_due = 'until')],
+    ['Until End of Term with a date', p => Object.assign(p, { after_due: 'term', accept_until: '2026-12-04' })],
+    ['a late-work word that is not a choice', p => (p.after_due = 'later')],
   ])('%s is bad_quiz', (_, change) => {
     const p = payload();
     change(p);
     expect(QuizData.problem(p, tags)).toMatchObject({ message: 'bad_quiz' });
+  });
+  it('Until End of Term, with no date, is a quiz the server takes (2026120204)', () => {
+    const p = Object.assign(payload(), { after_due: 'term', accept_until: null });
+    expect(QuizData.problem(p, tags)).toBeNull();
   });
   it('101 questions is too_many_questions', () => {
     const p = payload();

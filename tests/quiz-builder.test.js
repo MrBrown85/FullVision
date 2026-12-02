@@ -393,6 +393,41 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(form().querySelector('#af-accept-until')).toBeNull();
   });
 
+  it('Until End of Term is not offered on the Quiz card, and a quiz that holds it keeps it', async () => {
+    await newQuiz();
+    writeQuiz();
+    const due = form().querySelector('#af-due').value;
+    const values = () => Array.from(mount().querySelectorAll('[data-action="quizAfterDue"]')).map(b => b.dataset.value);
+    const line = () => mount().querySelector('#quiz-closes').textContent;
+    // A term holds the due date: the form's own row would offer the choice; the card's side has no room for four.
+    const ends = _weekAfterForTest(_weekAfterForTest(due));
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 1', starts_on: '2000-01-01', ends_on: ends }]),
+    ).toBeNull();
+    expect(afterDueChoices(CID, due, 'keep', ends).map(c => c.value)).toEqual(['keep', 'term', 'until', 'stop']);
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="keep"]'));
+    expect(values()).toEqual(['keep', 'until', 'stop']);
+    click(form().querySelector('.af-actions .btn-primary'));
+    await settled();
+    const made = getAssessments(CID).find(a => a.title === 'Food Webs Check');
+    // The quiz set to it some other way (the server takes it since 2026120204).
+    await reopen(made.id);
+    const held = QuizBuilder._payload();
+    const set = Object.assign(held, { after_due: 'term', accept_until: null });
+    expect(QuizData.save(CID, made.id, set, made.tagIds || []).ok).toBe(true);
+    await reopen(made.id);
+    expect(values()).toEqual(['keep', 'until', 'stop']);
+    expect(mount().querySelector('[data-action="quizAfterDue"][aria-checked="true"]')).toBeNull();
+    expect(line()).toBe(
+      'Students see it once you assign it. It stays open until ' + formatShortDate(ends) + ', when the term ends.',
+    );
+    expect(mount().querySelector('.af-work-term-day')).toBeNull();
+    // Saved again untouched, it is still Until End of Term; another answer chosen replaces it.
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'term', accept_until: null });
+    click(mount().querySelector('[data-action="quizAfterDue"][data-value="stop"]'));
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'stop', accept_until: null });
+  });
+
   it.each([
     ['stop', null],
     ['keep', null],

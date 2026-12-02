@@ -198,17 +198,11 @@ function studentWorkGradingStarted(cid, sid, aid) {
 function _studentWorkWindow(cid, a, settings) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
-  var closes = settings.after_due === 'until' ? settings.accept_until : settings.after_due === 'stop' ? due : null;
-  var open =
-    settings.after_due === 'until'
-      ? !!closes && today <= closes
-      : settings.after_due === 'stop'
-        ? !due || today <= due
-        : true;
+  var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term
   return {
     listed: !a.date || String(a.date).slice(0, 10) <= today,
-    closes_on: closes || null,
-    open: open,
+    closes_on: w.closes_on,
+    open: w.open,
     late: !!due && today > due,
   };
 }
@@ -1402,11 +1396,11 @@ function saveAssessmentStudentWork(cid, aid, w) {
   _workChanged(cid);
   _trackPendingSync(
     Promise.resolve(
-      _writeRpc('set_assessment_student_work', {
-        p_assessment_id: aid,
-        p_patch: patch,
-        p_idempotency_key: _newEntryId(),
-      }),
+      _writeRpc(
+        'set_assessment_student_work',
+        { p_assessment_id: aid, p_patch: patch, p_idempotency_key: _newEntryId() },
+        { key: 'id:' + aid }, // one key with the piece's own writes: sent in order (data-assessment-dates.js)
+      ),
     ).then(function (res) {
       var data = res && !res.error ? _rpcObject(res.data) : null;
       var id = (data && data.id) || aid;

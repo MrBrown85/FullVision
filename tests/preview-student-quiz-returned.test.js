@@ -424,6 +424,25 @@ describe('rule 2: the student can no longer answer', () => {
     teacher({ quiz: { tries: 0, after_due: 'until', accept_until: '2026-11-30' }, tries: [sent()] });
     expect(offered()).toBe(false);
   });
+
+  it('Until End of Term closes with the term that holds the due date (2026120204)', () => {
+    // The piece is due Oct 12 and today is Nov 10. A term that ended Nov 6: closed, so it returns.
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-08', ends_on: '2026-11-06' }]),
+    ).toBeNull();
+    teacher({ quiz: { tries: 0, after_due: 'term' }, tries: [sent()] });
+    expect(offered()).toBe(true);
+    // The term changed to end Nov 13: still open, so nothing is returned yet.
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-08', ends_on: '2026-11-13' }]),
+    ).toBeNull();
+    expect(offered()).toBe(false);
+    // No term holds the due date: it stays open, as Yes does.
+    expect(
+      saveReportingTerms(CID, [{ ordinal: 1, label: 'Term 2', starts_on: '2026-11-01', ends_on: '2026-11-06' }]),
+    ).toBeNull();
+    expect(offered()).toBe(false);
+  });
 });
 
 describe('rule 4: the key only for a question the marking saw', () => {

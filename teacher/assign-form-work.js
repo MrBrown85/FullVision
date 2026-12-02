@@ -201,29 +201,22 @@
     );
   }
 
-  /* Can Students Send After <due>?: Keep Accepting, Until a last day, or
-     No. `to` names where a press goes; the Quiz card asks the same question
-     through it (teacher/quiz-builder.js), with its own field, actions and
-     date box. */
+  /* Can Students Send After <due>?: Keep Accepting, Until End of Term (when a
+     term holds the due date), Until a last day, or No: the choices are
+     shared/data-work-until.js's. `to` names where a press goes; the Quiz
+     card asks the same question through it (teacher/quiz-builder.js), with
+     its own field, actions and date box, and without Until End of Term. */
   // html-safe: fixed labels; the dates are esc'd or formatted
   function _afterDueRowHtml(due, chosen, until, to) {
     var t = to || { field: 'after_due', action: 'setFormWork', change: 'setFormWorkUntil', dateId: 'af-accept-until' };
+    var term = t.noTerm ? null : afterDueTermDay(pageState.activeCourse, due, chosen);
+    var list = afterDueChoices(pageState.activeCourse, due, chosen, until, t.keepLabel, t.noTerm);
     return _formWorkRowHtml(
       t.field,
       'Can Students Send After ' + formatShortDate(due) + '?',
-      '',
+      term && term.none ? 'No term holds this due date, so it stays open.' : '',
       function (id) {
-        return _formWorkSegHtml(
-          t.field,
-          id,
-          [
-            { value: 'keep', label: t.keepLabel || 'Yes, Marked Late' },
-            { value: 'until', label: 'Until ' + formatShortDate(until) },
-            { value: 'stop', label: 'No' },
-          ],
-          chosen,
-          t.action,
-        );
+        return _formWorkSegHtml(t.field, id, list, chosen, t.action);
       },
       chosen === 'until'
         ? '<span class="af-work-until"><label class="af-work-until-label" for="' +
@@ -236,7 +229,10 @@
             '" value="' +
             esc(until) +
             '"></span>'
-        : '',
+        : term && term.day
+          ? '<span class="af-work-until"><span class="af-work-until-label">Last Day</span>' +
+            ('<span class="af-work-term-day">' + esc(formatShortDate(term.day)) + '</span></span>')
+          : '',
     );
   }
 
@@ -336,7 +332,7 @@
     else if (field === 'group_work' && _hasChoice(WORK_GROUP, value)) pageState._formWork.group_work = value;
     else if (field === 'students_see_markup' && (value === 'yes' || value === 'no'))
       pageState._formWork.students_see_markup = value === 'yes';
-    else if (field === 'after_due' && ['keep', 'until', 'stop'].indexOf(value) >= 0) {
+    else if (field === 'after_due' && ['keep', 'term', 'until', 'stop'].indexOf(value) >= 0) {
       pageState._formWork.after_due = value;
       if (value === 'until' && !pageState._formWork.accept_until)
         pageState._formWork.accept_until = _formWorkUntilDefault(pageState.activeCourse);

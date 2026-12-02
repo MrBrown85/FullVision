@@ -370,6 +370,7 @@ revoke all on routine public._team_plan(p_before jsonb, p_asked jsonb, p_graded 
 revoke all on routine public._team_same(p_a jsonb, p_b jsonb) from public;
 revoke all on routine public._team_sync(p_assessment_id uuid) from public;
 revoke all on routine public._team_without(p_lists jsonb, p_ids text[]) from public;
+revoke all on routine public._term_last_day(p_terms jsonb, p_on date) from public;
 revoke all on routine public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) from public;
 grant execute on routine public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) to authenticated;
 grant execute on routine public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) to service_role;
