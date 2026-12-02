@@ -69,6 +69,8 @@ export const ERRORS = {
     // The room a student's kept files hold (student_submit._kept_room).
     'one_at_a_time',
     'student_full',
+    // 2026120205: the piece does not take files.
+    'kind_off',
   ],
   finish: [
     ...CHANGE_ERRORS,

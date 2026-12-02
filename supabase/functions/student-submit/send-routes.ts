@@ -191,6 +191,8 @@ const ERRORS = {
     'too_many_pages',
     'too_many',
     'class_full',
+    // 2026120205: a kind of work the piece does not take (a photo with Photos off, a PDF's page with Files off).
+    'kind_off',
   ],
   replace: [
     ...CHANGE_ERRORS,
@@ -204,6 +206,7 @@ const ERRORS = {
     'too_many_pages',
     'too_many',
     'class_full',
+    'kind_off',
   ],
   'send-finish': [
     ...CHANGE_ERRORS,
@@ -243,10 +246,14 @@ export function session(body: Json): string | null {
   return typeof v === 'string' && v.length > 0 && v.length <= 128 ? v : null;
 }
 
+/* Where a page came from, when the phone says (2026120205): a photo, a page of a PDF, or a picture in a Word
+   file. The database holds a send to the kinds its piece takes (student_submit._kind_off). */
+export const PAGE_FROM = ['photo', 'pdf', 'word'];
+
 /* p_pages, as the database checks it: 1 to 30 objects, each with any of
    width and height (whole, 1 to 20,000) and bytes and thumb_bytes (whole, 1
-   to 2,097,152). Only those four are copied: nothing else in a page reaches
-   the database. Null when anything is wrong. */
+   to 2,097,152), and `from` (one of PAGE_FROM). Only those five are copied:
+   nothing else in a page reaches the database. Null when anything is wrong. */
 export function pages(v: unknown): Json[] | null {
   if (!Array.isArray(v) || v.length < 1 || v.length > MAX_PAGES) return null;
   const out: Json[] = [];
@@ -263,6 +270,10 @@ export function pages(v: unknown): Json[] | null {
       if (n == null) continue;
       if (!whole(n, 1, most)) return null;
       page[key] = n;
+    }
+    if (p.from != null) {
+      if (typeof p.from !== 'string' || !PAGE_FROM.includes(p.from)) return null;
+      page.from = p.from;
     }
     out.push(page);
   }
@@ -337,6 +348,16 @@ export function refusal(r: unknown, errors: readonly string[]): Json {
 
 export const good = (r: unknown): r is Json => isObject(r) && r.ok === true;
 
+/* The five kinds of work a piece takes (2026120205, public._work_takes), each true or false; nothing where the
+   database is from before them. */
+export const KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
+export function takes(v: unknown): Json {
+  if (!isObject(v)) return {};
+  const out: Json = {};
+  for (const k of KINDS) out[k] = v[k] === true;
+  return { takes: out };
+}
+
 function work(r: Json): Json {
   return {
     ok: true,
@@ -348,6 +369,7 @@ function work(r: Json): Json {
       const x = isObject(a) ? a : {};
       return {
         ...pick(x, ['id', 'students_send', 'open', 'closes_on', 'late_now']),
+        ...takes(x.takes),
         sent: isObject(x.sent)
           ? pick(x.sent, [
               'submission_id',

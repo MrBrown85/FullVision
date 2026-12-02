@@ -70,7 +70,8 @@ export const SQL = {
 
 // Refusals passed on by name; any other is not_found.
 export const ERRORS = {
-  student: [...CHANGE_ERRORS, 'has_original', 'gone', 'not_word', 'too_many'],
+  // kind_off (2026120205): the piece does not take files, so the Word file is not kept; its writing is in.
+  student: [...CHANGE_ERRORS, 'has_original', 'gone', 'not_word', 'too_many', 'kind_off'],
   teacher: ['not_found', 'has_original', 'gone', 'not_word'],
 } as const;
 

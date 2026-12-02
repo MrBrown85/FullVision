@@ -116,6 +116,9 @@ const START_ERRORS = [
   // 2026112702: the draft is not at the revision the phone saved last (with the draft's rev), or is empty.
   'draft_changed',
   'no_writing',
+  // 2026120205: the piece does not take writing (Text Editor off), or a page with it is of a kind that is off.
+  // writing-save never answers it: a draft is always kept.
+  'kind_off',
 ];
 
 // Refusals each route passes on by name; any other is not_found.

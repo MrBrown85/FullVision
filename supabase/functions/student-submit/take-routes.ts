@@ -92,6 +92,8 @@ export const ERRORS: Record<string, readonly string[]> = {
     ...CHANGE_ERRORS,
     'send_off',
     'not_taking_work',
+    // 2026120205: the piece takes work, but not a recording.
+    'kind_off',
     'work_closed',
     'already_sent',
     'gone',
