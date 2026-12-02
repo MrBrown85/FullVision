@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-/** Scrolls to a share of a moment's clip, 0 to 1, and returns where its video is. */
+/** Scrolls to a share of a moment's clip, 0 to 1. */
 async function scrollClip(page, id, share) {
   return page.evaluate(
     async ([id, share]) => {
@@ -17,8 +17,6 @@ async function scrollClip(page, id, share) {
       const top = sc.getBoundingClientRect().top + scrollY;
       const run = sc.offsetHeight - innerHeight * 1.85;
       scrollTo(0, top + innerHeight * 0.5 + share * run);
-      await new Promise(r => setTimeout(r, 800));
-      return sc.querySelector('video')?.currentTime ?? null;
     },
     [id, share],
   );
@@ -29,11 +27,13 @@ test('a scroll moment plays its clip forward and back with the scroll', async ({
   await expect(page.locator('html')).toHaveClass(/fv-sc/);
   await scrollClip(page, 'grading', 0);
   await expect(page.locator('#grading .sc-screen')).toHaveClass(/ready/, { timeout: 15000 });
-  const late = await scrollClip(page, 'grading', 0.9);
-  expect(late).toBeGreaterThan(9);
+  // The clip eases after the scroll and seeks a frame at a time, so its place is waited for.
+  const at = () => page.locator('#grading video').evaluate(v => v.currentTime);
+  await scrollClip(page, 'grading', 0.9);
+  await expect.poll(at, { timeout: 15000 }).toBeGreaterThan(9);
   await expect(page.locator('#grading .sc-say li').nth(2)).toHaveClass(/on/);
-  const back = await scrollClip(page, 'grading', 0.2);
-  expect(back).toBeLessThan(4);
+  await scrollClip(page, 'grading', 0.2);
+  await expect.poll(at, { timeout: 15000 }).toBeLessThan(4);
   await expect(page.locator('#grading .sc-say li').first()).toHaveClass(/on/);
 });
 
