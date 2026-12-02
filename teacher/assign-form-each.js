@@ -205,7 +205,9 @@
 
   /** @param {string} cid @param {any} a @param {string} id */
   function rowName(cid, a, id) {
-    var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
+    // A rubric made on the form is held, not yet in the class's rubrics, until the save (assign-crud.js).
+    var held = _ps && _ps._pendingFormRubric;
+    var rubric = a.rubricId ? getRubricById(cid, a.rubricId) || (held && held.id === a.rubricId ? held : null) : null;
     var crit = ((rubric && rubric.criteria) || []).find(function (/** @type {any} */ c) {
       return c && c.id === id;
     });
@@ -244,6 +246,7 @@
     ps._formEach = null;
     var G = /** @type {any} */ (window);
     if (G.AssignFormEachSave) G.AssignFormEachSave.reset();
+    if (G.GradeChange) G.GradeChange.forget(); // nor the Factor's
   }
 
   // A script loaded twice (the tests do) takes its earlier listener off first.

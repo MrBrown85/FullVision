@@ -11,8 +11,8 @@ The tick is `teacher/assign-form-each.js`, styled from the Student Work card's t
 - When the only change is that members with differing marks keep their own, nothing is asked: after Save the Undo message says so ("Priya and Jordan keep their own marks on Simulation.").
 - One Save gives one Undo, and it puts back every row the save changed (ticked on or off, a mark moved or not) and the marks, comments and checks it copied. When the same Save changes the Factor, Category or Date Assigned in a way that moves grades, `GradeChange.offerUndo` names both in one message and its Undo undoes both.
 - Individual work keeps no rows of its own: saved as Individual, or saved from Individual to Pair or Group, the piece drops `eachStudent` and `apart` here as the server does.
-- When the saved piece's rubric is not loaded, a press that would change a row says so in a sentence under the tick, in a live region a screen reader announces. If the rubric goes unloaded after a press, Save stops at the tick with the same sentence and writes nothing, as Title and Max Points stop it at their box. Pressing back to the saved setting is always allowed.
-- Edit a Copy gives the copy's criteria their original's tick, on scored and unscored work alike.
+- When the saved piece's rubric is not loaded, a press that would change a row says so in a sentence under the tick, in a live region a screen reader announces (kept in the accessibility tree when empty, and the tick's description). If the rubric goes unloaded after a press, Save stops at the tick with the same sentence and writes nothing, as Title and Max Points stop it at their box. Pressing back to the saved setting is always allowed.
+- Edit a Copy gives the copy's criteria their original's tick, on scored and unscored work alike. Save asks its questions (the row's, then the Factor's) before the copy goes into the class's rubrics, so a No writes nothing; a Yes to the Factor holds until the save is done or a form opens.
 - The piece's server id landing while its form is open keeps the unsaved ticks.
 
 Not handled:

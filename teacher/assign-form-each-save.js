@@ -50,7 +50,11 @@
   /** @param {any} ps @param {any} s @param {any} before @param {any} next */
   function question(ps, s, before, next) {
     var cid = ps.activeCourse;
-    var move = ps._scoreMoveAfterSave && ps._scoreMoveAfterSave.aid === before.id;
+    // Asked before the copy is saved (assign-past.js), so a copy still held for the form counts too.
+    var held = ps._pendingFormRubric;
+    var move =
+      (ps._scoreMoveAfterSave && ps._scoreMoveAfterSave.aid === before.id) ||
+      !!(held && held._copiedFrom && held.id === next.rubricId);
     var piece = Object.assign(structuredClone(next), { id: before.id }, move ? { rubricId: before.rubricId } : {});
     var rows = groupRowIds(cid, piece) || [];
     var said = [];

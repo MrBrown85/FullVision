@@ -244,6 +244,10 @@ test('a rubric unloaded before Save: Save stops at the tick and says why; pressi
     'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
   );
   await expect(tick(page, info.own)).toBeFocused();
+  // The focused tick reads the sentence as its description, from the live region drawn with it.
+  await expect(tick(page, info.own)).toHaveAccessibleDescription(
+    'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
+  );
   expect((await stored(page, info.aid)).eachStudent).toBeUndefined();
   await tick(page, info.own).click();
   await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
@@ -288,6 +292,44 @@ test('a Factor change and a row back to the group in one Save: one message, and 
   expect(back.eachStudent).toEqual([info.own]);
   expect(await page.evaluate(a => getAssessmentWeight(a), back)).toBe(weight);
 });
+
+for (const which of ['row', 'factor']) {
+  test(`Edit a Copy on scored work, then No to the ${which === 'row' ? 'row’s' : 'Factor’s'} question: nothing is written, not even the copy`, async ({
+    page,
+  }) => {
+    const info = await setUp(page);
+    await page.evaluate(({ aid, own, ids }) => {
+      setRowForEachStudent('sci8', aid, own, true);
+      upsertScore('sci8', ids[0], aid, own, 3, '2026-11-03', 'summative', '');
+    }, info);
+    const count = () => page.evaluate(() => getRubrics('sci8').length);
+    const rubrics = await count();
+    const snap = () =>
+      page.evaluate(id => JSON.stringify([getScores('sci8'), getAssessments('sci8').find(a => a.id === id)]), info.aid);
+    const before = await snap();
+    await editForm(page, info.aid);
+    await page.locator('[data-action="editRubricFromForm"]').click();
+    await page.locator('.af-dialog-card button', { hasText: 'Edit a Copy for' }).click();
+    await page.locator('#rubric-modal [data-action="geSave"]').click();
+    await expect(page.locator('#rubric-modal')).toHaveCount(0);
+    const ticks = page.locator('.af-card-scoring .af-each');
+    if (which === 'row') {
+      await expect(ticks.nth(1)).toHaveAttribute('aria-checked', 'true');
+      await ticks.nth(1).click();
+    } else {
+      await page.fill('#af-weight', '3');
+      await page.locator('#af-weight').blur();
+    }
+    await page.locator('[data-action="saveEditAssess"]').click();
+    const dialog = page.locator('.confirm-overlay');
+    await expect(dialog).toContainText(which === 'row' ? `Grade ${info.names[1]} as a Group?` : 'Change the Factor?');
+    await dialog.locator('.confirm-cancel').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#af-title')).toBeVisible();
+    expect(await count()).toBe(rubrics);
+    expect(await snap()).toBe(before);
+  });
+}
 
 test('Edit a Copy on unscored work: the copy’s criteria keep their ticks', async ({ page }) => {
   const info = await setUp(page);
@@ -450,6 +492,15 @@ for (const [width, height] of [
           JSON.stringify(sizes),
         ).toEqual(sizes.map(() => 1));
         expect(sizes.every(t => Math.abs(t.h - 32) < 0.5)).toBe(true);
+        // Ticked, the name is bolder and wider: both ticked, each still fits one line.
+        await tick(page, info.group).click();
+        await expect(page.locator('.af-each.is-on')).toHaveCount(2);
+        const on = (await check()).sizes;
+        expect(
+          on.map(t => t.lines),
+          JSON.stringify(on),
+        ).toEqual(on.map(() => 1));
+        expect(on.every(t => Math.abs(t.h - 32) < 0.5)).toBe(true);
       }
       if (width === 1440) await shot(page, wide ? 'form-wide-chosen' : 'form-chosen-1440');
     });

@@ -541,6 +541,22 @@ describe('one Undo message for one Save', () => {
     expect(redraw).toHaveBeenCalled();
   });
 
+  it('a Yes to the Factor holds through the save’s later steps, until the save is done or a form opens', () => {
+    const before = structuredClone(stored(LAB));
+    const after = { ...before, weight: 2 };
+    const ask = () => GradeChange.askFirst(CID, before, after, () => {});
+    expect(ask()).toBe(true);
+    showConfirm.mock.calls[0][4]();
+    // The rubric made on the form is saved after the questions, and the save runs again: no second question.
+    expect(ask()).toBe(false);
+    expect(ask()).toBe(false);
+    AssignFormEach.reset(ps);
+    expect(ask()).toBe(true);
+    showConfirm.mock.calls[1][4]();
+    GradeChange.offerUndo(CID, before, before, () => {});
+    expect(ask()).toBe(true);
+  });
+
   it('with no grade-moving change, the row’s Undo shows alone', () => {
     const rowUndo = { text: 'Kid0 Test and Kid1 Test keep their own marks on Simulation.', undo: vi.fn() };
     GradeChange.offerUndo(CID, stored(LAB), stored(LAB), () => {}, rowUndo);

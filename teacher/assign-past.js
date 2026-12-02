@@ -404,12 +404,6 @@
       })
     )
       return;
-    if (
-      _persistPendingFormRubric(function () {
-        saveEditAssess(aid);
-      })
-    )
-      return;
     var assessments = getAssessments(pageState.activeCourse);
     var idx = assessments.findIndex(function (a) {
       return a.id === aid;
@@ -489,6 +483,8 @@
     var retry = saveEditAssess.bind(null, aid);
     if (AssignFormEachSave.askFirst(pageState, before, next, retry)) return;
     if (GradeChange.askFirst(pageState.activeCourse, before, next, retry)) return;
+    // A rubric made on the form goes into the class's rubrics only now, so a No to either question writes nothing.
+    if (_persistPendingFormRubric(retry)) return;
     var edited = JSON.stringify(next) !== JSON.stringify(before);
     if (edited) next.successCriteria = undefined;
     // Read before hideNewForm()/render() replace the form.

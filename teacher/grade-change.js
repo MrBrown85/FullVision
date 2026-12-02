@@ -203,7 +203,10 @@
 
   /* The form's guard, as its other guards: when the save moves grades and
      the teacher has not said yes to this change, ask, and on yes run
-     `retry` (the save again). True when it took over the save. */
+     `retry` (the save again). True when it took over the save. A yes holds
+     through the save's later steps (a rubric made on the form is saved
+     after it, and the save runs again) until the save is done (offerUndo)
+     or a form opens (forget). */
   /** @type {string | null} */
   var _approved = null;
   /** @param {string} cid @param {any} before @param {any} after @param {() => void} retry */
@@ -211,10 +214,7 @@
     var q = formQuestion(cid, before, after);
     if (!q || typeof G.showConfirm !== 'function') return false;
     var said = cid + '|' + (before && before.id) + '|' + q.message;
-    if (_approved === said) {
-      _approved = null;
-      return false;
-    }
+    if (_approved === said) return false;
     G.showConfirm(q.title, q.message, q.ok, 'primary', function () {
       _approved = said;
       retry();
@@ -248,6 +248,7 @@
      Undo undoes both, so neither replaces the other. */
   /** @param {string} cid @param {any} before @param {any} after @param {() => void} redraw @param {{ text: string, undo: () => void } | null} [also] */
   function offerUndo(cid, before, after, redraw, also) {
+    _approved = null;
     var fields = _formFields(cid, before, after);
     if (typeof G.showUndoToast !== 'function') return;
     if (!fields.length) return also && also.text ? G.showUndoToast(also.text, also.undo) : undefined;
@@ -268,6 +269,9 @@
     formQuestion: formQuestion,
     askFirst: askFirst,
     offerUndo: offerUndo,
+    forget: function () {
+      _approved = null;
+    },
     restore: restore,
     termCrossed: termCrossed,
   };
