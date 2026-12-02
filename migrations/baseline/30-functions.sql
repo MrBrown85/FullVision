@@ -3636,6 +3636,23 @@ AS $function$
      where jsonb_array_length(g.kept) > 0;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._term_last_day(p_terms jsonb, p_on date)
+ RETURNS date
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    -- (2026120204) The last day of the reporting term (course.reporting_terms) whose dates hold p_on. Null with
+    -- no day, no terms, or no term holding it. Two terms that both hold it: the lowest number, as the app's
+    -- reportingTermOn reads them. Until End of Term (after_due 'term') closes a piece on this day.
+    select e.ends
+      from jsonb_array_elements(case when jsonb_typeof(p_terms) = 'array' then p_terms else '[]'::jsonb end) t
+     cross join lateral (select public._fv_date(t->>'starts_on') as starts, public._fv_date(t->>'ends_on') as ends) e
+     where e.starts <= p_on and p_on <= e.ends
+     order by case when jsonb_typeof(t->'ordinal') = 'number' then (t->>'ordinal')::numeric end nulls last, e.ends, e.starts
+     limit 1;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text)
  RETURNS void
  LANGUAGE plpgsql
@@ -11982,8 +11999,10 @@ begin
         _bad := 'Counts must be best or latest.';
     elsif jsonb_typeof(p_quiz->'shows') <> 'string' or p_quiz->>'shows' not in ('grade', 'right', 'answers') then
         _bad := 'Shows must be grade, right or answers.';
-    elsif jsonb_typeof(p_quiz->'after_due') <> 'string' or p_quiz->>'after_due' not in ('keep', 'stop', 'until') then
-        _bad := 'After the due date must be keep, stop or until.';
+    -- 2026120204: term = until the last day of the reporting term that holds the piece's due date
+    -- (student_submit._quiz_window); no day is stored with it
+    elsif jsonb_typeof(p_quiz->'after_due') <> 'string' or p_quiz->>'after_due' not in ('keep', 'stop', 'until', 'term') then
+        _bad := 'After the due date must be keep, stop, until or term.';
     elsif (case when p_quiz->>'after_due' = 'until'
                 then jsonb_typeof(p_quiz->'accept_until') <> 'string' or p_quiz->>'accept_until' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                      or not pg_input_is_valid(p_quiz->>'accept_until', 'date')
@@ -12783,9 +12802,11 @@ begin
                                       or p_patch->>'students_send' not in ('nothing', 'photos', 'photos_files')) then
         raise exception 'students_send must be nothing, photos or photos_files' using errcode = '22023';
     end if;
+    -- 2026120204: term = until the last day of the reporting term that holds the due date, worked out when
+    -- read (student_submit._work_window); no day is stored with it
     if p_patch ? 'after_due' and (jsonb_typeof(p_patch->'after_due') <> 'string'
-                                  or p_patch->>'after_due' not in ('keep', 'until', 'stop')) then
-        raise exception 'after_due must be keep, until or stop' using errcode = '22023';
+                                  or p_patch->>'after_due' not in ('keep', 'until', 'stop', 'term')) then
+        raise exception 'after_due must be keep, until, stop or term' using errcode = '22023';
     end if;
     if p_patch ? 'group_work' and (jsonb_typeof(p_patch->'group_work') <> 'string'
                                    or p_patch->>'group_work' not in ('each', 'group')) then
@@ -15419,14 +15440,20 @@ AS $function$
     -- closed are read as _work_window reads Student Work's, from the quiz's own after_due and accept_until.
     select jsonb_build_object(
                'tries', z.tries,
+               -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
+               -- due date, or no term holding it, t.ends is null and the quiz stays open.
                'open', case z.after_due when 'until' then d.today <= z.accept_until
                                         when 'stop' then a.due_date is null or d.today <= a.due_date
+                                        when 'term' then t.ends is null or d.today <= t.ends
                                         else true end,
-               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date end)
+               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date
+                                             when 'term' then t.ends end)
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select case when z.after_due = 'term'
+                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
      where a.id = p_assessment_id and a.course_id = p_course_id and a.score_mode <> 'dibels'
        and a.collab_mode = 'none' and student_submit._listed(a, d.today);
 $function$;
@@ -16354,14 +16381,20 @@ CREATE OR REPLACE FUNCTION student_submit._work_window(p_assessment_id uuid)
 AS $function$
     select jsonb_build_object(
                'listed', student_submit._listed(a, d.today),
-               'closes_on', case a.after_due when 'until' then a.accept_until when 'stop' then a.due_date end,
+               -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
+               -- due date, or no term holding it, t.ends is null and the piece is Keep Accepting.
+               'closes_on', case a.after_due when 'until' then a.accept_until when 'stop' then a.due_date
+                                             when 'term' then t.ends end,
                'open', case a.after_due when 'until' then d.today <= a.accept_until
                                         when 'stop' then a.due_date is null or d.today <= a.due_date
+                                        when 'term' then t.ends is null or d.today <= t.ends
                                         else true end,
                'late', a.due_date is not null and d.today > a.due_date)
       from assessment a
       join course c on c.id = a.course_id
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select case when a.after_due = 'term'
+                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
      where a.id = p_assessment_id;
 $function$;
 

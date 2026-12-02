@@ -57,7 +57,7 @@ table public.assessment (rls on)
   self_groups text not null default 'no'::text
   self_group_max integer
   constraint assessment_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
-  constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text])))
+  constraint assessment_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'until'::text, 'stop'::text, 'term'::text])))
   constraint assessment_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.category(id) ON DELETE SET NULL
   constraint assessment_collab_mode_check CHECK ((collab_mode = ANY (ARRAY['none'::text, 'pairs'::text, 'groups'::text])))
   constraint assessment_core_competency_ids_check CHECK ((core_competency_ids <@ ARRAY['COM'::text, 'COL'::text, 'CT'::text, 'CRT'::text, 'PPI'::text, 'PAR'::text, 'SAR'::text]))
@@ -1038,7 +1038,7 @@ table public.quiz (rls on)
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
   constraint quiz_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
-  constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text])))
+  constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text, 'term'::text])))
   constraint quiz_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
   constraint quiz_counts_check CHECK ((counts = ANY (ARRAY['best'::text, 'latest'::text])))
   constraint quiz_pkey PRIMARY KEY (assessment_id)
@@ -2220,6 +2220,7 @@ function public._team_plan(p_before jsonb, p_asked jsonb, p_graded text[]) retur
 function public._team_same(p_a jsonb, p_b jsonb) returns boolean
 function public._team_sync(p_assessment_id uuid) returns void security definer
 function public._team_without(p_lists jsonb, p_ids text[]) returns jsonb
+function public._term_last_day(p_terms jsonb, p_on date) returns date
 function public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) returns void security definer
 function public._touch_course_sync_cursor(p_course_id uuid, p_bucket text) returns void security definer
 function public._touch_course_sync_cursor_from_trigger() returns trigger security definer

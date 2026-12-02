@@ -572,6 +572,56 @@ describe('the class’s and an assessment’s settings', () => {
   });
 });
 
+describe('Until End of Term (2026120204)', () => {
+  it('is sent as after_due term with no day, from Keep Accepting and from Until a day', async () => {
+    srv.assessments.push({
+      id: WEEK1,
+      students_send: 'photos',
+      after_due: 'until',
+      accept_until: '2026-09-30',
+      group_work: 'each',
+      students_see_markup: true,
+    });
+    await openClass();
+    // As the server does: the patch is stored, a day is kept only with Until, and the stored row is the answer.
+    fake.on('set_assessment_student_work', p => {
+      const row = srv.assessments.find(a => a.id === p.p_assessment_id);
+      Object.assign(row, p.p_patch);
+      if (row.after_due !== 'until') row.accept_until = null;
+      return { data: Object.assign({}, row), error: null };
+    });
+    for (const aid of [CAUSES, WEEK1]) {
+      // The form still holds Until's day when the choice changes: it is not sent.
+      const w = Object.assign({}, getAssessmentStudentWork(CID, aid), {
+        after_due: 'term',
+        accept_until: '2026-09-30',
+      });
+      expect(saveAssessmentStudentWork(CID, aid, w)).toEqual({ ok: true });
+      expect(getAssessmentStudentWork(CID, aid)).toMatchObject({ after_due: 'term', accept_until: null });
+    }
+    await quiet();
+    expect(callsTo('set_assessment_student_work').map(p => [p.p_assessment_id, p.p_patch])).toEqual([
+      [CAUSES, { after_due: 'term' }],
+      [WEEK1, { after_due: 'term' }],
+    ]);
+    expect(getAssessmentStudentWork(CID, WEEK1)).toMatchObject({ after_due: 'term', accept_until: null });
+  });
+
+  it('a piece the server holds as term is read as term, and saving it unchanged sends nothing', async () => {
+    srv.assessments[0].after_due = 'term';
+    await openClass();
+    const w = getAssessmentStudentWork(CID, CAUSES);
+    expect(w).toMatchObject({ after_due: 'term', accept_until: null });
+    expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
+    // Another setting changed alone: only that setting is sent, and the choice stays.
+    expect(saveAssessmentStudentWork(CID, CAUSES, Object.assign({}, w, { students_see_markup: false }))).toEqual({
+      ok: true,
+    });
+    await quiet();
+    expect(callsTo('set_assessment_student_work').map(p => p.p_patch)).toEqual([{ students_see_markup: false }]);
+  });
+});
+
 describe('Add Work', () => {
   it('starts, uploads each page and thumbnail to the path named, then hands them in, in order', async () => {
     await openClass();
