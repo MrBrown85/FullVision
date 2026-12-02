@@ -1,0 +1,76 @@
+// @ts-check
+/* ── assign-calendar-form.js — a bar's form, in view ───────────────────
+   A click on a calendar bar opens its assessment's form (data-action
+   editAssess, as Open does in Bulk Edit). The form's place is at the top of
+   the calendar, which can be far above the bar clicked, so the form is
+   brought into view under the top bar with the keyboard in its title; when
+   it closes (Cancel, Save Changes, Assign) the keyboard goes back to the
+   bar, or to the month's name when the bar is no longer drawn.
+
+   assign-calendar.js calls click() after the page has answered a click
+   (its listener is added after the page's) and drawn() each time it draws. */
+/** @type {any} */ (window).AssignCalendarForm = (function () {
+  'use strict';
+
+  /** The bar whose form is open, by its data-acal-f. @type {string | null} */
+  var _from = null;
+
+  function _form() {
+    return /** @type {HTMLElement | null} */ (document.getElementById('new-assess-form'));
+  }
+  function _open() {
+    var f = _form();
+    return !!f && f.style.display !== 'none' && !!f.querySelector('#af-title');
+  }
+
+  /* The form's top just under the top bar, in whatever scrolls it. */
+  /** @param {HTMLElement} form */
+  function _intoView(form) {
+    form.scrollIntoView({ block: 'start' });
+    var bar = document.getElementById('page-toolbar-mount');
+    var under = bar ? bar.getBoundingClientRect().bottom : 0;
+    var gap = form.getBoundingClientRect().top - under - 12;
+    if (gap >= 0) return;
+    for (var el = form.parentElement; el; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+        el.scrollTop += gap;
+        return;
+      }
+    }
+    window.scrollBy(0, gap);
+  }
+
+  /* The keyboard back where the form was opened from. */
+  function _back() {
+    var key = _from;
+    _from = null;
+    var el =
+      (key && /** @type {HTMLElement | null} */ (document.querySelector('[data-acal-f="' + CSS.escape(key) + '"]'))) ||
+      /** @type {HTMLElement | null} */ (document.querySelector('.acal-top [data-acal="today"]'));
+    if (el) el.focus({ preventScroll: false });
+  }
+
+  /** @param {HTMLElement} t the element clicked */
+  function click(t) {
+    var bar = /** @type {HTMLElement | null} */ (t.closest('.acal-bar'));
+    if (bar && _open()) {
+      _from = bar.dataset.acalF || null;
+      var form = /** @type {HTMLElement} */ (_form());
+      _intoView(form);
+      var title = /** @type {HTMLElement | null} */ (form.querySelector('#af-title'));
+      if (title) title.focus({ preventScroll: true });
+      return;
+    }
+    if (_from && !_open()) _back();
+  }
+
+  // The calendar is being drawn: once it is in, a closed form hands the keyboard back.
+  function drawn() {
+    if (!_from) return;
+    queueMicrotask(function () {
+      if (_from && !_open() && document.querySelector('.acal-page')) _back();
+    });
+  }
+
+  return { click: click, drawn: drawn };
+})();
