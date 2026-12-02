@@ -11,7 +11,7 @@ window.AssignAudioPlay = (function () {
   var M = W.AssignAudioModel;
 
   /** @typedef {{ key:string, cid:string, aid:string, sid:string, rec:any, p:any, total:number, at:number,
-   *    playing:boolean, rels:(() => void)[] }} Entry */
+   *    playing:boolean, rels:(() => void)[], limit:number | null }} Entry */
   /** @type {Record<string, Entry>} */
   var entries = {};
   /** @type {{ cid:string, aid:string, list:{ sid:string, rec:any }[], i:number } | null} */
@@ -57,6 +57,8 @@ window.AssignAudioPlay = (function () {
       at: 0,
       playing: false,
       rels: rels,
+      // The piece's Maximum Length, for "8:57 (3:57 over)" (shared/recording-over.js).
+      limit: W.RecordingOver ? W.RecordingOver.limit(cid, aid, rec) : null,
     };
     p.on('time', function (/** @type {number} */ ms) {
       e.at = ms;
@@ -164,7 +166,7 @@ window.AssignAudioPlay = (function () {
       play.innerHTML = e.playing ? W.AssignAudio.ICON.pause : W.AssignAudio.ICON.play;
     }
     var time = row.querySelector('.aa-time');
-    var words = M.timeText(e.at, e.total);
+    var words = M.timeText(e.at, e.total, e.limit);
     if (time && time.textContent !== words) time.textContent = words;
     var rt = row.querySelector('.aa-rate');
     if (rt) rt.textContent = rate + '×';

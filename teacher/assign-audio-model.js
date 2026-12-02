@@ -18,10 +18,15 @@ window.AssignAudioModel = (function () {
     return 'Grade Submissions' + (t ? ' · ' + t : '');
   }
 
-  /** "3:02 / 8:57". @param {number} at @param {number} total */
-  function timeText(at, total) {
-    var M = /** @type {any} */ (window).RecordingModel;
-    return M.fmt(at) + ' / ' + M.fmt(total);
+  /** "3:02 / 8:57", or "3:02 / 8:57 (3:57 over)" past the piece's Maximum Length (shared/recording-over.js).
+      @param {number} at @param {number} total @param {number | null} [limit] */
+  function timeText(at, total, limit) {
+    var W = /** @type {any} */ (window);
+    return (
+      W.RecordingModel.fmt(at) +
+      ' / ' +
+      (W.RecordingOver ? W.RecordingOver.words(total, limit || null) : W.RecordingModel.fmt(total))
+    );
   }
 
   /** What else came in beside a recording: photos, a PDF, links, writing. @param {any} sub */

@@ -30,6 +30,11 @@ describe('the listening time', () => {
   });
   it('reads "3:02 / 8:57"', () => {
     expect(M().timeText(182000, 537000)).toBe('3:02 / 8:57');
+    expect(M().timeText(182000, 537000, null)).toBe('3:02 / 8:57');
+  });
+  it('past the Maximum Length, the total says how far over', () => {
+    expect(M().timeText(182000, 537000, 300000)).toBe('3:02 / 8:57 (3:57 over)');
+    expect(M().timeText(182000, 537000, 600000)).toBe('3:02 / 8:57');
   });
 });
 

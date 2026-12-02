@@ -63,7 +63,7 @@ window.MGradeAudio = (function () {
     var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
     var rec = on() && sub && cid ? recOf(cid, String(sub.assessment_id), String(sub.enrollment_id)) : null;
     if (!rec) return text;
-    var head = 'Recording · ' + window.RecordingModel.fmt(window.RecordingModel.total(rec.parts));
+    var head = 'Recording · ' + window.RecordingOver.length(cid, String(sub.assessment_id), rec);
     return n > 0 || (sub && sub.writing) ? head + ' · ' + text : head;
   }
 
@@ -102,7 +102,7 @@ window.MGradeAudio = (function () {
 
   // html-safe: described above; the wave and its pins are MGradeAudioWave's
   function cardHtml(s) {
-    var total = window.RecordingModel.fmt(s.total);
+    var total = window.RecordingOver.words(s.total, window.RecordingOver.limit(s.cid, s.aid, s.rec));
     return (
       '<div class="m-ra-parts" role="group" aria-label="Parts">' +
       partsHtml(s, -1) +

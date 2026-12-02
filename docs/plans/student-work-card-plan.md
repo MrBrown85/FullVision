@@ -102,6 +102,6 @@ Order: #2209, then D1 (migration applied on Colin's OK), then F1 and F2 (one pul
 
 1. **Existing "Each Student" group pieces.** Decided (Colin, Dec 2: "Yes, switch them"): group work is always shared. Live had four group pieces still stored as `each`, none taking work and none with a send; they were set to `group` on Dec 2 (`group_pieces_shared`, applied through Supabase). No group or pair piece is `each` now.
 2. **The student page's line** for Photos and Files without Text Editor. Decided (Colin, Dec 2): "Send photos or a PDF. Made it in Word, PowerPoint or Google? Save it as a PDF first." It shows only for those ticks, where Word files are not taken.
-3. **Does a recording stop at Maximum Length, or only warn?** Today the number is a target ("About How Long?") and the student page shows it as one.
+3. **Does a recording stop at Maximum Length, or only warn?** Decided (Colin, Dec 2: "Yes, warn only"): it warns and never stops; the teacher sees how far over (`docs/decisions/2026-12-02-recording-length-warns.md`).
 4. **The groups switch on a piece that takes no work.** Students make their own groups only from the send block, so F2 shows the switch only when the Student Work answer is Yes. He may want it always.
 5. **`term` shown as a date** (the orchestrator's call above) until he says otherwise.
