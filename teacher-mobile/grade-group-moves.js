@@ -6,7 +6,7 @@
    so it asks first, naming what moves, and the toast after it offers Undo (Colin, Nov 16). Taking a member apart
    moves no mark and asks nothing. When the data layer refuses because the piece's rubric is not loaded, a toast
    says so. The rows themselves are drawn by grade-group-rows.js; the writes go through the Grader
-   (shared/grader.js, shared/grader-group-rows.js). */
+   (shared/grader.js, Grader.apartOnRow on a row). */
 /** @type {any} */ (window).MGroupMoves = (function () {
   'use strict';
 

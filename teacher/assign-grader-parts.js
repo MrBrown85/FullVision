@@ -814,7 +814,7 @@
     var first = displayNameFirst(st);
     showConfirm(
       'Back to Group Grade?',
-      first + '’s own levels, comments and Overall Comment will be replaced by ' + collabGroupLabel(group) + '’s.',
+      GraderRowBack.backWords(cid, a, first, collabGroupLabel(group), sid),
       'Back to Group Grade',
       'primary',
       done,
@@ -856,7 +856,6 @@
     });
     return out;
   }
-  var _COUNT_WORDS = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 
   /* One member as a row of Students in This Group (TGroupGrade): the
      name, "Same as group" (or what was changed for them) at the right,
@@ -910,7 +909,7 @@
       '<span class="grader-member-name">' +
       name +
       '</span>' +
-      '<p class="grader-member-same">Same as group</p>' +
+      GraderGroupRows.sameHtml(cid, a, sid) +
       statusHtml +
       '<button type="button" class="grader-member-more" data-grader="member-menu" data-sid="' +
       sid +
@@ -964,12 +963,7 @@
         '<h2 class="grader-members-title" id="grader-members-title">' +
         (view.group.kind === 'pair' ? 'Students in This Pair' : 'Students in This Group') +
         '</h2>' +
-        '<p class="grader-members-hint">' +
-        esc(
-          (n === 2 ? 'One grade for both' : 'One grade for all ' + (_COUNT_WORDS[n] || n)) +
-            '. Change one student only when their part was different.',
-        ) +
-        '</p>' +
+        GraderGroupRows.hintHtml(cid, a, n) +
         '<div class="grader-members-grid">' +
         view.members
           .map(function (m) {
@@ -1081,7 +1075,7 @@
     if (own) _refreshGraderRevision(dialog, cid, a, own);
     _refreshGraderWas(dialog, cid, a, own ? sid : null);
     if (pageState._grader.workShell) {
-      _refreshGraderWorkLine(dialog, cid, a, sid);
+      _refreshGraderWorkLine(dialog, cid, a, GraderGroupRows.workSid(pageState));
       _graderShortLevels(dialog);
     }
     // To Return, Returned and All, and Return N Graded (S1-F2). It draws
@@ -1097,8 +1091,8 @@
     pill.className = 'grader-grade' + (grade.tone ? ' tone-' + grade.tone : '');
     // A DIBELS benchmark has no grade: its footer shows the ORF and Maze levels.
     var dibels = isDibelsScored(a);
-    foot.querySelector('.grader-grade-label').hidden = dibels;
-    pill.hidden = dibels;
+    foot.querySelector('.grader-grade-label').hidden = dibels || !!(view && GraderGroupRows.on(cid, a));
+    pill.hidden = dibels || !!(view && GraderGroupRows.on(cid, a)); // rows split: each member's is in the card
     var levels = foot.querySelector('.grader-dibels-levels');
     if (dibels) {
       if (!levels) {

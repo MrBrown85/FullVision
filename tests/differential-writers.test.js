@@ -39,10 +39,6 @@ function exportedNames() {
   const grader = readFileSync(ROOT + 'shared/grader.js', 'utf8');
   const exported = grader.slice(grader.lastIndexOf('\n  return {'));
   for (const m of exported.matchAll(/^\s+([A-Za-z]\w*):/gm)) names.add('Grader.' + m[1]);
-  // Actions added to the Grader from a file of their own (shared/grader-group-rows.js).
-  for (const f of readdirSync(ROOT + 'shared').filter(f => /^grader-.*\.js$/.test(f)))
-    for (const m of readFileSync(ROOT + 'shared/' + f, 'utf8').matchAll(/^\s+G\.([A-Za-z]\w*) = function/gm))
-      names.add('Grader.' + m[1]);
   return names;
 }
 

@@ -78,8 +78,6 @@ const EXEMPT = new Set([
   'shared/data-profile-summaries.js',
   'shared/data-courses-terms.js',
   'shared/grader.js',
-  // grader.js's actions for one member apart on one row, in a file of their own (G4)
-  'shared/grader-group-rows.js',
   'shared/seed-data.js',
 ]);
 

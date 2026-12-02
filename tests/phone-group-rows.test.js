@@ -1,7 +1,7 @@
 /**
  * The phone grader on group work graded two ways (G4 of docs/plans/graded-for-plan.md): what a group's card draws
  * (teacher-mobile/grade-group-rows.js), why Missing and Excused can't be picked (grade-group-moves.js), and the
- * Grader's row actions (shared/grader-group-rows.js) with the real writer. The screen itself, its menus, the
+ * Grader's row action (Grader.apartOnRow in shared/grader.js) with the real writer. The screen itself, its menus, the
  * question and Undo are walked in e2e/phone-group-rows.spec.js.
  */
 import './setup-mobile.js';

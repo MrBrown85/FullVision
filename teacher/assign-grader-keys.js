@@ -220,10 +220,11 @@
     // Group work shows the group: its grade is drawn from (and saved for)
     // the member it copies from, so that member is the focus.
     var view = _graderGroupView(cid, a, st.id);
-    if (view && view.source !== st.id) {
-      pageState.focusStudentId = view.source;
+    var lead = GraderGroupRows.lead(cid, a, view); // the source, or with rows split one with the group on every row
+    if (view && lead !== st.id) {
+      pageState.focusStudentId = lead;
       st = getStudents(cid).find(function (x) {
-        return x.id === view.source;
+        return x.id === lead;
       });
     }
     _graderWorkStudentChanged();
@@ -231,7 +232,9 @@
     _drawGraderHead(_graderPart(dialog, 'head'), cid, a, st, view);
     pageState._grader.source = view ? view.source : null;
     _drawGraderPanel(_graderPart(dialog, 'panel'), cid, a, st);
-    if (work) _drawGraderWork(dialog, cid, a, st, view);
+    GraderGroupRows.draw(dialog, pageState, cid, a, view); // rows split: a grid per row graded for each student
+    var shown = GraderGroupRows.workView(pageState, cid, a, st, view); // and the chosen member's own pages
+    if (work) _drawGraderWork(dialog, cid, a, shown.st, shown.view);
     _refreshGraderReflection(dialog, cid, a, st);
     _refreshGraderChrome();
   }
