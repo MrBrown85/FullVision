@@ -254,7 +254,10 @@ afterEach(() => {
 
 describe('the way in and out', () => {
   it('a calendar left open opens again with the page, and is kept on the device', async () => {
-    openAssignments(seedWith({}, () => AssignCalendar.setOn(true)), CID);
+    openAssignments(
+      seedWith({}, () => AssignCalendar.setOn(true)),
+      CID,
+    );
     await settled();
     expect(localStorage.getItem('fv-assign-calendar')).toBe('1');
     expect(document.querySelector('#main .acal-page')).not.toBeNull();

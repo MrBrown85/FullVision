@@ -50,7 +50,7 @@
   function toggleUndated(cid) {
     var was = _K().undatedHidden(cid);
     _K().setUndatedHidden(cid, !was);
-    _E().push(was ? 'Showing Pieces With No Due Date.' : 'Hid Pieces With No Due Date.', function () {
+    _E().push(was ? 'Showing the pieces with no due date again.' : 'Hid the pieces with no due date.', function () {
       _K().setUndatedHidden(cid, was);
     });
   }
