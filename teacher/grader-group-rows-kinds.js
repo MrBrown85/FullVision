@@ -4,10 +4,9 @@
    - the columns: the four levels (a rubric with no columns of its own, a Single-Point rubric, competencies), each
      with − | +; or a rubric's own columns (Six-Point and the like, shared/rubric-scale.js), stored as the level and
      ± each counts as, with no − | + of their own, as the grader's own buttons do;
-   - an Advanced Rubric's checklist for the member chosen, their own ticks (stored per student as today), a tick
-     moving their level as the grader's checklist does (RubricChecks.levelAfterTick);
-   - a Single-Point rubric's own marks for each member: Work On and Went Beyond.
-   Every write goes through Grader. */
+   - an Advanced Rubric's checklist for one member, their own ticks (stored per student as today), a tick moving
+     their level as the grader's checklist does (RubricChecks.levelAfterTick).
+   The comment boxes are grader-group-rows-notes.js's. Every write goes through Grader. */
 /** @type {any} */ (window).GraderRowKinds = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
@@ -124,82 +123,14 @@
     return true;
   }
 
-  /* ── A Single-Point rubric's marks, for each member ─────────── */
-
-  /* Work On and Went Beyond for each member, on their sheet and page only. */
-  // html-safe: names and comments through esc; ids are ours
-  function singleNotesHtml(cid, a, crit, members) {
-    var box = function (/** @type {any} */ st, /** @type {string} */ kind, /** @type {string} */ text) {
-      var word = kind === 'work' ? 'Work On' : 'Went Beyond';
-      return (
-        '<textarea class="grdt-note gf-note" rows="1" data-gr-note="' +
-        kind +
-        '" data-sid="' +
-        st.id +
-        '" data-row="' +
-        esc(crit.id) +
-        '" aria-label="' +
-        esc(word + ' for ' + displayNameWithLast(st)) +
-        '" placeholder="' +
-        esc('Only on ' + displayNameFirst(st) + '’s sheet and page') +
-        '">' +
-        esc(text || '') +
-        '</textarea>'
-      );
-    };
-    return (
-      '<div class="gf-notes is-single"><span aria-hidden="true"></span>' +
-      '<span class="grsp-note-label is-work"><span class="grsp-dot" aria-hidden="true"></span>Work On</span>' +
-      '<span class="grsp-note-label is-beyond"><span class="grsp-dot" aria-hidden="true"></span>Went Beyond</span>' +
-      members
-        .map(function (/** @type {string} */ m) {
-          var st = W.GraderGroupRows.student(cid, m);
-          if (!st) return '';
-          return (
-            '<span class="gf-notes-name">' +
-            esc(displayNameWithLast(st)) +
-            '</span>' +
-            box(st, 'work', getRubricCriterionComment(cid, m, a.id, crit)) +
-            box(st, 'beyond', getRubricCriterionBeyond(cid, m, a.id, crit))
-          );
-        })
-        .join('') +
-      '</div>'
-    );
-  }
-
-  /* A member's own comment box left: saved when it changed. `kind` is own (a criterion's line of their own), tag (a
-     competency's comment), work or beyond (a Single-Point rubric's). */
-  function saveNote(cid, a, sid, rowId, kind, text) {
-    var crit = _rubricCriterionById(cid, a, rowId);
-    var was =
-      kind === 'tag'
-        ? getTagComment(cid, sid, a.id, rowId)
-        : !crit
-          ? ''
-          : kind === 'work'
-            ? getRubricCriterionComment(cid, sid, a.id, crit)
-            : kind === 'beyond'
-              ? getRubricCriterionBeyond(cid, sid, a.id, crit)
-              : getRubricCriterionOwn(cid, sid, a.id, crit);
-    if (text === String(was || '').trim() || (kind !== 'tag' && !crit)) return false;
-    if (kind === 'tag') Grader.setCompetencyComment(cid, sid, a.id, rowId, text);
-    else if (kind === 'work') Grader.setCriterionComment(cid, sid, a.id, rowId, text);
-    else if (kind === 'beyond') Grader.setWentBeyond(cid, sid, a.id, rowId, text);
-    else Grader.setCriterionOwn(cid, sid, a.id, rowId, text);
-    return true;
-  }
-
   return {
     checklistHtml: checklistHtml,
     checksChip: checksChip,
     cols: cols,
     keyOf: keyOf,
     now: now,
-    saveNote: saveNote,
     scaled: scaled,
     single: single,
-    singleNotesHtml: singleNotesHtml,
     tick: tick,
     write: write,
   };

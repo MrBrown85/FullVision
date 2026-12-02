@@ -814,7 +814,7 @@
     var first = displayNameFirst(st);
     showConfirm(
       'Back to Group Grade?',
-      GraderRowActs.backWords(cid, a, first, collabGroupLabel(group)),
+      GraderRowBack.backWords(cid, a, first, collabGroupLabel(group), sid),
       'Back to Group Grade',
       'primary',
       done,

@@ -44,7 +44,15 @@ const entry = (tagId, score, extra) => ({
 });
 const GROUP_MARK = { critNote: 'Clear steps for the group.', critBeyond: 'Ran a second trial.' };
 
-function seed(jordanOwn) {
+const K_SIM = U(46);
+
+/* `jordanOwn`: what Jordan holds on Simulation besides his Developing; `opts.jordan` his level there (0 for none),
+   `opts.group` the group's mark (Priya's and Liam's), `opts.ticks` the class's ticked boxes, `opts.apart` who is apart
+   on which rows. */
+function seed(jordanOwn, opts = {}) {
+  const group = opts.group === undefined ? entry(SIM, 3, GROUP_MARK) : opts.group;
+  const mine =
+    opts.jordan === 0 ? (jordanOwn ? [entry(SIM, 0, jordanOwn)] : []) : [entry(SIM, opts.jordan || 2, jordanOwn)];
   return () =>
     seedClass(CID, {
       students: [
@@ -74,7 +82,13 @@ function seed(jordanOwn) {
           name: 'Jigsaw',
           criteria: [
             { id: NOTES, name: 'Notes and Highlights', tagIds: [T1], levels: {} },
-            { id: SIM, name: 'Simulation', tagIds: [T2], levels: {} },
+            {
+              id: SIM,
+              name: 'Simulation',
+              tagIds: [T2],
+              levels: {},
+              checks: [{ id: K_SIM, level: 3, label: 'Takes part' }],
+            },
           ],
         },
       ],
@@ -89,14 +103,15 @@ function seed(jordanOwn) {
           collaboration: 'group',
           groups: [[PRIYA, JORDAN, LIAM]],
           eachStudent: [NOTES],
-          apart: { [JORDAN]: [SIM] },
+          apart: opts.apart || { [JORDAN]: [SIM] },
         },
       ],
       scores: {
-        [PRIYA]: [entry(NOTES, 3), entry(SIM, 3, GROUP_MARK)],
-        [JORDAN]: [entry(NOTES, 4), entry(SIM, 2, jordanOwn)],
-        [LIAM]: [entry(NOTES, 2), entry(SIM, 3, GROUP_MARK)],
+        [PRIYA]: [entry(NOTES, 3)].concat(group ? [group] : []),
+        [JORDAN]: [entry(NOTES, 4)].concat(mine),
+        [LIAM]: [entry(NOTES, 2)].concat(group ? [group] : []),
       },
+      rubricChecks: opts.ticks || {},
     });
 }
 
@@ -161,5 +176,71 @@ describe('Back to Group Grade on a row, then Undo', () => {
     backThenUndo(own);
     expect(localRow()).toEqual({ value: 2, comment: own.critNote, beyond: own.critBeyond });
     expect(serverRow(session.sent(), own)).toEqual({ value: 2, comment: own.critNote, beyond: own.critBeyond });
+  });
+});
+
+describe('what Back to Group Grade on a row says it moves (the phone says the same)', () => {
+  afterEach(() => {
+    clearClass(CID);
+    localStorage.clear();
+  });
+  const says = (jordanOwn, opts) => {
+    seed(jordanOwn, opts)();
+    return GraderRowBack.sentence(CID, _assessmentById(CID, LAB), JORDAN, SIM);
+  };
+  const tick = sids => Object.fromEntries(sids.map(s => [s + ':' + LAB, [K_SIM]]));
+
+  it('a level, and the comment and Went Beyond he takes', () => {
+    expect(says(undefined)).toBe(
+      'Jordan’s Developing on Simulation becomes Group 1’s Proficient. Jordan takes Group 1’s comment there. ' +
+        'Jordan takes Group 1’s Went Beyond note there.',
+    );
+  });
+  it('his own comment and Went Beyond replaced', () => {
+    expect(says({ critNote: 'Mine.', critBeyond: 'Also mine.' })).toBe(
+      'Jordan’s Developing on Simulation becomes Group 1’s Proficient. Jordan’s comment there is replaced by Group 1’s. ' +
+        'Jordan’s Went Beyond note there is replaced by Group 1’s.',
+    );
+  });
+  it('the same level: only his comment and Went Beyond, cleared when the group has none', () => {
+    expect(says({ critNote: 'Mine.', critBeyond: 'Also mine.' }, { jordan: 3, group: entry(SIM, 3) })).toBe(
+      'Jordan’s comment on Simulation is cleared, as Group 1 has none. ' +
+        'Jordan’s Went Beyond note there is cleared, as Group 1 has none.',
+    );
+  });
+  it('only the ticked boxes', () => {
+    expect(says(undefined, { jordan: 3, group: entry(SIM, 3), ticks: tick([PRIYA, LIAM]) })).toBe(
+      'Jordan’s ticked boxes on Simulation become Group 1’s.',
+    );
+    expect(says(undefined, { jordan: 3, group: entry(SIM, 3), ticks: tick([JORDAN]) })).toBe(
+      'Jordan’s ticked boxes on Simulation are cleared, as Group 1 has none.',
+    );
+  });
+  it('no level of his own: he takes the group’s', () => {
+    expect(says(undefined, { jordan: 0, group: entry(SIM, 3) })).toBe(
+      'Jordan takes Group 1’s Proficient on Simulation.',
+    );
+  });
+  it('the group has a comment but no level: his level is cleared', () => {
+    expect(says(undefined, { group: entry(SIM, 0, { critNote: 'Group words.' }) })).toBe(
+      'Jordan’s Developing on Simulation is cleared, as Group 1 has no level there. Jordan takes Group 1’s comment there.',
+    );
+  });
+  it('nothing moves: not asked', () => {
+    expect(says(GROUP_MARK, { jordan: 3 })).toBe('');
+  });
+  it('the whole-student Back to Group Grade names the rows he is apart on', () => {
+    seed(undefined)();
+    const a = _assessmentById(CID, LAB);
+    expect(GraderRowBack.backWords(CID, a, 'Jordan', 'Group 1', JORDAN)).toBe(
+      'Jordan’s levels and comments on the group’s rows, and Overall Comment, will be replaced by Group 1’s. ' +
+        'Rows graded for each student, and Simulation, where Jordan is graded separately, stay Jordan’s own.',
+    );
+    expect(GraderRowBack.backWords(CID, a, 'Priya', 'Group 1', PRIYA)).toBe(
+      'Jordan’s levels and comments on the group’s rows, and Overall Comment, will be replaced by Group 1’s. '.replace(
+        'Jordan',
+        'Priya',
+      ) + 'Rows graded for each student stay Priya’s own.',
+    );
   });
 });

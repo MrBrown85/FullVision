@@ -127,7 +127,7 @@ test('GraderMarked: a grid for the row Graded Individually, each member’s own 
   const dialog = await openGroup(page);
   await expect(dialog.locator('.grader-student')).toHaveText('Group 2');
   const grid = dialog.locator(`.grdt-crit[data-critid="${info.notes}"] .gf-grid`);
-  await expect(grid).toHaveAttribute('role', 'grid');
+  await expect(grid).toHaveAttribute('role', 'table');
   await expect(grid).toHaveAttribute('aria-label', 'Notes and Highlights, Graded Individually');
   await expect(grid.locator('.gf-grid-head')).toHaveText(['Emerging', 'Developing', 'Proficient', 'Extending']);
   await expect(grid.locator('.gf-name')).toHaveText(['Priya Kaur', 'Jordan Kim', 'Liam Chen']);
@@ -353,6 +353,12 @@ test('GraderAway: a member away for the group part has a blank line, and an over
 
 test('GraderNoWork: choosing a member shows their own pages, or Not In and Add Work for them', async ({ page }) => {
   const info = await setUp(page, { noWork: ['st4'] });
+  // Due long ago: today's chip for no work would say so many days late.
+  await page.evaluate(LAB => {
+    const list = getAssessments('sci8');
+    list.find(x => x.id === LAB).dueDate = '2026-01-05';
+    saveAssessments('sci8', list);
+  }, LAB);
   const dialog = await openGroup(page);
   await expect(dialog.locator('.grader-work-line')).toContainText('Sent by Priya K.');
   await line(dialog, 'st10', info.notes).locator('.gf-who').click();
@@ -361,6 +367,8 @@ test('GraderNoWork: choosing a member shows their own pages, or Not In and Add W
   await line(dialog, 'st4', info.notes).locator('.gf-who').click();
   await expect(line(dialog, 'st4', info.notes).locator('.gf-who')).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.locator('.grader-work-line')).toContainText('Not In');
+  // The group has sent: his own Not In, never Late (any member can send; Late is each student's own).
+  await expect(dialog.locator('.grader-work-line .grader-chip.is-late')).toHaveCount(0);
   await expect(dialog.locator('.grader-addwork-title').first()).toHaveText('Add Work for Liam Chen');
   // Grade From Paper would set the group's rows too: not offered here.
   await expect(dialog.locator('.grader-setto')).toHaveCount(0);
@@ -420,6 +428,26 @@ for (const face of ['page', 'wide']) {
       }
       expect(fit.headsFit).toBe(true);
       await shot(page, face === 'wide' ? name + '-wide' : name);
+      if (face === 'wide' && sid === 'st27') {
+        // At 1280 × 900 the row's ⋯ menu stays in view: every item can be clicked, none under the Overall Comment.
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const sim = dialog.locator(`.grdt-crit[data-critid="${info.sim}"]`);
+        await sim.locator('[data-gr="row-menu"]').click();
+        const items = sim.locator('.gf-menu [role="menuitem"]');
+        await expect(items).toHaveCount(6);
+        const hidden = await items.evaluateAll(
+          els =>
+            els.filter(el => {
+              const r = el.getBoundingClientRect();
+              const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return !at || !el.contains(at);
+            }).length,
+        );
+        expect(hidden).toBe(0);
+        await shot(page, 'GraderSixMenu-wide');
+        await page.keyboard.press('Escape');
+        await page.setViewportSize({ width: 1440, height: 1000 });
+      }
       await page.keyboard.press('Escape');
       await expect(page.locator('#grader-overlay')).toHaveCount(0);
     }
@@ -610,4 +638,176 @@ test('GraderSinglePoint: a Single-Point rubric’s row Graded Individually has t
   await expect(sim.locator('.grsp-note')).not.toHaveCount(0);
   await expect(sim.locator('.grsp-standard [data-gr="row-menu"]')).toBeVisible();
   await shot(page, 'GraderSinglePoint');
+});
+
+/* Every member apart on some row, so nobody is with the group on every row: `apart` is sid → rows. */
+async function apartOn(page, apart) {
+  await page.evaluate(
+    ({ LAB, apart }) => {
+      Object.keys(apart).forEach(sid => apart[sid].forEach(row => Grader.apartOnRow('sci8', LAB, sid, row, true)));
+    },
+    { LAB, apart },
+  );
+}
+const comments = (page, sids, crit) =>
+  page.evaluate(
+    ({ LAB, sids, crit }) => {
+      const a = _assessmentById('sci8', LAB);
+      const c = _rubricCriterionById('sci8', a, crit);
+      return sids.map(sid => getRubricCriterionComment('sci8', sid, LAB, c) || '');
+    },
+    { LAB, sids, crit },
+  );
+
+test('GraderAllApart: with nobody with the group on every row, a group’s row is graded for the group, never the member apart', async ({
+  page,
+}) => {
+  const info = await setUp(page, { each: false, advanced: true });
+  await page.evaluate(
+    ({ LAB, notes }) => ['st9', 'st10', 'st4'].forEach(s => Grader.setLevel('sci8', s, LAB, notes, 2, 0)),
+    {
+      LAB,
+      notes: info.notes,
+    },
+  );
+  // Priya apart on Simulation; Jordan and Liam on Notes and Highlights.
+  await apartOn(page, { st9: [info.sim], st10: [info.notes], st4: [info.notes] });
+  const dialog = await openGroup(page);
+  const sim = dialog.locator(`.grdt-crit[data-critid="${info.sim}"]`);
+  await expect(sim).toHaveClass(/gf-lead-apart/);
+  await expect(sim.locator('.gf-grid[aria-label="Simulation, Graded for the Group"] .gf-name')).toHaveText(['Group 2']);
+  // By key: ↓ from the row above onto the card, then 1: the group's (Jordan's and Liam's), not Priya's own.
+  await dialog.locator(`.grdt-crit[data-critid="${info.notes}"]`).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(sim).toBeFocused();
+  await page.keyboard.press('1');
+  expect(await level(page, 'st10', info.sim)).toEqual([1, 0]);
+  expect(await level(page, 'st4', info.sim)).toEqual([1, 0]);
+  expect(await level(page, 'st9', info.sim)).toEqual([3, 0]);
+  // By click on the group's line.
+  await cell(dialog, 'st10', info.sim, 4).click();
+  for (const sid of ['st10', 'st4']) expect(await level(page, sid, info.sim)).toEqual([4, 0]);
+  expect(await level(page, 'st9', info.sim)).toEqual([3, 0]);
+  // The comment: the group's, written for Jordan and copied to Liam; Priya's stays hers.
+  await sim.locator('[data-action="graderNote"]').click();
+  const box = sim.locator('textarea[data-gr-note="work"][data-sid="st10"]');
+  await expect(box).toHaveAttribute('aria-label', 'Comment on Simulation for Group 2');
+  await box.fill('Your model ran every case.');
+  await sim.locator('.gf-grid-head').first().click();
+  await expect
+    .poll(() => comments(page, ['st9', 'st10', 'st4'], info.sim))
+    .toEqual(['', 'Your model ran every case.', 'Your model ran every case.']);
+  // The checklist: the group's ticks.
+  await openList(sim.locator('.rsg-checks-btn'));
+  await expect(sim.locator('.gf-checks-who')).toHaveText('Group 2’s Checklist');
+  const tickBox = sim.locator('.rsg-checklist-col[data-level="1"] input[data-gr-tick]').first();
+  const id = await tickBox.getAttribute('data-gr-tick');
+  await tickBox.check();
+  await expect.poll(() => ticks(page, 'st10')).toContain(id);
+  expect(await ticks(page, 'st4')).toContain(id);
+  expect(await ticks(page, 'st9')).not.toContain(id);
+  // Nothing of Priya's is drawn as the group's: no grader level bar, no comment of hers, no Suggested.
+  await expect(sim.locator('[data-action="graderLevel"], [data-action="graderTick"], .grdr-note')).toHaveCount(0);
+  await shot(page, 'GraderAllApart');
+  // Everyone apart on Simulation: no group line to grade, no chips, and a key does nothing.
+  await page.keyboard.press('Escape');
+  await apartOn(page, { st10: [info.sim], st4: [info.sim] });
+  const again = await openGroup(page);
+  const sim2 = again.locator(`.grdt-crit[data-critid="${info.sim}"]`);
+  await expect(sim2.locator('.gf-all-apart')).toHaveText('Everyone in Group 2 is graded separately on this row.');
+  await expect(sim2.locator('.rsg-crit-comment, .rsg-checks-btn, [data-action="graderLevel"]')).toHaveCount(0);
+  const before = await Promise.all(['st9', 'st10', 'st4'].map(s => level(page, s, info.sim)));
+  await sim2.focus();
+  await page.keyboard.press('2');
+  expect(await Promise.all(['st9', 'st10', 'st4'].map(s => level(page, s, info.sim)))).toEqual(before);
+});
+
+test('a pair, each apart on one row: each group row is graded for the one with the group on it', async ({ page }) => {
+  const info = await setUp(page, { each: false, advanced: true });
+  // Group 2 becomes a pair: Priya and Jordan (Liam goes to Group 1).
+  await page.evaluate(LAB => {
+    const list = getAssessments('sci8');
+    const a = list.find(x => x.id === LAB);
+    a.groups[0].push('st4');
+    a.groups[1] = ['st9', 'st10'];
+    saveAssessments('sci8', list);
+  }, LAB);
+  await page.evaluate(({ LAB, notes }) => Grader.setLevel('sci8', 'st9', LAB, notes, 2, 0), { LAB, notes: info.notes });
+  await apartOn(page, { st9: [info.sim], st10: [info.notes] });
+  const dialog = await openGroup(page);
+  const sim = dialog.locator(`.grdt-crit[data-critid="${info.sim}"]`);
+  const notes = dialog.locator(`.grdt-crit[data-critid="${info.notes}"]`);
+  // Simulation is drawn for Jordan; Notes and Highlights for Priya.
+  await expect(sim).toHaveAttribute('data-gf-for', 'st10');
+  await sim.focus();
+  await page.keyboard.press('4');
+  expect(await level(page, 'st10', info.sim)).toEqual([4, 0]);
+  expect(await level(page, 'st9', info.sim)).toEqual([3, 0]);
+  await cell(dialog, 'st10', info.sim, 2).click();
+  expect(await level(page, 'st10', info.sim)).toEqual([2, 0]);
+  expect(await level(page, 'st9', info.sim)).toEqual([3, 0]);
+  await sim.locator('[data-action="graderNote"]').click();
+  await sim.locator('textarea[data-gr-note="work"][data-sid="st10"]').fill('Clear model.');
+  await sim.locator('.gf-grid-head').first().click();
+  await expect.poll(() => comments(page, ['st9', 'st10'], info.sim)).toEqual(['', 'Clear model.']);
+  await openList(sim.locator('.rsg-checks-btn'));
+  const tickBox = sim.locator('.rsg-checklist-col[data-level="1"] input[data-gr-tick]').first();
+  const id = await tickBox.getAttribute('data-gr-tick');
+  await tickBox.check();
+  await expect.poll(() => ticks(page, 'st10')).toContain(id);
+  expect(await ticks(page, 'st9')).not.toContain(id);
+  // Notes and Highlights is Priya's with the group: the grader's own, as before; Jordan keeps his.
+  await expect(notes).not.toHaveClass(/gf-lead-apart/);
+  await notes.focus();
+  await page.keyboard.press('3');
+  expect(await level(page, 'st9', info.notes)).toEqual([3, 0]);
+  expect(await level(page, 'st10', info.notes)).toEqual([2, 0]);
+});
+
+test('GraderEarlier: a comment a member already holds on a row Graded Individually is shown under theirs, and can be cleared', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  // Given to the group before the row was set to Each Student: every member holds it.
+  await page.evaluate(
+    ({ LAB, notes }) => {
+      const sc = getScores('sci8');
+      ['st9', 'st10', 'st4'].forEach(sid => {
+        const e = sc[sid].find(x => x.assessmentId === LAB && x.tagId === notes);
+        e.critNote = 'Good highlights.';
+      });
+      saveScores('sci8', sc);
+    },
+    { LAB, notes: info.notes },
+  );
+  const dialog = await openGroup(page);
+  const row = dialog.locator(`.grdt-crit[data-critid="${info.notes}"]`);
+  await expect(row.locator('[data-action="graderNote"]')).toHaveClass(/has-comment/);
+  await row.locator('[data-action="graderNote"]').click();
+  const was = row.locator('textarea[data-gr-note="work"]');
+  await expect(was).toHaveCount(3);
+  await expect(was.nth(1)).toHaveValue('Good highlights.');
+  await expect(row.locator('.gf-notes-was').first()).toHaveText('Comment');
+  await shot(page, 'GraderEarlier');
+  await was.nth(1).fill('');
+  await row.locator('.gf-grid-head').first().click();
+  await expect
+    .poll(() => comments(page, ['st9', 'st10', 'st4'], info.notes))
+    .toEqual(['Good highlights.', '', 'Good highlights.']);
+});
+
+test('the grid is a table: ← and → stay the grader’s next and previous student', async ({ page }) => {
+  const info = await setUp(page);
+  const dialog = await openGroup(page);
+  const grid = dialog.locator(`.grdt-crit[data-critid="${info.notes}"] .gf-grid`);
+  await expect(grid).toHaveAttribute('role', 'table');
+  await expect(grid.locator('[role="gridcell"], [role="grid"]')).toHaveCount(0);
+  await expect(line(dialog, 'st10', info.notes).locator('[role="cell"]')).toHaveCount(4);
+  await line(dialog, 'st10', info.notes).locator('.gf-who').focus();
+  await page.keyboard.press('ArrowRight');
+  // The next student in the class, as from any row of the grader; nothing was graded.
+  await expect(dialog.locator('.grader-student')).not.toHaveText('Group 2');
+  expect(await level(page, 'st10', info.notes)).toEqual([4, 0]);
 });

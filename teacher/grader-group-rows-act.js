@@ -2,8 +2,9 @@
 /* grader-group-rows-act.js — What the teacher does on a piece whose rows split (G3; teacher/grader-group-rows.js
    says what is drawn and why): a level or − | + in a member's line, choosing a member (their pages), a member's
    own comment, ⋯ on a row (Grade <Name> Separately: apart on that row) and on a line apart (Back to Group Grade,
-   asked first when it would move a mark, then offered back with Undo), and the keys: 1 to 4 and + or − on a line,
-   or on a row Graded Individually for the member chosen; ↓ and ↑ across every row and line; Escape closes a menu.
+   GraderRowBack's), and the keys: 1 to 4 (1 to 6 on a Six-Point rubric) and + or − on a line, on a row Graded
+   Individually for the member chosen, on a group's row the lead is apart on for the group's line (never the lead);
+   ↓ and ↑ across every row and line; Escape closes a menu (← and → stay the grader's: the next student).
    Listeners are bound once to the grader's dialog; each answers only for its own controls ([data-gr]) and leaves
    every other click and key to the grader as before. */
 /** @type {any} */ (window).GraderRowActs = (function () {
@@ -95,99 +96,23 @@
     _redraw(ok ? _lineSel(sid, rowId, '.gf-who') : '.gf-refused');
   }
 
-  /* What `sid` holds on `rowId`, in words: "Developing +", or a rubric's own column ("5 Proficient"). */
-  function _markWords(c, sid, rowId) {
-    var rubric = W.GraderRowKinds.scaled(c.cid, c.a);
-    if (rubric) {
-      var k = W.GraderRowKinds.now(c.cid, c.a, sid, rowId).k;
-      return k ? W.RubricScale.label(rubric, k) : '';
-    }
-    var held = W.GraderGroupRows.held(c.cid, sid, c.a.id, rowId);
-    return scoreLevelText(held.level, held.mod);
-  }
-  /* `sid`'s comments on `rowId`: a criterion's comment and Went Beyond, or a competency's comment. */
-  function _rowNotes(c, sid, rowId) {
-    var crit = _rubricCriterionById(c.cid, c.a, rowId);
-    if (!crit) return { tag: getTagComment(c.cid, sid, c.a.id, rowId) || '' };
-    return {
-      work: getRubricCriterionComment(c.cid, sid, c.a.id, crit) || '',
-      beyond: getRubricCriterionBeyond(c.cid, sid, c.a.id, crit) || '',
-    };
-  }
-  /* Undo of Back to Group Grade on a row: `sid`'s own comments there as they were. Each is written, '' to clear,
-     because the level's own write sends a comment they do not hold as null, which keeps the server's (the group's
-     copied there). */
-  function _putNotesBack(c, sid, rowId, was) {
-    Object.keys(was).forEach(function (kind) {
-      W.GraderRowKinds.saveNote(c.cid, c.a, sid, rowId, kind, was[kind]);
-    });
-  }
-  /* What Back to Group Grade on one row would move, as a sentence: "Jordan’s Developing on Simulation becomes
-     Group 2’s Proficient." '' when nothing would (then it is not asked). */
-  function backWordsOnRow(c, sid, rowId) {
-    var from = backToGroupOnRowSource(c.cid, c.a.id, sid, rowId);
-    if (!from || _groupRowValue(c.cid, c.a, from, rowId) === _groupRowValue(c.cid, c.a, sid, rowId)) return '';
-    var R = W.GraderGroupRows;
-    var row = R.rowName(c.cid, c.a, rowId);
-    var first = _name(c.cid, sid, false);
-    var was = _markWords(c, sid, rowId);
-    var will = _markWords(c, from, rowId);
-    if (!was) return first + ' takes ' + c.view.label + '’s ' + (will || 'mark') + ' on ' + row + '.';
-    if (was === will) return first + '’s comments on ' + row + ' become ' + c.view.label + '’s.';
-    return first + '’s ' + was + ' on ' + row + ' becomes ' + c.view.label + '’s ' + (will || 'blank row') + '.';
-  }
-  /* Back to Group Grade on one row: asked first when it moves a mark; Undo puts them apart again as they were. */
-  function back(c, sid, rowId) {
-    c.g.rowsMenu = null;
-    var aid = c.a.id;
-    var row = W.GraderGroupRows.rowName(c.cid, c.a, rowId);
-    var go = function () {
-      var before = structuredClone(getScores(c.cid));
-      var ticks = getRubricCheckIds(c.cid, sid, aid).slice();
-      var notes = _rowNotes(c, sid, rowId);
-      if (!Grader.apartOnRow(c.cid, aid, sid, rowId, false)) {
-        c.g.rowsNotice =
-          _name(c.cid, sid, true) + ' could not go back to the group’s grade. Close the grader and try again.';
-        return _redraw('.gf-refused');
-      }
-      c.g.rowsNotice = '';
-      refreshSidebarGrades(sid);
-      _redraw(null);
-      _offerUndo(c.cid, _name(c.cid, sid, true) + ' Back to Group Grade on ' + row, before, function () {
-        Grader.apartOnRow(c.cid, aid, sid, rowId, true);
-        _putNotesBack(c, sid, rowId, notes);
-        var now = getRubricCheckIds(c.cid, sid, aid);
-        var a = _assessmentById(c.cid, aid);
-        now.concat(ticks).forEach(function (/** @type {string} */ id) {
-          if (_groupCheckRow(c.cid, a, id) !== rowId) return;
-          var want = ticks.indexOf(id) >= 0;
-          if (want !== now.indexOf(id) >= 0) Grader.setTick(c.cid, sid, aid, id, want);
-        });
-      });
-    };
-    var words = backWordsOnRow(c, sid, rowId);
-    if (!words) return go();
-    // The question names the piece (docs/design.md, Ask first).
-    var ask = 'Back to Group Grade on ' + row + ' in ' + (c.a.title || 'This Assignment') + '?';
-    showConfirm(ask, words, 'Back to Group Grade', 'primary', go);
-  }
-
-  /* The whole-student Back to Group Grade's sentence (AssignGraderParts): on a piece whose rows split, the rows
-     Graded Individually stay the student's own. */
-  function backWords(cid, a, first, label) {
-    var today = first + '’s own levels, comments and Overall Comment will be replaced by ' + label + '’s.';
-    if (!W.GraderGroupRows.on(cid, a)) return today;
-    return (
-      first +
-      '’s levels and comments on the group’s rows, and Overall Comment, will be replaced by ' +
-      label +
-      '’s. Rows graded for each student stay ' +
-      first +
-      '’s own.'
-    );
-  }
-
   /* ── Events ─────────────────────────────────────────────── */
+
+  /* An open menu stays in view: it opens upward when it would run under the bottom of the rubric's column (the
+     Overall Comment below it) and there is room above, else the column scrolls to show it. */
+  function _fitMenu(c) {
+    var menu = c.g.overlay.querySelector('.gf-menu');
+    if (!menu) return;
+    var box = menu.getBoundingClientRect();
+    var scroller = menu.parentElement;
+    while (scroller && scroller !== c.g.overlay && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY))
+      scroller = scroller.parentElement;
+    var area = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    if (box.bottom <= Math.min(area.bottom, window.innerHeight)) return;
+    var wrap = menu.parentElement.getBoundingClientRect();
+    if (wrap.top - box.height - 4 >= Math.max(area.top, 0)) menu.classList.add('is-up');
+    else menu.scrollIntoView({ block: 'nearest' });
+  }
 
   /* A click elsewhere closes a menu where it is, without a draw: the click itself is the grader's. */
   function _closeMenus(c) {
@@ -224,10 +149,11 @@
     if (what === 'row-menu' || what === 'apart-menu') {
       var open = !!menu && menu.row === rowId && (menu.sid || null) === (what === 'apart-menu' ? sid : null);
       c.g.rowsMenu = open ? null : { row: rowId, sid: what === 'apart-menu' ? sid : null };
-      return _redraw(open ? null : '.gf-menu [role="menuitem"]');
+      _redraw(open ? null : '.gf-menu [role="menuitem"]');
+      return _fitMenu(c);
     }
     if (what === 'apart') return apart(c, sid, rowId);
-    if (what === 'back') return back(c, sid, rowId);
+    if (what === 'back') return W.GraderRowBack.back(c, sid, rowId);
   }
 
   /* A member's own comment, saved as the box is left, when it changed. */
@@ -240,12 +166,17 @@
     var rowId = box.dataset.row;
     var kind = box.dataset.grNote || 'own';
     if (kind === 'own' && !_rubricCriterionById(c.cid, c.a, rowId)) kind = 'tag';
-    if (!W.GraderRowKinds.saveNote(c.cid, c.a, sid, rowId, kind, box.value.trim())) return;
-    if (kind === 'work' || kind === 'beyond') return;
-    var sec = box.closest('.gf-each');
+    if (!W.GraderRowNotes.saveNote(c.cid, c.a, sid, rowId, kind, box.value.trim())) return;
+    var sec = box.closest('.gf-each, .gf-lead-apart');
     var chip = sec && sec.querySelector('.rsg-crit-comment');
+    var boxes = sec ? Array.prototype.slice.call(sec.querySelectorAll('textarea[data-gr-note]')) : [];
     if (chip)
-      chip.classList.toggle('has-comment', !!sec.querySelector('textarea[data-gr-note]:not(:placeholder-shown)'));
+      chip.classList.toggle(
+        'has-comment',
+        boxes.some(function (/** @type {any} */ el) {
+          return !!el.value.trim();
+        }),
+      );
   }
 
   /* ↓ and ↑: every row's card and every member's line (its name), in order; from a group's line or a row Graded
@@ -286,6 +217,27 @@
     if (!W.GraderRowKinds.tick(c.cid, c.a, sid, box.dataset.row, id, box.checked)) box.checked = !box.checked;
     _redraw('input[data-gr-tick="' + CSS.escape(id) + '"][data-sid="' + CSS.escape(sid) + '"]');
   }
+  /* Escape closes a menu; ↓ and ↑ go through its items. True when the key was the menu's. */
+  function _menuKey(c, t, e) {
+    if (e.key === 'Escape' && c.g.rowsMenu) {
+      e.preventDefault();
+      var m = c.g.rowsMenu;
+      c.g.rowsMenu = null;
+      _redraw(
+        m.sid
+          ? _lineSel(m.sid, m.row, '[data-gr="apart-menu"]')
+          : '[data-gr="row-menu"][data-row="' + CSS.escape(m.row) + '"]',
+      );
+      return true;
+    }
+    var inMenu = t.closest('.gf-menu');
+    if (!inMenu || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return false;
+    e.preventDefault();
+    var items = Array.prototype.slice.call(inMenu.querySelectorAll('[role="menuitem"]'));
+    var next = items[(items.indexOf(t) + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length];
+    if (next) next.focus();
+    return true;
+  }
   function _onKey(e) {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
@@ -296,26 +248,16 @@
     if (t.closest('.gf-blocked') && (level || mod)) return e.preventDefault();
     var c = _ctx();
     if (!c) return;
-    if (e.key === 'Escape' && c.g.rowsMenu) {
-      e.preventDefault();
-      var m = c.g.rowsMenu;
-      c.g.rowsMenu = null;
-      return _redraw(
-        m.sid
-          ? _lineSel(m.sid, m.row, '[data-gr="apart-menu"]')
-          : '[data-gr="row-menu"][data-row="' + CSS.escape(m.row) + '"]',
-      );
-    }
-    var inMenu = t.closest('.gf-menu');
-    if (inMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      e.preventDefault();
-      var items = Array.prototype.slice.call(inMenu.querySelectorAll('[role="menuitem"]'));
-      var next = items[(items.indexOf(t) + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length];
-      if (next) next.focus();
-      return;
-    }
+    if (_menuKey(c, t, e)) return;
     var line = t.closest('.gf-line[data-sid]');
+    // A row Graded Individually takes keys for the member chosen; a group's row the lead is apart on, for the group's
+    // line (`data-gf-for`), or none when everyone is apart on it: never for the lead.
     var each = !line && t.matches('.gf-each') ? t : null;
+    var group = !line && !each && t.matches('.gf-lead-apart') ? t : null;
+    if (group && (level || mod)) {
+      e.preventDefault();
+      if (!group.getAttribute('data-gf-for')) return;
+    }
     if (
       (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
       !e.shiftKey &&
@@ -325,10 +267,11 @@
       return _step(c, t, e.key === 'ArrowDown');
     }
     if (level) level = W.GraderRowKinds.keyOf(c.cid, c.a, e.key);
-    if (!(level || mod) || !(line || each)) return;
+    var card = each || group;
+    if (!(level || mod) || !(line || card)) return;
     e.preventDefault();
-    var sid = line ? line.dataset.sid : W.GraderGroupRows.workSid(_ps);
-    var rowId = line ? line.dataset.row : each.dataset.critid || each.dataset.tag;
+    var sid = line ? line.dataset.sid : group ? group.getAttribute('data-gf-for') : W.GraderGroupRows.workSid(_ps);
+    var rowId = line ? line.dataset.row : card.dataset.critid || card.dataset.tag;
     var sel = line && t.matches('.gf-who') ? _lineSel(sid, rowId, '.gf-who') : null;
     if (level)
       setLevel(c, sid, rowId, level, sel || _lineSel(sid, rowId, '[data-gr="level"][data-level="' + level + '"]'));
@@ -348,10 +291,10 @@
 
   return {
     apart: apart,
-    back: back,
-    backWords: backWords,
-    backWordsOnRow: backWordsOnRow,
     bind: bind,
+    nameOf: _name,
+    offerUndo: _offerUndo,
+    redraw: _redraw,
     setLevel: setLevel,
     setMod: setMod,
   };

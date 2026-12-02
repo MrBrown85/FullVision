@@ -6,8 +6,10 @@
      own columns or a Single-Point rubric's levels, GraderRowKinds), with its comment a box per member, shown while
      its Comment chip is open (a competency's always; a Single-Point rubric's Work On and Went Beyond), and an
      Advanced Rubric's checklist with the chosen member's own ticks;
+     (GraderRowNotes: each member's other comments on the row show under theirs);
    - a row of the group's: ⋯ in its head (Grade <Name> Separately on <Row>), and a grid of the members apart on it
-     under its levels;
+     under its levels; when the lead is apart on it, every control on it is the group's, for a member with the group
+     on it, or absent (_leadApart);
    - rows whose keys cannot be read (the rubric is not loaded): a sentence saying so, and the rows set aside.
    A piece with neither key is left exactly as drawn. */
 /** @type {any} */ (window).GraderRowDraw = (function () {
@@ -95,24 +97,17 @@
     body.insertBefore(p, body.firstChild);
   }
 
-  /* What any member holds as their own comment on `rowId`: the chip shows it has one. */
-  function _anyNote(cid, a, rowId, members) {
-    var crit = _rubricCriterionById(cid, a, rowId);
-    return members.some(function (/** @type {string} */ m) {
-      return !!(crit ? getRubricCriterionOwn(cid, m, a.id, crit) : getTagComment(cid, m, a.id, rowId));
-    });
-  }
-
-  /* An Advanced Rubric's checklist on a row Graded Individually: the chosen member's own ticks, under their name,
-     and the chip counting theirs. */
-  function _eachChecklist(sec, cid, a, rowId, sid) {
+  /* An Advanced Rubric's checklist for one member's ticks: on a row Graded Individually the chosen member's, under
+     their name; on a group's row drawn for another member than the lead, the group's (`label`). The chip counts
+     theirs. */
+  function _checklistFor(sec, cid, a, rowId, sid, label) {
     var K = W.GraderRowKinds;
     var crit = _rubricCriterionById(cid, a, rowId);
     var chip = sec.querySelector('.rsg-checks-btn');
     if (!chip || !crit) return;
     var n = K.checksChip(cid, a, crit, sid);
     var st = W.GraderGroupRows.student(cid, sid);
-    var who = st ? displayNameWithLast(st) : '';
+    var who = label || (st ? displayNameWithLast(st) : '');
     var icon = chip.querySelector('svg');
     chip.textContent = n ? String(n) : 'Checklist';
     if (icon) chip.insertBefore(icon, chip.firstChild);
@@ -150,42 +145,47 @@
     _unchoose(sec);
     sec.classList.add('gf-each');
     sec.setAttribute('tabindex', '-1');
-    _eachChecklist(sec, cid, a, rowId, chosen);
-    var crit = _rubricCriterionById(cid, a, rowId);
-    if (crit && K.single(cid, a)) return sec.appendChild(_frag(K.singleNotesHtml(cid, a, crit, view.linked)));
+    _checklistFor(sec, cid, a, rowId, chosen, '');
+    var N = W.GraderRowNotes;
+    if (_rubricCriterionById(cid, a, rowId) && K.single(cid, a))
+      return sec.appendChild(_frag(N.singleHtml(cid, a, rowId, view.linked)));
     var chip = sec.querySelector('.rsg-crit-comment');
-    if (chip) chip.classList.toggle('has-comment', _anyNote(cid, a, rowId, view.linked));
-    if (!chip || chip.classList.contains('is-open')) sec.appendChild(_frag(R.notesHtml(cid, a, rowId, view.linked)));
+    if (chip) chip.classList.toggle('has-comment', N.anyNote(cid, a, rowId, view.linked));
+    if (!chip || chip.classList.contains('is-open')) sec.appendChild(_frag(N.eachHtml(cid, a, rowId, view.linked)));
   }
 
-  /* The lead apart on a group's row (only when everyone is apart on some row): its levels are drawn for `forSid`,
-     the group's line, or with everyone apart on it, a sentence. */
+  /* A group's row the lead is apart on (only when nobody is with the group on every row): every control on it is
+     the group's, written for `forSid`, a member with the group on it, or absent. Its levels are the group's line,
+     its checklist the group's ticks, its comment the group's; with everyone apart on it, a sentence and nothing to
+     grade. Keys on the card go to the group's line too (GraderRowActs). */
   function _leadApart(sec, cid, a, view, rowId, forSid) {
     var R = W.GraderGroupRows;
     var controls = sec.querySelector(CONTROLS);
     if (!controls || forSid === R.lead(cid, a, view)) return;
-    var p = document.createElement('p');
-    p.className = 'gf-all-apart';
-    p.textContent = 'Everyone in ' + view.label + ' is graded separately on this row.';
-    controls.replaceWith(
-      forSid
-        ? _frag(
-            R.gridHtml(
-              cid,
-              a,
-              rowId,
-              'Graded for the Group',
-              R.lineHtml(cid, a, rowId, forSid, { label: view.label }),
-              ' has-more',
-            ),
-          )
-        : p,
-    );
+    sec.classList.add('gf-lead-apart');
+    sec.setAttribute('data-gf-for', forSid || '');
     _drop(
       sec,
-      '.grdr-note, textarea.grdt-note, .grdl-note-label, .rsg-crit-own-note, .grdt-not-scored, .rsg-crit-comment, .grsp-note',
+      '.grdr-note, textarea.grdt-note, .grdl-note-label, .rsg-crit-own-note, .grdt-not-scored, .grsp-note, .grdr-suggested',
     );
     _unchoose(sec);
+    if (!forSid) {
+      var p = document.createElement('p');
+      p.className = 'gf-all-apart';
+      p.textContent = 'Everyone in ' + view.label + ' is graded separately on this row.';
+      controls.replaceWith(p);
+      return _drop(sec, '.rsg-crit-comment, .rsg-checks-btn, .grdr-checklist');
+    }
+    var line = R.lineHtml(cid, a, rowId, forSid, { label: view.label });
+    controls.replaceWith(_frag(R.gridHtml(cid, a, rowId, 'Graded for the Group', line, ' has-more')));
+    _checklistFor(sec, cid, a, rowId, forSid, view.label);
+    var N = W.GraderRowNotes;
+    var crit = _rubricCriterionById(cid, a, rowId);
+    var single = !!crit && W.GraderRowKinds.single(cid, a);
+    var chip = sec.querySelector('.rsg-crit-comment');
+    if (chip) chip.classList.toggle('has-comment', !!N.noteOf(cid, a, forSid, rowId, crit ? 'work' : 'tag'));
+    if (single || !chip || chip.classList.contains('is-open'))
+      sec.appendChild(_frag(N.groupHtml(cid, a, rowId, forSid, view.label)));
   }
 
   /* A row of the group's: ⋯ to take a member apart on it, and the members apart on it under its levels. When the

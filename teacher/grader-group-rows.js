@@ -105,6 +105,18 @@
     return asSent(getStudentSubmission(cid, sid, aid), true, sid);
   }
 
+  /* The work chip for the member chosen (`chip`, AssignGraderWork._workChip's for `own`, their own send): with none
+     of their own while someone in the group has sent, "Not In" and no Late, since any member can send group work and
+     Late is each student's own (their own send, or their status). Otherwise as given. */
+  function ownChip(cid, a, sid, own, chip) {
+    if (own || !ownWork(cid, a.id)) return chip;
+    var group = getCollabGroupOf(a, sid);
+    var sent = ((group && group.members) || []).some(function (/** @type {string} */ m) {
+      return !!getStudentSubmission(cid, m, a.id);
+    });
+    return sent ? { text: chip.text } : chip;
+  }
+
   /* ── The members card ─────────────────────────────────────── */
 
   /* Where "Same as group" was: on a split piece, the member's own grade, as the footer shows a grade (_graderGrade:
@@ -178,7 +190,7 @@
       (on ? ', chosen" aria-pressed="true"' : '" aria-pressed="false"') +
       (locked ? ' disabled' : '') +
       '></button>';
-    if (!on) return '<span class="gf-cell" role="gridcell">' + pick + '</span>';
+    if (!on) return '<span class="gf-cell" role="cell">' + pick + '</span>';
     var step = function (/** @type {number} */ m, /** @type {string} */ mark, /** @type {string} */ word) {
       var off = locked || normalizeScoreMod(col.k, m) !== m;
       return (
@@ -200,7 +212,7 @@
     return (
       '<span class="gf-cell is-on l' +
       col.tone +
-      '" role="gridcell">' +
+      '" role="cell">' +
       pick +
       (col.steps
         ? step(-1, '−', 'Low') + '<span class="gf-cell-sep" aria-hidden="true"></span>' + step(1, '+', 'High')
@@ -213,7 +225,7 @@
   // html-safe: the name through esc; the icons are fixed
   function _lineMoreHtml(cid, a, rowId, name, open) {
     return (
-      '<span class="gf-more-wrap"><button type="button" class="grader-member-more" data-gr="apart-menu" aria-label="' +
+      '<span class="gf-more-wrap" role="cell"><button type="button" class="grader-member-more" data-gr="apart-menu" aria-label="' +
       esc('More for ' + name + ' on ' + rowName(cid, a, rowId)) +
       '" aria-haspopup="menu" aria-expanded="' +
       open +
@@ -277,14 +289,16 @@
     );
   }
 
-  /* A grid: the level names once, then `lines` (lineHtml's). `kind` names it for a screen reader. */
+  /* A grid: the level names once, then `lines` (lineHtml's). `kind` names it for a screen reader. A table, not an
+     ARIA grid: Tab goes through its buttons, ↓ and ↑ through its lines, and ← and → stay the grader's (the next or
+     previous student), as on every other row of the grader. */
   // html-safe: the row's name through esc; level names are fixed; lines are lineHtml's
   function gridHtml(cid, a, rowId, kind, lines, extra) {
     var cols = W.GraderRowKinds.cols(cid, a);
     return (
       '<div class="gf-grid' +
       (extra || '') +
-      '" role="grid" style="--gf-n:' +
+      '" role="table" style="--gf-n:' +
       cols.length +
       '" aria-label="' +
       esc(rowName(cid, a, rowId) + ', ' + kind) +
@@ -307,44 +321,6 @@
     );
   }
 
-  /* A comment for each member on a row Graded Individually, on their sheet and student page only: a rubric
-     criterion's line of their own (critOwn), a competency's comment. */
-  // html-safe: names and comments through esc; ids are ours
-  function notesHtml(cid, a, rowId, members) {
-    var crit = _rubricCriterionById(cid, a, rowId);
-    return (
-      '<div class="gf-notes">' +
-      members
-        .map(function (/** @type {string} */ m) {
-          var st = student(cid, m);
-          if (!st) return '';
-          var id = 'gf-note-' + esc(a.id) + '-' + esc(rowId) + '-' + m;
-          var text = crit ? getRubricCriterionOwn(cid, m, a.id, crit) : getTagComment(cid, m, a.id, rowId);
-          return (
-            '<label class="gf-notes-name" for="' +
-            id +
-            '">' +
-            esc(displayNameWithLast(st)) +
-            '</label><textarea id="' +
-            id +
-            '" class="grdt-note gf-note" rows="1" data-gr-note="' +
-            (crit ? 'own' : 'tag') +
-            '" data-sid="' +
-            m +
-            '" data-row="' +
-            esc(rowId) +
-            '" placeholder="' +
-            esc('Only on ' + displayNameFirst(st) + '’s sheet and page') +
-            '">' +
-            esc(text || '') +
-            '</textarea>'
-          );
-        })
-        .join('') +
-      '</div>'
-    );
-  }
-
   /* The grader's rows after each draw (AssignGraderKeys._renderGrader), changed in place: GraderRowDraw. */
   function draw(dialog, ps, cid, a, view) {
     _ps = ps;
@@ -360,8 +336,8 @@
     hintHtml: hintHtml,
     lead: lead,
     lineHtml: lineHtml,
-    notesHtml: notesHtml,
     on: on,
+    ownChip: ownChip,
     ownSub: ownSub,
     ownWork: ownWork,
     rowFor: rowFor,

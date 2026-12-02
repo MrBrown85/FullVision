@@ -231,7 +231,7 @@
   // html-safe: names and words go through esc; ids are ours
   function _workLineHtml(cid, a, sid) {
     var sub = GraderGroupRows.ownSub(cid, sid, a.id, _workSubOf(cid, sid, a.id));
-    var chip = _workChip(cid, a, sid, sub);
+    var chip = GraderGroupRows.ownChip(cid, a, sid, sub, _workChip(cid, a, sid, sub));
     var html =
       GraderTools.chipHtml(chip.text, _workLineText(cid, a, sid, sub)) +
       (chip.late ? '<span class="grader-chip is-late">' + esc(chip.late) + '</span>' : '');
