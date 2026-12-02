@@ -111,6 +111,7 @@ RecData.addPart(aid, { blob, mime, ms, peaks, name }, onProgress); // RecPart
 RecData.updatePart(aid, id, { name, keep, speakers });
 RecData.movePart(aid, id, beforeId); // beforeId null = to the end
 RecData.deletePart(aid, id);
+RecData.splitPart(aid, id, at, key); // { first, second, replayed }: the second half on the same stored file (2026120203)
 RecData.urls(aid); // { [partId]: url }  (object URLs in Demo Mode)
 RecData.send(aid, { transcript }); // transcript optional
 RecData.unsend(aid);
@@ -118,7 +119,7 @@ RecData.sendLink(aid, url);
 RecData.feedback(aid); // { comments:RecComment[], criteria:[{ id, name, level }] }
 ```
 
-Live, these are `student-submit` routes: `rec-list`, `rec`, `rec-part-start` (returns `{ part_id, upload_url }`), `rec-part-finish`, `rec-part-update`, `rec-part-move`, `rec-part-delete`, `rec-links`, `rec-send`, `rec-unsend`, `rec-link`, `rec-feedback`. Request bodies stay under the function's 120,000-byte cap.
+Live, these are `student-submit` routes: `rec-list`, `rec`, `rec-part-start` (returns `{ part_id, upload_url }`), `rec-part-finish`, `rec-part-update`, `rec-part-move`, `rec-part-delete`, `rec-part-split`, `rec-links`, `rec-send`, `rec-unsend`, `rec-link`, `rec-feedback`. Request bodies stay under the function's 120,000-byte cap.
 
 **`shared/data-recordings.js` → `window.RecordingData`** (teacher, desktop and phone):
 

@@ -347,6 +347,93 @@ describe('the routes', () => {
     );
   });
 
+  it("rec-links: a split's halves play one file: one link, given to both parts", async () => {
+    const t = setup(() => ({
+      ok: true,
+      bucket: 'student-audio',
+      parts: [
+        { id: PART, path: PATH, mime: 'audio/webm', file: PART },
+        { id: PART2, path: PATH, mime: 'audio/webm', file: PART },
+      ],
+    }));
+    const r = await t.send({ route: 'rec-links', session: PHONE, enrollment_id: ME, assessment_id: PIECE });
+    expect(Object.keys(r.body.links)).toEqual([PART, PART2]);
+    expect(r.body.links[PART]).toBe(r.body.links[PART2]);
+    expect(t.storeCalls).toEqual([['signDownloads', [PATH], 60, 'student-audio']]);
+  });
+
+  it('rec-links: a name that is not the file the database says is a server error, and nothing is signed', async () => {
+    const t = setup(() => ({ ok: true, bucket: 'student-audio', parts: [{ id: PART2, path: PATH, file: PART2 }] }));
+    const body = { route: 'rec-links', session: PHONE, enrollment_id: ME, assessment_id: PIECE };
+    expect((await t.send(body)).status).toBe(500);
+    expect(t.storeCalls).toEqual([]);
+  });
+
+  const SPLIT_BODY = {
+    route: 'rec-part-split',
+    session: PHONE,
+    enrollment_id: ME,
+    part_id: PART,
+    at: 25000,
+    request_id: REQ,
+  };
+  const SPLIT = {
+    ok: true,
+    replayed: false,
+    part: { ...A_PART, keep: [[0, 25000]] },
+    second: { ...A_PART, id: PART2, name: null, keep: [[25000, 60000]] },
+    order: [PART, PART2],
+    path: PATH,
+  };
+
+  it('rec-part-split: one statement, the moment as a whole number, the answer rebuilt field by field', async () => {
+    const t = setup(() => SPLIT);
+    const r = await t.send(SPLIT_BODY);
+    expect(r.body).toEqual({
+      ok: true,
+      replayed: false,
+      part: { ...A_PART, keep: [[0, 25000]] },
+      second: { ...A_PART, id: PART2, name: null, keep: [[25000, 60000]] },
+      order: [PART, PART2],
+    });
+    expect(t.calls).toEqual([[SQL.split, [PHONE, ME, PART, '25000', REQ, expect.any(String)]]]);
+    // Nothing is uploaded, read or signed: the second half plays the file already stored.
+    expect(t.storeCalls).toEqual([]);
+  });
+
+  it('rec-part-split: the wrong shape is refused before the database', async () => {
+    const t = setup(() => SPLIT);
+    for (const bad of [
+      { at: 0 },
+      { at: 10_800_001 },
+      { at: 1.5 },
+      { at: '25000' },
+      { at: undefined },
+      { request_id: 'x' },
+      { request_id: undefined },
+      { part_id: 'x' },
+    ]) {
+      expect((await t.send({ ...SPLIT_BODY, ...bad })).body.error).toBe('bad_request');
+    }
+    expect(t.calls).toEqual([]);
+  });
+
+  it('rec-part-split: refusals pass on by name; any other is not_found', async () => {
+    for (const [error, said] of [
+      ['bad_split', 'bad_split'],
+      ['not_yours', 'not_yours'],
+      ['already_sent', 'already_sent'],
+      ['work_closed', 'work_closed'],
+      ['too_many_parts', 'too_many_parts'],
+      ['uploading', 'uploading'],
+      ['weird', 'not_found'],
+    ]) {
+      const t = setup(() => ({ ok: false, error }));
+      // work_closed carries its last day, as every route's does.
+      expect((await t.send(SPLIT_BODY)).body).toMatchObject({ ok: false, error: said });
+    }
+  });
+
   it('rec-part-update, -move and -delete: one statement each, the wrong shape refused first', async () => {
     const t = setup((p, sql) =>
       sql === SQL.update
