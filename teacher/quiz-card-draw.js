@@ -617,6 +617,16 @@ var QuizCardDraw = (function () {
       );
     }
 
+    /* A quiz starts from New Quiz; Remove Quiz takes it off (asking first when it has saved questions). It ends the head. */
+    function _removeHtml() {
+      var icon = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.trash : '';
+      return (
+        '<button type="button" class="btn btn-ghost quiz-remove" data-quiz-act="answer" data-value="nothing">' +
+        icon +
+        'Remove Quiz</button>'
+      );
+    }
+
     // html-safe: built from the pieces above
     function _cardHtml() {
       var why = api.quizProblem();
@@ -634,7 +644,7 @@ var QuizCardDraw = (function () {
           : '<button type="button" class="btn btn-ghost" data-quiz-act="add"' +
             (S.qs.length >= api.limits().questions ? ' disabled' : '') +
             '>Add Question</button>') +
-        '</span></div>';
+        _removeHtml();
       var lead =
         '<p class="cm-hint quiz-lead">' +
         esc(
@@ -697,47 +707,9 @@ var QuizCardDraw = (function () {
       );
     }
 
-    /* Where Send Work is off the page draws no Student Work card: this one asks
-     the same question with the two answers a quiz class has. */
-    // html-safe: fixed labels
-    function _ownWorkHtml() {
-      var answer = function (/** @type {string} */ v, /** @type {string} */ label) {
-        var on = (v === 'quiz') === !!S.picked;
-        return (
-          '<button type="button" class="seg-btn' +
-          (on ? ' active' : '') +
-          '" role="radio" aria-checked="' +
-          on +
-          '" data-quiz-act="answer" data-value="' +
-          v +
-          '">' +
-          label +
-          '</button>'
-        );
-      };
-      return (
-        '<section class="af-card quiz-work" aria-labelledby="quiz-work-title">' +
-        '<div class="af-card-head"><span class="af-card-title" id="quiz-work-title">Student Work</span></div>' +
-        '<div class="af-work-list"><div class="af-work-row"><div class="af-work-ask"><span class="af-work-q" id="quiz-work-q">Do Students Send You Their Work?</span></div>' +
-        '<div class="af-work-answer">' +
-        (api.blocked()
-          ? '<p class="af-work-hint quiz-not-offered" id="quiz-not-offered">' + esc(api.blocked()) + '</p>'
-          : '<div class="seg af-work-seg" role="radiogroup" aria-labelledby="quiz-work-q">' +
-            answer('nothing', 'No') +
-            (S.picked || api.canAdd() ? answer('quiz', 'They Answer a Quiz') : '') +
-            '</div>') +
-        '</div></div></div></section>'
-      );
-    }
-
-    // html-safe: built from _ownWorkHtml and _cardHtml
+    // html-safe: built from _cardHtml
     function _mountInner() {
-      var blocked = api.blocked();
       return (
-        (S.pageCard ? '' : _ownWorkHtml()) +
-        (S.pageCard && blocked
-          ? '<p class="cm-hint quiz-not-offered" id="quiz-not-offered">' + esc(blocked) + '</p>'
-          : '') +
         (!S.picked && S.note ? '<p class="cm-hint quiz-note">' + esc(S.note) + '</p>' : '') +
         (S.picked ? _cardHtml() : '')
       );

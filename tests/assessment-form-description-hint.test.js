@@ -144,8 +144,9 @@ describe('with the Student Page on the form says students see the Description', 
   // The form with the hint taken out is the form with the page off. Handouts and Links
   // (assessment-handouts.test.js) is the other field a class whose students read the page has.
   const RES_FIELD = /<div class="af-field af-res" id="af-res"[\s\S]*?<p class="af-res-msg"[^>]*>[^<]*<\/p><\/div>/;
-  // And the Quiz card's own Student Work card (Quizzes, on since Q6), which a class with its Student Page on draws.
-  const QUIZ_MOUNT = /<div id="quiz-mount" class="quiz-mount">[\s\S]*?<\/section><\/div>/;
+  // And the Quiz card's place (Quizzes, on since Q6), which a class with its Student Page on draws: empty until New
+  // Quiz since its own Student Work card left (docs/plans/student-work-card-plan.md, call 3).
+  const QUIZ_MOUNT = /<div id="quiz-mount" class="quiz-mount">(?:[\s\S]*?<\/section>)?<\/div>/;
   const withoutHint = html =>
     html
       .replace(RES_FIELD, '')

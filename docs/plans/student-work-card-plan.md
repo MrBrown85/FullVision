@@ -1,6 +1,6 @@
 # The Student Work card on the assessment form (2026-12-01)
 
-**Status.** A plan; being built. Colin approved the board on Dec 1 ("build it") and the database change for the five ticks the same night ("I approve that, too."). What still needs a call from him is under "Waiting on Colin" and is not built.
+**Status.** Being built: F1 and F2 are on a draft pull request. Colin approved the board on Dec 1 ("build it") and the database change for the five ticks the same night ("I approve that, too."). What still needs a call from him is under "Waiting on Colin" and is not built.
 
 **What it is for.** The card asks too much at rest and in long sentences. At rest it becomes one row; every other row shows only on Yes, in short common words ("be accessible for low english speakers"), with one answer column.
 
@@ -69,7 +69,7 @@ Two new columns and one rule changed; nothing else in the schema moves. Every ex
 - **`student-submit` refuses a kind that is off** with `{ ok: false, error: 'kind_off' }` and stores nothing: a photo page (an image) when `takes_photos` is false; a PDF or Word file when Files is off; `writing_start` / a send carrying writing when `takes_writing` is false (`writing_save` drafts are kept, never refused, so nothing typed is lost); a recording part when `takes_recording` is false; `rec-link` when `takes_link` is false. A piece's kinds are read when the send starts.
 - **The client data layer** (`shared/data-student-work.js`, at its size limit, so the code goes in a new `shared/data-work-kinds.js` it calls): `getAssessmentStudentWork(cid, aid)` adds `takes_photos` and `takes_writing` (`true` when absent: Demo Mode's stored rows and an older server); `saveAssessmentStudentWork(cid, aid, w)` sends them when they differ from what is stored; `window.WorkKinds.of(w)` → `{ photos, files, writing, recording, link }` from a piece's answers, and `WorkKinds.anyOn(kinds)`, for the form and the student page. Demo Mode keeps both keys on its stored row like the others.
 
-**Before D1 is applied**, the form reads `takes_photos` and `takes_writing` as `true` when absent. Signed in, it offers turning Photos or Text Editor off, and a Link with no Recording, only when the stored row already carries `takes_photos` (the server knows the keys); otherwise those ticks stay on and pressing them does nothing, so a patch an older server would refuse is never sent. Demo Mode has all five from the start. D1 merges first all the same.
+**Before D1 is applied**, the form reads `takes_photos` and `takes_writing` as `true` when absent. Signed in, it offers turning Photos or Text Editor off, and a Link with no Recording, only once D1's `shared/data-work-kinds.js` is loaded (`window.WorkKinds`, which ships with the migration), and sends a key only when the stored row carries it; otherwise those ticks stay on and pressing them does nothing, so a patch an older server would refuse is never sent. Demo Mode has all five from the start. D1 merges first all the same.
 
 **`after_due = 'term'`** (PR #2209, set from Bulk Edit and the calendar, never from this form): the row shows Yes with the term's last day in the date box (`lateWorkWindow` / `termLastDay`). Leaving the box alone keeps `term`; a different day saves `until`; clearing it saves `keep`; No saves `stop`. Any other value the row does not know is left as stored until the row is pressed.
 

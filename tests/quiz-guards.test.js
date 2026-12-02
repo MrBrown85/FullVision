@@ -58,6 +58,13 @@ const PAGE = { student_page_enabled: true, return_grades: 'on_return' };
 const settled = () => new Promise(r => setTimeout(r, 10));
 const form = () => document.getElementById('new-assess-form');
 const mount = () => document.getElementById('quiz-mount');
+
+/* New Quiz's choice on the open form, as QuizBuilder.startNew makes it (teacher/page-assignments.js, newQuiz): the
+   quiz answer left the Student Work card (docs/plans/student-work-card-plan.md, call 3). */
+const pickQuiz = () => {
+  if (document.querySelector('.af-card-work')) AssignFormWork._setFormWork('students_send', 'quiz');
+  else QuizBuilder.takeAnswer('quiz', null, () => {});
+};
 const edit = aid => click(document.querySelector('[data-action="editAssess"][data-aid="' + aid + '"]'));
 
 function question(prompt, extra) {
@@ -140,10 +147,9 @@ describe('in Demo Mode', () => {
     const scores = JSON.stringify(getScores(CID));
     edit(PTS);
     await settled();
+    // The quiz answer left the Student Work card; New Quiz's way in is refused here too.
     expect(mount().querySelector('[data-value="quiz"]')).toBeNull();
-    expect(mount().querySelector('#quiz-not-offered').textContent).toBe(
-      'This assessment already has scores, so a quiz cannot be added to it. Make a new assessment for the quiz.',
-    );
+    expect(QuizBuilder.offered()).toBe(false);
     // Even asked directly, it is refused.
     QuizBuilder.takeAnswer('quiz', null, () => {});
     expect(QuizBuilder.picked()).toBe(false);
@@ -180,7 +186,7 @@ describe('in Demo Mode', () => {
     await settled();
     edit(PTS);
     await settled();
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
     expect(form().querySelector('#af-maxpoints').readOnly).toBe(true);
   }
@@ -227,7 +233,7 @@ describe('in Demo Mode', () => {
     await settled();
     edit(PTS);
     await settled();
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
     expect(form().querySelector('#af-maxpoints').value).toBe('1');
     expect(document.getElementById('quiz-maxpoints-hint').textContent).toBe(
@@ -235,7 +241,7 @@ describe('in Demo Mode', () => {
     );
   });
 
-  it('a piece with photos in: no quiz offered, said in a sentence', async () => {
+  it('a piece with photos in: no quiz offered, and asked directly it is refused', async () => {
     openAssignments(
       seed({ scores: {} }, () => {
         saveDemoStudentWork(CID, {
@@ -264,9 +270,9 @@ describe('in Demo Mode', () => {
     await settled();
     edit(LAB);
     await settled();
-    expect(mount().querySelector('#quiz-not-offered').textContent).toBe(
-      "This assessment already has students' work, so a quiz cannot be added to it. Make a new assessment for the quiz.",
-    );
+    expect(QuizBuilder.offered()).toBe(false);
+    QuizBuilder.takeAnswer('quiz', null, () => {});
+    expect(QuizBuilder.picked()).toBe(false);
   });
 
   it('a new piece with a rubric the teacher chose: the quiz leaves the scoring and says why', async () => {
@@ -285,7 +291,7 @@ describe('in Demo Mode', () => {
     click(form().querySelector('.af-scoremode-btn[data-mode="proficiency"]'));
     await settled();
     expect(form().querySelector('#af-scoremode').value).toBe('proficiency');
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
     expect(form().querySelector('#af-scoremode').value).toBe('proficiency');
     expect(mount().querySelector('#quiz-why').textContent).toBe(
@@ -335,7 +341,7 @@ describe('in Demo Mode', () => {
     await settled();
     edit(NEWQ);
     await settled();
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     const S = QuizBuilder._model();
     S.qs[0].prompt = 'Which is a producer?';
     S.qs[0].choices[0].text = 'Grass';
@@ -491,7 +497,7 @@ describe('signed in', () => {
     for (let i = 0; i < 4; i++) await settle();
     change();
     await settled();
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     const S = QuizBuilder._model();
     Object.assign(S.qs[0], { prompt: 'Which?', tag: T2 });
     S.qs[0].choices[0].text = 'A';
@@ -647,7 +653,7 @@ describe('signed in', () => {
   });
 
   /* Offered only on a fact: the class's scores (and work) known to be loaded. */
-  const offeredHere = () => !!mount() && !!mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]');
+  const offeredHere = () => !!mount() && QuizBuilder.offered();
 
   it('scores not loaded yet: not offered, nothing said; offered when they arrive', async () => {
     session.fake.on('list_quiz', p =>
@@ -711,7 +717,7 @@ describe('signed in', () => {
     expect(offeredHere()).toBe(true);
   });
 
-  it('scores loaded and one on the piece: the sentence', async () => {
+  it('scores loaded and one on the piece: not offered, and refused', async () => {
     session.fake.on('list_quiz', p =>
       p.p_assessment_id === PTS ? { data: { quiz: null, questions: [], archived: [] }, error: null } : notFound,
     );
@@ -721,9 +727,8 @@ describe('signed in', () => {
     edit(PTS);
     for (let i = 0; i < 4; i++) await settle();
     expect(offeredHere()).toBe(false);
-    expect(mount().querySelector('#quiz-not-offered').textContent).toBe(
-      'This assessment already has scores, so a quiz cannot be added to it. Make a new assessment for the quiz.',
-    );
+    QuizBuilder.takeAnswer('quiz', null, () => {});
+    expect(QuizBuilder.picked()).toBe(false);
   });
 
   /* The "no scores" fact must come from the server: a failed load keeps this
@@ -758,7 +763,7 @@ describe('signed in', () => {
   it('a load from the server with no scores: offered, and Max Points is tied to the quiz', async () => {
     await pointsForm(true);
     expect(offeredHere()).toBe(true);
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
     const box = form().querySelector('#af-maxpoints');
     expect(box.value).toBe('1');
@@ -767,7 +772,7 @@ describe('signed in', () => {
 
   it('scores arriving from the server let the tie go: Max Points goes back and is saved as it was', async () => {
     await pointsForm(true);
-    click(mount().querySelector('[data-quiz-act="answer"][data-value="quiz"]'));
+    pickQuiz();
     await settled();
     const box = form().querySelector('#af-maxpoints');
     expect(box.value).toBe('1');

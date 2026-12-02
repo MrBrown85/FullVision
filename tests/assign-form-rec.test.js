@@ -1,7 +1,9 @@
 /**
- * The recording rows and the group rows of New Assessment's Student Work card (teacher/assign-form-rec.js, slice A7
- * of docs/plans/audio-submissions-plan.md): the defaults, the first row turning to Yes, the quiz hiding both, the
- * preview, and what saveAssessmentStudentWork keeps and sends with each flag off and on.
+ * The Student Work card's answers on New / Edit Assessment (teacher/assign-form-rec.js, slice A7 of
+ * docs/plans/audio-submissions-plan.md, redrawn in docs/plans/student-work-card-plan.md): the defaults, No taking a
+ * recording back, the ticks and Maximum Length (teacher/assign-form-card.js), the group switches
+ * (teacher/assign-form-groups.js), "<First> Sees" (teacher/assign-form-peek.js), and what saveAssessmentStudentWork
+ * keeps and sends with each flag off and on.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -19,18 +21,25 @@ const BASE = {
 };
 const form = (saved = BASE) =>
   AssignFormRec.seed(saved, Object.fromEntries(Object.keys(BASE).map(k => [k, saved[k] ?? BASE[k]])));
-const rowsOf = (w, collab = 'individual') =>
-  AssignFormRec.rows(['<first>', '<markup data-work-row="students_see_markup">'], 'c', w, collab);
+const list = (w, o = {}) => AssignFormCard.listHtml(w, { due: '', collab: 'individual', markup: true, ...o });
+const questions = html => [...html.matchAll(/class="af-sw-q"[^>]*>([^<]*)</g)].map(m => m[1]);
+const ticked = html =>
+  [...html.matchAll(/aria-checked="true"[^>]*data-field="kind" data-value="(\w+)"/g)].map(m => m[1]);
+const press = (w, field, value) => AssignFormCard.press(field, value, w);
+let wasDemo;
 
 beforeEach(() => {
   flag('recordings', true);
   flag('workTogether', true);
   window.QuizBuilder = undefined;
+  wasDemo = window.isDemoMode;
+  window.isDemoMode = () => true;
 });
 afterEach(() => {
   flag('recordings', false);
   flag('workTogether', false);
   window.QuizBuilder = undefined;
+  window.isDemoMode = wasDemo;
 });
 
 describe('the answers', () => {
@@ -69,13 +78,13 @@ describe('the answers', () => {
     });
   });
 
-  it('add nothing while both flags are off', () => {
+  it('add only Photos and Text Editor while both flags are off', () => {
     flag('recordings', false);
     flag('workTogether', false);
-    expect(Object.keys(form({ ...BASE, takes_recording: true }))).toEqual(Object.keys(BASE));
-    expect(rowsOf(form())).toHaveLength(2);
-    expect(AssignFormRec.peekHtml(form())).toBe('');
-    expect(AssignFormRec.peekOwns(form())).toBe(false);
+    const w = form({ ...BASE, takes_recording: true });
+    expect(Object.keys(w)).toEqual([...Object.keys(BASE), 'takes_photos', 'takes_writing']);
+    expect(list({ ...w, students_send: 'photos' })).not.toContain('Recording');
+    expect(AssignFormGroups.html({ ...w, students_send: 'photos' })).toBe('');
   });
 
   it('only the flag that is on adds its keys', () => {
@@ -87,16 +96,22 @@ describe('the answers', () => {
 });
 
 describe('the first row', () => {
-  it('turns to Yes, Photos or PDFs when a recording is taken and it was No (plan, call 2)', () => {
-    const w = form();
-    expect(AssignFormRec.set('takes_recording', 'yes', w)).toBe(true);
-    expect(w.takes_recording).toBe(true);
-    expect(w.students_send).toBe('photos_files');
+  it('is the only row at rest, No first', () => {
+    const html = list(form());
+    expect(questions(html)).toEqual(['Do Students Send You Their Work?']);
+    expect(html.indexOf('>No<')).toBeLessThan(html.indexOf('>Yes<'));
   });
 
-  it('stays at Yes, Photos when it was that', () => {
-    const w = form({ ...BASE, students_send: 'photos' });
-    AssignFormRec.set('takes_recording', 'yes', w);
+  it('Yes starts at Photos, Files and Text Editor, and No then Yes gives back what it held', () => {
+    const w = form();
+    expect(press(w, 'students_send', 'yes')).toBe(true);
+    expect(w.students_send).toBe('photos_files');
+    expect(ticked(list(w))).toEqual(['photos', 'files', 'writing']);
+    press(w, 'kind', 'files');
+    expect(w.students_send).toBe('photos');
+    expect(press(w, 'students_send', 'nothing')).toBe(false);
+    w.students_send = 'nothing';
+    press(w, 'students_send', 'yes');
     expect(w.students_send).toBe('photos');
   });
 
@@ -108,107 +123,150 @@ describe('the first row', () => {
     AssignFormRec.set('students_send', 'quiz', q);
     expect(q.takes_recording).toBe(false);
   });
+});
 
-  it('turning the recording on also turns the link on, until the teacher has chosen', () => {
-    const w = form();
-    AssignFormRec.set('takes_recording', 'yes', w);
-    expect(w.takes_link).toBe(true);
-    AssignFormRec.set('takes_link', 'no', w);
-    AssignFormRec.set('takes_recording', 'no', w);
-    AssignFormRec.set('takes_recording', 'yes', w);
-    expect(w.takes_link).toBe(false);
+describe('the rows on Yes', () => {
+  it('ask what they can send, late work with a due date, and feedback, in that order', () => {
+    const w = form({ ...BASE, students_send: 'photos_files' });
+    expect(questions(list(w, { due: '2026-11-20' }))).toEqual([
+      'Do Students Send You Their Work?',
+      'What Can They Send?',
+      'Can Students Send It Late?',
+      'Assignment Close Date (optional)',
+      'Can Students Read Your Feedback?',
+    ]);
+    expect(questions(list(w))).not.toContain('Can Students Send It Late?');
+    expect(questions(list(w, { markup: false }))).not.toContain('Can Students Read Your Feedback?');
+  });
+
+  it('keep the last tick on', () => {
+    const w = form({ ...BASE, students_send: 'photos_files' });
+    press(w, 'kind', 'photos');
+    press(w, 'kind', 'writing');
+    expect(list(w)).toMatch(
+      /aria-checked="true" aria-disabled="true" data-action="setFormWork" data-field="kind" data-value="files"/,
+    );
+    press(w, 'kind', 'files');
+    expect(AssignFormCard.kinds(w)).toMatchObject({ photos: false, files: true, writing: false });
+  });
+
+  it('take a Link with no Recording where the kinds can be kept, and only with one where they cannot', () => {
+    const w = form({ ...BASE, students_send: 'photos_files' });
+    press(w, 'kind', 'link');
+    expect(AssignFormCard.kinds(w).link).toBe(true);
+    window.isDemoMode = () => false;
+    const old = form({ ...BASE, students_send: 'photos_files' });
+    press(old, 'kind', 'link');
+    press(old, 'kind', 'photos');
+    expect(AssignFormCard.kinds(old)).toMatchObject({ link: false, photos: true });
+    press(old, 'kind', 'recording');
+    press(old, 'kind', 'link');
+    expect(AssignFormCard.kinds(old)).toMatchObject({ recording: true, link: true });
+    press(old, 'kind', 'recording');
+    expect(AssignFormCard.kinds(old)).toMatchObject({ recording: false, link: false });
+  });
+
+  it('give Maximum Length No Limit until asked, 8 to start, and In All / Each Student only for a pair or group', () => {
+    const w = form({ ...BASE, students_send: 'photos_files' });
+    press(w, 'kind', 'recording');
+    expect(list(w)).toContain('value="No Limit"');
+    expect(list(w, { collab: 'pair' })).not.toContain('Each Student');
+    press(w, 'rec_len', 'up');
+    expect(w).toMatchObject({ recording_minutes: 8, recording_minutes_per: 'all', rec_target: 'all' });
+    expect(list(w)).not.toContain('Each Student');
+    expect(list(w, { collab: 'group' })).toMatch(/aria-checked="true"[^>]*data-field="rec_per" data-value="all"/);
+    press(w, 'rec_per', 'each');
+    expect(w.rec_target).toBe('each');
+    // Individual again: Each Student goes back to In All.
+    list(w, { collab: 'individual' });
+    expect(w.recording_minutes_per).toBe('all');
+    press(w, 'rec_typed', '1');
+    press(w, 'rec_len', 'down');
+    expect(w).toMatchObject({ recording_minutes: null, rec_target: 'none' });
+  });
+
+  it('read late work as No (stop) or Yes (keep, or until with the day in the box), and keep a value they do not offer', () => {
+    const w = form({ ...BASE, students_send: 'photos', after_due: 'until', accept_until: '2026-12-04' });
+    expect(list(w, { due: '2026-11-20' })).toContain('value="2026-12-04"');
+    expect(AssignFormCard.closeDate(w, '')).toBe(true);
+    expect(w).toMatchObject({ after_due: 'keep', accept_until: null });
+    press(w, 'late', 'no');
+    expect(w.after_due).toBe('stop');
+    press(w, 'late', 'yes');
+    expect(w.after_due).toBe('keep');
+    const term = form({ ...BASE, students_send: 'photos', after_due: 'term' });
+    expect(list(term, { due: '2026-11-20' })).toMatch(/aria-checked="true"[^>]*data-field="late" data-value="yes"/);
+    press(term, 'late', 'no');
+    press(term, 'late', 'yes');
+    expect(term.after_due).toBe('term');
+  });
+
+  it('have no blue blocks, no New tags and no Who Sends', () => {
+    const html = list(form({ ...BASE, students_send: 'photos', takes_recording: true }), { collab: 'group' });
+    expect(html).not.toContain('af-rec-block');
+    expect(html).not.toContain('>New<');
+    expect(html).not.toContain('Who Sends');
   });
 });
 
-describe('the rows', () => {
-  it('put the recording block under the first row and the group block before the markup row', () => {
-    const rows = rowsOf(form());
-    expect(rows).toHaveLength(4);
-    expect(rows[1]).toContain('Can They Send a Recording?');
-    expect(rows[2]).toContain('Can Students Make Their Own Groups?');
-    expect(rows[3]).toContain('students_see_markup');
-    expect(rows[1]).not.toContain('About How Long?');
-    expect(rows[2]).not.toContain('How Many in a Group?');
+describe('the group switches', () => {
+  it('show only while the piece takes work, and not on a quiz', () => {
+    expect(AssignFormGroups.html(form())).toBe('');
+    const w = form({ ...BASE, students_send: 'photos' });
+    expect(AssignFormGroups.html(w)).toContain('Students Make Their Own Groups');
+    window.QuizBuilder = { chosen: () => 'quiz', picked: () => true };
+    expect(AssignFormGroups.html(w)).toBe('');
   });
 
-  it('show length and link with Yes, and Each Student only for a pair or a group', () => {
-    const w = form();
-    AssignFormRec.set('takes_recording', 'yes', w);
-    const alone = rowsOf(w, 'individual')[1];
-    expect(alone).toContain('About How Long?');
-    expect(alone).toContain('Can They Paste a Link Instead?');
-    expect(alone).toContain('In All');
-    expect(alone).toContain('No Target');
-    expect(alone).not.toContain('Each Student');
-    expect(rowsOf(w, 'pair')[1]).toContain('Each Student');
-    expect(rowsOf(w, 'group')[1]).toContain('Each Student');
-  });
-
-  it('give a length a starting number only when asked for one', () => {
-    const w = form();
-    AssignFormRec.set('takes_recording', 'yes', w);
-    expect(w.recording_minutes).toBe(null);
-    AssignFormRec.set('rec_target', 'each', w);
-    expect(w).toMatchObject({ recording_minutes: 8, recording_minutes_per: 'each', rec_target: 'each' });
-    AssignFormRec.set('rec_target', 'none', w);
-    expect(w.recording_minutes).toBe(null);
-  });
-
-  it('show how many in a group with either Yes, and Up To starts at 3', () => {
-    const w = form();
-    AssignFormRec.set('self_groups', 'ok', w);
-    expect(rowsOf(w)[2]).toContain('How Many in a Group?');
-    AssignFormRec.set('group_cap', 'upto', w);
-    expect(w.self_group_max).toBe(3);
-    AssignFormRec.set('group_cap', 'any', w);
-    expect(w.self_group_max).toBe(null);
-  });
-
-  it('show the group row for an individual piece', () => {
-    expect(rowsOf(form(), 'individual')[2]).toContain('Can Students Make Their Own Groups?');
-  });
-
-  it('hide both blocks on a quiz', () => {
-    window.QuizBuilder = { chosen: () => 'quiz' };
-    expect(rowsOf(form())).toHaveLength(2);
-    expect(AssignFormRec.peekHtml({ ...form(), takes_recording: true, self_groups: 'yes' })).toBe('');
+  it('turn on with permission, then Any Number, then Up To 3', () => {
+    window.AssignCollab = { collaboration: 'group' };
+    try {
+      const w = form({ ...BASE, students_send: 'photos' });
+      AssignFormGroups.press('own_on', 'yes', w);
+      expect(w.self_groups).toBe('ok');
+      let html = AssignFormGroups.html(w);
+      expect(html).toContain('With My Permission');
+      expect(html).toContain('value="Any Number"');
+      AssignFormGroups.press('own_step', 'up', w);
+      expect(w).toMatchObject({ self_group_max: 3, group_cap: 'upto' });
+      AssignFormGroups.press('own_perm', 'no', w);
+      expect(w.self_groups).toBe('yes');
+      window.AssignCollab = { collaboration: 'pair' };
+      html = AssignFormGroups.html(w);
+      expect(html).toContain('Students Make Their Own Pairs');
+      expect(html).not.toContain('How Many in a Group?');
+      AssignFormGroups.forSave(w);
+      expect(w.self_group_max).toBe(null);
+    } finally {
+      delete window.AssignCollab;
+    }
   });
 });
 
 describe('the preview', () => {
-  it('shows what the student will see', () => {
-    const w = form({
-      ...BASE,
-      students_send: 'photos_files',
-      takes_recording: true,
-      takes_link: true,
-      self_groups: 'yes',
-    });
-    expect(AssignFormRec.peekOwns(w)).toBe(true);
-    const html = AssignFormRec.peekHtml(w);
-    [
-      'Record Here',
-      'Choose a File',
-      'Use the Camera',
-      'Paste a Link',
-      'Work Together',
-      'Start or Join a Group',
-    ].forEach(t => expect(html).toContain(t));
-    w.takes_link = false;
-    w.self_groups = 'no';
-    const small = AssignFormRec.peekHtml(w);
-    expect(small).not.toContain('Paste a Link');
-    expect(small).not.toContain('Work Together');
+  it('shows a button for each tick, the first filled, and Work Together', () => {
+    const w = form({ ...BASE, students_send: 'photos_files', takes_recording: true, takes_link: true });
+    const html = AssignFormPeek.sendHtml(w);
+    const words = [...html.matchAll(/<\/svg>([^<]+)<\/span>/g)].map(m => m[1]);
+    expect(words).toEqual(['Record Here', 'Choose a File', 'Use the Camera', 'Write It Here', 'Paste a Link']);
+    expect(html).toMatch(/class="af-peek-btn" data-peek="recording"/);
+    expect(AssignFormPeek.togetherHtml(w, true)).toContain('Start or Join a Group');
+    expect(AssignFormPeek.togetherHtml(w, false)).toBe('');
+    const photos = form({ ...BASE, students_send: 'photos', takes_writing: false });
+    expect(AssignFormPeek.sendHtml(photos)).toContain('Take a photo of each page.');
+    expect(AssignFormPeek.sendHtml(form())).toBe('');
   });
 });
 
 describe('saving', () => {
   it('writes the plan’s keys, and a quiz writes neither', () => {
     const w = form({ ...BASE, students_send: 'photos_files' });
-    AssignFormRec.set('takes_recording', 'yes', w);
-    AssignFormRec.set('rec_target', 'each', w);
-    AssignFormRec.set('self_groups', 'ok', w);
-    AssignFormRec.set('group_cap', 'upto', w);
+    press(w, 'kind', 'recording');
+    press(w, 'kind', 'link');
+    press(w, 'rec_len', 'up');
+    press(w, 'rec_per', 'each');
+    AssignFormGroups.press('own_on', 'yes', w);
+    AssignFormGroups.press('own_step', 'up', w);
     const out = AssignFormRec.forSave(w);
     expect(out).toMatchObject({
       takes_recording: true,

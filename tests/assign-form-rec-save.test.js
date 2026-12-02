@@ -143,8 +143,11 @@ describe('saving the Student Work answers, signed in', () => {
   it('with Recordings on sends only the recording keys, and only what differs, through saveSettings', async () => {
     flag('recordings', true);
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
-    AssignFormRec.set('takes_recording', 'yes', w);
-    AssignFormRec.set('rec_target', 'each', w);
+    // The card's presses (teacher/assign-form-card.js): Recording and Link ticked, a length, Each Student.
+    AssignFormCard.press('kind', 'recording', w);
+    AssignFormCard.press('kind', 'link', w);
+    AssignFormCard.press('rec_len', 'up', w);
+    AssignFormCard.press('rec_per', 'each', w);
     expect(saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w))).toEqual({ ok: true });
     await quiet();
     expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
@@ -156,12 +159,51 @@ describe('saving the Student Work answers, signed in', () => {
   it('with Work Together on adds only the group keys', async () => {
     flag('workTogether', true);
     const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
-    AssignFormRec.set('self_groups', 'ok', w);
-    AssignFormRec.set('group_cap', 'upto', w);
+    // The Students row's switches (teacher/assign-form-groups.js): on, with permission, Up To 3.
+    AssignFormGroups.press('own_on', 'yes', w);
+    AssignFormGroups.press('own_step', 'up', w);
     saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
     await quiet();
     expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
     expect(settingsSent).toEqual([[CID, WEEK1, { self_groups: 'ok', self_group_max: 3 }]]);
+  });
+
+  it('before the data slice, Photos and Text Editor cannot be turned off and are never sent', async () => {
+    const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
+    AssignFormCard.press('kind', 'photos', w);
+    AssignFormCard.press('kind', 'writing', w);
+    expect(AssignFormCard.kinds(w)).toMatchObject({ photos: true, writing: true });
+    w.takes_photos = false; // even if the answers said so, an older server is never sent a key it refuses
+    saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
+    await quiet();
+    expect(calls()[0].p_patch).toEqual({ students_send: 'photos_files' });
+  });
+
+  it('with the data slice in, Photos off goes in the Student Work patch, never through saveSettings', async () => {
+    window.WorkKinds = {};
+    srv.assessments.push({
+      id: WEEK1,
+      students_send: 'photos',
+      after_due: 'keep',
+      accept_until: null,
+      group_work: 'each',
+      students_see_markup: true,
+      takes_photos: true,
+      takes_writing: true,
+    });
+    _workRead = {};
+    await refreshStudentWork(CID);
+    await quiet();
+    try {
+      const w = AssignFormRec.seed(getAssessmentStudentWork(CID, WEEK1), asked(WEEK1));
+      AssignFormCard.press('kind', 'photos', w);
+      saveAssessmentStudentWork(CID, WEEK1, AssignFormRec.forSave(w));
+      await quiet();
+      expect(calls().pop().p_patch).toEqual({ students_send: 'photos_files', takes_photos: false });
+      expect(settingsSent).toEqual([]);
+    } finally {
+      delete window.WorkKinds;
+    }
   });
 
   it('a flag on with nothing asked adds nothing', async () => {

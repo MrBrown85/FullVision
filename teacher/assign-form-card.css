@@ -1,0 +1,306 @@
+/* Assessment form: the Student Work card's rows, its "<First Name> Sees" buttons, and the group switches in the top
+   card's Students row (docs/plans/student-work-card-plan.md; board "Student Work on the Assessment Form"). One answer
+   column: every control 32 px high, the same width and left edge. Question beside answer when the list is 744 px or
+   wider, the answer under it below that. A hairline between groups only. */
+
+/* The card's list replaces the old bordered list: the card itself is the box. */
+.af-card-work .af-work-body {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-5);
+}
+.af-sw-list {
+  container: af-sw / inline-size;
+  min-width: 0;
+}
+.af-sw-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--divider-subtle);
+}
+.af-sw-group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.af-sw-group:last-child {
+  padding-bottom: 0;
+}
+.af-sw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+.af-sw-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.af-sw-ask svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.af-sw-q {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text);
+  text-wrap: balance;
+}
+.af-sw-row.is-sub .af-sw-ask {
+  padding-left: var(--space-6);
+}
+.af-sw-row.is-sub .af-sw-q {
+  font-weight: 500;
+}
+.af-sw-answer {
+  display: flex;
+  gap: var(--space-2);
+  width: 456px;
+  max-width: calc(100% - var(--space-6));
+  margin-left: var(--space-6);
+}
+@container af-sw (min-width: 744px) {
+  .af-sw-row {
+    grid-template-columns: minmax(0, 1fr) 456px;
+    gap: var(--space-4);
+    min-height: 32px;
+  }
+  .af-sw-answer {
+    max-width: none;
+    margin-left: 0;
+  }
+  .af-sw-row.is-tall {
+    align-items: start;
+  }
+  .af-sw-row.is-tall .af-sw-ask {
+    padding-top: 6px;
+  }
+}
+
+/* One choice of two: the app's segmented control, the full answer width, fixed halves. */
+.af-sw-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 0;
+  min-width: 0;
+  height: 32px;
+}
+.af-sw-seg .seg-btn {
+  min-width: 0;
+  padding: 0 var(--space-1);
+  line-height: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* What Can They Send?: a short checklist, three across. */
+.af-sw-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+.af-sw-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+  color: var(--text-2);
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+.af-sw-kind > svg {
+  flex: none;
+}
+/* One line in Inter; a wider system font wraps to a second line inside the same 32 px rather than clip. */
+.af-sw-kind-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 15px;
+}
+.af-sw-box {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+  color: transparent;
+}
+.af-sw-kind:hover {
+  color: var(--text);
+}
+.af-sw-kind.is-on {
+  background: var(--active-light);
+  color: var(--text);
+  font-weight: 600;
+}
+.af-sw-kind.is-on > svg {
+  color: var(--link);
+}
+.af-sw-kind.is-on .af-sw-box {
+  background: var(--active-fill);
+  box-shadow: none;
+  color: #fff;
+}
+.af-sw-kind[aria-disabled='true'] {
+  cursor: default;
+}
+.af-sw-kind:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 1px;
+}
+
+/* A number: a stepper, 32 px. */
+.af-sw-step {
+  display: grid;
+  flex: none;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  width: 224px;
+  max-width: 100%;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.af-sw-step-btn {
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.af-sw-step-btn:first-child {
+  border-right: 1px solid var(--border);
+}
+.af-sw-step-btn:last-child {
+  border-left: 1px solid var(--border);
+}
+.af-sw-step-btn:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+.af-sw-step-btn:focus-visible,
+.af-sw-step-val:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: -2px;
+}
+.af-sw-step-val {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+  font-weight: 600;
+  text-align: center;
+}
+.af-sw-step-val.is-any {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.af-card .af-sw-date {
+  width: 224px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-base);
+  font-size: var(--text-base);
+}
+
+/* "<First Name> Sees": the ways in follow the ticks; the first is filled. */
+.af-peek-btn svg {
+  flex: none;
+  margin-right: var(--space-2);
+}
+.af-peek-btn {
+  transition: box-shadow var(--duration-micro) var(--ease-out);
+}
+.af-peek-btn.is-hot {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--active);
+}
+.af-peek-btn.is-line {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+.af-peek-sub {
+  margin-top: var(--space-2);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-peek-btn {
+    transition: none;
+  }
+}
+
+/* Students make their own groups: switch rows beside Individual, Pair, Group. */
+.af-students-controls:has(.af-own) {
+  align-items: start;
+}
+.af-own {
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+.af-own-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
+.af-own-row.is-sub {
+  border-top: 1px solid var(--divider-subtle);
+}
+.af-own-row > svg {
+  flex: none;
+  color: var(--text-2);
+}
+.af-own-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 20px;
+}
+.af-own-row.is-sub .af-own-name {
+  font-weight: 500;
+}
+.af-own .af-sw-step {
+  width: 168px;
+}
+
+@media (max-width: 1100px) {
+  .af-card-work .af-work-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
