@@ -256,8 +256,8 @@ var QuizBuilder = (function () {
       action: 'quizAfterDue',
       change: 'quizAfterDueUntil',
       dateId: 'quiz-accept-until',
-      // Quiz answers carry no late mark: the first answer is a plain Yes.
-      keepLabel: 'Yes',
+      keepLabel: 'Yes', // a quiz answer carries no late mark
+      noTerm: true, // Until End of Term is not offered here: four answers do not fit the card's side
     });
   }
   function _collab() {
