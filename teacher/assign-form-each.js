@@ -5,9 +5,14 @@
    On Pair or Group work scored by rows (a rubric's criteria, or the competencies it is scored by) each row's name has
    one tick under it: ticked, the row is graded for each student (assessment.eachStudent); unticked, for the group.
    It is drawn in the rubric editor on the form, in the chosen rubric and in the Competency Rubric; never on
-   Individual, Points, Complete/Incomplete or DIBELS work, and never in the Rubric Bank's editor window.
+   Individual, Points, Complete/Incomplete or DIBELS work.
 
-   The setting is the piece's, not the rubric's. The form holds what the teacher changed (pageState._formEach) from
+   The setting is the piece's. A rubric keeps one too, as its default (slice G6, criterion.gradeIndividually): the
+   Rubric Bank's editor window draws the same tick on every criterion, always, and it saves with the rubric
+   (defaultTick). A piece takes a copy when the rubric is attached: a row a saved Pair or Group piece does not have yet
+   (a new piece, a rubric changed on the form, work that was Individual) starts from its criterion's default, and
+   Save writes it to the piece. A row the piece has keeps the piece's setting, so editing the rubric later never
+   changes a piece, and ticking on the form never changes the rubric. The form holds what the teacher changed (pageState._formEach) from
    the moment a form opens (reset) until Save, which asks and writes in teacher/assign-form-each-save.js. A press
    asks nothing; on saved work whose rubric is not loaded it changes nothing and says so under the tick, in a live
    region a screen reader announces, and Save stops there too (ok). Edit a Copy's new criteria take their original's
@@ -50,7 +55,18 @@
     ((group && a.eachStudent) || []).forEach(function (/** @type {string} */ id) {
       base[id] = true;
     });
-    ps._formEach = { key: key, base: base, changes: {}, drawn: { rubric: [], tags: [] }, note: {}, from: {} };
+    ps._formEach = {
+      key: key,
+      base: base,
+      changes: {},
+      drawn: { rubric: [], tags: [] },
+      note: {},
+      from: {},
+      // The saved piece's rubric, when it is Pair or Group work: its rows are the piece's own (G6). `dflt` holds each
+      // criterion's default as last drawn; a competency is never in it.
+      own: group ? { cid: ps.activeCourse, rubricId: a.rubricId || '' } : null,
+      dflt: {},
+    };
     return ps._formEach;
   }
 
@@ -63,10 +79,20 @@
   }
 
   /* What a row shows before the teacher changes it: the saved setting, or on a copy of the rubric made for this
-     piece (Edit a Copy), its original criterion's. */
+     piece (Edit a Copy), its original criterion's. A criterion the piece does not have yet takes its rubric's default:
+     the rubric is being attached (G6). */
   /** @param {any} s @param {string} id */
   function saved(s, id) {
+    if (id in s.dflt && !owned(s, s.from[id] || id)) return !!s.dflt[id];
     return !!s.base[id] || !!(s.from[id] && s.base[s.from[id]]);
+  }
+  /* Criterion `id` is a row of the saved Pair or Group piece: on its rubric. */
+  /** @param {any} s @param {string} id */
+  function owned(s, id) {
+    var rubric = s.own && s.own.rubricId ? getRubricById(s.own.cid, s.own.rubricId) : null;
+    return ((rubric && rubric.criteria) || []).some(function (/** @type {any} */ c) {
+      return c && c.id === id;
+    });
   }
   /* Edit a Copy made criteria with new ids: `from` maps each to the criterion it copies, scored work or not. */
   /** @param {any} ps @param {Record<string, string>} from */
@@ -117,19 +143,59 @@
     return {
       rowExtra: function (/** @type {any} */ c) {
         drawn.push(c.id);
+        if (kind === 'rubric') s.dflt[c.id] = !!c.gradeIndividually;
         return tickHtml(s, c.id, c.name);
       },
     };
   }
-  /* The tick in the rubric editor on the form, row `i` of the draft: none in the Rubric Bank's editor window. */
+  /* The tick in the rubric editor on the form, row `i` of the draft; in the Rubric Bank's editor window, the
+     rubric's own default (defaultTick). */
   /** @param {any} ps @param {any} c @param {number} i */
   function blankTick(ps, c, i) {
-    if (ps._blank && ps._blank.host === 'modal') return '';
+    if (ps._blank && ps._blank.host === 'modal') return defaultTick(ps, c, i);
     var s = state(ps);
     if (i === 0) s.drawn.rubric = [];
     if (!shown(ps)) return '';
     s.drawn.rubric.push(c.id);
+    s.dflt[c.id] = !!c.gradeIndividually;
     return tickHtml(s, c.id, c.name);
+  }
+
+  /* The rubric's default for criterion `i` of the draft in the editor window: the same tick, shown on every rubric
+     (a rubric is not tied to group work outside a piece). It saves with the rubric; no piece changes. */
+  // html-safe: the criterion's name through esc; the icon and box are ours
+  /** @param {any} ps @param {any} c @param {number} i */
+  function defaultTick(ps, c, i) {
+    _ps = ps;
+    var on = !!c.gradeIndividually;
+    return (
+      '<button type="button" class="af-sw-kind af-each' +
+      (on ? ' is-on' : '') +
+      '" role="checkbox" aria-checked="' +
+      on +
+      '" aria-label="' +
+      esc('Grade Individually: ' + (c.name || 'this criterion')) +
+      '" title="Used when this rubric is on pair or group work." data-each-default="' +
+      i +
+      '">' +
+      LINE_ICONS.student +
+      '<span class="af-sw-kind-name">Grade Individually</span>' +
+      TICK +
+      '</button>'
+    );
+  }
+  /* A press on the editor window's tick (the page it was drawn on): the draft's criterion changes, saved with the
+     rubric (Cancel asks first). */
+  /** @param {HTMLElement} btn */
+  function pressDefault(btn) {
+    var b = _ps && _ps._blank;
+    var c = b && b.host === 'modal' && b.draft.criteria[Number(btn.dataset.eachDefault)];
+    if (!c) return;
+    c.gradeIndividually = !c.gradeIndividually;
+    if (!c.gradeIndividually) delete c.gradeIndividually;
+    b.touched = true;
+    btn.classList.toggle('is-on', !!c.gradeIndividually);
+    btn.setAttribute('aria-checked', String(!!c.gradeIndividually));
   }
 
   /* What the form holds, for telling whether it changed (Cancel asks first). */
@@ -257,6 +323,8 @@
     var t = /** @type {any} */ (e.target);
     var btn = t && t.closest ? t.closest('.af-each[data-each-row]') : null;
     if (btn && _ps) press(_ps, btn.dataset.eachRow);
+    var dflt = t && t.closest ? t.closest('.af-each[data-each-default]') : null;
+    if (dflt) pressDefault(dflt);
   }
   document.addEventListener('click', onClick);
 
@@ -265,6 +333,7 @@
     blankTick: blankTick,
     snapshot: snapshot,
     press: press,
+    pressDefault: pressDefault,
     ok: ok,
     copied: copied,
     reset: reset,

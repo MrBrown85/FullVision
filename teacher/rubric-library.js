@@ -257,7 +257,17 @@ window.RubricLibrary = (function () {
         .map(function (m) {
           return [Number(m.level), _norm(m.text)];
         }),
+      each: !!(c && c.gradeIndividually), // Grade Individually, the rubric's default (G6)
     };
+  }
+
+  /* Grade Individually follows the edit when the copy still had what the original had (G6). */
+  function _carryEach(bv, av, cv, ac, target, nextCrit, lines, skipped) {
+    if (bv.each === av.each) return;
+    if (cv.each !== bv.each) return skipped.push('the Grade Individually tick of “' + target.name + '”');
+    if (av.each) nextCrit.gradeIndividually = true;
+    else delete nextCrit.gradeIndividually;
+    lines.push('Grade Individually on “' + ac.name + '” → ' + (av.each ? 'On' : 'Off'));
   }
 
   /* A rubric's overall comments, as they compare. */
@@ -386,6 +396,7 @@ window.RubricLibrary = (function () {
           lines.push('Checkboxes of “' + ac.name + '” updated');
         } else skipped.push('the checkboxes of “' + target.name + '”');
       }
+      _carryEach(bv, av, cv, ac, target, nextCrit, lines, skipped);
       if (!_same(bv.comments, av.comments)) {
         if (_same(cv.comments, bv.comments)) {
           nextCrit.comments = structuredClone(ac.comments || []);
