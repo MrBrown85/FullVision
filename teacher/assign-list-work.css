@@ -44,3 +44,28 @@
   padding: var(--space-1) var(--space-4);
   font-size: 13px;
 }
+
+/* ── The bar's Late Work… and Dates… (teacher/assign-list-bulk.js) ──
+   Menu buttons drawn as the bar's other picks, each with its icon. */
+.alv-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: inherit;
+  font-size: 0.78125rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--divider-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.alv-bulk-btn[aria-expanded='true'] {
+  border-color: var(--active);
+}
+
+/* Bulk Edit takes the student list's room while it is open; the list is
+   only hidden, so it comes back as it was (teacher/student-list-keep.js). */
+.page-layout:has(.alv-page) #sidebar-mount {
+  display: none;
+}

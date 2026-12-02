@@ -501,6 +501,8 @@ load('teacher/assign-show.js');
 load('teacher/assign-toolbar.js');
 load('teacher/grade-change.js');
 load('teacher/assign-list-work.js');
+load('teacher/student-list-keep.js');
+load('teacher/assign-list-bulk.js');
 load('teacher/assign-list.js');
 load('teacher/assign-revisions.js');
 load('teacher/grader-top.js');

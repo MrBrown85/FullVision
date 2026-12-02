@@ -464,7 +464,7 @@
                 .join(''),
           )
         : '') +
-      '<label class="alv-bar-date"><span>Set Due Date</span><input type="date" data-alv-bulk="due" data-alv-f="bulk:due"></label>' +
+      G.AssignListBulk.html(cid, Array.from(_sel), work) +
       pick(
         'factor',
         'Set Factor',
@@ -929,14 +929,7 @@
     var t = /** @type {HTMLElement} */ (e.target);
     if (!t.closest) return;
     var view = /** @type {HTMLElement | null} */ (t.closest('[data-alv-view]'));
-    if (view) {
-      var list = view.dataset.alvView === 'list';
-      if (list !== _on) {
-        setView(list);
-        if (G.PageAssignments) G.PageAssignments.render();
-      }
-      return;
-    }
+    if (view) return G.AssignListBulk.switchView(view.dataset.alvView === 'list');
     if (!t.closest('.alv-page') || !_cid) return;
     var cid = _cid;
     var sortBtn = /** @type {HTMLElement | null} */ (t.closest('[data-alv-sort]'));
@@ -1103,6 +1096,7 @@
   /** @param {(type: string, handler: (e: any) => void, options?: boolean) => void} add */
   function listen(add) {
     G.AssignListWork.listen(add);
+    G.AssignListBulk.listen(add);
     add('change', _onChange);
     add('click', _onClick);
     add('keydown', _onKeydown);
