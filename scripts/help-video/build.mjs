@@ -43,7 +43,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readArticles } from '../build-help.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -51,30 +51,18 @@ const ROOT = resolve(HERE, '..', '..');
 const WORK = join(ROOT, 'test-results', 'help-video');
 const OUT = join(ROOT, 'help', 'video');
 const VOICE = process.env.HELP_VIDEO_VOICE || 'af_heart';
-const SCREEN = { width: 1440, height: 900 };
-
-const args = process.argv.slice(2);
-const renderOnly = args.includes('--render-only');
-const check = args.includes('--check');
-const only = args.filter(a => !a.startsWith('--'));
-const all = readArticles();
-const articles = all.filter(a => a.scenes.length && (!only.length || only.includes(a.slug)));
-if (!articles.length) {
-  console.log('No videos to build.');
-  process.exit(0);
-}
-if (!existsSync(join(HERE, 'node_modules', 'remotion'))) {
-  console.error('Run "npm install" in scripts/help-video first.');
-  process.exit(1);
-}
+// The window the steps play in. trailer.mjs records the student page in a
+// phone-sized one.
+let SCREEN = { width: 1440, height: 900 };
+export const setScreen = s => (SCREEN = s);
 
 /* ── Steps ─────────────────────────────────────────────────── */
 
-function parseStep(raw) {
+export function parseStep(raw) {
   const m = String(raw).match(/^(\w+)\s*(.*?)(?:\s+@(\S+))?$/);
   if (!m) throw new Error('Step not understood: ' + raw);
   const [, verb, rest, cue] = m;
-  if (!['click', 'fill', 'select', 'upload', 'hover', 'press', 'wait', 'point', 'scroll'].includes(verb))
+  if (!['click', 'fill', 'select', 'upload', 'hover', 'press', 'wait', 'point', 'scroll', 'drag'].includes(verb))
     throw new Error('Unknown step verb: ' + raw);
   const i = rest.indexOf(' | ');
   const sel = i < 0 ? rest : rest.slice(0, i);
@@ -107,11 +95,12 @@ const movesCursor = s => s.box && (s.verb !== 'point' || s.box.width * s.box.hei
 
 /* ── 1. Narration ──────────────────────────────────────────── */
 
-function narrate(article, dir) {
+export function narrate(article, dir) {
   article.scenes.forEach((scene, i) => {
     if (!scene.say) throw new Error(`${article.slug}: scene ${i + 1} needs "say"`);
   });
-  const lines = article.scenes.map(s => s.say);
+  // `speak` is how a line is said when that differs from how it is written.
+  const lines = article.scenes.map(s => s.speak || s.say);
   writeFileSync(join(dir, 'lines.json'), JSON.stringify({ voice: VOICE, lines }));
   // Its own process: see narrate.mjs for why the exit code is not checked.
   spawnSync(process.execPath, [join(HERE, 'narrate.mjs'), dir], { cwd: HERE, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -122,15 +111,15 @@ function narrate(article, dir) {
 
 /* ── Timing ────────────────────────────────────────────────── */
 
-const INTRO = 2.4; // the title card
+export const INTRO = 2.4; // the title card
 const LEAD = 0.35; // silence before each line
 const TAIL = 0.6; // after each line
-const OUTRO = 3.0; // the Next card
+export const OUTRO = 3.0; // the Next card
 const MIN_GAP = 1.1; // between two steps
 const SETTLE = 0.35; // after a step, before the cursor sets off again
 
 // Where a step's words end in the line, as a share of the line (0 to 1).
-function cueShare(say, label) {
+export function cueShare(say, label) {
   if (!label) return null;
   const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const m = new RegExp(`\\b${esc}\\b`, 'i').exec(say);
@@ -138,7 +127,7 @@ function cueShare(say, label) {
 }
 
 // When each line is said, each caption shows and each step should happen.
-function schedule(article, voice) {
+export function schedule(article, voice) {
   const steps = [];
   const audio = [];
   const captions = [];
@@ -185,7 +174,7 @@ function schedule(article, voice) {
 
 /* ── 2. Recording ──────────────────────────────────────────── */
 
-async function startServer() {
+export async function startServer() {
   if (process.env.HELP_VIDEO_URL) return { base: process.env.HELP_VIDEO_URL, stop() {} };
   const port = Number(process.env.PORT) || 8483;
   const build = spawnSync('bash', ['scripts/build-e2e.sh'], { cwd: ROOT, stdio: 'inherit' });
@@ -206,7 +195,7 @@ async function startServer() {
 // sends frames at the window's own scale. Headless Chrome reports a small
 // screen, which the app takes for a phone (shared/device.js), so the screen
 // is set to the window's size.
-async function launch() {
+export async function launch() {
   const { chromium } = await import('@playwright/test');
   return chromium.launch({
     args: ['--force-device-scale-factor=2', `--window-size=${SCREEN.width},${SCREEN.height}`],
@@ -224,18 +213,56 @@ async function openDemo(browser, base, article) {
   );
   const page = await context.newPage();
   page.on('dialog', d => d.accept());
-  await page.goto(base + '/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 20000 });
-  await page.waitForTimeout(1200);
-  if (article.demo && !page.url().endsWith(article.demo)) {
-    await page.goto(base + article.demo);
+  if (article.open) {
+    // A page with its own Demo Mode (the student page), opened directly.
+    await page.goto(base + article.open);
+    await page.waitForTimeout(1500);
+  } else {
+    await page.goto(base + '/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/, { timeout: 20000 });
     await page.waitForTimeout(1200);
+    if (article.demo && !page.url().endsWith(article.demo)) {
+      await page.goto(base + article.demo);
+      await page.waitForTimeout(1200);
+    }
+  }
+  // Steps played at once before the clock starts (trailer.mjs's `setup`).
+  for (const raw of article.setup || []) {
+    await playNow(page, parseStep(raw));
+    await page.waitForTimeout(500);
   }
   return { context, page };
 }
 
+// One step at once, with no mouse glide or clock.
+async function playNow(page, s) {
+  try {
+    if (s.verb === 'click') await locate(page, s).click();
+    if (s.verb === 'fill') await locate(page, s).fill(s.arg);
+    if (s.verb === 'select') await locate(page, s).selectOption({ label: s.arg });
+    if (s.verb === 'upload') await page.locator(s.sel).first().setInputFiles(join(ROOT, s.arg));
+    if (s.verb === 'hover') await locate(page, s).hover();
+    if (s.verb === 'press') await page.keyboard.press(s.sel);
+    if (s.verb === 'wait') await page.waitForTimeout(Number(s.sel));
+    if (s.verb === 'scroll') await locate(page, s).evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center' }));
+    if (s.verb === 'drag') {
+      // drag <selector> | dx,dy: from the element's middle, by that many pixels.
+      const box = await locate(page, s).boundingBox();
+      const [dx, dy] = s.arg.split(',').map(Number);
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 12 });
+      await page.mouse.up();
+    }
+  } catch (e) {
+    throw new Error(`step "${s.raw}": ${e.message.split('\n')[0]}`);
+  }
+}
+
 // --check: every step at once, a still after each.
-async function checkSteps(article, dir, base, browser) {
+export async function checkSteps(article, dir, base, browser) {
   const { context, page } = await openDemo(browser, base, article);
   const still = n => page.screenshot({ path: join(dir, `frame-${n}.png`), animations: 'disabled', caret: 'hide' });
   try {
@@ -245,18 +272,7 @@ async function checkSteps(article, dir, base, browser) {
       for (const raw of scene.steps || []) {
         const s = parseStep(raw);
         if (s.targets) await findBox(page, s);
-        try {
-          if (s.verb === 'click') await locate(page, s).click();
-          if (s.verb === 'fill') await locate(page, s).fill(s.arg);
-          if (s.verb === 'select') await locate(page, s).selectOption({ label: s.arg });
-          if (s.verb === 'upload') await page.locator(s.sel).first().setInputFiles(join(ROOT, s.arg));
-          if (s.verb === 'hover') await locate(page, s).hover();
-          if (s.verb === 'press') await page.keyboard.press(s.sel);
-          if (s.verb === 'wait') await page.waitForTimeout(Number(s.sel));
-          if (s.verb === 'scroll') await locate(page, s).evaluate(e => e.scrollIntoView({ block: 'center' }));
-        } catch (e) {
-          throw new Error(`step "${raw}": ${e.message.split('\n')[0]}`);
-        }
+        await playNow(page, s);
         let frame = '(none)';
         if (s.verb !== 'point') {
           await page.waitForTimeout(800);
@@ -274,7 +290,7 @@ async function checkSteps(article, dir, base, browser) {
 const ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
 // Plays the steps to the narration's clock and keeps every painted frame.
-async function recordLive(article, dir, base, browser, plan) {
+export async function recordLive(article, dir, base, browser, plan) {
   const { context, page } = await openDemo(browser, base, article);
   const cast = join(dir, 'cast');
   mkdirSync(cast, { recursive: true });
@@ -342,7 +358,7 @@ async function recordLive(article, dir, base, browser, plan) {
         else if (s.verb === 'upload') await page.locator(s.sel).first().setInputFiles(join(ROOT, s.arg));
         else if (s.verb === 'press') await page.keyboard.press(s.sel);
         else if (s.verb === 'scroll') {
-          await locate(page, s).evaluate(e => e.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+          await locate(page, s).evaluate(e => e.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }));
           await page.waitForTimeout(600); // the glide, before the next step measures
         }
       } catch (e) {
@@ -358,7 +374,7 @@ async function recordLive(article, dir, base, browser, plan) {
   } catch (e) {
     // What the screen showed when a step failed, to see why.
     await page.screenshot({ path: join(dir, 'failed.png') }).catch(() => {});
-    throw new Error(e.message + ` (screen: test-results/help-video/${article.slug}/failed.png)`);
+    throw new Error(e.message + ` (screen: ${join(dir, 'failed.png')})`);
   } finally {
     await context.close();
   }
@@ -368,7 +384,7 @@ async function recordLive(article, dir, base, browser, plan) {
 
 // A soft tick for each click: a short sine with a fast decay, made here so
 // there is no sound file to license.
-function clickSound(file) {
+export function clickSound(file) {
   const rate = 44100;
   const n = Math.round(rate * 0.05);
   const buf = Buffer.alloc(44 + n * 2);
@@ -394,11 +410,11 @@ function clickSound(file) {
   writeFileSync(file, buf);
 }
 
-function remotion(dir, command, out, flags = []) {
+export function remotion(dir, command, out, flags = [], comp = 'Tutorial') {
   const common = [
     command,
     'src/index.jsx',
-    'Tutorial',
+    comp,
     out,
     ...flags,
     `--props=${join(dir, 'timeline.json')}`,
@@ -433,67 +449,86 @@ function render(dir, a) {
   if (sips.status !== 0) throw new Error(String(sips.stderr));
 }
 
-const length = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+export const length = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
-mkdirSync(OUT, { recursive: true });
-let server = null;
-let browser = null;
-let failed = 0;
-try {
-  for (const a of articles) {
-    if (!a.video || !/\.mp4$/.test(a.video)) throw new Error(`${a.slug}: scenes need "video: <name>.mp4"`);
-    const dir = join(WORK, a.slug);
-    try {
-      if (check) {
-        // Its own folder, so a check never spoils the last recording.
-        const checkDir = join(WORK, a.slug + '-check');
-        if (existsSync(checkDir)) rmSync(checkDir, { recursive: true });
-        mkdirSync(checkDir, { recursive: true });
-        if (!server) server = await startServer();
-        if (!browser) browser = await launch();
-        await checkSteps(a, checkDir, server.base, browser);
-        console.log(`✓ ${a.slug}: every step ran; stills in test-results/help-video/${a.slug}-check/`);
-        continue;
-      }
-      if (!renderOnly) {
-        if (existsSync(dir)) rmSync(dir, { recursive: true });
-        mkdirSync(dir, { recursive: true });
-        console.log(`${a.slug}: narration`);
-        const voice = narrate(a, dir);
-        const plan = schedule(a, voice);
-        console.log(`${a.slug}: recording Demo Mode in real time (${length(plan.end + OUTRO)})`);
-        if (!server) server = await startServer();
-        if (!browser) browser = await launch();
-        const rec = await recordLive(a, dir, server.base, browser, plan);
-        clickSound(join(dir, 'click.wav'));
-        const next = all.find(x => x.slug === a.next[0]);
-        const timeline = {
-          title: a.title,
-          next: next ? next.title : '',
-          labels: a.labels,
-          screen: SCREEN,
-          seconds: rec.seconds,
-          audio: plan.audio,
-          captions: plan.captions,
-          steps: rec.steps,
-          frames: rec.frames,
-          cursor: rec.cursor,
-        };
-        writeFileSync(join(dir, 'timeline.json'), JSON.stringify(timeline));
-      }
-      const timeline = JSON.parse(readFileSync(join(dir, 'timeline.json'), 'utf-8'));
-      console.log(`${a.slug}: rendering ${length(timeline.seconds)}, ${timeline.frames.length} frames recorded`);
-      render(dir, a);
-      console.log(`✓ ${a.slug} → help/video/${a.video} (${length(timeline.seconds)})`);
-      if (a.length !== length(timeline.seconds))
-        console.log(`  set "length: ${length(timeline.seconds)}" in help/articles/${a.slug}.md`);
-    } catch (e) {
-      failed++;
-      console.error('✗', a.slug, e.message.split('\n')[0]);
-    }
+async function main() {
+  const args = process.argv.slice(2);
+  const renderOnly = args.includes('--render-only');
+  const check = args.includes('--check');
+  const only = args.filter(a => !a.startsWith('--'));
+  const all = readArticles();
+  const articles = all.filter(a => a.scenes.length && (!only.length || only.includes(a.slug)));
+  if (!articles.length) {
+    console.log('No videos to build.');
+    return 0;
   }
-} finally {
-  if (browser) await browser.close();
-  if (server) server.stop();
+  if (!existsSync(join(HERE, 'node_modules', 'remotion'))) {
+    console.error('Run "npm install" in scripts/help-video first.');
+    return 1;
+  }
+  mkdirSync(OUT, { recursive: true });
+  let server = null;
+  let browser = null;
+  let failed = 0;
+  try {
+    for (const a of articles) {
+      if (!a.video || !/\.mp4$/.test(a.video)) throw new Error(`${a.slug}: scenes need "video: <name>.mp4"`);
+      const dir = join(WORK, a.slug);
+      try {
+        if (check) {
+          // Its own folder, so a check never spoils the last recording.
+          const checkDir = join(WORK, a.slug + '-check');
+          if (existsSync(checkDir)) rmSync(checkDir, { recursive: true });
+          mkdirSync(checkDir, { recursive: true });
+          if (!server) server = await startServer();
+          if (!browser) browser = await launch();
+          await checkSteps(a, checkDir, server.base, browser);
+          console.log(`✓ ${a.slug}: every step ran; stills in test-results/help-video/${a.slug}-check/`);
+          continue;
+        }
+        if (!renderOnly) {
+          if (existsSync(dir)) rmSync(dir, { recursive: true });
+          mkdirSync(dir, { recursive: true });
+          console.log(`${a.slug}: narration`);
+          const voice = narrate(a, dir);
+          const plan = schedule(a, voice);
+          console.log(`${a.slug}: recording Demo Mode in real time (${length(plan.end + OUTRO)})`);
+          if (!server) server = await startServer();
+          if (!browser) browser = await launch();
+          const rec = await recordLive(a, dir, server.base, browser, plan);
+          clickSound(join(dir, 'click.wav'));
+          const next = all.find(x => x.slug === a.next[0]);
+          const timeline = {
+            title: a.title,
+            next: next ? next.title : '',
+            labels: a.labels,
+            screen: SCREEN,
+            seconds: rec.seconds,
+            audio: plan.audio,
+            captions: plan.captions,
+            steps: rec.steps,
+            frames: rec.frames,
+            cursor: rec.cursor,
+          };
+          writeFileSync(join(dir, 'timeline.json'), JSON.stringify(timeline));
+        }
+        const timeline = JSON.parse(readFileSync(join(dir, 'timeline.json'), 'utf-8'));
+        console.log(`${a.slug}: rendering ${length(timeline.seconds)}, ${timeline.frames.length} frames recorded`);
+        render(dir, a);
+        console.log(`✓ ${a.slug} → help/video/${a.video} (${length(timeline.seconds)})`);
+        if (a.length !== length(timeline.seconds))
+          console.log(`  set "length: ${length(timeline.seconds)}" in help/articles/${a.slug}.md`);
+      } catch (e) {
+        failed++;
+        console.error('✗', a.slug, e.message.split('\n')[0]);
+      }
+    }
+  } finally {
+    if (browser) await browser.close();
+    if (server) server.stop();
+  }
+  return failed ? 1 : 0;
 }
-process.exit(failed ? 1 : 0);
+
+// trailer.mjs imports the stages above; the help videos run only from the command line.
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) process.exit(await main());

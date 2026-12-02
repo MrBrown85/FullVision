@@ -27,6 +27,7 @@
     <script src="shared/sentry-init.js"></script>
     <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/shared/fonts.css" />
+    <link rel="stylesheet" href="/assets/splash/scroll-clips.css" />
     <style>
       /* The front page, on the look of the FullVision deck: deep navy, slow
          colour in the background, screenshots that glow and drift, and words
@@ -1165,16 +1166,63 @@
             </div>
           </div>
         </section>
-        <section id="grading" class="band band-white">
-          <div class="wrap feat">
-            <div class="feat-text stack reveal">
-              <h2 class="h2">Assess With a Rubric, <em>One Criterion at a Time</em></h2>
-              <p class="lede">
-                Grade by proficiency, percentage, or both. Tick the descriptors the student met, and FullVision suggests
-                a level that you can change.
-              </p>
+        <section id="grading" class="band band-white sc-band">
+          <div
+            class="sc"
+            data-sc
+            data-src="/assets/splash/video/grader.mp4"
+            data-src-s="/assets/splash/video/grader-s.mp4"
+            style="--sc-len: 380vh"
+          >
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">Assess With a Rubric, <em>One Criterion at a Time</em></h2>
+                <p class="lede">
+                  Grade by proficiency, percentage, or both. Tick the descriptors the student met, and FullVision
+                  suggests a level that you can change.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-laptop">
+                    <div class="sc-lid">
+                      <div
+                        class="sc-screen"
+                        role="img"
+                        aria-label="Opening a lab from the gradebook, ticking one more descriptor on the rubric, and the grade moving from Proficient to Extending."
+                      >
+                        <picture>
+                          <source
+                            media="(prefers-reduced-motion: reduce)"
+                            srcset="/assets/splash/video/grader-end.jpg"
+                          />
+                          <img src="/assets/splash/video/grader.jpg" alt="" width="1440" height="900" loading="lazy" />
+                        </picture>
+                        <video muted playsinline preload="none" aria-hidden="true"></video>
+                      </div>
+                    </div>
+                    <div class="sc-base" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.4">
+                    <span><b>1</b>Open any score.</span>
+                  </li>
+                  <li data-from="0.4" data-to="0.66">
+                    <span><b>2</b>Tick what the student showed.</span>
+                  </li>
+                  <li data-from="0.66" data-to="1.01">
+                    <span><b>3</b>The grade follows.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
-            <div class="gal reveal from-right" data-gal>
+          </div>
+          <div class="wrap stack" style="gap: 48px">
+            <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
               <div class="gal-tabs" role="tablist" aria-label="Views of an assessed lab">
                 <span class="gal-ink" aria-hidden="true"></span
                 ><button type="button" class="gal-tab" role="tab" aria-selected="true">
@@ -1253,14 +1301,37 @@
             </div>
           </div>
         </section>
-        <section id="student-work" class="band">
-          <div class="wrap stack" style="gap: 48px">
-            <div class="stack reveal" style="max-width: 780px">
-              <h2 class="h2">Students Hand In Work and Read Your Feedback, <em>With No Accounts</em></h2>
-              <p class="lede">
-                Each student opens their own page with a printed card instead of an email and password.
-              </p>
+        <section id="student-work" class="band sc-band">
+          <div class="sc sc-wave" data-sc style="--sc-len: 400vh">
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">Students Hand In Work and Read Your Feedback, <em>With No Accounts</em></h2>
+                <p class="lede">
+                  Each student opens their own page with a printed card instead of an email and password.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="wv-card" data-sc-wave="/assets/splash/recording.json" hidden></div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.38">
+                    <span><b>1</b>A group records its presentation in parts.</span>
+                  </li>
+                  <li data-from="0.38" data-to="0.72">
+                    <span><b>2</b>Each voice in its own colour.</span>
+                  </li>
+                  <li data-from="0.72" data-to="1.01">
+                    <span><b>3</b>See who spoke, and for how long.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
+          </div>
+          <div class="wrap stack" style="gap: 48px">
             <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
               <div class="gal-tabs" role="tablist" aria-label="One piece of work, from each side">
                 <span class="gal-ink" aria-hidden="true"></span
@@ -1364,15 +1435,62 @@
             </div>
           </div>
         </section>
-        <section id="reflect" class="band band-white">
-          <div class="wrap stack" style="gap: 48px">
-            <div class="stack reveal" style="max-width: 780px">
-              <h2 class="h2">Ask How It Went, <em>and Hear From Every Student</em></h2>
-              <p class="lede">
-                Build a reflection from written answers, ratings, choices and rankings. Students answer on their phone,
-                and you see who hasn’t answered and the whole class at a glance.
-              </p>
+        <section id="reflect" class="band band-white sc-band">
+          <div
+            class="sc"
+            data-sc
+            data-src="/assets/splash/video/reflect.mp4"
+            data-src-s="/assets/splash/video/reflect-s.mp4"
+            style="--sc-len: 320vh"
+          >
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">Ask How It Went, <em>and Hear From Every Student</em></h2>
+                <p class="lede">
+                  Build a reflection from written answers, ratings, choices and rankings. Students answer on their
+                  phone, and you see who hasn’t answered and the whole class at a glance.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-laptop">
+                    <div class="sc-lid">
+                      <div
+                        class="sc-screen"
+                        role="img"
+                        aria-label="Opening the answers to a unit reflection: written answers, a rating chart and a choice chart, then the students who chose Labs."
+                      >
+                        <picture>
+                          <source
+                            media="(prefers-reduced-motion: reduce)"
+                            srcset="/assets/splash/video/reflect-end.jpg"
+                          />
+                          <img src="/assets/splash/video/reflect.jpg" alt="" width="1440" height="900" loading="lazy" />
+                        </picture>
+                        <video muted playsinline preload="none" aria-hidden="true"></video>
+                      </div>
+                    </div>
+                    <div class="sc-base" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.42">
+                    <span><b>1</b>Open a reflection’s answers.</span>
+                  </li>
+                  <li data-from="0.42" data-to="0.78">
+                    <span><b>2</b>Every answer in one place.</span>
+                  </li>
+                  <li data-from="0.78" data-to="1.01">
+                    <span><b>3</b>Tap a bar to see who chose it.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
+          </div>
+          <div class="wrap stack" style="gap: 48px">
             <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
               <div class="gal-tabs" role="tablist" aria-label="A reflection, from each side">
                 <span class="gal-ink" aria-hidden="true"></span
@@ -1451,15 +1569,69 @@
             </div>
           </div>
         </section>
-        <section id="comments" class="band">
-          <div class="wrap stack" style="gap: 48px">
-            <div class="stack reveal" style="max-width: 780px">
-              <h2 class="h2">See the Whole Student <em>While You Write</em></h2>
-              <p class="lede">
-                Grades, best work, work habits and the student’s own words sit beside the comment. FullVision drafts it
-                from that record and shows where each sentence came from. Edit it, then copy it into MyEducation BC.
-              </p>
+        <section id="comments" class="band sc-band">
+          <div
+            class="sc"
+            data-sc
+            data-src="/assets/splash/video/comments.mp4"
+            data-src-s="/assets/splash/video/comments-s.mp4"
+            style="--sc-len: 400vh"
+          >
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">See the Whole Student <em>While You Write</em></h2>
+                <p class="lede">
+                  Grades, best work, work habits and the student’s own words sit beside the comment. FullVision drafts
+                  it from that record and shows where each sentence came from. Edit it, then copy it into MyEducation
+                  BC.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-laptop">
+                    <div class="sc-lid">
+                      <div
+                        class="sc-screen"
+                        role="img"
+                        aria-label="Marking work habits beside a report comment, the comment redrafted with the sentence about handing work in on time highlighted, then approving it."
+                      >
+                        <picture>
+                          <source
+                            media="(prefers-reduced-motion: reduce)"
+                            srcset="/assets/splash/video/comments-end.jpg"
+                          />
+                          <img
+                            src="/assets/splash/video/comments.jpg"
+                            alt=""
+                            width="1440"
+                            height="900"
+                            loading="lazy"
+                          />
+                        </picture>
+                        <video muted playsinline preload="none" aria-hidden="true"></video>
+                      </div>
+                    </div>
+                    <div class="sc-base" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.3">
+                    <span><b>1</b>Mark the work habits.</span>
+                  </li>
+                  <li data-from="0.3" data-to="0.86">
+                    <span><b>2</b>The comment is drafted from what you recorded.</span>
+                  </li>
+                  <li data-from="0.86" data-to="1.01">
+                    <span><b>3</b>Approve it, and on to the next student.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
+          </div>
+          <div class="wrap stack" style="gap: 48px">
             <div class="gal reveal from-right" data-gal style="width: 100%; max-width: 980px">
               <div class="gal-tabs" role="tablist" aria-label="Parts of Write Comments">
                 <span class="gal-ink" aria-hidden="true"></span
@@ -1563,43 +1735,160 @@
             </div>
           </div>
         </section>
-        <section id="reports" class="band band-white">
-          <div class="wrap feat flip">
-            <div class="feat-text stack reveal">
-              <h2 class="h2">Print Reports <em>From Your Own Records</em></h2>
-              <p class="lede">Every report fills in from your gradebook, and you choose what prints.</p>
-            </div>
-            <div class="sheet-wrap reveal from-left">
-              <img
-                loading="lazy"
-                src="/assets/splash/progress-report.jpg"
-                alt="Print Reports: the list of parts with their switches, beside one student’s report card."
-              />
+        <section id="reports" class="band band-white sc-band sc-only">
+          <div
+            class="sc"
+            data-sc
+            data-src="/assets/splash/video/print.mp4"
+            data-src-s="/assets/splash/video/print-s.mp4"
+            style="--sc-len: 260vh"
+          >
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">Print Reports <em>From Your Own Records</em></h2>
+                <p class="lede">Every report fills in from your gradebook, and you choose what prints.</p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-laptop">
+                    <div class="sc-lid">
+                      <div
+                        class="sc-screen"
+                        role="img"
+                        aria-label="Print Reports: picking the Report Card setup, the report changing to proficiency by competency, and the Print Reports button."
+                      >
+                        <picture>
+                          <source
+                            media="(prefers-reduced-motion: reduce)"
+                            srcset="/assets/splash/video/print-end.jpg"
+                          />
+                          <img src="/assets/splash/video/print.jpg" alt="" width="1440" height="900" loading="lazy" />
+                        </picture>
+                        <video muted playsinline preload="none" aria-hidden="true"></video>
+                      </div>
+                    </div>
+                    <div class="sc-base" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.72">
+                    <span><b>1</b>Choose what the report shows.</span>
+                  </li>
+                  <li data-from="0.72" data-to="1.01">
+                    <span><b>2</b>Then print the whole class.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
           </div>
         </section>
-        <section id="curriculum" class="band">
-          <div class="wrap feat">
-            <div class="feat-text stack reveal">
-              <h2 class="h2">The Curriculum in the <em>Ministry’s Own Words</em></h2>
-              <p class="lede">Pick a course and its competencies arrive word for word, each with an I Can statement.</p>
+        <section id="curriculum" class="band sc-band sc-only">
+          <div
+            class="sc"
+            data-sc
+            data-src="/assets/splash/video/competencies.mp4"
+            data-src-s="/assets/splash/video/competencies-s.mp4"
+            style="--sc-len: 280vh"
+          >
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">The Curriculum in the <em>Ministry’s Own Words</em></h2>
+                <p class="lede">
+                  Pick a course and its competencies arrive word for word, each with an I Can statement.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-laptop">
+                    <div class="sc-lid">
+                      <div
+                        class="sc-screen"
+                        role="img"
+                        aria-label="A Science 8 class’s competencies in the Ministry’s wording, then one opened to show its I Can statements."
+                      >
+                        <picture>
+                          <source
+                            media="(prefers-reduced-motion: reduce)"
+                            srcset="/assets/splash/video/competencies-end.jpg"
+                          />
+                          <img
+                            src="/assets/splash/video/competencies.jpg"
+                            alt=""
+                            width="1440"
+                            height="900"
+                            loading="lazy"
+                          />
+                        </picture>
+                        <video muted playsinline preload="none" aria-hidden="true"></video>
+                      </div>
+                    </div>
+                    <div class="sc-base" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.6">
+                    <span><b>1</b>Each competency in the Ministry’s own words.</span>
+                  </li>
+                  <li data-from="0.6" data-to="1.01">
+                    <span><b>2</b>With I Can statements for students.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
             </div>
-            <img
-              class="shot reveal from-right tilt"
-              loading="lazy"
-              src="/assets/splash/curriculum.jpg"
-              alt="Choosing English Language Arts 8 competencies for a new class."
-            />
           </div>
         </section>
-        <section id="apps" class="band band-white">
+        <section id="apps" class="band band-white sc-band">
+          <div class="sc sc-phone" data-sc data-src="/assets/splash/video/phone.mp4" style="--sc-len: 320vh">
+            <div class="sc-pin">
+              <div class="sc-head">
+                <h2 class="h2">An App for You, <em>and One for Your Students</em></h2>
+                <p class="lede">
+                  Grade and observe from your phone, while students use their own app with their printed card.
+                </p>
+              </div>
+              <div class="sc-box">
+                <div class="sc-stage">
+                  <div class="sc-handset">
+                    <div
+                      class="sc-screen"
+                      role="img"
+                      aria-label="A student signing in on a phone, reading the class bulletins, seeing Proficient for the year on My Learning, and opening Reflect."
+                    >
+                      <picture>
+                        <source media="(prefers-reduced-motion: reduce)" srcset="/assets/splash/video/phone-end.jpg" />
+                        <img src="/assets/splash/video/phone.jpg" alt="" width="720" height="1558" loading="lazy" />
+                      </picture>
+                      <video muted playsinline preload="none" aria-hidden="true"></video>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-foot">
+                <ol class="sc-say">
+                  <li data-from="0" data-to="0.31">
+                    <span><b>1</b>Students open their page with their card.</span>
+                  </li>
+                  <li data-from="0.31" data-to="0.63">
+                    <span><b>2</b>They read what’s new from you.</span>
+                  </li>
+                  <li data-from="0.63" data-to="0.86">
+                    <span><b>3</b>And see their own learning.</span>
+                  </li>
+                  <li data-from="0.86" data-to="1.01">
+                    <span><b>4</b>Then answer your reflections.</span>
+                  </li>
+                </ol>
+                <div class="sc-track" aria-hidden="true"><i></i></div>
+              </div>
+            </div>
+          </div>
           <div class="wrap stack" style="gap: 56px">
-            <div class="stack reveal" style="max-width: 780px">
-              <h2 class="h2">An App for You, <em>and One for Your Students</em></h2>
-              <p class="lede">
-                Grade and observe from your phone, while students use their own app with their printed card.
-              </p>
-            </div>
             <div class="apps">
               <figure class="reveal">
                 <img
@@ -1968,5 +2257,6 @@
         });
       })();
     </script>
+    <script src="/assets/splash/scroll-clips.js" defer></script>
   </body>
 </html>
