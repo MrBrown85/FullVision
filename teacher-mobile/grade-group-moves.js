@@ -259,14 +259,15 @@
     /** @type {any} */ mine,
   ) {
     if (!W.Grader.gradeSeparatelyOnRow(cid, a.id, sid, row)) return _refused(cid, a);
-    var scores = getScores(cid);
-    var before = JSON.parse(JSON.stringify(scores));
-    scores[sid] = (scores[sid] || [])
+    // On copies: the list in memory changes only through the Grader's save.
+    var before = JSON.parse(JSON.stringify(getScores(cid)));
+    var after = JSON.parse(JSON.stringify(before));
+    after[sid] = (after[sid] || [])
       .filter(function (/** @type {any} */ e) {
         return !(e && e.assessmentId === a.id && e.tagId === row);
       })
       .concat(mine.entry ? [mine.entry] : []);
-    W.Grader.undoOnPhone(cid, sid, a.id, before, scores);
+    W.Grader.undoOnPhone(cid, sid, a.id, before, after);
     var now = _held(cid, a, sid, row).ticks;
     mine.ticks.forEach(function (/** @type {string} */ id) {
       if (now.indexOf(id) < 0) W.Grader.setTick(cid, sid, a.id, id, true);

@@ -128,14 +128,16 @@
     return crit ? _deps.critRow(cid, st, a, rubric, crit, more) : '';
   }
 
-  /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word and the
-     figure calc.js gives it in the class's grading style ("Proficient (3.0)"); Missing or Excused; nothing yet. */
+  /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word (calc.js
+     levelWord, none in a Letter class) and the figure calc.js gives it in the class's grading style ("Proficient
+     (3.0)"); Missing or Excused; nothing yet. */
   function _overall(/** @type {string} */ cid, /** @type {any} */ a, /** @type {string} */ sid) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.kind === 'status') return { text: cell.status === 'NS' ? 'Missing' : 'Excused', tone: '' };
     if (cell.kind !== 'level') return { text: '', tone: '' };
-    var lv = Math.max(1, Math.min(4, cell.level));
-    return { text: PROF_LABELS[lv] + ' (' + cell.text + ')', tone: String(lv) };
+    var word = levelWord(cid, cell.level);
+    var tone = String(Math.max(1, Math.min(4, roundLevel(cell.level))));
+    return { text: word ? word + ' (' + cell.text + ')' : cell.text, tone: tone };
   }
 
   // A part's head: The Group's faces, or a member's face, name and grade.

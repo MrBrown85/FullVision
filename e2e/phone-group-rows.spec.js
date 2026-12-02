@@ -69,7 +69,8 @@ const overallOf = (page, info, sid) =>
         getAssessments(cid).find(a => a.id === aid),
       );
       if (cell.kind !== 'level') return '';
-      return PROF_LABELS[Math.max(1, Math.min(4, cell.level))] + ' (' + cell.text + ')';
+      const word = levelWord(cid, cell.level);
+      return word ? word + ' (' + cell.text + ')' : cell.text;
     },
     { cid: info.cid, aid: info.aid, sid },
   );

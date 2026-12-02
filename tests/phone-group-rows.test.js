@@ -145,11 +145,25 @@ describe("a group's card", () => {
     const cell = assessmentCellValue(CID, S2, a(LAB));
     expect(cell.kind).toBe('level');
     const head = parts[1].querySelector('.m-gr-overall');
-    expect(head.textContent).toBe(PROF_LABELS[Math.max(1, Math.min(4, cell.level))] + ' (' + cell.text + ')');
+    expect(head.textContent).toBe(levelWord(CID, cell.level) + ' (' + cell.text + ')');
     // S2 has the group's Notes and nothing on Simulation: the blank row is left out of their grade.
     expect(level(S2, LAB, NOTES)).toBe(3);
     expect(level(S2, LAB, SIM)).toBe(0);
     expect(head.textContent).toBe('Proficient (' + formatLevel(CID, 3) + ')');
+  });
+
+  it('follows the class’s grading style: a Letter class shows the figure without a proficiency word', () => {
+    seed({ apart: { [S2]: [SIM] } });
+    lvl(S1, LAB, NOTES, 3);
+    const wasCourse = COURSES[CID];
+    COURSES[CID] = { ...(wasCourse || { id: CID }), gradingSystem: 'letter' };
+    try {
+      const head = [...drawn(LAB).querySelectorAll('.m-gr-part')][1].querySelector('.m-gr-overall');
+      expect(head.textContent).toBe(assessmentCellValue(CID, S2, a(LAB)).text);
+      expect(head.textContent).not.toMatch(/Proficient/);
+    } finally {
+      COURSES[CID] = wasCourse;
+    }
   });
 
   it("says why above today's rows when the piece's rubric is not loaded", () => {
