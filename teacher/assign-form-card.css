@@ -228,18 +228,6 @@
   flex-direction: column;
   gap: var(--space-1);
 }
-.af-sw-date-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-.af-sw-term-tag {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .af-sw-field .af-category-hint {
   margin: 0;
 }
@@ -248,7 +236,7 @@
   border-color: var(--score-1);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--score-1) 18%, transparent);
 }
-.af-sw-date-line + .af-category-hint {
+.af-sw-date[aria-invalid='true'] + .af-category-hint {
   color: var(--score-1);
 }
 .af-card .af-sw-date {

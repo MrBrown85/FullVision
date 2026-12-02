@@ -85,9 +85,11 @@
     );
   }
 
-  /* Where a piece sits on the week's grid, the columns it repeats, its colour. */
+  /* Where a piece sits on the week's grid, the columns it repeats, its
+     colour, and its colour as a line on light and dark days (inkOf). */
   /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws */
   function _place(at, ws) {
+    var rgb = _D().rgbOf(at.piece.color);
     return (
       'grid-column:' +
       (at.p - ws + 1) +
@@ -98,20 +100,64 @@
       ';grid-template-columns:' +
       cols(at.p, at.q) +
       ';--acal-rgb:' +
-      _D().rgbOf(at.piece.color)
+      rgb +
+      ';--acal-ink-l:' +
+      _D().inkOf(rgb, false) +
+      ';--acal-ink-d:' +
+      _D().inkOf(rgb, true)
     );
   }
 
-  /* The bar's parts (assigned to due, late work) on its own columns. */
+  /* The bar's parts (assigned to due, late work) on its own columns. A late
+     part that fades (long late work, assign-calendar-layout.js) carries its
+     fade as a mask: opaque, then out to nothing. */
   // html-safe: numbers and fixed class names
   /** @param {any[]} bits @param {number} p */
   function _parts(bits, p) {
     return bits
       .map(function (/** @type {any} */ b) {
         var span = 'grid-column:' + (b.p - p + 1) + ' / ' + (b.q - p + 2);
+        if (b.fade) return '<span class="acal-late is-fade" style="' + span + ';--acal-fade:' + _mask(b) + '"></span>';
         return '<span class="acal-' + b.kind + '" style="' + span + '"></span>';
       })
       .join('');
+  }
+  /** @param {{ p: number, q: number, fade: number[][] }} b */
+  function _mask(b) {
+    return (
+      'linear-gradient(to right, ' +
+      b.fade
+        .map(function (st) {
+          // Opacities and places are whole days and halves: exact as they are.
+          return 'rgba(0,0,0,' + st[1] + ') ' + _along(st[0], b.p, b.q);
+        })
+        .join(', ') +
+      ')'
+    );
+  }
+  /* Where a point x days from day p's left edge falls along the part from
+     p to q: weekends are var(--acal-wknd) wide, weekdays share the rest. */
+  /** @param {number} x @param {number} p @param {number} q */
+  function _along(x, p, q) {
+    var k = 0;
+    var d = 0;
+    var nk = 0;
+    var nd = 0;
+    for (var n = p; n <= q; n++) {
+      var wd = _L().weekday(n);
+      var f = Math.max(0, Math.min(1, x - (n - p)));
+      if (wd === 0 || wd === 6) {
+        nk++;
+        k += f;
+      } else {
+        nd++;
+        d += f;
+      }
+    }
+    var terms = [];
+    if (k) terms.push(k + ' * var(--acal-wknd)');
+    if (d) terms.push(nk ? d + ' * (100% - ' + nk + ' * var(--acal-wknd)) / ' + nd : (d * 100) / nd + '%');
+    return terms.length ? 'calc(' + terms.join(' + ') + ')' : '0%';
   }
 
   /* The bar itself: a button that selects the piece. */
@@ -136,7 +182,7 @@
       '" aria-label="' +
       esc(_D().label(piece)) +
       '" title="' +
-      esc(piece.title || 'Untitled') +
+      esc((piece.title || 'Untitled') + _D().lateWords(piece)) +
       '">' +
       _parts(bits, at.p) +
       '<span class="acal-title">' +

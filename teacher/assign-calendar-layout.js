@@ -18,14 +18,26 @@
    that day), then dated pieces passing through, then pieces with no due
    date. The selected piece always shows, and a piece keeps the row it had
    (memo) when it still fits there, so nothing jumps while one is dragged
-   (B2 uses both). */
+   (B2 uses both).
+
+   Long late work fades (Colin, Dec 2: "it can have a bar that fades in a
+   gradient to indicate it's very long"). Late work that ends within FADE
+   days of the due date is drawn to its last day. Longer late work (Yes,
+   Marked Late, Until End of Term, an Until day further out) is drawn FADE
+   days long, fading out over the last TAIL of them, so the bar does not
+   fill every later week; view() marks such a piece with cut, the last day
+   drawn. It still shows in the week its late work ends, as that day alone,
+   fading in. The selected piece is never cut: it shows its whole length,
+   with its Until handle, and fades again once let go. */
 /** @type {any} */ (window).AssignCalendarLayout = (function () {
   'use strict';
 
   var DAY = 86400000;
   var ROWS = 3;
+  var FADE = 7;
+  var TAIL = 2;
 
-  /** @typedef {{ id: string, a: number, d: number | null, close: number | null }} Piece */
+  /** @typedef {{ id: string, a: number, d: number | null, close: number | null, cut?: number }} Piece */
   /** @typedef {{ piece: any, lane: number, p: number, q: number }} Placed */
 
   /** @param {string} iso @returns {number | null} */
@@ -76,6 +88,37 @@
     return p.close != null && p.close > due ? p.close : due;
   }
 
+  /* Whether a piece's late work runs past FADE days after its due date. */
+  /** @param {Piece} p */
+  function isLong(p) {
+    return p.d != null && p.close != null && p.close > dueEndOf(p) + FADE;
+  }
+
+  /* The pieces as they are drawn: a long one that is not selected carries
+     cut, the last day of the FADE days drawn. Nothing else changes: close
+     stays its real last day, for its words. */
+  /** @param {Piece[]} pieces @param {string | null | undefined} sel @returns {Piece[]} */
+  function view(pieces, sel) {
+    return pieces.map(function (p) {
+      if (p.id === sel || !isLong(p)) return p;
+      return Object.assign({}, p, { cut: dueEndOf(p) + FADE });
+    });
+  }
+
+  /* The days of week ws a piece is drawn on, or null: its bar to its last
+     day drawn (cut, or its real end); a cut piece also on the day its late
+     work ends, in a week the rest of it does not reach. */
+  /** @param {Piece} p @param {number} ws @returns {number[] | null} */
+  function spanIn(p, ws) {
+    var we = ws + 6;
+    var s = Math.max(startOf(p), ws);
+    var e = Math.min(p.cut != null ? p.cut : endOf(p), we);
+    if (s <= e) return [s, e];
+    var c = p.close;
+    if (p.cut != null && c != null && isFinite(c) && c >= ws && c <= we) return [c, c];
+    return null;
+  }
+
   /* The days in [ws, we] on which something happens to the piece: it is
      assigned, due, or late work closes. */
   /** @param {Piece} p @param {number} ws @param {number} we */
@@ -95,7 +138,7 @@
         return { p: p, i: i, ev: ev.length ? Math.min.apply(null, ev) : null };
       })
       .filter(function (x) {
-        return startOf(x.p) <= we && endOf(x.p) >= ws;
+        return spanIn(x.p, ws) != null;
       })
       .sort(function (x, y) {
         var rx = x.ev != null ? 0 : x.p.d != null ? 1 : 2;
@@ -112,14 +155,13 @@
      the rest in order, each in the first row it fits. */
   /** @param {Piece[]} order @param {number} ws @param {string | null | undefined} sel @param {Record<string, number>} memo */
   function _pack(order, ws, sel, memo) {
-    var we = ws + 6;
     /** @type {number[][][]} */
     var lanes = [];
     /** @type {Record<string, number>} */
     var at = {};
     /** @param {Piece} p */
     function span(p) {
-      return [Math.max(startOf(p), ws), Math.min(endOf(p), we)];
+      return /** @type {number[]} */ (spanIn(p, ws));
     }
     /** @param {number} l @param {number[]} s */
     function fits(l, s) {
@@ -161,7 +203,8 @@
   function weekRows(pieces, ws, opts) {
     var o = opts || {};
     var memo = o.memo || {};
-    var order = weekOrder(pieces, ws);
+    // Long late work is cut short, but not the selected piece's (view).
+    var order = weekOrder(view(pieces, o.sel), ws);
     // The selected piece keeps its place; only one that would wait behind
     // "+ N More" is given a row that shows first.
     var at = _pack(order, ws, null, memo);
@@ -180,7 +223,8 @@
         return;
       }
       rows = Math.max(rows, l + 1);
-      placed.push({ piece: p, lane: l, p: Math.max(startOf(p), ws), q: Math.min(endOf(p), ws + 6) });
+      var s = /** @type {number[]} */ (spanIn(p, ws));
+      placed.push({ piece: p, lane: l, p: s[0], q: s[1] });
     });
     return { placed: placed, hidden: hidden, rows: rows };
   }
@@ -189,10 +233,12 @@
      'late' (the days after the due date late work is taken). start: the
      bar begins in this week. end: 'round' where the bar ends in this week,
      'open' where it runs past the last day shown (gridEnd) with no end,
-     '' where it carries on into the next week. */
+     'fade' where a cut piece's drawn days end, '' where it carries on into
+     the next week. A late part that fades carries fade (see _fade). */
   /** @param {Piece} p @param {number} ws @param {number} gridEnd */
   function parts(p, ws, gridEnd) {
     var we = ws + 6;
+    /** @type {{ kind: string, p: number, q: number, start: boolean, end: string, fade?: number[][] }[]} */
     var out = [];
     var s = startOf(p);
     var dueEnd = dueEndOf(p);
@@ -200,12 +246,69 @@
     var q0 = Math.min(dueEnd, we);
     var late = p.close != null && p.close > dueEnd;
     if (p0 <= q0) out.push({ kind: 'due', p: p0, q: q0, start: p0 === s, end: _end(dueEnd, q0, gridEnd, late) });
-    if (late) {
-      var p1 = Math.max(dueEnd + 1, ws);
-      var q1 = Math.min(/** @type {number} */ (p.close), we);
+    if (!late) return out;
+    var cut = p.cut;
+    var p1 = Math.max(dueEnd + 1, ws);
+    var q1 = Math.min(/** @type {number} */ (cut != null ? cut : p.close), we);
+    if (cut == null) {
       if (p1 <= q1) out.push({ kind: 'late', p: p1, q: q1, start: false, end: _end(p.close, q1, gridEnd, false) });
+      return out;
     }
+    // Cut: full until the last TAIL days drawn, then out to nothing.
+    var c = /** @type {number} */ (p.close);
+    if (p1 <= q1)
+      out.push(
+        _faded(p1, q1, q1 === cut ? 'fade' : '', [
+          [cut - TAIL + 1, 1],
+          [cut + 1, 0],
+        ]),
+      );
+    // The day late work ends, in a week the rest does not reach: fading in.
+    else if (isFinite(c) && c >= ws && c <= we)
+      out.push(
+        _faded(c, c, 'round', [
+          [c, 0],
+          [c + 0.5, 1],
+        ]),
+      );
     return out;
+  }
+  /** @param {number} p @param {number} q @param {string} end @param {number[][]} stops */
+  function _faded(p, q, end, stops) {
+    /** @type {{ kind: string, p: number, q: number, start: boolean, end: string, fade?: number[][] }} */
+    var bit = { kind: 'late', p: p, q: q, start: false, end: end };
+    var fade = _fade(stops, p, q);
+    if (fade) bit.fade = fade;
+    return bit;
+  }
+
+  /* How a late part fades: stops [day, opacity] along it, where day counts
+     days from its first day's left edge (1.5: half way across its second
+     day). From stops given on the calendar's days ([day's left edge,
+     opacity], straight between, level beyond), for the part from p to q.
+     Null when the part shows in full. */
+  /** @param {number[][]} stops @param {number} p @param {number} q @returns {number[][] | null} */
+  function _fade(stops, p, q) {
+    /** @param {number} x */
+    function at(x) {
+      if (x <= stops[0][0]) return stops[0][1];
+      for (var i = 1; i < stops.length; i++) {
+        var a = stops[i - 1];
+        var b = stops[i];
+        if (x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+      }
+      return stops[stops.length - 1][1];
+    }
+    var out = [[0, at(p)]];
+    stops.forEach(function (st) {
+      if (st[0] > p && st[0] < q + 1) out.push([st[0] - p, st[1]]);
+    });
+    out.push([q + 1 - p, at(q + 1)]);
+    return out.every(function (st) {
+      return st[1] === 1;
+    })
+      ? null
+      : out;
   }
   /** @param {any} last @param {number} q @param {number} gridEnd @param {boolean} more */
   function _end(last, q, gridEnd, more) {
@@ -216,6 +319,10 @@
 
   return {
     ROWS: ROWS,
+    FADE: FADE,
+    isLong: isLong,
+    view: view,
+    spanIn: spanIn,
     dayOf: dayOf,
     isoOf: isoOf,
     weekday: weekday,
