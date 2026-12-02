@@ -22,8 +22,7 @@ window.RecStudent = (function () {
   /** @type {any} */ var S = null; // the page's state (s/student.js)
   /** @type {any[] | null} */ var cache = null; // RecData.list(): which pieces take a recording
   var asking = false;
-  var failed = false; // the list could not be read: asked again every few seconds while Send Your Work is open
-  var RETRY_MS = 5000;
+  var failed = false; // the list could not be read: asked again every five seconds until it is
   var DEMO_ID = 'demo-rec-1';
 
   function on() {
@@ -54,11 +53,12 @@ window.RecStudent = (function () {
         asking = false;
         if (!failed && S && S.screen === 'send') StudentPage.paintKeepingCaret(); // says it could not be read
         failed = true;
+        // Asked again: now on Send Your Work, else the next time it is drawn (the list is left empty only until then).
         window.setTimeout(function () {
-          if (!S || S.screen !== 'send' || asking) return;
+          if (asking || !failed) return;
           cache = null;
-          warm();
-        }, RETRY_MS);
+          if (S && S.screen === 'send') warm();
+        }, 5000);
         if (then) then();
       },
     );
@@ -75,8 +75,7 @@ window.RecStudent = (function () {
     StudentPage.paint(sel || '');
   }
 
-  /** Whether piece `p` takes a recording: the teacher's tick when the page's read carries it (s/send-ways.js),
-      so nothing waits on the list; else the list, as before. @param {any} p */
+  /** Takes a recording: the tick where the read carries it (s/send-ways.js), else the list. @param {any} p */
   function takesPiece(p) {
     var W = window.SendWays;
     var k = W && W.kinds(p);
@@ -101,7 +100,11 @@ window.RecStudent = (function () {
       'Record Here</button>' +
       U.hook('RecFile', 'choiceHtml', { aid: p.id, title: p.title }) +
       U.hook('RecLink', 'choiceHtml', { aid: p.id, title: p.title, kinds: k }) +
-      (failed && k ? '<p class="sp-send-hint" role="status">' + esc(window.RecWords.WORDS.list_failed) + '</p>' : '') +
+      (k
+        ? '<p class="sp-send-hint sp-rec-list-note" role="status">' +
+          (failed ? esc(window.RecWords.WORDS.list_failed) : '') +
+          '</p>'
+        : '') +
       '</section>'
     );
   }
@@ -194,7 +197,7 @@ window.RecStudent = (function () {
     return true;
   }
 
-  /** The list asked again (the teacher changed the ticks, s/send-ways.js); Send Your Work is drawn again when it answers. */
+  /** The list asked again (the ticks changed, s/send-ways-held.js); Send Your Work is drawn again with it. */
   function refresh() {
     cache = null;
     if (on()) warm();

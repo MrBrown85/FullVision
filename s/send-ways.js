@@ -100,10 +100,12 @@ window.SendWays = (function () {
     return f === 'pdf' || f === 'word' ? f : 'photo';
   }
 
-  /** The `from` of pages made from a file just chosen: PhotoShrink's kind, or 'word' when it was chosen inside the
-      Word flow (Send a PDF, Choose a PDF Instead: s/send-word-view.js marks those). @param {any} send @param {string} kind */
-  function pageFrom(send, kind) {
-    return send && send.pickedFrom === 'word' ? 'word' : kind;
+  /** The `from` of pages made from a chosen file: PhotoShrink's kind, or 'word' when the file was chosen inside the
+      Word flow (Send a PDF, Choose a PDF Instead: s/send-word-view.js marks those choosers, and the change below
+      marks each file as it is chosen, so the mark goes with the file however long it takes to read).
+      @param {any} file @param {string} kind */
+  function pageFrom(file, kind) {
+    return file && file.fvFrom === 'word' ? 'word' : kind;
   }
 
   /** Whether Use the Camera (and a Retake) is offered on this send. @param {any} send */
@@ -219,9 +221,12 @@ window.SendWays = (function () {
 
   StudentPage.addScreens({
     file: 'send-ways',
-    // A file chosen: whether it was chosen inside the Word flow (data-from="word"), before s/send.js reads it.
+    // Files chosen inside the Word flow (data-from="word") are marked so, each file, before s/send.js reads them.
     change: function (/** @type {any} */ el) {
-      if (S && S.send && el && el.getAttribute) S.send.pickedFrom = el.getAttribute('data-from') || '';
+      var from = el && el.getAttribute ? el.getAttribute('data-from') : '';
+      Array.prototype.forEach.call((from && el.files) || [], function (/** @type {any} */ f) {
+        f.fvFrom = from;
+      });
     },
     share: function (/** @type {any} */ state) {
       S = state;

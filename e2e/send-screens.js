@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { expect } from '@playwright/test';
 import { TODAY, serve } from './student-card-fake.js';
 import { WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
@@ -10,7 +11,8 @@ import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
    scripts/capture-send-released.mjs takes from the released page, origin/production). Each screen is
    one fresh card: the ways in; a photo chosen (the page grid and Add Page or File); a Word file
    chosen (Check Your Writing: what came across, its picture, Edit and Send); an older .doc chosen
-   (its card, with Send Just the File). Addresses made on the device (blob:) and the class's own ids
+   (its card, with Send Just the File); a Word file with no words (its card, with Choose a PDF
+   Instead); a Word file that lost its equation and highlighting (the amber row, with Send a PDF). Addresses made on the device (blob:) and the class's own ids
    are written the same every time. */
 
 export const PHOTO = {
@@ -29,6 +31,39 @@ export const OLD_DOC = {
   mimeType: 'application/msword',
   buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 };
+const fflate = createRequire(resolve('package.json'))('./vendor/fflate/fflate.min.js');
+const enc = s => new TextEncoder().encode(s);
+/* A Word file with these paragraphs (as e2e/student-word-file.spec.js builds one). */
+const docx = (name, body) => ({
+  name,
+  mimeType: DOCX,
+  buffer: Buffer.from(
+    fflate.zipSync({
+      '[Content_Types].xml': enc(
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+      ),
+      '_rels/.rels': enc(
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      ),
+      'word/document.xml': enc(
+        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
+          body +
+          '</w:body></w:document>',
+      ),
+    }),
+  ),
+});
+/* No words: it can't become writing, and its card offers Choose a PDF Instead. */
+export const EMPTY = docx('Blank.docx', '<w:p/>');
+/* An equation and highlighting: with Highlight and the equation reader off (writingMarks), they don't come across
+   and Check Your Writing's amber row offers Send a PDF. */
+export const MARKED = docx(
+  'Lab Notes.docx',
+  '<w:p><w:r><w:t xml:space="preserve">The answer is </w:t></w:r><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></w:p>' +
+    '<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t>Check this part.</w:t></w:r></w:p>',
+);
 export const PDF = { name: 'Poster.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pagesPdf(1)) };
 
 const tidy = html =>
@@ -79,9 +114,10 @@ const html = (page, sel) =>
 /* Each screen's markup, from a new page in the same browser for each. */
 export async function screens(browser, use, piece) {
   const out = {};
-  const fresh = async () => {
+  const fresh = async (marksOff = false) => {
     const ctx = await browser.newContext(use);
     const page = await ctx.newPage();
+    if (marksOff) await page.addInitScript(() => localStorage.setItem('fv-build-writingMarks', '0'));
     await openFair(page, piece);
     return page;
   };
@@ -103,6 +139,18 @@ export async function screens(browser, use, piece) {
   await page.locator('.sp-send-start input.sp-send-input:not([capture])').setInputFiles(OLD_DOC);
   await expect(page.locator('.sp-wd-cant')).toBeVisible();
   out.cant = await html(page, '.sp-wd-cant');
+  await page.context().close();
+
+  page = await fresh();
+  await page.locator('.sp-send-start input.sp-send-input:not([capture])').setInputFiles(EMPTY);
+  await expect(page.locator('.sp-wd-cant')).toBeVisible();
+  out.noWords = await html(page, '.sp-wd-cant');
+  await page.context().close();
+
+  page = await fresh(true);
+  await page.locator('.sp-send-start input.sp-send-input:not([capture])').setInputFiles(MARKED);
+  await expect(page.locator('.sp-wd-warn')).toBeVisible();
+  out.missed = await html(page, '.sp-wd-warn');
   await page.context().close();
   return out;
 }

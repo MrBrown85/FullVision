@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { PHONE, CHROMEBOOK, fits } from './student-card-fake.js';
 import { WORK } from '../tests/helpers/fake-student-submit.js';
-import { openFair, screens, PHOTO, LETTER, PDF } from './send-screens.js';
+import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
    P1; s/send-ways.js, s/send-ways-held.js): a real card against the student-submit function's own handler,
@@ -27,30 +27,12 @@ const ALL = { photos: true, files: true, writing: true, recording: false, link: 
 const only = on => ({ photos: false, files: false, writing: false, recording: false, link: false, ...on });
 const WORD =
   ',.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,application/msword,.pages';
-// eslint-disable-next-line no-undef
-const fflate = require('../vendor/fflate/fflate.min.js');
-const enc = s => new TextEncoder().encode(s);
-/* A Word file with no words: it can't become writing, and its card offers Choose a PDF Instead. */
-const EMPTY = {
-  name: 'Blank.docx',
-  mimeType: LETTER.mimeType,
-  buffer: Buffer.from(
-    fflate.zipSync({
-      '[Content_Types].xml': enc(
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
-          '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
-      ),
-      '_rels/.rels': enc(
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
-      ),
-      'word/document.xml': enc(
-        '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
-          'xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
-          '<w:p/>' +
-          '</w:body></w:document>',
-      ),
-    }),
-  ),
+/* The one difference from the released markup, and only on the Word flow's two PDF choosers: data-from="word",
+   which says their pages are the Word file's (s/send-word-view.js). Nothing a student sees. */
+const unmarked = got => {
+  const out = {};
+  for (const [k, v] of Object.entries(got)) out[k] = v.replace(/ data-from="word"/g, '');
+  return out;
 };
 const RELEASED = send => JSON.parse(readFileSync(`e2e/fixtures/send-released/${send}.json`, 'utf8'));
 
@@ -102,8 +84,8 @@ test.describe('every screen as released', () => {
     test(`a ${send} piece, with no takes in the read and with every tick at its default`, async ({ browser }) => {
       test.setTimeout(90_000);
       const defaults = send === 'photos' ? { ...ALL, files: false } : ALL;
-      expect(await screens(browser, PHONE, { students_send: send })).toEqual(RELEASED(send));
-      expect(await screens(browser, PHONE, { students_send: send, takes: defaults })).toEqual(RELEASED(send));
+      expect(unmarked(await screens(browser, PHONE, { students_send: send }))).toEqual(RELEASED(send));
+      expect(unmarked(await screens(browser, PHONE, { students_send: send, takes: defaults }))).toEqual(RELEASED(send));
     });
   }
 });
@@ -243,11 +225,16 @@ test.describe('a real card', () => {
       await expect(
         page.getByText('Your recordings did not load. Check your internet. The page will try again.'),
       ).toBeVisible();
+      // The line's place is kept: what is under it does not move when it goes.
+      const under = () =>
+        page.locator('.sp-rec-choose').evaluate(el => el.nextElementSibling.getBoundingClientRect().top);
+      const before = await under();
       // Asked again every few seconds while the screen is open; the line goes once it is in.
       await expect(page.getByText('Your recordings did not load.', { exact: false })).toHaveCount(0, {
         timeout: 15_000,
       });
       expect(posts.filter(p => p.body.route === 'rec-list').length).toBeGreaterThanOrEqual(3);
+      expect(await under()).toBe(before);
       await expect(page.getByRole('button', { name: 'Record Here' })).toBeVisible();
     });
   }
@@ -300,7 +287,7 @@ test.describe('a real card', () => {
     await chooser(page).setInputFiles([PHOTO, PDF]);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
     await expect(page.getByRole('alert')).toHaveText(
-      'Not added: 1 photo. Your teacher isn’t taking photos for this one. Choose a PDF instead.',
+      '1 photo was not added. Your teacher is not taking photos for this assignment. Choose another way to send it below.',
     );
   });
 
@@ -313,13 +300,13 @@ test.describe('a real card', () => {
     fn.world.assessments[WORK.fair].takes = only({ files: true, writing: true });
     await page.getByRole('button', { name: 'Send 2 Photos' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher turned off photos for this one. You can still send the rest.',
+      'Your teacher is not taking photos for this assignment. You can still send your other work.',
     );
     expect(posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from))).toEqual([
       ['photo', 'pdf'],
     ]);
     // Nothing is lost: the photo is held on the screen, under a line, and the note stays.
-    await expect(page.getByText('1 photo won’t be sent. Your teacher turned off photos for this one.')).toBeVisible();
+    await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Not sent, page 1' })).toBeVisible();
     await expect(page.getByLabel('Note for Your Teacher')).toHaveValue('My first try.');
     // Send sends the rest: the PDF's page.
@@ -352,10 +339,12 @@ test.describe('a real card', () => {
     fn.world.assessments[WORK.fair].takes = only({ photos: true });
     await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher turned off writing for this one. You can still send the rest.',
+      'Your teacher is not taking writing for this assignment. You can still send your other work.',
     );
     await expect(
-      page.getByText('Your writing is saved, but it won’t be sent. Your teacher turned off writing for this one.'),
+      page.getByText(
+        'Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.',
+      ),
     ).toBeVisible();
     // Send names only what goes now, and sends it: the photo, with no writing.
     // (Its upload is not served here: the start is what this test reads.)
@@ -363,6 +352,21 @@ test.describe('a real card', () => {
     await expect.poll(() => posts.filter(p => p.body.route === 'send-start').length).toBe(1);
     expect(fn.state.writingSends).toHaveLength(1);
   });
+
+  for (const photos of [true, false]) {
+    test(`a page that did not send: Retake Page 1 ${photos ? 'is there with Photos on' : 'is not there with Photos off'}`, async ({
+      page,
+    }) => {
+      // The pages' upload links are not served here, so the first page does not go up.
+      await withTicks(page, 'photos_files', photos ? ALL : only({ files: true }));
+      await chooser(page).setInputFiles(photos ? PHOTO : PDF);
+      await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
+      await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+      await expect(page.getByRole('heading', { name: 'Page 1 didn’t send' })).toBeVisible();
+      await expect(page.getByText('Retake Page 1')).toHaveCount(photos ? 1 : 0);
+      await expect(page.getByRole('button', { name: 'Send Page 1 Again' })).toBeVisible();
+    });
+  }
 
   test('the server refuses and nothing seems to have changed: Send is held, and the line says to ask', async ({
     page,
@@ -375,7 +379,7 @@ test.describe('a real card', () => {
     await chooser(page).setInputFiles(PHOTO);
     await page.getByRole('button', { name: 'Send 1 Photo' }).click();
     await expect(page.getByRole('alert')).toHaveText(
-      'Your teacher changed how you can send this one. Ask your teacher what to send.',
+      'Your teacher changed how to send this assignment. Ask your teacher what to send.',
     );
     await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeDisabled();
     expect(posts.filter(p => p.body.route === 'send-start')).toHaveLength(1);
@@ -407,7 +411,12 @@ test.describe('a real card', () => {
         await chooser(page).setInputFiles(PHOTO);
         fn.world.assessments[WORK.fair].takes = only({ files: true, link: true });
         await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-        await expect(page.getByText('1 photo won’t be sent.', { exact: false })).toBeVisible();
+        // Every page held, and nothing else can go from here: the line says what to do, and Send cannot be pressed.
+        await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
+        await expect(page.getByRole('alert')).toHaveText(
+          'Your teacher is not taking photos or writing for this assignment. Choose another way to send it below.',
+        );
+        await expect(page.getByRole('button', { name: 'Send 0 Photos' })).toBeDisabled();
         await fits(page);
         if (SHOTS) {
           await page.screenshot({ path: `${SHOTS}/phone-held-${scheme}${wide ? '-wide' : ''}.png`, fullPage: true });

@@ -47,7 +47,7 @@ function load(piece, opts = {}) {
   runInNewContext(readFileSync('s/send-ways-held.js', 'utf8'), ctx);
   const S = { screen: 'send', preview: !!opts.preview };
   window.screen.share(S);
-  return { W: window.SendWays, H: window.SendWaysHeld, asked, painted, S };
+  return { W: window.SendWays, H: window.SendWaysHeld, asked, painted, S, screen: window.screen };
 }
 const pick = (label, cls, accept, o) =>
   '<label class="sp-btn ' +
@@ -160,8 +160,18 @@ describe('where a page came from', () => {
       'word',
       undefined,
     ]);
-    expect(W.pageFrom({ pickedFrom: 'word' }, 'pdf')).toBe('word');
-    expect(W.pageFrom({ pickedFrom: '' }, 'pdf')).toBe('pdf');
+    expect(W.pageFrom({ fvFrom: 'word' }, 'pdf')).toBe('word');
+    expect(W.pageFrom({}, 'pdf')).toBe('pdf');
+  });
+
+  it('a file chosen inside the Word flow carries its mark, whatever else is pressed while it is read', () => {
+    const w = load(piece(ALL));
+    const f = { name: 'a.pdf' };
+    const screenOf = () => w.screen;
+    screenOf().change({ getAttribute: () => 'word', files: [f] });
+    // Another change on the page (the note, the plan question) leaves the file's mark alone.
+    screenOf().change({ getAttribute: () => null, files: null });
+    expect(w.W.pageFrom(f, 'pdf')).toBe('word');
   });
 
   it('a Word flow page goes with Text Editor, Files or not; a PDF with Files; a photo with Photos', () => {
@@ -183,7 +193,10 @@ describe('when the ticks change while the page is open', () => {
       ],
     };
     expect(H.hold(send, p).map(pg => pg.from)).toEqual(['pdf']);
-    expect(H.heldHtml(send)).toContain('1 photo won’t be sent. Your teacher turned off photos for this one.');
+    send.held.push({ from: 'word', url: 'blob:3' });
+    expect(H.heldHtml(send)).toContain('>1 photo and 1 picture from your Word file will not be sent.<');
+    send.held.pop();
+    expect(H.heldHtml(send)).toContain('>1 photo will not be sent.<');
     p.send.kinds = ALL;
     expect(H.hold(send, p).map(pg => pg.from)).toEqual(['pdf', 'jpeg']);
     expect(H.heldHtml(send)).toBe('');
@@ -195,13 +208,15 @@ describe('when the ticks change while the page is open', () => {
     const send = { id: 'a1', request: 'r1', pages: [{ from: 'jpeg' }, { from: 'pdf' }] };
     S.send = send;
     expect(H.refusal(send, 'not_found')).toBe('');
-    expect(H.refusal(send, 'kind_off')).toBe('Your teacher changed how you can send this one.');
+    expect(H.refusal(send, 'kind_off')).toBe('Your teacher changed how to send this assignment.');
     expect(send.request).toBe('');
     p.send.kinds = only({ files: true });
     await Promise.resolve();
     await Promise.resolve();
     expect(asked).toEqual(['rec-list', 'work']);
-    expect(send.message).toBe('Your teacher turned off photos and writing for this one. You can still send the rest.');
+    expect(send.message).toBe(
+      'Your teacher is not taking photos or writing for this assignment. You can still send your other work.',
+    );
     expect(send.pages.map(pg => pg.from)).toEqual(['pdf']);
   });
 
@@ -213,7 +228,7 @@ describe('when the ticks change while the page is open', () => {
     H.refusal(send, 'kind_off');
     await Promise.resolve();
     await Promise.resolve();
-    expect(send.message).toBe('Your teacher changed how you can send this one. Ask your teacher what to send.');
+    expect(send.message).toBe('Your teacher changed how to send this assignment. Ask your teacher what to send.');
     expect(H.blocked(send, p)).toBe(true);
     p.send.kinds = only({ photos: true });
     expect(H.blocked(send, p)).toBe(false);
@@ -226,16 +241,16 @@ describe('when the ticks change while the page is open', () => {
     const send = { id: 'a1', message: '' };
     expect(load(p).H.keep(send, [photo, pdf])).toEqual([pdf]);
     expect(send.message).toBe(
-      'Not added: 1 photo. Your teacher isn’t taking photos for this one. Choose a PDF instead.',
+      '1 photo was not added. Your teacher is not taking photos for this assignment. Choose another way to send it below.',
     );
     const q = piece(only({ photos: true }));
     expect(load(q).H.keep(send, [pdf, pdf])).toEqual([]);
     expect(send.message).toBe(
-      'Not added: 2 PDFs. Your teacher isn’t taking PDFs for this one. Take a photo of each page instead.',
+      '2 PDFs were not added. Your teacher is not taking PDFs for this assignment. Choose another way to send it below.',
     );
     // A PDF chosen inside the Word flow goes with Text Editor.
     const w = piece(only({ photos: true, writing: true }));
-    expect(load(w).H.keep({ id: 'a1', pickedFrom: 'word' }, [pdf])).toEqual([pdf]);
+    expect(load(w).H.keep({ id: 'a1' }, [{ ...pdf, fvFrom: 'word' }])).toEqual([{ ...pdf, fvFrom: 'word' }]);
     // Without the ticks in the read, nothing is left out here.
     expect(load(piece(undefined)).H.keep(send, [pdf])).toEqual([pdf]);
   });

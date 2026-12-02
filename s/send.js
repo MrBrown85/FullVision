@@ -444,7 +444,7 @@
           // Not drawn if the student left, or another send started, while the file was shrunk.
           if (!current(send)) return;
           var pages = res.pages.map(function (pg) {
-            return pageOf(send, pg, Ways.pageFrom(send, res.kind));
+            return pageOf(send, pg, Ways.pageFrom(file, res.kind));
           });
           send.pages.splice.apply(
             send.pages,

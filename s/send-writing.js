@@ -116,7 +116,7 @@ window.SendWriting = (function () {
     if (!d || !(d.chars > 0)) return '';
     return (
       '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
-      esc('Your writing is saved, but it won’t be sent. Your teacher turned off writing for this one.') +
+      esc('Your writing is saved. It will not be sent. Your teacher is not taking writing for this assignment.') +
       '</p>'
     );
   }

@@ -17,7 +17,10 @@ window.SendWaysHeld = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
   var W = window.SendWays;
-  var KIND_OFF = 'Your teacher changed how you can send this one.';
+  // The words: one phrase throughout ("is not taking"), "this assignment", no contractions, and what to do next.
+  var KIND_OFF = 'Your teacher changed how to send this assignment.';
+  var ASK = ' Ask your teacher what to send.';
+  var ANOTHER = ' Choose another way to send it below.';
   /** @type {Record<string, string>} */
   var NAMES = { photos: 'photos', files: 'PDFs', writing: 'writing', recording: 'recordings', link: 'links' };
 
@@ -25,9 +28,10 @@ window.SendWaysHeld = (function () {
   function count(n, one, many) {
     return n + ' ' + (n === 1 ? one : many);
   }
-  /** "photos", "photos and PDFs", "photos, PDFs and writing". @param {string[]} names */
-  function list(names) {
-    return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  /** "photos", "photos and PDFs", "photos, PDFs and writing"; with `or`, "photos or PDFs". @param {string[]} names @param {string} [or] */
+  function list(names, or) {
+    var last = ' ' + (or || 'and') + ' ';
+    return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + last + names[names.length - 1];
   }
 
   /** The send's pages, with those the piece no longer takes moved to `send.held` (and back when it takes them
@@ -47,6 +51,14 @@ window.SendWaysHeld = (function () {
     return send.pages;
   }
 
+  /** "Your teacher is not taking photos or PDFs for this assignment." @param {string[]} kinds */
+  function notTaking(kinds) {
+    var names = kinds.map(function (n) {
+      return NAMES[n];
+    });
+    return 'Your teacher is not taking ' + list(names, 'or') + ' for this assignment.';
+  }
+
   /** The held pages, small, under the line that says they won't be sent. @param {any} send */
   function heldHtml(send) {
     var held = send.held || [];
@@ -62,12 +74,9 @@ window.SendWaysHeld = (function () {
       if (n === 'writing') return count(k, 'picture from your Word file', 'pictures from your Word file');
       return count(k, 'photo', 'photos');
     });
-    var off = Object.keys(by).map(function (n) {
-      return NAMES[n];
-    });
     return (
       '<section class="sp-ways-held" aria-label="Not Sent"><p class="sp-send-hint sp-ways-held-line">' +
-      esc(list(what) + ' won’t be sent. Your teacher turned off ' + list(off) + ' for this one.') +
+      esc(list(what) + ' will not be sent.') +
       '</p><ol class="sp-send-mini sp-send-mini-waiting">' +
       held
         .map(function (/** @type {any} */ pg, /** @type {number} */ i) {
@@ -97,22 +106,13 @@ window.SendWaysHeld = (function () {
     });
     if (!off.length) {
       send.blocked = JSON.stringify(after);
-      return KIND_OFF + ' Ask your teacher what to send.';
+      return KIND_OFF + ASK;
     }
     send.blocked = '';
     var SW = /** @type {any} */ (window).SendWriting;
     var going = hold(send, p).length > 0 || (SW && SW.has(send));
     var ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
-    return (
-      'Your teacher turned off ' +
-      list(
-        off.map(function (n) {
-          return NAMES[n];
-        }),
-      ) +
-      ' for this one.' +
-      (going ? ' You can still send the rest.' : ways ? ' Send it another way.' : ' Ask your teacher what to send.')
-    );
+    return notTaking(off) + (going ? ' You can still send your other work.' : ways ? ANOTHER : ASK);
   }
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
@@ -151,34 +151,26 @@ window.SendWaysHeld = (function () {
     var image = function (/** @type {any} */ f) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
-    var word = send.pickedFrom === 'word';
+    var word = function (/** @type {any} */ f) {
+      return f.fvFrom === 'word';
+    };
     var photosOff = files.filter(function (f) {
-      return image(f) && !W.takes(p, word ? 'writing' : 'photos');
+      return image(f) && !W.takes(p, word(f) ? 'writing' : 'photos');
     });
     var pdfsOff = files.filter(function (f) {
-      return pdf(f) && !W.takes(p, word ? 'writing' : 'files');
+      return pdf(f) && !W.takes(p, word(f) ? 'writing' : 'files');
     });
     send.leftOut = '';
     if (!photosOff.length && !pdfsOff.length) return files;
-    var ask = ' Ask your teacher how to send it.';
     var says = [];
-    if (photosOff.length) {
-      says.push(
-        'Not added: ' +
-          count(photosOff.length, 'photo', 'photos') +
-          '. Your teacher isn’t taking photos for this one.' +
-          (W.takes(p, 'files') ? ' Choose a PDF instead.' : ask),
-      );
-    }
-    if (pdfsOff.length) {
-      says.push(
-        'Not added: ' +
-          count(pdfsOff.length, 'PDF', 'PDFs') +
-          '. Your teacher isn’t taking PDFs for this one.' +
-          (W.takes(p, 'photos') ? ' Take a photo of each page instead.' : ask),
-      );
-    }
-    send.message = send.leftOut = says.join(' ');
+    var added = function (/** @type {number} */ k, /** @type {string} */ one, /** @type {string} */ many) {
+      return count(k, one, many) + (k === 1 ? ' was not added. ' : ' were not added. ');
+    };
+    if (photosOff.length) says.push(added(photosOff.length, 'photo', 'photos') + notTaking(['photos']));
+    if (pdfsOff.length) says.push(added(pdfsOff.length, 'PDF', 'PDFs') + notTaking(['files']));
+    var k = W.kinds(p) || {};
+    var other = k.photos || k.files || k.writing || k.recording || k.link;
+    send.message = send.leftOut = says.join(' ') + (other ? ANOTHER : ASK);
     StudentPage.paint('.sp-send-msg');
     return files.filter(function (f) {
       return photosOff.indexOf(f) < 0 && pdfsOff.indexOf(f) < 0;
