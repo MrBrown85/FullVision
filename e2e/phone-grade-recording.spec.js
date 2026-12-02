@@ -217,8 +217,10 @@ test('a recording sent beside photos is one piece of work to grade, and the list
   expect(r.classCount).toBe(true);
 });
 
+// Set aside: on GitHub's runner this hangs at a click right after a seek (lines 260 and 263) and passes in 4 s on
+// the Mac. Issue #2190 has the evidence and the next step. It was not tagged before the cause was looked for.
 for (const rate of [1, 4]) {
-  test(`play, seek, speed and back or forward ten seconds (CPU ×${rate})`, async ({ page }) => {
+  test(`play, seek, speed and back or forward ten seconds (CPU ×${rate}) @flaky`, async ({ page }) => {
     await slow(page, rate);
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
