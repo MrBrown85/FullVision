@@ -48,14 +48,14 @@ shots:
       - click role=button[name="More"]
       - click role=menuitem[name="Calendar"]
       - click [data-acal="undated"]
-      - click [data-acal="prev"]
+      - scroll .acal-top
       - wait 400
     clip: 0,100,1440,800
 ---
 
 The Assignments calendar shows a month at a time. Each assessment is a bar from its date assigned to its due date, in its module's colour. It shows nothing about students or their work.
 
-![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
+![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates, fading where it runs longer than a week](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
 
 ## Open the Calendar
 
@@ -66,7 +66,8 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 ## Read the Bars
 
 - The solid part of a bar runs from the date assigned to the due date (**Assigned to Due** in the key).
-- The striped part after it is **Late Work**: the days students may still send work. It ends on the Until day, or on the term's last day for Until End of Term, or runs on with a dashed end for Yes, Marked Late. A piece that takes no late work has no stripe.
+- The striped part after it is **Late Work**: the days students may still send work. When late work ends within a week of the due date, the stripe ends on its last day. When it runs longer (Yes, Marked Late, Until End of Term, or an Until day further out), the stripe fades out after a week, and the day late work ends is marked on its own with a rounded end. Yes, Marked Late has no last day to mark. Point to a bar to see its last day. A piece that takes no late work has no stripe.
+- A selected bar shows all of its late work: to the Until day, to the term's last day, or on with a dashed end for Yes, Marked Late.
 - A bar with no due date runs on from its date assigned with a dashed end.
 - A week shows three rows of bars. When it holds more, the number left out appears under it; select it to open the week, and **Show Less** to close it.
 - A line at the end of a day, labelled with the term's name, marks the last day of a reporting term.
