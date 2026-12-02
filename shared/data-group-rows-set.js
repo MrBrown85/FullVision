@@ -135,22 +135,22 @@ function setApartOnRow(cid, aid, sid, rowId, on) {
    comment, Note for the Report and line of their own stay. */
 function _copyGroupRowTo(cid, aid, from, to, rowId) {
   var a = _assessmentById(cid, aid);
-  var find = function (sid) {
+  var rowEntryOf = function (sid) {
     return (getScores(cid)[sid] || []).find(function (e) {
       return e && e.assessmentId === aid && e.tagId === rowId;
     });
   };
-  var src = find(from);
+  var src = rowEntryOf(from);
   _groupWriteDepth++;
   try {
-    var had = find(to);
+    var had = rowEntryOf(to);
     ['critNote', 'critBeyond'].forEach(function (field) {
       if (!had || !had[field] || (src && src[field])) return;
       if (_rubricCriterionById(cid, a, rowId)) _saveRubricCriterionNote(cid, to, aid, rowId, '', field);
       else if (field === 'critNote') saveTagComment(cid, to, aid, rowId, '');
     });
     var scores = getScores(cid);
-    var own = (find(to) || {}).critOwn;
+    var own = (rowEntryOf(to) || {}).critOwn;
     var copy = src
       ? Object.assign(_cloneValue(src), { id: to + ':' + aid + ':' + rowId, note: getScoreComment(cid, to, aid) })
       : null;
@@ -165,13 +165,13 @@ function _copyGroupRowTo(cid, aid, from, to, rowId) {
       })
       .concat(copy ? [copy] : own ? [_groupBareEntry(cid, a, to, rowId, { score: 0, critOwn: own })] : []);
     saveScores(cid, scores);
-    var ticks = function (sid) {
+    var rowTicksOf = function (sid) {
       return getRubricCheckIds(cid, sid, aid).filter(function (id) {
         return _groupCheckRow(cid, a, id) === rowId;
       });
     };
-    var want = ticks(from);
-    var mine = ticks(to);
+    var want = rowTicksOf(from);
+    var mine = rowTicksOf(to);
     want.forEach(function (id) {
       if (mine.indexOf(id) < 0) setRubricCheck(cid, to, aid, id, true);
     });
@@ -182,4 +182,34 @@ function _copyGroupRowTo(cid, aid, from, to, rowId) {
     _groupWriteDepth--;
   }
   _broadcastChange(cid, 'scores');
+}
+
+/* Copy to Another Class: `copy` (in dstCid) takes the rows of `a` (in srcCid) that are graded for each student, each
+   matched to a row of the copy by its name, else by its place when both have as many rows; a row with no match is
+   left out. Who is apart never goes: it names this class's students. Returns `copy`. */
+function withEachStudentRows(srcCid, a, dstCid, copy) {
+  var each = _groupRowList(a && a.eachStudent);
+  var from = groupRowIds(srcCid, a);
+  var to = groupRowIds(dstCid, copy);
+  if (!each.length || !from || !to) return copy;
+  var name = function (cid, x, id) {
+    var info = scoreKeyInfo(cid, x, id);
+    return info
+      ? String(info.label || '')
+          .trim()
+          .toLowerCase()
+      : '';
+  };
+  var mapped = [];
+  each.forEach(function (id) {
+    var i = from.indexOf(id);
+    if (i < 0) return;
+    var hit = to.find(function (t) {
+      return !!name(srcCid, a, id) && name(dstCid, copy, t) === name(srcCid, a, id);
+    });
+    if (!hit && from.length === to.length) hit = to[i];
+    if (hit && mapped.indexOf(hit) < 0) mapped.push(hit);
+  });
+  if (mapped.length) copy.eachStudent = mapped;
+  return copy;
 }

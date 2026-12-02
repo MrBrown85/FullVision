@@ -80,9 +80,13 @@ const ALLOWED = {
     how: 'apart',
     why: 'old rubric keys moved under their criteria; nothing is saved, so it raises _scoresApart',
   },
-  'shared/data.js: _replaceGroupEntries': {
+  'shared/data-group-rows.js: _replaceGroupEntries': {
     how: 'apart',
     why: "a group member's copy of the group grade; raises _scoresApart, the save comes later",
+  },
+  'shared/data-group-rows-set.js: _copyGroupRowTo': {
+    how: 'saves',
+    why: "one row of the group's mark onto a member (a row back to The Group, a member back on a row); saveScores",
   },
   'shared/data.js: _loadCourseFromLS': {
     how: 'load',
@@ -256,7 +260,7 @@ describe('every change to the scores in memory saves the list or raises _scoresA
     // If these go, the finder has stopped seeing.
     [
       'shared/data.js: _upsertScoreOne',
-      'shared/data.js: _replaceGroupEntries',
+      'shared/data-group-rows.js: _replaceGroupEntries',
       'teacher/page-gradebook.js: _restoreUndo',
     ].forEach(key => expect(Object.keys(sites), key).toContain(key));
   });

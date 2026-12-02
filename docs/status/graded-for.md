@@ -1,0 +1,7 @@
+# Group Work Graded Two Ways
+
+Group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`): on a pair or group piece each row (a rubric criterion, or a competency) is graded for The Group or for Each Student, and one member can be apart on one row.
+
+G1 is built: the data layer only (`shared/data-group-rows.js`, `shared/data-group-rows-set.js`, the group functions in `shared/data.js`). The group's copy carries and compares only the group's rows; the two keys (`eachStudent`, `apart` in `collab_config`) are saved and loaded, kept in Demo Mode, the outbox, class backups and Duplicate, and Each Student rows go with Copy to Another Class; the writers `setRowForEachStudent` and `setApartOnRow` with their read-only answers `backToGroupRowMoves` and `backToGroupOnRowSource`. No screen sets the keys yet. Rule 4 is read as individual work reads it: a member with a mark or comment on a row of their own cannot be marked Missing or Excused until it is cleared (individual work refuses Missing on a scored piece); a member whose rows are all the group's can, as before. A late joiner takes the group's rows at the group's next grade write, as any member with nothing does; nothing is copied at the moment they join (as before). Tests: `tests/group-rows.test.js`, `e2e/group-rows.spec.js`. Not released.
+
+G2 to G7 are not built: the setting on the assessment form, the desktop and phone graders, the student page's words, a rubric's default, and the help article. They wait on a board Colin has not seen yet.
