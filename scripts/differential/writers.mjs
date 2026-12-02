@@ -98,6 +98,8 @@ export const WRITERS = {
   'Grader.setDibels': ['dibels', 'a DIBELS window'],
   'Grader.gradeSeparately': ['group', 'Grade Separately'],
   'Grader.backToGroupGrade': ['group', 'Back to Group Grade'],
+  'Grader.gradeSeparatelyOnRow': ['group', 'Grade <Name> Separately on one row (shared/grader-group-rows.js)'],
+  'Grader.backToGroupOnRow': ['group', "Back to Group Grade on one row gives the member the group's mark there"],
   'Grader.typeLevel': ['score', 'a level typed on a gradebook cell'],
   'Grader.typePlusMinus': ['score', '+ or − typed on a gradebook cell, with its comment'],
   'Grader.clearScore': ['score', 'Clear Score in the cell menu'],

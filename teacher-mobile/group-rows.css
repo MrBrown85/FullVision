@@ -1,0 +1,95 @@
+/* A group's card on the phone when its rows are graded two ways (teacher-mobile/grade-group-rows.js; the board
+   "The Phone (G4)", Dec 2 2026): The Group's part, then a part per member, each headed by faces and a name. On the
+   spacing scale (tests/spacing-scale.test.js). */
+
+.m-gr-member {
+  padding-top: var(--space-5);
+  border-top: 0.5px solid var(--divider-medium);
+}
+.m-gr-member .m-score-group {
+  margin-bottom: var(--space-5);
+}
+
+/* A part's head: the faces, the name, and a member's grade at the right. */
+.m-gr-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  margin: 0 0 var(--space-1);
+}
+.m-gr-faces {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.m-gr-av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font-family: var(--font-base);
+  font-size: 12px;
+  font-weight: 700;
+}
+.m-gr-name {
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.m-gr-overall {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.m-gr-overall[data-tone='1'] {
+  color: var(--score-1-text);
+}
+.m-gr-overall[data-tone='2'] {
+  color: var(--score-2-text);
+}
+.m-gr-overall[data-tone='3'] {
+  color: var(--score-3-text);
+}
+.m-gr-overall[data-tone='4'] {
+  color: var(--score-4-text);
+}
+
+/* ⋯ beside a row: as the comment button, a finger's 44 px drawn as a 34 px disc. */
+.m-gr-more {
+  --m-dot: var(--overlay-pressed);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--m-dot) 16.5px, transparent 17px);
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A member who is Missing or Excused takes no grade: their rows dim, as a card's do. */
+.m-gr-member.is-held .m-score-group {
+  opacity: 0.4;
+  pointer-events: none;
+  filter: saturate(0.3);
+}
+
+/* Why the group's levels are not copied while the piece's rubric has not loaded. */
+.m-gr-note {
+  margin: 0 0 var(--space-4);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.4;
+}

@@ -302,6 +302,7 @@ load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
+load('shared/grader-group-rows.js');
 load('shared/rubric-draft.js');
 load('shared/rubric-checks.js');
 load('shared/rubric-comments.js');

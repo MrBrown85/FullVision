@@ -1,10 +1,10 @@
 {
-  "lines": 3606,
+  "lines": 3587,
   "functions": {
     "_checklistHtml": 51,
-    "_criterionGroupHtml": 74,
+    "_criterionGroupHtml": 66,
     "_renderLiveFilterSheet": 70,
-    "_renderStudentCard": 111,
+    "_renderStudentCard": 101,
     "_rowHtml": 64,
     "_toReturnHtml": 61,
     "openRowMenu": 75,

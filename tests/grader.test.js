@@ -303,6 +303,21 @@ describe('Grader: each action passes through to one data.js writer', () => {
       [CID, 'talk', 's1', false],
       [CID, 's1', 'talk', 'backToGroupGrade'],
     ],
+    // One member apart on one row of a group piece, and back (shared/grader-group-rows.js, G4).
+    [
+      'gradeSeparatelyOnRow',
+      [CID, 'talk', 's1', 'crit1'],
+      'setApartOnRow',
+      [CID, 'talk', 's1', 'crit1', true],
+      [CID, 's1', 'talk', 'gradeSeparately'],
+    ],
+    [
+      'backToGroupOnRow',
+      [CID, 'talk', 's1', 'crit1'],
+      'setApartOnRow',
+      [CID, 'talk', 's1', 'crit1', false],
+      [CID, 's1', 'talk', 'backToGroupGrade'],
+    ],
     // The Assignments page (S1-T3).
     [
       'undoMissing',

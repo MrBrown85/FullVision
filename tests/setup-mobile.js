@@ -146,6 +146,8 @@ load('teacher-mobile/grade-photos.js');
 load('teacher-mobile/add-work.js');
 load('teacher-mobile/markup.js');
 load('teacher-mobile/crit-own.js');
+load('teacher-mobile/grade-group-rows.js');
+load('teacher-mobile/grade-group-moves.js');
 load('teacher-mobile/revision-sheet.js');
 load('teacher-mobile/settings-sheet.js');
 load('teacher-mobile/grade-look.js');
