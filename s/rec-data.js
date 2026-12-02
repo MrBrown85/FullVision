@@ -303,8 +303,15 @@
       var s = need(aid);
       editable(s.rec);
       if (partOf(s.rec, id).by !== s.rec.me) throw new Error('not_yours');
+      /** @type {any} */ (window).RecDataSplit.release(s, id); // a split's other half may still play the file
       s.rec.parts = s.rec.parts.filter((/** @type {any} */ x) => x.id !== id);
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
+    },
+    /** Split Here: s/rec-data-split.js. @param {string} aid @param {string} id @param {number} at @param {string} key */
+    splitPart: function (aid, id, at, key) {
+      var s = need(aid);
+      editable(s.rec);
+      return /** @type {any} */ (window).RecDataSplit.demo(s, partOf(s.rec, id), at, key);
     },
     urls: function (/** @type {string} */ aid) {
       var parts = need(aid).rec.parts;

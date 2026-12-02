@@ -108,6 +108,13 @@ declare var RecData: {
   ): Promise<RecPart>;
   movePart(aid: string, id: string, beforeId: string | null): Promise<void>;
   deletePart(aid: string, id: string): Promise<void>;
+  /** Split Here: a second part on the same stored file, right after the first; `key` makes it idempotent. */
+  splitPart(
+    aid: string,
+    id: string,
+    at: number,
+    key: string,
+  ): Promise<{ first: RecPart; second: RecPart; replayed: boolean }>;
   urls(aid: string): Promise<Record<string, string>>;
   send(aid: string, opts?: { transcript?: RecTranscript }): Promise<Recording>;
   unsend(aid: string): Promise<Recording>;

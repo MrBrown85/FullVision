@@ -13,6 +13,7 @@ window.RecEditMath = (function () {
   var MIN = 500; // the least a part can keep, and the least between the two ends
   var PAD = 250; // quiet left on each side of the sound when silence is trimmed
   var LEAST = 1000; // silence under this much, in all, is left alone
+  var SPLIT = 1000; // a split keeps at least a second on each side (the server's rule too: rec_part_split)
 
   /** @param {any} part @returns {number[][]} the kept ranges, sorted, clipped to the file */
   function ranges(part) {
@@ -126,11 +127,10 @@ window.RecEditMath = (function () {
     return out;
   }
 
-  /** Is the place inside what is kept, with at least MIN either side of it in its own range? @param {number[][]} keep @param {number} at */
+  /** Is the place inside what is kept, with at least a second of kept sound before it and after it? @param {number[][]} keep @param {number} at */
   function splittable(keep, at) {
-    var first = span(keep)[0];
-    var last = span(keep)[1];
-    return at - first >= MIN && last - at >= MIN && keep.some(r => at >= r[0] && at <= r[1]);
+    var before = length(keep.map(r => [r[0], Math.min(r[1], at)]).filter(r => r[1] > r[0]));
+    return before >= SPLIT && length(keep) - before >= SPLIT && keep.some(r => at >= r[0] && at <= r[1]);
   }
 
   /** Same ranges? @param {number[][]} a @param {number[][]} b */

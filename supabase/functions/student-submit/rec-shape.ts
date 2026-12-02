@@ -131,6 +131,15 @@ export function readMove(body: Json, s: string, e: string): Param[] | null {
   return [s, e, part, before];
 }
 
+/** A split: the part, where in its file (whole milliseconds, at most 3 hours), and the request's id. */
+export function readSplit(body: Json, s: string, e: string): Param[] | null {
+  const part = uuid(body.part_id);
+  const q = uuid(body.request_id);
+  const at = body.at;
+  if (!part || !q || typeof at !== 'number' || !Number.isInteger(at) || at < 1 || at > 10800000) return null;
+  return [s, e, part, String(at), q];
+}
+
 export function readSend(body: Json, s: string, e: string): Param[] | null {
   const a = uuid(body.assessment_id);
   const q = uuid(body.request_id);
@@ -282,6 +291,14 @@ export function recReply(route: string, r: Json): Json {
       return { ok: true, part: part(r.part) };
     case 'rec-part-move':
       return { ok: true, order: ids(r.order) };
+    case 'rec-part-split':
+      return {
+        ok: true,
+        replayed: r.replayed === true,
+        part: part(r.part),
+        second: part(r.second),
+        order: ids(r.order),
+      };
     case 'rec-part-delete':
       return { ok: true, deleted: r.deleted === true };
     case 'rec-send':
