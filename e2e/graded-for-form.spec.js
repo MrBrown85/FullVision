@@ -190,6 +190,121 @@ test('back to the group with nothing that would move asks nothing', async ({ pag
   await expect(page.locator('#undo-toast')).toHaveCount(0);
 });
 
+test('back to the group where members only hold differing marks: nothing asked, a message after Save, Undo', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  await page.evaluate(({ aid, own, ids }) => {
+    setRowForEachStudent('sci8', aid, own, true);
+    upsertScore('sci8', ids[0], aid, own, 3, '2026-11-03', 'summative', '');
+    upsertScore('sci8', ids[1], aid, own, 2, '2026-11-03', 'summative', '');
+  }, info);
+  const two = await page.evaluate(
+    ids => ids.map(id => displayName(getStudents('sci8').find(s => s.id === id))),
+    info.ids.slice(0, 2),
+  );
+  const before = await page.evaluate(() => JSON.stringify(getScores('sci8')));
+  await editForm(page, info.aid);
+  await tick(page, info.own).click();
+  await expect(page.locator('.confirm-overlay')).toHaveCount(0);
+  await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
+  await save(page);
+  const toast = page.locator('#undo-toast');
+  await expect(toast).toContainText(`${two[0]} and ${two[1]} keep their own marks on ${info.names[1]}.`);
+  expect(await page.evaluate(() => JSON.stringify(getScores('sci8')))).toBe(before);
+  expect((await stored(page, info.aid)).apart).toEqual({ [info.ids[0]]: [info.own], [info.ids[1]]: [info.own] });
+  await toast.locator('.undo-toast-btn').click();
+  await expect.poll(async () => (await stored(page, info.aid)).eachStudent).toEqual([info.own]);
+  expect((await stored(page, info.aid)).apart).toBeUndefined();
+});
+
+test('a rubric unloaded before Save: Save stops at the tick and says why; pressing it back lets Save go ahead', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  await editForm(page, info.aid);
+  await tick(page, info.own).click();
+  const rid = await page.evaluate(id => {
+    const a = getAssessments('sci8').find(x => x.id === id);
+    saveRubrics(
+      'sci8',
+      getRubrics('sci8').filter(r => r.id !== a.rubricId),
+    );
+    return a.rubricId;
+  }, info.aid);
+  await page.locator('[data-action="saveEditAssess"]').click();
+  await expect(page.locator('#af-title')).toBeVisible();
+  const note = page.locator('.af-each-note');
+  await expect(note).toHaveText(
+    'This assessment’s rubric isn’t loaded yet, so this can’t be changed. Try again in a moment.',
+  );
+  await expect(tick(page, info.own)).toBeFocused();
+  expect((await stored(page, info.aid)).eachStudent).toBeUndefined();
+  await tick(page, info.own).click();
+  await expect(tick(page, info.own)).toHaveAttribute('aria-checked', 'false');
+  await save(page);
+  const after = await stored(page, info.aid);
+  expect(after.eachStudent).toBeUndefined();
+  expect(after.rubricId).toBe(rid);
+});
+
+test('a Factor change and a row back to the group in one Save: one message, and its Undo undoes both', async ({
+  page,
+}) => {
+  const info = await setUp(page);
+  await page.evaluate(({ aid, own, ids }) => {
+    setRowForEachStudent('sci8', aid, own, true);
+    upsertScore('sci8', ids[0], aid, own, 3, '2026-11-03', 'summative', '');
+  }, info);
+  const weight = await page.evaluate(
+    id => getAssessmentWeight(getAssessments('sci8').find(a => a.id === id)),
+    info.aid,
+  );
+  await editForm(page, info.aid);
+  await page.fill('#af-weight', String(weight + 1));
+  await page.locator('#af-weight').blur();
+  await tick(page, info.own).click();
+  await page.locator('.confirm-overlay .confirm-ok').click();
+  await expect(page.locator('.confirm-overlay')).toHaveCount(0);
+  await page.locator('[data-action="saveEditAssess"]').click();
+  // The Factor asks too, before anything is written.
+  await expect(page.locator('.confirm-overlay')).toContainText('Change the Factor?');
+  await page.locator('.confirm-overlay .confirm-ok').click();
+  await expect(page.locator('#af-title')).toHaveCount(0);
+  expect(await levelOn(page, info.aid, info.ids[1], info.own)).toBe(3);
+  const toast = page.locator('#undo-toast');
+  await expect(toast).toContainText('Changed the Factor of “Science Fair Proposal”.');
+  await expect(toast).toContainText(`${info.names[1]} is graded as a group again.`);
+  await expect(page.locator('#undo-toast')).toHaveCount(1);
+  await toast.locator('.undo-toast-btn').click();
+  await expect.poll(() => levelOn(page, info.aid, info.ids[1], info.own)).toBe(0);
+  expect(await levelOn(page, info.aid, info.ids[0], info.own)).toBe(3);
+  const back = await stored(page, info.aid);
+  expect(back.eachStudent).toEqual([info.own]);
+  expect(await page.evaluate(a => getAssessmentWeight(a), back)).toBe(weight);
+});
+
+test('Edit a Copy on unscored work: the copy’s criteria keep their ticks', async ({ page }) => {
+  const info = await setUp(page);
+  await page.evaluate(({ aid, own }) => setRowForEachStudent('sci8', aid, own, true), info);
+  await editForm(page, info.aid);
+  await page.locator('[data-action="editRubricFromForm"]').click();
+  await page.locator('.af-dialog-card button', { hasText: 'Edit a Copy for' }).click();
+  await page.locator('#rubric-modal [data-action="geSave"]').click();
+  await expect(page.locator('#rubric-modal')).toHaveCount(0);
+  const ticks = page.locator('.af-card-scoring .af-each');
+  await expect(ticks).toHaveCount(2);
+  await expect(ticks.nth(0)).toHaveAttribute('aria-checked', 'false');
+  await expect(ticks.nth(1)).toHaveAttribute('aria-checked', 'true');
+  await save(page);
+  const after = await stored(page, info.aid);
+  expect(after.rubricId).not.toBe(undefined);
+  const crits = await page.evaluate(id => getRubricById('sci8', id).criteria.map(c => c.id), after.rubricId);
+  expect(crits).not.toContain(info.own);
+  expect(after.eachStudent).toContain(crits[1]);
+  expect(after.eachStudent).not.toContain(crits[0]);
+});
+
 test('a new piece: the tick in the rubric editor is saved with the piece', async ({ page }) => {
   await setUp(page);
   await page.goto('/assignments?course=sci8');

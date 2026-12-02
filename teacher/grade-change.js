@@ -242,16 +242,21 @@
   }
 
   /* After the form saved a change that moved grades: Undo, on the app's
-     Undo toast, puts those fields back without asking; then `redraw`. */
-  /** @param {string} cid @param {any} before @param {any} after @param {() => void} redraw */
-  function offerUndo(cid, before, after, redraw) {
+     Undo toast, puts those fields back without asking; then `redraw`.
+     `also` is another Undo the same save made (Grade Individually's,
+     teacher/assign-form-each.js): one message names both and its Undo
+     undoes both, so neither replaces the other. */
+  /** @param {string} cid @param {any} before @param {any} after @param {() => void} redraw @param {{ text: string, undo: () => void } | null} [also] */
+  function offerUndo(cid, before, after, redraw, also) {
     var fields = _formFields(cid, before, after);
-    if (!fields.length || typeof G.showUndoToast !== 'function') return;
+    if (typeof G.showUndoToast !== 'function') return;
+    if (!fields.length) return also ? G.showUndoToast(also.text, also.undo) : undefined;
     var text =
       fields.length === 1
         ? 'Changed the ' + NAMES[/** @type {'factor'} */ (fields[0])] + ' of ' + _quoted(before) + '.'
         : 'Changed how ' + _quoted(before) + ' counts.';
-    G.showUndoToast(text, function () {
+    G.showUndoToast(also ? text + ' ' + also.text : text, function () {
+      if (also) also.undo();
       if (restore(cid, before.id, before, fields)) redraw();
     });
   }

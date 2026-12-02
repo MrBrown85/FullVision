@@ -1486,7 +1486,7 @@ window.PageAssignments = (function () {
     var srcCid = pageState.activeCourse;
     assessments.push(newAssess);
     saveAssessments(pageState.activeCourse, assessments);
-    AssignFormEach.save(pageState, id, render);
+    AssignFormEach.toast(AssignFormEach.save(pageState, id, render));
     _saveFormWork(pageState.activeCourse, id, formWork);
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, id);
     _saveFormRes(pageState.activeCourse, id, formRes);

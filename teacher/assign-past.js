@@ -391,7 +391,7 @@
     // Everything is checked before anything is written: a stopped save
     // leaves the stored assessment as it was.
     if (window.QuizBuilder && !QuizBuilder.formOk()) return;
-    if (!_formMaxPointsOk()) return;
+    if (!_formMaxPointsOk() || !AssignFormEach.ok(pageState)) return;
     // Older untagged work saves as it was; a change to its scoring or its
     // competencies needs one tagged.
     var compChange = _formChanges().some(function (k) {
@@ -499,7 +499,7 @@
     if (copyTargets.length && !next.copyGroup) next.copyGroup = AssessmentCopy.newCopyGroup();
     if (!edited && !copyTargets.length) {
       // Only Grade Individually, the Student Work card or Handouts and Links changed, or nothing: kept apart.
-      AssignFormEach.save(pageState, aid, render);
+      AssignFormEach.toast(AssignFormEach.save(pageState, aid, render));
       _saveFormWork(pageState.activeCourse, aid, pageState._formWork);
       if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, aid);
       _saveFormRes(pageState.activeCourse, aid, pageState._formRes);
@@ -525,12 +525,12 @@
     pageState._scoreMoveAfterSave = null;
     if (move && move.aid === aid && after.rubricId === move.rubricId)
       Grader.moveToRubric(pageState.activeCourse, aid, move);
-    AssignFormEach.save(pageState, aid, render);
+    var rowUndo = AssignFormEach.save(pageState, aid, render);
     var carried = _carryOverallToCompetencies(pageState.activeCourse, before, after);
     pageState.openAssessIds.add(aid);
     hideNewForm();
     render();
-    GradeChange.offerUndo(pageState.activeCourse, before, after, render);
+    GradeChange.offerUndo(pageState.activeCourse, before, after, render, rowUndo);
     if (carried) refreshSidebarGrades();
     if (window.AssessmentCopy && (before.copyGroup || copyTargets.length)) {
       // One dialog at a time: the edit offer first, then any new copies.
