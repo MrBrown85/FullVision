@@ -33,6 +33,17 @@
   box-shadow: 0 0 0 0.5px var(--divider-medium);
   font-size: var(--text-sm);
 }
+.acal-selbar:not(.is-empty) {
+  /* It stays in sight, under the Assignments top bar, while the month scrolls
+     below it: a bar selected low on the page still shows its dates. Its
+     height is kept when empty, so nothing moves when it fills. */
+  position: sticky;
+  top: var(--space-2);
+  z-index: 20;
+  box-shadow:
+    0 0 0 0.5px var(--divider-medium),
+    var(--shadow-md);
+}
 .acal-selbar.is-empty {
   background: transparent;
   box-shadow: none;

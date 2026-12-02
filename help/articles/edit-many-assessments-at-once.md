@@ -19,6 +19,7 @@ labels:
   - Students Send
   - Late Work
   - Yes, Marked Late
+  - Until End of Term
   - Until a Day…
   - Closed
   - Reopen It, Marked Late
@@ -55,6 +56,7 @@ On **Assignments**, choose the ⋯ menu, then **Bulk Edit**. **Done Editing** re
 In a class whose students send work, **Students Send** says what each piece takes, and **Late Work** says what students may send after its due date:
 
 - **Yes, Marked Late**: work is taken after the due date and marked late.
+- **Until End of Term**: work is taken until the last day of the reporting term that holds the due date. It is offered only when a term holds the due date.
 - **Until a Day…**: work is taken until the day chosen, which cannot be before the due date.
 - No: nothing is taken after the due date.
 
