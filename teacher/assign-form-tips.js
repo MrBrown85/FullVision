@@ -529,13 +529,11 @@
     _hideAfTip();
     if (pageState._grader) return _renderGrader();
     var cid = pageState.activeCourse;
-    var course = COURSES[cid];
-    if (!course) return;
+    if (!COURSES[cid]) return;
     pageState._pageBehind = false;
     // A signed-in class's student work, read again now and then (S6-W1).
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid);
     _loadDibelsOnce(cid);
-    var sections = getSections(cid);
     var allAssessments = sortAssessmentsForList(getAssessments(cid));
     var students = sortStudents(getStudents(cid), 'lastName');
     var scores = getScores(cid);

@@ -62,17 +62,40 @@
     return words;
   }
 
-  // html-safe: the title goes through esc; ids through esc; colours are rgb() of numbers; the rest are numbers
+  /* Where a bar sits and its colours, as its style: the days it spans on
+     the week's grid, those days' columns inside it, and the module's colour
+     in full (--acal-c), as its tint (--acal-t) and as the light stripe
+     (--acal-l). */
+  /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws */
+  function _style(at, ws) {
+    var color = at.piece.color || GREY;
+    return (
+      'grid-column:' +
+      (at.p - ws + 1) +
+      ' / ' +
+      (at.q - ws + 2) +
+      ';grid-row:' +
+      (at.lane + 1) +
+      ';grid-template-columns:' +
+      _cols(at.p, at.q) +
+      ';--acal-c:' +
+      tint(color, 1) +
+      ';--acal-t:' +
+      tint(color, 0.24) +
+      ';--acal-l:' +
+      tint(color, 0.09)
+    );
+  }
+
+  // html-safe: the title goes through esc; ids through esc; the style is numbers and rgb() of numbers
   /** @param {{ piece: any, lane: number, p: number, q: number }} at @param {number} ws @param {number} gridEnd */
   function barHtml(at, ws, gridEnd) {
     var piece = at.piece;
     var esc = G.esc;
     var bits = _L().parts(piece, ws, gridEnd);
-    var first = bits[0];
     var last = bits[bits.length - 1];
-    var color = piece.color || GREY;
     var inner = bits
-      .map(function (b) {
+      .map(function (/** @type {any} */ b) {
         return (
           '<span class="acal-' +
           b.kind +
@@ -86,7 +109,7 @@
       .join('');
     return (
       '<button type="button" class="acal-bar' +
-      (first.start ? ' is-start' : '') +
+      (bits[0].start ? ' is-start' : '') +
       (last.end === 'round' ? ' is-end' : last.end === 'open' ? ' is-open' : '') +
       (piece.draft ? ' is-draft' : '') +
       '" data-action="editAssess" data-aid="' +
@@ -95,20 +118,8 @@
       esc(piece.id) +
       ':' +
       ws +
-      '" style="grid-column:' +
-      (at.p - ws + 1) +
-      ' / ' +
-      (at.q - ws + 2) +
-      ';grid-row:' +
-      (at.lane + 1) +
-      ';grid-template-columns:' +
-      _cols(at.p, at.q) +
-      ';--acal-c:' +
-      tint(color, 1) +
-      ';--acal-t:' +
-      tint(color, 0.24) +
-      ';--acal-l:' +
-      tint(color, 0.09) +
+      '" style="' +
+      _style(at, ws) +
       '" aria-label="' +
       esc(label(piece)) +
       '" title="' +

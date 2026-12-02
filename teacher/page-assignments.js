@@ -2544,11 +2544,7 @@ window.PageAssignments = (function () {
 
     // ?edit= opens that assessment in the editor (the gradebook's Edit
     // Assignment Details).
-    if (params && params.edit) {
-      setTimeout(function () {
-        editAssess(params.edit);
-      }, 100);
-    }
+    if (params && params.edit) setTimeout(() => editAssess(params.edit), 100);
   }
 
   // A new assessment or student got its server id (shared/data.js).

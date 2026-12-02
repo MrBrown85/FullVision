@@ -99,20 +99,12 @@
       });
   }
 
-  /* One week's rows. opts: open (the week shows every row), sel (the
-     selected piece's id), memo (id + ':' + ws → the row it had; filled in).
-     Returns the pieces placed (each with its row and the days it covers in
-     the week), how many wait behind "+ N More", and how many rows show. */
-  /**
-   * @param {Piece[]} pieces @param {number} ws
-   * @param {{ open?: boolean, sel?: string | null, memo?: Record<string, number> }} [opts]
-   * @returns {{ placed: Placed[], hidden: number, rows: number }}
-   */
-  function weekRows(pieces, ws, opts) {
-    var o = opts || {};
+  /* Gives each piece of a week a row: the selected piece first (in the row
+     it had while that row shows), then pieces in the row they had, then
+     the rest in order, each in the first row it fits. */
+  /** @param {Piece[]} order @param {number} ws @param {string | null | undefined} sel @param {Record<string, number>} memo */
+  function _pack(order, ws, sel, memo) {
     var we = ws + 6;
-    var memo = o.memo || {};
-    var order = weekOrder(pieces, ws);
     /** @type {number[][][]} */
     var lanes = [];
     /** @type {Record<string, number>} */
@@ -136,9 +128,8 @@
       at[p.id] = l;
     }
     order.forEach(function (p) {
-      if (p.id !== o.sel) return;
       var k = memo[p.id + ':' + ws];
-      put(p, k != null && k < ROWS ? k : 0);
+      if (p.id === sel) put(p, k != null && k < ROWS ? k : 0);
     });
     order.forEach(function (p) {
       var k = memo[p.id + ':' + ws];
@@ -147,6 +138,23 @@
     order.forEach(function (p) {
       if (at[p.id] == null) put(p, 0);
     });
+    return at;
+  }
+
+  /* One week's rows. opts: open (the week shows every row), sel (the
+     selected piece's id), memo (id + ':' + ws → the row it had; filled in).
+     Returns the pieces placed (each with its row and the days it covers in
+     the week), how many wait behind "+ N More", and how many rows show. */
+  /**
+   * @param {Piece[]} pieces @param {number} ws
+   * @param {{ open?: boolean, sel?: string | null, memo?: Record<string, number> }} [opts]
+   * @returns {{ placed: Placed[], hidden: number, rows: number }}
+   */
+  function weekRows(pieces, ws, opts) {
+    var o = opts || {};
+    var memo = o.memo || {};
+    var order = weekOrder(pieces, ws);
+    var at = _pack(order, ws, o.sel, memo);
     var hidden = 0;
     var rows = ROWS;
     /** @type {Placed[]} */
@@ -159,8 +167,7 @@
         return;
       }
       rows = Math.max(rows, l + 1);
-      var s = span(p);
-      placed.push({ piece: p, lane: l, p: s[0], q: s[1] });
+      placed.push({ piece: p, lane: l, p: Math.max(startOf(p), ws), q: Math.min(endOf(p), ws + 6) });
     });
     return { placed: placed, hidden: hidden, rows: rows };
   }
