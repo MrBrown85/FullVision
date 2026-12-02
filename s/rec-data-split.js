@@ -5,21 +5,21 @@
    A part splits into two parts that play the same file: the sound is never cut, copied or re-encoded
    (docs/plans/audio-submissions-plan.md). The first keeps its id, name and place, and keeps what was kept up to the
    split; the second is new, unnamed, right after it, and keeps the rest. Only the student who recorded a part splits it
-   (not_yours), and only a second or more from each end of what it keeps (bad_split). The same request again (its key)
+   (not_yours), and only with a second or more of kept sound on each side (bad_split). The same request again (its key)
    answers the same two parts. A file goes only when the last part that plays it goes (`release`). */
 window.RecDataSplit = (function () {
   'use strict';
   var EDGE = 1000; // the least each side keeps
 
-  /** What each half keeps, or null when `at` is not a second or more inside what is kept.
+  /** What each half keeps, or null when `at` is not inside a kept range with a second or more of kept sound each side.
    * @param {number[][]} keep @param {number} at @returns {number[][][] | null} */
   function halves(keep, at) {
-    var ok = typeof at === 'number' && isFinite(at) && Math.floor(at) === at && keep.length > 0;
-    if (!ok || at - keep[0][0] < EDGE || keep[keep.length - 1][1] - at < EDGE) return null;
-    if (!keep.some(r => at >= r[0] && at <= r[1])) return null;
+    var ok =
+      typeof at === 'number' && isFinite(at) && Math.floor(at) === at && keep.some(r => at >= r[0] && at <= r[1]);
     var first = keep.filter(r => r[0] < at).map(r => [r[0], Math.min(r[1], at)]);
     var second = keep.filter(r => r[1] > at).map(r => [Math.max(r[0], at), r[1]]);
-    return [first.filter(r => r[1] > r[0]), second.filter(r => r[1] > r[0])];
+    var ms = (/** @type {number[][]} */ k) => k.reduce((n, r) => n + r[1] - r[0], 0);
+    return ok && ms(first) >= EDGE && ms(second) >= EDGE ? [first, second] : null;
   }
 
   /** @param {any} v */

@@ -493,7 +493,7 @@ student_submit.rec_list(p_session_token text, p_enrollment_id uuid, p_ip_hash te
 student_submit.rec_part_delete(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text) 6fa74ef5bc522bc9cddca6957342fff1 2240
 student_submit.rec_part_finish(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_accepted boolean, p_sha256 text, p_ip_hash text) 55aa09f36263d817b30e788dd9c1e434 3353
 student_submit.rec_part_move(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_before_id uuid, p_ip_hash text) 313b8f204d41e59dfd75ddc8a89dc186 2667
-student_submit.rec_part_split(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_at integer, p_request_id uuid, p_ip_hash text) 09e178de79721c039926a0fa52425810 6283
+student_submit.rec_part_split(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_at integer, p_request_id uuid, p_ip_hash text) b068acbcfc0fa7d7bc77189512c93535 6453
 student_submit.rec_part_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_name text, p_ms integer, p_peaks jsonb, p_mime text, p_bytes bigint, p_request_id uuid, p_ip_hash text) 9181024c1de56b7dfdfaf44ea40a6351 5402
 student_submit.rec_part_update(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_patch jsonb, p_ip_hash text) 88bdcc57d826f07e97003a5f88b4d2cd 3833
 student_submit.rec_part_where(p_session_token text, p_enrollment_id uuid, p_part_id uuid, p_ip_hash text) 2bae442049cee023c04ecf2488c76a03 1123

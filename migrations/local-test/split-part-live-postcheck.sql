@@ -3,7 +3,7 @@
 select 'function as tested: ' || v.fn as what, md5(pg_get_functiondef(to_regprocedure(v.fn))) = v.md5 as ok
   from (values
             -- FINGERPRINTS-BEGIN postcheck
-            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', '09e178de79721c039926a0fa52425810'),
+            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', 'b068acbcfc0fa7d7bc77189512c93535'),
             ('public._recording_part_removed()', '3ade9dae83e384e350b822011c3ddab8'),
             ('public._work_class_full(uuid,jsonb)', 'f63d13d315a5ec33310ad6a26d7b2240'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351'),
@@ -14,7 +14,8 @@ select 'function as tested: ' || v.fn as what, md5(pg_get_functiondef(to_regproc
             ('student_submit._rec_members(uuid,uuid)', '905b57388936d3aa8c1113c70840ae2b'),
             ('student_submit._rec_locked(uuid,uuid[])', 'cfd81264c5e903136536bc52e4832794'),
             ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
-            ('student_submit._rec_part_json(public.recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41')
+            ('student_submit._rec_part_json(public.recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888')
             -- FINGERPRINTS-END
   ) as v(fn, md5)
 union all

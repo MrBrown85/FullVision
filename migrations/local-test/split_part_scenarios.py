@@ -6,6 +6,7 @@
             each range on its side; the same request id answers the same two parts (replayed), even after they changed;
             a request id of another part's start is 22023; a moment under a second from either end, or in a cut gap,
             is bad_split; a part still uploading is uploading; a deleted part is not_found.
+  retry     the page's Done again after a split whose answer was lost: the split alone, replayed, each stretch once.
   rules     in a group: Cece splits her own part, Dev cannot (not_yours) but moves a part between her halves; a
             student of another group or class: not_found; a teacher or a visitor cannot call it; a sent recording:
             already_sent; Unsend, then it splits; a closed piece: work_closed; Send Work off: send_off; a locked card;
@@ -73,6 +74,14 @@ def scen_split():
     ok('split: a cut part: the ranges before stay first, the one cut at the moment splits, the rest second',
        c['part']['keep'] == [[1000, 10000], [20000, 25000]] and c['second']['keep'] == [[25000, 30000], [40000, 55000]], c)
     ok('split: a moment in a cut gap: bad_split', SPLIT(w, p5['id'], 15000)['error'] == 'bad_split')
+    # Kept time, not file time: 0.2 s kept, a gap, then the rest: a split at the start of the rest leaves 0.2 s before.
+    p7 = PART(w, a=w.solo)
+    UPDATE(w, p7['id'], {'keep': [[0, 200], [5000, 60000]]})
+    ok('split: 0.2 s of kept sound before the moment (a gap between): bad_split', SPLIT(w, p7['id'], 5000)['error'] == 'bad_split')
+    ok('split: 0.999 s before: bad_split', SPLIT(w, p7['id'], 5799)['error'] == 'bad_split')
+    q7 = SPLIT(w, p7['id'], 5800)
+    ok('split: a second of kept sound before: ok, the ranges each side', q7['ok'] and q7['part']['keep'] == [[0, 200], [5000, 5800]]
+       and q7['second']['keep'] == [[5800, 60000]], q7)
     ok('split: under a second after the start of what is kept: bad_split', SPLIT(w, p5['id'], 1999)['error'] == 'bad_split')
     ok('split: a second after it: ok', SPLIT(w, p5['id'], 2000)['ok'])
     p6 = PART(w, a=w.solo)
@@ -88,6 +97,21 @@ def scen_split():
     DELETE(w, p6['id'])
     ok('split: a deleted part: not_found', SPLIT(w, p6['id'], 5000)['error'] == 'not_found')
     ok('split: no such part: not_found', SPLIT(w, nid(), 5000)['error'] == 'not_found')
+    w.d.close()
+
+# == retry ==
+def scen_retry():
+    """Edit a Part's Done with a split, the split's answer lost, Done again (s/rec-edit-split.js): the page sends the
+    kept ranges once, then only the split again with its key. Each stretch plays once."""
+    w = world('retry')
+    p = PART(w)
+    k = nid()
+    UPDATE(w, p['id'], {'keep': [[0, 60000]]})
+    SPLIT(w, p['id'], 25000, key=k)          # it lands; its answer is lost
+    r = SPLIT(w, p['id'], 25000, key=k)      # Done again: the split alone
+    keeps = [q['keep'] for q in REC(w)['parts']]
+    ok('retry: the split again answers the same halves (replayed); the first keeps 0 to 25 s, the second 25 to 60 s, nothing twice',
+       r['replayed'] is True and keeps == [[[0, 25000]], [[25000, 60000]]], (r, keeps))
     w.d.close()
 
 # == rules ==
@@ -366,5 +390,5 @@ def scen_rows():
     ok('rows: no sent recording or queue row changes', row_checksums(d.c, TABLES) == others)
     d.close()
 
-SCENARIOS = {'split': scen_split, 'rules': scen_rules, 'files': scen_files, 'counts': scen_counts, 'race': scen_race,
+SCENARIOS = {'split': scen_split, 'retry': scen_retry, 'rules': scen_rules, 'files': scen_files, 'counts': scen_counts, 'race': scen_race,
              'rows': scen_rows, 'apply': scen_apply, 'undo': scen_undo}

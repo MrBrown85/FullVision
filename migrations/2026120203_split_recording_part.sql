@@ -20,9 +20,9 @@
 --      speakers, type, size and recording time. The group's parts are numbered again 1, 2, 3. Rules, as a change to
 --      what is kept (rec_part_update) has them: only the student who recorded the part (not_yours); only while the
 --      piece is open (work_closed) and the recording is not sent and held (already_sent); not a part still uploading
---      (uploading); not past 60 parts (too_many_parts); the student's recording writes (600 an hour); and at least a
---      second inside what is kept from each end (bad_split). The same request id again answers the same two parts
---      (replayed), whatever has happened since: it is idempotent.
+--      (uploading); not past 60 parts (too_many_parts); the student's recording writes (600 an hour); and the moment
+--      inside a kept range with at least a second of kept sound on each side (bad_split). The same request id again
+--      answers the same two parts (replayed), whatever has happened since: it is idempotent.
 --
 -- == What it changes that exists ==
 --   recording_part's unique constraint on path (recording_part_path_key) becomes a plain index (recording_part_path):
@@ -61,10 +61,11 @@
 --
 -- == How to apply ==
 -- Only on Colin's OK. Tested on a throwaway PostgreSQL 17, ICU en-US and C (local-test/sections/2026-12-01-split-part.md).
---   0. local-test/split-part-live-fingerprints.sql, read-only. Expected: no rows.
---   1. This whole file as one migration named split_recording_part.
---   2. local-test/split-part-live-postcheck.sql. Every row ok.
---   3. Deploy student-submit (the rec-part-split route and rec-links' check of `file`).
+--   0. local-test/split-part-live-precheck.sql, read-only. Expected: no rows.
+--   1. local-test/split-part-live-counts.sql, read-only. Note the numbers.
+--   2. This whole file as one migration named split_recording_part.
+--   3. local-test/split-part-live-postcheck.sql. Every row ok. Then the counts file again: the same numbers.
+--   4. Deploy student-submit (the rec-part-split route and rec-links' check of `file`).
 -- Undo: local-test/split-part-undo.sql. PART 0 alone is the stop that deletes nothing.
 begin;
 
@@ -98,7 +99,8 @@ begin
             ('student_submit._rec_members(uuid,uuid)', '905b57388936d3aa8c1113c70840ae2b'),
             ('student_submit._rec_locked(uuid,uuid[])', 'cfd81264c5e903136536bc52e4832794'),
             ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
-            ('student_submit._rec_part_json(public.recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41')
+            ('student_submit._rec_part_json(public.recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -128,7 +130,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', '09e178de79721c039926a0fa52425810')
+            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', 'b068acbcfc0fa7d7bc77189512c93535')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -198,8 +200,8 @@ as $function$
 -- Split Here (2026120203): the part splits at p_at, milliseconds into its file. The first half keeps its id, name and
 -- place, and what was kept before p_at; the second is a new part right after it, keeping the rest, playing the same
 -- file (file_id). Nothing is uploaded, cut or copied. Only the student who recorded the part, while the piece is
--- open and the recording not sent; at least a second inside what is kept from each end. The same request again
--- answers the same two parts.
+-- open and the recording not sent; p_at inside a kept range with a second of kept sound on each side. The same
+-- request again answers the same two parts.
 declare
     _a     uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
     _ctx   jsonb;
@@ -244,7 +246,13 @@ begin
     -- A split changes what is kept: only the student who recorded the part (rec_part_update's rule).
     if _p.enrollment_id <> p_enrollment_id then return jsonb_build_object('ok', false, 'error', 'not_yours'); end if;
     if _p.status <> 'ready' then return jsonb_build_object('ok', false, 'error', 'uploading'); end if;
-    if (_p.keep->0->>0)::int > p_at - 1000 or (_p.keep->-1->>1)::int < p_at + 1000
+    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at). p_at is inside a
+    -- kept range, with at least a second of kept sound on each side (kept time, not file time).
+    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
+                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
+    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
+                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
+    if public._rec_kept_ms(coalesce(_first, '[]'::jsonb)) < 1000 or public._rec_kept_ms(coalesce(_rest, '[]'::jsonb)) < 1000
        or not exists (select 1 from jsonb_array_elements(_p.keep) r where p_at between (r->>0)::int and (r->>1)::int) then
         return jsonb_build_object('ok', false, 'error', 'bad_split');
     end if;
@@ -253,11 +261,6 @@ begin
     if (select count(*) from recording_part p where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null) >= 60 then
         return jsonb_build_object('ok', false, 'error', 'too_many_parts');
     end if;
-    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at).
-    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
-                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
-    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
-                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
     insert into recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, peaks, speakers, mime,
                                 declared_bytes, bytes, sha256, status, path, file_id, request_id, created_at, updated_at, ready_at)
     values (gen_random_uuid(), _p.course_id, _p.assessment_id, _p.enrollment_id, _p.position, null, _p.ms, _rest, _p.peaks,
@@ -363,7 +366,7 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN check
-            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', '09e178de79721c039926a0fa52425810'),
+            ('student_submit.rec_part_split(text,uuid,uuid,integer,uuid,text)', 'b068acbcfc0fa7d7bc77189512c93535'),
             ('public._recording_part_removed()', '3ade9dae83e384e350b822011c3ddab8'),
             ('public._work_class_full(uuid,jsonb)', 'f63d13d315a5ec33310ad6a26d7b2240'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', '9181024c1de56b7dfdfaf44ea40a6351'),

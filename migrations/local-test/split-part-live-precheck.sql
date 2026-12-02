@@ -9,6 +9,7 @@ select v.fn as what, coalesce(md5(pg_get_functiondef(to_regprocedure(v.fn))), 'a
             ('student_submit._rec_locked(uuid,uuid[])', 'cfd81264c5e903136536bc52e4832794'),
             ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
             ('student_submit._rec_part_json(public.recording_part)', 'c6bd6a3e846d58ad06d76e378809ee41'),
+            ('public._rec_kept_ms(jsonb)', 'b0d090f901ddbced6ba7823308c40888'),
             ('public._recording_part_removed()', 'ccb924bbe5e9b6d8d9fe2217cc1edb36'),
             ('public._work_class_full(uuid,jsonb)', 'dd7995cc01d7b0655483e9c0d05ec035'),
             ('student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)', 'b9676023ebe75f158f1d25f574832eb5'),

@@ -2,7 +2,7 @@
  * A stand-in for the database and bucket behind the student-submit rec-* routes, for the split contract's live run
  * (tests/rec-split-contract-live.test.js). It answers the statements recording-routes.ts sends the way
  * migrations/2026120102_audio_routes.sql and 2026120203_split_recording_part.sql do, for one piece done by a group of
- * two (`me` and `partner`): a part's rows, its path <class>/<piece>/<student>/<file>, the order, Send, delete with
+ * two (`me` and `partner`): a part's rows, its path <class>/<piece>/<student>/<file>, the order, a change to what is kept, Send, delete with
  * the removal queue (a file queued only when no part plays it), rec_links with each part's `file`, and rec_part_split
  * with its rules. The SQL itself is rehearsed on PostgreSQL 17 (migrations/local-test/split_part.py); this keeps the
  * edge function and the live half honest about what they send and read.
@@ -68,15 +68,29 @@ export function fakeRecWorld() {
     if (p.by !== e) return { ok: false, error: 'not_yours' };
     const k = p.keep;
     const t = Number(at);
-    if (k[0][0] > t - 1000 || k[k.length - 1][1] < t + 1000 || !k.some(r => t >= r[0] && t <= r[1]))
-      return { ok: false, error: 'bad_split' };
     const first = k.filter(r => r[0] < t).map(r => [r[0], Math.min(r[1], t)]);
     const rest = k.filter(r => r[1] > t).map(r => [Math.max(r[0], t), r[1]]);
+    const ms = rs => rs.reduce((s, r) => s + r[1] - r[0], 0);
+    if (ms(first) < 1000 || ms(rest) < 1000 || !k.some(r => t >= r[0] && t <= r[1]))
+      return { ok: false, error: 'bad_split' };
     const second = { ...p, id: id(++n), name: null, keep: rest, file: p.file || p.id, req, position: p.position + 0.5 };
     p.keep = first;
     parts.push(second);
     renumber();
     return { ok: true, replayed: false, part: json(p), second: json(second), order: live().map(x => x.id) };
+  }
+
+  /** rec_part_update: the kept ranges, only by who recorded the part; a whole new list replaces the old. */
+  function update([, e, pid, patch]) {
+    const p = live().find(x => x.id === pid);
+    if (!p) return { ok: false, error: 'not_found' };
+    if (state.sent) return { ok: false, error: 'already_sent' };
+    const x = JSON.parse(patch);
+    if ('keep' in x) {
+      if (p.by !== e) return { ok: false, error: 'not_yours' };
+      p.keep = x.keep;
+    }
+    return { ok: true, part: json(p) };
   }
 
   function remove([, e, pid]) {
@@ -133,6 +147,7 @@ export function fakeRecWorld() {
           parts: live().map(p => ({ id: p.id, path: p.path, mime: 'audio/webm', file: p.file || p.id })),
         };
       if (sql === SQL.split) return split(params);
+      if (sql === SQL.update) return update(params);
       if (sql === SQL.remove) return remove(params);
       if (sql === SQL.move) return move(params);
       if (sql === SQL.send) {

@@ -127,11 +127,10 @@ window.RecEditMath = (function () {
     return out;
   }
 
-  /** Is the place inside what is kept, at least a second after its start and before its end? @param {number[][]} keep @param {number} at */
+  /** Is the place inside what is kept, with at least a second of kept sound before it and after it? @param {number[][]} keep @param {number} at */
   function splittable(keep, at) {
-    var first = span(keep)[0];
-    var last = span(keep)[1];
-    return at - first >= SPLIT && last - at >= SPLIT && keep.some(r => at >= r[0] && at <= r[1]);
+    var before = length(keep.map(r => [r[0], Math.min(r[1], at)]).filter(r => r[1] > r[0]));
+    return before >= SPLIT && length(keep) - before >= SPLIT && keep.some(r => at >= r[0] && at <= r[1]);
   }
 
   /** Same ranges? @param {number[][]} a @param {number[][]} b */

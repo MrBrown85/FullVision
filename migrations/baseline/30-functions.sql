@@ -18474,8 +18474,8 @@ AS $function$
 -- Split Here (2026120203): the part splits at p_at, milliseconds into its file. The first half keeps its id, name and
 -- place, and what was kept before p_at; the second is a new part right after it, keeping the rest, playing the same
 -- file (file_id). Nothing is uploaded, cut or copied. Only the student who recorded the part, while the piece is
--- open and the recording not sent; at least a second inside what is kept from each end. The same request again
--- answers the same two parts.
+-- open and the recording not sent; p_at inside a kept range with a second of kept sound on each side. The same
+-- request again answers the same two parts.
 declare
     _a     uuid := (select p.assessment_id from recording_part p where p.id = p_part_id);
     _ctx   jsonb;
@@ -18520,7 +18520,13 @@ begin
     -- A split changes what is kept: only the student who recorded the part (rec_part_update's rule).
     if _p.enrollment_id <> p_enrollment_id then return jsonb_build_object('ok', false, 'error', 'not_yours'); end if;
     if _p.status <> 'ready' then return jsonb_build_object('ok', false, 'error', 'uploading'); end if;
-    if (_p.keep->0->>0)::int > p_at - 1000 or (_p.keep->-1->>1)::int < p_at + 1000
+    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at). p_at is inside a
+    -- kept range, with at least a second of kept sound on each side (kept time, not file time).
+    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
+                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
+    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
+                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
+    if public._rec_kept_ms(coalesce(_first, '[]'::jsonb)) < 1000 or public._rec_kept_ms(coalesce(_rest, '[]'::jsonb)) < 1000
        or not exists (select 1 from jsonb_array_elements(_p.keep) r where p_at between (r->>0)::int and (r->>1)::int) then
         return jsonb_build_object('ok', false, 'error', 'bad_split');
     end if;
@@ -18529,11 +18535,6 @@ begin
     if (select count(*) from recording_part p where p.assessment_id = _a and p.enrollment_id = any (_m) and p.removed_at is null) >= 60 then
         return jsonb_build_object('ok', false, 'error', 'too_many_parts');
     end if;
-    -- What each half keeps: the kept ranges before p_at, and from p_at on (each range cut at p_at).
-    _first := (select jsonb_agg(jsonb_build_array((r->>0)::int, least((r->>1)::int, p_at)) order by n)
-                 from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>0)::int < p_at);
-    _rest := (select jsonb_agg(jsonb_build_array(greatest((r->>0)::int, p_at), (r->>1)::int) order by n)
-                from jsonb_array_elements(_p.keep) with ordinality as e(r, n) where (r->>1)::int > p_at);
     insert into recording_part (id, course_id, assessment_id, enrollment_id, position, name, ms, keep, peaks, speakers, mime,
                                 declared_bytes, bytes, sha256, status, path, file_id, request_id, created_at, updated_at, ready_at)
     values (gen_random_uuid(), _p.course_id, _p.assessment_id, _p.enrollment_id, _p.position, null, _p.ms, _rest, _p.peaks,

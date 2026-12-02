@@ -7,9 +7,16 @@
    half is a new part that plays the same stored file, right after the first,
    keeping the rest. The sound is never cut, copied or re-encoded, and nothing
    is uploaded, so a part recorded on an earlier visit, on another device or
-   by a file splits as a part just recorded does. One key per edit: Done
-   pressed again after a lost answer asks for the same split, and the server
-   answers the halves it already made. */
+   by a file splits as a part just recorded does.
+
+   Done pressed again after a failure: once the split has been asked for (its
+   key is made then), only the split is asked again, with the same key. The
+   kept ranges went in before it, and sending them again would put the stretch
+   the split took off back on the first half if the split had landed and only
+   its answer was lost; the server answers a split it already made with the
+   halves as they are. What is changed on the screen after such a failure (the
+   ends, the split's place) is not sent: once Done goes through, the screen is
+   drawn again from the server. */
 window.RecEditSplit = (function () {
   'use strict';
 
@@ -27,10 +34,14 @@ window.RecEditSplit = (function () {
   /** Saves what the edit changed. @param {any} R @param {any} E @returns {Promise<any>} */
   function save(R, E) {
     var D = window.RecData;
+    if (E.splitKey) return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey); // asked before: that split alone, again
     var kept = D.updatePart(R.aid, E.id, { keep: E.keep });
     if (E.split == null) return kept;
-    E.splitKey = E.splitKey || newKey();
-    return kept.then(() => D.splitPart(R.aid, E.id, E.split, E.splitKey));
+    return kept.then(function () {
+      E.splitKey = newKey();
+      E.splitAt = E.split;
+      return D.splitPart(R.aid, E.id, E.splitAt, E.splitKey);
+    });
   }
 
   return { save: save };

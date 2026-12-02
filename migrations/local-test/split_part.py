@@ -22,7 +22,8 @@ AUDIO = 'student-audio'
 
 RELIED = ['student_submit._send_session(text,uuid)', 'student_submit._rec_ctx(text,uuid,uuid,boolean)',
           'student_submit._rec_members(uuid,uuid)', 'student_submit._rec_locked(uuid,uuid[])',
-          'student_submit._write_limit(uuid,text,integer)', 'student_submit._rec_part_json(public.recording_part)']
+          'student_submit._write_limit(uuid,text,integer)', 'student_submit._rec_part_json(public.recording_part)',
+          'public._rec_kept_ms(jsonb)']
 PATCHED = ['public._recording_part_removed()', 'public._work_class_full(uuid,jsonb)',
            'student_submit.rec_part_start(text,uuid,uuid,text,integer,jsonb,text,bigint,uuid,text)',
            'student_submit._take_hour_bytes(uuid)', 'student_submit.rec_links(text,uuid,uuid,text)']
