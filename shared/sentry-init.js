@@ -54,6 +54,10 @@
       // No screenshot of the page with an error: it could show a photo of
       // student work (S8-F2).
       attachScreenshot: false,
+      // Chrome's warning that a layout took more than one frame to settle.
+      // Nothing breaks and nobody sees it, but it reached Sentry as an error
+      // (FULLVISION-5, Dec 2, 2026).
+      ignoreErrors: [/ResizeObserver loop/],
       beforeBreadcrumb: scrubBreadcrumb,
       beforeSend: scrubEvent,
     });

@@ -69,6 +69,13 @@ describe('Sentry setup', () => {
     expect(opts.tracesSampleRate).toBe(0);
   });
 
+  it("ignores Chrome's ResizeObserver loop warning, and only that", () => {
+    const ignored = m => opts.ignoreErrors.some(re => re.test(m));
+    expect(ignored('ResizeObserver loop completed with undelivered notifications.')).toBe(true);
+    expect(ignored('ResizeObserver loop limit exceeded')).toBe(true);
+    expect(ignored('TypeError: e.target.closest is not a function')).toBe(false);
+  });
+
   it('is not loaded by the student page', () => {
     const html = readFileSync(new URL('../s/index.html', import.meta.url), 'utf-8');
     expect(html).not.toMatch(/sentry/i);
