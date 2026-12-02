@@ -365,6 +365,7 @@
     th: th,
     cellsHtml: cellsHtml,
     lateCellHtml: lateCellHtml,
+    place: place,
     closedChip: closedChip,
     reopenHtml: reopenHtml,
     listen: listen,

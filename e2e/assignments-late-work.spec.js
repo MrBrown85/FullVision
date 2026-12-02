@@ -22,7 +22,7 @@ const UNDATED = 'sci8a4'; // takes work, no due date
 const NOTHING = 'sci8-quiz-data-patterns'; // has a due date, takes nothing
 
 /* Demo Mode, the pieces set up as above, then Bulk Edit. Returns the class's dates. */
-async function openBulkEdit(page) {
+async function openBulkEdit(page, beforeOpen) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
@@ -62,6 +62,7 @@ async function openBulkEdit(page) {
     { NO, UNTIL, OPEN, UNDATED },
   );
   await page.goto('/assignments');
+  if (beforeOpen) await beforeOpen();
   await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
   await expect(page.locator('tr[data-alv-row]').first()).toBeVisible();
   return dates;
@@ -336,3 +337,231 @@ for (const colorScheme of ['light', 'dark'])
     const failures = await findLowContrastText(page, { skip: ['#sidebar-mount', '.assess-toolbar', '.atb'] });
     expect(failures, JSON.stringify(failures, null, 1)).toEqual([]);
   });
+
+/* ── Slice A2: the bar's Late Work… and Dates…, the student list hidden, the fit ── */
+const tickRow = (page, id) => row(page, id).locator('.alv-tick-col input').check();
+const datesOf = (page, id) =>
+  page.evaluate(id => {
+    const a = getAssessments(getActiveCourse()).find(x => x.id === id);
+    return [a.date, a.dueDate || null];
+  }, id);
+
+test('the bar: Late Work… and Dates… by mouse and keyboard, with Undo', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.setViewportSize({ width: 1366, height: 640 });
+  const d = await openBulkEdit(page);
+  await dateOrder(page);
+  await tickRow(page, NO);
+  await tickRow(page, OPEN);
+  // Set Due Date is in Dates… now; no native select for either menu.
+  await expect(page.locator('.alv-bar [data-alv-bulk="due"]')).toHaveCount(0);
+  const lateMenu = page.locator('[data-alv-f="bulk:late-menu"]');
+  const datesMenu = page.locator('[data-alv-f="bulk:dates-menu"]');
+  await expect(lateMenu).toHaveText('Late Work…');
+  await expect(datesMenu).toHaveText('Dates…');
+  await expect(page.locator('.alv-bulk-btn')).toHaveText(['Late Work…', 'Dates…']);
+  await expect(lateMenu.locator('svg')).toHaveCount(1);
+  await expect(datesMenu.locator('svg')).toHaveCount(1);
+
+  // Late Work… → No, by mouse: both rows, the Undo line, and Undo.
+  await lateMenu.click();
+  const lateItems = page.locator('[data-alv-bulk-late]');
+  await expect(lateItems).toHaveText(['Yes, Marked Late', 'Until a Day…', 'No']);
+  for (let i = 0; i < 3; i++) await expect(lateItems.nth(i).locator('svg')).toHaveCount(1);
+  await shot(page, 'bulk-late-menu');
+  await lateItems.nth(2).click();
+  expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
+    ['stop', null],
+    ['stop', null],
+  ]);
+  await expect(page.locator('.alv-bar-done')).toHaveText('Set Late Work for 2 assessments.');
+  await expect(lateMenu).toBeFocused();
+  await page.locator('.alv-bar [data-alv-act="undo"]').click();
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+
+  // Late Work… → Until a Day… by keyboard: a date typed key by key, saved on Enter.
+  await lateMenu.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const field = page.locator('[data-alv-bulk-day="until"]');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('min', d.openDue);
+  await typeDay(page, d.later);
+  await expect(field).toHaveValue(d.later);
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+  await page.keyboard.press('Enter');
+  expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
+    ['until', d.later],
+    ['until', d.later],
+  ]);
+  await expect(lateMenu).toBeFocused();
+
+  // Dates… → All Dates 1 Week Later: date assigned, due date and Until day move together.
+  const was = [await datesOf(page, NO), await datesOf(page, OPEN)];
+  await datesMenu.click();
+  const dateItems = page.locator('[data-alv-bulk-date]');
+  await expect(dateItems).toHaveText([
+    'Set Due Date',
+    'All Dates 1 Day Later',
+    'All Dates 1 Week Later',
+    'All Dates 1 Day Earlier',
+    'All Dates 1 Week Earlier',
+  ]);
+  for (let i = 0; i < 5; i++) await expect(dateItems.nth(i).locator('svg')).toHaveCount(1);
+  await shot(page, 'bulk-dates-menu');
+  await dateItems.nth(2).click();
+  const week = (day, n) => page.evaluate(([day, n]) => AssignListBulk.shift(day, n), [day, n]);
+  expect(await datesOf(page, OPEN)).toEqual([await week(was[1][0], 7), await week(was[1][1], 7)]);
+  expect(await setting(page, OPEN)).toEqual(['until', await week(d.later, 7)]);
+  await expect(page.locator('.alv-bar-done')).toHaveText('Moved all dates 1 week later for 2 assessments.');
+  await page.locator('.alv-bar [data-alv-act="undo"]').click();
+  expect([await datesOf(page, NO), await datesOf(page, OPEN)]).toEqual(was);
+  expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+
+  // Dates… → Set Due Date: typed, saved on Enter.
+  await datesMenu.click();
+  await dateItems.nth(0).click();
+  const due = page.locator('[data-alv-bulk-day="due"]');
+  await expect(due).toBeFocused();
+  await typeDay(page, d.week);
+  await page.keyboard.press('Enter');
+  expect((await datesOf(page, NO))[1]).toBe(d.week);
+  expect((await datesOf(page, OPEN))[1]).toBe(d.week);
+  await expect(page.locator('.alv-bar-done')).toHaveText('Set Due Date for 2 assessments.');
+  expect(errors).toEqual([]);
+});
+
+/* The bar's timing-sensitive steps again with the CPU slowed (six times by default, FV_SLOW to change it):
+   each its own short test, so each fits a slow runner. */
+const SLOW = Number(process.env.FV_SLOW || 6);
+async function slowBar(page) {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  const d = await openBulkEdit(page);
+  await dateOrder(page);
+  await tickRow(page, NO);
+  await tickRow(page, OPEN);
+  await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+  return d;
+}
+
+test('the bar, CPU slowed: Late Work… opens, a choice saves both rows, Undo puts them back', async ({ page }) => {
+  await slowBar(page);
+  const lateMenu = page.locator('[data-alv-f="bulk:late-menu"]');
+  await lateMenu.click();
+  await expect(page.locator('[data-alv-bulk-late]')).toHaveText(['Yes, Marked Late', 'Until a Day…', 'No']);
+  await page.locator('[data-alv-bulk-late="stop"]').click();
+  await expect(page.locator('.alv-bar-done')).toHaveText('Set Late Work for 2 assessments.');
+  expect([await setting(page, NO), await setting(page, OPEN)]).toEqual([
+    ['stop', null],
+    ['stop', null],
+  ]);
+  await expect(lateMenu).toBeFocused();
+  await page.locator('.alv-bar [data-alv-act="undo"]').click();
+  await expect(page.locator('.alv-bar-done')).toHaveCount(0);
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+});
+
+test('the bar, CPU slowed: a day typed key by key in Until a Day… is kept whole and saved on Enter', async ({
+  page,
+}) => {
+  const d = await slowBar(page);
+  await page.locator('[data-alv-f="bulk:late-menu"]').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const field = page.locator('[data-alv-bulk-day="until"]');
+  await expect(field).toBeFocused();
+  await typeDay(page, d.later);
+  await expect(field).toHaveValue(d.later);
+  expect(await setting(page, OPEN)).toEqual(['keep', null]);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.alv-bar-done')).toHaveText('Set Late Work for 2 assessments.');
+  expect(await setting(page, OPEN)).toEqual(['until', d.later]);
+});
+
+test('the bar, CPU slowed: All Dates 1 Week Later moves the dates, and Undo puts them back', async ({ page }) => {
+  await slowBar(page);
+  const was = await datesOf(page, OPEN);
+  await page.locator('[data-alv-f="bulk:dates-menu"]').click();
+  await page.locator('[data-alv-bulk-date="7"]').click();
+  await expect(page.locator('.alv-bar-done')).toHaveText('Moved all dates 1 week later for 2 assessments.');
+  expect((await datesOf(page, OPEN))[1]).toBe(await page.evaluate(d => AssignListBulk.shift(d, 7), was[1]));
+  await page.locator('.alv-bar [data-alv-act="undo"]').click();
+  await expect(page.locator('.alv-bar-done')).toHaveCount(0);
+  expect(await datesOf(page, OPEN)).toEqual(was);
+});
+
+test('Bulk Edit hides the student list, and Done Editing brings it back as it was', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  const roster = page.locator('#sidebar-mount');
+  let scroller = null;
+  let names = null;
+  await openBulkEdit(page, async () => {
+    await expect(roster).toBeVisible();
+    scroller = await page.evaluate(() => {
+      const el = Array.from(document.querySelectorAll('#sidebar-mount *')).find(
+        el => el.scrollHeight > el.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(el).overflowY),
+      );
+      if (!el) return null;
+      el.scrollTop = 80;
+      el.id = el.id || 'e2e-roster-scroller';
+      return '#' + el.id;
+    });
+    names = await roster.locator('.student-name, [class*="name"]').allTextContents();
+  });
+  expect(scroller).not.toBeNull();
+  await expect(roster).toBeHidden();
+  await page.locator('.atb-end [data-alv-view="cards"]').click();
+  await expect(roster).toBeVisible();
+  expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(80);
+  expect(await roster.locator('.student-name, [class*="name"]').allTextContents()).toEqual(names);
+  // Focus goes to the ⋯ menu that opens Bulk Edit again, not to nothing.
+  expect(await page.evaluate(() => document.activeElement.dataset.atb)).toBe('more');
+
+  // Leaving the page with Bulk Edit open finds the list where it was too.
+  await page.locator(scroller).evaluate(el => (el.scrollTop = 120));
+  await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
+  await expect(roster).toBeHidden();
+  await page.locator('.tb-seg-link[data-href="/dashboard"]').click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(roster).toBeVisible();
+  expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(120);
+  // Bulk Edit is still on when the page opens again: the list stays out of the way, and out of the keyboard's way.
+  await page.locator('.tb-seg-link[data-href="/assignments"]').click();
+  await expect(page.locator('tr[data-alv-row]').first()).toBeVisible();
+  await expect(roster).toBeHidden();
+  await expect.poll(() => roster.evaluate(el => getComputedStyle(el).visibility)).toBe('hidden');
+});
+
+for (const [w, h] of [
+  [1366, 640],
+  [1536, 740],
+  [1920, 950],
+])
+  for (const wide of [false, true])
+    test(`Bulk Edit fits ${w} × ${h}${wide ? ' in the wide font' : ''}: no sideways scroll`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      if (wide)
+        await page.addInitScript(css => {
+          document.addEventListener('DOMContentLoaded', () => {
+            const s = document.createElement('style');
+            s.textContent = css;
+            document.head.appendChild(s);
+          });
+        }, WIDE_FONT);
+      await openBulkEdit(page);
+      await expect(page.locator('#sidebar-mount')).toBeHidden();
+      const over = await page.evaluate(() => {
+        const s = document.querySelector('.alv-scroll');
+        const main = document.querySelector('.page-main') || document.scrollingElement;
+        return {
+          table: s.scrollWidth - s.clientWidth,
+          main: main.scrollWidth - main.clientWidth,
+          page: document.scrollingElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(over).toEqual({ table: 0, main: 0, page: 0 });
+      if (!wide) await shot(page, 'bulk-fit-' + w);
+    });
