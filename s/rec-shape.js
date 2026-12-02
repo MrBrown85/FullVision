@@ -28,6 +28,7 @@
     'not_yours',
     'not_in_group',
     'too_many_parts',
+    'bad_split', // a split less than a second from either end of what the part keeps
     'not_audio',
     'class_full',
     'too_many',
@@ -156,6 +157,7 @@
     if (name === 'list') return (Array.isArray(v) ? v : []).map(listRow);
     if (name === 'load' || name === 'send' || name === 'unsend' || name === 'sendLink') return recording(v);
     if (name === 'addPart' || name === 'updatePart') return v ? part(v) : v;
+    if (name === 'splitPart') return v ? { first: part(v.first), second: part(v.second), replayed: !!v.replayed } : v;
     return v;
   }
 

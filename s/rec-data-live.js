@@ -302,6 +302,19 @@
     movePart: function (/** @type {string} */ aid, /** @type {string} */ id, /** @type {string|null} */ beforeId) {
       return ask('rec-part-move', { part_id: id, before_id: beforeId || null }).then(function () {});
     },
+    /** Split Here: the server makes the second half, on the same stored file. The same key again answers the same halves. */
+    splitPart: function (
+      /** @type {string} */ aid,
+      /** @type {string} */ id,
+      /** @type {number} */ at,
+      /** @type {string} */ key,
+    ) {
+      return ask('rec-part-split', { part_id: id, at: at, request_id: key || uuid() }).then((/** @type {any} */ r) => ({
+        first: part(r.part),
+        second: part(r.second),
+        replayed: r.replayed === true,
+      }));
+    },
     deletePart: function (/** @type {string} */ aid, /** @type {string} */ id) {
       return ask('rec-part-delete', { part_id: id }).then(function () {});
     },
@@ -357,6 +370,7 @@
       'rec-part-update': 1,
       'rec-part-move': 1,
       'rec-part-delete': 1,
+      'rec-part-split': 1,
       'rec-links': 1,
       'rec-send': 1,
       'rec-unsend': 1,

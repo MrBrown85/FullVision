@@ -16,6 +16,7 @@ window.RecWords = (function () {
     not_yours: 'Only the person who recorded a part can change its sound.',
     not_in_group: 'You are not in that group any more.',
     too_many_parts: 'This recording has as many parts as it can take. Delete one to add another.',
+    bad_split: 'Move the playhead into the middle of the part, with some sound on each side, then press Split Here.',
     not_audio: 'That file is not a sound this page can keep. Record it again.',
     class_full: 'Your class has no room for more recordings. Tell your teacher.',
     too_many: 'Too many tries. Wait a minute, then try again.',
