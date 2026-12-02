@@ -68,7 +68,7 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 
 - The solid part of a bar runs from the date assigned to the due date (**Assigned to Due** in the key).
 - The striped part after it is **Late Work**: the days students may still send work. When late work ends within a week of the due date, the stripe ends on its last day. When it runs longer (Yes, Marked Late, Until End of Term, or an Until day further out), the stripe shows for one day after the due date and fades out across it, and the day late work ends is marked on its own with a rounded end. Yes, Marked Late has no last day to mark. Point to a bar to see its last day. A piece that takes no late work has no stripe.
-- A selected bar shows all of its late work: to the Until day, to the term's last day, or on with a dashed end for Yes, Marked Late.
+- A selected bar shows all of its late work as a dashed line along its row: to the Until day, to the term's last day, or to the last day shown for Yes, Marked Late. Selecting a bar moves no other bar.
 - A bar with no due date runs on from its date assigned with a dashed end.
 - A week shows three rows of bars. When it holds more, the number left out appears under it; select it to open the week, and **Show Less** to close it.
 - A line at the end of a day, labelled with the term's name, marks the last day of a reporting term.
