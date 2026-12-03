@@ -1,10 +1,10 @@
 {
-  "lines": 3117,
+  "lines": 3132,
   "functions": {
     "_calibrationHtml": 101,
     "_compGoalsHtml": 91,
     "_compGoalsHtml > forEach callback 2": 54,
-    "_compRowHtml": 76,
+    "_compRowHtml": 80,
     "_compsTabHtml": 81,
     "_coreSelfHtml": 197,
     "_coreSelfHtml > forEach callback 3": 54,
@@ -20,6 +20,6 @@
     "_profileTabHtml": 54,
     "_reflBlockHtml": 74,
     "_rubricTableHtml": 70,
-    "render": 116
+    "render": 117
   }
 }
