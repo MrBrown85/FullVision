@@ -28,6 +28,7 @@
   const SUPABASE_KEY = (window.__ENV && window.__ENV.SUPABASE_KEY) || '';
 
   // Wait for Supabase CDN to be available, then initialize
+  /** @returns {FvSupabase | null} */
   function _initClient() {
     if (_isDevMode) return null;
     if (window._supabase) return window._supabase;
@@ -59,13 +60,14 @@
 
   // Cache the one server auth-check per page load so subsequent requireAuth()
   // callers reuse the same promise instead of round-tripping again.
+  /** @type {Promise<any> | null} */
   let _authCheckPromise = null;
 
   /* ── Public API ──────────────────────────────────────────────── */
 
   /**
    * Returns the initialized Supabase client.
-   * @returns {object|null} The Supabase client instance, or null if the CDN is unavailable
+   * @returns {FvSupabase|null} The Supabase client instance, or null if the CDN is unavailable
    */
   window.getSupabase = function () {
     return window._supabase || _initClient();
@@ -256,16 +258,6 @@
     return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount();
   }
 
-  /**
-   * Signs out the current user, clears application localStorage data, and redirects to login.
-   *
-   * Unsent changes in the offline queue would be lost by the wipe, so by
-   * default the sign-out stops and resolves { unsent: n } instead; the caller
-   * asks the teacher and calls again with { force: true }. It ends this
-   * device's session only; other devices stay signed in.
-   * @param {{force?: boolean}} [opts]
-   * @returns {Promise<void|{unsent: number}>}
-   */
   function _isNetworkAuthError(error) {
     if (!error) return false;
     if (error.name === 'AuthRetryableFetchError' || error.status === 0) return true;
@@ -290,10 +282,15 @@
   const _AUTH_CHECK_MS = 4000;
   const _AUTH_TOTAL_MS = 8000;
   // Resolves with the call's result, or { timedOut: true } after ms.
+  /**
+   * @param {Promise<any>} promise
+   * @param {number} ms
+   * @returns {Promise<{ timedOut?: boolean, data?: any, error?: any }>}
+   */
   function _within(promise, ms) {
     return Promise.race([
       promise,
-      new Promise(function (resolve) {
+      new Promise(function (/** @type {(v?: any) => void} */ resolve) {
         setTimeout(function () {
           resolve({ timedOut: true });
         }, ms);
@@ -321,7 +318,7 @@
   // Resolves once the database is gone, or after 2 s if another tab still
   // has it open (the delete then finishes when that tab lets go).
   function _deleteReportCopies() {
-    return new Promise(function (resolve) {
+    return new Promise(function (/** @type {(v?: any) => void} */ resolve) {
       try {
         if (typeof indexedDB === 'undefined') return resolve();
         const req = indexedDB.deleteDatabase('fv-report-issues');
@@ -346,10 +343,10 @@
         Promise.resolve()
           .then(() => q.wipe())
           .catch(e => console.warn('Could not clear waiting photos:', e)),
-        new Promise(r => setTimeout(r, 2000)),
+        new Promise((/** @type {(v?: any) => void} */ r) => setTimeout(r, 2000)),
       ]);
     }
-    return new Promise(function (resolve) {
+    return new Promise(function (/** @type {(v?: any) => void} */ resolve) {
       try {
         if (typeof indexedDB === 'undefined') return resolve();
         const req = indexedDB.deleteDatabase('fv-photo-queue');
@@ -370,6 +367,7 @@
      window), so nothing those write stays. supabase-js's own SIGNED_OUT is
      not used: a failed token refresh raises it too, and that must keep the
      outbox. */
+  /** @type {BroadcastChannel | null} */
   let _authChannel = null;
 
   /* The sign-in re-check says the session is gone (expired or revoked), or
@@ -469,6 +467,16 @@
     });
   }
 
+  /**
+   * Signs out the current user, clears application localStorage data, and redirects to login.
+   *
+   * Unsent changes in the offline queue would be lost by the wipe, so by
+   * default the sign-out stops and resolves { unsent: n } instead; the caller
+   * asks the teacher and calls again with { force: true }. It ends this
+   * device's session only; other devices stay signed in.
+   * @param {{force?: boolean, redirect?: string}} [opts]
+   * @returns {Promise<{unsent: number} | undefined>}
+   */
   window.signOut = async function (opts) {
     opts = opts || {};
     const sb = getSupabase();
@@ -525,7 +533,7 @@
 
   /**
    * Listens for auth state changes and invokes the callback with the current user.
-   * @param {function(object|null, string): void} callback - Called with (user, event) on each auth state change
+   * @param {(user: object | null, event: string) => void} callback - Called with (user, event) on each auth state change
    * @returns {object|undefined} The Supabase auth subscription object, or undefined if client unavailable
    */
   window.onAuthChange = function (callback) {
@@ -540,10 +548,6 @@
     }
   };
 
-  /**
-   * Redirects to login.html if the user is not logged in.
-   * @returns {void}
-   */
   /* Demo mode requires BOTH the gb-demo-mode flag AND a companion token set
    * by login-auth.js when the user enters through a legitimate path (Try
    * Demo button or ?demo=1 URL). A DevTools-capable user on a shared
@@ -558,6 +562,10 @@
     return !!token && token.length >= 16;
   };
 
+  /**
+   * Redirects to login.html if the user is not logged in.
+   * @returns {Promise<void>}
+   */
   window.requireAuth = async function () {
     // Demo mode: bypass auth, stub the user, run local-only with seeded data.
     // Set by the "Try Demo Mode" button on the login page.
@@ -617,6 +625,7 @@
       _authCheckPromise = (async function () {
         const waits = _AUTH_RETRY_WAITS_MS;
         const started = Date.now();
+        /** @type {{ timedOut?: boolean, data?: any, error?: any } | null} */
         let saved = null; // what getSession said; null when it could not tell
         try {
           const read = await _within(sb.auth.getSession(), _AUTH_CHECK_MS);
@@ -692,7 +701,7 @@
 
   // Delegated click handler for session-expired login redirect
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-action="go-login"]');
+    var btn = /** @type {Element} */ (e.target).closest('[data-action="go-login"]');
     if (btn) {
       window.location.href = '/login.html';
     }

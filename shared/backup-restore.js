@@ -238,6 +238,7 @@
     var cid = course.id;
     var config = obj(backup.config);
     var lm = obj(backup.learningMap);
+    /** @type {Record<string, any[]>} */
     var p = {
       courses: [],
       report_configs: [],
@@ -354,6 +355,7 @@
     var sections = arr(lm.sections).filter(function (sec) {
       return sec && sec.id;
     });
+    /** @type {string | null} */
     var fallbackSubject = null;
     sections.forEach(function (sec) {
       if (subjectIds[sec.subject]) return;
@@ -565,6 +567,7 @@
       var linked = arr(a.tagIds || a.tag_ids);
       var criteria = rubricsById[a.rubricId || a.rubric_id] || null;
       var isPoints = pointsScored(a);
+      /** @type {number | null} */
       var cellValue = null;
       var cellMod = 0;
       var comment = '';
@@ -673,6 +676,7 @@
 
     // Observations: one per id, with every student it names.
     var observations = {};
+    /** @type {string[]} */
     var observationOrder = [];
     Object.keys(obj(backup.observations)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
