@@ -52,6 +52,7 @@ window.PageStarters = (function () {
 
   function _editorHtml() {
     var ed = _edit;
+    if (!ed) return '';
     var isNew = ed.id === 'new';
     var h =
       '<div class="cm-starter-editor ms-editor" id="ms-editor">' +

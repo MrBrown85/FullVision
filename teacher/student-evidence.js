@@ -301,7 +301,7 @@ window.StudentEvidence = (function () {
   /* Deleted observations stay in the data layer until their Undo toast closes. */
   var _pending = {};
   var _root = null;
-  var _hitTimer = null;
+  var _hitTimer;
   var _onChange = null;
 
   /* After an add, a delete or an Undo here, tell the page (the competency
@@ -801,7 +801,7 @@ window.StudentEvidence = (function () {
       return;
     }
     var mark = e.target.closest && e.target.closest('.ev-tl-mark');
-    if (mark && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    if (_root && mark && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       var marks = Array.prototype.slice.call(_root.querySelectorAll('.ev-tl-mark'));
       var j = marks.indexOf(mark) + (e.key === 'ArrowRight' ? 1 : -1);
       if (marks[j]) {
