@@ -8,7 +8,7 @@ cp index.html launch.html login.html login.css login-auth.js privacy.html health
 cp manifest.json sw.js dist/
 cp favicon.svg dist/
 cp curriculum_data.js curriculum_by_course.json curriculum_crosswalk.json dist/
-cp roster-template.csv _headers dist/
+cp roster-template.csv dist/
 
 # App directories
 cp -r teacher teacher-mobile shared vendor dist/

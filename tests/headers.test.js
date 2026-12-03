@@ -1,16 +1,16 @@
-// The four security headers every page must carry. Today they come from
-// _headers. The move to netlify.toml (S19-A9) can point the same
-// assertions at the new file by changing HEADERS_FILE and parseBlocks.
+// Every response header FullVision sets comes from netlify.toml's [[headers]]
+// rules. _headers was folded in on Dec 3 2026 so no header is set in two places
+// ("DENY, DENY" is not a valid X-Frame-Options). The pages' content policy is
+// the edge function's, not here.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = rel => readFileSync(resolve(ROOT, rel), 'utf8');
 
-const HEADERS_FILE = '_headers';
-const ALL_PAGES = '/*';
+const ALL_PATHS = '/*';
 const EXPECTED_HEADERS = [
   ['X-Frame-Options', 'DENY'],
   ['X-Content-Type-Options', 'nosniff'],
@@ -18,44 +18,76 @@ const EXPECTED_HEADERS = [
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
 ];
 
-// A path line with no leading space starts a block. Indented
-// "Name: value" lines belong to the block above them.
-function parseBlocks(text) {
-  const blocks = {};
+// netlify.toml's [[headers]] rules as [{ for, values: [[name, value]] }], in
+// file order. Handles the shape this file uses: for = "..." then one
+// [headers.values] table of Name = "value" lines.
+function parseHeaderRules(text) {
+  const rules = [];
   let current = null;
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim() || line.trim().startsWith('#')) continue;
-    if (!/^\s/.test(line)) {
-      current = line.trim();
-      blocks[current] = blocks[current] || [];
+  let inValues = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('[')) {
+      if (line === '[[headers]]') {
+        current = { for: null, values: [] };
+        rules.push(current);
+        inValues = false;
+      } else if (line === '[headers.values]' && current) {
+        inValues = true;
+      } else {
+        current = null;
+        inValues = false;
+      }
       continue;
     }
-    const m = line.trim().match(/^([^:]+):\s*(.*)$/);
-    if (m && current) blocks[current].push([m[1].trim(), m[2].trim()]);
+    if (!current) continue;
+    const m = line.match(/^([A-Za-z0-9-]+)\s*=\s*"(.*)"$/);
+    if (!m) continue;
+    if (inValues) current.values.push([m[1], m[2]]);
+    else if (m[1] === 'for') current.for = m[2];
   }
-  return blocks;
+  return rules;
 }
 
-describe('security headers', () => {
-  const blocks = parseBlocks(read(HEADERS_FILE));
+const rules = parseHeaderRules(read('netlify.toml'));
+const rulesFor = path => rules.filter(r => r.for === path);
+const valuesFor = path => Object.fromEntries(rulesFor(path).flatMap(r => r.values));
 
-  it('the all-pages block exists', () => {
-    expect(Object.keys(blocks)).toContain(ALL_PAGES);
+describe('one place sets headers', () => {
+  it('there is no _headers file, and the build does not copy one', () => {
+    expect(existsSync(resolve(ROOT, '_headers'))).toBe(false);
+    expect(read('scripts/build.sh')).not.toContain('_headers');
   });
 
-  it('the all-pages block has exactly the four security headers', () => {
-    expect(blocks[ALL_PAGES]).toEqual(EXPECTED_HEADERS);
+  it('no path has two rules, so no header is ever sent twice', () => {
+    const paths = rules.map(r => r.for);
+    expect(paths.filter((p, i) => paths.indexOf(p) !== i)).toEqual([]);
   });
 
-  it('each security header has its expected value', () => {
-    const found = Object.fromEntries(blocks[ALL_PAGES]);
-    for (const [name, value] of EXPECTED_HEADERS) {
-      expect(found[name], name).toBe(value);
+  it('every rule names a path and sets at least one header', () => {
+    for (const r of rules) {
+      expect(r.for, JSON.stringify(r)).toMatch(/^\//);
+      expect(r.values.length, r.for).toBeGreaterThan(0);
     }
   });
+});
 
-  it('the build copies the headers file into dist', () => {
-    expect(read('scripts/build.sh')).toContain('cp roster-template.csv _headers dist/');
+describe('security headers', () => {
+  it('the all-paths rule exists', () => {
+    expect(rulesFor(ALL_PATHS)).toHaveLength(1);
+  });
+
+  it('the all-paths rule has exactly the four security headers', () => {
+    expect(rulesFor(ALL_PATHS)[0].values).toEqual(EXPECTED_HEADERS);
+  });
+
+  it('no other rule sets a security header, so none is sent twice', () => {
+    const names = EXPECTED_HEADERS.map(([n]) => n.toLowerCase());
+    for (const r of rules) {
+      if (r.for === ALL_PATHS) continue;
+      for (const [name] of r.values) expect(names, r.for + ' ' + name).not.toContain(name.toLowerCase());
+    }
   });
 });
 
@@ -63,29 +95,38 @@ describe('security headers', () => {
 // server and the browser hands a compressed-capable browser a copy it stored
 // uncompressed (111 of the app's 123 files arrived whole on Nov 13, 2026).
 describe('compressed and uncompressed copies are kept apart', () => {
-  const blocks = parseBlocks(read(HEADERS_FILE));
-  const toml = read('netlify.toml');
-
-  it('_headers: scripts and styles vary on Accept-Encoding', () => {
-    for (const path of ['/**/*.js', '/**/*.css']) {
-      expect(Object.fromEntries(blocks[path] || [])['Vary'], path).toBe('Accept-Encoding');
+  it('scripts, styles and JSON vary on Accept-Encoding', () => {
+    for (const path of ['/**/*.js', '/**/*.css', '/**/*.json']) {
+      expect(valuesFor(path)['Vary'], path).toBe('Accept-Encoding');
     }
   });
+});
 
-  it('netlify.toml: scripts, styles and JSON vary on Accept-Encoding', () => {
-    for (const path of ['/**/*.js', '/**/*.css', '/**/*.json']) {
-      const at = toml.indexOf('for = "' + path + '"');
-      expect(at, path).toBeGreaterThan(-1);
-      const block = toml.slice(at, toml.indexOf('[[', at + 1));
-      expect(block, path).toContain('Vary = "Accept-Encoding"');
-    }
+// The cache rules _headers used to carry, kept as they were sent live.
+describe('cache rules', () => {
+  it('top-level curriculum files keep a day', () => {
+    expect(valuesFor('/curriculum_*.json')['Cache-Control']).toBe('public, max-age=86400');
+    expect(valuesFor('/curriculum_data.js')['Cache-Control']).toBe('public, max-age=86400');
+  });
+
+  it('scripts and styles are checked on every load; fonts and model weights keep a year', () => {
+    expect(valuesFor('/**/*.js')['Cache-Control']).toBe('public, max-age=0, must-revalidate');
+    expect(valuesFor('/**/*.css')['Cache-Control']).toBe('public, max-age=0, must-revalidate');
+    expect(valuesFor('/assets/fonts/*.woff2')['Cache-Control']).toBe('public, max-age=31536000, immutable');
+    expect(valuesFor('/models/transcribe/*/onnx/*')['Cache-Control']).toBe('public, max-age=31536000, immutable');
+    expect(valuesFor('/**/*.html')['Cache-Control']).toBe('no-cache');
   });
 });
 
 describe('the squeeze worker’s own policy (slice A12)', () => {
   it('lets the worker compile libopus and load only this site’s files', () => {
-    const blocks = parseBlocks(read(HEADERS_FILE));
-    const csp = Object.fromEntries(blocks['/shared/audio-squeeze-worker.js'] || [])['Content-Security-Policy'];
-    expect(csp).toBe("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'");
+    expect(valuesFor('/shared/audio-squeeze-worker.js')['Content-Security-Policy']).toBe(
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'",
+    );
+  });
+
+  it('is the only content policy netlify.toml sets: every page’s policy is the edge function’s', () => {
+    const withPolicy = rules.filter(r => r.values.some(([n]) => n === 'Content-Security-Policy')).map(r => r.for);
+    expect(withPolicy).toEqual(['/shared/audio-squeeze-worker.js']);
   });
 });

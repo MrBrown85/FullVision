@@ -21,6 +21,19 @@
     skipSetCommits = true
     deployPreviews = false
 
+# Every response, pages and files alike, carries the four security headers.
+# The pages' content policy is not here: inject-env sets it per request with a
+# fresh nonce. These lived in _headers until Dec 2026; moved here so one file
+# sets every header (tests/headers.test.js). Before the move, live responses
+# were captured with curl (PR description) to compare after the release.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
 # Scripts and styles have no version in their names, so browsers must check
 # for a new copy on every load (a quick 304 when unchanged). With an hour of
 # caching, a browser could run a new page script against an old
@@ -72,6 +85,29 @@
   for = "/**/*.html"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Curriculum data at the top level: a day. Netlify's "/**/" needs at least one
+# folder, so the *.json and *.js rules above never reach these root files
+# (live check, Dec 3 2026: /manifest.json gets the default, /help/index.json
+# a day).
+[[headers]]
+  for = "/curriculum_*.json"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/curriculum_data.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+# The squeeze worker (shared/audio-squeeze.js, slice A12) compiles libopus
+# (vendor/opus/opus.wasm). It gets a policy of its own that allows exactly
+# that: this site's scripts and files, and WebAssembly. The pages' policy (the
+# edge function) is unchanged and has no 'wasm-unsafe-eval'.
+[[headers]]
+  for = "/shared/audio-squeeze-worker.js"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'"
 
 # The desktop app's pages are app.html under other names; like every HTML
 # page they must never be served stale (shared/auto-update.js relies on it).

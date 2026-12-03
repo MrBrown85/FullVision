@@ -20,7 +20,7 @@
 // allow-popups it opens no window: a web link a student clicks is opened by
 // the viewer, after the student confirms. Only FullVision
 // may frame it (this overrides
-// X-Frame-Options: DENY from _headers, which browsers ignore when
+// X-Frame-Options: DENY from netlify.toml, which browsers ignore when
 // frame-ancestors is set; it is dropped here as well).
 const HANDOUT_FRAME_PATH = '/shared/handout-frame.html';
 const HANDOUT_FRAME_CSP = [

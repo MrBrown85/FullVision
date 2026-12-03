@@ -65,7 +65,6 @@ function shippedFiles() {
     out.add('/help/' + slug + '.html');
     out.add('/help/fragments/' + slug + '.html');
   }
-  out.delete('/_headers'); // Netlify reads it; it is never served
   return [...out].sort();
 }
 
