@@ -8,6 +8,8 @@ Colin, Dec 3 2026, after feedback-only comments on rough drafts in Philosophy 12
 4. **A grade ends it.** Once a level, score or Complete is given and returned, the piece is Back as always.
 5. **Needs Revision is unchanged.** A piece returned for revision with a comment and no grade shows the teacher's words in its own block, with no second See Your Feedback.
 
-What this does not change: the server's Draft and Returned rule (`shared/grade-state.js`, the `grade_return` triggers). A comment with no grade is still returned on save, or on Return, as before; the student page reads it differently. No grade math changes. The teacher's lists (To Grade, Returned) are a separate change.
+What this does not change: the server's Draft and Returned rule (`shared/grade-state.js`, the `grade_return` triggers). A comment with no grade is still returned on save, or on Return, as before; the student page reads it differently. No grade math changes. The teacher's lists are unchanged: a comment with no grade is Returned there, as before.
 
 This replaces one clause of `DECISIONS.md`, "See Your Work from My Learning (2026-11-18)", point 2: "returned with no result" is no longer a piece on My Learning.
+
+6. **The teacher's lists stay as they are** (Colin, Dec 3: "yes", to dropping the change). Listing a comment with no grade as To Grade or Not In would catch a forgotten grade, but a teacher who gives comment-only feedback on purpose would never reach All Caught Up. Teachers expect a comment to clear the student from their list, as Teams and Google Classroom do. A forgotten grade already shows in the gradebook as a cell with no level. If missing grades are to be caught, it is at report time (a check before printing), which is not built.
