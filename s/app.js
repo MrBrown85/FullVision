@@ -1,3 +1,4 @@
+// @ts-check
 /* A student card on the student page (docs/plans/student-page-build-plan.md,
    S0-F3; the artboard's "Scan or Type Your Card", "Is This You? Birthday or
    Student Number" and "Is This You? Card Password"): the card's code, the
@@ -51,7 +52,28 @@
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {};
+  /** @typedef {{ hash: string, check: string, system: string, wrong: number, seen: Object<string, string>, classes: string[], group: boolean, revise: boolean, noLearning: boolean, feed: boolean }} StudentAppDemo */
+  /** @typedef {{ token: string, expires: string, enrollment: string, active: number, kept: boolean, size?: string, badge?: boolean }} StudentAppSession */
+  /**
+   * @typedef {Object} StudentAppState
+   * @property {StudentPageState} S
+   * @property {{ stream: MediaStream | null, timer: number } | null} scanning
+   * @property {StudentAppDemo} demo
+   * @property {StudentAppSession | null} session
+   * @property {string} ending
+   * @property {{ from: string } | null} adding
+   * @property {number} timer
+   * @property {number} tick
+   * @property {number} wrote
+   * @property {{ stop: Function, lookAgain: Function, tell: Function } | null} watching
+   * @property {number} logoutAt
+   * @property {number} formsAsked
+   * @property {number} formAsked
+   * @property {number} formsAt
+   * @property {Promise<void> | null} fetching
+   * @property {number} gradeTries
+   */
+  var pageState = /** @type {StudentAppState} */ (/** @type {unknown} */ ({})); // each field is set below, before the page uses it
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
@@ -71,7 +93,7 @@
   var sizeClasses = StudentSettings.apply;
 
   // The page's state: student.js's own, handed over by share.
-  pageState.S = null;
+  pageState.S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // set by share() in s/student.js at page start, before any use
 
   var TITLE = 'Student Page';
 
@@ -210,7 +232,7 @@
      off, and whatever arrives after that is dropped. */
   function startCamera() {
     stopCamera();
-    var mine = { stream: null, timer: 0 };
+    var mine = { stream: /** @type {MediaStream | null} */ (null), timer: 0 };
     pageState.scanning = mine;
     pageState.S.message = '';
     pageState.S.screen = 'cardscan';
@@ -231,7 +253,9 @@
           return;
         }
         mine.stream = stream;
-        var video = typeof document !== 'undefined' ? document.querySelector('.sp-scan-video') : null;
+        var video = /** @type {HTMLVideoElement | null} */ (
+          typeof document !== 'undefined' ? document.querySelector('.sp-scan-video') : null
+        );
         if (!video) return cameraOff(CAMERA_FAILED);
         video.srcObject = stream;
         if (typeof video.play === 'function') {
@@ -413,7 +437,8 @@
   // The sample card's code is a card's eight characters, shown P3R8-WDK4.
   var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
   // Which demo is running: { hash, check, system, wrong, seen }. Null outside Demo Mode.
-  pageState.demo = null;
+  // Null outside Demo Mode; the demo routes run only after the demo address has set it.
+  pageState.demo = /** @type {StudentAppDemo} */ (/** @type {unknown} */ (null));
 
   function isoDay(offset) {
     var t = new Date();
@@ -436,16 +461,18 @@
     var cls = demoScience();
     // #demo-card-group: one more piece, sent by Cece's group (S12-F1); every other demo is as it was.
     if (pageState.demo && pageState.demo.group) {
-      cls.work.unshift({
-        id: 'demo-cell-model',
-        title: 'Cell Model Project',
-        date: isoDay(-3),
-        due_date: isoDay(5),
-        tag_ids: ['demo-com'],
-        unit: 'Unit 1: Cells',
-        category: 'Projects',
-        about: 'With your group, build a model of a plant or animal cell. Label every part.',
-      });
+      cls.work.unshift(
+        /** @type {(typeof cls.work)[number]} */ ({
+          id: 'demo-cell-model',
+          title: 'Cell Model Project',
+          date: isoDay(-3),
+          due_date: isoDay(5),
+          tag_ids: ['demo-com'],
+          unit: 'Unit 1: Cells',
+          category: 'Projects',
+          about: 'With your group, build a model of a plant or animal cell. Label every part.',
+        }),
+      );
     }
     /* #demo-card-revise (S11-F2): one more piece, whose revision has come
        back: its first version was Developing + and Proficient, the revision
@@ -1366,7 +1393,7 @@
     var shown = pageState.session;
     var stored = readStored();
     if (!shown && !stored) return;
-    pageState.ending = (stored || shown).token;
+    pageState.ending = /** @type {StudentAppSession} */ (stored || shown).token;
     endOnServer(pageState.ending);
     if (shown && shown.token !== pageState.ending) endOnServer(shown.token);
     forget();
@@ -1406,7 +1433,7 @@
   function signOut(message, done) {
     var s = pageState.session;
     var stored = s && s.kept ? readStored() : null;
-    var others = !!(stored && stored.token !== s.token);
+    var others = !!(stored && stored.token !== /** @type {StudentAppSession} */ (s).token);
     if (s && (!s.kept || (stored && !others))) endOnce(s.token);
     leave(message, others ? false : undefined, done);
   }
@@ -1577,8 +1604,8 @@
       },
       send: function (ids) {
         var body = {
-          session: pageState.session.token,
-          enrollment_id: pageState.session.enrollment,
+          session: /** @type {StudentAppSession} */ (pageState.session).token,
+          enrollment_id: /** @type {StudentAppSession} */ (pageState.session).enrollment,
           assessment_ids: ids,
         };
         return ask('seen', body).then(function (res) {
@@ -1961,9 +1988,13 @@
   function repaintPage() {
     if (!pageState.S || pageState.S.screen !== 'assignments' || pageState.S.sendAsk || StudentPage.later(repaintPage))
       return;
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
+    var el = /** @type {HTMLElement | null} */ (typeof document !== 'undefined' ? document.activeElement : null);
     var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
-    var sel = title ? (el.id ? '#' + el.id : '.sp-page-title') : '';
+    var sel = title
+      ? /** @type {HTMLElement} */ (el).id
+        ? '#' + /** @type {HTMLElement} */ (el).id
+        : '.sp-page-title'
+      : '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
       var form = el.getAttribute('data-form-id');
       sel =
@@ -1974,7 +2005,10 @@
     }
     var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     paint();
-    if (sel) document.querySelectorAll('#app ' + sel)[Math.max(0, nth)]?.focus({ preventScroll: true });
+    if (sel)
+      /** @type {HTMLElement | undefined} */ (document.querySelectorAll('#app ' + sel)[Math.max(0, nth)])?.focus({
+        preventScroll: true,
+      });
   }
 
   function loadForms() {
@@ -2135,6 +2169,7 @@
      the student is in (the <script> added then finds them here).
      student-data.js comes with the page; it is fetched here only for a copy
      of index.html from before student cards. */
+  /** @type {Array<[string, () => boolean]>} */
   var GRADE_FILES = [
     [
       'student-data.js',
@@ -2704,7 +2739,8 @@
       sizeClasses(sizeOf(state && state.textSize));
     },
     start: function (hash) {
-      pageState.demo = null;
+      // Null until the demo address sets it (Demo Mode only).
+      pageState.demo = /** @type {StudentAppDemo} */ (/** @type {unknown} */ (null));
       /* The page is starting over. Whatever this tab was showing, it is not
          showing the session now: the device's copy stays where it is, for a
          card to end or the page to open again. */

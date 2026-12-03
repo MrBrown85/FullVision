@@ -1,3 +1,4 @@
+// @ts-check
 /* Reflect on Feedback, on the student's page (S10-F1; the artboard's
    "Reflect on Feedback", "Reflect, Not Sure", "Reflection Sent", "Your
    Teacher Answered" and "Reflect on Feedback on a Chromebook").
@@ -26,7 +27,7 @@
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var S = null; // the page's state (student.js)
+  var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // the page's state (student.js); set by share() before any use
   var LIMIT = 1000;
   var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
 
@@ -541,7 +542,9 @@
       r[field] = (had && !/\s$/.test(had) ? had + ' ' : had) + s[1];
       r[field] = r[field].slice(0, LIMIT);
       StudentPage.paint('#' + FIELDS[field]);
-      var box = typeof document !== 'undefined' ? document.getElementById(FIELDS[field]) : null;
+      var box = /** @type {HTMLTextAreaElement | null} */ (
+        typeof document !== 'undefined' ? document.getElementById(FIELDS[field]) : null
+      );
       if (box && typeof box.setSelectionRange === 'function') box.setSelectionRange(r[field].length, r[field].length);
       return;
     }
@@ -560,7 +563,7 @@
   function onInput(el) {
     if (!el || !S || !S.reflect || S.screen !== 'reflect') return;
     var r = S.reflect;
-    var field = null;
+    var field = /** @type {string | null} */ (null);
     Object.keys(FIELDS).forEach(function (k) {
       if (FIELDS[k] === el.id) field = k;
     });
