@@ -235,6 +235,7 @@ window.MMarkUp = (function () {
 
   // The page's saved marks, read fresh; the picture asked for.
   function _loadPage() {
+    if (!_s) return;
     _seq++;
     var file = _file();
     var row = file ? getPageMarkup(_s.cid, file.id) : null;
@@ -344,6 +345,7 @@ window.MMarkUp = (function () {
   /* ── Changing the marks ─────────────────────────────────────── */
 
   function _change(next) {
+    if (!_s) return;
     _s.undo.push(_s.marks);
     if (_s.undo.length > 100) _s.undo.shift();
     _s.redo = [];
@@ -353,6 +355,7 @@ window.MMarkUp = (function () {
   }
 
   function _add(mark) {
+    if (!_s) return false;
     if (_s.marks.length >= MAX_MARKS) {
       _s.msg = 'A page can have ' + MAX_MARKS + ' marks at most.';
       _drawChrome();
@@ -399,6 +402,7 @@ window.MMarkUp = (function () {
 
   // The notes, in the order they were made: their numbers on the page.
   function _notes() {
+    if (!_s) return [];
     return _s.marks.filter(function (m) {
       return m.type === 'note';
     });
@@ -433,6 +437,7 @@ window.MMarkUp = (function () {
      centred. Measured once while fingers are down (_onDown keeps it in
      _s.held), so a move does not make the browser lay the page out. */
   function _base() {
+    if (!_s) return { left: 0, top: 0, ox: 0, oy: 0, w: 0, h: 0 };
     if (_s.held) return _s.held;
     var stage = document.querySelector('#m-markup .m-markup-stage');
     var r = stage ? stage.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
@@ -448,6 +453,7 @@ window.MMarkUp = (function () {
 
   // A point on screen as fractions of the page.
   function _toPage(cx, cy) {
+    if (!_s) return [0, 0];
     var b = _base();
     var v = _s.view;
     return [_round((cx - b.left - b.ox - v.x) / v.s / b.w), _round((cy - b.top - b.oy - v.y) / v.s / b.h)];
@@ -459,6 +465,7 @@ window.MMarkUp = (function () {
 
   // Screen pixels per page width, as the page is shown now.
   function _pxPerWidth() {
+    if (!_s) return 0;
     return _base().w * _s.view.s;
   }
 
@@ -574,6 +581,7 @@ window.MMarkUp = (function () {
   }
 
   function _startTool(cx, cy) {
+    if (!_s) return;
     var t = _s.tool;
     if (t === 'pen' || t === 'highlight') {
       _s.stroke = { type: t, points: [_toPage(cx, cy)] };
@@ -587,16 +595,20 @@ window.MMarkUp = (function () {
 
   // The Eraser's touch: the marks it reaches are hidden now and go on lift.
   function _erase(cx, cy) {
+    if (!_s) return;
+    var s = _s;
     var hit = hitTest(_s.marks, _toPage(cx, cy), HIT / _pxPerWidth(), _s.size.h / _s.size.w);
     var more = false;
     hit.forEach(function (id) {
-      if (!(/** @type {Record<string, boolean>} */ (_s.erasing)[id]))
-        more = /** @type {Record<string, boolean>} */ (_s.erasing)[id] = true;
+      if (!(/** @type {Record<string, boolean>} */ (s.erasing)[id]))
+        more = /** @type {Record<string, boolean>} */ (s.erasing)[id] = true;
     });
     if (more) _drawPage();
   }
 
   function _endTool(cx, cy, moved) {
+    if (!_s) return;
+    var s = _s;
     var t = _s.tool;
     if (_s.stroke) {
       var stroke = _s.stroke;
@@ -609,7 +621,7 @@ window.MMarkUp = (function () {
       _s.erasing = null;
       if (Object.keys(gone).length) {
         _change(
-          _s.marks.filter(function (m) {
+          s.marks.filter(function (m) {
             return !gone[m.id];
           }),
         );
@@ -637,7 +649,7 @@ window.MMarkUp = (function () {
 
   function _applyView() {
     var layer = /** @type {HTMLElement | null} */ (document.querySelector('#m-markup .m-markup-layer'));
-    if (!layer) return;
+    if (!layer || !_s) return;
     var v = _s.view;
     layer.style.transform = 'translate(' + v.x + 'px, ' + v.y + 'px) scale(' + v.s + ')';
   }
@@ -697,6 +709,7 @@ window.MMarkUp = (function () {
      note near the edge was cut off. */
   // html-safe: MarkupDraw.svgHtml escapes a note's words
   function _marksHtml() {
+    if (!_s) return '';
     var hidden = _s.erasing || {};
     var shown = _s.marks.filter(function (m) {
       return !hidden[m.id];
@@ -725,6 +738,7 @@ window.MMarkUp = (function () {
      white card above the tools (the board "Phone: Mark Up a Photo"). */
   // html-safe: note words and the line go through MC.esc; numbers are ours
   function _notesCardHtml() {
+    if (!_s) return '';
     var list = MarkupDraw.notes({ v: 1, marks: _s.marks });
     if (!list.length) return '<p class="m-markup-sees">' + MC.esc(_seesLine()) + '</p>';
     return (
@@ -749,6 +763,7 @@ window.MMarkUp = (function () {
   /* Whether the student sees these marks, and when: a fact about the student's work, not a hint, so it
      stays in the new look (Nov 26 2026), in fewer words. */
   function _seesLine() {
+    if (!_s) return '';
     var first = _first(_student(_s.cid, _s.sid));
     var sw = typeof getAssessmentStudentWork === 'function' ? getAssessmentStudentWork(_s.cid, _s.aid) : null;
     if (sw && sw.students_see_markup === false) return first + ' won’t see these marks.';
@@ -760,7 +775,7 @@ window.MMarkUp = (function () {
   function _drawPage() {
     var box = document.querySelector('#m-markup .m-markup-marks');
     var layer = /** @type {HTMLElement | null} */ (document.querySelector('#m-markup .m-markup-layer'));
-    if (!box || !layer) return;
+    if (!box || !layer || !_s) return;
     var b = _base();
     _s.laid = { w: b.w, h: b.h, ox: b.ox, oy: b.oy };
     layer.style.left = b.ox + 'px';
@@ -777,13 +792,14 @@ window.MMarkUp = (function () {
   function _drawChrome() {
     var box = document.querySelector('#m-markup .m-markup-chrome');
     if (!box || !_s) return;
+    var s = _s;
     var n = _files(_s.cid, _s.sid, _s.aid).length;
     var html = '';
     if (_s.editing) {
       var was = _s.editing.id
         ? (
             _s.marks.find(function (m) {
-              return m.id === /** @type {{ id?: string }} */ (_s.editing).id;
+              return m.id === /** @type {{ id?: string }} */ (s.editing).id;
             }) || {}
           ).text || ''
         : '';
@@ -815,7 +831,7 @@ window.MMarkUp = (function () {
           : '') +
         '<div class="m-markup-tools" role="toolbar" aria-label="Mark Up tools">' +
         TOOLS.map(function (t) {
-          var on = _s.tool === t;
+          var on = s.tool === t;
           return (
             '<button type="button" class="m-markup-tool' +
             (on ? ' is-on' : '') +
@@ -836,13 +852,13 @@ window.MMarkUp = (function () {
           return (
             '<button type="button" class="m-markup-color m-markup-color-' +
             c +
-            (_s.color === c ? ' is-on' : '') +
+            (s.color === c ? ' is-on' : '') +
             '" data-mk="color" data-color="' +
             c +
             '" aria-label="' +
             COLOR_NAMES[c] +
             '" aria-pressed="' +
-            (_s.color === c) +
+            (s.color === c) +
             '"></button>'
           );
         }).join('') +

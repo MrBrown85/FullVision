@@ -1,8 +1,8 @@
 {
-  "lines": 601,
+  "lines": 609,
   "functions": {
-    "_cameraHtml": 59,
-    "_conflictHtml": 57,
+    "_cameraHtml": 61,
+    "_conflictHtml": 58,
     "addFiles": 52
   }
 }

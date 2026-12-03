@@ -234,18 +234,21 @@ window.MSweep = (function () {
   }
 
   function _reorder() {
+    if (!_s) return;
     _s.ids = orderIds(_students(_s.cid), _s.order, lastObserved(getAllQuickObs(_s.cid)));
   }
 
   function _done() {
+    if (!_s) return {};
     return doneSet(getAllQuickObs(_s.cid), _s.day);
   }
 
   function _starter() {
-    if (!_s.starterKey) return null;
+    if (!_s || !_s.starterKey) return null;
+    var s = _s;
     return (
       _starters(_s.cid).find(function (t) {
-        return t.key === _s.starterKey;
+        return t.key === s.starterKey;
       }) || null
     );
   }
@@ -253,6 +256,7 @@ window.MSweep = (function () {
   /* What Save and next would write: the typed text when writing, otherwise
      the chosen starter's text. */
   function _draft() {
+    if (!_s) return { text: '', sentiment: null, context: null, dims: [] };
     var st = _starter();
     var text = _s.writing ? _s.text : st ? st.text : '';
     return {
@@ -268,6 +272,7 @@ window.MSweep = (function () {
     '<svg class="m-sweep-tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg>';
 
   function _countText(done) {
+    if (!_s) return '';
     var n = _s.ids.filter(function (id) {
       return done[id];
     }).length;
@@ -276,6 +281,8 @@ window.MSweep = (function () {
 
   // html-safe: ids, labels and names go through MC.esc; state and TICK are constants.
   function _gridHtml(done) {
+    if (!_s) return '';
+    var s = _s;
     var students = _students(_s.cid);
     var byId = {};
     students.forEach(function (st) {
@@ -284,11 +291,11 @@ window.MSweep = (function () {
     var names = tileNames(students);
     return _s.ids
       .map(function (id) {
-        var state = done[id] ? 'done' : _s.skipped[id] ? 'skipped' : '';
+        var state = done[id] ? 'done' : s.skipped[id] ? 'skipped' : '';
         var label = names[id] + (state === 'done' ? ', observed today' : state === 'skipped' ? ', skipped' : '');
         return (
           '<button class="m-sweep-tile' +
-          (id === _s.sid ? ' m-sweep-current' : '') +
+          (id === s.sid ? ' m-sweep-current' : '') +
           '" data-action="m-sweep-pick" data-sid="' +
           MC.esc(id) +
           '" data-state="' +
@@ -296,7 +303,7 @@ window.MSweep = (function () {
           '" aria-label="' +
           MC.esc(label) +
           '"' +
-          (id === _s.sid ? ' aria-current="true"' : '') +
+          (id === s.sid ? ' aria-current="true"' : '') +
           '>' +
           (state === 'done' ? TICK : '') +
           '<span class="m-sweep-tile-name">' +
@@ -309,12 +316,14 @@ window.MSweep = (function () {
 
   // html-safe: fixed keys and labels.
   function _orderHtml() {
+    if (!_s) return '';
+    var s = _s;
     return [
       { key: 'roster', label: 'Roster Order' },
       { key: 'longest', label: 'Longest Since Observed' },
     ]
       .map(function (o) {
-        var on = _s.order === o.key;
+        var on = s.order === o.key;
         return (
           '<button class="m-seg-btn m-sweep-order-btn' +
           (on ? ' m-seg-active' : '') +
@@ -332,12 +341,14 @@ window.MSweep = (function () {
 
   // html-safe: names, starter keys and text go through MC.esc; TYPES are constants; typePill and tagChips are checked; counts are numbers.
   function _panelHtml(done) {
+    if (!_s) return '';
+    var s = _s;
     if (_s.finished) {
       var allDone = _s.ids.every(function (id) {
         return done[id];
       });
       var skippedN = _s.ids.filter(function (id) {
-        return !done[id] && _s.skipped[id];
+        return !done[id] && s.skipped[id];
       }).length;
       return (
         '<section class="m-sweep-panel m-sweep-finished" aria-live="polite">' +
@@ -356,14 +367,14 @@ window.MSweep = (function () {
         : '<div class="m-empty"><div class="m-empty-title">No students in this class</div></div>';
     }
     var st = getStudents(_s.cid).find(function (x) {
-      return x.id === _s.sid;
+      return x.id === s.sid;
     });
     if (!st) return '';
     var chosen = _starter();
     var draft = _draft();
 
     var types = TYPES.map(function (t) {
-      var on = _s.type === t.key;
+      var on = s.type === t.key;
       return (
         '<button class="m-sentiment-btn m-sweep-type' +
         (on ? ' m-selected' : '') +
@@ -381,7 +392,7 @@ window.MSweep = (function () {
 
     var starters = sortStarters(_starters(_s.cid), _s.listType)
       .map(function (t) {
-        var on = t.key === _s.starterKey;
+        var on = t.key === s.starterKey;
         return (
           '<button class="m-quick-template m-sweep-starter' +
           (on ? ' m-selected' : '') +
@@ -504,6 +515,7 @@ window.MSweep = (function () {
     if (!ta || ta._sweepBound) return;
     ta._sweepBound = true;
     ta.addEventListener('input', function () {
+      if (!_s) return;
       _s.text = ta.value;
       _updateSave();
     });
@@ -516,6 +528,7 @@ window.MSweep = (function () {
   }
 
   function _resetPanel(sid) {
+    if (!_s) return;
     _s.sid = sid;
     _s.type = null;
     _s.listType = null;
@@ -570,6 +583,7 @@ window.MSweep = (function () {
   }
 
   function _advance(fromSid) {
+    if (!_s) return;
     var next = nextStudent(_s.ids, _done(), _s.skipped, fromSid);
     _resetPanel(next);
     refresh({ scroll: true });

@@ -177,11 +177,13 @@ window.MAddWork = (function () {
   /* ── Drawing ────────────────────────────────────────────────── */
 
   function _sid() {
+    if (!_s) return '';
     return _s.pile[_s.idx];
   }
 
   // The next student in the pile who still has nothing in, or null.
   function _nextIdx() {
+    if (!_s) return null;
     var a = _piece(_s.cid, _s.aid);
     for (var i = _s.idx + 1; i < _s.pile.length; i++) {
       if (a && !MGradePhotos.submission(_s.cid, _s.pile[i], a.id)) return i;
@@ -219,17 +221,19 @@ window.MAddWork = (function () {
 
   // html-safe: names and messages go through MC.esc; thumbs are blob: addresses this file made
   function _cameraHtml(a, st) {
+    if (!_s) return '';
+    var s = _s;
     var pile = '';
     if (_s.then === 'next' && _s.pile.length > 1) {
       pile =
         '<div class="m-addwork-pile" aria-label="Students to do next">' +
         _s.pile
           .map(function (sid, i) {
-            var who = _student(_s.cid, sid);
+            var who = _student(s.cid, sid);
             return (
               '<span class="m-addwork-pile-name' +
-              (i === _s.idx ? ' is-now' : '') +
-              (i < _s.idx ? ' is-done' : '') +
+              (i === s.idx ? ' is-now' : '') +
+              (i < s.idx ? ' is-done' : '') +
               '">' +
               MC.esc(_short(who)) +
               '</span>'
@@ -302,6 +306,7 @@ window.MAddWork = (function () {
 
   // html-safe: names go through MC.esc; the pictures are filled in by _hydrateConflict
   function _conflictHtml(st) {
+    if (!_s) return '';
     var sub = /** @type {AddWorkConflict} */ (_s.conflict);
     var first = _first(st);
     var files = sub.files || [];
@@ -363,11 +368,13 @@ window.MAddWork = (function () {
   // screen still shows the same work.
   function _hydrateConflict(root) {
     if (typeof openStudentWorkPage !== 'function') return;
+    if (!_s) return;
+    var s = _s;
     var seq = _seq;
     var sub = /** @type {AddWorkConflict} */ (_s.conflict);
     root.querySelectorAll('img[data-aw-page]').forEach(function (img) {
       var file = (sub.files || [])[Number(img.getAttribute('data-aw-page'))];
-      openStudentWorkPage(_s.cid, file, 'thumb').then(function (page) {
+      openStudentWorkPage(s.cid, file, 'thumb').then(function (page) {
         if (!page) return;
         if (seq !== _seq || !_s || _s.conflict !== sub || !img.isConnected) return page.release();
         img.setAttribute('src', page.url);
@@ -478,6 +485,7 @@ window.MAddWork = (function () {
   }
 
   function _advance() {
+    if (!_s) return;
     _forgetPages();
     _letGoShown();
     _s.conflict = null;
