@@ -15,7 +15,10 @@ async function openForm(page, width) {
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   if (width) await page.setViewportSize({ width: width, height: 900 });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.fill('#af-title', 'Density Lab');
 }
 const tab = (page, name) => page.locator('#af-start-tab-' + name);

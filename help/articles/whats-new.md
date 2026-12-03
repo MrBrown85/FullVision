@@ -7,6 +7,9 @@ keywords:
   - Class Management
 checked: 2026-12-02
 labels:
+  - Assess
+  - + New Assessment
+  - + New
   - Grade Individually
   - Back to Group Grade
   - Calendar
@@ -71,6 +74,10 @@ next:
   - create-a-class
   - add-your-students
 ---
+
+## Dec 2, 2026: Assess, Calendar and Bulk Edit
+
+The Assignments page has three views, chosen at the top: **Assess** (the assessment cards), **Calendar** and **Bulk Edit**. In a narrower window they are one button for the view shown, with the three in its menu, and **+ New Assessment** reads **+ New**. The filter over the cards (All, Submitted, To Grade, To Return, Not In) is in Assess only. See [Use the Assignments Calendar](use-the-assignments-calendar) and [Edit Many Assessments at Once](edit-many-assessments-at-once).
 
 ## Dec 2, 2026: Group Work Graded Two Ways
 

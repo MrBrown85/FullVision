@@ -29,7 +29,10 @@ test('the Bank New Rubric opens with its name box ready, and a clicked Criterion
 
 test('typing replaces Criterion 2 on the Blank Rubric', async ({ page }) => {
   await gotoApp(page, '/assignments');
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.locator('[data-action="geAddCrit"]').click();
   const crit = page.locator('.af-ge-crit-name[data-i="1"]');
   await expect(crit).toBeFocused();

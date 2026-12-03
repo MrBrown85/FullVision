@@ -20,6 +20,7 @@ const ON_SCALE = [
   'teacher/assign-calendar-menus.css',
   'teacher-mobile/group-rows.css',
   'teacher/assign-group-lines.css',
+  'teacher/assign-views.css',
 ];
 
 // Positioning geometry, not spacing: the column resize handle's line is

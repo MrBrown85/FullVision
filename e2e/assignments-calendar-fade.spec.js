@@ -13,7 +13,7 @@
  * on the day it runs.
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
@@ -53,7 +53,7 @@ async function demo(page) {
 
 async function openCalendar(page) {
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
   // Every week open, so no bar waits behind "+ N More".
   while (await page.locator('.acal-more[aria-expanded="false"]').count())
@@ -202,7 +202,7 @@ test('the Until handle dragged past a week runs a track to its day, then it fade
   await page.setViewportSize({ width: 1366, height: 950 });
   const d = await demo(page);
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   // The pieces with no due date hidden, so the handle and its new day are both in sight.
   await page.locator('[data-acal="undated"]').click();
   while (await page.locator('.acal-more[aria-expanded="false"]').count())
@@ -247,7 +247,7 @@ test('a bar dragged before it is selected lands on the day under the pointer in 
   await page.setViewportSize({ width: 1366, height: 1200 });
   const d = await demo(page);
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
   // Every week has three full rows (the sample class's pieces with no due date) and + N More; only
   // the due date's week is opened, so the bar can be pressed there.

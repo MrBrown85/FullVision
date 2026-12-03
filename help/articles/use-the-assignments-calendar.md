@@ -17,7 +17,8 @@ keywords:
 labels:
   - Assignments
   - Calendar
-  - Back to List
+  - Assess
+  - Bulk Edit
   - Today
   - Assigned to Due
   - Late Work
@@ -45,8 +46,7 @@ shots:
   - file: use-the-assignments-calendar.jpg
     route: /assignments
     steps:
-      - click role=button[name="More"]
-      - click role=menuitem[name="Calendar"]
+      - click role=tab[name="Calendar"]
       - click [data-acal="undated"]
       - scroll .acal-top
       - wait 400
@@ -59,9 +59,9 @@ The Assignments calendar shows a month at a time. Each assessment is a bar from 
 
 ## Open the Calendar
 
-1. On **Assignments**, choose the ⋯ menu, then **Calendar**.
+1. On **Assignments**, choose **Calendar** at the top. In a narrower window the views are one button for the view shown (named for it, or its icon alone); choose it, then **Calendar**.
 2. The arrows beside the month's name show the month before or after. **Today** returns to the month holding today.
-3. **Back to List** returns to the assessment cards. The student list is hidden while the calendar is open and returns as it was.
+3. **Assess** returns to the assessment cards, and **Bulk Edit** lists the same assessments as rows. The student list is hidden while the calendar is open and returns as it was.
 4. The class menu at the left of the top bar shows another class's calendar, on the same month.
 
 ## Read the Bars

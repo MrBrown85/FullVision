@@ -13,7 +13,10 @@ async function openNew(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 async function setAssigned(page, day) {
@@ -112,7 +115,10 @@ test('a due date before the date assigned is said under the field', async ({ pag
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   const hint = page.locator('#af-due-hint');
   await expect(hint).toBeHidden();
   await page.fill('#af-date-assigned', '2026-11-03');

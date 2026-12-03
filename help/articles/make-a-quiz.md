@@ -3,7 +3,7 @@ title: Make a Quiz
 section: Assignments
 order: 3
 summary: A quiz is a way students do an assessment. The teacher writes the questions on the assessment, students answer on their Student Page, and the teacher confirms the suggested levels before anything counts.
-checked: 2026-11-24
+checked: 2026-12-02
 pages:
   - /assignments
 demo: /assignments
@@ -15,6 +15,7 @@ keywords:
   - tries
 labels:
   - + New Assessment
+  - + New
   - More Ways to Add
   - New Quiz
   - Student Work
@@ -94,7 +95,7 @@ A quiz needs the class's Student Page to be on in Class Settings.
 
 ## Write the Questions
 
-1. On the Assignments page, open **More Ways to Add**, the arrow joined to **+ New Assessment**, and choose **New Quiz**. The assessment form opens with the Quiz card open and the title set to Quiz. **New Quiz** is the only way to make a quiz, and it shows once the class's Student Page is on. **Remove Quiz** on the Quiz card makes the form an ordinary assessment again.
+1. On the Assignments page, open **More Ways to Add**, the arrow joined to **+ New Assessment** (**+ New** in a narrower window), and choose **New Quiz**. The assessment form opens with the Quiz card open and the title set to Quiz. **New Quiz** is the only way to make a quiz, and it shows once the class's Student Page is on. **Remove Quiz** on the Quiz card makes the form an ordinary assessment again.
 2. Choose **Add Question**. Choose the kind: **Choice**, **True or False**, **Number** or **Text**. Type the question.
 3. Set the **Right Answer**. For a choice question, press the button beside each right choice; turn on **Multiple Answers** when several are right, and a student then gets the points only by choosing every right answer and no other. For a number, **Within** is how far off an answer may be and still be right. A **Text** question has no right answer: the teacher assesses each one.
 4. Add a reason in **Why the Right Answer Is Right** if students are to read it once the quiz comes back.

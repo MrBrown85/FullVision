@@ -3,12 +3,13 @@ title: Build and Grade With a Rubric
 section: Assignments
 order: 2
 summary: A rubric describes each level of the work, one row per criterion. A criterion linked to a competency scores that competency.
-checked: 2026-11-25
+checked: 2026-12-02
 pages:
   - /assignments
 demo: /assignments
 labels:
   - + New Assessment
+  - + New
   - Scoring
   - Rubric
   - Blank Rubric
@@ -68,7 +69,7 @@ shots:
 
 ## Build a Rubric in the New Assessment Form
 
-1. On the Assignments page, choose **+ New Assessment**. Enter an **Assignment Title** and choose a **Category**; the assessment cannot be created without one. **Rubric** is selected under **Scoring**, with the **Blank Rubric** editor open.
+1. On the Assignments page, choose **+ New Assessment** (in a narrower window it reads **+ New**). Enter an **Assignment Title** and choose a **Category**; the assessment cannot be created without one. **Rubric** is selected under **Scoring**, with the **Blank Rubric** editor open.
 2. Enter a name in **Name This Rubric**.
 3. Choose a style: **Standard** (one descriptor per level), **Advanced** (checkboxes inside each level) or **Single-Point** (the Proficient standard only).
 4. Choose **+ From Competency** and select a competency. The competency's wording fills a criterion's four levels. Repeat for each criterion.

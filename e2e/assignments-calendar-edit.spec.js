@@ -8,7 +8,7 @@
  * tests/assign-calendar-save-order.test.js.
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
 test.use({ viewport: { width: 1366, height: 740 } });
@@ -48,7 +48,7 @@ async function demo(page) {
     return t;
   });
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
   // The sample class fills today's week: open it, so our pieces show.
   const more = page.locator('.acal-week', { has: page.locator('.acal-day.is-today') }).locator('.acal-more');

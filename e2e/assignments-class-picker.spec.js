@@ -12,7 +12,7 @@
  * The rules are unit tested in tests/student-list-keep.test.js.
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 
 const HERE = 'The Student List Is Hidden Here';
 
@@ -44,16 +44,8 @@ async function demo(page, shown = true) {
 }
 
 const views = {
-  calendar: {
-    open: page => clickToolbarItem(page, 'more', '[data-acal="open"]'),
-    root: '#main .acal-page',
-    close: '.atb-end > [data-acal="close"]',
-  },
-  'Bulk Edit': {
-    open: page => clickToolbarItem(page, 'more', '[data-alv-view="list"]'),
-    root: '#main .alv-page',
-    close: '.atb-end [data-alv-view="cards"]',
-  },
+  calendar: { open: page => openView(page, 'calendar'), root: '#main .acal-page' },
+  'Bulk Edit': { open: page => openView(page, 'bulk'), root: '#main .alv-page' },
 };
 
 const button = page => page.locator('#app-dock [data-action="toggleSidebar"]');
@@ -122,7 +114,7 @@ for (const [name, view] of Object.entries(views)) {
       expect(await page.evaluate(() => getActiveCourse())).toBe(a);
 
       // Leaving gives the button and the list back as the preference says.
-      await page.locator(view.close).click();
+      await openView(page, 'assess');
       await expect(page.locator(view.root)).toHaveCount(0);
       await expect(button(page)).not.toHaveAttribute('aria-disabled', /.*/);
       await expect(button(page)).toHaveAttribute('title', 'Toggle Sidebar');

@@ -16,7 +16,10 @@ async function openForm(page) {
     COURSES.sci8.gradingSystem = 'letter';
     window.Router.navigate('/assignments?course=sci8');
   });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 

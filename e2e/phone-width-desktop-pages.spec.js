@@ -96,7 +96,10 @@ test('Assignments rubric grid fits a phone', async ({ page }) => {
   const r = await page.evaluate(() => {
     const main = document.getElementById('main');
     const levels = [...document.querySelectorAll('.rsg-level')].filter(l => l.getBoundingClientRect().width > 0);
-    const btn = [...document.querySelectorAll('button')].find(b => /New Assessment/.test(b.textContent));
+    // Beside the views' button it reads "+ New", named New Assessment.
+    const btn = [...document.querySelectorAll('button')].find(b =>
+      /New Assessment/.test(b.getAttribute('aria-label') || b.textContent),
+    );
     return {
       sideways: main.scrollWidth > main.clientWidth + 1,
       cardRight: document.querySelector('.assess-card.open').getBoundingClientRect().right,

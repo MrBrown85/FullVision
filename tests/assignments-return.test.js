@@ -430,6 +430,19 @@ describe('with the build switch off the Assignments page is what it was', () => 
   // comparing, so every other byte of the toolbar is still what it was.
   const CALENDAR =
     /<button type="button" role="menuitem" class="assess-menu-item"\s+data-acal="open">[\s\S]*?<\/button>/g;
+  // Changed on purpose (Colin, Dec 2 2026: "Assess - Calendar - Bulk Edit", "Keep it in";
+  // docs/decisions/2026-12-02-assignments-views-switch.md): the views are a switch after the class picker, and
+  // Bulk Edit leaves the ⋯ menu, whose line before Rubrics stays only after Expand All or Collapse All. The switch
+  // is taken out, and Bulk Edit and the line put back as they were, before comparing, so every other byte of the
+  // toolbar is still what it was.
+  const VIEWS = /<div class="seg atb-views" role="tablist" aria-label="View">[\s\S]*?<\/div>/g;
+  const MORE_TAIL =
+    /(<div class="assess-menu" role="menu" aria-label="More" hidden>(?:(?!<\/div>)[\s\S])*?)(?:<span class="assess-menu-sep" role="separator"><\/span>)?(<button type="button" role="menuitem" class="assess-menu-item" data-action="openRubricBank">)/g;
+  const BULK_EDIT =
+    '<button type="button" role="menuitem" class="assess-menu-item" data-alv-view="list">' +
+    // As the page's HTML is read back: each empty tag closed with " />".
+    LINE_ICONS.checklist.replace(/"\/>/g, '" />') +
+    '<span>Bulk Edit</span></button><span class="assess-menu-sep" role="separator"></span>';
   const same = now => {
     const stripped = {};
     Object.keys(now).forEach(name => {
@@ -445,6 +458,8 @@ describe('with the build switch off the Assignments page is what it was', () => 
         .replace(VIEW_AS, '')
         .replace(CHANGE_GROUPS, '')
         .replace(CALENDAR, '')
+        .replace(VIEWS, '')
+        .replace(MORE_TAIL, (m, head, rubrics) => head + BULK_EDIT + rubrics)
         .replace(PILL, '<span$1</span>')
         .replace(DRAG, ' draggable="true" data-$1-drag="');
       stripped[name] = EMPTY_NEW_MENU.test(html) ? html.replace(EMPTY_NEW_MENU, '').replace(' atb-split', '') : html;

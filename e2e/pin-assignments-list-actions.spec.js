@@ -199,17 +199,18 @@ test.describe('Assignments list actions in Demo Mode', () => {
     const total = await page.evaluate(() => getAssessments('sci8').length);
     await expect(page.locator('.assess-card')).toHaveCount(total);
     await expect(page.locator('.assess-card.open')).toHaveCount(0);
-    // Nothing is open: Collapse All is left out.
-    expect(await items()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    // Nothing is open: Collapse All is left out. The views are in the switch, not here
+    // (docs/decisions/2026-12-02-assignments-views-switch.md).
+    expect(await items()).toEqual(['Expand All', 'Rubrics']);
 
     await clickToolbarItem(page, 'more', 'expandAllAssess');
     await expect(page.locator('.assess-card.open')).toHaveCount(total);
     // Every card is open: Expand All is left out.
-    expect(await items()).toEqual(['Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(await items()).toEqual(['Collapse All', 'Rubrics']);
 
     await clickToolbarItem(page, 'more', 'collapseAllAssess');
     await expect(page.locator('.assess-card.open')).toHaveCount(0);
-    expect(await items()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(await items()).toEqual(['Expand All', 'Rubrics']);
   });
 
   test('Duplicate makes an open second card with the same scoring and no scores', async ({ page }) => {
