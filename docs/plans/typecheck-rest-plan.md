@@ -2,7 +2,7 @@
 
 Colin, Nov 29 2026: "For everything we do from now on, there must be type checking." The hooks check only files that start with `// @ts-check`. This plan moves the last 106 files over, so the rule holds everywhere. Colin, Dec 1 2026: the files over 2,000 lines are split too.
 
-Status: planned Dec 1 2026, reviewed with the engineering council the same day (five changes, at the end). Measured again Dec 2 2026; the figures here are that day's. Nothing built. How it runs unattended: "Running Phase 1 overnight".
+Status: Phase 1 finished Dec 3 2026 (every app file starts with `// @ts-check`). Planned Dec 1 2026, reviewed with the engineering council the same day.
 
 Two phases. **Phase 1** makes every file type-checked. **Phase 2** cuts the big files, where a cut is clean.
 

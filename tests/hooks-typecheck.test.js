@@ -19,8 +19,6 @@ describe('which files start the check', () => {
       'types/globals.d.ts',
       'types/globals/teacher/grader-view.d.ts',
       'tsconfig.json',
-      'scripts/typecheck-ratchet/small-files.json',
-      'scripts/typecheck-ratchet/reports-comments.json',
     ])
       expect(watched(f), f).toBe(true);
   });
@@ -31,7 +29,7 @@ describe('which files start the check', () => {
       'tests/calc.test.js',
       'e2e/x.spec.js',
       'scripts/build.mjs',
-      'scripts/typecheck-ratchet/notes.md',
+      'scripts/typecheck-ratchet.mjs',
     ])
       expect(watched(f), f).toBe(false);
   });

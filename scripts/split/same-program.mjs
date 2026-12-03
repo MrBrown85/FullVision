@@ -17,9 +17,6 @@
 //                                 A new file must hold no running code (only
 //                                 comments); a deleted one must have held none.
 //   Declarations (types/**/*.d.ts) Allowed: they describe, and never run.
-//   Lane lists                    scripts/typecheck-ratchet/*.json. Allowed
-//                                 when a list only loses entries. A new list,
-//                                 or a deleted one that still named files, fails.
 //   Documents                     Allowed: docs/**/*.md.
 //   Size limits                   tests/size-baseline/**/*.js.json. Allowed
 //                                 when its .js file is in the same change and
@@ -260,30 +257,7 @@ export function silencing(file, before, after) {
   return null;
 }
 
-/* ── Lane lists and size limits ──────────────────────────────── */
-
-function entriesOf(text) {
-  if (text === null) return null;
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const list = parsed && parsed.notYetChecked;
-  return Array.isArray(list) && list.every(x => typeof x === 'string') ? list : undefined;
-}
-
-/** A lane list may only lose entries. Returns the problem, or null. */
-export function listProblem(before, after) {
-  const was = entriesOf(before);
-  const now = entriesOf(after);
-  if (was === undefined || now === undefined) return 'not a list: it must hold "notYetChecked", a list of paths';
-  if (was === null) return 'a new lane list (the lists only shrink)';
-  if (now === null) return was.length ? `a deleted lane list that still named ${was.length} files` : null;
-  const gained = now.filter(f => !was.includes(f));
-  return gained.length ? `gains ${gained.join(', ')} (the lists only shrink)` : null;
-}
+/* ── Size limits ──────────────────────────────── */
 
 /* What scripts/size-limits.mjs measures for one file: its line count when over
    the limit, and each function over the limit, as a baseline file holds them. */
@@ -356,14 +330,13 @@ const PROTECTED = {
   'shared/constants.js': 'scripts/build-help.mjs reads KEYBOARD_SHORTCUTS out of shared/constants.js as text',
 };
 
-/** What kind of change a path is: 'js', 'declarations', 'list', 'document', 'size limit', 'protected' or 'other'. */
+/** What kind of change a path is: 'js', 'declarations', 'document', 'size limit', 'protected' or 'other'. */
 export function kindOf(file) {
   const f = file.replace(/\\/g, '/');
   if (PROTECTED[f]) return 'protected';
   if (/^types\/.+\.d\.ts$/.test(f)) return 'declarations';
   if (/\.d\.(?:m|c)?ts$/.test(f)) return 'other';
   if (JS.test(f)) return 'js';
-  if (/^scripts\/typecheck-ratchet\/[^/]+\.json$/.test(f)) return 'list';
   if (/^docs\/.+\.md$/.test(f)) return 'document';
   if (/^tests\/size-baseline\/.+\.js\.json$/.test(f)) return 'size limit';
   return 'other';
@@ -396,10 +369,9 @@ export function proveChanges(changes, read) {
               : `not the same program: ${diff}`;
       } else problem = silencing(c.file, before, after);
     } else if (kind === 'declarations') problem = silencing(c.file, text(c, 'before'), text(c, 'after'));
-    else if (kind === 'list') problem = listProblem(text(c, 'before'), text(c, 'after'));
     else if (kind === 'other')
       problem =
-        'not JavaScript, a declaration file under types/, a lane list, a document or a size limit, so the proof cannot cover it';
+        'not JavaScript, a declaration file under types/, a document or a size limit, so the proof cannot cover it';
     return { file: c.file, status: c.status, kind, problem };
   });
   // Size limits last: each follows a .js file proved above.
@@ -457,7 +429,6 @@ export function prove(cwd, ref, head = 'HEAD') {
 const LABEL = {
   js: 'same program',
   declarations: 'declarations',
-  list: 'lane list, only shrinks',
   document: 'document',
   'size limit': 'size limit, as measured',
 };
@@ -502,7 +473,7 @@ function main(args) {
   const js = r.results.filter(x => x.kind === 'js' && !x.problem).length;
   const count = kind => r.results.filter(x => x.kind === kind).length;
   console.log(
-    `  (${count('declarations')} declaration files, ${count('list')} lane lists, ${count('document')} documents, ` +
+    `  (${count('declarations')} declaration files, ${count('document')} documents, ` +
       `${count('size limit')} size limits` +
       (all ? ')' : '; --list names them)'),
   );
