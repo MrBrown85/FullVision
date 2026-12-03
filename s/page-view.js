@@ -66,7 +66,7 @@ window.StudentPageView = (function () {
   function fmtDate(iso, opts) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
   }
 
   // "Block A", as the class's name shows it.
@@ -330,7 +330,7 @@ window.StudentPageView = (function () {
   function sentAt(at) {
     if (!at) return 'Sent';
     var t = new Date(at);
-    if (isNaN(t) || String(at).length <= 10) return 'Sent ' + fmtDate(at, DAY);
+    if (isNaN(t.getTime()) || String(at).length <= 10) return 'Sent ' + fmtDate(at, DAY);
     return 'Sent ' + fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
   }
 
