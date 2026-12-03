@@ -1160,8 +1160,9 @@
     }
     var opts = normalizeOptions({});
     if (saved && typeof saved === 'object') {
+      const savedOpts = saved;
       REMEMBERED.forEach(function (k) {
-        if (saved[k] !== undefined && typeof saved[k] === typeof DEFAULT_OPTIONS[k]) opts[k] = saved[k];
+        if (savedOpts[k] !== undefined && typeof savedOpts[k] === typeof DEFAULT_OPTIONS[k]) opts[k] = savedOpts[k];
       });
     }
     opts.paper = _loadPaper(cid);
@@ -1466,7 +1467,7 @@
   /* Redraws the rows after a change, keeping the scroll and the focus. */
   function _redraw(focusId) {
     var pane = document.getElementById('pb-settings');
-    if (!pane) return;
+    if (!pane || !_state) return;
     var pick = pane.querySelector('.pb-pick');
     var pickTop = pick ? pick.scrollTop : 0;
     var top = pane.scrollTop;
@@ -1480,6 +1481,7 @@
   }
 
   function _changed(focusId) {
+    if (!_state) return;
     _saveOptions(_state.cid, _state.opts);
     _redraw(focusId);
     _refreshPreview();
@@ -1488,13 +1490,16 @@
   /* A change in the box: a menu item, a switch, a date or a pick. */
   var _handlers = {
     menu: function (key) {
+      if (!_state) return { items: [], value: '' };
       return { items: _menus(_state.cid, _state.opts)[key], value: _state.opts[key] };
     },
     pick: function (key, value) {
+      if (!_state) return;
       _state.opts[key] = value;
       _changed('pb-' + key);
     },
     seg: function (key, value) {
+      if (!_state) return;
       var o = _state.opts;
       if (key === 'sheet') {
         o.blank = value === 'blank';
@@ -1503,10 +1508,12 @@
       _changed('pb-' + key);
     },
     toggle: function (key, checked, el) {
+      if (!_state) return;
       _state.opts[key] = checked;
       _changed(el.id);
     },
     change: function (e) {
+      if (!_state) return;
       var t = e.target;
       var o = _state.opts;
       var overlay = /** @type {HTMLElement} */ (document.getElementById(OVERLAY_ID)); // the dialog is open while its handlers run
@@ -1527,6 +1534,7 @@
       _refreshPreview();
     },
     page: function (dir) {
+      if (!_state) return;
       _state.at += dir;
       _refreshPreview();
       var back = /** @type {HTMLButtonElement | null} */ (

@@ -148,13 +148,17 @@ window.GradebookChrome = (function () {
   function _fittedHeaderHeight(titles) {
     var widest = 0;
     if (!_measureCtx) _measureCtx = document.createElement('canvas').getContext('2d');
+    const ctx = _measureCtx;
+    const fonts = _titleFonts;
+    // Nothing to measure with: the same 100 a draw with no titles gets.
+    if (!ctx || !fonts) return 100;
     // Each title's own width in its font (the box it sits in is cut to the
     // header, so the page can't tell how long the words are).
     titles.forEach(function (t) {
-      _measureCtx.font = _titleFonts.name;
-      widest = Math.max(widest, _measureCtx.measureText(t.name).width);
-      _measureCtx.font = _titleFonts.meta;
-      widest = Math.max(widest, _measureCtx.measureText(t.meta).width);
+      ctx.font = fonts.name;
+      widest = Math.max(widest, ctx.measureText(t.name).width);
+      ctx.font = fonts.meta;
+      widest = Math.max(widest, ctx.measureText(t.meta).width);
     });
     // A title runs at 45°: its length is the height × √2 less the 40px the
     // label starts in (gradebook.css), plus a little air.

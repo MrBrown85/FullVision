@@ -1,15 +1,15 @@
 {
-  "lines": 1897,
+  "lines": 1912,
   "functions": {
     "_compareRow": 98,
-    "_completeBody": 72,
-    "_dibelsBody": 147,
-    "_onPanelClick": 92,
+    "_completeBody": 73,
+    "_dibelsBody": 149,
+    "_onPanelClick": 96,
     "_openMenu": 52,
-    "_resultsGrid": 87,
-    "_scoreSpread": 200,
-    "_studentList": 78,
+    "_resultsGrid": 88,
+    "_scoreSpread": 201,
+    "_studentList": 79,
     "_summaryComplete": 68,
-    "cardHtml": 71
+    "cardHtml": 75
   }
 }

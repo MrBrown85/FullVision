@@ -271,7 +271,11 @@ window.ClassResults = (function () {
     var avg = classColumnAverage(cid, students, col);
     var st = classColumnStatusCounts(cid, students, a);
     var html = '<div class="gb-tip-head">Class Average</div>';
-    var level = avg ? (mode === 'level' ? roundLevel(avg.avg) : pointsToProf(avg.pct, 100, getGradingScale(cid))) : 0;
+    var level = avg
+      ? mode === 'level'
+        ? roundLevel(avg.avg)
+        : pointsToProf(Number(avg.pct), 100, getGradingScale(cid))
+      : 0;
     var word = mode === 'level' && avg && courseGradeMode(cid) === 'proficiency' ? levelWord(cid, avg.avg) : '';
     html +=
       '<div class="gb-tip-avg-line"><span class="gb-tip-grade" style="color:' +
@@ -662,6 +666,7 @@ window.ClassResults = (function () {
   /* ── Student lists ──────────────────────────────────────── */
   // The list on the left: the cell, band or slice picked, else Below Proficient.
   function _studentList(cid, a, students, byId, rowsFor) {
+    if (!_state) return '';
     var labels = _bandLabels(cid);
     var sel = _state.sel;
     var title;
@@ -763,6 +768,7 @@ window.ClassResults = (function () {
     );
   }
   function _feedbackSection(cid, a, students, byId) {
+    if (!_state) return '';
     var fb = classFeedbackCounts(cid, students, a);
     var n = fb.withComment.length + fb.without.length;
     if (!n) return '';
@@ -840,6 +846,7 @@ window.ClassResults = (function () {
     return code && name && code !== name ? code + ' ' + name : code || name;
   }
   function _resultsGrid(cid, a, students) {
+    if (!_state) return '';
     var rubricGrid = classRubricGrid(cid, students, a);
     var compGrid = classCompetencyGrid(cid, students, a);
     if (!rubricGrid && !compGrid) return '';
@@ -947,7 +954,8 @@ window.ClassResults = (function () {
     ['dots', 'as Dots'],
   ];
   function _scoreSpread(cid, a, students) {
-    var pb = pointsBands(cid, students, a);
+    if (!_state) return '';
+    const pb = pointsBands(cid, students, a);
     var spread = classColumnSpread(cid, students, { assessment: a });
     if (!pb || !spread) return '';
     var chart = _state.chart || 'bars';
@@ -1231,6 +1239,7 @@ window.ClassResults = (function () {
     );
   }
   function _dibelsBody(cid, a, students, byId) {
+    if (!_state) return '';
     var res = dibelsClassResults(cid, students, a);
     var latest = res.latest ? res.periods[res.latest] : null;
     var html =
@@ -1318,8 +1327,9 @@ window.ClassResults = (function () {
         );
       });
     } else {
+      const latestPeriod = res.latest;
       var intensive = latest.ids.intensive.slice().sort(function (x, y) {
-        return res.rows[x][res.latest].wrc - res.rows[y][res.latest].wrc;
+        return res.rows[x][latestPeriod].wrc - res.rows[y][latestPeriod].wrc;
       });
       left = intensive.length
         ? _section(
@@ -1392,6 +1402,7 @@ window.ClassResults = (function () {
 
   /* ── Complete/Incomplete lists ──────────────────────────── */
   function _completeBody(cid, a, students, byId, cc) {
+    if (!_state) return '';
     function names(ids, chip) {
       return (
         '<div class="cr-list">' +
@@ -1566,16 +1577,16 @@ window.ClassResults = (function () {
     opts = Object.assign({}, pageOpts, opts);
     if (typeof opts.beforeOpen === 'function') opts.beforeOpen();
     if (typeof _helpOpen !== 'undefined' && _helpOpen && typeof setHelpOpen === 'function') setHelpOpen(false);
-    var same = _state && _state.cid === cid && _state.aid === aid;
-    var from = opts.from || (same ? _state.from : /** @type {HTMLElement | null} */ (document.activeElement));
+    var kept = _state && _state.cid === cid && _state.aid === aid ? _state : null;
+    var from = opts.from || (kept ? kept.from : /** @type {HTMLElement | null} */ (document.activeElement));
     _state = {
       cid: cid,
       aid: aid,
       opts: opts,
       from: from,
       sel: null,
-      view: same ? _state.view : null,
-      chart: same ? _state.chart : null,
+      view: kept ? kept.view : null,
+      chart: kept ? kept.chart : null,
       showAll: null,
       showWithout: false,
       showDone: false,
@@ -1813,10 +1824,12 @@ window.ClassResults = (function () {
           { value: 'competency', label: 'by Competency', on: view === 'competency' },
         ],
         function (v) {
+          if (!_state) return;
           _state.view = v;
           _state.sel = null;
           _draw(true);
-          var b = _panel() && _panel().querySelector('[data-cr="viewMenu"]');
+          var viewPanel = _panel();
+          var b = /** @type {HTMLElement | null} */ (viewPanel && viewPanel.querySelector('[data-cr="viewMenu"]'));
           if (b) b.focus();
         },
       );
@@ -1829,10 +1842,12 @@ window.ClassResults = (function () {
           return { value: c[0], label: c[1].replace(/^as (a )?/, ''), on: c[0] === chart };
         }),
         function (v) {
+          if (!_state) return;
           _state.chart = v;
           _state.sel = null;
           _draw(true);
-          var b = _panel() && _panel().querySelector('[data-cr="chartMenu"]');
+          var chartPanel = _panel();
+          var b = /** @type {HTMLElement | null} */ (chartPanel && chartPanel.querySelector('[data-cr="chartMenu"]'));
           if (b) b.focus();
         },
       );
