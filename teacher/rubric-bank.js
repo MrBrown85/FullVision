@@ -531,7 +531,7 @@ window.RubricBank = (function () {
   function _fmtDay(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).slice(0, 10) + 'T12:00:00');
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* Pick mode's rows: the last assessment a rubric was on, and when. */
