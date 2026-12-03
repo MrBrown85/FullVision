@@ -3,7 +3,8 @@ declare var GraderWork: {
   workShown(cid: string, a: unknown): boolean;
   draftsIn(cid: string, aid: string, shownIds: unknown): any[];
   workOnInClass(cid: string): boolean;
-  workCounts(cid: string, aid: string, shownIds: unknown): any;
+  workCounts(cid: string, aid: string, shownIds?: unknown): any;
+  workShownInClass(cid: string): boolean;
   draftsReturned(...args: any[]): any;
   // Called by the Assignments pieces (teacher/assign-*.js).
   deleteWork(...args: any[]): any;

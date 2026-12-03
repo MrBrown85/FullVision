@@ -8,4 +8,8 @@ declare var ObsCard: {
   cardWhen(ob: unknown, dayOnly?: boolean): string;
   TRASH_SVG: string;
   typePillHtml(...args: any[]): any;
+  typeBlockHtml(sentiment: unknown, asFilter?: boolean): string;
+  contextMenuHtml(opts: unknown): string;
+  focusContextMenu(root: Element): void;
+  contextMenuKey(e: KeyboardEvent, root: Element): boolean;
 };
