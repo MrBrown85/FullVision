@@ -1255,7 +1255,7 @@ window.PageAssignments = (function () {
     // The roster's grades are the year so far, as on the Gradebook.
     if (typeof setActiveTerm === 'function') setActiveTerm(pageState.activeCourse, null);
     SidebarKeep.draw(renderSidebar(pageState.activeCourse, pageState.focusStudentId, 'toggleFocusStudent'));
-    render();
+    AssignCrud.followClass(cid, render); // the form and its students follow the class
   }
 
   /* The copy of an assessment in another class: switch there and open it. */
