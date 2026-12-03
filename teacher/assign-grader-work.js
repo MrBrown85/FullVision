@@ -427,8 +427,8 @@
     var markUp = _drawWorkTools(dialog, cid, sub, versions, rec, a, st);
     var html = _workPaneHtml(cid, a, st, view, sub, versions);
     var same = pane.dataset.sid === st.id;
-    var top = same ? pane.scrollTop : 0;
-    var left = same ? pane.scrollLeft : 0;
+    // Another student's work opens at its home: the top, centred (GraderView.putPane).
+    var at = same ? { top: pane.scrollTop, left: pane.scrollLeft } : null;
     if (g.workHtml !== html) {
       g.workHtml = html;
       // html-safe: built by _workPaneHtml
@@ -438,8 +438,7 @@
     GraderView.bind(dialog, g);
     GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
-    pane.scrollTop = top;
-    pane.scrollLeft = left;
+    GraderView.putPane(pane, at);
     MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
     _fetchPages(pane, cid, a, st, sub);
   }
