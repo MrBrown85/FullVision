@@ -9,10 +9,12 @@
    "Switch, then button": a segmented switch where it fits; where it does
    not, one button naming the view ("Assess ▾") that opens a menu of the
    three, and + New Assessment reads "+ New" (its name stays New
-   Assessment). Which one shows follows Assess, the tightest view (it alone
-   has Show): fit() lays out, out of sight, the toolbar as Assess draws it
-   with the switch, at the width Assess has, and the button shows wherever
-   that takes two rows. So on one window and font all three views show the
+   Assessment); where that still does not fit, the button's icon and ▾
+   alone ("Try a narrower button"). Which one shows follows Assess, the
+   tightest view (it alone has Show): fit() lays out, out of sight, the
+   toolbar as Assess draws it with each in turn, at the width Assess has and
+   with Show's counts at two digits ("Plan for two digits"), and the first
+   that keeps it to one row shows. So on one window and font all three views show the
    same control, and it never changes as the teacher moves between them.
    It is worked out when the toolbar is drawn, before the page is painted,
    and again when the page's width or its fonts change.
@@ -26,8 +28,9 @@
    Return or Space opens one. The button's menu is CardMenu's.
 
    PageAssignments' render() draws the toolbar through draw(); the toolbar
-   (assign-toolbar.js) asks html() and newHtml(); AssignList.listen adds
-   listen()'s listeners. */
+   (assign-toolbar.js) asks html() and newHtml(); AssignShow.syncReturn,
+   which adds or takes away To Return without a draw, tells returned();
+   AssignList.listen adds listen()'s listeners. */
 /** @type {any} */ (window).AssignViews = (function () {
   'use strict';
 
@@ -40,9 +43,11 @@
   ];
   var CONTROL = '.atb-views, .atb-view-wrap';
 
-  // The button rather than the switch, as last worked out.
-  var _narrow = false;
-  // The page's class and To Return, from the toolbar's last draw (Show's options in Assess).
+  // The control as last worked out: 'switch', 'button' (the view's icon,
+  // name and ▾) or 'icon' (its icon and ▾ alone).
+  var _kind = 'switch';
+  // The page's class and To Return, from the toolbar's last draw or AssignShow.syncReturn since
+  // (Show's options in Assess, for the fit worked out in Calendar and Bulk Edit).
   /** @type {{ cid: string, toReturn: any } | null} */
   var _last = null;
   /** @type {ResizeObserver | null} */
@@ -61,7 +66,10 @@
     return 'assess';
   }
   function narrow() {
-    return _narrow;
+    return _kind !== 'switch';
+  }
+  function kind() {
+    return _kind;
   }
   /** @param {string} key */
   function _view(key) {
@@ -73,10 +81,9 @@
   }
 
   /* ── Drawing ─────────────────────────────────────────────── */
-  /* The words alone, as on the approved board. Unlike Show's, they hold no
-     room for their bold: that room (under 2 px) is what lets the switch fit
-     beside Show at 1366 wide, and the view changes the whole page below
-     anyway. */
+  /* The words alone, as on the approved board. Like Show's, each holds room
+     for its bold, so changing view moves nothing beside the switch (Colin,
+     Dec 2 2026: "Plan for two digits"). */
   // html-safe: fixed words
   /** @param {string} now */
   function switchHtml(now) {
@@ -91,9 +98,11 @@
           (on ? '0' : '-1') +
           '" data-aview="' +
           v.key +
-          '">' +
+          '"><span class="atb-lab" data-t="' +
           v.label +
-          '</button>'
+          '"><span>' +
+          v.label +
+          '</span></span></button>'
         );
       }).join('') +
       '</div>'
@@ -101,10 +110,12 @@
   }
 
   /* The button: the view's icon and name, then ▾. All three names sit in
-     one place, two of them out of sight, so the button keeps one width. */
+     one place, two of them out of sight, so the button keeps one width.
+     Where that still takes Assess to two rows, the icon and ▾ alone
+     (atb-view-icon), the name kept in its accessible name and its title. */
   // html-safe: fixed words and icons
-  /** @param {string} now */
-  function buttonHtml(now) {
+  /** @param {string} now @param {boolean} [icon] */
+  function buttonHtml(now, icon) {
     var cur = _view(now);
     var names = VIEWS.map(function (v) {
       return v === cur ? '<span>' + v.label + '</span>' : '<span aria-hidden="true">' + v.label + '</span>';
@@ -126,7 +137,9 @@
       );
     }).join('');
     return (
-      '<div class="assess-menu-wrap atb-view-wrap"><button type="button" class="tb-action-btn tb-action-grey atb-view-btn" data-action="toggleCardMenu" data-atb="view" aria-haspopup="menu" aria-expanded="false" aria-label="View: ' +
+      '<div class="assess-menu-wrap atb-view-wrap"><button type="button" class="tb-action-btn tb-action-grey atb-view-btn' +
+      (icon ? ' atb-view-icon" title="View: ' + cur.label : '') +
+      '" data-action="toggleCardMenu" data-atb="view" aria-haspopup="menu" aria-expanded="false" aria-label="View: ' +
       cur.label +
       '">' +
       ICONS[cur.icon] +
@@ -143,7 +156,11 @@
   /** The control as it should be drawn now. @param {{ cid: string, toReturn: any }} s the toolbar's state */
   function html(s) {
     _last = { cid: s.cid, toReturn: s.toReturn };
-    return _narrow ? buttonHtml(current()) : switchHtml(current());
+    return _controlHtml(_kind, current());
+  }
+  /** @param {string} k @param {string} now */
+  function _controlHtml(k, now) {
+    return k === 'switch' ? switchHtml(now) : buttonHtml(now, k === 'icon');
   }
 
   /* + New Assessment: "+ New" beside the button, still named New Assessment. */
@@ -151,7 +168,7 @@
   function newHtml() {
     return (
       '<button type="button" class="tb-action-btn atb-new-main" data-action="showNewForm"' +
-      (_narrow ? ' aria-label="New Assessment">+ New' : '>+ New Assessment') +
+      (_kind !== 'switch' ? ' aria-label="New Assessment">+ New' : '>+ New Assessment') +
       '</button>'
     );
   }
@@ -180,13 +197,15 @@
     return Math.max.apply(null, mids) - Math.min.apply(null, mids) > 16 ? 2 : 1;
   }
 
-  /* Whether Assess's toolbar holds the switch on one row. A copy of the
-     toolbar, out of sight, made as Assess draws it: the switch, + New
-     Assessment, Show, and no class picker while the student list is beside
-     the page; as wide as Assess has it (in Calendar and Bulk Edit the list's
-     room is the toolbar's, so it is taken off again). */
-  /** @param {HTMLElement} tb */
-  function _assessFits(tb) {
+  /* Whether Assess's toolbar holds control `k` on one row. A copy of the
+     toolbar, out of sight, made as Assess draws it: that control, + New's
+     words beside it, Show, and no class picker while the student list is
+     beside the page; as wide as Assess has it (in Calendar and Bulk Edit the
+     list's room is the toolbar's, so it is taken off again). Show's counts
+     are measured at two digits at least (Colin, Dec 2 2026: "Plan for two
+     digits"), so a count crossing 9 never changes the control. */
+  /** @param {HTMLElement} tb @param {string} k */
+  function _assessFits(tb, k) {
     var w = tb.getBoundingClientRect().width;
     if (!w || !tb.parentNode) return true;
     var layout = document.getElementById('page-layout');
@@ -195,13 +214,17 @@
     if (listShown && side && G.StudentListKeep && G.StudentListKeep.held()) w -= side.offsetWidth;
     var copy = /** @type {HTMLElement} */ (tb.cloneNode(true));
     var ctl = copy.querySelector(CONTROL);
-    // html-safe: built by switchHtml
-    if (ctl) ctl.outerHTML = switchHtml('assess');
+    // html-safe: built by switchHtml or buttonHtml
+    if (ctl) ctl.outerHTML = _controlHtml(k, 'assess');
     var add = copy.querySelector('.atb-new-main');
-    if (add) add.textContent = '+ New Assessment';
-    var slot = copy.querySelector('.atb-show-slot');
+    if (add) add.textContent = k === 'switch' ? '+ New Assessment' : '+ New';
+    // In Assess, Show is measured as it stands; elsewhere it is drawn as Assess would draw it.
+    var slot = current() === 'assess' ? null : copy.querySelector('.atb-show-slot');
     // html-safe: built by AssignShow.assessBarHtml
     if (slot && _last) slot.innerHTML = G.AssignShow.assessBarHtml(_last.cid, _last.toReturn);
+    copy.querySelectorAll('.atb-show .atb-badge').forEach(function (n) {
+      if (n.textContent.length < 2) n.textContent = '88';
+    });
     var pick = copy.querySelector('.assess-course-select');
     if (pick && listShown) pick.remove();
     copy.style.cssText =
@@ -213,23 +236,32 @@
     return rows < 2;
   }
 
-  /* Draws the control that fits, in place: the switch or the button, and
-     + New's words with it. Focus on the old control moves to the new one. */
+  /* Draws the control that fits, in place: the switch, else the button,
+     else the button's icon alone; + New's words with it. Focus on the old
+     control moves to the new one. */
   function fit() {
     var tb = /** @type {HTMLElement | null} */ (document.querySelector('#page-toolbar-mount .assess-toolbar'));
     if (!tb || typeof tb.getBoundingClientRect !== 'function') return;
     _watchPage(tb);
-    _narrow = !_assessFits(tb);
+    _kind = _assessFits(tb, 'switch') ? 'switch' : _assessFits(tb, 'button') ? 'button' : 'icon';
     var ctl = tb.querySelector(CONTROL);
-    if (!ctl || ctl.classList.contains('atb-view-wrap') === _narrow) return;
+    var drawn = !ctl
+      ? ''
+      : ctl.matches('.atb-views')
+        ? 'switch'
+        : ctl.querySelector('.atb-view-icon')
+          ? 'icon'
+          : 'button';
+    if (!ctl || drawn === _kind) return;
     var had = ctl.contains(document.activeElement);
     // html-safe: built by switchHtml or buttonHtml
-    ctl.outerHTML = _narrow ? buttonHtml(current()) : switchHtml(current());
+    ctl.outerHTML = _controlHtml(_kind, current());
     var add = tb.querySelector('.atb-new-main');
     if (add) {
-      add.textContent = _narrow ? '+ New' : '+ New Assessment';
-      if (_narrow) add.setAttribute('aria-label', 'New Assessment');
-      else add.removeAttribute('aria-label');
+      var full = _kind === 'switch';
+      add.textContent = full ? '+ New Assessment' : '+ New';
+      if (full) add.removeAttribute('aria-label');
+      else add.setAttribute('aria-label', 'New Assessment');
     }
     if (had) focusControl();
   }
@@ -273,6 +305,16 @@
     if (now === _tbSize) return;
     _tbSize = now;
     requestAnimationFrame(fit);
+  }
+
+  /* To Return moved without a draw (AssignShow.syncReturn): kept for the
+     fit, which is worked out again. Only Assess's count is kept: the page
+     counts the drafts on its cards, and Calendar and Bulk Edit draw none
+     (moving to one draws the toolbar, with the count worked out afresh). */
+  /** @param {string} cid @param {{ holds: boolean, total: number, pressed: boolean }} ret */
+  function returned(cid, ret) {
+    if (_last && _last.cid === cid && current() === 'assess') _last.toReturn = ret;
+    fit();
   }
 
   /** PageAssignments' toolbar draw: KeepDom's patch, then the control that fits. @param {Element} mount @param {string} markup */
@@ -339,8 +381,10 @@
     VIEWS: VIEWS,
     current: current,
     narrow: narrow,
+    kind: kind,
     html: html,
     newHtml: newHtml,
+    returned: returned,
     draw: draw,
     fit: fit,
     go: go,

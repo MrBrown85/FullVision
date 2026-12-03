@@ -1704,9 +1704,9 @@ body.offline-active #app-dock {
 .atb-show[hidden] {
   display: none;
 }
-/* Show, and the Assignments views (assign-views.js): a plain .seg. Show's
-   label holds room for its bold, so pressing an option moves nothing
-   beside it. */
+/* Show, and the Assignments views (assign-views.js): a plain .seg. Each
+   label holds room for its bold (.atb-lab), so pressing an option moves
+   nothing beside it. */
 .atb-show .seg-btn,
 .atb-views .seg-btn {
   display: inline-flex;

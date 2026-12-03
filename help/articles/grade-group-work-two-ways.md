@@ -18,6 +18,7 @@ labels:
   - More
   - Edit Assessment
   - + New Assessment
+  - + New
   - Students
   - Pair
   - Group
@@ -71,7 +72,7 @@ In a jigsaw project, for example, each student keeps their own notes and the gro
 
 ## Set Which Criteria Are Graded Individually
 
-1. On the Assignments page, choose **+ New Assessment**, or open an assessment's **More** menu (the three dots) and choose **Edit Assessment**.
+1. On the Assignments page, choose **+ New Assessment** (in a narrower window it reads **+ New**), or open an assessment's **More** menu (the three dots) and choose **Edit Assessment**.
 2. Under **Students**, choose **Pair** or **Group** and set up the pairs or groups.
 3. Under **Scoring**, choose **Rubric** or **Competencies**. Each criterion, or each competency, has a **Grade Individually** tick under its name.
 4. Tick **Grade Individually** on each criterion graded for each student. Leave the others unticked: they are graded once for the group.

@@ -9,6 +9,11 @@
 .atb-view-lab {
   display: inline-grid;
 }
+/* Narrower still, where the name takes Assess to two rows: the icon and ▾
+   alone; the name stays the button's accessible name and its title. */
+.atb-view-icon .atb-view-lab {
+  display: none;
+}
 .atb-view-lab > span {
   grid-area: 1 / 1;
 }

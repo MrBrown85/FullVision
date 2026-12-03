@@ -84,8 +84,9 @@ describe('the switch', () => {
     expect(before[0].classList.contains('assess-course-select')).toBe(true);
     expect(before.slice(1).every(el => el.classList.contains('assess-sibling-toggle'))).toBe(true);
     expect(seg.nextElementSibling.classList.contains('atb-search')).toBe(true);
-    // Words only: no icon in the switch.
+    // Words only: no icon in the switch. Each holds room for its bold, as Show's do ("Plan for two digits").
     expect(seg.querySelector('svg')).toBeNull();
+    expect(tabs().map(t => t.querySelector('.atb-lab').dataset.t)).toEqual(['Assess', 'Calendar', 'Bulk Edit']);
     // Beside the switch, New keeps its whole name.
     expect(document.querySelector('.atb-new-main').textContent).toBe('+ New Assessment');
     expect(document.querySelector('.atb-new-main').hasAttribute('aria-label')).toBe(false);
@@ -189,6 +190,11 @@ describe('the parts other files use', () => {
     ]);
     for (const v of AssignViews.VIEWS) expect(LINE_ICONS[v.icon]).toMatch(/^<svg aria-hidden="true"/);
     expect(LINE_ICONS.check).toMatch(/^<svg aria-hidden="true"/);
+  });
+
+  it('hears To Return come and go without a draw, so the fit measures what Show holds', () => {
+    expect(readSource('teacher/assign-show.js')).toContain('if (G.AssignViews) G.AssignViews.returned(cid, ret);');
+    expect(AssignViews.kind()).toBe('switch');
   });
 
   it('draws the toolbar through KeepDom, then the control that fits', () => {

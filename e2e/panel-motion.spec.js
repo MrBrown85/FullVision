@@ -17,6 +17,8 @@ async function openDemo(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.evaluate(() => window.Router.navigate('/assignments'));
   await page.locator('#gb-sidebar').waitFor();
+  // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
+  await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
 }
 const sidebarWidth = page =>
   page.evaluate(() => document.getElementById('sidebar-mount').getBoundingClientRect().width);

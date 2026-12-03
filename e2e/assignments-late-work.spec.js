@@ -608,10 +608,9 @@ test('Bulk Edit hides the student list, and Assess brings it back as it was', as
   await expect(roster).toBeVisible();
   expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(80);
   expect(await roster.locator('.student-name, [class*="name"]').allTextContents()).toEqual(names);
-  // Focus goes to the view chosen (or the view button), not to nothing.
-  expect(await page.evaluate(() => document.activeElement.dataset.aview || document.activeElement.dataset.atb)).toMatch(
-    /^(assess|view)$/,
-  );
+  // Focus goes to the view button (at 1366 the button shows: "Plan for two digits"), not to nothing.
+  await expect(page.locator('.assess-toolbar .atb-view-btn')).toBeFocused();
+  await expect(page.locator('.assess-toolbar .atb-view-btn')).toHaveAccessibleName('View: Assess');
 
   // Leaving the page with Bulk Edit open finds the list where it was too.
   await page.locator(scroller).evaluate(el => (el.scrollTop = 120));

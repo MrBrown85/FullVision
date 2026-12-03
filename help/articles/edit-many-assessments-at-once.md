@@ -48,7 +48,7 @@ Bulk Edit shows one row per assessment. A change in a row is saved at once; rows
 
 ## Open Bulk Edit
 
-On **Assignments**, choose **Bulk Edit** at the top. In a narrow window the views are one button named for the view shown; choose it, then **Bulk Edit**. **Assess** returns to the assessment cards. The student list is hidden while Bulk Edit is open and returns as it was. The class menu at the left of the top bar shows another class's assessments without leaving Bulk Edit.
+On **Assignments**, choose **Bulk Edit** at the top. In a narrower window the views are one button for the view shown (named for it, or its icon alone); choose it, then **Bulk Edit**. **Assess** returns to the assessment cards. The student list is hidden while Bulk Edit is open and returns as it was. The class menu at the left of the top bar shows another class's assessments without leaving Bulk Edit.
 
 ## Late Work
 

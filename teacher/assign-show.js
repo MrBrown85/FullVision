@@ -224,7 +224,7 @@
       if (n) n.textContent = String(ret.total);
     }
     // An option come or gone can change which view control fits (assign-views.js).
-    if (G.AssignViews) G.AssignViews.fit();
+    if (G.AssignViews) G.AssignViews.returned(cid, ret);
   }
 
   /** @type {Record<string, string>} */
