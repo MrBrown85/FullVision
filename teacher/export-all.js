@@ -22,7 +22,7 @@
      ReportScores.withReportScores so nothing else can decide it. Comments,
      notes and statuses are read through ReportScores' readers, which have
      the data layer's names. */
-  rows = ReportScores.scoped('exportData', rows);
+  var rows = ReportScores.scoped('exportData', rowsBare);
 
   var LIB_URL = '/vendor/exceljs.min.js';
   var TEXT_WIDTH = 60;
@@ -297,7 +297,7 @@
     });
   }
 
-  function rows(opts) {
+  function rowsBare(opts) {
     opts = opts || {};
     var cids = opts.cids || classIds();
     var entries = typeof opts.entries === 'function' ? opts.entries : null;

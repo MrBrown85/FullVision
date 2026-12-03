@@ -42,7 +42,7 @@ window.ReportFeedback = (function () {
      (teacher/report-scores.js): forStudent runs inside
      ReportScores.withReportScores every time it is called, and every
      score, mark and status below is read through ReportScores. */
-  forStudent = ReportScores.scoped('progress', forStudent);
+  var forStudent = ReportScores.scoped('progress', forStudentBare);
 
   var LEVELS = [4, 3, 2, 1];
 
@@ -205,7 +205,7 @@ window.ReportFeedback = (function () {
 
   /* One student's feedback items, the year to date as of the report's end
      (Colin, 2026-11-03). opts.order: 'oldest' (default) or 'newest'. */
-  function forStudent(cid, student, opts) {
+  function forStudentBare(cid, student, opts) {
     if (!student) return [];
     var cats = {};
     (getCategories(cid) || []).forEach(function (c) {
