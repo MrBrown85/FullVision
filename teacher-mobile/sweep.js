@@ -22,7 +22,7 @@ window.MSweep = (function () {
   /* ── Pure helpers ─────────────────────────────────────────── */
   function localDay(iso) {
     var d = new Date(iso);
-    if (isNaN(d)) return '';
+    if (isNaN(d.getTime())) return '';
     return (
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     );
