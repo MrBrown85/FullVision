@@ -1,3 +1,4 @@
+// @ts-check
 /* assign-collab.js — Collaboration panel (extracted from page-assignments.js) */
 window.AssignCollab = (function () {
   'use strict';
@@ -11,9 +12,13 @@ window.AssignCollab = (function () {
   var collabGroupCount = 4;
   var collabPairMode = 'random';
   var collabGroupMode = 'random';
+  /** @type {string | null} */
   var _dragSid = null;
+  /** @type {number | null} */
   var _dragFromGroup = null;
   // The last move between pairs or groups, for its Undo line: { sid, from, to }.
+  /** @typedef {{ sid: string, from: number, to: number }} AssignCollabMove */
+  /** @type {AssignCollabMove | null} */
   var _lastMove = null;
   // What the panel showed last, so it slides in only when it first opens.
   var _shownKind = '';
@@ -72,18 +77,24 @@ window.AssignCollab = (function () {
      place to its new one in about a fifth of a second. Nothing fades in at
      the new spot. Reduce Motion skips the slide. */
   function _capture() {
+    /** @type {Object<string, { x: number, y: number }>} */
     var snap = {};
-    document.querySelectorAll('#collab-panel-mount [data-collab-drag-sid]').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#collab-panel-mount [data-collab-drag-sid]')
+    ).forEach(function (el) {
       var r = el.getBoundingClientRect();
-      snap[el.dataset.collabDragSid] = { x: r.left, y: r.top };
+      snap[/** @type {string} */ (el.dataset.collabDragSid)] = { x: r.left, y: r.top };
     });
     return snap;
   }
   function _glide(snap) {
     if (!snap || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    /** @type {HTMLElement[]} */
     var moving = [];
-    document.querySelectorAll('#collab-panel-mount [data-collab-drag-sid]').forEach(function (el) {
-      var was = snap[el.dataset.collabDragSid];
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#collab-panel-mount [data-collab-drag-sid]')
+    ).forEach(function (el) {
+      var was = snap[/** @type {string} */ (el.dataset.collabDragSid)];
       if (!was) return;
       var r = el.getBoundingClientRect();
       var dx = was.x - r.left;
@@ -307,7 +318,7 @@ window.AssignCollab = (function () {
   function _movedHtml(students, noun) {
     if (!_lastMove) return '';
     var st = students.find(function (s) {
-      return s.id === _lastMove.sid;
+      return s.id === /** @type {AssignCollabMove} */ (_lastMove).sid;
     });
     if (!st) return '';
     var where = _lastMove.to === -1 ? 'Unassigned' : noun + ' ' + (_lastMove.to + 1);
@@ -388,7 +399,9 @@ window.AssignCollab = (function () {
      not drawn again (Colin, Nov 11: it redrew on every click). */
   function _syncChoose() {
     var students = getCollabStudents();
-    document.querySelectorAll('#collab-panel-mount .collab-choose-chip').forEach(function (chip) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#collab-panel-mount .collab-choose-chip')
+    ).forEach(function (chip) {
       chip.setAttribute('aria-pressed', String(!collabExcluded.has(chip.dataset.sid)));
     });
     var count = document.getElementById('collab-choose-count');
@@ -520,24 +533,27 @@ window.AssignCollab = (function () {
     var arr = newCollaboration === 'pair' ? collabPairs : collabGroups;
     // -1 is the Unassigned card. Emptied pairs and groups stay so they can be
     // filled again.
-    if ((_dragFromGroup !== -1 && !arr[_dragFromGroup]) || (toGroup !== -1 && !arr[toGroup])) return;
+    if ((_dragFromGroup !== -1 && !arr[/** @type {number} */ (_dragFromGroup)]) || (toGroup !== -1 && !arr[toGroup]))
+      return;
     if (_dragFromGroup !== -1) {
-      var idx = arr[_dragFromGroup].indexOf(_dragSid);
-      if (idx >= 0) arr[_dragFromGroup].splice(idx, 1);
+      var idx = arr[/** @type {number} */ (_dragFromGroup)].indexOf(_dragSid);
+      if (idx >= 0) arr[/** @type {number} */ (_dragFromGroup)].splice(idx, 1);
     }
     if (toGroup !== -1) arr[toGroup].push(_dragSid);
     if (newCollaboration === 'pair') collabPairMode = 'manual';
     else collabGroupMode = 'manual';
-    _lastMove = { sid: _dragSid, from: _dragFromGroup, to: toGroup };
+    _lastMove = { sid: _dragSid, from: /** @type {number} */ (_dragFromGroup), to: toGroup };
     var moved = _dragSid;
     _dragSid = null;
     _dragFromGroup = null;
     _renderGliding();
-    var landed = document.querySelector('#collab-panel-mount [data-collab-drag-sid="' + moved + '"]');
+    var landed = /** @type {HTMLElement | null} */ (
+      document.querySelector('#collab-panel-mount [data-collab-drag-sid="' + moved + '"]')
+    );
     if (landed) {
-      landed.classList.add('just-moved');
+      /** @type {HTMLElement} */ (landed).classList.add('just-moved');
       setTimeout(function () {
-        landed.classList.remove('just-moved');
+        /** @type {HTMLElement} */ (landed).classList.remove('just-moved');
       }, 500);
     }
   }

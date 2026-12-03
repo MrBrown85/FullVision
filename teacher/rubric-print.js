@@ -1,3 +1,4 @@
+// @ts-check
 /* Printable graded rubric handouts.
 
    A teacher scores a rubric assessment once in the grid, then prints a
@@ -154,8 +155,34 @@
   // The Next Steps Reflection's question (Colin, Oct 29).
   var NEXT_STEPS_PROMPT = 'What will you work on next, and how will you do it?';
 
-  // { cid, aid, rubricId, uses, opts, userLayout, trigger } while the dialog is open
-  var _state = null;
+  /**
+   * @typedef {Object} RubricPrintOpts
+   * @property {string} mode
+   * @property {number} copies
+   * @property {string} students
+   * @property {string[]} picked
+   * @property {string} layout
+   * @property {string} nameStyle
+   * @property {Object<string, boolean>} include
+   * @property {string | null} [rubricId]
+   */
+  /**
+   * @typedef {Object} RubricPrintState
+   * @property {string} cid
+   * @property {string} aid
+   * @property {string | null} rubricId
+   * @property {Assessment[]} uses
+   * @property {boolean} scoreOnly
+   * @property {RubricPrintOpts} opts
+   * @property {string} userLayout
+   * @property {HTMLElement | null} trigger
+   * @property {string | null} sid
+   * @property {number} at
+   * @property {(() => void) | undefined} [unbind]
+   * @property {unknown[]} [whoItems]
+   */
+  // Null while the dialog is closed; the functions that draw it run only while it is open.
+  var _state = /** @type {RubricPrintState} */ (/** @type {unknown} */ (null));
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -215,6 +242,7 @@
      rubric with bank competencies is printed, not on every page. Resolves
      true when it is there; on a failed load the rubric prints the general
      wording instead. */
+  /** @type {Promise<boolean> | null} */
   var _bankLoading = null;
   function loadBankLevels() {
     if (window.BANK_PROFICIENCY) return Promise.resolve(true);
@@ -433,6 +461,7 @@
     var scored = rows.some(function (r) {
       return r.level > 0;
     });
+    /** @type {{ value: number, text: string, word: string } | null} */
     var overall = null;
     // A one-criterion Six-Point rubric's Overall is its score: "5 Proficient".
     var sixKey =
@@ -1155,7 +1184,8 @@
     var steps = shrinkSteps(layout);
     for (var s = 0; s < steps.length; s++) {
       scale = steps[s];
-      for (var p = 0; p < pages.length; p++) pages[p].style.fontSize = layout.fontPt * scale + 'pt';
+      for (var p = 0; p < pages.length; p++)
+        /** @type {HTMLElement} */ (pages[p]).style.fontSize = layout.fontPt * scale + 'pt';
       overflowing = _countOverflowing(sheets);
       if (!overflowing) break;
     }
@@ -1215,12 +1245,14 @@
   /* ── Options dialog ─────────────────────────────────────── */
 
   function _loadOptions() {
+    /** @type {{ layout: string, nameStyle: string, include: Object<string, boolean> } | null} */
     var saved = null;
     try {
       saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) || 'null');
     } catch (e) {
       saved = null;
     }
+    /** @type {RubricPrintOpts} */
     var opts = {
       mode: DEFAULT_OPTIONS.mode,
       copies: DEFAULT_OPTIONS.copies,
@@ -1235,7 +1267,8 @@
       if (saved.nameStyle === 'first' || saved.nameStyle === 'preferred') opts.nameStyle = saved.nameStyle;
       if (saved.include && typeof saved.include === 'object') {
         Object.keys(opts.include).forEach(function (k) {
-          if (typeof saved.include[k] === 'boolean') opts.include[k] = saved.include[k];
+          if (typeof (/** @type {{ include: Object<string, boolean> }} */ (saved).include[k]) === 'boolean')
+            opts.include[k] = /** @type {{ include: Object<string, boolean> }} */ (saved).include[k];
         });
       }
     }
@@ -1490,8 +1523,8 @@
       '<div class="rp-preview" id="rp-preview" aria-hidden="true"></div>' + PrintBox.navHtml(_state.at, out.pages);
     var page = pages[_state.at];
     if (!page) return;
-    var w = page.offsetWidth;
-    var h = page.offsetHeight;
+    var w = /** @type {HTMLElement} */ (page).offsetWidth;
+    var h = /** @type {HTMLElement} */ (page).offsetHeight;
     if (!w || !h) return;
     // The whole sheet of paper, with the print margins round the sheets,
     // so the preview shows the page as the print preview does.
@@ -1504,7 +1537,7 @@
     frame.className = 'rp-preview-frame';
     frame.style.width = Math.round(paperW * scale) + 'px';
     frame.style.height = Math.round(paperH * scale) + 'px';
-    var clone = page.cloneNode(true);
+    var clone = /** @type {HTMLElement} */ (page.cloneNode(true));
     clone.style.width = w + 'px';
     clone.style.height = h + 'px';
     clone.style.position = 'absolute';
@@ -1513,7 +1546,7 @@
     clone.style.transform = 'scale(' + scale + ')';
     clone.style.transformOrigin = '0 0';
     frame.appendChild(clone);
-    document.getElementById('rp-preview').appendChild(frame);
+    /** @type {HTMLElement} */ (document.getElementById('rp-preview')).appendChild(frame);
   }
 
   function _refreshStatus() {
@@ -1526,7 +1559,9 @@
       status.classList.toggle('is-warning', out.overflowing > 0);
     }
     _drawPreview(out);
-    var printBtn = document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]');
+    var printBtn = /** @type {HTMLButtonElement | null} */ (
+      document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]')
+    );
     if (printBtn) {
       printBtn.disabled = !out.sheets;
       printBtn.textContent = PrintBox.printLabel(out.pages);
@@ -1543,7 +1578,7 @@
     pane.scrollTop = top;
     _saveOptions(_state.opts, _state.userLayout);
     _refreshStatus();
-    var el = focusId ? document.getElementById(focusId) : null;
+    var el = /** @type {HTMLButtonElement | null} */ (focusId ? document.getElementById(focusId) : null);
     if (el && el.matches && el.matches('.seg')) el = el.querySelector('[aria-checked="true"]');
     if (el && !el.disabled && el.focus) el.focus();
   }
@@ -1571,7 +1606,7 @@
         if (tracked && !hasPrints(_state.cid, _state.aid)) o.students = 'all';
       } else if (value === 'one') {
         o.students = 'pick';
-        o.picked = [_state.sid];
+        o.picked = [/** @type {string} */ (_state.sid)];
         o.layout = layoutForCount(1);
       } else if (value === 'pick') {
         o.students = 'pick';
@@ -1597,13 +1632,15 @@
       _refreshStatus();
     },
     change: function (e) {
-      var t = e.target;
+      var t = /** @type {HTMLElement} */ (e.target);
       var o = _state.opts;
       if (t.dataset.pick === undefined) return;
       // A name ticked or unticked; the layout follows how many (layoutForCount).
       o.picked = [];
-      document.querySelectorAll('#' + OVERLAY_ID + ' input[data-pick]:checked').forEach(function (box) {
-        o.picked.push(box.dataset.pick);
+      /** @type {NodeListOf<HTMLElement>} */ (
+        document.querySelectorAll('#' + OVERLAY_ID + ' input[data-pick]:checked')
+      ).forEach(function (box) {
+        o.picked.push(/** @type {string} */ (box.dataset.pick));
       });
       if (o.picked.length) o.layout = layoutForCount(o.picked.length);
       var keep = document.getElementById('pb-settings');
@@ -1613,20 +1650,24 @@
       _redraw(null);
       list = document.querySelector('#pb-settings .pb-pick');
       if (list) list.scrollTop = listTop;
-      if (keep) document.getElementById('pb-settings').scrollTop = top;
-      var again = document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + t.dataset.pick + '"]');
+      if (keep) /** @type {HTMLElement} */ (document.getElementById('pb-settings')).scrollTop = top;
+      var again = /** @type {HTMLElement | null} */ (
+        document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + t.dataset.pick + '"]')
+      );
       if (again) again.focus();
     },
     click: function (e) {
-      var b = e.target.closest ? e.target.closest('[data-rp="unmark"]') : null;
+      var b = /** @type {HTMLElement | null} */ (e.target.closest ? e.target.closest('[data-rp="unmark"]') : null);
       if (!b) return false;
-      _unmarkFromDialog(b.dataset.sid);
+      _unmarkFromDialog(/** @type {string} */ (b.dataset.sid));
       return true;
     },
     page: function (dir) {
       _state.at += dir;
       _refreshStatus();
-      var back = document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+      var back = /** @type {HTMLButtonElement | null} */ (
+        document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]')
+      );
       if (back && !back.disabled) back.focus();
     },
     cancel: function () {
@@ -1715,7 +1756,7 @@
       scoreOnly: scoreOnly,
       opts: opts,
       userLayout: userLayout,
-      trigger: document.activeElement,
+      trigger: /** @type {HTMLElement | null} */ (document.activeElement),
       sid: hasStudent ? sid : null,
       at: 0,
     };
@@ -1729,8 +1770,8 @@
     overlay.innerHTML = _dialogHtml();
     _state.unbind = PrintBox.bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
-      if (e.target && e.target.id === 'rp-copies') {
-        _state.opts.copies = _copies(e.target.value);
+      if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rp-copies') {
+        _state.opts.copies = _copies(/** @type {HTMLInputElement} */ (e.target).value);
         _refreshStatus();
       }
     });
@@ -1739,7 +1780,9 @@
     // The graded student may be far down the list: show their tick.
     var picked = overlay.querySelector('input[data-pick]:checked');
     if (picked && picked.scrollIntoView) picked.scrollIntoView({ block: 'nearest' });
-    var first = overlay.querySelector('#pb-mode [aria-checked="true"]') || overlay.querySelector('#pb-students');
+    var first = /** @type {HTMLElement | null} */ (
+      overlay.querySelector('#pb-mode [aria-checked="true"]') || overlay.querySelector('#pb-students')
+    );
     if (first && first.focus) first.focus();
   }
 
@@ -1752,7 +1795,9 @@
     var tracked = _state.opts.students === 'unprinted' || _state.opts.students === 'changed';
     if (tracked && !hasPrints(_state.cid, _state.aid)) _state.opts.students = 'all';
     _redraw(null);
-    var tick = document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + sid + '"]');
+    var tick = /** @type {HTMLElement | null} */ (
+      document.querySelector('#' + OVERLAY_ID + ' input[data-pick="' + sid + '"]')
+    );
     if (tick) tick.focus();
   }
 
@@ -1851,7 +1896,7 @@
     if (overlay && overlay.remove) overlay.remove();
     if (_state) {
       var trigger = _state.trigger;
-      _state = null;
+      _state = /** @type {RubricPrintState} */ (/** @type {unknown} */ (null));
       try {
         if (trigger && typeof trigger.focus === 'function') trigger.focus();
       } catch (e) {

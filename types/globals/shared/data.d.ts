@@ -5,6 +5,7 @@ interface Window {
   // Only what a checked file calls is typed; the rest is unknown until
   // those files are checked.
   v2: {
+    listAssessmentCopies(copyGroup: string): Promise<RpcResult<'list_assessment_copies'>>;
     saveSectionOverride(studentId: string, sectionId: string, level: number, reason: string): unknown;
     clearSectionOverride(studentId: string, sectionId: string): unknown;
     // The category and profile calls (shared/data-rpc-wrappers.js). Each

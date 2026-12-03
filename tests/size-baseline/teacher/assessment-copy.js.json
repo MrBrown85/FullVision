@@ -1,13 +1,13 @@
 {
-  "lines": 1320,
+  "lines": 1343,
   "functions": {
-    "_dialog": 73,
+    "_dialog": 76,
     "describePatch": 51,
-    "offerLinkedEdit": 86,
-    "offerLinkedEdit > then callback 1": 83,
-    "offerLinkedEdit > then callback 1 > then callback 1": 76,
+    "offerLinkedEdit": 90,
+    "offerLinkedEdit > then callback 1": 87,
+    "offerLinkedEdit > then callback 1 > then callback 1": 80,
     "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 60,
-    "planCopy": 61,
+    "planCopy": 67,
     "planLinkedEdit": 75,
     "reviewPlans": 88,
     "reviewPlans > Promise callback 1": 82

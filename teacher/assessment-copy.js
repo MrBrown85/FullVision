@@ -1,3 +1,4 @@
+// @ts-check
 /* assessment-copy.js — one assessment in several classes.
  *
  * A teacher with two sections of the same course creates an assessment once
@@ -189,7 +190,13 @@ window.AssessmentCopy = (function () {
   /* What copying `a` from srcCid into dstCid would do. Both classes must be
      loaded. Nothing is saved. */
   function planCopy(srcCid, a, dstCid) {
-    var plan = { srcCid: srcCid, dstCid: dstCid, dstName: _className(dstCid), notes: [], needsReview: false };
+    var plan = {
+      srcCid: srcCid,
+      dstCid: dstCid,
+      dstName: _className(dstCid),
+      notes: /** @type {string[]} */ ([]),
+      needsReview: false,
+    };
 
     // Category: same name, or the teacher picks one; nothing is picked for
     // them. A class with categories needs one on every scored assessment
@@ -260,12 +267,12 @@ window.AssessmentCopy = (function () {
   /* The new assessment for the target class, plus a rubric to add when the
      plan copies one. `dates` = { dateAssigned, dueDate } for this class. */
   function buildCopy(a, plan, dates, copyGroup) {
-    var rubricToAdd = null;
+    var rubricToAdd = /** @type {Rubric | null} */ (null);
     var rubricId = '';
     if (plan.rubric.mode === 'match') rubricId = plan.rubric.id;
     else if (plan.rubric.mode === 'copy') {
       rubricToAdd = _cloneRubric(plan.srcCid, plan.dstCid, plan.rubric.source);
-      rubricId = rubricToAdd.id;
+      rubricId = /** @type {Rubric} */ (rubricToAdd).id;
     }
     var assigned = (dates && dates.dateAssigned) || _dateOf(a);
     var due = dates && dates.dueDate !== undefined ? dates.dueDate : _dueOf(a);
@@ -458,6 +465,8 @@ window.AssessmentCopy = (function () {
     tags: 'competencies',
   };
 
+  /** @typedef {ReturnType<typeof planLinkedEdit> & { copy: { cid: string, assessmentId: string, className: string } }} AssessmentCopyRow */
+
   /* What changed between `before` and `after` in srcCid, applied to a copy in
      dstCid only where the copy still matched `before`. A field the other
      class had already changed on its own (its own due date, say) is left
@@ -588,7 +597,9 @@ window.AssessmentCopy = (function () {
         return;
       }
       if (e.key !== 'Tab') return;
-      var f = overlay.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])');
+      var f = /** @type {NodeListOf<HTMLElement>} */ (
+        overlay.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])')
+      );
       if (!f.length) return;
       var first = f[0];
       var last = f[f.length - 1];
@@ -601,11 +612,11 @@ window.AssessmentCopy = (function () {
       }
     }
     document.addEventListener('keydown', keyHandler);
-    overlay.querySelector('[data-copy-ok]').addEventListener('click', function () {
+    /** @type {HTMLElement} */ (overlay.querySelector('[data-copy-ok]')).addEventListener('click', function () {
       var keep = opts.onOk ? opts.onOk(overlay) : true;
       if (keep !== false) close();
     });
-    overlay.querySelector('[data-copy-cancel]').addEventListener('click', function () {
+    /** @type {HTMLElement} */ (overlay.querySelector('[data-copy-cancel]')).addEventListener('click', function () {
       close();
       if (opts.onCancel) opts.onCancel();
     });
@@ -618,9 +629,10 @@ window.AssessmentCopy = (function () {
     if (opts.onOpen) opts.onOpen(overlay);
     // Land on the first thing to decide (a category picker, a class to
     // untick); OK only when there is nothing to decide.
-    var focusEl =
+    var focusEl = /** @type {HTMLElement | null} */ (
       overlay.querySelector('.copy-dialog-body select, .copy-dialog-body input:not(:disabled)') ||
-      overlay.querySelector('[data-copy-ok]');
+        overlay.querySelector('[data-copy-ok]')
+    );
     if (focusEl) focusEl.focus();
     return overlay;
   }
@@ -789,80 +801,84 @@ window.AssessmentCopy = (function () {
           return loadClass(c.cid);
         }),
       ).then(function () {
-        var rows = copies
-          .map(function (c) {
-            var copy = (getAssessments(c.cid) || []).find(function (x) {
-              return x.id === c.assessmentId;
-            });
-            if (!copy) return null;
-            var plan = planLinkedEdit(srcCid, before, after, c.cid, copy);
-            return plan.changed || plan.skipped.length ? Object.assign({ copy: c }, plan) : null;
-          })
-          .filter(Boolean);
+        var rows = /** @type {AssessmentCopyRow[]} */ (
+          copies
+            .map(function (c) {
+              var copy = (getAssessments(c.cid) || []).find(function (x) {
+                return x.id === c.assessmentId;
+              });
+              if (!copy) return null;
+              var plan = planLinkedEdit(srcCid, before, after, c.cid, copy);
+              return plan.changed || plan.skipped.length ? Object.assign({ copy: c }, plan) : null;
+            })
+            .filter(Boolean)
+        );
         var actionable = rows.filter(function (r) {
           return r.changed;
         });
         if (!actionable.length) return;
-        return new Promise(function (resolve) {
-          var html =
-            '<div class="copy-review-note">This assessment is also in ' +
-            esc(
-              _listNames(
-                actionable.map(function (r) {
-                  return r.copy.className;
-                }),
-              ),
-            ) +
-            '. Make the same change there?</div>' +
-            actionable
-              .map(function (r, i) {
-                var lines = describePatch(r.copy.cid, r.patch);
-                return (
-                  '<div class="copy-review-class">' +
-                  '<label class="copy-review-check"><input type="checkbox" checked data-copy-row="' +
-                  i +
-                  '"> ' +
-                  esc(r.copy.className) +
-                  '</label>' +
-                  (lines.length
-                    ? '<ul class="copy-change-list">' +
-                      lines
-                        .map(function (l) {
-                          return '<li>' + esc(l) + '</li>';
-                        })
-                        .join('') +
-                      '</ul>'
-                    : '') +
-                  (r.skipped.length
-                    ? '<div class="copy-review-note copy-review-muted">Its own ' +
-                      esc(_listNames(r.skipped)) +
-                      ' stays as it is.</div>'
-                    : '') +
-                  '</div>'
-                );
-              })
-              .join('');
-          _dialog({
-            title: 'Update the other classes too?',
-            html: html,
-            okLabel: 'Update',
-            cancelLabel: 'Only this class',
-            onOk: function (root) {
-              var names = [];
-              actionable.forEach(function (r, i) {
-                var cb = root.querySelector('[data-copy-row="' + i + '"]');
-                if (cb && !cb.checked) return;
-                applyLinkedEdit(r.copy.cid, r.copy.assessmentId, r.patch);
-                names.push(r.copy.className);
-              });
-              if (names.length) _toast('Updated in ' + _listNames(names) + '.');
-              resolve();
-            },
-            onCancel: function () {
-              resolve();
-            },
-          });
-        });
+        return new Promise(
+          /** @param {(value?: void) => void} resolve */ function (resolve) {
+            var html =
+              '<div class="copy-review-note">This assessment is also in ' +
+              esc(
+                _listNames(
+                  actionable.map(function (r) {
+                    return r.copy.className;
+                  }),
+                ),
+              ) +
+              '. Make the same change there?</div>' +
+              actionable
+                .map(function (r, i) {
+                  var lines = describePatch(r.copy.cid, r.patch);
+                  return (
+                    '<div class="copy-review-class">' +
+                    '<label class="copy-review-check"><input type="checkbox" checked data-copy-row="' +
+                    i +
+                    '"> ' +
+                    esc(r.copy.className) +
+                    '</label>' +
+                    (lines.length
+                      ? '<ul class="copy-change-list">' +
+                        lines
+                          .map(function (l) {
+                            return '<li>' + esc(l) + '</li>';
+                          })
+                          .join('') +
+                        '</ul>'
+                      : '') +
+                    (r.skipped.length
+                      ? '<div class="copy-review-note copy-review-muted">Its own ' +
+                        esc(_listNames(r.skipped)) +
+                        ' stays as it is.</div>'
+                      : '') +
+                    '</div>'
+                  );
+                })
+                .join('');
+            _dialog({
+              title: 'Update the other classes too?',
+              html: html,
+              okLabel: 'Update',
+              cancelLabel: 'Only this class',
+              onOk: function (root) {
+                var names = [];
+                actionable.forEach(function (r, i) {
+                  var cb = /** @type {HTMLInputElement | null} */ (root.querySelector('[data-copy-row="' + i + '"]'));
+                  if (cb && !cb.checked) return;
+                  applyLinkedEdit(r.copy.cid, r.copy.assessmentId, r.patch);
+                  names.push(r.copy.className);
+                });
+                if (names.length) _toast('Updated in ' + _listNames(names) + '.');
+                resolve();
+              },
+              onCancel: function () {
+                resolve();
+              },
+            });
+          },
+        );
       });
     });
   }
@@ -1034,7 +1050,9 @@ window.AssessmentCopy = (function () {
   }
 
   function _activeChips() {
-    return Array.from(document.querySelectorAll('.af-copy-chip.active[data-cid]'));
+    return Array.from(
+      /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-copy-chip.active[data-cid]')),
+    );
   }
 
   function toggleTarget(el) {
@@ -1068,7 +1086,9 @@ window.AssessmentCopy = (function () {
     return findCopies(cid, assess).then(function (copies) {
       var names = [];
       copies.forEach(function (c) {
-        var chip = document.querySelector('.af-copy-chip[data-cid="' + c.cid + '"]');
+        var chip = /** @type {HTMLButtonElement | null} */ (
+          document.querySelector('.af-copy-chip[data-cid="' + c.cid + '"]')
+        );
         if (chip) {
           chip.classList.remove('active');
           chip.classList.add('af-copy-has');
@@ -1098,18 +1118,19 @@ window.AssessmentCopy = (function () {
       mount.innerHTML = '';
       return;
     }
-    var assigned = (document.getElementById('af-date-assigned') || {}).value || '';
-    var due = (document.getElementById('af-due') || {}).value || '';
+    var assigned = /** @type {{ value?: string }} */ (document.getElementById('af-date-assigned') || {}).value || '';
+    var due = /** @type {{ value?: string }} */ (document.getElementById('af-due') || {}).value || '';
+    /** @type {Object<string, { a?: string, d?: string }>} */
     var existing = {};
-    mount.querySelectorAll('.af-copy-date-row').forEach(function (row) {
-      existing[row.dataset.cid] = {
-        a: (row.querySelector('[data-copy-assigned]') || {}).value,
-        d: (row.querySelector('[data-copy-due]') || {}).value,
+    /** @type {NodeListOf<HTMLElement>} */ (mount.querySelectorAll('.af-copy-date-row')).forEach(function (row) {
+      existing[/** @type {string} */ (row.dataset.cid)] = {
+        a: /** @type {{ value?: string }} */ (row.querySelector('[data-copy-assigned]') || {}).value,
+        d: /** @type {{ value?: string }} */ (row.querySelector('[data-copy-due]') || {}).value,
       };
     });
     mount.innerHTML = ticked
       .map(function (chip) {
-        var id = chip.dataset.cid;
+        var id = /** @type {string} */ (chip.dataset.cid);
         var keep = existing[id] || {};
         return (
           '<div class="af-copy-date-row" data-cid="' +
@@ -1131,12 +1152,14 @@ window.AssessmentCopy = (function () {
   function readTargets(cid) {
     var perClass = _perClassDates();
     var targets = _activeChips().map(function (chip) {
+      /** @type {{ cid?: string, dateAssigned?: string, dueDate?: string }} */
       var t = { cid: chip.dataset.cid };
       if (perClass) {
         var row = document.querySelector('.af-copy-date-row[data-cid="' + chip.dataset.cid + '"]');
         if (row) {
-          t.dateAssigned = (row.querySelector('[data-copy-assigned]') || {}).value || undefined;
-          t.dueDate = (row.querySelector('[data-copy-due]') || {}).value || '';
+          t.dateAssigned =
+            /** @type {{ value?: string }} */ (row.querySelector('[data-copy-assigned]') || {}).value || undefined;
+          t.dueDate = /** @type {{ value?: string }} */ (row.querySelector('[data-copy-due]') || {}).value || '';
         }
       }
       return t;
