@@ -1,3 +1,4 @@
+// @ts-check
 /* == page-reports.js -- Reports page module ================ */
 window.PageReports = (function () {
   'use strict';
@@ -5,7 +6,35 @@ window.PageReports = (function () {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {};
+  /**
+   * @typedef {object} PageReportsState
+   * @property {Array<{ type: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions }>} _listeners
+   * @property {string} activeCourse
+   * @property {string} activeTab
+   * @property {any} reportConfig
+   * @property {string} reportPaper
+   * @property {string[] | null} selectedStudentIds
+   * @property {boolean} _waitingForReturns
+   * @property {boolean} _bankAsked
+   * @property {boolean} _sidebarAnnotated
+   * @property {any} _lastSummary
+   * @property {string} _lastSummarySet
+   * @property {any} viewingIssue
+   * @property {{ ids: string[] | null } | null} _selectionAfterPrint
+   * @property {any} _issueState
+   * @property {boolean} _restoreOneAfterPrint
+   * @property {string} studioView
+   * @property {string | null} previewSid
+   * @property {boolean} previewAuto
+   * @property {boolean} _oneForStudent
+   * @property {{ rc: any, read: any }} _savedCache
+   * @property {{ rc: any, one: any, model: any }} _oneCache
+   * @property {any} _classFit
+   * @property {string | undefined} _classFitKey
+   * @property {number | null | undefined} _resizeTimer
+   * @property {boolean | undefined} _mounted
+   */
+  var pageState = /** @type {PageReportsState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use (_classFitKey, _resizeTimer and _mounted start unset)
 
   /* ── The report's set of scores ──────────────────────────────────
      Which grades a report is drawn from is chosen in one place,
@@ -37,6 +66,7 @@ window.PageReports = (function () {
     pageState._listeners.push({ type: type, handler: handler, options: options });
   }
 
+  /** @type {(() => void) | null} */
   var _beforeUnloadHandler = null;
   var Preview = ReportPreview;
 
@@ -80,7 +110,7 @@ window.PageReports = (function () {
         return {
           kind: 'term-rating',
           getDraftText: function () {
-            var box = document.getElementById('tq-narrative');
+            var box = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('tq-narrative'));
             return box ? box.value || '' : '';
           },
         };
@@ -114,7 +144,7 @@ window.PageReports = (function () {
         else if (typeof ReportOneUndo !== 'undefined' && ReportOneUndo.isKey(e) && _undoOne()) e.preventDefault();
       },
       resize: function () {
-        clearTimeout(pageState._resizeTimer);
+        clearTimeout(/** @type {number | undefined} */ (pageState._resizeTimer)); // clearTimeout takes null: no timer is running
         pageState._resizeTimer = setTimeout(function () {
           if (pageState._mounted) renderReportPreview(true);
         }, 150);
@@ -190,7 +220,7 @@ window.PageReports = (function () {
       .join('\n        ');
   }
 
-  pageState.activeCourse = undefined;
+  pageState.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by mount() before any use
   pageState.activeTab = _tabIdFor(TABS);
 
   // The open tab's entry.
@@ -217,7 +247,7 @@ window.PageReports = (function () {
   }
 
   function _applyPaper() {
-    document.querySelectorAll('#report-paper .seg-btn').forEach(function (b) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#report-paper .seg-btn')).forEach(function (b) {
       var on = b.dataset.paper === pageState.reportPaper;
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -246,13 +276,13 @@ window.PageReports = (function () {
     });
     const tbPrint = document.getElementById('tb-print-btn');
     if (tbPrint) tbPrint.style.display = open.printButton ? '' : 'none';
-    var layout = document.getElementById('page-layout');
+    var layout = /** @type {HTMLElement | null} */ (document.getElementById('page-layout'));
     if (layout) layout.classList.toggle('sidebar-hidden', !_sidebarIsVisible());
     renderReports();
   }
 
   function _showQuestionnaireTab(on) {
-    document.querySelectorAll('.tq-only').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.tq-only')).forEach(function (el) {
       el.style.display = on ? '' : 'none';
     });
     if (!on) RQ.restoreRoster();
@@ -262,7 +292,7 @@ window.PageReports = (function () {
 
   function _showProgressTab(on) {
     if (!on) ReportOneHead.reset();
-    document.getElementById('student-picker').style.display = on ? '' : 'none';
+    /** @type {HTMLElement} */ (document.getElementById('student-picker')).style.display = on ? '' : 'none';
     const copySel = document.getElementById('report-copy');
     if (copySel && !on) copySel.style.display = 'none';
     const tbRail = document.getElementById('tb-rail-btn');
@@ -277,7 +307,7 @@ window.PageReports = (function () {
 
   function populateStudentSelect() {
     const students = sortStudents(getStudents(pageState.activeCourse), 'lastName');
-    const dd = document.getElementById('picker-dropdown');
+    const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
     let html = '';
     students.forEach(s => {
       const checked = pageState.selectedStudentIds === null || pageState.selectedStudentIds.includes(s.id);
@@ -296,7 +326,7 @@ window.PageReports = (function () {
 
   function toggleStudentPicker(e) {
     if (e) e.stopPropagation();
-    const dd = document.getElementById('picker-dropdown');
+    const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
     dd.classList.toggle('open');
   }
 
@@ -321,12 +351,12 @@ window.PageReports = (function () {
     }
 
     // Update checkmarks without closing dropdown
-    const dd = document.getElementById('picker-dropdown');
-    dd.querySelectorAll('.student-picker-item').forEach(item => {
-      const itemSid = item.dataset.sid;
+    const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
+    /** @type {NodeListOf<HTMLElement>} */ (dd.querySelectorAll('.student-picker-item')).forEach(item => {
+      const itemSid = /** @type {string} */ (item.dataset.sid);
       const isChecked = pageState.selectedStudentIds === null || pageState.selectedStudentIds.includes(itemSid);
       item.classList.toggle('checked', isChecked);
-      item.querySelector('.student-picker-check').textContent = isChecked ? '✓' : '';
+      /** @type {HTMLElement} */ (item.querySelector('.student-picker-check')).textContent = isChecked ? '✓' : '';
     });
 
     updatePickerLabel();
@@ -335,10 +365,10 @@ window.PageReports = (function () {
 
   function selectAllStudents() {
     pageState.selectedStudentIds = null;
-    const dd = document.getElementById('picker-dropdown');
-    dd.querySelectorAll('.student-picker-item').forEach(item => {
+    const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
+    /** @type {NodeListOf<HTMLElement>} */ (dd.querySelectorAll('.student-picker-item')).forEach(item => {
       item.classList.add('checked');
-      item.querySelector('.student-picker-check').textContent = '✓';
+      /** @type {HTMLElement} */ (item.querySelector('.student-picker-check')).textContent = '✓';
     });
     updatePickerLabel();
     renderReports();
@@ -346,10 +376,10 @@ window.PageReports = (function () {
 
   function selectNoneStudents() {
     pageState.selectedStudentIds = [];
-    const dd = document.getElementById('picker-dropdown');
-    dd.querySelectorAll('.student-picker-item').forEach(item => {
+    const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
+    /** @type {NodeListOf<HTMLElement>} */ (dd.querySelectorAll('.student-picker-item')).forEach(item => {
       item.classList.remove('checked');
-      item.querySelector('.student-picker-check').textContent = '';
+      /** @type {HTMLElement} */ (item.querySelector('.student-picker-check')).textContent = '';
     });
     updatePickerLabel();
     renderReports();
@@ -358,13 +388,13 @@ window.PageReports = (function () {
   function updatePickerLabel() {
     const students = getStudents(pageState.activeCourse);
     const total = students.length;
-    const label = document.getElementById('picker-label');
+    const label = /** @type {HTMLElement} */ (document.getElementById('picker-label'));
     if (pageState.selectedStudentIds === null) {
       label.textContent = `All Students (${total})`;
     } else if (pageState.selectedStudentIds.length === 0) {
       label.textContent = 'No Students Selected';
     } else if (pageState.selectedStudentIds.length === 1) {
-      const st = students.find(s => s.id === pageState.selectedStudentIds[0]);
+      const st = students.find(s => s.id === /** @type {string[]} */ (pageState.selectedStudentIds)[0]);
       label.textContent = st ? fullName(st) : '1 Student';
     } else {
       label.textContent = `${pageState.selectedStudentIds.length} of ${total} Students`;
@@ -394,7 +424,8 @@ window.PageReports = (function () {
     if (typeof setActiveTerm !== 'function') return;
     const cid = pageState.activeCourse;
     const before = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-    const period = (document.getElementById('report-period')?.value || '').match(/Report\s+(\d+)/i);
+    // prettier-ignore
+    const period = (/** @type {HTMLSelectElement | null} */ (document.getElementById('report-period'))?.value || '').match(/Report\s+(\d+)/i);
     const n = period ? Number(period[1]) : null;
     const has =
       n != null &&
@@ -403,7 +434,7 @@ window.PageReports = (function () {
         return t.ordinal === n;
       });
     const after = setActiveTerm(cid, has ? n : null);
-    const mount = document.getElementById('sidebar-mount');
+    const mount = /** @type {HTMLElement | null} */ (document.getElementById('sidebar-mount'));
     if ((before ? before.ordinal : null) !== (after ? after.ordinal : null) && mount && mount.innerHTML) {
       _restoreSidebarBadges();
       SidebarKeep.draw(renderSidebar(cid, null));
@@ -417,7 +448,7 @@ window.PageReports = (function () {
      (term-N) lines up. Keeps the current choice when it still exists,
      otherwise picks the term that contains today. */
   function populateReportPeriods(keepChoice) {
-    const sel = document.getElementById('report-period');
+    const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-period'));
     if (!sel) return;
     const prev = keepChoice ? sel.value : '';
     const terms = typeof getReportingTerms === 'function' ? getReportingTerms(pageState.activeCourse) : [];
@@ -579,7 +610,10 @@ window.PageReports = (function () {
       document.querySelectorAll('#gb-sidebar .student-row').forEach(row => {
         const href = row.getAttribute('data-href') || '';
         const match = href.match(/id=([^&]+)/);
-        row.classList.toggle('selected', match && pageState.selectedStudentIds.includes(match[1]));
+        row.classList.toggle(
+          'selected',
+          /** @type {boolean} */ (match && /** @type {string[]} */ (pageState.selectedStudentIds).includes(match[1])),
+        );
       });
     } else {
       document.querySelectorAll('#gb-sidebar .student-row').forEach(row => row.classList.remove('selected'));
@@ -654,12 +688,13 @@ window.PageReports = (function () {
      default preview; null until the summary is in. */
   function _longestStudent(summary) {
     if (!summary || !summary.perStudent) return null;
+    /** @type {{ id: string, used: any } | null} */
     var best = null;
     Object.keys(summary.perStudent).forEach(function (sid) {
       var p = summary.perStudent[sid];
       if (!best || p.used > best.used) best = { id: sid, used: p.used };
     });
-    return best ? best.id : null;
+    return best ? /** @type {{ id: string }} */ (best).id : null;
   }
 
   /* The students the canvas shows: everyone selected in Everyone view, one
@@ -673,7 +708,7 @@ window.PageReports = (function () {
       pageState.selectedStudentIds === null
         ? all
         : all.filter(function (st) {
-            return pageState.selectedStudentIds.includes(st.id);
+            return /** @type {string[]} */ (pageState.selectedStudentIds).includes(st.id);
           });
     // Everyone leads with the students on more than one sheet.
     if (pageState.studioView === 'all')
@@ -742,37 +777,41 @@ window.PageReports = (function () {
   pageState._sidebarAnnotated = false;
   function _annotateSidebar(summary) {
     if (!summary || !summary.perStudent) return;
-    document.querySelectorAll('#gb-sidebar .student-row[data-sid]').forEach(function (row) {
-      var cell = row.querySelector('.student-row-grades');
-      var info = cell && summary.perStudent[row.getAttribute('data-sid')];
-      if (!info) return;
-      if (cell.dataset.gradesHtml === undefined) cell.dataset.gradesHtml = cell.innerHTML;
-      if (info.sheets <= 1 && !info.noComment) {
-        // html-safe: the cell's own earlier innerHTML, saved in its dataset just above
-        cell.innerHTML = cell.dataset.gradesHtml;
-        return;
-      }
-      var cls = info.sheets > 1 ? 'over' : 'none';
-      cell.innerHTML =
-        '<span class="student-row-sheets ' +
-        cls +
-        '"' +
-        (info.reason ? ' title="' + esc(info.reason) + '"' : '') +
-        '>' +
-        esc(info.badge) +
-        '</span>';
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-sidebar .student-row[data-sid]')).forEach(
+      function (row) {
+        var cell = /** @type {HTMLElement} */ (row.querySelector('.student-row-grades')); // null when the row has no grades cell: info is then falsy and the row is skipped
+        var info = cell && summary.perStudent[/** @type {string} */ (row.getAttribute('data-sid'))];
+        if (!info) return;
+        if (cell.dataset.gradesHtml === undefined) cell.dataset.gradesHtml = cell.innerHTML;
+        if (info.sheets <= 1 && !info.noComment) {
+          // html-safe: the cell's own earlier innerHTML, saved in its dataset just above
+          cell.innerHTML = cell.dataset.gradesHtml;
+          return;
+        }
+        var cls = info.sheets > 1 ? 'over' : 'none';
+        cell.innerHTML =
+          '<span class="student-row-sheets ' +
+          cls +
+          '"' +
+          (info.reason ? ' title="' + esc(info.reason) + '"' : '') +
+          '>' +
+          esc(info.badge) +
+          '</span>';
+      },
+    );
     pageState._sidebarAnnotated = true;
   }
   function _restoreSidebarBadges() {
     if (!pageState._sidebarAnnotated) return;
-    document.querySelectorAll('#gb-sidebar .student-row-grades').forEach(function (cell) {
-      if (cell.dataset.gradesHtml !== undefined) {
-        // html-safe: the cell's own earlier innerHTML, saved by _annotateSidebar
-        cell.innerHTML = cell.dataset.gradesHtml;
-        delete cell.dataset.gradesHtml;
-      }
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-sidebar .student-row-grades')).forEach(
+      function (cell) {
+        if (cell.dataset.gradesHtml !== undefined) {
+          // html-safe: the cell's own earlier innerHTML, saved by _annotateSidebar
+          cell.innerHTML = cell.dataset.gradesHtml;
+          delete cell.dataset.gradesHtml;
+        }
+      },
+    );
     pageState._sidebarAnnotated = false;
   }
 
@@ -821,12 +860,12 @@ window.PageReports = (function () {
       var el = nodes.find(function (n) {
         return n.dataset.sid === sid;
       });
-      if (el) preview.appendChild(el);
+      if (el) /** @type {HTMLElement} */ (preview).appendChild(el);
     });
   }
 
   function _populateCopies() {
-    var sel = document.getElementById('report-copy');
+    var sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-copy'));
     if (!sel) return;
     var sheets = pageState.activeTab === 'progress';
     var ctx = ReportBlocks.reportContext();
@@ -910,7 +949,7 @@ window.PageReports = (function () {
       pageState.selectedStudentIds === null
         ? all
         : all.filter(function (st) {
-            return pageState.selectedStudentIds.includes(st.id);
+            return /** @type {string[]} */ (pageState.selectedStudentIds).includes(st.id);
           });
     return reportPrintTitle(pageState.activeCourse, chosen.map(fullName), ReportBlocks.reportContext().termLabel);
   }
@@ -927,7 +966,7 @@ window.PageReports = (function () {
         if (pageState.viewingIssue) {
           // A copy keeps the paper it was laid out for: back to the live reports.
           pageState.viewingIssue = null;
-          var sel = document.getElementById('report-copy');
+          var sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-copy'));
           if (sel) sel.value = '';
         }
         setPaper('letter');
@@ -1154,7 +1193,7 @@ window.PageReports = (function () {
     pageState._issueState.unbind = PrintBox.bind(overlay, _issueHandlers(overlay));
     document.body.appendChild(overlay);
     ReportPrintBox.refresh(overlay, pageState._issueState, pageState.reportPaper === 'legal');
-    var first = overlay.querySelector('#pb-who');
+    var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-who'));
     if (first && first.focus) first.focus();
   }
 
@@ -1183,7 +1222,10 @@ window.PageReports = (function () {
       // html-safe: _printDialogHtml is escaped; the card's contents only, so it does not pop in again
       var fresh = document.createElement('div');
       fresh.innerHTML = _printDialogHtml(pageState._issueState.counts);
-      overlay.firstElementChild.replaceChildren.apply(overlay.firstElementChild, fresh.firstElementChild.childNodes);
+      /** @type {Element} */ (overlay.firstElementChild).replaceChildren.apply(
+        overlay.firstElementChild,
+        /** @type {Element} */ (fresh.firstElementChild).childNodes,
+      );
       ReportPrintBox.refresh(
         overlay,
         pageState._issueState,
@@ -1377,7 +1419,7 @@ window.PageReports = (function () {
       if (!pageState._mounted) return;
       _populateCopies();
       if (res && res.entry) {
-        var sel = document.getElementById('report-copy');
+        var sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-copy'));
         if (sel && sel.querySelector('option[value="' + res.entry.id + '"]')) sel.value = '';
       }
       if (doPrint) _printNow();
@@ -1560,11 +1602,12 @@ window.PageReports = (function () {
      same control after the panel is redrawn (the class fit redraws it a
      moment after an option changes). */
   function _focusedPaletteControl(palette) {
-    var el = document.activeElement;
+    var el = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!palette || !el || !palette.contains(el) || !el.dataset || !el.dataset.action) return null;
     var sel = '[data-action="' + el.dataset.action + '"]';
     ['key', 'value', 'mode', 'tab', 'block', 'part', 'opt'].forEach(function (k) {
-      if (el.dataset[k] != null) sel += '[data-' + k + '="' + el.dataset[k] + '"]';
+      if (/** @type {HTMLElement} */ (el).dataset[k] != null)
+        sel += '[data-' + k + '="' + /** @type {HTMLElement} */ (el).dataset[k] + '"]';
     });
     return sel;
   }
@@ -1578,7 +1621,7 @@ window.PageReports = (function () {
     var palette = document.getElementById('studio-palette');
     var refocus = _focusedPaletteControl(palette);
     if (palette) ReportOnePanel.render(palette, _oneApi());
-    var again = refocus && palette && palette.querySelector(refocus);
+    var again = /** @type {HTMLElement | null} */ (refocus && palette && palette.querySelector(refocus));
     if (again && again.focus) again.focus();
     _renderFitLine();
   }
@@ -1747,7 +1790,7 @@ window.PageReports = (function () {
   function _handleClick(e) {
     if (ReportToolbar.click(e)) return;
     if (!e.target.closest('.student-picker')) {
-      var dd = document.getElementById('picker-dropdown');
+      var dd = /** @type {HTMLElement | null} */ (document.getElementById('picker-dropdown'));
       if (dd) dd.classList.remove('open');
     }
 
@@ -2015,7 +2058,8 @@ window.PageReports = (function () {
     // page only when they changed and the teacher isn't typing in a box.
     if (typeof loadTermAttendance === 'function') {
       loadTermAttendance(cid).then(function (changed) {
-        var typing = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.tqAtt;
+        // prettier-ignore
+        var typing = document.activeElement && /** @type {HTMLElement} */ (document.activeElement).dataset && /** @type {HTMLElement} */ (document.activeElement).dataset.tqAtt;
         if (changed && pageState._mounted && cid === pageState.activeCourse && !typing) renderReports();
       });
     }
@@ -2090,16 +2134,16 @@ window.PageReports = (function () {
     RQ.tqNarrativeDirty = false;
 
     // For reports.css (the page's scroll and print rules).
-    document.getElementById('main').classList.add('page-reports');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.add('page-reports');
     // Show sidebar
-    document.getElementById('sidebar-mount').style.display = '';
-    document.getElementById('page-layout').classList.remove('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.remove('sidebar-hidden');
     SidebarKeep.draw(renderSidebar(pageState.activeCourse, null));
     initSidebarToggle();
 
     // Render the toolbar + output container into main
     // html-safe: TOOLBAR_HTML is ReportToolbar.html's fixed markup around _tabBarHtml, which is checked
-    document.getElementById('main').innerHTML = TOOLBAR_HTML;
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = TOOLBAR_HTML;
 
     pageState.reportPaper = _loadPaper(pageState.activeCourse);
     _applyPaper();
@@ -2113,7 +2157,7 @@ window.PageReports = (function () {
     _syncFromServer(pageState.activeCourse);
 
     // Wire sidebar clicks
-    var sidebarEl = document.getElementById('sidebar-mount');
+    var sidebarEl = /** @type {HTMLElement | null} */ (document.getElementById('sidebar-mount'));
     if (sidebarEl) sidebarEl.addEventListener('click', _handleSidebarClick);
 
     populateStudentSelect();
@@ -2156,8 +2200,8 @@ window.PageReports = (function () {
 
   function destroy() {
     pageState._mounted = false;
-    document.getElementById('main').classList.remove('page-reports');
-    clearTimeout(pageState._resizeTimer);
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.remove('page-reports');
+    clearTimeout(/** @type {number | undefined} */ (pageState._resizeTimer)); // null: no timer is running
     TABS.forEach(function (t) {
       if (t.teardown) t.teardown();
     });
@@ -2178,7 +2222,7 @@ window.PageReports = (function () {
     if (reportPeriodEl) reportPeriodEl.removeEventListener('change', _handleReportPeriodChange);
     var copyEl = document.getElementById('report-copy');
     if (copyEl) copyEl.removeEventListener('change', _handleCopyChange);
-    var sidebarEl = document.getElementById('sidebar-mount');
+    var sidebarEl = /** @type {HTMLElement | null} */ (document.getElementById('sidebar-mount'));
     if (sidebarEl) sidebarEl.removeEventListener('click', _handleSidebarClick);
 
     delete window._pageSwitchCourse;

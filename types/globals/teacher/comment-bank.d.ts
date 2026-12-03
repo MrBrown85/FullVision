@@ -4,7 +4,7 @@
 declare var CommentBank: {
   STANDING: Record<string, string>;
   SKILLS: Record<string, { key: string; name: string }[]>;
-  HABITS: { key: string; name: string }[];
+  HABITS: { key: string; name: string; desc: string }[];
   aOrAn(word: string): string;
   gradeOf(facts: unknown): { kind: string; letter?: string; standing?: string; next?: string; word?: string } | null;
   angle(facts: unknown, picks: unknown): { id: string };

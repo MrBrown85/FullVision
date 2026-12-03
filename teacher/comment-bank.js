@@ -19,7 +19,13 @@ window.CommentBank = (function () {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var state = {};
+  /**
+   * @typedef {object} CommentBankPageState
+   * @property {boolean} _setsLoading
+   * @property {Object<string, number>} _usageNow
+   * @property {Promise<boolean> | null} _bankLoading
+   */
+  var state = /** @type {CommentBankPageState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
 
   /* What the comment says about a student is read in the set of scores the
      Term Questionnaire uses (teacher/report-scores.js): the three functions
@@ -252,10 +258,11 @@ window.CommentBank = (function () {
     var sub = map && map.subjects && map.subjects[0];
     if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
     var tag = sub && String(sub.id || '');
-    for (var i = 0; tag && i < TAG_FAMILIES.length; i++) if (TAG_FAMILIES[i][0].test(tag)) return TAG_FAMILIES[i][1];
+    for (var i = 0; tag && i < TAG_FAMILIES.length; i++)
+      if (/** @type {RegExp} */ (TAG_FAMILIES[i][0]).test(tag)) return TAG_FAMILIES[i][1];
     var name = (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || '';
     for (var k = 0; name && k < NAME_FAMILIES.length; k++)
-      if (NAME_FAMILIES[k][0].test(name)) return NAME_FAMILIES[k][1];
+      if (/** @type {RegExp} */ (NAME_FAMILIES[k][0]).test(name)) return NAME_FAMILIES[k][1];
     return '';
   }
 
@@ -2132,7 +2139,9 @@ window.CommentBank = (function () {
       var ks = _habitsThatFit(keys, HABIT_SLOTS[slot].form, family, most, HC.LIST_WORDS);
       return ks.length ? { slot: slot, keys: ks } : null;
     };
+    /** @type {{ slot: string, keys: string[] } | null} */
     var lead = null;
+    /** @type {{ slot: string, keys: string[] } | null} */
     var more = null;
     if (!any) {
       // Nothing the teacher rated: no strength sentence.

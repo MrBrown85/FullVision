@@ -1,3 +1,4 @@
+// @ts-check
 /* report-sheets.js — The report form as sides of rows.
    A report is a Front and a Back (and any further side the teacher adds).
    Each side is a stack of rows; a row is one block at Row width, or one
@@ -539,7 +540,7 @@ window.ReportSheets = (function () {
     }
     if (!Array.isArray(base.sides)) base = _v5ToV6(base);
     var seen = {};
-    var head = null;
+    var head = /** @type {{ options?: any } | null} */ (null);
     var sides = base.sides.map(function (sd) {
       var rows = [];
       ((sd && sd.rows) || []).forEach(function (row) {
@@ -749,7 +750,7 @@ window.ReportSheets = (function () {
     // it began and the rows after it.
     var carry = [];
     sides.forEach(function (rows, s) {
-      var pin = null;
+      var pin = /** @type {{ h: number, cells: any[], from: number } | null} */ (null);
       var queue = carry;
       carry = [];
       rows.forEach(function (cells) {
@@ -763,7 +764,7 @@ window.ReportSheets = (function () {
         else queue.push(r);
       });
       var limit = H;
-      var side = { rows: [], kind: 'side', from: s, head: s > 0 };
+      var side = { rows: /** @type {any[]} */ ([]), kind: 'side', from: s, head: s > 0 };
       out.push(side);
       if (pin) {
         var cap = s > 0 ? full : H;
@@ -1155,7 +1156,7 @@ window.ReportSheets = (function () {
         return fn();
       };
     var made = [];
-    var cancel = null;
+    var cancel = /** @type {(() => void) | null} */ (null);
     var stopped = false;
     var piece = function () {
       var stage = _stage(document.body, ROW_W);
@@ -1231,7 +1232,7 @@ window.ReportSheets = (function () {
   function keptLayouts(now) {
     var kept = { sheet: keeper(), fit: keeper() };
     var gen = { all: 0 };
-    var stop = null;
+    var stop = /** @type {(() => void) | null} */ (null);
     var keyOf = function (where) {
       var n = now();
       var cls = Object.assign({}, n.model, { perStudent: 0 });

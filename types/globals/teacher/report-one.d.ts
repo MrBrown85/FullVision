@@ -14,4 +14,9 @@ declare var ReportOne: {
   setWording(model: unknown, key: string, wording: unknown): any;
   normalize(model: unknown): any;
   forConfig(reportConfig: unknown): any;
+  // Members the Reports page uses (page-reports.js).
+  SETUPS: any[];
+  layoutWith(model: unknown): any;
+  readSaved(reportConfig: unknown): any;
+  setOption(model: unknown, part: string, option: string, value: unknown): any;
 };
