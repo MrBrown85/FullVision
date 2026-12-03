@@ -836,7 +836,7 @@ window.ReportOne = (function () {
     if (ids) {
       // Each row of the list names its assessment, for the page's controls.
       Array.prototype.forEach.call(tpl.querySelectorAll(SPLIT_SEL.gr), function (row, i) {
-        if (ids[i] != null) row.setAttribute('data-row', ids[i]);
+        if (ids && ids[i] != null) row.setAttribute('data-row', ids[i]);
       });
     }
     if (d.rows) {
