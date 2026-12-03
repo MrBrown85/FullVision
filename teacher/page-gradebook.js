@@ -5,7 +5,53 @@ window.PageGradebook = (function () {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var state = {};
+  /**
+   * @typedef {{ cid: string, aid: string, statuses: any[] }} GradebookBulkUndo
+   * @typedef {{ cid: string, sid: string, aid: string, tagIds: any, prevEntries: any }} GradebookScoreUndo
+   * @typedef {{ byAid: Record<string, any>, bySid: Record<string, any>, total: number, returns: Record<string, any> }} GradebookDrafts
+   * @typedef {{ total: number, byAid: Record<string, any>, bySid: Record<string, any>, n: Record<string, any> }} GradebookWork
+   * @typedef {{ total: number, byAid: Record<string, any>, bySid: Record<string, any>, cells: Record<string, any> }} GradebookQuestions
+   * @typedef {{ sids: string[], head: string, rowheads: string[], rows: any[], statsHead: string, stats: string, t: any, [more: string]: any }} GradebookParts
+   * @typedef {{ key: string, by?: string, dir: string }} GradebookSort
+   * @typedef {{
+   *   _listeners: { type: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions }[],
+   *   activeCourse: string,
+   *   viewMode: string,
+   *   _scoreMode: { assessmentId: string, studentIdx: number } | null,
+   *   filterSections: string[],
+   *   filterModules: string[],
+   *   filterCategories: string[],
+   *   filterStudentIds: string[],
+   *   searchQuery: string,
+   *   searchText: string,
+   *   _averageStudents: any[] | null,
+   *   sortCol: GradebookSort | null,
+   *   _printShownIds: string[] | null,
+   *   _toReturnOnly: boolean,
+   *   _toGradeOnly: boolean,
+   *   _work: GradebookWork | null,
+   *   _questionsOnly: boolean,
+   *   _questions: GradebookQuestions | null,
+   *   _revisions: boolean,
+   *   _drafts: GradebookDrafts | null,
+   *   _scrollKey: string | null,
+   *   _tipSource: Element | null,
+   *   _lastPointer: string,
+   *   _parts: GradebookParts,
+   *   _drawn: any,
+   *   _hasRubricWork: boolean,
+   *   _scoreToast: GradebookScoreUndo | null,
+   *   _menuReturnFocus: HTMLElement | null,
+   *   _headClickTimer: ReturnType<typeof setTimeout> | null,
+   *   _bulkToast: GradebookBulkUndo | null,
+   *   _mounted: boolean,
+   *   _nameTipTimer: ReturnType<typeof setTimeout> | null,
+   *   _colheadStopAid: string | null | undefined,
+   *   _headerStop: number,
+   * }} GradebookPageState
+   */
+  // Every field is set in the lines below, as the file loads, before any use.
+  var state = /** @type {GradebookPageState} */ (/** @type {unknown} */ ({}));
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
@@ -15,7 +61,7 @@ window.PageGradebook = (function () {
   }
 
   /* ── State variables ────────────────────────────────────── */
-  state.activeCourse = undefined;
+  state.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by init() before any use
   state.viewMode = 'scores';
   /* The Competencies view shows a rubric assessment as one column per
      criterion ('criteria', the default: no score repeated across columns)
@@ -64,6 +110,7 @@ window.PageGradebook = (function () {
   // Revisions (S11): true while the class's revisions show (GraderWork.revisionsOnInClass).
   state._revisions = false;
   state._drafts = null;
+  /** @type {(() => void) | null} */
   var _scrollShadowCleanup = null;
   state._scrollKey = null; // class and view of the last render, so a redraw keeps the table's scroll
   state._tipSource = null;
@@ -72,7 +119,7 @@ window.PageGradebook = (function () {
   // click carries no pointerType of its own.
   state._lastPointer = 'mouse';
   function _flushActiveScoreEditor() {
-    var active = document.activeElement;
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!active || typeof active.blur !== 'function' || !active.classList) return;
     if (!active.classList.contains('gb-scores-input') && !active.classList.contains('gb-pts-input')) return;
     active.blur();
@@ -155,7 +202,7 @@ window.PageGradebook = (function () {
     state.searchText = val || '';
     state.searchQuery = state.searchText.toLowerCase().trim();
     render();
-    var inp = document.querySelector('.gb-search-input');
+    var inp = /** @type {HTMLInputElement | null} */ (document.querySelector('.gb-search-input'));
     if (!inp) return;
     inp.focus();
     if (caret != null) inp.setSelectionRange(caret, caret);
@@ -292,7 +339,7 @@ window.PageGradebook = (function () {
      toolbar, each student's row and name, the Class Average row, and the
      rest as one string) so a redraw can write only the parts that changed
      (GradebookChrome.patch). The table builders fill in _parts. */
-  state._parts = null;
+  state._parts = /** @type {GradebookParts} */ (/** @type {unknown} */ (null)); // set by _build() before any use
   state._drawn = null; // the draw on the page
   function _build() {
     var cid = state.activeCourse;
@@ -482,13 +529,14 @@ window.PageGradebook = (function () {
     state._scrollKey = scrollKey;
 
     var refocus = _cellKey(document.activeElement);
-    var refocusHead =
+    var refocusHead = /** @type {HTMLElement | null} */ (
       document.activeElement && document.activeElement.closest
         ? document.activeElement.closest('#gb-colheads .gb-grid-colhead[data-aid]')
-        : null;
+        : null
+    );
     var refocusHeadAid = refocusHead ? refocusHead.dataset.aid : null;
     // html-safe: names, titles and category/section/module names are escaped; colours go through cssColor; grades come from calc.js.
-    document.getElementById('main').innerHTML = html;
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = html;
     GradebookToolbar.afterDraw();
     initScrollShadows();
     initGridScrollSync();
@@ -540,9 +588,11 @@ window.PageGradebook = (function () {
     document.querySelectorAll('#gb-data .gb-focus').forEach(function (el) {
       if (el !== td) el.classList.remove('gb-focus');
     });
-    document.querySelectorAll('#gb-data td[tabindex="0"]').forEach(function (el) {
-      if (el !== td) el.tabIndex = -1;
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-data td[tabindex="0"]')).forEach(
+      function (el) {
+        if (el !== td) el.tabIndex = -1;
+      },
+    );
     td.classList.add('gb-focus');
     td.tabIndex = 0;
     if (focus !== false) td.focus({ preventScroll: true });
@@ -550,13 +600,13 @@ window.PageGradebook = (function () {
     return td;
   }
   function _clearSelection() {
-    document.querySelectorAll('#gb-data .gb-focus').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-data .gb-focus')).forEach(function (el) {
       el.classList.remove('gb-focus');
       if (el === document.activeElement) el.blur();
     });
   }
   function _initRovingCell() {
-    var cell = document.querySelector('#gb-data tr[data-sid] td[tabindex]');
+    var cell = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data tr[data-sid] td[tabindex]'));
     if (cell) cell.tabIndex = 0;
   }
   /* The grid's cells by row: the student rows only, never Class Average. */
@@ -586,7 +636,9 @@ window.PageGradebook = (function () {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return false;
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !e.target.closest) return false;
     var rows = _gridMatrix();
-    var names = document.querySelectorAll('#gb-rowheads .gb-grid-rowhead-name');
+    var names = /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#gb-rowheads .gb-grid-rowhead-name')
+    );
     var name = e.key === 'ArrowRight' && e.target.closest('#gb-rowheads .gb-grid-rowhead-name');
     if (name) {
       var r = Array.prototype.indexOf.call(names, name);
@@ -616,7 +668,7 @@ window.PageGradebook = (function () {
     if (state._scoreMode) return;
     var rows = _gridMatrix();
     if (!rows.length || !rows[0].length) return;
-    var focused = document.querySelector('#gb-data td.gb-scores-cell.gb-focus');
+    var focused = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data td.gb-scores-cell.gb-focus'));
     var nav = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Tab'];
     if (!focused) {
       if (['ArrowDown', 'ArrowRight'].indexOf(e.key) >= 0 && !e.target.closest('input, select, textarea')) {
@@ -1074,8 +1126,8 @@ window.PageGradebook = (function () {
       _scrollShadowCleanup();
       _scrollShadowCleanup = null;
     }
-    var wrap = document.querySelector('.gb-scroll-wrap');
-    var scroller = document.querySelector('.gb-scroll');
+    var wrap = /** @type {HTMLElement} */ (document.querySelector('.gb-scroll-wrap')); // null is checked on the line below
+    var scroller = /** @type {HTMLElement} */ (document.querySelector('.gb-scroll')); // null is checked on the line below
     if (!wrap || !scroller) return;
     function update() {
       var sl = scroller.scrollLeft;
@@ -1911,7 +1963,7 @@ window.PageGradebook = (function () {
     // proficiency, the letter and %, or both stacked, each in its colour,
     // with the term in view's reporting basis (IE, or No Letter Grade).
     var badges = studentGradeBadges(cid, s.id, viewedReportTerm(cid));
-    var gradeParts = [badges.prof, badges.letter].filter(Boolean);
+    var gradeParts = /** @type {NonNullable<typeof badges.prof>[]} */ ([badges.prof, badges.letter].filter(Boolean));
     var desTags = (s.designations || [])
       .map(function (code) {
         var d = designationInfo(code);
@@ -1931,11 +1983,11 @@ window.PageGradebook = (function () {
       .join('');
     var basisRow = _basisRow(cid, s.id);
     // What this student has waiting, for Show's point to preview (gradebook.css).
-    var has = [
+    var has = /** @type {[string, GradebookWork | GradebookDrafts | GradebookQuestions | null][]} */ ([
       ['tograde', state._work],
       ['toreturn', state._drafts],
       ['questions', state._questions],
-    ]
+    ])
       .filter(function (k) {
         return k[1] && k[1].bySid[s.id];
       })
@@ -2262,8 +2314,8 @@ window.PageGradebook = (function () {
   function _redrawStudent(sid, aid) {
     var d = state._drawn;
     var cid = state.activeCourse;
-    var data = document.getElementById('gb-data');
-    var heads = document.getElementById('gb-rowheads');
+    var data = /** @type {HTMLElement} */ (document.getElementById('gb-data')); // null is checked on the next line
+    var heads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked on the next line
     if (!d || !d.t || d.cid !== cid || d.view !== state.viewMode || !data || !heads || state._scoreMode) return null;
     if (
       state._toGradeOnly ||
@@ -2324,10 +2376,13 @@ window.PageGradebook = (function () {
       d.toolbar = null;
     }
     if (d.view === 'detailed' && _returnDraftsButton(cid, a) !== button) {
-      var group = Array.prototype.find.call(data.parentNode.querySelectorAll('.gb-grid-assess-group'), function (g) {
-        var title = g.querySelector('.gb-assess-title');
-        return title && (title.dataset.href || '').split('&open=')[1] === aid;
-      });
+      var group = Array.prototype.find.call(
+        /** @type {ParentNode} */ (data.parentNode).querySelectorAll('.gb-grid-assess-group'),
+        function (g) {
+          var title = g.querySelector('.gb-assess-title');
+          return title && (title.dataset.href || '').split('&open=')[1] === aid;
+        },
+      );
       if (group)
         GradebookChrome.swapHtml(
           group.querySelector('.gb-return-drafts'),
@@ -2631,11 +2686,11 @@ window.PageGradebook = (function () {
       if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
         e.preventDefault();
         commit();
-        var cell = document.querySelector('#gb-data td.gb-focus');
+        var cell = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data td.gb-focus'));
         if (!cell) return;
         if (e.key === 'Enter') kbAdvanceDown(document.querySelector('.gb-table'), cell);
         else {
-          var row = cell.parentElement.querySelectorAll('td.gb-score');
+          var row = /** @type {HTMLElement} */ (cell.parentElement).querySelectorAll('td.gb-score');
           var next = row[Array.prototype.indexOf.call(row, cell) + 1];
           if (next) _selectCell(next);
         }
@@ -2715,9 +2770,10 @@ window.PageGradebook = (function () {
     document.body.appendChild(pop);
 
     // Show/hide points field
-    var smSel = pop.querySelector('#gb-new-scoremode');
+    var smSel = /** @type {HTMLSelectElement} */ (pop.querySelector('#gb-new-scoremode'));
     smSel.addEventListener('change', function () {
-      pop.querySelector('#gb-new-pts-wrap').style.display = smSel.value === 'points' ? '' : 'none';
+      /** @type {HTMLElement} */ (pop.querySelector('#gb-new-pts-wrap')).style.display =
+        smSel.value === 'points' ? '' : 'none';
     });
 
     // Position near button
@@ -2728,7 +2784,7 @@ window.PageGradebook = (function () {
     // Close on outside click (after a tick)
     setTimeout(function () {
       document.addEventListener('mousedown', function handler(ev) {
-        if (!pop.contains(ev.target) && ev.target !== anchor) {
+        if (!pop.contains(/** @type {Node | null} */ (ev.target)) && ev.target !== anchor) {
           dismissAddAssessPopover();
           document.removeEventListener('mousedown', handler);
         }
@@ -2737,27 +2793,33 @@ window.PageGradebook = (function () {
 
     // Focus title
     setTimeout(function () {
-      var t = pop.querySelector('#gb-new-title');
+      var t = /** @type {HTMLElement | null} */ (pop.querySelector('#gb-new-title'));
       if (t) t.focus();
     }, 50);
   }
 
   function confirmAddAssess() {
     var cid = state.activeCourse;
-    var title = (document.getElementById('gb-new-title') || {}).value;
+    var title = /** @type {HTMLInputElement} */ (document.getElementById('gb-new-title') || {}).value;
     if (!title || !title.trim()) {
-      var el = document.getElementById('gb-new-title');
+      var el = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-new-title'));
       if (el) {
         el.style.border = '2px solid var(--score-1)';
         el.focus();
       }
       return;
     }
-    var date = (document.getElementById('gb-new-date') || {}).value || courseToday(state.activeCourse);
-    var categoryId = (document.getElementById('gb-new-category') || {}).value || '';
-    var scoreMode = (document.getElementById('gb-new-scoremode') || {}).value || 'proficiency';
-    var maxPoints = parseInt((document.getElementById('gb-new-maxpts') || {}).value, 10) || 100;
-    var tagIds = Array.from(document.querySelectorAll('.gb-add-tag input:checked')).map(function (cb) {
+    var date =
+      /** @type {HTMLInputElement} */ (document.getElementById('gb-new-date') || {}).value ||
+      courseToday(state.activeCourse);
+    var categoryId = /** @type {HTMLInputElement} */ (document.getElementById('gb-new-category') || {}).value || '';
+    var scoreMode =
+      /** @type {HTMLInputElement} */ (document.getElementById('gb-new-scoremode') || {}).value || 'proficiency';
+    var maxPoints =
+      parseInt(/** @type {HTMLInputElement} */ (document.getElementById('gb-new-maxpts') || {}).value, 10) || 100;
+    var tagIds = Array.from(
+      /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.gb-add-tag input:checked')),
+    ).map(function (cb) {
       return cb.value;
     });
 
@@ -2854,7 +2916,9 @@ window.PageGradebook = (function () {
     menu.querySelectorAll('.gb-ctx-divider').forEach(function (d) {
       d.setAttribute('role', 'separator');
     });
-    state._menuReturnFocus = invoker && invoker.hasAttribute('tabindex') ? invoker : document.activeElement;
+    state._menuReturnFocus = /** @type {HTMLElement | null} */ (
+      invoker && invoker.hasAttribute('tabindex') ? invoker : document.activeElement
+    );
     menu.addEventListener('keydown', _menuKeydown);
     document.addEventListener('click', _menuClickAway, true);
     menu.focus({ preventScroll: true });
@@ -2974,7 +3038,7 @@ window.PageGradebook = (function () {
     _placeContextMenu(menu, e.clientX, e.clientY);
     _wireMenu(menu, cell);
     menu.addEventListener('click', function (ev) {
-      var item = ev.target.closest('[data-ctx]');
+      var item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-ctx]'));
       if (!item || item.classList.contains('is-disabled')) return;
       var action = item.dataset.ctx;
       // The cell takes the focus back first, so it keeps it through the
@@ -3194,20 +3258,22 @@ window.PageGradebook = (function () {
     // The column stays highlighted while its menu is open, so it is clear
     // which assignment the menu acts on.
     header.classList.add('gb-col-menu');
-    document.querySelectorAll('.gb-scores-cell[data-aid="' + aid + '"]').forEach(function (cell) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('.gb-scores-cell[data-aid="' + aid + '"]')
+    ).forEach(function (cell) {
       cell.classList.add('gb-col-menu');
     });
     _placeContextMenu(menu, e.clientX, e.clientY);
     _wireMenu(menu, header.querySelector('.gb-grid-colhead-label') || header);
     menu.addEventListener('click', function (ev) {
-      var item = ev.target.closest('[data-ctx]');
+      var item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-ctx]'));
       if (!item) return;
       var action = item.dataset.ctx;
       _dismissContextMenu(true);
       if (action === 'returnDrafts') _returnDrafts(aid);
       else if (action === 'scoreMode') {
         // The grader opens on the top student in the order shown.
-        var firstRow = document.querySelector('.gb-scores-row[data-sid]');
+        var firstRow = /** @type {HTMLElement | null} */ (document.querySelector('.gb-scores-row[data-sid]'));
         if (firstRow) openGrader(firstRow.dataset.sid, aid);
       } else if (action === 'viewResults') {
         if (window.ClassResults)
@@ -3571,8 +3637,10 @@ window.PageGradebook = (function () {
         var colIdx = cells.indexOf(td);
         var rows = Array.from(document.querySelectorAll('.gb-scores-row'));
         var rowIdx = rows.indexOf(row);
-        var targetAid = null,
-          targetSid = null;
+        /** @type {string | null | undefined} */
+        var targetAid = null;
+        /** @type {string | null | undefined} */
+        var targetSid = null;
         if (navDir === 'right' && colIdx < cells.length - 1) {
           targetAid = cells[colIdx + 1].dataset.aid;
           targetSid = cells[colIdx + 1].dataset.sid;
@@ -3580,7 +3648,7 @@ window.PageGradebook = (function () {
           targetAid = cells[colIdx - 1].dataset.aid;
           targetSid = cells[colIdx - 1].dataset.sid;
         } else if (navDir === 'down' && rowIdx < rows.length - 1) {
-          var nextCells = rows[rowIdx + 1].querySelectorAll('.gb-scores-cell');
+          var nextCells = /** @type {NodeListOf<HTMLElement>} */ (rows[rowIdx + 1].querySelectorAll('.gb-scores-cell'));
           if (nextCells[colIdx]) {
             targetAid = nextCells[colIdx].dataset.aid;
             targetSid = nextCells[colIdx].dataset.sid;
@@ -3604,6 +3672,7 @@ window.PageGradebook = (function () {
     }
 
     var _refocusAfterCommit = false;
+    /** @type {string | null} */
     var _navDir = null; // 'down' | 'right' | null
     var _cancelled = false; // Escape: removing the input blurs it, and blur saves
     inp.addEventListener('blur', function (ev) {
@@ -3718,7 +3787,7 @@ window.PageGradebook = (function () {
     if (rows.length === 0) return;
     var colsPerRow = rows[0].querySelectorAll('td.gb-score').length;
     if (colsPerRow === 0) return;
-    var focused = table.querySelector('.gb-focus');
+    var focused = /** @type {HTMLElement | null} */ (table.querySelector('.gb-focus'));
     if (!focused && !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab'].includes(e.key)) return;
     if (!focused && ['ArrowDown', 'ArrowRight', 'Tab'].includes(e.key)) {
       e.preventDefault();
@@ -3805,7 +3874,7 @@ window.PageGradebook = (function () {
       if (ptsAssess) {
         e.preventDefault();
         showPointsInput(focused, ptsAssess);
-        var pi = focused.querySelector('.gb-pts-input');
+        var pi = /** @type {HTMLInputElement | null} */ (focused.querySelector('.gb-pts-input'));
         if (pi) {
           pi.value = e.key;
           pi.dispatchEvent(new Event('input'));
@@ -3839,7 +3908,7 @@ window.PageGradebook = (function () {
           );
         });
         _undoSaved(keyUndo);
-        focused = _redrawCompetencyCell(focused);
+        focused = /** @type {HTMLElement | null} */ (_redrawCompetencyCell(focused));
         table = document.querySelector('.gb-table');
       }
       if (focused && table) kbAdvanceDown(table, focused);
@@ -3859,6 +3928,7 @@ window.PageGradebook = (function () {
         var assess = getAssessments(state.activeCourse).find(function (a) {
           return a.id === aid;
         });
+        /** @type {GradebookScoreUndo | null} */
         var clearUndo = null;
         if (focused.dataset.pts === '1') {
           clearUndo = _pushUndo(state.activeCourse, sid, aid, assess ? scoreTagIds(assess, state.activeCourse) : []);
@@ -4087,7 +4157,9 @@ window.PageGradebook = (function () {
     return true;
   }
   function _focusColhead(label) {
-    document.querySelectorAll('#gb-colheads .gb-grid-colhead-label[tabindex="0"]').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#gb-colheads .gb-grid-colhead-label[tabindex="0"]')
+    ).forEach(function (el) {
       if (el !== label) el.tabIndex = -1;
     });
     label.tabIndex = 0;
@@ -4274,9 +4346,10 @@ window.PageGradebook = (function () {
         state._toReturnOnly = show === 'toreturn' && was !== show;
         state._questionsOnly = show === 'questions' && was !== show;
         render();
-        var again =
+        var again = /** @type {HTMLElement | null} */ (
           document.querySelector('.atb-show [data-show="' + show + '"]') ||
-          document.querySelector('.atb-show [data-show="all"]');
+            document.querySelector('.atb-show [data-show="all"]')
+        );
         if (again) again.focus({ preventScroll: true });
       },
       // A Competencies header's Return N Graded.
@@ -4367,11 +4440,11 @@ window.PageGradebook = (function () {
     state._tipSource = null;
 
     // For gradebook.css: the grid fills the page and #main does not scroll.
-    document.getElementById('main').classList.add('page-gradebook');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.add('page-gradebook');
     // No sidebar for gradebook
-    document.getElementById('page-layout').classList.add('sidebar-hidden');
-    document.getElementById('sidebar-mount').style.display = 'none';
-    var _sidebarToggle = document.querySelector('[data-action="toggleSidebar"]');
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.add('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = 'none';
+    var _sidebarToggle = /** @type {HTMLElement | null} */ (document.querySelector('[data-action="toggleSidebar"]'));
     if (_sidebarToggle) _sidebarToggle.style.display = 'none';
 
     window._pageSwitchCourse = switchCourse;
@@ -4384,7 +4457,7 @@ window.PageGradebook = (function () {
         return {
           beforeOpen: _hideTip,
           grade: function (aid) {
-            var firstRow = document.querySelector('#gb-data tr[data-sid]');
+            var firstRow = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data tr[data-sid]'));
             if (firstRow) openGrader(firstRow.dataset.sid, aid);
           },
           onChange: function () {
@@ -4454,7 +4527,7 @@ window.PageGradebook = (function () {
     render();
 
     requestAnimationFrame(function () {
-      document.getElementById('main').scrollTop = 0;
+      /** @type {HTMLElement} */ (document.getElementById('main')).scrollTop = 0;
     });
   }
 
@@ -4480,7 +4553,7 @@ window.PageGradebook = (function () {
       gbTip.className = '';
     }
     state._tipSource = null;
-    document.getElementById('main').classList.remove('page-gradebook');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.remove('page-gradebook');
     delete window._pageSwitchCourse;
   }
 
