@@ -37,7 +37,7 @@ async function ipad(browser, width, height) {
 }
 
 /* Demo Mode on the Assignments page; `before` runs on the page before Assignments opens (a view to remember). */
-async function openDemo(page, before) {
+async function openDemo(page, before, arg) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
@@ -45,7 +45,7 @@ async function openDemo(page, before) {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0;
   });
-  if (before) await page.evaluate(before);
+  if (before) await page.evaluate(before, arg);
   await page.goto('/assignments');
   await expect(page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)')).toHaveCount(1);
 }
@@ -169,13 +169,21 @@ test.describe('the first draw and the window', () => {
       test(`at ${w} wide, opened in ${view}: the ${want} from the first draw, never the other`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: 800 });
         await recordControls(page);
-        await openDemo(page, v => {
-          if (v === 'calendar') localStorage.setItem('fv-assign-calendar', '1');
-          if (v === 'bulk') localStorage.setItem('fv-assign-view', 'list');
-        });
-        await page.evaluate(() => (window.__controls = []));
+        await openDemo(
+          page,
+          v => {
+            if (v === 'calendar') localStorage.setItem('fv-assign-calendar', '1');
+            if (v === 'bulk') localStorage.setItem('fv-assign-view', 'list');
+          },
+          view,
+        );
         await page.reload();
         await expect(page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)')).toHaveCount(1);
+        await expect(
+          page
+            .locator('#main ' + (view === 'calendar' ? '.acal-page' : view === 'bulk' ? '.alv-page' : '.assess-card'))
+            .first(),
+        ).toBeVisible();
         await page.waitForTimeout(300);
         expect(await page.evaluate(() => window.__controls)).toEqual([want]);
       });
@@ -299,19 +307,25 @@ test.describe('the switch', () => {
     await expect(tab('assess')).toBeFocused();
   });
 
-  test('a click moves nothing beside it: Search stays where it was in every view', async ({ page }) => {
+  test('changing view moves the switch’s width under 2 px, and its place only with the class picker', async ({
+    page,
+  }) => {
     await openDemo(page);
-    const at = async () => {
-      const s = await page.locator('.assess-toolbar .atb-views').boundingBox();
-      return Math.round(s.x);
+    const box = async () => {
+      const r = await page.locator('.assess-toolbar .atb-views').boundingBox();
+      return { x: Math.round(r.x), w: r.width };
     };
-    const first = await at();
+    const seen = { assess: await box() };
     for (const v of ['calendar', 'bulk', 'assess']) {
       await openView(page, v);
-      // The switch keeps its place; the class picker before it shows only where the student list is hidden.
-      const x = await at();
-      if (v === 'assess') expect(x).toBe(first);
+      const now = await box();
+      // Its labels hold no room for their bold (so it fits beside Show at 1366; the decision), so its width moves
+      // by the bold's difference, never more; where it sits changes only as the class picker comes and goes.
+      expect(Math.abs(now.w - seen.assess.w), v).toBeLessThan(2);
+      if (seen[v]) expect(now.x, v).toBe(seen[v].x);
+      seen[v] = now;
     }
+    expect(seen.bulk.x).toBe(seen.calendar.x);
   });
 });
 
