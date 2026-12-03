@@ -332,8 +332,30 @@
     return Math.max(0, Array.prototype.indexOf.call(photos, at.sheet));
   }
 
+  /* A page's picture goes in. Until it has loaded the surface is a grey box
+     and the <img> stays hidden, so the browser's broken-picture icon and the
+     alt text never show while it comes (grader.css, .is-loaded; called from assign-grader-work.js). A picture
+     loaded before is shown at once when the pane is drawn again. */
+  function showPage(surface, img, url, loaded, pic) {
+    if (loaded) surface.classList.add('is-loaded');
+    if (img.getAttribute('src') === url && img.complete && img.naturalWidth) {
+      surface.classList.add('is-loaded');
+      return;
+    }
+    img.addEventListener(
+      'load',
+      function () {
+        surface.classList.add('is-loaded');
+        if (pic) pic.loaded = true;
+      },
+      { once: true },
+    );
+    if (img.getAttribute('src') !== url) img.src = url;
+  }
+
   return {
     fresh: fresh,
+    showPage: showPage,
     fitSaved: fitSaved,
     fitOf: fitOf,
     grid: grid,
