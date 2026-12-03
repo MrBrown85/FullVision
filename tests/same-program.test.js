@@ -1,6 +1,7 @@
 /**
  * scripts/split/same-program.mjs: the proof that a type-check pull request
- * changed no running code (docs/plans/typecheck-rest-plan.md, rule 1). A
+ * changed no running code and silenced nothing (docs/plans/typecheck-rest-plan.md,
+ * rules 1 and 4). A
  * proof that passes a changed program is worse than none, so most of these
  * cases are changes it must catch. Each is a pair: the file before, the file
  * after.
@@ -10,7 +11,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { compare, kindOf, noRunningCode, prove, proveChanges } from '../scripts/split/same-program.mjs';
+import {
+  compare,
+  kindOf,
+  listProblem,
+  noRunningCode,
+  prove,
+  proveChanges,
+  silencing,
+  sizeProblem,
+} from '../scripts/split/same-program.mjs';
+import { lineCount } from '../scripts/size-limits.mjs';
 
 const BASE = `'use strict';
 window.Thing = (function () {
@@ -173,7 +184,7 @@ describe('same-program: what fails', () => {
     });
   }
   it('names the old and new line of the first difference', () => {
-    expect(compare(BASE, BASE.replace("'none'", "'None'"))).toMatch(/^old line 5, new line 5: /);
+    expect(compare(BASE, BASE.replace("'none'", "'None'"))).toMatch(/^read as a script, old line 5, new line 5: /);
   });
   it('a module where a script was', () => {
     expect(compare('var a = 1;\n', 'export var a = 1;\n')).not.toBeNull();
@@ -193,6 +204,159 @@ describe('same-program: new and deleted files', () => {
   });
 });
 
+describe('same-program: script or module (review finding 1)', () => {
+  it('an HTML comment cannot make the new file a module to pass', () => {
+    // As a script, `<!--b) f();` hides the rest of the line: the new file
+    // is a SyntaxError in a <script> tag.
+    expect(compare('if (a < !--b) f();\ng();', 'if (a <!--b) f();\ng();', 'teacher/x.js')).toMatch(
+      /does not parse as a script, as the old one did/,
+    );
+    expect(
+      compare(
+        'function boot(){ start(); }\nboot();\nvar ok = n < !--m;',
+        'function boot(){ start(); }\nboot();\nvar ok = n <!--m;',
+        'teacher/x.js',
+      ),
+    ).toMatch(/read as a script/);
+  });
+  it('a file that parses both ways is compared both ways', () => {
+    // Same as a script (`<!-- b` is a comment there), different as a module.
+    expect(compare('x = a\n;', 'x = a <!-- b\n;')).toMatch(/read as a module/);
+    // `-->` at the start of a line is a comment in a script and an error in a module.
+    expect(compare('f();\n', 'f();\n--> g();\n')).toMatch(/does not parse as a module, as the old one did/);
+    expect(compare('x = (a-- > b);', 'x = (a\n-->b);')).not.toBeNull();
+  });
+  it('a script-only file stays a script', () => {
+    // `var await` parses only as a script.
+    expect(compare('var await = 1;\n', '// @ts-check\nvar await = 1;\n')).toBeNull();
+    expect(compare('var await = 1;\n', 'var await = 2;\n')).toMatch(/1 became 2/);
+  });
+  it('a module-only .js file is compared as a module', () => {
+    const mod = 'import x from "y";\nx();\n';
+    expect(compare(mod, '// @ts-check\n' + mod)).toBeNull();
+    expect(compare(mod, mod.replace('x();', 'x(1);'))).not.toBeNull();
+  });
+  it('a new .js file must have nothing in it either way', () => {
+    expect(noRunningCode('// @ts-check\n')).toBe(true);
+    expect(noRunningCode('<!-- a comment in a script only\n')).toBe(false);
+    expect(noRunningCode('export {};\n')).toBe(false);
+  });
+});
+
+describe('same-program: rule 4, no silencing (review finding 3)', () => {
+  it('passes a line moved, and casts to a real type', () => {
+    expect(silencing('teacher/a.js', BASE, '// @ts-check\n' + BASE)).toBeNull();
+    expect(silencing('teacher/a.js', 'a();\n// x\n', '// x\na();\n')).toBeNull();
+    expect(silencing('teacher/a.js', BASE, BASE + '/** @type {HTMLElement} */\n')).toBeNull();
+  });
+  for (const marker of ['// @ts-nocheck', '// @ts-ignore', '// @ts-expect-error', '/** @ts-ignore */']) {
+    it(`fails on an added ${marker}, in a .js or a .d.ts file`, () => {
+      expect(silencing('teacher/a.js', BASE, marker + '\n' + BASE)).toMatch(/no silencing/);
+      expect(silencing('types/globals/a.d.ts', 'declare var A: any;\n', marker + '\ndeclare var A: any;\n')).toMatch(
+        /no silencing/,
+      );
+    });
+  }
+  it('fails when a // @ts-check line is taken away', () => {
+    expect(silencing('teacher/a.js', '// @ts-check\n' + BASE, BASE)).toMatch(/takes away its \/\/ @ts-check/);
+    expect(silencing('teacher/a.js', '// @ts-check\n' + BASE, '/* x */\n// @ts-check\n' + BASE)).toMatch(/takes away/);
+  });
+  for (const cast of [
+    '/** @type {any} */ (x)',
+    '/** @type { any } */ (x)',
+    '/** @type {*} */ (x)',
+    '/** @type {?} */ (x)',
+  ]) {
+    it(`fails on an added ${cast}`, () => {
+      expect(silencing('teacher/a.js', 'f(x);\n', `f(${cast});\n`)).toMatch(/cast or type of any/);
+    });
+  }
+  it('fails on an added @type {any} on a declaration, and lets any stand in a .d.ts', () => {
+    expect(silencing('teacher/a.js', 'var a;\n', '/** @type {any} */\nvar a;\n')).toMatch(/type of any/);
+    expect(silencing('types/globals/a.d.ts', '', 'declare var A: any;\n')).toBeNull();
+  });
+  it('lets an @type {any} that was already there stay', () => {
+    const src = 'f(/** @type {any} */ (x));\n';
+    expect(silencing('teacher/a.js', src, '// @ts-check\n' + src)).toBeNull();
+  });
+  it('proveChanges fails a same program that adds silencing', () => {
+    const r = proveChanges([{ file: 'teacher/a.js', status: 'M' }], (f, side) =>
+      side === 'before' ? BASE : '// @ts-nocheck\n' + BASE,
+    );
+    expect(r.ok).toBe(false);
+    expect(r.results[0].problem).toMatch(/@ts-nocheck/);
+  });
+});
+
+describe('same-program: lane lists only shrink (review finding 3)', () => {
+  const list = (...files) => JSON.stringify({ lane: 'Phone', notYetChecked: files });
+  it('passes a list that loses entries, or is unchanged', () => {
+    expect(listProblem(list('a.js', 'b.js'), list('b.js'))).toBeNull();
+    expect(listProblem(list('a.js'), list())).toBeNull();
+    expect(listProblem(list('a.js'), list('a.js'))).toBeNull();
+  });
+  it('fails a list that gains an entry, even while losing another', () => {
+    expect(listProblem(list('a.js'), list('a.js', 'c.js'))).toMatch(/gains c\.js/);
+    expect(listProblem(list('a.js'), list('c.js'))).toMatch(/gains c\.js/);
+  });
+  it('fails a new list, a deleted list that named files, and a list that is not one', () => {
+    expect(listProblem(null, list())).toMatch(/new lane list/);
+    expect(listProblem(list('a.js'), null)).toMatch(/still named 1 files/);
+    expect(listProblem(list(), null)).toBeNull();
+    expect(listProblem(list('a.js'), '{"notYetChecked": "a.js"}')).toMatch(/not a list/);
+    expect(listProblem(list('a.js'), 'not json')).toMatch(/not a list/);
+  });
+});
+
+describe('same-program: size limits follow a proved file (review finding 4)', () => {
+  const src = '// @ts-check\n' + BASE;
+  const lines = lineCount(src);
+  const limit = n => JSON.stringify({ lines: n });
+  const file = 'tests/size-baseline/teacher/a.js.json';
+  it('passes a limit raised to what the file measures now', () => {
+    expect(sizeProblem(file, limit(lines - 1), limit(lines), src)).toBeNull();
+  });
+  it('fails a limit raised past what the file measures', () => {
+    expect(sizeProblem(file, limit(lines - 1), limit(lines + 1), src)).toMatch(/but teacher\/a\.js has/);
+  });
+  it('fails when its file is not a proved part of the change', () => {
+    expect(sizeProblem(file, limit(lines - 1), limit(lines), null)).toMatch(/not in this change/);
+  });
+  it('fails a new limit, a limit taken away, and a change to anything but the numbers', () => {
+    expect(sizeProblem(file, null, limit(lines), src)).toMatch(/new size limit/);
+    expect(sizeProblem(file, limit(lines), null, src)).toMatch(/taken away/);
+    expect(sizeProblem(file, limit(lines), JSON.stringify({ lines, note: 'x' }), src)).toMatch(/more than/);
+  });
+  it('a function limit must be what the function measures', () => {
+    const body = Array.from({ length: 60 }, (_, i) => `  x${i}();`).join('\n');
+    const code = `function big() {\n${body}\n}\n`;
+    const after = `function big() {\n  // a comment\n${body}\n}\n`;
+    const fns = n => JSON.stringify({ functions: { big: n } });
+    expect(sizeProblem(file, fns(62), fns(63), after)).toBeNull();
+    expect(sizeProblem(file, fns(62), fns(70), after)).toMatch(/"big" is 70, but measures 63/);
+    expect(compare(code, after)).toBeNull();
+  });
+  it('proveChanges checks the limit against the proved file, and fails it when the file is not proved', () => {
+    const files = {
+      'teacher/a.js': { before: BASE, after: src },
+      [file]: { before: limit(lines - 1), after: limit(lines) },
+    };
+    const read = (f, side) => files[f][side];
+    expect(
+      proveChanges(
+        Object.keys(files).map(f => ({ file: f, status: 'M' })),
+        read,
+      ).ok,
+    ).toBe(true);
+    files['teacher/a.js'].after = BASE.replace('* 2', '* 3');
+    const r = proveChanges(
+      Object.keys(files).map(f => ({ file: f, status: 'M' })),
+      read,
+    );
+    expect(r.results.find(x => x.file === file).problem).toMatch(/not in this change, proved/);
+  });
+});
+
 describe('same-program: which changed files it can prove', () => {
   it('sorts each path', () => {
     expect(kindOf('teacher/ui.js')).toBe('js');
@@ -202,6 +366,8 @@ describe('same-program: which changed files it can prove', () => {
     expect(kindOf('scripts/typecheck-ratchet/phone.json')).toBe('list');
     expect(kindOf('docs/status/type-check-the-rest.md')).toBe('document');
     expect(kindOf('tests/size-baseline/teacher/ui.js.json')).toBe('size limit');
+    expect(kindOf('sw.js')).toBe('protected');
+    expect(kindOf('shared/constants.js')).toBe('protected');
     for (const other of [
       'teacher/app.html',
       'teacher/styles.css',
@@ -214,11 +380,15 @@ describe('same-program: which changed files it can prove', () => {
       'types/globals/teacher/ui.ts',
       'migrations/20261202_x.sql',
       'tests/size-baseline/teacher/ui.json',
-      'tests/same-program.test.js'.replace('.js', '.json'),
+      // review finding 5: a .d.ts outside types/ is not read as declarations
+      'teacher/ui.d.ts',
+      'tests/fixtures/x.d.ts',
+      'types/x.d.mts',
     ])
       expect(kindOf(other), other).toBe('other');
   });
 
+  const list = (...f) => JSON.stringify({ lane: 'Phone', notYetChecked: f });
   const files = {
     'teacher/a.js': { before: BASE, after: '// @ts-check\n' + BASE },
     'teacher/b.js': { before: BASE, after: BASE.replace('* 2', '* 3') },
@@ -226,14 +396,18 @@ describe('same-program: which changed files it can prove', () => {
     'teacher/new-code.js': { before: null, after: 'window.X = 1;\n' },
     'teacher/gone-code.js': { before: 'window.X = 1;\n', after: null },
     'types/globals/teacher/a.d.ts': { before: null, after: 'declare var A: any;\n' },
-    'scripts/typecheck-ratchet/phone.json': { before: '{}', after: '{}' },
+    'scripts/typecheck-ratchet/phone.json': { before: list('teacher/a.js'), after: list() },
     'docs/status/x.md': { before: 'a', after: 'b' },
     'teacher/app.html': { before: '<p>', after: '<p>!' },
+    'sw.js': { before: 'self.x = 1;\n', after: '// @ts-check\nself.x = 1;\n' },
+    'shared/constants.js': { before: 'var A = 1;\n', after: '/** @type {number} */\nvar A = 1;\n' },
+    'teacher/link.js': { before: null, after: 'x', special: 'a symbolic link' },
   };
   const read = (file, side) => files[file][side];
   const change = file => ({
     file,
     status: files[file].before === null ? 'A' : files[file].after === null ? 'D' : 'M',
+    special: files[file].special || null,
   });
 
   it('passes declarations, lane lists, documents, comments and a comment-only new file', () => {
@@ -251,53 +425,70 @@ describe('same-program: which changed files it can prove', () => {
     expect(r.ok).toBe(true);
   });
 
-  it('fails on a changed program, a new or deleted file with code, and any other file', () => {
+  it('fails on a changed program, a new or deleted file with code, sw.js, constants.js, a link and any other file', () => {
     const r = proveChanges(Object.keys(files).map(change), read);
     expect(r.ok).toBe(false);
     const failed = Object.fromEntries(r.results.filter(x => x.problem).map(x => [x.file, x.problem]));
     expect(Object.keys(failed).sort()).toEqual([
+      'shared/constants.js',
+      'sw.js',
       'teacher/app.html',
       'teacher/b.js',
       'teacher/gone-code.js',
+      'teacher/link.js',
       'teacher/new-code.js',
     ]);
     expect(failed['teacher/b.js']).toMatch(/^not the same program: .*2 became 3/);
     expect(failed['teacher/new-code.js']).toMatch(/^a new file with running code/);
     expect(failed['teacher/gone-code.js']).toMatch(/^a deleted file that held running code/);
     expect(failed['teacher/app.html']).toMatch(/cannot cover it/);
+    // review finding 7: the build reads these as text
+    expect(failed['sw.js']).toMatch(/build rewrites sw\.js/);
+    expect(failed['shared/constants.js']).toMatch(/KEYBOARD_SHORTCUTS/);
+    expect(failed['teacher/link.js']).toMatch(/symbolic link/);
   });
 });
 
-describe('same-program --prove against a real git history', () => {
+describe('same-program --prove against a real git history (review finding 2)', () => {
   const g = (cwd, ...args) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
       cwd,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+  const write = (dir, file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  };
 
   function repo() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'same-program-'));
     g(dir, 'init', '-q', '-b', 'main');
-    fs.mkdirSync(path.join(dir, 'teacher'));
-    fs.writeFileSync(path.join(dir, 'teacher/a.js'), BASE);
-    fs.writeFileSync(path.join(dir, 'teacher/b.js'), BASE);
-    fs.writeFileSync(path.join(dir, '.gitignore'), 'ignored.js\n');
+    write(dir, 'teacher/a.js', BASE);
+    write(dir, 'teacher/b.js', BASE);
+    write(dir, '.gitignore', 'ignored.js\n');
     g(dir, 'add', '-A');
     g(dir, 'commit', '-q', '-m', 'base');
     g(dir, 'checkout', '-q', '-b', 'work');
     return dir;
   }
-
-  it('reads committed, uncommitted and untracked changes, and passes comments', () => {
+  const inRepo = fn => {
     const dir = repo();
     try {
-      fs.writeFileSync(path.join(dir, 'teacher/a.js'), '// @ts-check\n' + BASE);
-      g(dir, 'commit', '-q', '-am', 'check a');
-      fs.writeFileSync(path.join(dir, 'teacher/b.js'), '// @ts-check\n' + BASE);
-      fs.mkdirSync(path.join(dir, 'types'));
-      fs.writeFileSync(path.join(dir, 'types/b.d.ts'), 'declare var B: any;\n');
-      fs.writeFileSync(path.join(dir, 'ignored.js'), 'window.Y = 1;\n');
+      fn(dir);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('proves the commit, ignoring gitignored files', () =>
+    inRepo(dir => {
+      write(dir, 'teacher/a.js', '// @ts-check\n' + BASE);
+      write(dir, 'teacher/b.js', '// @ts-check\n' + BASE);
+      write(dir, 'types/b.d.ts', 'declare var B: any;\n');
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-q', '-m', 'check');
+      write(dir, 'ignored.js', 'window.Y = 1;\n');
       const r = prove(dir, 'main');
       expect(r.results.map(x => [x.file, x.kind, x.problem])).toEqual([
         ['teacher/a.js', 'js', null],
@@ -305,18 +496,28 @@ describe('same-program --prove against a real git history', () => {
         ['types/b.d.ts', 'declarations', null],
       ]);
       expect(r.ok).toBe(true);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    }));
 
-  it('catches a change made in an earlier commit, an untracked file with code and a deleted file', () => {
-    const dir = repo();
-    try {
-      fs.writeFileSync(path.join(dir, 'teacher/a.js'), BASE.replace('* 2', '* 3'));
+  it('refuses a working tree with an uncommitted change or an untracked file', () =>
+    inRepo(dir => {
+      // The commit changes a number; an uncommitted edit puts it back.
+      write(dir, 'teacher/a.js', BASE.replace('* 2', '* 3'));
       g(dir, 'commit', '-q', '-am', 'change a');
-      fs.writeFileSync(path.join(dir, 'teacher/c.js'), 'window.C = 1;\n');
+      write(dir, 'teacher/a.js', BASE);
+      expect(() => prove(dir, 'main')).toThrow(/not committed/);
+      g(dir, 'checkout', '-q', '--', 'teacher/a.js');
+      write(dir, 'teacher/c.js', '// a note\n');
+      expect(() => prove(dir, 'main')).toThrow(/not committed/);
+    }));
+
+  it('catches a change in an earlier commit, a new file with code and a deleted file', () =>
+    inRepo(dir => {
+      write(dir, 'teacher/a.js', BASE.replace('* 2', '* 3'));
+      g(dir, 'commit', '-q', '-am', 'change a');
+      write(dir, 'teacher/c.js', 'window.C = 1;\n');
       fs.rmSync(path.join(dir, 'teacher/b.js'));
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-q', '-m', 'more');
       const r = prove(dir, 'main');
       expect(r.ok).toBe(false);
       expect(r.results.filter(x => x.problem).map(x => x.file)).toEqual([
@@ -324,25 +525,41 @@ describe('same-program --prove against a real git history', () => {
         'teacher/b.js',
         'teacher/c.js',
       ]);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    }));
 
-  it('compares with where the branch left the ref, not with what the ref holds now', () => {
-    const dir = repo();
-    try {
-      // main moves on after the branch was cut; the branch only adds a comment.
+  it('fails a symbolic link, whatever it points at', () =>
+    inRepo(dir => {
+      write(dir, 'secret.txt', 'window.Z = 1;\n');
+      fs.symlinkSync('../secret.txt', path.join(dir, 'teacher/link.js'));
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-q', '-m', 'link');
+      const r = prove(dir, 'main');
+      const link = r.results.find(x => x.file === 'teacher/link.js');
+      expect(link.problem).toMatch(/symbolic link/);
+      expect(r.ok).toBe(false);
+    }));
+
+  it('proves another commit with --head', () =>
+    inRepo(dir => {
+      write(dir, 'teacher/a.js', '// @ts-check\n' + BASE);
+      g(dir, 'commit', '-q', '-am', 'check a');
+      const good = g(dir, 'rev-parse', 'HEAD').trim();
+      write(dir, 'teacher/a.js', BASE.replace('* 2', '* 3'));
+      g(dir, 'commit', '-q', '-am', 'change a');
+      expect(prove(dir, 'main').ok).toBe(false);
+      expect(prove(dir, 'main', good).ok).toBe(true);
+    }));
+
+  it('compares with where the branch left the ref, not with what the ref holds now', () =>
+    inRepo(dir => {
       g(dir, 'checkout', '-q', 'main');
-      fs.writeFileSync(path.join(dir, 'teacher/b.js'), BASE.replace('* 2', '* 5'));
+      write(dir, 'teacher/b.js', BASE.replace('* 2', '* 5'));
       g(dir, 'commit', '-q', '-am', 'main moves');
       g(dir, 'checkout', '-q', 'work');
-      fs.writeFileSync(path.join(dir, 'teacher/a.js'), '// @ts-check\n' + BASE);
+      write(dir, 'teacher/a.js', '// @ts-check\n' + BASE);
+      g(dir, 'commit', '-q', '-am', 'check a');
       const r = prove(dir, 'main');
       expect(r.results.map(x => x.file)).toEqual(['teacher/a.js']);
       expect(r.ok).toBe(true);
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
+    }));
 });
