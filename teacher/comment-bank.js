@@ -16,6 +16,11 @@
 window.CommentBank = (function () {
   'use strict';
 
+  /* What this file holds while its page is open: every variable that is
+     assigned again as the teacher works. One object, so a part of this
+     file that moves to its own file can be handed it once. */
+  var state = {};
+
   /* What the comment says about a student is read in the set of scores the
      Term Questionnaire uses (teacher/report-scores.js): the three functions
      that read grades run inside ReportScores.withReportScores every time
@@ -1215,16 +1220,16 @@ window.CommentBank = (function () {
   }
   /* Starts loading shared/bank-sets.js once, after the page is up: Generate
      uses the cluster wording until it lands. */
-  var _setsLoading = false;
+  state._setsLoading = false;
   function loadSets() {
-    if (_setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
+    if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
     if (typeof document === 'undefined' || !document.head || !document.createElement) return;
-    _setsLoading = true;
+    state._setsLoading = true;
     var el = document.createElement('script');
     el.src = '/shared/bank-sets.js';
     el.async = true;
     el.onerror = function () {
-      _setsLoading = false;
+      state._setsLoading = false;
     };
     document.head.appendChild(el);
   }
@@ -5743,7 +5748,7 @@ window.CommentBank = (function () {
     // A course set's own sentence for the strength or the home line comes
     // first (Colin, Nov 4: the student's own competency's wording first),
     // until a classmate has it: then it takes its turn with the others.
-    if (s.specific && !(_usageNow[s.id] > 0)) n += s.specific;
+    if (s.specific && !(state._usageNow[s.id] > 0)) n += s.specific;
     // Two for a story, so a frame written for the student's story comes
     // before one written for the strongest skill (`when.strongSkill`, bank
     // n6xx-n7xx), which comes before a general one.
@@ -6015,13 +6020,13 @@ window.CommentBank = (function () {
   var SHOW_TWICE = /\bshow(?:s|n|ing)?\b.*\bshow(?:s|n|ing)?\b/i;
   /* One pass of the draft over the steps in `seq`. usage: { sentence id:
      classmates } (classUsage()); exclude: { sentence id: true }. */
-  var _usageNow = {};
+  state._usageNow = {};
   function _compose(ctx, bank, seq, kept, seed, usage, exclude) {
-    _usageNow = usage || {};
+    state._usageNow = usage || {};
     try {
       return _composeNow(ctx, bank, seq, kept, seed, usage, exclude);
     } finally {
-      _usageNow = {};
+      state._usageNow = {};
     }
   }
   function _composeNow(ctx, bank, seq, kept, seed, usage, exclude) {
@@ -8297,11 +8302,11 @@ window.CommentBank = (function () {
      rather than on every page. Resolves true once COMMENT_BANK exists, false
      if it couldn't be loaded. The teacher's own sentences are installed into
      it as soon as it arrives. sw.js still precaches it for offline use. */
-  var _bankLoading = null;
+  state._bankLoading = null;
   function loadBank() {
     if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
-    if (_bankLoading) return _bankLoading;
-    _bankLoading = new Promise(function (resolve) {
+    if (state._bankLoading) return state._bankLoading;
+    state._bankLoading = new Promise(function (resolve) {
       var s = document.createElement('script');
       s.src = '/shared/comment-bank.js';
       s.onload = function () {
@@ -8309,12 +8314,12 @@ window.CommentBank = (function () {
         resolve(typeof COMMENT_BANK !== 'undefined');
       };
       s.onerror = function () {
-        _bankLoading = null;
+        state._bankLoading = null;
         resolve(false);
       };
       document.head.appendChild(s);
     });
-    return _bankLoading;
+    return state._bankLoading;
   }
 
   return {

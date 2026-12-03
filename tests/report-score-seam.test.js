@@ -195,7 +195,17 @@ function doorsOf(source) {
     const wrapsVar =
       statement.type === 'VariableDeclaration' &&
       statement.declarations.every(d => d.init && d.init.type === 'CallExpression');
-    if (!statement.directive && !helper && !wraps && !wrapsVar) break;
+    // The one line that gathers a file's changing variables (`var state = {};`) runs nothing.
+    const gathered =
+      statement.type === 'VariableDeclaration' &&
+      statement.declarations.every(
+        d =>
+          /^(state|pageState)$/.test(d.id.name) &&
+          d.init &&
+          d.init.type === 'ObjectExpression' &&
+          d.init.properties.length === 0,
+      );
+    if (!statement.directive && !helper && !wraps && !wrapsVar && !gathered) break;
     firstLines.add(statement);
   }
   const scopedSurface = call =>
@@ -452,18 +462,22 @@ describe('report files read scores only through ReportScores', () => {
     [
       'teacher/report-questionnaire.js',
       '_factsCache',
-      "var key = _activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();",
+      "var key = pageState._activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();",
     ],
     [
       'teacher/report-questionnaire.js',
       '_staleCache',
       "var key = cid + '|' + student.id + '|' + termId + '|' + _scoreSetKey();",
     ],
-    ['teacher/report-questionnaire.js', '_claimCache (read)', "var hit = _claimCache[key + '|' + _scoreSetKey()];"],
+    [
+      'teacher/report-questionnaire.js',
+      '_claimCache (read)',
+      "var hit = pageState._claimCache[key + '|' + _scoreSetKey()];",
+    ],
     [
       'teacher/report-questionnaire.js',
       '_claimCache (kept)',
-      "_claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };",
+      "pageState._claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };",
     ],
     ['teacher/report-questionnaire.js', '_shared', "var key = cid + '|' + termId + '|' + _scoreSetKey();"],
     [
@@ -474,13 +488,17 @@ describe('report files read scores only through ReportScores', () => {
     [
       'teacher/page-reports.js',
       '_classFit',
-      "return [activeCourse, ctx.termId, reportPaper, form, _reportSet(), _day()].join('|');",
+      "return [pageState.activeCourse, ctx.termId, pageState.reportPaper, form, _reportSet(), _day()].join('|');",
     ],
-    ['teacher/page-reports.js', '_lastSummary (kept)', '_lastSummary = summary;\n    _lastSummarySet = _reportSet();'],
+    [
+      'teacher/page-reports.js',
+      '_lastSummary (kept)',
+      'pageState._lastSummary = summary;\n    pageState._lastSummarySet = _reportSet();',
+    ],
     [
       'teacher/page-reports.js',
       '_lastSummary (read)',
-      'var s = (_lastSummarySet === _reportSet() && _lastSummary) || {',
+      'var s = (pageState._lastSummarySet === _reportSet() && pageState._lastSummary) || {',
     ],
     ['teacher/page-reports.js', 'the set in those keys', "return ReportScores.reportScoreSet('progress');"],
   ])('%s keys %s by the set of scores', (file, what, text) => {
