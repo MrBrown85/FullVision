@@ -127,7 +127,11 @@ const SIZES = [
   { name: 'a small window, 910 × 427', w: 910, h: 427, resize: true, page: ['icon', 1], wide: ['icon', 2] },
   { name: 'a window 1093 wide', w: 1093, h: 800, page: ['icon', 1], wide: ['icon', 2] },
   { name: 'iPad Pro 13 on its side', w: 1376, h: 1032, ipad: true, page: ['button', 1], wide: ['button', 1] },
-  { name: 'iPad mini on its side', w: 1133, h: 744, ipad: true, page: ['button', 1], wide: ['icon', 1] },
+  // In the page's font this size has 15 px to spare for the named button on a Mac (and in Safari, which draws text
+  // the same way); the named button comes at 1118. GitHub's Linux Chromium draws the same text a few percent wider
+  // (Show alone is 9 px wider there), so it gets the icon. Either is right for the text as drawn; what must hold
+  // on every machine is the rest: the same control in all three views, Assess on one row, Search at its floor.
+  { name: 'iPad mini on its side', w: 1133, h: 744, ipad: true, page: [['button', 'icon'], 1], wide: ['icon', 1] },
   { name: 'iPad Pro 11 on its side', w: 1210, h: 834, ipad: true, page: ['button', 1], wide: ['icon', 1] },
   { name: 'iPad mini upright', w: 744, h: 1133, ipad: true, page: ['icon', 2], wide: ['icon', 2] },
   { name: 'iPad Air upright', w: 834, h: 1210, ipad: true, page: ['icon', 2], wide: ['icon', 2] },
@@ -148,8 +152,10 @@ for (const size of SIZES)
         if (size.resize) await page.setViewportSize({ width: size.w, height: size.h });
         expect(await page.evaluate(() => document.documentElement.classList.contains('fv-tablet'))).toBe(!!size.ipad);
         await font(page, which);
-        const [control, rows] = size[which];
+        const [want, rows] = size[which];
         const views = await everyView(page);
+        const control = views.assess.control;
+        expect([].concat(want)).toContain(control);
         expect(views.assess.shows).toBe(5);
         for (const [view, t] of Object.entries(views)) {
           expect(t.control, view).toBe(control);
