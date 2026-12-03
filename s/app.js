@@ -48,6 +48,11 @@
 (function () {
   'use strict';
 
+  /* What this file holds while its page is open: every variable that is
+     assigned again as the teacher works. One object, so a part of this
+     file that moves to its own file can be handed it once. */
+  var pageState = {};
+
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
   var MESSAGES = StudentPage.MESSAGES;
@@ -66,7 +71,7 @@
   var sizeClasses = StudentSettings.apply;
 
   // The page's state: student.js's own, handed over by share.
-  var S = null;
+  pageState.S = null;
 
   var TITLE = 'Student Page';
 
@@ -92,7 +97,7 @@
      the start, which signs the student out first (Colin, Nov 9). So the
      code is typed, or on a Chromebook scanned with this page's camera. */
   function renderCardStart(state) {
-    var add = !!adding;
+    var add = !!pageState.adding;
     return (
       '<main class="sp-main sp-main-center sp-card-start' +
       (add ? ' sp-card-add' : '') +
@@ -167,11 +172,11 @@
   var CAMERA_FAILED = 'The camera didn’t open. Type the code on your card instead.';
   var SCAN_EVERY_MS = 250;
   // The camera that is on: { stream, timer }. Null when it is off.
-  var scanning = null;
+  pageState.scanning = null;
 
   function stopCamera() {
-    var s = scanning;
-    scanning = null;
+    var s = pageState.scanning;
+    pageState.scanning = null;
     if (!s) return;
     if (s.timer) clearTimeout(s.timer);
     if (s.stream && typeof s.stream.getTracks === 'function') {
@@ -184,9 +189,9 @@
   // Back to the code box, saying `message` if there is one.
   function cameraOff(message) {
     stopCamera();
-    S.screen = 'cardstart';
-    S.message = message || '';
-    S.calm = false;
+    pageState.S.screen = 'cardstart';
+    pageState.S.message = message || '';
+    pageState.S.calm = false;
     paint('#sp-code');
   }
 
@@ -206,9 +211,9 @@
   function startCamera() {
     stopCamera();
     var mine = { stream: null, timer: 0 };
-    scanning = mine;
-    S.message = '';
-    S.screen = 'cardscan';
+    pageState.scanning = mine;
+    pageState.S.message = '';
+    pageState.S.screen = 'cardscan';
     paint('.sp-big');
     var detector;
     try {
@@ -219,7 +224,7 @@
     }
     return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then(
       function (stream) {
-        if (scanning !== mine || S.screen !== 'cardscan') {
+        if (pageState.scanning !== mine || pageState.S.screen !== 'cardscan') {
           stream.getTracks().forEach(function (t) {
             t.stop();
           });
@@ -236,7 +241,7 @@
         read(mine, detector, video);
       },
       function () {
-        if (scanning === mine) cameraOff(CAMERA_FAILED);
+        if (pageState.scanning === mine) cameraOff(CAMERA_FAILED);
       },
     );
   }
@@ -245,14 +250,14 @@
   function read(mine, detector, video) {
     mine.timer = setTimeout(function () {
       mine.timer = 0;
-      if (scanning !== mine) return;
+      if (pageState.scanning !== mine) return;
       Promise.resolve()
         .then(function () {
           return detector.detect(video);
         })
         .then(
           function (found) {
-            if (scanning !== mine || S.screen !== 'cardscan') return;
+            if (pageState.scanning !== mine || pageState.S.screen !== 'cardscan') return;
             var c = '';
             (found || []).some(function (b) {
               c = codeFrom(b && b.rawValue);
@@ -264,7 +269,7 @@
           },
           function () {
             // The picture was not ready yet: look again.
-            if (scanning === mine) read(mine, detector, video);
+            if (pageState.scanning === mine) read(mine, detector, video);
           },
         );
     }, SCAN_EVERY_MS);
@@ -273,7 +278,7 @@
   /* ── Is This You? ──────────────────────────────────────────── */
 
   function demoHint(state) {
-    if (!state.demo || !demo) return '';
+    if (!state.demo || !pageState.demo) return '';
     if (state.data.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
@@ -322,7 +327,7 @@
       '<button type="button" class="sp-btn sp-btn-line" data-act="card-notme">No, That’s Not Me</button>' +
       '</div>' +
       demoNote(state, demoHint(state)) +
-      (adding
+      (pageState.adding
         ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
         : '<div class="sp-narrow-block">' +
           codeBox(state, 'No camera? Type the code on your card', false, 'card') +
@@ -335,7 +340,7 @@
      a different code goes back to Add Another Card and the page is one
      press away; from the start screen, back to the start. */
   function wayOut() {
-    return adding
+    return pageState.adding
       ? '<button type="button" class="sp-btn sp-btn-line" data-act="card-add">Type a Different Code</button>' +
           '<button type="button" class="sp-btn sp-btn-line" data-act="card-back">Back to Your Page</button>'
       : '<button type="button" class="sp-btn sp-btn-line" data-act="card-restart">Type a Different Code</button>';
@@ -408,7 +413,7 @@
   // The sample card's code is a card's eight characters, shown P3R8-WDK4.
   var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
   // Which demo is running: { hash, check, system, wrong, seen }. Null outside Demo Mode.
-  var demo = null;
+  pageState.demo = null;
 
   function isoDay(offset) {
     var t = new Date();
@@ -430,7 +435,7 @@
   function demoClass() {
     var cls = demoScience();
     // #demo-card-group: one more piece, sent by Cece's group (S12-F1); every other demo is as it was.
-    if (demo && demo.group) {
+    if (pageState.demo && pageState.demo.group) {
       cls.work.unshift({
         id: 'demo-cell-model',
         title: 'Cell Model Project',
@@ -447,12 +452,13 @@
        is Proficient and Proficient (s/feedback.js keeps the request and the
        first version's grade). The Cell Microscope Lab is returned for
        revision there too. */
-    if (S && S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
+    if (pageState.S && pageState.S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
     // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
-    if (demo && demo.feed && StudentPage.demoFeed) cls.work = cls.work.concat(StudentPage.demoFeed(isoDay));
+    if (pageState.demo && pageState.demo.feed && StudentPage.demoFeed)
+      cls.work = cls.work.concat(StudentPage.demoFeed(isoDay));
     // The sample quiz (s/quiz.js), only with the quizzes switch on.
     if (StudentPage.demoQuiz) cls.work = cls.work.concat(StudentPage.demoQuiz(isoDay));
-    if (demo && demo.revise) {
+    if (pageState.demo && pageState.demo.revise) {
       cls.work.unshift({
         id: 'demo-vaccine',
         title: 'How Vaccines Work',
@@ -1004,8 +1010,12 @@
   function demoPage(system, enrollment) {
     if (enrollment !== DEMO_SECOND && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' };
     var cls = demoClassFor(enrollment);
-    var seen = (demo && demo.seen) || {};
-    var learning = StudentData.demoShowsGrade(!(demo && demo.noLearning), enrollment === DEMO_SECOND, localStorage);
+    var seen = (pageState.demo && pageState.demo.seen) || {};
+    var learning = StudentData.demoShowsGrade(
+      !(pageState.demo && pageState.demo.noLearning),
+      enrollment === DEMO_SECOND,
+      localStorage,
+    );
     return {
       ok: true,
       v: 1,
@@ -1062,7 +1072,10 @@
 
   // The classes the sample session has opened, as the server lists them.
   function demoClasses() {
-    var opened = demo && demo.classes && demo.classes.length ? demo.classes : [demoClass().student.enrollment_id];
+    var opened =
+      pageState.demo && pageState.demo.classes && pageState.demo.classes.length
+        ? pageState.demo.classes
+        : [demoClass().student.enrollment_id];
     return opened.map(function (e) {
       return demoKlass(demoClassFor(e));
     });
@@ -1071,15 +1084,15 @@
   /* The sample card, or, while a card is being added, the second sample
      class's card: any code opens it. */
   function demoCard() {
-    if (demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
-    if (!adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher
-    var cls = adding ? demoSecondClass() : demoClass();
+    if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
+    if (!pageState.adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher
+    var cls = pageState.adding ? demoSecondClass() : demoClass();
     return {
       ok: true,
       kind: 'card',
       student: { first_name: 'Cece' },
       course: { name: cls.course.name, block: cls.course.block },
-      check: demo.check,
+      check: pageState.demo.check,
       also_password: false,
     };
   }
@@ -1089,14 +1102,14 @@
      joins the one sent and gives back no new token. */
   function demoVerify(body, add) {
     var right =
-      demo.check === 'password'
+      pageState.demo.check === 'password'
         ? body.password === DEMO.password
         : body.birthday === demoBirthday() || body.student_number === DEMO.number;
     if (right) {
       var cls = add ? demoSecondClass() : demoClass();
       var e = cls.student.enrollment_id;
-      if (!add) demo.classes = [];
-      if (demo.classes.indexOf(e) < 0) demo.classes.push(e);
+      if (!add) pageState.demo.classes = [];
+      if (pageState.demo.classes.indexOf(e) < 0) pageState.demo.classes.push(e);
       return {
         ok: true,
         session_token: add ? null : 'demo',
@@ -1105,9 +1118,9 @@
         classes: demoClasses(),
       };
     }
-    demo.wrong += 1;
-    if (demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
-    return { ok: false, error: 'wrong_identity', tries_left: DEMO.tries - demo.wrong };
+    pageState.demo.wrong += 1;
+    if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
+    return { ok: false, error: 'wrong_identity', tries_left: DEMO.tries - pageState.demo.wrong };
   }
 
   var DEMO_ANSWERS = {
@@ -1120,13 +1133,13 @@
     },
     page: function (body) {
       // Only a class the sample session has opened, as the server answers.
-      if (demo.classes.indexOf(body.enrollment_id) < 0) return { ok: false, error: 'not_found' };
-      return window.RowOwnerDemo.page(demoPage(demo.system, body.enrollment_id), demo);
+      if (pageState.demo.classes.indexOf(body.enrollment_id) < 0) return { ok: false, error: 'not_found' };
+      return window.RowOwnerDemo.page(demoPage(pageState.demo.system, body.enrollment_id), pageState.demo);
     },
     seen: function (body) {
       var ids = body.assessment_ids || [];
       ids.forEach(function (id) {
-        demo.seen[id] = new Date().toISOString();
+        pageState.demo.seen[id] = new Date().toISOString();
       });
       return { ok: true, seen: ids.length };
     },
@@ -1158,8 +1171,8 @@
   }
 
   function fromFunction(route, body) {
-    if (S.demo) {
-      var answer = demo ? DEMO_ANSWERS[route] : null;
+    if (pageState.S.demo) {
+      var answer = pageState.demo ? DEMO_ANSWERS[route] : null;
       return Promise.resolve(answer ? answer(body || {}) : { ok: false, error: 'not_found' });
     }
     return StudentPage.call(Object.assign({ route: route }, body));
@@ -1203,15 +1216,15 @@
   var SESSION_KEY = 'fv-s-session';
   // No touch, key, pointer or scroll for this long ends the session, as Done does (Colin, Nov 10).
   var IDLE_MS = 15 * 60 * 1000;
-  var session = null;
+  pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
-  var ending = '';
+  pageState.ending = '';
   /* Add Another Card is under way (Switching Classes): the student is
      signed in and is typing another card's code. Null otherwise. While it
      is set, a card that is recognised signs nobody out, and its check
      joins this session (`add-card`) instead of starting a new one. */
-  var adding = null;
-  var timer = 0;
+  pageState.adding = null;
+  pageState.timer = 0;
   /* A timer counts time the device was awake. A Chromebook that slept with
      the list open wakes with its timer still far from done, and nothing
      tells the page it slept. So beside the timer there is a tick: once a
@@ -1219,9 +1232,9 @@
      session's end and with the last activity, and the list comes down the
      moment either has passed, with nobody touching anything. */
   var TICK_MS = 1000;
-  var tick = 0;
+  pageState.tick = 0;
   // When this tab last wrote the time of the last activity.
-  var wrote = 0;
+  pageState.wrote = 0;
 
   function clock(now) {
     return now == null ? Date.now() : now;
@@ -1287,7 +1300,7 @@
     var z = sizeOf(s.size) || undefined;
     var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
-    wrote = s.active || 0;
+    pageState.wrote = s.active || 0;
   }
 
   // `stored` false leaves another student's session, kept by another tab, where it is.
@@ -1296,10 +1309,10 @@
     StudentPage.wipeCardDrafts();
     // Quiz answers still waiting to be saved are this student's too, and their savers stop (s/quiz.js).
     if (typeof StudentPage.quizLetGo === 'function') StudentPage.quizLetGo();
-    session = null;
-    adding = null;
+    pageState.session = null;
+    pageState.adding = null;
     // The Text Size went with the session: the page is at Normal again, whatever is drawn next.
-    if (S) S.textSize = '';
+    if (pageState.S) pageState.S.textSize = '';
     sizeClasses('');
     stopCamera();
     stopClocks();
@@ -1324,7 +1337,7 @@
      the others, finding it taken, say nothing. A browser without locks
      tells the server from each tab, which the server takes as one. */
   function endOnce(token) {
-    var locks = !S.demo && typeof navigator !== 'undefined' && navigator.locks;
+    var locks = !pageState.S.demo && typeof navigator !== 'undefined' && navigator.locks;
     if (!token || !locks || typeof locks.request !== 'function') {
       endOnServer(token);
       return;
@@ -1349,17 +1362,17 @@
      page, and a typing mistake says nothing about who holds the device.
      The token also goes with the check, in case this Done never arrived. */
   function leaveLast() {
-    if (S.demo) return;
-    var shown = session;
+    if (pageState.S.demo) return;
+    var shown = pageState.session;
     var stored = readStored();
     if (!shown && !stored) return;
-    ending = (stored || shown).token;
-    endOnServer(ending);
-    if (shown && shown.token !== ending) endOnServer(shown.token);
+    pageState.ending = (stored || shown).token;
+    endOnServer(pageState.ending);
+    if (shown && shown.token !== pageState.ending) endOnServer(shown.token);
     forget();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
-    S.page = null;
-    S.reply = null;
+    pageState.S.page = null;
+    pageState.S.reply = null;
   }
 
   /* Signed out: the session is forgotten, the page's data is dropped and
@@ -1367,21 +1380,21 @@
      ask for it. Demo Mode starts the sample again. `done` (the student
      pressed Done) draws After Done instead, in Demo Mode too. */
   function leave(message, stored, done) {
-    var hash = demo && demo.hash;
+    var hash = pageState.demo && pageState.demo.hash;
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
-    forget(S.demo ? false : stored);
+    forget(pageState.S.demo ? false : stored);
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     if (done) {
-      S.screen = 'signedout';
+      pageState.S.screen = 'signedout';
       setTitle();
       paint('.sp-big');
       return;
     }
     if (hash && startDemo(hash)) return;
-    S.screen = 'cardstart';
-    S.message = message || '';
-    S.calm = !!message;
+    pageState.S.screen = 'cardstart';
+    pageState.S.message = message || '';
+    pageState.S.calm = !!message;
     setTitle();
     paint('#sp-code');
   }
@@ -1391,7 +1404,7 @@
      the page open in two tabs, the tab that still finds the token on the
      device is the one that tells the server, so it is told once. */
   function signOut(message, done) {
-    var s = session;
+    var s = pageState.session;
     var stored = s && s.kept ? readStored() : null;
     var others = !!(stored && stored.token !== s.token);
     if (s && (!s.kept || (stored && !others))) endOnce(s.token);
@@ -1404,12 +1417,12 @@
      card, every screen of it is the signed-in student's. */
   function showing() {
     return (
-      S.screen === 'assignments' ||
+      pageState.S.screen === 'assignments' ||
       // The quiz screen is the signed-in student's page too: idle, midnight and Done elsewhere end it (s/quiz.js).
-      S.screen === 'quiz' ||
-      (S.screen === 'cardmessage' && !!S.again) ||
-      (S.screen === 'loading' && S.heading === TITLE) ||
-      (!!adding && !!session && has(ADDING_SCREENS, S.screen))
+      pageState.S.screen === 'quiz' ||
+      (pageState.S.screen === 'cardmessage' && !!pageState.S.again) ||
+      (pageState.S.screen === 'loading' && pageState.S.heading === TITLE) ||
+      (!!pageState.adding && !!pageState.session && has(ADDING_SCREENS, pageState.S.screen))
     );
   }
   var ADDING_SCREENS = { cardstart: 1, cardscan: 1, cardcheck: 1, cardnotme: 1, cardmessage: 1, loading: 1 };
@@ -1419,44 +1432,44 @@
      shown again (the lid opened, the tab switched to, the Back button), so
      a list whose session is over is never drawn or uncovered. */
   function checkSession(now) {
-    if (!session || S.demo || !showing()) return;
-    if (session.kept) {
+    if (!pageState.session || pageState.S.demo || !showing()) return;
+    if (pageState.session.kept) {
       var stored = readStored();
       // Done in another tab, or another student signed in there.
       if (!stored) return leave(MESSAGES.signed_out);
-      if (stored.token !== session.token) return leave(MESSAGES.signed_out, false);
+      if (stored.token !== pageState.session.token) return leave(MESSAGES.signed_out, false);
       // A Text Size chosen in another tab of this session.
       adoptSize(stored);
     }
-    var why = over(session, now);
+    var why = over(pageState.session, now);
     if (why === 'ended') return leave(MESSAGES.signed_out);
     if (why === 'idle') return signOut(MESSAGES.signed_out);
     return arm(now);
   }
 
   function stopClocks() {
-    if (timer) clearTimeout(timer);
-    timer = 0;
-    if (tick && typeof clearInterval === 'function') clearInterval(tick);
-    tick = 0;
+    if (pageState.timer) clearTimeout(pageState.timer);
+    pageState.timer = 0;
+    if (pageState.tick && typeof clearInterval === 'function') clearInterval(pageState.tick);
+    pageState.tick = 0;
   }
 
   /* One timer, set for whichever comes first: the session's end or the idle
      limit. And the tick, for a device whose timers stood still. */
   function arm(now) {
-    if (timer) clearTimeout(timer);
-    timer = 0;
-    if (!session || S.demo) return;
-    if (!tick && typeof setInterval === 'function') {
-      tick = setInterval(function () {
+    if (pageState.timer) clearTimeout(pageState.timer);
+    pageState.timer = 0;
+    if (!pageState.session || pageState.S.demo) return;
+    if (!pageState.tick && typeof setInterval === 'function') {
+      pageState.tick = setInterval(function () {
         checkSession();
       }, TICK_MS);
     }
-    var end = endsAt(session);
-    var due = Math.min(end == null ? Infinity : end, lastActive(session, now) + IDLE_MS) - clock(now);
-    timer = setTimeout(
+    var end = endsAt(pageState.session);
+    var due = Math.min(end == null ? Infinity : end, lastActive(pageState.session, now) + IDLE_MS) - clock(now);
+    pageState.timer = setTimeout(
       function () {
-        timer = 0;
+        pageState.timer = 0;
         checkSession();
       },
       Math.min(Math.max(due, 0) + 50, 0x7fffffff),
@@ -1472,21 +1485,26 @@
     // reflection opened from the page (S.back), Send My Work, Reflect on Feedback. It was not counted, so
     // a student who wrote for more than fifteen minutes was signed out, the answers deleted, on going back.
     // (Asked only once there is a session: before the page starts there is no S to read.)
-    if (!session || S.demo || !(showing() || S.screen === 'send' || S.screen === 'reflect' || S.back)) return;
+    if (
+      !pageState.session ||
+      pageState.S.demo ||
+      !(showing() || pageState.S.screen === 'send' || pageState.S.screen === 'reflect' || pageState.S.back)
+    )
+      return;
     var at = clock(now);
-    if (at - (session.active || 0) < 1000) return;
-    if (over(session, at)) {
+    if (at - (pageState.session.active || 0) < 1000) return;
+    if (over(pageState.session, at)) {
       checkSession(at);
       return;
     }
-    session.active = at;
-    if (!session.kept || at - wrote < 5000) return;
+    pageState.session.active = at;
+    if (!pageState.session.kept || at - pageState.wrote < 5000) return;
     var stored = readStored();
-    if (!stored || stored.token !== session.token) return;
+    if (!stored || stored.token !== pageState.session.token) return;
     // The size as the device has it now: another tab may have chosen one since this tab read it.
     adoptSize(stored);
     try {
-      write(session);
+      write(pageState.session);
     } catch (e) {
       /* this tab only */
     }
@@ -1497,7 +1515,7 @@
      list of a session that ended while nobody was looking is never on
      screen, not for one frame, however the browser orders its events. */
   function cover() {
-    if (session && !S.demo && showing() && typeof document !== 'undefined') {
+    if (pageState.session && !pageState.S.demo && showing() && typeof document !== 'undefined') {
       document.documentElement.classList.add('sp-away');
     }
   }
@@ -1523,25 +1541,25 @@
      answer; the server's own record decides what the next visit shows. A
      session that has ended signs this tab out. Nothing is watched while
      the results have not loaded. */
-  var watching = null; // StudentSeenWatch's watcher of the rows on screen
+  pageState.watching = null; // StudentSeenWatch's watcher of the rows on screen
 
   function stopWatchingRows() {
-    if (watching) watching.stop();
-    watching = null;
+    if (pageState.watching) pageState.watching.stop();
+    pageState.watching = null;
   }
 
   function watchRows() {
     stopWatchingRows();
-    if (!S.page || !session || S.screen !== 'assignments') return;
-    var page = S.page;
-    watching = StudentSeenWatch.watch({
+    if (!pageState.S.page || !pageState.session || pageState.S.screen !== 'assignments') return;
+    var page = pageState.S.page;
+    pageState.watching = StudentSeenWatch.watch({
       attr: 'data-unseen',
       max: 500,
       live: function () {
-        return S.page === page && S.screen === 'assignments';
+        return pageState.S.page === page && pageState.S.screen === 'assignments';
       },
       ready: function () {
-        return S.page === page && !!session;
+        return pageState.S.page === page && !!pageState.session;
       },
       unseen: function () {
         return page.assessments
@@ -1558,9 +1576,13 @@
         });
       },
       send: function (ids) {
-        var body = { session: session.token, enrollment_id: session.enrollment, assessment_ids: ids };
+        var body = {
+          session: pageState.session.token,
+          enrollment_id: pageState.session.enrollment,
+          assessment_ids: ids,
+        };
         return ask('seen', body).then(function (res) {
-          if (res && res.error === 'signed_out' && S.page === page) leave(MESSAGES.signed_out);
+          if (res && res.error === 'signed_out' && pageState.S.page === page) leave(MESSAGES.signed_out);
         });
       },
     });
@@ -1568,12 +1590,12 @@
 
   // The tab has been hidden or shown: a row's time on screen starts over.
   function lookAgain() {
-    if (watching) watching.lookAgain();
+    if (pageState.watching) pageState.watching.lookAgain();
   }
 
   // The rows on screen long enough, told now (tests; the watcher's own timer otherwise).
   function tellSeen() {
-    return watching ? watching.tell() : Promise.resolve();
+    return pageState.watching ? pageState.watching.tell() : Promise.resolve();
   }
 
   /* ── Flow ──────────────────────────────────────────────────── */
@@ -1598,23 +1620,23 @@
     }
     // A card, whether or not it will open: the last student is signed out.
     leaveLast();
-    S.sending = false;
-    S.again = false;
-    S.typed = '';
-    S.number = '';
-    S.bday = { m: '', d: '', y: '' };
+    pageState.S.sending = false;
+    pageState.S.again = false;
+    pageState.S.typed = '';
+    pageState.S.number = '';
+    pageState.S.bday = { m: '', d: '', y: '' };
     if (isCard) {
-      S.data = res;
-      S.message = '';
-      S.screen = 'cardcheck';
+      pageState.S.data = res;
+      pageState.S.message = '';
+      pageState.S.screen = 'cardcheck';
       whenGradesAreIn(true);
     } else {
-      S.data = null;
-      S.message = cardMessage(res);
-      S.screen = 'cardmessage';
+      pageState.S.data = null;
+      pageState.S.message = cardMessage(res);
+      pageState.S.screen = 'cardmessage';
     }
     // The code leaves the address: it is not left in the bar or for Back.
-    if (!S.demo) {
+    if (!pageState.S.demo) {
       try {
         history.replaceState(null, '', location.pathname);
       } catch (err) {
@@ -1630,7 +1652,7 @@
   /* student.js asks this of every typed or scanned code before it opens it
      as a slip. Demo Mode's questionnaire and report pages ask nothing. */
   function card(code) {
-    if (S.demo) return Promise.resolve(false);
+    if (pageState.S.demo) return Promise.resolve(false);
     return ask('card', { code: code }).then(cardSaid);
   }
 
@@ -1640,9 +1662,9 @@
   function refused(res) {
     var e = (res && !res.ok && res.error) || 'network';
     if (e !== 'not_found' && e !== 'locked' && e !== 'network' && MESSAGES[e]) return false;
-    S.message = cardMessage({ ok: false, error: e });
-    S.calm = false;
-    S.screen = 'cardstart';
+    pageState.S.message = cardMessage({ ok: false, error: e });
+    pageState.S.calm = false;
+    pageState.S.screen = 'cardstart';
     setTitle();
     paint('#sp-code');
     return true;
@@ -1652,20 +1674,20 @@
   function openCard(typed) {
     stopCamera();
     var c = cleanCode(typed);
-    S.typed = prettyCode(c);
+    pageState.S.typed = prettyCode(c);
     if (!isCode(c)) {
-      S.message = MESSAGES.card_not_found;
-      S.calm = false;
-      S.screen = 'cardstart';
+      pageState.S.message = MESSAGES.card_not_found;
+      pageState.S.calm = false;
+      pageState.S.screen = 'cardstart';
       paint('#sp-code');
       return Promise.resolve();
     }
-    S.message = '';
-    if (adding) return addCard(c);
+    pageState.S.message = '';
+    if (pageState.adding) return addCard(c);
     // A real code may be a slip's: student.js asks `card`, then `open`.
-    if (!S.demo) return StudentPage.openCode(c, 'card');
+    if (!pageState.S.demo) return StudentPage.openCode(c, 'card');
     StudentPage.newTurn();
-    S.code = c;
+    pageState.S.code = c;
     return ask('card', { code: c }).then(function (res) {
       if (cardSaid(res) !== true) refused(res);
     });
@@ -1681,28 +1703,28 @@
      the student's own page one press away. */
   function addCard(c) {
     StudentPage.newTurn();
-    S.code = c;
-    S.sending = true;
-    S.screen = 'loading';
-    S.heading = TITLE;
+    pageState.S.code = c;
+    pageState.S.sending = true;
+    pageState.S.screen = 'loading';
+    pageState.S.heading = TITLE;
     paint();
     return ask('card', { code: c }).then(function (res) {
-      S.sending = false;
-      if (!adding) return;
+      pageState.S.sending = false;
+      if (!pageState.adding) return;
       if (res && res.ok === true && res.kind === 'card') {
-        S.data = res;
-        S.typed = '';
-        S.number = '';
-        S.bday = { m: '', d: '', y: '' };
-        S.message = '';
-        S.screen = 'cardcheck';
+        pageState.S.data = res;
+        pageState.S.typed = '';
+        pageState.S.number = '';
+        pageState.S.bday = { m: '', d: '', y: '' };
+        pageState.S.message = '';
+        pageState.S.screen = 'cardcheck';
         whenGradesAreIn(true);
         paint(res.check === 'password' ? '#sp-ident' : '#sp-bm');
         return;
       }
-      S.message = cardMessage(res && res.ok === true ? { ok: false, error: 'not_found' } : res);
-      S.calm = false;
-      S.screen = 'cardstart';
+      pageState.S.message = cardMessage(res && res.ok === true ? { ok: false, error: 'not_found' } : res);
+      pageState.S.calm = false;
+      pageState.S.screen = 'cardstart';
       paint('#sp-code');
     });
   }
@@ -1711,37 +1733,37 @@
      The page's data is kept while a card is added, so going back draws it
      again without asking. */
   function startAdding() {
-    if (!session || !S.page) return;
+    if (!pageState.session || !pageState.S.page) return;
     StudentPage.newTurn();
     stopWatchingRows();
-    adding = { from: session.enrollment };
-    S.settings = false;
-    S.data = null;
-    S.typed = '';
-    S.message = '';
-    S.sending = false;
-    S.screen = 'cardstart';
+    pageState.adding = { from: pageState.session.enrollment };
+    pageState.S.settings = false;
+    pageState.S.data = null;
+    pageState.S.typed = '';
+    pageState.S.message = '';
+    pageState.S.sending = false;
+    pageState.S.screen = 'cardstart';
     paint('.sp-big');
   }
 
   function backToPage() {
     StudentPage.newTurn();
     stopCamera();
-    adding = null;
-    S.data = null;
-    S.code = '';
-    S.typed = '';
-    S.number = '';
-    S.bday = { m: '', d: '', y: '' };
-    S.message = '';
-    S.sending = false;
-    if (!session) return leave('');
-    if (!S.page) {
-      S.heading = TITLE;
-      S.screen = 'loading';
+    pageState.adding = null;
+    pageState.S.data = null;
+    pageState.S.code = '';
+    pageState.S.typed = '';
+    pageState.S.number = '';
+    pageState.S.bday = { m: '', d: '', y: '' };
+    pageState.S.message = '';
+    pageState.S.sending = false;
+    if (!pageState.session) return leave('');
+    if (!pageState.S.page) {
+      pageState.S.heading = TITLE;
+      pageState.S.screen = 'loading';
       return openPage();
     }
-    S.screen = 'assignments';
+    pageState.S.screen = 'assignments';
     paint('.sp-page-title');
     arm();
     watchRows();
@@ -1752,29 +1774,29 @@
      stays as it is; only which class it opens changes, here and in what
      the device keeps. The class showing closes Settings and nothing else. */
   function openClass(enrollment) {
-    var known = ((S.page && S.page.classes) || []).some(function (c) {
+    var known = ((pageState.S.page && pageState.S.page.classes) || []).some(function (c) {
       return c.enrollmentId === enrollment;
     });
-    if (!session || !known) return Promise.resolve();
+    if (!pageState.session || !known) return Promise.resolve();
     // An answer on a quiz still waiting to be saved: asked about first (s/quiz.js).
-    if (enrollment !== session.enrollment && StudentPage.quizHeld && StudentPage.quizHeld(enrollment)) {
+    if (enrollment !== pageState.session.enrollment && StudentPage.quizHeld && StudentPage.quizHeld(enrollment)) {
       return Promise.resolve();
     }
-    S.settings = false;
-    if (enrollment === session.enrollment) {
+    pageState.S.settings = false;
+    if (enrollment === pageState.session.enrollment) {
       paint('.sp-gear');
       return Promise.resolve();
     }
     StudentPage.newTurn();
     stopWatchingRows();
-    session.enrollment = enrollment;
-    if (session.kept) keep(session);
-    S.page = null;
-    S.reply = null;
-    S.realForms = null;
+    pageState.session.enrollment = enrollment;
+    if (pageState.session.kept) keep(pageState.session);
+    pageState.S.page = null;
+    pageState.S.reply = null;
+    pageState.S.realForms = null;
     if (typeof StudentData !== 'undefined') StudentData.use(null);
-    S.heading = TITLE;
-    S.screen = 'loading';
+    pageState.S.heading = TITLE;
+    pageState.S.screen = 'loading';
     return openPage();
   }
 
@@ -1815,20 +1837,20 @@
   function uiOf() {
     var ui = {};
     UI_KEYS.forEach(function (k) {
-      ui[k] = S[k];
+      ui[k] = pageState.S[k];
     });
     return ui;
   }
 
   // The Text Size goes beside the session's token (write). Demo Mode keeps nothing on the device.
   function keepSize() {
-    if (!session) return;
-    session.size = sizeOf(S.textSize);
-    if (S.demo || !session.kept) return;
+    if (!pageState.session) return;
+    pageState.session.size = sizeOf(pageState.S.textSize);
+    if (pageState.S.demo || !pageState.session.kept) return;
     var stored = readStored();
-    if (!stored || stored.token !== session.token) return;
+    if (!stored || stored.token !== pageState.session.token) return;
     try {
-      write(session);
+      write(pageState.session);
     } catch (e) {
       /* this tab only */
     }
@@ -1836,17 +1858,17 @@
 
   // A Text Size chosen in another tab of this session: taken here, so neither tab writes it away.
   function adoptSize(stored) {
-    if (!session || !stored || stored.token !== session.token) return;
-    session.size = stored.size;
-    if (sizeOf(S.textSize) === stored.size) return;
-    S.textSize = stored.size;
+    if (!pageState.session || !stored || stored.token !== pageState.session.token) return;
+    pageState.session.size = stored.size;
+    if (sizeOf(pageState.S.textSize) === stored.size) return;
+    pageState.S.textSize = stored.size;
     sizeClasses(stored.size);
-    if (S.screen === 'assignments' && S.settings) paint('.sp-set-size[aria-checked="true"]');
+    if (pageState.S.screen === 'assignments' && pageState.S.settings) paint('.sp-set-size[aria-checked="true"]');
   }
 
   // Log Out? ignores presses at first: a double tap on Settings' Log Out is not a yes.
   var LOGOUT_SETTLE_MS = 400;
-  var logoutAt = 0;
+  pageState.logoutAt = 0;
 
   /* A tab, one of To Do, Sent and Back, All Assignments, a filter, or a
      piece's card. s/page-view.js says what each press changes (the preview
@@ -1854,25 +1876,25 @@
      here, so nothing is asked. The rows and cards on screen change, so
      what is watched for "opened" starts again. */
   function showPart(act, el) {
-    if (!S.page || S.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
-    var view = StudentPage.viewOf ? StudentPage.viewOf(S) : null;
+    if (!pageState.S.page || pageState.S.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
+    var view = StudentPage.viewOf ? StudentPage.viewOf(pageState.S) : null;
     var out = StudentPageView.press(uiOf(), view, act, el);
     if (!out) return;
-    var was = StudentPage.listScroll.before(S);
+    var was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
-      S[k] = out.ui[k];
+      pageState.S[k] = out.ui[k];
     });
     if (act === 'text-size') keepSize();
-    if (act === 'logout-ask') logoutAt = Date.now();
+    if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
     // Settings slides in on the drawing that opens it (page-view.js).
     if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
     // To the top for a move; something closed goes back to where its list was (s/student.js).
-    StudentPage.listScroll.after(was, S, !out.piece && !out.stay);
+    StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
     // Reflect opened: its list asked again (at most every 20 s), so one turned on mid-class shows.
-    if (act === 'tab' && S.tab === 'questionnaires' && Date.now() - formsAt >= 20000) loadForms();
+    if (act === 'tab' && pageState.S.tab === 'questionnaires' && Date.now() - pageState.formsAt >= 20000) loadForms();
   }
 
   /* ── Reflections (S4-F4; the Questionnaires tab until 2026-11-14) ── */
@@ -1887,27 +1909,27 @@
      the student already known: in Demo Mode the sample questionnaire, for
      a real card what `form` answers (openRealForm). */
   function openForm(act, id) {
-    if (!S.page || S.screen !== 'assignments') return;
-    var forms = S.demo ? demoForms() : formsOf(S);
+    if (!pageState.S.page || pageState.S.screen !== 'assignments') return;
+    var forms = pageState.S.demo ? demoForms() : formsOf(pageState.S);
     if (!forms || act !== 'q-start') return;
     var known = forms.questionnaires.some(function (x) {
       return x && x.id === id;
     });
     if (!known) return;
-    if (!S.demo) return openRealForm(act, id);
+    if (!pageState.S.demo) return openRealForm(act, id);
     StudentPage.newTurn();
     stopWatchingRows();
-    S.back = S.tab;
-    S.settings = false;
-    S.screen = 'loading';
+    pageState.S.back = pageState.S.tab;
+    pageState.S.settings = false;
+    pageState.S.screen = 'loading';
     paint();
-    var mine = S;
+    var mine = pageState.S;
     StudentPage.loadDemoTemplates(function () {
-      if (S !== mine || S.screen !== 'loading' || !S.back) return;
-      S.data = StudentPage.demoData(StudentPage.demoFormKind(id));
-      S.part = 0;
-      S.answers = {};
-      S.screen = 'part';
+      if (pageState.S !== mine || pageState.S.screen !== 'loading' || !pageState.S.back) return;
+      pageState.S.data = StudentPage.demoData(StudentPage.demoFormKind(id));
+      pageState.S.part = 0;
+      pageState.S.answers = {};
+      pageState.S.screen = 'part';
       paint('h1');
     });
   }
@@ -1920,9 +1942,9 @@
      Done, another student or another class leaves nothing behind. A
      function without these routes (bad_request) or a failed ask leaves the
      page as it was drawn: Reflections says its empty line. */
-  var formsAsked = 0; // each `forms` ask, so an older answer never replaces a newer one
-  var formAsked = 0; // each `form` ask, so only the last one opens
-  var formsAt = 0; // when `forms` was last asked (Reflect asks again 20 s after)
+  pageState.formsAsked = 0; // each `forms` ask, so an older answer never replaces a newer one
+  pageState.formAsked = 0; // each `form` ask, so only the last one opens
+  pageState.formsAt = 0; // when `forms` was last asked (Reflect asks again 20 s after)
 
   function listOf(v) {
     return Array.isArray(v) ? v : [];
@@ -1937,7 +1959,8 @@
   // The page drawn again where the student is, the focus kept on what had it: a sheet's heading too, and the same
   // one of its kind (a sheet's backdrop shares its Cancel's data-act, and comes first).
   function repaintPage() {
-    if (!S || S.screen !== 'assignments' || S.sendAsk || StudentPage.later(repaintPage)) return;
+    if (!pageState.S || pageState.S.screen !== 'assignments' || pageState.S.sendAsk || StudentPage.later(repaintPage))
+      return;
     var el = typeof document !== 'undefined' ? document.activeElement : null;
     var title = !!el && !!el.classList && /\bsp-(page|sheet)-title\b/.test(el.className);
     var sel = title ? (el.id ? '#' + el.id : '.sp-page-title') : '';
@@ -1955,13 +1978,14 @@
   }
 
   function loadForms() {
-    var state = S;
+    var state = pageState.S;
     if (!state || state.demo || !state.page) return Promise.resolve();
     var student = state.page.student.id;
-    var mine = ++formsAsked;
-    formsAt = Date.now();
+    var mine = ++pageState.formsAsked;
+    pageState.formsAt = Date.now();
     return askClass('forms', {}, student).then(function (res) {
-      if (S !== state || mine !== formsAsked || !state.page || state.page.student.id !== student) return;
+      if (pageState.S !== state || mine !== pageState.formsAsked || !state.page || state.page.student.id !== student)
+        return;
       if (!(res && res.ok === true && Array.isArray(res.questionnaires))) return;
       state.realForms = {
         student: student,
@@ -1974,7 +1998,7 @@
   /* A questionnaire sent (or already in): its row reads Sent at once, and
      `forms` is asked again for the server's own list. */
   function formSent(form, res) {
-    var f = S && S.realForms;
+    var f = pageState.S && pageState.S.realForms;
     if (f && form && f.student === form.student) {
       f.questionnaires.forEach(function (q) {
         if (q && q.id === form.id && q.state !== 'sent') {
@@ -2032,26 +2056,32 @@
      answered. The page's other asks
      (`work`, `feedback`) are left to land: nothing here starts a new turn. */
   function openRealForm(act, id) {
-    var state = S;
-    var student = S.page.student.id;
+    var state = pageState.S;
+    var student = pageState.S.page.student.id;
     var route = 'form';
-    var mine = ++formAsked;
+    var mine = ++pageState.formAsked;
     stopWatchingRows();
-    S.back = S.tab;
-    S.settings = false;
-    S.message = '';
-    S.heading = TITLE;
-    S.screen = 'loading';
+    pageState.S.back = pageState.S.tab;
+    pageState.S.settings = false;
+    pageState.S.message = '';
+    pageState.S.heading = TITLE;
+    pageState.S.screen = 'loading';
     paint();
     var body = { questionnaire_id: id };
     return askClass(route, body, student).then(function (res) {
-      if (S !== state || mine !== formAsked || S.screen !== 'loading' || !S.back) return;
-      if (!S.page || S.page.student.id !== student) return;
+      if (
+        pageState.S !== state ||
+        mine !== pageState.formAsked ||
+        pageState.S.screen !== 'loading' ||
+        !pageState.S.back
+      )
+        return;
+      if (!pageState.S.page || pageState.S.page.student.id !== student) return;
       if (formSessionOver(route, res)) return pageRefused(res);
-      var course = { name: S.page.course.name, block: S.page.course.block };
-      var who = { first_name: S.page.student.firstName };
+      var course = { name: pageState.S.page.course.name, block: pageState.S.page.course.block };
+      var who = { first_name: pageState.S.page.student.firstName };
       if (route === 'form' && res && res.ok === true && Array.isArray(res.parts) && res.parts.length) {
-        S.data = {
+        pageState.S.data = {
           ok: true,
           kind: 'questionnaire',
           student: who,
@@ -2059,17 +2089,17 @@
           parts: res.parts,
           context: res.context && typeof res.context === 'object' ? res.context : {},
         };
-        S.cardForm = { student: student, id: id };
-        S.part = 0;
-        S.answers = {};
+        pageState.S.cardForm = { student: student, id: id };
+        pageState.S.part = 0;
+        pageState.S.answers = {};
         StudentPage.loadDraft();
-        S.screen = 'part';
+        pageState.S.screen = 'part';
         paint('h1');
         return;
       }
       var refused = res && res.ok === false ? res : { ok: false, error: 'network' };
-      S.message = formMessage(route, refused);
-      S.screen = 'formmessage';
+      pageState.S.message = formMessage(route, refused);
+      pageState.S.screen = 'formmessage';
       paint('[data-act="page-back"]');
       // The list may have changed under it (sent elsewhere, closed, taken back).
       if (/^(already_sent|closed|not_found)$/.test(refused.error)) loadForms();
@@ -2078,17 +2108,17 @@
 
   // Back to Your Page from a questionnaire sent: the tab it was opened from.
   function pageBack() {
-    if (!S.back || !S.page) return;
+    if (!pageState.S.back || !pageState.S.page) return;
     StudentPage.newTurn();
-    S.tab = S.back;
-    S.back = '';
-    S.data = null;
-    S.cardForm = null;
-    S.answers = {};
-    S.part = 0;
-    S.message = '';
-    S.sending = false;
-    S.screen = 'assignments';
+    pageState.S.tab = pageState.S.back;
+    pageState.S.back = '';
+    pageState.S.data = null;
+    pageState.S.cardForm = null;
+    pageState.S.answers = {};
+    pageState.S.part = 0;
+    pageState.S.message = '';
+    pageState.S.sending = false;
+    pageState.S.screen = 'assignments';
     setTitle();
     paint('.sp-page-title');
     arm();
@@ -2138,19 +2168,19 @@
       },
     ],
   ];
-  var fetching = null;
+  pageState.fetching = null;
   // Each try after the first asks for a new address (?retry=1): WebKit reuses a failed load of the same one.
-  var gradeTries = 0;
+  pageState.gradeTries = 0;
 
   function whenGradesAreIn(warm) {
-    if (fetching) return fetching;
+    if (pageState.fetching) return pageState.fetching;
     var need = GRADE_FILES.filter(function (f) {
       return !f[1]();
     });
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
     if (warm) return Promise.resolve(need.forEach(preload));
-    var tries = gradeTries++;
-    fetching = new Promise(function (done) {
+    var tries = pageState.gradeTries++;
+    pageState.fetching = new Promise(function (done) {
       var left = need.length;
       need.forEach(function (f) {
         var s = document.createElement('script');
@@ -2159,13 +2189,13 @@
         s.onload = s.onerror = function () {
           left -= 1;
           if (left) return;
-          fetching = null;
+          pageState.fetching = null;
           done();
         };
         document.head.appendChild(s);
       });
     });
-    return fetching;
+    return pageState.fetching;
   }
 
   function preload(f) {
@@ -2194,16 +2224,16 @@
       return;
     }
     var words = has(PAGE_WORDS, e) ? PAGE_WORDS[e] : '';
-    if (words && session) {
-      endOnServer(session.token);
+    if (words && pageState.session) {
+      endOnServer(pageState.session.token);
       forget();
     }
-    S.page = null;
-    S.reply = null;
+    pageState.S.page = null;
+    pageState.S.reply = null;
     if (typeof StudentData !== 'undefined') StudentData.use(null);
-    S.message = MESSAGES[words || 'card_network'];
-    S.again = !words;
-    S.screen = 'cardmessage';
+    pageState.S.message = MESSAGES[words || 'card_network'];
+    pageState.S.again = !words;
+    pageState.S.screen = 'cardmessage';
     paint();
   }
 
@@ -2214,13 +2244,13 @@
      fetched the list still opens, without results (assignments.js says so
      and offers Try Again). */
   function openPage() {
-    if (!session) {
+    if (!pageState.session) {
       leave('');
       return Promise.resolve();
     }
-    var mine = session;
-    S.sending = true;
-    S.message = '';
+    var mine = pageState.session;
+    pageState.S.sending = true;
+    pageState.S.message = '';
     paint();
     var asked = ask('page', { session: mine.token, enrollment_id: mine.enrollment });
     // With Bulletins on, `bulletins` is asked beside it and waited for a second at most (s/bulletins.js).
@@ -2228,7 +2258,7 @@
     // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.js).
     if (StudentPage.quizzesWith) asked = StudentPage.quizzesWith(mine, asked);
     return asked.then(function (res) {
-      S.sending = false;
+      pageState.S.sending = false;
       if (!(res && res.ok && typeof StudentData !== 'undefined')) {
         pageRefused(res && res.ok ? { ok: false, error: 'network' } : res);
         return;
@@ -2241,16 +2271,16 @@
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
          class has one (s/bulletins.js, openingTab). The only place the opening tab is chosen: an answer
          that comes later never moves it, so the page never changes tab under the student's finger. */
-      if (!S.page) {
-        S.tab = StudentPage.openingTab ? StudentPage.openingTab(mine.enrollment) : 'assignments';
-        S.segment = 'outstanding';
-        S.pick = '';
-        S.card = '';
-        S.logout = false;
-        S.feedback = '';
-        S.whole = false;
-        S.levels = false;
-        S.form = '';
+      if (!pageState.S.page) {
+        pageState.S.tab = StudentPage.openingTab ? StudentPage.openingTab(mine.enrollment) : 'assignments';
+        pageState.S.segment = 'outstanding';
+        pageState.S.pick = '';
+        pageState.S.card = '';
+        pageState.S.logout = false;
+        pageState.S.feedback = '';
+        pageState.S.whole = false;
+        pageState.S.levels = false;
+        pageState.S.form = '';
       }
       // A reply the page cannot read (a list that is not a list) is a
       // failed page: the plain message with Try Again, never a throw.
@@ -2262,13 +2292,13 @@
         pageRefused({ ok: false, error: 'network' });
         return;
       }
-      S.reply = res;
-      S.page = read;
+      pageState.S.reply = res;
+      pageState.S.page = read;
       // What the student typed to get in is not kept once they are in.
-      S.number = '';
-      S.bday = { m: '', d: '', y: '' };
-      S.again = false;
-      S.screen = 'assignments';
+      pageState.S.number = '';
+      pageState.S.bday = { m: '', d: '', y: '' };
+      pageState.S.again = false;
+      pageState.S.screen = 'assignments';
       setTitle();
       paint('.sp-page-title');
       window.scrollTo(0, 0);
@@ -2278,11 +2308,11 @@
       arm();
       watchRows();
       // What the class takes, asked once the page is up (s/send.js): a class that takes no work stays as drawn.
-      if (!S.demo && typeof StudentPage.pageOpened === 'function') StudentPage.pageOpened();
+      if (!pageState.S.demo && typeof StudentPage.pageOpened === 'function') StudentPage.pageOpened();
       // The handouts on the student's cards, fetched ahead so a tap opens them at once (s/handouts.js).
-      if (!S.demo && typeof StudentPage.warmHandouts === 'function') StudentPage.warmHandouts();
+      if (!pageState.S.demo && typeof StudentPage.warmHandouts === 'function') StudentPage.warmHandouts();
       // Its questionnaires (S4-F4): a function without the route leaves Reflections as drawn.
-      if (!S.demo) loadForms();
+      if (!pageState.S.demo) loadForms();
     });
   }
 
@@ -2336,18 +2366,23 @@
   });
   Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
   function askClass(route, body, enrollment) {
-    if (S.demo || !session || !has(CLASS_ROUTES, route)) return Promise.resolve({ ok: false, error: 'signed_out' });
-    if (enrollment && enrollment !== session.enrollment) return Promise.resolve({ ok: false, error: 'other_student' });
-    return ask(route, Object.assign({}, body, { session: session.token, enrollment_id: session.enrollment }));
+    if (pageState.S.demo || !pageState.session || !has(CLASS_ROUTES, route))
+      return Promise.resolve({ ok: false, error: 'signed_out' });
+    if (enrollment && enrollment !== pageState.session.enrollment)
+      return Promise.resolve({ ok: false, error: 'other_student' });
+    return ask(
+      route,
+      Object.assign({}, body, { session: pageState.session.token, enrollment_id: pageState.session.enrollment }),
+    );
   }
 
   // Try Again on a list whose results didn't load.
   function fetchGradesAgain() {
-    S.sending = true;
+    pageState.S.sending = true;
     paint();
     // Drawn only if the page that asked is still the one showing (not after Done).
     return StudentPage.whileCurrent(whenGradesAreIn()).then(function () {
-      S.sending = false;
+      pageState.S.sending = false;
       paint();
       watchRows();
     });
@@ -2356,9 +2391,9 @@
   /* The check passed: the function has started a session for this device
      and ended the last one. Its token is kept, then the page opens. */
   function signedIn(res) {
-    ending = '';
-    if (adding) return added(res);
-    session = {
+    pageState.ending = '';
+    if (pageState.adding) return added(res);
+    pageState.session = {
       token: String(res.session_token || ''),
       expires: String(res.expires_at || ''),
       enrollment: String(res.enrollment_id || ''),
@@ -2366,13 +2401,13 @@
       kept: false,
     };
     // A new session starts at Normal: a Text Size chosen before is the last student's.
-    S.textSize = '';
-    if (!session.token || !session.enrollment) {
-      session = null;
+    pageState.S.textSize = '';
+    if (!pageState.session.token || !pageState.session.enrollment) {
+      pageState.session = null;
       pageRefused({ ok: false, error: 'network' });
       return Promise.resolve();
     }
-    if (!S.demo) keep(session);
+    if (!pageState.S.demo) keep(pageState.session);
     return openPage();
   }
 
@@ -2382,24 +2417,30 @@
      one, and gives back that one's token. */
   function added(res) {
     var e = String(res.enrollment_id || '');
-    if (!session || !e) {
-      adding = null;
+    if (!pageState.session || !e) {
+      pageState.adding = null;
       pageRefused({ ok: false, error: 'network' });
       return Promise.resolve();
     }
-    adding = null;
+    pageState.adding = null;
     if (res.session_token) {
       // The same student, so the Text Size and the App Icon Count they chose stay.
-      var chose = { size: session.size, badge: session.badge };
-      session = { token: String(res.session_token), expires: '', enrollment: e, active: Date.now(), kept: false };
-      Object.assign(session, chose);
+      var chose = { size: pageState.session.size, badge: pageState.session.badge };
+      pageState.session = {
+        token: String(res.session_token),
+        expires: '',
+        enrollment: e,
+        active: Date.now(),
+        kept: false,
+      };
+      Object.assign(pageState.session, chose);
     }
-    session.enrollment = e;
-    if (res.expires_at) session.expires = String(res.expires_at);
-    session.active = Date.now();
-    if (!S.demo) keep(session);
-    S.page = null;
-    S.reply = null;
+    pageState.session.enrollment = e;
+    if (res.expires_at) pageState.session.expires = String(res.expires_at);
+    pageState.session.active = Date.now();
+    if (!pageState.S.demo) keep(pageState.session);
+    pageState.S.page = null;
+    pageState.S.reply = null;
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     return openPage();
   }
@@ -2408,12 +2449,13 @@
      no token between `card` and `verify`. Adding a card, it goes to
      `add-card` with this device's session, which the class joins. */
   function checkCard() {
-    var code = S.code;
+    var code = pageState.S.code;
     return verifyIdentity({
       send: function (ident) {
         var body = Object.assign({ code: code }, ident);
-        if (adding && session) return ask('add-card', Object.assign(body, { session: session.token }));
-        if (ending) body.session = ending;
+        if (pageState.adding && pageState.session)
+          return ask('add-card', Object.assign(body, { session: pageState.session.token }));
+        if (pageState.ending) body.session = pageState.ending;
         return ask('verify', body);
       },
       ok: signedIn,
@@ -2438,7 +2480,7 @@
       );
     if (!m) return false;
     var kind = (m[1] || '').toLowerCase();
-    demo = {
+    pageState.demo = {
       hash: hash,
       check: kind === 'password' ? 'password' : 'identity',
       system: kind === 'letter' || kind === 'both' ? kind : kind === 'revise' ? 'both' : 'proficiency',
@@ -2450,17 +2492,18 @@
       noLearning: kind === 'no-learning',
       feed: kind === 'feed',
     };
-    adding = null;
-    S.demo = true;
-    S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    pageState.adding = null;
+    pageState.S.demo = true;
+    pageState.S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
     // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
-    if (window.RecStudent) S.demoSend = window.RecStudent.demoStart(S, kind) || S.demoSend;
-    S.demoGroup = kind === 'group';
-    S.demoReflect = kind === 'reflect';
-    S.demoRevise = kind === 'revise';
-    S.demoRevisions = null;
-    S.typed = prettyCode(DEMO.code);
-    S.screen = 'cardstart';
+    if (window.RecStudent)
+      pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
+    pageState.S.demoGroup = kind === 'group';
+    pageState.S.demoReflect = kind === 'reflect';
+    pageState.S.demoRevise = kind === 'revise';
+    pageState.S.demoRevisions = null;
+    pageState.S.typed = prettyCode(DEMO.code);
+    pageState.S.screen = 'cardstart';
     setTitle();
     paint();
     return true;
@@ -2487,32 +2530,32 @@
       leave(MESSAGES.signed_out);
       return true;
     }
-    session = stored;
+    pageState.session = stored;
     // The Text Size the student chose, kept with the session.
-    S.textSize = stored.size;
-    S.heading = TITLE;
-    S.screen = 'loading';
+    pageState.S.textSize = stored.size;
+    pageState.S.heading = TITLE;
+    pageState.S.screen = 'loading';
     openPage();
     return true;
   }
 
   // Back to the card's code, with nothing kept from the last student.
   function restartCard() {
-    var hash = demo && demo.hash;
-    adding = null;
+    var hash = pageState.demo && pageState.demo.hash;
+    pageState.adding = null;
     stopCamera();
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     stopWatchingRows();
     if (hash && startDemo(hash)) return;
-    S.screen = 'cardstart';
+    pageState.S.screen = 'cardstart';
     setTitle();
     paint('#sp-code');
   }
 
   function onClick(act, el) {
-    var since = Date.now() - logoutAt;
-    var settling = S.logout && S.screen === 'assignments' && since >= 0 && since < LOGOUT_SETTLE_MS;
+    var since = Date.now() - pageState.logoutAt;
+    var settling = pageState.S.logout && pageState.S.screen === 'assignments' && since >= 0 && since < LOGOUT_SETTLE_MS;
     if (settling && (act === 'card-done' || act === 'logout-cancel')) return;
     if (act === 'card-yes') {
       checkCard();
@@ -2523,13 +2566,13 @@
       // still on the way): that student is signed out, as Done does, so
       // the next person on this device never opens their page. Adding a
       // card, the session is the student already signed in, and stays.
-      if (session && !adding) {
-        endOnServer(session.token);
+      if (pageState.session && !pageState.adding) {
+        endOnServer(pageState.session.token);
         forget();
       }
-      S.sending = false;
-      S.message = '';
-      S.screen = 'cardnotme';
+      pageState.S.sending = false;
+      pageState.S.message = '';
+      pageState.S.screen = 'cardnotme';
       paint();
     } else if (act === 'card-restart') {
       restartCard();
@@ -2542,13 +2585,13 @@
     } else if (act === 'class-open') {
       openClass(el.getAttribute('data-enrollment') || '');
     } else if (act === 'card-add') {
-      if (adding) {
+      if (pageState.adding) {
         // Type a Different Code, while adding: back to Add Another Card.
         StudentPage.newTurn();
-        S.data = null;
-        S.message = '';
-        S.sending = false;
-        S.screen = 'cardstart';
+        pageState.S.data = null;
+        pageState.S.message = '';
+        pageState.S.sending = false;
+        pageState.S.screen = 'cardstart';
         paint('#sp-code');
       } else {
         startAdding();
@@ -2586,7 +2629,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
         // The camera is never left on in a tab nobody is looking at.
-        if (scanning) cameraOff('');
+        if (pageState.scanning) cameraOff('');
         cover();
         lookAgain();
         return;
@@ -2606,7 +2649,7 @@
     // Escape and Tab over Settings and Log Out? (s/settings.js).
     StudentSettings.keys(
       function () {
-        return S;
+        return pageState.S;
       },
       function (act) {
         showPart(act, null);
@@ -2635,11 +2678,11 @@
   StudentPage.sessionRefused = pageRefused;
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   StudentPage.iconCount = function (on) {
-    if (session && typeof on === 'boolean') {
-      session.badge = on;
+    if (pageState.session && typeof on === 'boolean') {
+      pageState.session.badge = on;
       keepSize();
     }
-    return session ? session.badge : null;
+    return pageState.session ? pageState.session.badge : null;
   };
 
   StudentPage.addScreens({
@@ -2661,12 +2704,12 @@
       sizeClasses(sizeOf(state && state.textSize));
     },
     start: function (hash) {
-      demo = null;
+      pageState.demo = null;
       /* The page is starting over. Whatever this tab was showing, it is not
          showing the session now: the device's copy stays where it is, for a
          card to end or the page to open again. */
-      session = null;
-      adding = null;
+      pageState.session = null;
+      pageState.adding = null;
       stopCamera();
       stopClocks();
       stopWatchingRows();
@@ -2678,7 +2721,7 @@
     card: card,
     refused: refused,
     share: function (state) {
-      S = state;
+      pageState.S = state;
     },
     test: {
       demoClass: demoClass,
@@ -2695,10 +2738,10 @@
       formsOf: formsOf,
       codeFrom: codeFrom,
       adding: function () {
-        return adding;
+        return pageState.adding;
       },
       camera: function () {
-        return scanning;
+        return pageState.scanning;
       },
       SCAN_EVERY_MS: SCAN_EVERY_MS,
       SESSION_KEY: SESSION_KEY,
