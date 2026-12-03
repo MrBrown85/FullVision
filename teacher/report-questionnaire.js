@@ -5592,7 +5592,7 @@ window.ReportQuestionnaire = (function () {
     if (!was) return;
     if (was.where === 'gap') {
       _syncRequired();
-      _focusGap();
+      _focusSel('.qn-line-choose[data-do="ownPart"][data-step="' + was.step + '"]');
       return;
     }
     if (was.where === 'row') {
