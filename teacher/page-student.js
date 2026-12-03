@@ -1491,7 +1491,8 @@ window.PageStudent = (function () {
         if (!byKey[key]) {
           var d = key ? new Date(key + '-01T00:00:00') : null;
           byKey[key] = {
-            name: d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
+            name:
+              d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
             list: [],
           };
           months.push(byKey[key]);
@@ -2355,7 +2356,10 @@ window.PageStudent = (function () {
     // What the student gave in that term's questionnaire, where you haven't
     // entered anything yourself.
     var theirs =
-      tk.pick && typeof StudentVoice !== 'undefined' && typeof StudentVoice.coreSelf === 'function' && StudentVoice.loaded(cid)
+      tk.pick &&
+      typeof StudentVoice !== 'undefined' &&
+      typeof StudentVoice.coreSelf === 'function' &&
+      StudentVoice.loaded(cid)
         ? StudentVoice.coreSelf(StudentVoice.entries(cid, studentId), tk.pick.ordinal)
         : {};
     // Scored work tagged with each Core Competency: evidence to point to.
