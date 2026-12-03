@@ -1,3 +1,4 @@
+// @ts-check
 /* Sending work from the student's page (S5-F2 and S5-F3; the artboard's
    "Camera", "Check and Send", "Sent", "Sending Late", "Closed Assignment",
    "Not Sent Yet", "One Page Didn't Send", "Blurry Photo, Retake", "Sent,
@@ -50,9 +51,23 @@
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {};
+  /** @typedef {{ key: string, id: string, blob: any, thumb: any, hash: any, width: any, height: any, url: string, thumbUrl: string, blurry: boolean, from: any, sent: boolean, fileId: string, landed: { photo: boolean, thumb: boolean } }} StudentSendPage */
+  /**
+   * @typedef {Object} StudentSendState
+   * @property {StudentPageState} S
+   * @property {string[]} urls
+   * @property {((...args: any[]) => any) | null} prepareFn
+   * @property {Promise<void> | null} fetching
+   * @property {Object<string, any>} running
+   * @property {Object<string, string[]>} thumbs
+   * @property {Object<string, boolean>} thumbsAsked
+   * @property {boolean} realSeen
+   * @property {Object<string, any> | null} storeFn
+   * @property {Promise<any> | null} device
+   */
+  var pageState = /** @type {StudentSendState} */ (/** @type {unknown} */ ({})); // each field is set below, before the page uses it
 
-  pageState.S = null; // the page's state (student.js)
+  pageState.S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // set by share() in s/student.js at page start, before any use
   var MAX_PAGES = 30; // in one send (Colin's ruling 88)
   var PDF_PAGES = 20; // in one PDF (ruling 18; PhotoShrink.MAX_PDF_PAGES)
   var HOLD_MS = 2 * 60 * 60 * 1000; // a started send can be finished for two hours (ruling 93)
@@ -381,14 +396,16 @@
      when a PDF is chosen. → Promise. */
   pageState.fetching = null;
   function load(src) {
-    return new Promise(function (done) {
-      var el = document.createElement('script');
-      el.src = src;
-      el.onload = el.onerror = function () {
-        done();
-      };
-      document.head.appendChild(el);
-    });
+    return new Promise(
+      /** @param {(value?: void) => void} done */ function (done) {
+        var el = document.createElement('script');
+        el.src = src;
+        el.onload = el.onerror = function () {
+          done();
+        };
+        document.head.appendChild(el);
+      },
+    );
   }
   function whenShrinkIsIn() {
     var shrink = pageState.prepareFn || typeof PhotoShrink !== 'undefined';
@@ -437,7 +454,7 @@
     var retake = at >= 0 && at < send.pages.length;
     var made = [];
     var why = '';
-    var chain = Promise.resolve();
+    var chain = /** @type {Promise<unknown>} */ (Promise.resolve());
     files.forEach(function (file) {
       chain = chain.then(function () {
         if (why || !current(send)) return null;
@@ -746,7 +763,9 @@
       sel = '.sp-page-title';
     }
     StudentPage.paint();
-    var back = sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null;
+    var back = /** @type {HTMLElement | null} */ (
+      sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null
+    );
     if (back && back.focus) back.focus({ preventScroll: true });
   }
 
@@ -1071,7 +1090,7 @@
         request: String(first.request || ''),
         submission: String(first.submission || ''),
         finishBy: Number(first.finish_by) || 0,
-        pages: [],
+        pages: /** @type {StudentSendPage[]} */ ([]),
         note: String(first.note || '').slice(0, NOTE_MAX),
         followed: FOLLOWED[first.followed] ? first.followed : '',
         step: 'sending',
@@ -1225,7 +1244,7 @@
      sent again. A page that doesn't go starts no more; the first of them is the one named. */
   function upload(send) {
     var next = 0;
-    var bad = null; // { i, got } of the first page that didn't go
+    var bad = /** @type {{ i: number, got: any } | null} */ (null); // { i, got } of the first page that didn't go
     function lane() {
       var i = next++;
       if (bad || i >= send.pages.length) return null;

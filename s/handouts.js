@@ -1,3 +1,4 @@
+// @ts-check
 /* A teacher's handout, opened on the student's page (Handouts and Links;
    the board "What the Student Sees (Phone)").
 
@@ -33,10 +34,10 @@
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var S = null; // the page's state (student.js)
+  var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // the page's state (student.js); set by share() before any use
   var asked = 0; // each fetch, so an older answer never draws over a newer one
   var urls = []; // blob: addresses made here
-  var answerFn = null; // tests answer the route themselves
+  var answerFn = /** @type {((route: string, body: any) => any) | null} */ (null); // tests answer the route themselves
 
   function letGo() {
     urls.forEach(function (u) {
@@ -181,7 +182,13 @@
     ];
     return names
       .map(function (title, i) {
-        return { id: 'demo-feed-' + (i + 1), title: title, date: isoDay(-6), due_date: isoDay(-4), status: 'NS' };
+        return /** @type {Object<string, any>} */ ({
+          id: 'demo-feed-' + (i + 1),
+          title: title,
+          date: isoDay(-6),
+          due_date: isoDay(-4),
+          status: 'NS',
+        });
       })
       .concat({
         id: 'demo-feed-review',

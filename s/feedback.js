@@ -1,3 +1,4 @@
+// @ts-check
 /* The teacher's feedback beyond the grade, on the student's page (S9-F3:
    See Your Work, with Show Marks; the artboard's "Student: Returned Photo
    With Marks" and the See Your Work row on Your Feedback).
@@ -42,9 +43,9 @@
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var S = null; // the page's state (student.js)
+  var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // the page's state (student.js); set by share() before any use
   var asked = 0; // each fetch of a piece's pages, so an older answer never draws over a newer one
-  var answerFn = null; // tests answer the routes themselves, to hold or fail them
+  var answerFn = /** @type {((route: string, body: any) => any) | null} */ (null); // tests answer the routes themselves, to hold or fail them
 
   /* ── Demo Mode's sample: Cece's pages and the marks on them ────
      Cell Microscope Lab came back with Ms. Rivera's marks. Since then she
@@ -101,7 +102,15 @@
     'demo-lab': {
       see: true,
       handedIn: 'student',
-      pages: [{ file_id: 'demo-file-lab-1', page: 1, image: 'cell-lab-cece-1.jpg', given: LAB_GIVEN, working: null }],
+      pages: [
+        {
+          file_id: 'demo-file-lab-1',
+          page: 1,
+          image: 'cell-lab-cece-1.jpg',
+          given: LAB_GIVEN,
+          working: /** @type {{ v: number, marks: Object<string, any>[] } | null} */ (null),
+        },
+      ],
     },
     'demo-energy': {
       see: false, // Students See Your Mark Up is off on this piece
@@ -408,7 +417,7 @@
         if (r) entry(id).revision = r;
       });
     }
-    var lastPlan = null;
+    var lastPlan = /** @type {{ assessment_id: string, plan: any, sent_at: any } | null} */ (null);
     if (state.demoReflect) {
       var all = reflections(state);
       Object.keys(all).forEach(function (id) {
@@ -719,7 +728,12 @@
       if (!rv || !REVISION_STATE[rv.state]) return;
       var key = revisionKey(rv);
       if (byId[a.id] && byId[a.id].key === key) return;
-      var mine = { key: key, ready: false, first: [], revision: [] };
+      var mine = {
+        key: key,
+        ready: false,
+        first: /** @type {string[]} */ ([]),
+        revision: /** @type {string[]} */ ([]),
+      };
       byId[a.id] = mine;
       var route = groupPiece(state, a.id) ? 'group-links' : 'file-links';
       asks.push(
@@ -830,7 +844,9 @@
       sel = '.sp-page-title';
     }
     StudentPage.paint();
-    var back = sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null;
+    var back = /** @type {HTMLElement | null} */ (
+      sel && typeof document !== 'undefined' ? document.querySelector('#app ' + sel) : null
+    );
     if (back && back.focus) back.focus({ preventScroll: true });
   }
 

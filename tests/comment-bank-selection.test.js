@@ -90,7 +90,7 @@ describe('most specific wins', () => {
     expect(src).not.toMatch(/exclude: \[\],/);
     // Generate, the habits redraw, the redraft and the Deadline
     // sentence put in when a date is picked (Nov 2).
-    expect(src.match(/exclude: lastTermIds\(_activeCourse, st\.id, termId\),/g)).toHaveLength(4);
+    expect(src.match(/exclude: lastTermIds\(pageState\._activeCourse, st\.id, termId\),/g)).toHaveLength(4);
   });
 });
 

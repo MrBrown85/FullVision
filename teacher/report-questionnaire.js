@@ -10,6 +10,11 @@
 window.ReportQuestionnaire = (function () {
   'use strict';
 
+  /* What this file holds while its page is open: every variable that is
+     assigned again as the teacher works. One object, so a part of this
+     file that moves to its own file can be handed it once. */
+  var pageState = {};
+
   /* The Term Questionnaire's set of scores (teacher/report-scores.js). The
      facts come from CommentBank.facts, which runs in it. The five functions
      here that work a grade out themselves run inside
@@ -29,77 +34,77 @@ window.ReportQuestionnaire = (function () {
   }
 
   /* ── Parent state injection ──────────────────────────────── */
-  var _activeCourse = null;
-  var _renderReports = null;
-  var _onLastStudent = null;
-  var _openEditStudent = null;
+  pageState._activeCourse = null;
+  pageState._renderReports = null;
+  pageState._onLastStudent = null;
+  pageState._openEditStudent = null;
 
   function configure(opts) {
-    _activeCourse = opts.activeCourse;
-    _renderReports = opts.renderReports;
-    if (opts.onLastStudent) _onLastStudent = opts.onLastStudent;
-    if (opts.openEditStudent) _openEditStudent = opts.openEditStudent;
+    pageState._activeCourse = opts.activeCourse;
+    pageState._renderReports = opts.renderReports;
+    if (opts.onLastStudent) pageState._onLastStudent = opts.onLastStudent;
+    if (opts.openEditStudent) pageState._openEditStudent = opts.openEditStudent;
   }
   function rerender() {
-    if (_renderReports) _renderReports();
+    if (pageState._renderReports) (0, pageState._renderReports)();
   }
 
   var getTermId = ReportBlocks.getTermId;
 
-  var tqStudentIndex = 0;
-  var tqNarrativeDirty = false;
-  var _notReadyOnly = false;
-  var _commentTab = 'this'; // 'this' or an earlier report's term id
-  var _saveTimer = null;
+  pageState.tqStudentIndex = 0;
+  pageState.tqNarrativeDirty = false;
+  pageState._notReadyOnly = false;
+  pageState._commentTab = 'this'; // 'this' or an earlier report's term id
+  pageState._saveTimer = null;
 
   /* What FullVision has for the student on screen, read once per drawing
      and again only after something it depends on changes (a habit,
      attendance); typing never re-reads it. */
-  var _factsCache = null;
+  pageState._factsCache = null;
   function _facts(student, fresh) {
-    var key = _activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();
-    if (fresh || !_factsCache || _factsCache.key !== key) {
-      _factsCache = { key: key, f: CommentBank.facts(_activeCourse, student, getTermId()) };
+    var key = pageState._activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();
+    if (fresh || !pageState._factsCache || pageState._factsCache.key !== key) {
+      pageState._factsCache = { key: key, f: CommentBank.facts(pageState._activeCourse, student, getTermId()) };
     }
-    return _factsCache.f;
+    return pageState._factsCache.f;
   }
 
   // The sidebar's order (its Sort, ui.js); the student on screen is kept by id when the Sort changes.
-  var _tqSid = null;
+  pageState._tqSid = null;
   function getTqStudents() {
-    var students = _sortedRoster(_activeCourse, _rosterSortMode(_activeCourse));
-    var at = students.findIndex(s => s.id === _tqSid);
-    if (at >= 0) tqStudentIndex = at;
-    else _tqSid = (students[tqStudentIndex] || {}).id;
+    var students = _sortedRoster(pageState._activeCourse, _rosterSortMode(pageState._activeCourse));
+    var at = students.findIndex(s => s.id === pageState._tqSid);
+    if (at >= 0) pageState.tqStudentIndex = at;
+    else pageState._tqSid = (students[pageState.tqStudentIndex] || {}).id;
     return students;
   }
   function _current() {
-    return getTqStudents()[tqStudentIndex] || null;
+    return getTqStudents()[pageState.tqStudentIndex] || null;
   }
 
   /* ── Moving between students ─────────────────────────────── */
   function _goTo(idx) {
     tqSaveCurrentIfNeeded();
     var students = getTqStudents();
-    tqStudentIndex = Math.max(0, Math.min(students.length - 1, idx));
-    _tqSid = (students[tqStudentIndex] || {}).id;
-    _commentTab = 'this';
-    _drawer = null;
+    pageState.tqStudentIndex = Math.max(0, Math.min(students.length - 1, idx));
+    pageState._tqSid = (students[pageState.tqStudentIndex] || {}).id;
+    pageState._commentTab = 'this';
+    pageState._drawer = null;
     rerender();
   }
   function tqPrevStudent() {
     getTqStudents();
-    _goTo(tqStudentIndex - 1);
+    _goTo(pageState.tqStudentIndex - 1);
   }
   /* The roster and ↑ ↓ move without approving. */
   function tqNextStudent() {
     var students = getTqStudents();
-    if (tqStudentIndex >= students.length - 1) {
+    if (pageState.tqStudentIndex >= students.length - 1) {
       tqSaveCurrentIfNeeded();
-      if (_onLastStudent) _onLastStudent();
+      if (pageState._onLastStudent) (0, pageState._onLastStudent)();
       return;
     }
-    _goTo(tqStudentIndex + 1);
+    _goTo(pageState.tqStudentIndex + 1);
   }
   function tqSelectStudent(sid) {
     var idx = getTqStudents().findIndex(function (s) {
@@ -149,14 +154,14 @@ window.ReportQuestionnaire = (function () {
      does). */
   function tqSaveNarrative() {
     var el = _box();
-    clearTimeout(_saveTimer);
+    clearTimeout(pageState._saveTimer);
     if (!el || !el.dataset.sid) return;
-    var cid = el.dataset.cid || _activeCourse;
+    var cid = el.dataset.cid || pageState._activeCourse;
     var sid = el.dataset.sid;
     var termId = el.dataset.term || getTermId();
     var before = getStudentTermRating(cid, sid, termId) || {};
     var text = el.value.replace(/\s+$/, '');
-    tqNarrativeDirty = false;
+    pageState.tqNarrativeDirty = false;
     if (text === plainComment(before.narrative || '').replace(/\s+$/, '')) {
       // The same words, but a sentence became the teacher's (Keep This
       // Sentence): only the record is saved.
@@ -216,24 +221,26 @@ window.ReportQuestionnaire = (function () {
       return String(s.id) === String(sid);
     });
     // The rows on screen may have been drawn before a rename (nameWas).
-    var name = st ? nameWas(r, st, cid === _activeCourse ? _rows[_rowKey(st)] : null) || displayNameFirst(st) : '';
+    var name = st
+      ? nameWas(r, st, cid === pageState._activeCourse ? _rows[_rowKey(st)] : null) || displayNameFirst(st)
+      : '';
     if (!name || !String(data.narrative || '').trim()) return data;
     return Object.assign({}, data, { draftMeta: Object.assign({}, meta || { v: 1, sentences: [] }, { name: name }) });
   }
   /* Before anything replaces the page: the class, the report, the tab, the
      student. */
   function tqSaveCurrentIfNeeded() {
-    if (tqNarrativeDirty) tqSaveNarrative();
+    if (pageState.tqNarrativeDirty) tqSaveNarrative();
   }
 
   /* Typing: the box grows with its text, the count follows, and the text is
      saved shortly after the teacher pauses. */
   function tqNarrativeInput() {
-    tqNarrativeDirty = true;
+    pageState.tqNarrativeDirty = true;
     _syncNote();
     _alignSoon();
-    clearTimeout(_saveTimer);
-    _saveTimer = setTimeout(tqSaveNarrative, 600);
+    clearTimeout(pageState._saveTimer);
+    pageState._saveTimer = setTimeout(tqSaveNarrative, 600);
   }
 
   /* The comment grows with its text: no inner scrolling. */
@@ -290,7 +297,7 @@ window.ReportQuestionnaire = (function () {
   function _nextUnapproved() {
     var students = getTqStudents();
     for (var k = 1; k <= students.length; k++) {
-      var i = (tqStudentIndex + k) % students.length;
+      var i = (pageState.tqStudentIndex + k) % students.length;
       if (!_approved(students[i].id)) return i;
     }
     return -1;
@@ -308,7 +315,7 @@ window.ReportQuestionnaire = (function () {
     // The rows follow the box first, so the bank's suggestions read the
     // comment as approved (plan PR 10), and the claims are checked against
     // today's marks.
-    clearTimeout(_alignTimer);
+    clearTimeout(pageState._alignTimer);
     _alignNow();
     _facts(st, true);
     var blocked = approveBlockers(st);
@@ -320,7 +327,7 @@ window.ReportQuestionnaire = (function () {
       return;
     }
     var termId = getTermId();
-    var rating = getStudentTermRating(_activeCourse, st.id, termId) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     var data = { approvedAt: new Date().toISOString() };
     if (el && el.value.replace(/\s+$/, '') !== plainComment(rating.narrative || '').replace(/\s+$/, '')) {
       data.narrative = el.value.replace(/\s+$/, '');
@@ -331,9 +338,9 @@ window.ReportQuestionnaire = (function () {
       'narrative' in data ? data.narrative : plainComment(rating.narrative || ''),
       data.approvedAt,
     );
-    clearTimeout(_saveTimer);
-    upsertTermRating(_activeCourse, st.id, termId, data);
-    tqNarrativeDirty = false;
+    clearTimeout(pageState._saveTimer);
+    upsertTermRating(pageState._activeCourse, st.id, termId, data);
+    pageState.tqNarrativeDirty = false;
     _noteForBank(st, true);
     _syncStatus();
     var next = _nextUnapproved();
@@ -349,18 +356,18 @@ window.ReportQuestionnaire = (function () {
   function _noteForBank(st, current) {
     if (!window.PersonalBank) return;
     var termId = getTermId();
-    var f = current ? _facts(st) : CommentBank.facts(_activeCourse, st, termId);
+    var f = current ? _facts(st) : CommentBank.facts(pageState._activeCourse, st, termId);
     var others = [];
-    getStudents(_activeCourse).forEach(function (s) {
+    getStudents(pageState._activeCourse).forEach(function (s) {
       if (s.id === st.id) return;
       _namesOf(s).forEach(function (n) {
         if (others.indexOf(n) < 0) others.push(n);
       });
     });
-    var items = PersonalBank.fromRows(_rowsFor(st, f), _bankContext(_activeCourse, st, f), f, st, {
+    var items = PersonalBank.fromRows(_rowsFor(st, f), _bankContext(pageState._activeCourse, st, f), f, st, {
       others: others,
     });
-    PersonalBank.noteApproved(_activeCourse, termId, st.id, displayNameWithLast(st), items);
+    PersonalBank.noteApproved(pageState._activeCourse, termId, st.id, displayNameWithLast(st), items);
   }
 
   /* "Suggested for Your Bank", once the class's last comment is approved
@@ -371,23 +378,23 @@ window.ReportQuestionnaire = (function () {
     var termId = getTermId();
     var students = getTqStudents();
     if (!students.length || !students.every(s => _approved(s.id))) return;
-    if (!PersonalBank.shouldOffer(_activeCourse, termId, after)) return;
+    if (!PersonalBank.shouldOffer(pageState._activeCourse, termId, after)) return;
     students.forEach(function (s) {
-      if (!PersonalBank.hasNote(_activeCourse, termId, s.id)) _noteForBank(s, false);
+      if (!PersonalBank.hasNote(pageState._activeCourse, termId, s.id)) _noteForBank(s, false);
     });
     PersonalBank.open({
-      cid: _activeCourse,
+      cid: pageState._activeCourse,
       termId: termId,
       order: students.map(function (s) {
         return s.id;
       }),
-      course: _courseName(_activeCourse),
+      course: _courseName(pageState._activeCourse),
       total: students.length,
     });
   }
 
   function _approved(sid) {
-    var r = getStudentTermRating(_activeCourse, sid, getTermId());
+    var r = getStudentTermRating(pageState._activeCourse, sid, getTermId());
     return !!(r && r.approvedAt);
   }
 
@@ -423,13 +430,13 @@ window.ReportQuestionnaire = (function () {
     var el = _box();
     if (!st || !card || !el || String(el.dataset.sid) !== String(st.id)) return;
     var old = document.getElementById('tq-stale');
-    var stale = _commentTab === 'this' ? staleFor(_activeCourse, st) : null;
-    var rating = getStudentTermRating(_activeCourse, st.id, getTermId()) || {};
+    var stale = pageState._commentTab === 'this' ? staleFor(pageState._activeCourse, st) : null;
+    var rating = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
     if (!stale) {
       if (old) old.remove();
       return;
     }
-    var html = _staleHtml(_activeCourse, st, rating, stale);
+    var html = _staleHtml(pageState._activeCourse, st, rating, stale);
     if (old) {
       // html-safe: _staleHtml escapes every value with esc
       old.outerHTML = html;
@@ -481,7 +488,7 @@ window.ReportQuestionnaire = (function () {
   /* Only an approved comment has approved sentences to keep: once the
      approval is gone (typing, Generate) the comment is a draft again, and a
      sentence that no longer matches shows on its row (claimChanges). */
-  var _staleCache = {};
+  pageState._staleCache = {};
   function staleFor(cid, student, termId) {
     termId = termId || getTermId();
     var r = getStudentTermRating(cid, student.id, termId) || {};
@@ -505,11 +512,11 @@ window.ReportQuestionnaire = (function () {
       String(student.pronouns || '') +
       '\u0000' +
       displayNameFirst(student);
-    var hit = _staleCache[key];
+    var hit = pageState._staleCache[key];
     if (hit && hit.sig === sig) return hit.v;
     var cur = _current();
     var f =
-      cid === _activeCourse && termId === getTermId() && cur && cur.id === student.id
+      cid === pageState._activeCourse && termId === getTermId() && cur && cur.id === student.id
         ? _facts(student)
         : CommentBank.facts(cid, student, termId);
     var v = marks ? CommentBank.staleness(meta, f, _picksFor(cid, student, f, termId), { text: text }) : null;
@@ -546,15 +553,15 @@ window.ReportQuestionnaire = (function () {
       if (n.length) v = v ? Object.assign({}, v, { changes: v.changes.concat(n) }) : { changes: n, pieces: [] };
       if (v) v.renamed = renamed;
     }
-    _staleCache[key] = { sig: sig, v: v };
+    pageState._staleCache[key] = { sig: sig, v: v };
     return v;
   }
   /* An approved comment that no longer matches: the orange dot. */
   function _flagged(sid) {
-    var st = (getStudents(_activeCourse) || []).find(function (s) {
+    var st = (getStudents(pageState._activeCourse) || []).find(function (s) {
       return String(s.id) === String(sid);
     });
-    return !!st && !!staleFor(_activeCourse, st);
+    return !!st && !!staleFor(pageState._activeCourse, st);
   }
 
   /* The record kept with an approval: the rows on screen as the box has
@@ -567,7 +574,7 @@ window.ReportQuestionnaire = (function () {
       rows = alignRows(rows, text, _replacedEarlier[key]);
       _rows[key] = rows;
     }
-    var prev = (getStudentTermRating(_activeCourse, st.id, getTermId()) || {}).draftMeta || null;
+    var prev = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).draftMeta || null;
     var meta = CommentBank.draftMeta(rows, f, { approvedAt: at, prev: prev });
     meta.teacher_text = teacherText(rows);
     if (prev && Array.isArray(prev.grade_kept)) meta.grade_kept = prev.grade_kept.slice();
@@ -646,22 +653,22 @@ window.ReportQuestionnaire = (function () {
     if (!st || _resync(st)) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
-    var r = getStudentTermRating(_activeCourse, st.id, termId) || {};
-    var stale = staleFor(_activeCourse, st, termId);
+    var r = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
+    var stale = staleFor(pageState._activeCourse, st, termId);
     var c = stale && stale.changes[Number(i)];
     if (!c) return rerender();
     if (what === 'keep' && c.kind === 'pronouns') {
       var kept = (Array.isArray(r.draftMeta.pronoun_kept) ? r.draftMeta.pronoun_kept : []).concat(c.before);
-      upsertTermRating(_activeCourse, st.id, termId, {
+      upsertTermRating(pageState._activeCourse, st.id, termId, {
         draftMeta: Object.assign({}, r.draftMeta, { pronoun_kept: kept }),
       });
     } else if (what === 'keep' && c.kind === 'name') {
       var keptName = (Array.isArray(r.draftMeta.name_kept) ? r.draftMeta.name_kept : []).concat(c.before);
-      upsertTermRating(_activeCourse, st.id, termId, {
+      upsertTermRating(pageState._activeCourse, st.id, termId, {
         draftMeta: Object.assign({}, r.draftMeta, { name_kept: keptName }),
       });
     } else if (what === 'keep') {
-      upsertTermRating(_activeCourse, st.id, termId, {
+      upsertTermRating(pageState._activeCourse, st.id, termId, {
         draftMeta: CommentBank.keepApproved(r.draftMeta, c, stale, _facts(st, true)),
       });
     } else if (what === 'use') {
@@ -693,7 +700,7 @@ window.ReportQuestionnaire = (function () {
         else if (x.kind === 'class') rows[at] = _classRow(step, x.after);
         else {
           var s = x.id ? _bankById(x.id) : null;
-          var row = s ? rowFromSentence(s, _bankContext(_activeCourse, st, f), step, at === 0) : null;
+          var row = s ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f), step, at === 0) : null;
           // A sentence the teacher wrote stays theirs with the name now.
           rows[at] = row || Object.assign({}, rows[at], x.kind === 'name' ? {} : { edited: false });
           rows[at].text = rows[at].drafted = x.after;
@@ -701,7 +708,7 @@ window.ReportQuestionnaire = (function () {
       });
       if (next === text) return rerender();
       _rows[key] = rows;
-      upsertTermRating(_activeCourse, st.id, termId, { narrative: next });
+      upsertTermRating(pageState._activeCourse, st.id, termId, { narrative: next });
       _syncLast(key, _rows[key], next);
     } else return;
     rerender();
@@ -739,14 +746,14 @@ window.ReportQuestionnaire = (function () {
           : ok
             ? '<span class="student-row-mark ok" aria-label="Ready">✓</span>'
             : '',
-        hidden: _notReadyOnly && !why[sid] && !(cur && cur.id === sid),
+        hidden: pageState._notReadyOnly && !why[sid] && !(cur && cur.id === sid),
       };
     };
     annotate.top = function () {
       var btn = function (filter, label, on) {
         return `<button type="button" class="seg-btn${on ? ' active' : ''}" data-action="tqRosterFilter" data-filter="${filter}" aria-pressed="${on}">${label}</button>`;
       };
-      return `<div class="seg qn-roster-filter" role="group" aria-label="Show Students">${btn('all', 'All ' + students.length, !_notReadyOnly)}${btn('not-ready', 'Needs a Look ' + looks, _notReadyOnly)}</div>`;
+      return `<div class="seg qn-roster-filter" role="group" aria-label="Show Students">${btn('all', 'All ' + students.length, !pageState._notReadyOnly)}${btn('not-ready', 'Needs a Look ' + looks, pageState._notReadyOnly)}</div>`;
     };
     if (typeof setSidebarAnnotator === 'function') setSidebarAnnotator(annotate);
     document.querySelectorAll('#gb-sidebar .student-row[data-sid]').forEach(function (row) {
@@ -759,7 +766,7 @@ window.ReportQuestionnaire = (function () {
     document.body.classList.remove('qn-roster');
   }
   function tqRosterFilter(which) {
-    _notReadyOnly = which === 'not-ready';
+    pageState._notReadyOnly = which === 'not-ready';
     syncRoster();
   }
 
@@ -832,7 +839,7 @@ window.ReportQuestionnaire = (function () {
     var st = _current();
     var el = document.querySelector('.qn-hs[data-habit="' + key + '"]');
     if (!st || !el) return;
-    var stored = (getStudentTermRating(_activeCourse, st.id, getTermId()) || {}).habits || {};
+    var stored = (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).habits || {};
     _paintSlider(el, _sliderValue(stored, key));
   }
 
@@ -852,7 +859,7 @@ window.ReportQuestionnaire = (function () {
   /* The rating the teacher saved for a habit, 1 to 4, else 0. */
   function _savedRating(key) {
     var st = _current();
-    var stored = (st && (getStudentTermRating(_activeCourse, st.id, getTermId()) || {}).habits) || {};
+    var stored = (st && (getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).habits) || {};
     var v = Number(stored[key]);
     return v >= 1 && v <= HS_STOPS ? v : 0;
   }
@@ -860,10 +867,10 @@ window.ReportQuestionnaire = (function () {
   /* Pressing on a slider: a click snaps to the nearest stop (the chosen
      stop again clears the habit); a drag moves between the stops and
      saves where it is let go. */
-  var _hsWired = false;
+  pageState._hsWired = false;
   function _wireSliders() {
-    if (_hsWired || typeof document === 'undefined' || !document.addEventListener) return;
-    _hsWired = true;
+    if (pageState._hsWired || typeof document === 'undefined' || !document.addEventListener) return;
+    pageState._hsWired = true;
     document.addEventListener('pointerdown', function (e) {
       var el = e.target && e.target.closest && e.target.closest('.qn-hs');
       if (!el || e.button !== 0) return;
@@ -927,11 +934,11 @@ window.ReportQuestionnaire = (function () {
     if (!st) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
-    var habits = Object.assign({}, (getStudentTermRating(_activeCourse, st.id, termId) || {}).habits || {});
+    var habits = Object.assign({}, (getStudentTermRating(pageState._activeCourse, st.id, termId) || {}).habits || {});
     var v = Number(value) || 0;
     if (v >= 1 && v <= HS_STOPS) habits[key] = v;
     else delete habits[key];
-    upsertTermRating(_activeCourse, st.id, termId, { habits: habits });
+    upsertTermRating(pageState._activeCourse, st.id, termId, { habits: habits });
     _facts(st, true);
     _syncSlider(key);
     var rated = document.getElementById('tq-rated');
@@ -952,13 +959,13 @@ window.ReportQuestionnaire = (function () {
      after the Attendance card changes. */
   function _redrawHabits(st, steps) {
     var termId = getTermId();
-    var key = _activeCourse + '|' + st.id + '|' + termId;
+    var key = pageState._activeCourse + '|' + st.id + '|' + termId;
     var last = _lastDraft[key];
     var el = _box();
     if (!last || !el || String(el.dataset.sid) !== String(st.id) || _approved(st.id)) return;
-    var d = CommentBank.redrawHabits(_bankContext(_activeCourse, st, _facts(st)), last, {
-      comments: _classmateComments(_activeCourse, st.id, termId),
-      exclude: lastTermIds(_activeCourse, st.id, termId),
+    var d = CommentBank.redrawHabits(_bankContext(pageState._activeCourse, st, _facts(st)), last, {
+      comments: _classmateComments(pageState._activeCourse, st.id, termId),
+      exclude: lastTermIds(pageState._activeCourse, st.id, termId),
       steps: steps,
     });
     if (!d) return;
@@ -973,7 +980,7 @@ window.ReportQuestionnaire = (function () {
     _adoptDraft(key, d);
     if (next !== text) {
       el.value = next;
-      tqNarrativeDirty = true;
+      pageState.tqNarrativeDirty = true;
       tqSaveNarrative();
       _syncNote();
     }
@@ -989,7 +996,7 @@ window.ReportQuestionnaire = (function () {
   function tqOpenGrader(aid) {
     var st = _current();
     if (!st || !aid || !window.PageAssignments || !PageAssignments.openGrader) return;
-    PageAssignments.openGrader(_activeCourse, aid, st.id, {
+    PageAssignments.openGrader(pageState._activeCourse, aid, st.id, {
       studentIds: [st.id],
       onClose: function () {
         _facts(st, true);
@@ -1208,8 +1215,8 @@ window.ReportQuestionnaire = (function () {
       if (warnNote) warnNote.innerHTML = `<span class="qn-att-warn">${ATTENDANCE_BAD}</span>`;
       return;
     }
-    saveTermAttendance(_activeCourse, sid, termId, a, l);
-    var att = getTermAttendance(_activeCourse, sid, termId);
+    saveTermAttendance(pageState._activeCourse, sid, termId, a, l);
+    var att = getTermAttendance(pageState._activeCourse, sid, termId);
     var note = document.getElementById('tq-att-note');
     if (note) note.innerHTML = _attendanceNoteHtml(att);
     abs.classList.toggle('warn', att.absences != null && att.prevAbsences != null && att.absences < att.prevAbsences);
@@ -1351,7 +1358,7 @@ window.ReportQuestionnaire = (function () {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'tq-info-title');
-    overlay.innerHTML = _infoHtml(_activeCourse);
+    overlay.innerHTML = _infoHtml(pageState._activeCourse);
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) tqCloseInfo();
     });
@@ -1394,9 +1401,9 @@ window.ReportQuestionnaire = (function () {
      student on screen. */
   function tqEditStudent() {
     var st = _current();
-    if (!st || !_openEditStudent) return;
+    if (!st || !pageState._openEditStudent) return;
     tqSaveCurrentIfNeeded();
-    _openEditStudent(_activeCourse, st.id);
+    (0, pageState._openEditStudent)(pageState._activeCourse, st.id);
   }
 
   /* ── The Teacher Comment ─────────────────────────────────── */
@@ -1460,10 +1467,10 @@ window.ReportQuestionnaire = (function () {
         <button type="button" class="qn-warn-link" data-action="tqShowBoth" data-sid="${esc(w.student.id)}" aria-haspopup="dialog" title="Shows this comment beside ${esc(who)}’s, with the ${esc(n)} shared sentences marked.">Show Both</button>
       </div>`;
   }
-  var _warnTimer = null;
+  pageState._warnTimer = null;
   function _syncWarnSoon() {
-    clearTimeout(_warnTimer);
-    _warnTimer = setTimeout(_syncWarn, 300);
+    clearTimeout(pageState._warnTimer);
+    pageState._warnTimer = setTimeout(_syncWarn, 300);
   }
   function _syncWarn() {
     var st = _current();
@@ -1471,7 +1478,7 @@ window.ReportQuestionnaire = (function () {
     var wrap = document.getElementById('tq-warn-wrap');
     // A late timer (the student or page changed in the 300 ms) does nothing.
     if (!st || !el || !el.dataset || !wrap || String(el.dataset.sid) !== String(st.id)) return;
-    wrap.innerHTML = _warnHtml(_activeCourse, st, el.value);
+    wrap.innerHTML = _warnHtml(pageState._activeCourse, st, el.value);
   }
 
   /* Show Both: the two comments side by side, each shared sentence marked. */
@@ -1513,8 +1520,8 @@ window.ReportQuestionnaire = (function () {
     if (!st) return;
     var text = el
       ? el.value
-      : plainComment((getStudentTermRating(_activeCourse, st.id, getTermId()) || {}).narrative || '');
-    var w = nearTwin(_activeCourse, st, text);
+      : plainComment((getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {}).narrative || '');
+    var w = nearTwin(pageState._activeCourse, st, text);
     if (!w) return;
     tqCloseBoth();
     var overlay = document.createElement('div');
@@ -1523,7 +1530,7 @@ window.ReportQuestionnaire = (function () {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'tq-both-title');
-    overlay.innerHTML = _bothHtml(_activeCourse, st, text, w);
+    overlay.innerHTML = _bothHtml(pageState._activeCourse, st, text, w);
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) tqCloseBoth();
     });
@@ -1595,7 +1602,7 @@ window.ReportQuestionnaire = (function () {
     // with Undo (Nov 3: such sentences stuck through every Generate).
     // The rows follow the box first, so a sentence just deleted (⌘A,
     // Delete, Generate at once) never comes back.
-    clearTimeout(_alignTimer);
+    clearTimeout(pageState._alignTimer);
     _alignNow();
     var rows = _rowsFor(st, f);
     // The comment being replaced, for the Undo toast.
@@ -1614,13 +1621,13 @@ window.ReportQuestionnaire = (function () {
           })
           .filter(Boolean)
       : undefined;
-    var d = CommentBank.draft(_bankContext(_activeCourse, st, f), {
+    var d = CommentBank.draft(_bankContext(pageState._activeCourse, st, f), {
       seed: CommentBank.seedFor(st.id + '|' + termId) + n,
-      comments: _classmateComments(_activeCourse, st.id, termId),
+      comments: _classmateComments(pageState._activeCourse, st.id, termId),
       // Each press gives another version: never the text already in the box.
       previous: el.value,
       // Last term's approved sentences are left out (its draft_meta).
-      exclude: lastTermIds(_activeCourse, st.id, termId),
+      exclude: lastTermIds(pageState._activeCourse, st.id, termId),
       kept: kept,
       order: order,
     });
@@ -1698,7 +1705,7 @@ window.ReportQuestionnaire = (function () {
 
   function tqCommentTab(tab) {
     tqSaveCurrentIfNeeded();
-    _commentTab = tab || 'this';
+    pageState._commentTab = tab || 'this';
     rerender();
   }
 
@@ -1774,7 +1781,7 @@ window.ReportQuestionnaire = (function () {
      group when more than one is on offer). Letter Grade is the default. */
   function _basisHtmlBare(cid, student, f) {
     var c = basisChoices(f);
-    var pending = c.ie && _iePending === _rowKey(student);
+    var pending = c.ie && pageState._iePending === _rowKey(student);
     var opts = ['grade'];
     if (c.ie) opts.push('ie');
     opts = opts.concat(c.goals);
@@ -1810,13 +1817,13 @@ window.ReportQuestionnaire = (function () {
      picked (an IE without its date would stay on this device only). The
      calendar opens at once and the switch shows IE waiting; Escape, a click
      outside or Letter Grade leaves Letter Grade. */
-  var _iePending = null; // the student's row key while IE waits for its date
+  pageState._iePending = null; // the student's row key while IE waits for its date
   var IE_PENDING_TIP = 'IE once you pick the deadline. Press Escape to keep Letter Grade.';
   var IE_PENDING_LINE = 'Pick the deadline to report IE. Until then the report shows the letter grade.';
   function _cancelIePending() {
-    if (!_iePending) return false;
-    _iePending = null;
-    _cal = null;
+    if (!pageState._iePending) return false;
+    pageState._iePending = null;
+    pageState._cal = null;
     rerender();
     _focusSel('#tq-basis [data-basis="ie"]');
     return true;
@@ -1832,24 +1839,27 @@ window.ReportQuestionnaire = (function () {
     if (!st || !BASIS_LABEL[basis]) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
-    var rating = getStudentTermRating(_activeCourse, st.id, termId) || {};
-    if (_iePending && basis !== 'ie') _cancelIePending();
+    var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
+    if (pageState._iePending && basis !== 'ie') _cancelIePending();
     if ((rating.reportingBasis || 'grade') === basis) return;
     // A saved date that has passed or falls after the school year counts
     // as none.
-    if (basis === 'ie' && !CommentBank.deadlineOk(_activeCourse, rating.ieDeadline, _today())) {
-      _iePending = _rowKey(st);
-      _cal = { month: _deadlineRange().min.slice(0, 7) };
-      _calDay = _deadlineRange().min;
+    if (basis === 'ie' && !CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today())) {
+      pageState._iePending = _rowKey(st);
+      pageState._cal = { month: _deadlineRange().min.slice(0, 7) };
+      pageState._calDay = _deadlineRange().min;
       rerender();
       _focusAny(['#tq-cal .qn-cal-day:not([disabled])', '#tq-cal']);
       return;
     }
     var text = plainComment(rating.narrative || '').trim();
-    var last = _lastDraft[_activeCourse + '|' + st.id + '|' + termId];
+    var last = _lastDraft[pageState._activeCourse + '|' + st.id + '|' + termId];
     var redraft = !!text && !!last && text === last.text.trim();
-    upsertTermRating(_activeCourse, st.id, termId, { reportingBasis: basis, ieDeadline: rating.ieDeadline || null });
-    _cal = null;
+    upsertTermRating(pageState._activeCourse, st.id, termId, {
+      reportingBasis: basis,
+      ieDeadline: rating.ieDeadline || null,
+    });
+    pageState._cal = null;
     _facts(st, true);
     rerender();
     if (redraft) tqGenerate();
@@ -1867,11 +1877,11 @@ window.ReportQuestionnaire = (function () {
      the teacher edited, wrote or kept is theirs and is not checked. An
      approved comment shows the same on the Teacher Comment card instead
      (staleFor). Each: { row, before, after, id }. */
-  var _claimCache = {};
+  pageState._claimCache = {};
   function claimChanges(st) {
     if (!st) return [];
     var termId = getTermId();
-    var r = getStudentTermRating(_activeCourse, st.id, termId) || {};
+    var r = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     if (r.approvedAt) return [];
     var f = _facts(st);
     var rows = _rowsFor(st, f);
@@ -1883,7 +1893,7 @@ window.ReportQuestionnaire = (function () {
     // A sentence kept as approved before stays kept (as metaFor keeps it).
     var meta = CommentBank.draftMeta(rows, f, { prev: r.draftMeta || null });
     var key = _rowKey(st);
-    var picks = _picksFor(_activeCourse, st, f, termId);
+    var picks = _picksFor(pageState._activeCourse, st, f, termId);
     var sig =
       JSON.stringify([
         meta.sentences,
@@ -1896,7 +1906,7 @@ window.ReportQuestionnaire = (function () {
       meta.facts_hash +
       '\u0000' +
       displayNameFirst(st);
-    var hit = _claimCache[key + '|' + _scoreSetKey()];
+    var hit = pageState._claimCache[key + '|' + _scoreSetKey()];
     if (hit && hit.sig === sig) return hit.v;
     var stale = CommentBank.staleness(meta, f, picks, {});
     var v = ((stale && stale.changes) || [])
@@ -1934,7 +1944,8 @@ window.ReportQuestionnaire = (function () {
     var gradeKept = r.draftMeta && Array.isArray(r.draftMeta.grade_kept) ? r.draftMeta.grade_kept : [];
     rows.forEach(function (x, i) {
       if (x.kept || !x.earlier) return;
-      if (gradeKept.indexOf(x.text) >= 0 || !gradeClaimWrong(x.text, g, (COURSES[_activeCourse] || {}).name)) return;
+      if (gradeKept.indexOf(x.text) >= 0 || !gradeClaimWrong(x.text, g, (COURSES[pageState._activeCourse] || {}).name))
+        return;
       if (
         v.some(function (c) {
           return c.row === i;
@@ -1946,7 +1957,7 @@ window.ReportQuestionnaire = (function () {
     v.sort(function (a, b) {
       return a.row - b.row;
     });
-    _claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };
+    pageState._claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };
     return v;
   }
 
@@ -1991,8 +2002,8 @@ window.ReportQuestionnaire = (function () {
   /* An approved comment with a sentence that no longer matches: Approve
      and Next waits for Keep as Approved or Use the New Sentence. */
   function _approvedChanged(st) {
-    var r = getStudentTermRating(_activeCourse, st.id, getTermId()) || {};
-    var stale = r.approvedAt ? staleFor(_activeCourse, st) : null;
+    var r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
+    var stale = r.approvedAt ? staleFor(pageState._activeCourse, st) : null;
     return (
       !!stale &&
       stale.changes.some(function (c) {
@@ -2042,9 +2053,9 @@ window.ReportQuestionnaire = (function () {
       rows[i] = Object.assign({}, rows[i], { kept: true });
       _rows[key] = rows;
       // A sentence kept with the old name stays kept after a reload.
-      var r0 = getStudentTermRating(_activeCourse, st.id, getTermId()) || {};
+      var r0 = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
       if (c.kind === 'name' && r0.draftMeta)
-        upsertTermRating(_activeCourse, st.id, getTermId(), {
+        upsertTermRating(pageState._activeCourse, st.id, getTermId(), {
           draftMeta: Object.assign({}, r0.draftMeta, {
             name_kept: (Array.isArray(r0.draftMeta.name_kept) ? r0.draftMeta.name_kept : []).concat(c.before),
           }),
@@ -2054,7 +2065,7 @@ window.ReportQuestionnaire = (function () {
       if (c.kind === 'grade') {
         rows[i] = Object.assign({}, rows[i], rows[i].earlier ? { earlier: false, edited: true, drafted: null } : {});
         var m0 = r0.draftMeta || { v: 1, sentences: [] };
-        upsertTermRating(_activeCourse, st.id, getTermId(), {
+        upsertTermRating(pageState._activeCourse, st.id, getTermId(), {
           draftMeta: Object.assign({}, m0, {
             grade_kept: (Array.isArray(m0.grade_kept) ? m0.grade_kept : []).concat(c.before),
             teacher_text: teacherText(rows),
@@ -2074,7 +2085,7 @@ window.ReportQuestionnaire = (function () {
     if (c.kind === 'name') {
       // The row's own words with the name now; a bank sentence is named by
       // the realiser with the student as they are now.
-      var renamed = Object.assign({}, pronounsChanged([rows[i]], _bankContext(_activeCourse, st, f))[0], {
+      var renamed = Object.assign({}, pronounsChanged([rows[i]], _bankContext(pageState._activeCourse, st, f))[0], {
         text: c.after,
       });
       if (!renamed.edited) renamed.drafted = c.after;
@@ -2082,7 +2093,7 @@ window.ReportQuestionnaire = (function () {
     } else if (!c.after) rows.splice(i, 1);
     else {
       var s = c.id ? _bankById(c.id) : null;
-      var row = s ? rowFromSentence(s, _bankContext(_activeCourse, st, f), rows[i].step, i === 0) : null;
+      var row = s ? rowFromSentence(s, _bankContext(pageState._activeCourse, st, f), rows[i].step, i === 0) : null;
       rows[i] = row || Object.assign({}, rows[i], { edited: false });
       rows[i].text = rows[i].drafted = c.after;
     }
@@ -2151,7 +2162,9 @@ window.ReportQuestionnaire = (function () {
   }
 
   function _today() {
-    return typeof courseToday === 'function' ? courseToday(_activeCourse) : new Date().toISOString().slice(0, 10);
+    return typeof courseToday === 'function'
+      ? courseToday(pageState._activeCourse)
+      : new Date().toISOString().slice(0, 10);
   }
   function _pad(n) {
     return (n < 10 ? '0' : '') + n;
@@ -2165,12 +2178,12 @@ window.ReportQuestionnaire = (function () {
     return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   }
 
-  var _cal = null; // { month: 'YYYY-MM' } while the calendar is open
+  pageState._cal = null; // { month: 'YYYY-MM' } while the calendar is open
 
   /* The days a deadline can fall on: from today (or the year's start) to
      the end of the school year. */
   function _deadlineRange() {
-    return CommentBank.deadlineRange(_activeCourse, _today());
+    return CommentBank.deadlineRange(pageState._activeCourse, _today());
   }
   /* The deadline picked for the student, '' while none is picked or the
      saved one cannot stand (passed, or after the school year). */
@@ -2189,10 +2202,10 @@ window.ReportQuestionnaire = (function () {
   }
 
   function _calendarHtml(picked) {
-    if (!_cal) return '';
+    if (!pageState._cal) return '';
     var range = _deadlineRange();
-    var y = Number(_cal.month.slice(0, 4));
-    var mo = Number(_cal.month.slice(5, 7));
+    var y = Number(pageState._cal.month.slice(0, 4));
+    var mo = Number(pageState._cal.month.slice(5, 7));
     var first = new Date(y, mo - 1, 1);
     var days = new Date(y, mo, 0).getDate();
     var title = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -2205,8 +2218,8 @@ window.ReportQuestionnaire = (function () {
       var cls = 'qn-cal-day' + (iso === picked ? ' on' : '') + (dow === 0 || dow === 6 ? ' weekend' : '');
       cells += `<button type="button" class="${cls}" data-action="tqPickDeadline" data-date="${iso}"${out ? ' disabled' : ''} aria-label="${esc(_longDay(iso))}"${iso === picked ? ' aria-pressed="true"' : ''}>${d}</button>`;
     }
-    var prevOk = _cal.month > range.min.slice(0, 7);
-    var nextOk = _cal.month < range.max.slice(0, 7);
+    var prevOk = pageState._cal.month > range.min.slice(0, 7);
+    var nextOk = pageState._cal.month < range.max.slice(0, 7);
     // The note names the last day that can be picked: the school year's
     // last day, in every term (the plan: limited to the school year).
     var note = `<span class="qn-cal-note">Pick a date on or before ${esc(_longDay(range.max))}.</span>`;
@@ -2227,7 +2240,7 @@ window.ReportQuestionnaire = (function () {
     var picked = _pickedDeadline(_facts(st));
     var range = _deadlineRange();
     var start = picked || range.min;
-    _cal = { month: start.slice(0, 7) };
+    pageState._cal = { month: start.slice(0, 7) };
     _syncRequired();
     // The focus stays in the calendar: the picked day, else the first that
     // can be picked, else the calendar itself.
@@ -2235,21 +2248,21 @@ window.ReportQuestionnaire = (function () {
       document.querySelector('#tq-cal .qn-cal-day.on') ||
       document.querySelector('#tq-cal .qn-cal-day:not([disabled])') ||
       document.getElementById('tq-cal');
-    _calDay = (on && on.dataset && on.dataset.date) || picked || range.min;
+    pageState._calDay = (on && on.dataset && on.dataset.date) || picked || range.min;
     if (on) on.focus();
   }
   function tqCloseDeadline() {
-    if (!_cal) return;
+    if (!pageState._cal) return;
     if (_cancelIePending()) return;
-    _cal = null;
+    pageState._cal = null;
     _syncRequired();
     var b = document.getElementById('tq-deadline-btn');
     if (b) b.focus();
   }
   function tqDeadlineMonth(dir) {
-    if (!_cal) return;
-    var y = Number(_cal.month.slice(0, 4));
-    var m = Number(_cal.month.slice(5, 7)) + (Number(dir) || 0);
+    if (!pageState._cal) return;
+    var y = Number(pageState._cal.month.slice(0, 4));
+    var m = Number(pageState._cal.month.slice(5, 7)) + (Number(dir) || 0);
     if (m < 1) {
       m = 12;
       y--;
@@ -2257,14 +2270,18 @@ window.ReportQuestionnaire = (function () {
       m = 1;
       y++;
     }
-    _cal.month = y + '-' + _pad(m);
-    if (_iePending) rerender();
+    pageState._cal.month = y + '-' + _pad(m);
+    if (pageState._iePending) rerender();
     else _syncRequired();
     // The focus stays in the calendar (the card was drawn again): on the
     // button pressed, else (at the end of the range) the same day number in
     // the new month, else its first day that can be picked, else the
     // calendar itself. So ↑ and ↓ never move to another student.
-    var day = _ymd(y, m, Math.min(Number(String(_calDay || '').slice(8, 10)) || 1, new Date(y, m, 0).getDate()));
+    var day = _ymd(
+      y,
+      m,
+      Math.min(Number(String(pageState._calDay || '').slice(8, 10)) || 1, new Date(y, m, 0).getDate()),
+    );
     _focusAny([
       '#tq-cal [data-dir="' + (Number(dir) < 0 ? -1 : 1) + '"]:not([disabled])',
       '#tq-cal .qn-cal-day[data-date="' + day + '"]:not([disabled])',
@@ -2274,7 +2291,7 @@ window.ReportQuestionnaire = (function () {
   }
   // The day the calendar opened on (the picked day, else the first that
   // can be picked), for the same day number in another month.
-  var _calDay = null;
+  pageState._calDay = null;
 
   /* Whether a sentence holds the date as the comment says it (`was`:
      "December 18", or [date] until one is picked), as a whole: "December 1"
@@ -2332,14 +2349,14 @@ window.ReportQuestionnaire = (function () {
      would use for the student now (the class's usage counted, last term's
      sentences left out), filled with the date. null when none fits. */
   function _deadlineRow(st, f) {
-    var ctx = _bankContext(_activeCourse, st, f);
+    var ctx = _bankContext(pageState._activeCourse, st, f);
     var termId = getTermId();
     var key = _rowKey(st);
     var d = CommentBank.draft(ctx, {
       quiet: true,
       seed: _lastSeed[key] || CommentBank.seedFor(st.id + '|' + termId) + 1,
-      comments: _classmateComments(_activeCourse, st.id, termId),
-      exclude: lastTermIds(_activeCourse, st.id, termId),
+      comments: _classmateComments(pageState._activeCourse, st.id, termId),
+      exclude: lastTermIds(pageState._activeCourse, st.id, termId),
     });
     var x = (d.sentences || []).find(function (y) {
       return y.step === 'ieDeadline';
@@ -2355,10 +2372,10 @@ window.ReportQuestionnaire = (function () {
     _rows[key] = rows;
     var text = composeRows(rows);
     upsertTermRating(
-      _activeCourse,
+      pageState._activeCourse,
       st.id,
       getTermId(),
-      _withName(_activeCourse, st.id, getTermId(), { narrative: text }),
+      _withName(pageState._activeCourse, st.id, getTermId(), { narrative: text }),
     );
     _syncLast(key, rows, text);
   }
@@ -2375,40 +2392,40 @@ window.ReportQuestionnaire = (function () {
     if (iso < range.min || iso > range.max) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
-    var rating = getStudentTermRating(_activeCourse, st.id, termId) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     var was = CommentBank.deadlineText(rating.ieDeadline);
     var now = CommentBank.deadlineText(iso);
     // IE waiting for this date: the choice and the date saved together. A
     // comment Generate wrote and the teacher has not edited is written again
     // for the IE path (tqSetBasis).
-    var pending = _iePending === _rowKey(st);
+    var pending = pageState._iePending === _rowKey(st);
     var redraft = false;
     if (pending) {
       var t0 = plainComment(rating.narrative || '').trim();
       var last0 = _lastDraft[_rowKey(st)];
       redraft = !!t0 && !!last0 && t0 === last0.text.trim();
-      _iePending = null;
+      pageState._iePending = null;
     }
-    upsertTermRating(_activeCourse, st.id, termId, {
+    upsertTermRating(pageState._activeCourse, st.id, termId, {
       reportingBasis: pending ? 'ie' : rating.reportingBasis || 'grade',
       ieDeadline: iso,
     });
     var f = _facts(st, true);
     if (redraft) {
-      _cal = null;
+      pageState._cal = null;
       rerender();
       tqGenerate();
       _focusSel('#tq-deadline-btn');
       return;
     }
-    var text = _shownText(getStudentTermRating(_activeCourse, st.id, termId));
+    var text = _shownText(getStudentTermRating(pageState._activeCourse, st.id, termId));
     var key = _rowKey(st);
     var last = _lastDraft[key];
     var rows = text.trim() ? _rowsFor(st, f) : [];
     var before = was ? _deadlineSentence(text, was, last, rows) : '';
     var after = before ? before.replace(was, now) : '';
     if (before && after !== before && text.indexOf(before) >= 0) {
-      upsertTermRating(_activeCourse, st.id, termId, { narrative: text.replace(before, after) });
+      upsertTermRating(pageState._activeCourse, st.id, termId, { narrative: text.replace(before, after) });
       if (last) {
         last.text = last.text.replace(before, after);
         last.sentences.forEach(function (x) {
@@ -2442,10 +2459,10 @@ window.ReportQuestionnaire = (function () {
     }
     // A comment shown without its old [date] sentence (_shownText) is saved
     // as shown.
-    var now2 = getStudentTermRating(_activeCourse, st.id, termId) || {};
+    var now2 = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     if (text.trim() && plainComment(now2.narrative || '').indexOf('[date]') >= 0 && !now2.approvedAt)
-      upsertTermRating(_activeCourse, st.id, termId, { narrative: _shownText(now2) });
-    _cal = null;
+      upsertTermRating(pageState._activeCourse, st.id, termId, { narrative: _shownText(now2) });
+    pageState._cal = null;
     rerender();
     var b = document.getElementById('tq-deadline-btn');
     if (b) b.focus();
@@ -2461,7 +2478,7 @@ window.ReportQuestionnaire = (function () {
   function _shownText(rating) {
     var text = plainComment((rating && rating.narrative) || '');
     if (!rating || rating.approvedAt) return text;
-    var ok = !rating.ieDeadline || CommentBank.deadlineOk(_activeCourse, rating.ieDeadline, _today());
+    var ok = !rating.ieDeadline || CommentBank.deadlineOk(pageState._activeCourse, rating.ieDeadline, _today());
     return CommentBank.withDeadline(text, rating.ieDeadline, ok);
   }
 
@@ -2527,13 +2544,16 @@ window.ReportQuestionnaire = (function () {
     var empty = !p.text && !date && path === 'ie';
     var gap = i == null || i < 0 ? _emptyGap : i;
     var sourceHtml = date && _staleDeadline(f) ? `<span class="qn-req-source">${esc(source)}</span>` : '';
-    var own = empty && _own && _own.where === 'gap' && _own.step === p.key ? _ownBoxHtml(student) : '';
+    var own =
+      empty && pageState._own && pageState._own.where === 'gap' && pageState._own.step === p.key
+        ? _ownBoxHtml(student)
+        : '';
     var emptyHtml = !empty
       ? ''
       : own ||
         `<span class="qn-line-empty-row"><button type="button" class="qn-line-choose" data-action="tqSentences" data-do="ownPart" data-step="${esc(p.key)}" data-gap="${gap}" title="${esc(source)}">+ ${esc(p.label)} Sentence</button></span>`;
     var ctrl = date
-      ? `<button type="button" class="qn-req-ctrl" id="tq-deadline-btn" data-action="tqOpenDeadline" aria-haspopup="dialog" aria-expanded="${!!_cal}" title="Pick the date by which the IE must become a grade.">${CAL_ICON}${picked ? esc(_longDay(picked)) : 'Pick a Date'}</button>`
+      ? `<button type="button" class="qn-req-ctrl" id="tq-deadline-btn" data-action="tqOpenDeadline" aria-haspopup="dialog" aria-expanded="${!!pageState._cal}" title="Pick the date by which the IE must become a grade.">${CAL_ICON}${picked ? esc(_longDay(picked)) : 'Pick a Date'}</button>`
       : '';
     return `<div class="qn-req-row${flag ? ' flag' : ''}${path !== 'ie' ? ' statement' : ''}${date ? ' has-cal' : ''}"${i != null && i >= 0 ? ' data-row="' + i + '"' : ''}>
           ${handle || ''}<div class="qn-req-part"><span class="qn-req-label">${esc(p.label)}</span></div>
@@ -2649,7 +2669,7 @@ window.ReportQuestionnaire = (function () {
     if (!/^set:/.test(String(id || ''))) return null;
     var st = _current();
     if (!st) return null;
-    var ctx = _bankContext(_activeCourse, st, _facts(st));
+    var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
     return (
       ((ctx && ctx._extra) || []).find(function (x) {
         return x.id === id;
@@ -2692,7 +2712,7 @@ window.ReportQuestionnaire = (function () {
   var _ordered = {}; // key: true once the teacher moved a row
   var _original = {}; // key: the step order Generate gave, for Reset Order
   function _rowKey(st) {
-    return _activeCourse + '|' + st.id + '|' + getTermId();
+    return pageState._activeCourse + '|' + st.id + '|' + getTermId();
   }
 
   /* The rows for a draft (as draft() or redrawHabits() return it). A
@@ -3152,7 +3172,7 @@ window.ReportQuestionnaire = (function () {
   function _rowsCurrent(student) {
     var rows = _rows[_rowKey(student)];
     if (!rows) return true;
-    var rating = getStudentTermRating(_activeCourse, student.id, getTermId()) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, student.id, getTermId()) || {};
     var text = _shownText(rating);
     var mine = rows
       .map(function (r) {
@@ -3164,9 +3184,9 @@ window.ReportQuestionnaire = (function () {
     var shown =
       el &&
       String(el.dataset.sid) === String(student.id) &&
-      (!el.dataset.cid || el.dataset.cid === String(_activeCourse)) &&
+      (!el.dataset.cid || el.dataset.cid === String(pageState._activeCourse)) &&
       (!el.dataset.term || el.dataset.term === getTermId());
-    return !!shown && (tqNarrativeDirty || _sameSentences(el.value, text));
+    return !!shown && (pageState.tqNarrativeDirty || _sameSentences(el.value, text));
   }
   /* Before an action on the rows: rows built from an older comment are
      dropped and the screen is drawn again from the saved one, and the
@@ -3174,7 +3194,7 @@ window.ReportQuestionnaire = (function () {
   function _resync(st) {
     if (!st || _rowsCurrent(st)) return false;
     delete _rows[_rowKey(st)];
-    _own = null;
+    pageState._own = null;
     rerender();
     return true;
   }
@@ -3186,10 +3206,10 @@ window.ReportQuestionnaire = (function () {
     var key = _rowKey(student);
     if (_rows[key] && _rowsCurrent(student)) return _rows[key];
     delete _rows[key];
-    var rating = getStudentTermRating(_activeCourse, student.id, getTermId()) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, student.id, getTermId()) || {};
     var text = _shownText(rating).trim();
     if (!text) return [];
-    var ctx = _bankContext(_activeCourse, student, f);
+    var ctx = _bankContext(pageState._activeCourse, student, f);
     // The pronouns may have changed since the comment was written, with
     // the questionnaire closed (Class Settings, the Student Dashboard).
     var was = writtenWith(rating, f, text, student);
@@ -3285,7 +3305,7 @@ window.ReportQuestionnaire = (function () {
   function _pronounContext(student, f, p, name) {
     var g = Object.assign({}, f, { pronouns: Object.assign({}, p, { onFile: true }), pronounsOnFile: true });
     if (name) g.name = name;
-    return CommentBank.context(g, _picksFor(_activeCourse, student, f));
+    return CommentBank.context(g, _picksFor(pageState._activeCourse, student, f));
   }
   /* The bank sentences, not edited, that a comment's text holds word for
      word when read with a context's pronouns (a row read with other values
@@ -3333,7 +3353,7 @@ window.ReportQuestionnaire = (function () {
         return nowWords.indexOf(w) < 0;
       });
       if (!_holdsWord(plain, extra)) return;
-      if (cur == null) cur = _bankRowCount(plain, _bankContext(_activeCourse, student, f));
+      if (cur == null) cur = _bankRowCount(plain, _bankContext(pageState._activeCourse, student, f));
       var n = _bankRowCount(plain, _pronounContext(student, f, p));
       if (n > cur && n > bestN) {
         best = p;
@@ -3373,9 +3393,9 @@ window.ReportQuestionnaire = (function () {
   }
   function _recordPronouns(student, was) {
     var termId = getTermId();
-    var rating = getStudentTermRating(_activeCourse, student.id, termId) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, student.id, termId) || {};
     var meta = _pronounRecord(rating.draftMeta || null, was, ReportBlocks.getPronouns(student));
-    if (meta) upsertTermRating(_activeCourse, student.id, termId, { draftMeta: meta });
+    if (meta) upsertTermRating(pageState._activeCourse, student.id, termId, { draftMeta: meta });
   }
 
   /* An approved comment's sentences that read with the pronouns it was
@@ -3488,15 +3508,19 @@ window.ReportQuestionnaire = (function () {
   function _applyPronouns(student, f, was, rows) {
     var key = _rowKey(student);
     var termId = getTermId();
-    var next = pronounsChanged(rows, _bankContext(_activeCourse, student, f), _pronounContext(student, f, was));
+    var next = pronounsChanged(
+      rows,
+      _bankContext(pageState._activeCourse, student, f),
+      _pronounContext(student, f, was),
+    );
     _rows[key] = next;
     var text = composeRows(next);
-    var rating = getStudentTermRating(_activeCourse, student.id, termId) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, student.id, termId) || {};
     var data = {};
     if (text !== plainComment(rating.narrative || '').replace(/\s+$/, '')) data.narrative = text;
     var meta = _pronounRecord(rating.draftMeta || null, was, f.pronouns);
     if (meta) data.draftMeta = meta;
-    if (Object.keys(data).length) upsertTermRating(_activeCourse, student.id, termId, data);
+    if (Object.keys(data).length) upsertTermRating(pageState._activeCourse, student.id, termId, data);
     _syncLast(key, next, text);
     return next;
   }
@@ -3538,7 +3562,7 @@ window.ReportQuestionnaire = (function () {
     });
   }
   function _pronounCheckFor(student, f) {
-    return pronounCheck(getStudentTermRating(_activeCourse, student.id, getTermId()) || {}, f);
+    return pronounCheck(getStudentTermRating(pageState._activeCourse, student.id, getTermId()) || {}, f);
   }
   /* Whether a row says "Pronouns changed": a sentence the teacher typed or
      edited that still holds an old pronoun word and was not kept as it is. */
@@ -3556,14 +3580,16 @@ window.ReportQuestionnaire = (function () {
   /* Dismiss on a row's note: the sentence stays as written, unmarked. */
   function _pronounOk(st, unit) {
     var termId = getTermId();
-    var rating = getStudentTermRating(_activeCourse, st.id, termId) || {};
+    var rating = getStudentTermRating(pageState._activeCourse, st.id, termId) || {};
     var meta = rating.draftMeta;
     if (!meta) return;
     var ok = (Array.isArray(meta.pronoun_ok) ? meta.pronoun_ok : []).slice();
     unit.forEach(function (r) {
       if (ok.indexOf(r.text) < 0) ok.push(r.text);
     });
-    upsertTermRating(_activeCourse, st.id, termId, { draftMeta: Object.assign({}, meta, { pronoun_ok: ok }) });
+    upsertTermRating(pageState._activeCourse, st.id, termId, {
+      draftMeta: Object.assign({}, meta, { pronoun_ok: ok }),
+    });
   }
 
   /* The comment from the rows, in their order, through the realiser (plan
@@ -3633,7 +3659,7 @@ window.ReportQuestionnaire = (function () {
   function _snapshot(st) {
     var key = _rowKey(st);
     var el = _box();
-    var r = getStudentTermRating(_activeCourse, st.id, getTermId()) || {};
+    var r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
     return {
       key: key,
       termId: getTermId(),
@@ -3663,7 +3689,7 @@ window.ReportQuestionnaire = (function () {
     if (snap.seed != null) _lastSeed[snap.key] = snap.seed;
     else delete _lastSeed[snap.key];
     _writeRows(st, snap.text);
-    if (_browse) _syncBrowse();
+    if (pageState._browse) _syncBrowse();
   }
 
   function _writeRows(st, given) {
@@ -3673,20 +3699,20 @@ window.ReportQuestionnaire = (function () {
     var el = _box();
     if (el && String(el.dataset.sid) === String(st.id)) {
       _putText(el, text);
-      tqNarrativeDirty = true;
+      pageState.tqNarrativeDirty = true;
       tqSaveNarrative();
       _syncNote();
       _syncMarks();
     } else {
       upsertTermRating(
-        _activeCourse,
+        pageState._activeCourse,
         st.id,
         getTermId(),
         _withTeacherText(
-          _activeCourse,
+          pageState._activeCourse,
           st.id,
           getTermId(),
-          _withName(_activeCourse, st.id, getTermId(), { narrative: text }),
+          _withName(pageState._activeCourse, st.id, getTermId(), { narrative: text }),
         ),
       );
     }
@@ -3696,19 +3722,19 @@ window.ReportQuestionnaire = (function () {
 
   /* After typing: the rows follow the box, and the card redraws only when
      a row changed. */
-  var _alignTimer = null;
+  pageState._alignTimer = null;
   function _alignSoon() {
-    clearTimeout(_alignTimer);
-    _alignTimer = setTimeout(_alignNow, 300);
+    clearTimeout(pageState._alignTimer);
+    pageState._alignTimer = setTimeout(_alignNow, 300);
   }
-  var _strictAlign = false;
+  pageState._strictAlign = false;
   function _alignNow() {
     var st = _current();
     var el = _box();
     if (!st || !el || String(el.dataset.sid) !== String(st.id)) return;
     var key = _rowKey(st);
     var rows = _rows[key] || _rowsFor(st, _facts(st));
-    var next = alignRows(rows, el.value, _replacedEarlier[key], _strictAlign);
+    var next = alignRows(rows, el.value, _replacedEarlier[key], pageState._strictAlign);
     var mark = function (xs) {
       return JSON.stringify(
         xs.map(function (r) {
@@ -3823,7 +3849,7 @@ window.ReportQuestionnaire = (function () {
     box.value = box.value.slice(0, at) + next + box.value.slice(at + orig.length);
     box.dispatchEvent(new Event('input', { bubbles: true }));
     _fitBox();
-    clearTimeout(_alignTimer);
+    clearTimeout(pageState._alignTimer);
     _alignNow();
   }
 
@@ -3929,9 +3955,9 @@ window.ReportQuestionnaire = (function () {
     var rows = _rows[key] || [];
     var row = rows[i];
     if (!row || !row.s) return;
-    upsertTermRating(_activeCourse, st.id, getTermId(), patch);
+    upsertTermRating(pageState._activeCourse, st.id, getTermId(), patch);
     var f = _facts(st, true);
-    var ctx = _bankContext(_activeCourse, st, f);
+    var ctx = _bankContext(pageState._activeCourse, st, f);
     var sentence = row.s;
     var own =
       patch.strengths && /^set:/.test(row.id)
@@ -3941,7 +3967,7 @@ window.ReportQuestionnaire = (function () {
         : null;
     if (own) sentence = own;
     else if (!CommentBank.fits(sentence, ctx)) {
-      var alt = alternatives(row, ctx, _usage(_activeCourse, st), {})[0];
+      var alt = alternatives(row, ctx, _usage(pageState._activeCourse, st), {})[0];
       if (alt) sentence = alt;
     }
     rows[i] = rowFromSentence(sentence, ctx, row.step, i === 0);
@@ -4112,19 +4138,19 @@ window.ReportQuestionnaire = (function () {
   /* The row put in just now, tinted for a few seconds with "added just
      now" on its source line. */
   var ADDED_FOR = 5000;
-  var _added = null; // { row, at }
-  var _addedTimer = null;
+  pageState._added = null; // { row, at }
+  pageState._addedTimer = null;
   function _justAdded(row) {
-    return !!_added && _added.row === row && Date.now() - _added.at < ADDED_FOR;
+    return !!pageState._added && pageState._added.row === row && Date.now() - pageState._added.at < ADDED_FOR;
   }
   /* When the fade ends, the tint and "added just now" go from the row and
      the comment's mark, in place (no redraw, so an open menu or box
      stays). */
   function _markAdded(st, row) {
-    _added = { row: row, at: Date.now() };
-    clearTimeout(_addedTimer);
-    _addedTimer = setTimeout(function () {
-      _added = null;
+    pageState._added = { row: row, at: Date.now() };
+    clearTimeout(pageState._addedTimer);
+    pageState._addedTimer = setTimeout(function () {
+      pageState._added = null;
       if (typeof document === 'undefined' || !document.querySelectorAll) return;
       document.querySelectorAll('#tq-sentences .qn-srow.added').forEach(function (el) {
         el.classList.remove('added');
@@ -4385,7 +4411,7 @@ window.ReportQuestionnaire = (function () {
   var _habKept = {};
   var _HAB_KEEP_STORE = 'fv-tq-habit-keep';
   function _habKeepKey(st) {
-    return _activeCourse + '|' + st.id + '|' + getTermId();
+    return pageState._activeCourse + '|' + st.id + '|' + getTermId();
   }
   function _habitKept(st) {
     var k = _habKeepKey(st);
@@ -4456,7 +4482,7 @@ window.ReportQuestionnaire = (function () {
       return r.step === 'grade';
     });
     if (!c || at < 0) return;
-    var ctx = _bankContext(_activeCourse, st, f);
+    var ctx = _bankContext(pageState._activeCourse, st, f);
     var text = CommentBank.fill({ text: '{He} [is|are] close to ' + CommentBank.aOrAn(c.letter) + '.' }, ctx);
     var row = Object.assign(typedRow(text), { step: 'grade', id: 'close:' + c.letter, derived: true, edited: false });
     _rows[key] = insertRow(rows, row, at + 1);
@@ -4505,7 +4531,7 @@ window.ReportQuestionnaire = (function () {
   var HEIGHT_KEY = 'fv-browse-sentences-height';
   var SHEET_DEFAULT = 420;
   var SHEET_MIN = 160;
-  var _browse = null; // { part, fits, q, menu } while the sheet is open
+  pageState._browse = null; // { part, fits, q, menu } while the sheet is open
 
   /* The list's height on this device, as last dragged; the mockup's
      until then. */
@@ -4673,13 +4699,13 @@ window.ReportQuestionnaire = (function () {
     return part + '|' + id;
   }
   function _groupOpen(part, id) {
-    var b = _browse;
+    var b = pageState._browse;
     var k = _groupKey(part, id);
     if (b.q.trim()) return b.openQ[k] !== false;
     return !!b.open[k];
   }
   function _initGroups(part, own) {
-    var b = _browse;
+    var b = pageState._browse;
     if (b.init[part]) return;
     b.init[part] = true;
     own.forEach(function (id) {
@@ -4700,7 +4726,7 @@ window.ReportQuestionnaire = (function () {
      Closing the class's sentence, as their rows on the card use them. */
   // html-safe: sentences, class lines, case labels, ids and names esc()'d; counts are numbers
   function _browseRowsHtml(cid, student, f, ctx) {
-    var b = _browse;
+    var b = pageState._browse;
     var first = _first(student);
     var course = _courseName(cid);
     var q = b.q.trim().toLowerCase();
@@ -4819,7 +4845,7 @@ window.ReportQuestionnaire = (function () {
   /* The Fits switch: only the sentences that fit the student, or every
      sentence for the part, each with its count. */
   function _fitsHtml(student, ctx) {
-    var b = _browse;
+    var b = pageState._browse;
     var first = _first(student);
     var p = PARTS.find(function (x) {
       return x.id === b.part;
@@ -4830,10 +4856,10 @@ window.ReportQuestionnaire = (function () {
       var f = ctx._f || {};
       var n =
         b.part === 'support'
-          ? CommentBank.supportChecklist(_activeCourse, f.family).filter(function (l) {
+          ? CommentBank.supportChecklist(pageState._activeCourse, f.family).filter(function (l) {
               return l.on;
             }).length
-          : CommentBank.classSettings(_activeCourse).closing
+          : CommentBank.classSettings(pageState._activeCourse).closing
             ? 1
             : 0;
       list = { fit: n, total: n };
@@ -4846,7 +4872,7 @@ window.ReportQuestionnaire = (function () {
 
   // html-safe: first name, search text and part labels esc()'d; rows from _browseRowsHtml
   function _browseHtml(cid, student, f) {
-    var b = _browse;
+    var b = pageState._browse;
     var first = _first(student);
     var ctx = _bankContext(cid, student, f);
     var tabs = PARTS.map(function (p) {
@@ -4862,7 +4888,7 @@ window.ReportQuestionnaire = (function () {
       <div class="qn-browse-body">
         <div class="seg qn-browse-parts" role="tablist" aria-label="Part">${tabs}</div>
         <div class="qn-browse-bar">${_fitsHtml(student, ctx)}<button type="button" class="btn btn-ghost qn-browse-write" id="tq-browse-write" data-action="tqSentences" data-do="ownOpen" data-where="top" data-mode="write" title="Write a sentence of your own. It goes in your bank, marked Yours.">+ Write Your Own</button></div>
-        ${_own && _own.where === 'top' ? `<div class="qn-browse-ownwrap">${_ownBoxHtml(student)}</div>` : ''}
+        ${pageState._own && pageState._own.where === 'top' ? `<div class="qn-browse-ownwrap">${_ownBoxHtml(student)}</div>` : ''}
         <div class="qn-browse-listwrap"><div class="qn-browse-list" id="tq-browse-list" style="max-height:${sheetHeight()}px">${_browseRowsHtml(cid, student, f, ctx)}</div></div>
       </div>
       <div class="qn-browse-handle" id="tq-browse-handle" role="separator" aria-orientation="horizontal" aria-label="Resize the sentence list" tabindex="0" title="Drag to make the sheet taller or shorter. It stays that size next time."><span class="qn-browse-grip"></span></div>
@@ -4870,7 +4896,7 @@ window.ReportQuestionnaire = (function () {
   }
 
   function browseOpen() {
-    return !!_browse && !!document.getElementById(BROWSE_ID);
+    return !!pageState._browse && !!document.getElementById(BROWSE_ID);
   }
 
   /* The sheet, over the page, on a part. From a gap's + menu (gap: the
@@ -4883,7 +4909,7 @@ window.ReportQuestionnaire = (function () {
     _closeBrowse(true);
     // open: the groups opened by hand per part and case; openQ: the same
     // while a search is typed; init: the parts whose own cases were opened.
-    _browse = {
+    pageState._browse = {
       part: part || 'grade',
       fits: true,
       q: '',
@@ -4898,7 +4924,7 @@ window.ReportQuestionnaire = (function () {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'tq-browse-title');
-    overlay.innerHTML = _browseHtml(_activeCourse, st, _facts(st));
+    overlay.innerHTML = _browseHtml(pageState._activeCourse, st, _facts(st));
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) _closeBrowse();
     });
@@ -4929,8 +4955,8 @@ window.ReportQuestionnaire = (function () {
   }
   function _closeBrowse(quiet) {
     var o = document.getElementById(BROWSE_ID);
-    var gap = _browse ? _browse.gap : null;
-    _browse = null;
+    var gap = pageState._browse ? pageState._browse.gap : null;
+    pageState._browse = null;
     if (!o) return;
     o.remove();
     if (quiet) return;
@@ -4940,8 +4966,8 @@ window.ReportQuestionnaire = (function () {
   function _syncBrowse(focusId) {
     var st = _current();
     var o = document.getElementById(BROWSE_ID);
-    if (!st || !o || !_browse) return;
-    o.innerHTML = _browseHtml(_activeCourse, st, _facts(st));
+    if (!st || !o || !pageState._browse) return;
+    o.innerHTML = _browseHtml(pageState._activeCourse, st, _facts(st));
     var el = focusId && document.getElementById(focusId);
     if (el) el.focus();
   }
@@ -4949,9 +4975,9 @@ window.ReportQuestionnaire = (function () {
   function _syncBrowseList() {
     var st = _current();
     var list = document.getElementById('tq-browse-list');
-    if (!st || !list || !_browse) return;
+    if (!st || !list || !pageState._browse) return;
     var f = _facts(st);
-    list.innerHTML = _browseRowsHtml(_activeCourse, st, f, _bankContext(_activeCourse, st, f));
+    list.innerHTML = _browseRowsHtml(pageState._activeCourse, st, f, _bankContext(pageState._activeCourse, st, f));
   }
 
   /* Use: the sentence in a new row where its step falls, after any row of
@@ -4988,7 +5014,7 @@ window.ReportQuestionnaire = (function () {
      student and still sit under another case, previewed for that case
      ("{He} is {gradeWord}" under Emerging): that row does not fit. */
   function _browseRow(s, ctx, caseId) {
-    var b = _browse || {};
+    var b = pageState._browse || {};
     var part = b.part || (partOf(CommentBank.stepOf(s)) || {}).id;
     return (
       browseList(part, ctx, {}).rows.find(function (r) {
@@ -5009,8 +5035,8 @@ window.ReportQuestionnaire = (function () {
     var s = _bankById(id);
     if (!s) return;
     var f = _facts(st);
-    var ctx = _bankContext(_activeCourse, st, f);
-    var b = _browse || {};
+    var ctx = _bankContext(pageState._activeCourse, st, f);
+    var b = pageState._browse || {};
     var step = CommentBank.stepOf(s);
     var hit = _browseRow(s, ctx, caseId);
     var row;
@@ -5090,10 +5116,17 @@ window.ReportQuestionnaire = (function () {
         return;
       }
       case 'browseAt': {
-        _own = null;
+        pageState._own = null;
         var at = Number(ds.gap);
         var rowsNow = _rows[key] || [];
-        _openBrowse(_gapPart(rowsNow, _bankContext(_activeCourse, st, _facts(st)), _insertOpts(_activeCourse, st)), at);
+        _openBrowse(
+          _gapPart(
+            rowsNow,
+            _bankContext(pageState._activeCourse, st, _facts(st)),
+            _insertOpts(pageState._activeCourse, st),
+          ),
+          at,
+        );
         return;
       }
       case 'habitNoteRate': {
@@ -5128,8 +5161,8 @@ window.ReportQuestionnaire = (function () {
         _closeBrowse();
         return;
       case 'part':
-        if (!_browse) return;
-        _browse.part = PARTS.some(function (p) {
+        if (!pageState._browse) return;
+        pageState._browse.part = PARTS.some(function (p) {
           return p.id === ds.part;
         })
           ? ds.part
@@ -5139,36 +5172,36 @@ window.ReportQuestionnaire = (function () {
         return;
       case 'searchIn':
         // A search's match elsewhere: that part, every sentence, same words.
-        if (!_browse) return;
-        _browse.part = PARTS.some(function (p) {
+        if (!pageState._browse) return;
+        pageState._browse.part = PARTS.some(function (p) {
           return p.id === ds.part;
         })
           ? ds.part
-          : _browse.part;
-        _browse.fits = false;
+          : pageState._browse.part;
+        pageState._browse.fits = false;
         _syncBrowse();
         _focusSel('#tq-browse-overlay [role="tab"][aria-selected="true"]');
         return;
       case 'fits':
-        if (!_browse) return;
-        _browse.fits = ds.fits === '1';
-        _syncBrowse(_browse.fits ? 'tq-browse-fits' : 'tq-browse-all');
+        if (!pageState._browse) return;
+        pageState._browse.fits = ds.fits === '1';
+        _syncBrowse(pageState._browse.fits ? 'tq-browse-fits' : 'tq-browse-all');
         return;
       case 'unuse':
         _unuse(key, ds);
         return;
       case 'search':
-        if (!_browse) return;
-        _browse.q = String(el.value || '');
-        _browse.openQ = {};
-        clearTimeout(_browse.timer);
-        _browse.timer = setTimeout(_syncBrowseList, 120); // the list follows once typing pauses
+        if (!pageState._browse) return;
+        pageState._browse.q = String(el.value || '');
+        pageState._browse.openQ = {};
+        clearTimeout(pageState._browse.timer);
+        pageState._browse.timer = setTimeout(_syncBrowseList, 120); // the list follows once typing pauses
         return;
       case 'group': {
-        if (!_browse) return;
+        if (!pageState._browse) return;
         var gid = String(ds.case || '');
-        var map = _browse.q.trim() ? _browse.openQ : _browse.open;
-        map[_groupKey(_browse.part, gid)] = !_groupOpen(_browse.part, gid);
+        var map = pageState._browse.q.trim() ? pageState._browse.openQ : pageState._browse.open;
+        map[_groupKey(pageState._browse.part, gid)] = !_groupOpen(pageState._browse.part, gid);
         _syncBrowseList();
         _focusSel('#tq-browse-list .qn-browse-head[data-case="' + gid + '"]');
         return;
@@ -5208,18 +5241,18 @@ window.ReportQuestionnaire = (function () {
         return;
       }
       case 'ownInput':
-        if (!_own) return;
-        _own.text = String(el.value || '');
+        if (!pageState._own) return;
+        pageState._own.text = String(el.value || '');
         _ownSync(st);
         return;
       case 'ownBind':
-        if (!_own) return;
+        if (!pageState._own) return;
         if (ds.tqOwn === 'part') {
-          _own.part = String(el.value || '');
-          _own.caseKey = _own.where === 'top' ? _ownFirstCase(st, _own.part) : '';
+          pageState._own.part = String(el.value || '');
+          pageState._own.caseKey = pageState._own.where === 'top' ? _ownFirstCase(st, pageState._own.part) : '';
           _ownRedraw(st, 'tq-own-part');
         } else {
-          _own.caseKey = String(el.value || '');
+          pageState._own.caseKey = String(el.value || '');
           _ownSync(st);
         }
         return;
@@ -5248,7 +5281,7 @@ window.ReportQuestionnaire = (function () {
      and a case or Any Case. The box shows the slotted result in plain
      words ("Saved as: …") and the lint's advice in orange; only a health
      or designation word or a classmate's name stops the save. */
-  var _own = null; // { where: 'top' | 'row' | 'gap', mode: 'write' | 'add', index, text, part, caseKey }
+  pageState._own = null; // { where: 'top' | 'row' | 'gap', mode: 'write' | 'add', index, text, part, caseKey }
 
   /* The parts a sentence of the teacher's own can take, and a part's
      first such step. */
@@ -5269,8 +5302,8 @@ window.ReportQuestionnaire = (function () {
     );
   }
   function _ownRow(st) {
-    if (!_own || _own.where !== 'row') return null;
-    return (_rows[_rowKey(st)] || [])[_own.index] || null;
+    if (!pageState._own || pageState._own.where !== 'row') return null;
+    return (_rows[_rowKey(st)] || [])[pageState._own.index] || null;
   }
   /* Whether the open box is bound already (no picker): to its row's case. */
   function _ownBound(st) {
@@ -5373,10 +5406,10 @@ window.ReportQuestionnaire = (function () {
   }
   /* The case the sheet's box starts on: the first group the part shows. */
   function _ownFirstCase(st, part) {
-    if (!_browse) return '';
+    if (!pageState._browse) return '';
     var f = _facts(st);
-    var ctx = _bankContext(_activeCourse, st, f);
-    var g = browseList(part, ctx, { fits: _browse.fits, q: _browse.q }).groups[0];
+    var ctx = _bankContext(pageState._activeCourse, st, f);
+    var g = browseList(part, ctx, { fits: pageState._browse.fits, q: pageState._browse.q }).groups[0];
     var ok =
       !!g &&
       _ownCases(ctx, part, true).some(function (c) {
@@ -5386,13 +5419,14 @@ window.ReportQuestionnaire = (function () {
   }
   function _ownBind(st, ctx) {
     if (_ownBound(st)) return { row: _ownRow(st) };
-    if (_own.caseKey) return _ownCaseBind(_own.part, _own.caseKey, ctx) || { step: _ownStep(_own.part) };
-    return { step: _ownStep(_own.part) };
+    if (pageState._own.caseKey)
+      return _ownCaseBind(pageState._own.part, pageState._own.caseKey, ctx) || { step: _ownStep(pageState._own.part) };
+    return { step: _ownStep(pageState._own.part) };
   }
   /* Classmates' names, so a sentence naming one is not saved. */
   function _othersOf(st) {
     var others = [];
-    getStudents(_activeCourse).forEach(function (s) {
+    getStudents(pageState._activeCourse).forEach(function (s) {
       if (s.id === st.id) return;
       _namesOf(s).forEach(function (n) {
         if (others.indexOf(n) < 0) others.push(n);
@@ -5401,12 +5435,12 @@ window.ReportQuestionnaire = (function () {
     return others;
   }
   function _ownCompose(st) {
-    if (!_own || !window.PersonalBank) return null;
+    if (!pageState._own || !window.PersonalBank) return null;
     var f = _facts(st);
-    var ctx = _bankContext(_activeCourse, st, f);
+    var ctx = _bankContext(pageState._activeCourse, st, f);
     var bind = _ownBind(st, ctx);
     if (!bind.row && !bind.step) return null;
-    return PersonalBank.compose(_own.text, bind, ctx, f, st, { others: _othersOf(st) });
+    return PersonalBank.compose(pageState._own.text, bind, ctx, f, st, { others: _othersOf(st) });
   }
   /* What the box shows under the line: the sentence as it will be saved,
      when it is offered, and any advice. */
@@ -5451,7 +5485,7 @@ window.ReportQuestionnaire = (function () {
 
   // html-safe: the sentence, names, part labels, ids and titles esc()'d; gap and row indexes are numbers; the choice buttons are drawn above with esc()
   function _ownBoxHtml(st) {
-    var o = _own;
+    var o = pageState._own;
     var first = _first(st);
     if (o.where === 'gap') {
       // At a gap: the sentence goes into the comment there, not the bank.
@@ -5465,7 +5499,7 @@ window.ReportQuestionnaire = (function () {
     var c = _ownCompose(st);
     var picker = '';
     if (!_ownBound(st)) {
-      var ctx = _bankContext(_activeCourse, st, _facts(st));
+      var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
       var parts = _ownParts()
         .map(function (p) {
           return `<option value="${esc(p.id)}"${p.id === o.part ? ' selected' : ''}>${esc(p.label)}</option>`;
@@ -5502,11 +5536,11 @@ window.ReportQuestionnaire = (function () {
   function _ownSync(st) {
     var out = document.getElementById('tq-own-out');
     var save = document.getElementById('tq-own-save');
-    if (_own && _own.where === 'gap') {
-      if (save) save.disabled = !_own.text.trim();
+    if (pageState._own && pageState._own.where === 'gap') {
+      if (save) save.disabled = !pageState._own.text.trim();
       return;
     }
-    if (!out || !_own) return;
+    if (!out || !pageState._own) return;
     var c = _ownCompose(st);
     out.innerHTML = _ownOutHtml(c);
     if (save) save.disabled = !(c && c.template && !c.blocked);
@@ -5514,7 +5548,7 @@ window.ReportQuestionnaire = (function () {
   /* The box drawn again (the part changed, so the cases change). */
   function _ownRedraw(st, focusId) {
     var box = document.getElementById('tq-own');
-    if (!box || !_own) return;
+    if (!box || !pageState._own) return;
     box.outerHTML = _ownBoxHtml(st);
     var el = focusId && document.getElementById(focusId);
     if (el) el.focus();
@@ -5540,9 +5574,9 @@ window.ReportQuestionnaire = (function () {
     opts = opts || {};
     if (!st || (where !== 'gap' && !window.PersonalBank)) return;
     tqSaveCurrentIfNeeded();
-    _supportMenu = false;
+    pageState._supportMenu = false;
     if (where === 'gap') {
-      _own = {
+      pageState._own = {
         where: 'gap',
         mode: 'write',
         gap: Number(opts.gap) || 0,
@@ -5567,12 +5601,12 @@ window.ReportQuestionnaire = (function () {
       part = p && _ownStep(p.id) ? p.id : '';
     }
     // The sheet's top button starts on the part that is open.
-    if (where === 'top' && !part && _browse) {
-      from = _browse.part || '';
-      if (_ownStep(_browse.part)) part = _browse.part;
+    if (where === 'top' && !part && pageState._browse) {
+      from = pageState._browse.part || '';
+      if (_ownStep(pageState._browse.part)) part = pageState._browse.part;
     }
     if (!part) part = (_ownParts()[0] || {}).id || '';
-    _own = {
+    pageState._own = {
       where: where,
       mode: mode,
       index: index,
@@ -5587,8 +5621,8 @@ window.ReportQuestionnaire = (function () {
     _ownFocus();
   }
   function _ownCancel() {
-    var was = _own;
-    _own = null;
+    var was = pageState._own;
+    pageState._own = null;
     if (!was) return;
     if (was.where === 'gap') {
       _syncRequired();
@@ -5614,33 +5648,33 @@ window.ReportQuestionnaire = (function () {
      shows it under its part, marked Yours. */
   function _ownSave() {
     var st = _current();
-    if (!st || !_own) return;
+    if (!st || !pageState._own) return;
     // Opened for another student, class or report: dropped, never saved
     // into this comment.
-    if (_own.key !== _rowKey(st)) {
-      _own = null;
+    if (pageState._own.key !== _rowKey(st)) {
+      pageState._own = null;
       _syncRequired();
       return;
     }
     if (_resync(st)) return;
-    if (_own.where === 'gap') {
-      var atGap = _own;
+    if (pageState._own.where === 'gap') {
+      var atGap = pageState._own;
       if (!atGap.text.trim()) return;
-      _own = null;
+      pageState._own = null;
       _insertTyped(st, atGap.gap, atGap.text, atGap.step);
       return;
     }
     var c = _ownCompose(st);
     if (!c || !c.template || c.blocked) return;
     var entry = PersonalBank.keep(c.template);
-    var was = _own;
-    _own = null;
+    var was = pageState._own;
+    pageState._own = null;
     var s = entry ? _bankById('mine:' + entry.id) : null;
     var key = _rowKey(st);
     if (was.where === 'row') {
       var rows = _rows[key] || [];
       var row = rows[was.index];
-      var ctx = _bankContext(_activeCourse, st, _facts(st));
+      var ctx = _bankContext(pageState._activeCourse, st, _facts(st));
       if (was.mode === 'write' && s && row && row.step && !row.edited && CommentBank.fits(s, ctx)) {
         rows[was.index] = rowFromSentence(s, ctx, row.step, was.index === 0);
         _writeRows(st);
@@ -5654,13 +5688,13 @@ window.ReportQuestionnaire = (function () {
       );
       return;
     }
-    if (_browse && s) {
+    if (pageState._browse && s) {
       var p = partOf(CommentBank.stepOf(s));
-      if (p) _browse.part = p.id;
+      if (p) pageState._browse.part = p.id;
       // The new sentence's case opens, so it is seen at once.
-      browseCase(_browse.part, s).forEach(function (c) {
-        _browse.open[_groupKey(_browse.part, c)] = true;
-        _browse.openQ[_groupKey(_browse.part, c)] = true;
+      browseCase(pageState._browse.part, s).forEach(function (c) {
+        pageState._browse.open[_groupKey(pageState._browse.part, c)] = true;
+        pageState._browse.openQ[_groupKey(pageState._browse.part, c)] = true;
       });
     }
     _syncBrowse();
@@ -5740,9 +5774,9 @@ window.ReportQuestionnaire = (function () {
      report settings (report_config, under commentSettings); the late-work
      line is the class's Late Work Policy (course.late_work_policy, as Class
      Management edits it). Teacher text is used exactly as typed. */
-  var _lineEdit = null; // 'closing', 'late' or 'own' while its box is open
-  var _supportMenu = false;
-  var _langMenu = false; // the Language Goals row's menu
+  pageState._lineEdit = null; // 'closing', 'late' or 'own' while its box is open
+  pageState._supportMenu = false;
+  pageState._langMenu = false; // the Language Goals row's menu
 
   function _courseName(cid) {
     return (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || 'this class';
@@ -5751,9 +5785,12 @@ window.ReportQuestionnaire = (function () {
   /* Merges a patch into the class's comment settings and saves the report
      settings, as Progress Reports saves them. */
   function _saveSettings(patch) {
-    var rc = Object.assign({}, (typeof getReportConfig === 'function' && getReportConfig(_activeCourse)) || {});
+    var rc = Object.assign(
+      {},
+      (typeof getReportConfig === 'function' && getReportConfig(pageState._activeCourse)) || {},
+    );
     rc.commentSettings = Object.assign({}, rc.commentSettings || {}, patch);
-    saveReportConfig(_activeCourse, rc);
+    saveReportConfig(pageState._activeCourse, rc);
   }
 
   function _first(student) {
@@ -5817,7 +5854,7 @@ window.ReportQuestionnaire = (function () {
       })
       .join('');
     var own =
-      _lineEdit === 'own'
+      pageState._lineEdit === 'own'
         ? `<div class="qn-line-edit qn-menu-own">
             <input type="text" class="qn-line-input" id="tq-line-own" data-tq-line-input="own" aria-label="Your own support line for ${esc(course)}" title="Write what you will do in class. It is used exactly as you type it.">
             <div class="qn-line-actions"><button type="button" class="qn-line-cancel" data-action="tqLine" data-do="cancel" title="Closes without adding a line.">Cancel</button><button type="button" class="qn-line-save" data-action="tqLine" data-do="saveOwn" title="Adds this line to ${esc(course)}’s list and ticks it.">Save for Class</button></div>
@@ -5865,7 +5902,7 @@ window.ReportQuestionnaire = (function () {
       })
       .join('');
     var own =
-      _lineEdit === 'ownLang'
+      pageState._lineEdit === 'ownLang'
         ? `<div class="qn-line-edit qn-menu-own">
             <input type="text" class="qn-line-input" id="tq-line-own-lang" data-tq-line-input="ownLang" aria-label="Your own language goal line for ${esc(course)}" title="Say what the student can do in English and one next step. Write {He} and {his} where the pronouns go.">
             <div class="qn-line-actions"><button type="button" class="qn-line-cancel" data-action="tqLine" data-do="cancel" title="Closes without adding a line.">Cancel</button><button type="button" class="qn-line-save" data-action="tqLine" data-do="saveOwnLang" title="Adds this line to ${esc(course)}’s list and ticks it.">Save for Class</button></div>
@@ -5882,13 +5919,16 @@ window.ReportQuestionnaire = (function () {
   /* The next step most of the class shares (CommentBank.sharedNextStep),
      shown with the Closing row for the teacher's own closing line (Nov 2
      mockup). Worked out once per drawing of the page. */
-  var _shared = null;
+  pageState._shared = null;
   function _sharedStepHtml(cid) {
     var termId = getTermId();
     var key = cid + '|' + termId + '|' + _scoreSetKey();
-    if (!_shared || _shared.key !== key)
-      _shared = { key: key, r: CommentBank.sharedNextStep(cid, { termId: termId, students: getTqStudents() }) };
-    var r = _shared.r;
+    if (!pageState._shared || pageState._shared.key !== key)
+      pageState._shared = {
+        key: key,
+        r: CommentBank.sharedNextStep(cid, { termId: termId, students: getTqStudents() }),
+      };
+    var r = pageState._shared.r;
     if (!r) return '';
     var step = r.text.charAt(0).toUpperCase() + r.text.slice(1).replace(/[.!?]*$/, '.');
     return `<span class="qn-shared-step"><b>Shared next step:</b> ${esc(step)} <span class="qn-shared-count">${r.count} of ${r.total} students</span></span>`;
@@ -5911,12 +5951,12 @@ window.ReportQuestionnaire = (function () {
         .replace(/[ \t]{2,}/g, ' ')
         .trim();
     };
-    var all = getTermRatings(_activeCourse) || {};
+    var all = getTermRatings(pageState._activeCourse) || {};
     var sids = everyone ? Object.keys(all) : st ? [String(st.id)] : [];
     sids.forEach(function (sid) {
       var r = (all[sid] || {})[termId];
       if (!r || r.approvedAt) return;
-      var key = _activeCourse + '|' + sid + '|' + termId;
+      var key = pageState._activeCourse + '|' + sid + '|' + termId;
       var text = plainComment(r.narrative || '');
       var last = _lastDraft[key];
       if (st && String(st.id) === sid && text && last && text.trim() === last.text.trim()) {
@@ -5925,7 +5965,7 @@ window.ReportQuestionnaire = (function () {
       }
       var next = swap(text);
       if (next == null || next === text) return;
-      upsertTermRating(_activeCourse, sid, termId, { narrative: next });
+      upsertTermRating(pageState._activeCourse, sid, termId, { narrative: next });
       if (last) {
         last.text = swap(last.text) || last.text;
         last.sentences = last.sentences
@@ -5949,17 +5989,17 @@ window.ReportQuestionnaire = (function () {
      teacher's edited sentences and order kept. */
   function _redraft(st) {
     var termId = getTermId();
-    var key = _activeCourse + '|' + st.id + '|' + termId;
+    var key = pageState._activeCourse + '|' + st.id + '|' + termId;
     _facts(st, true);
     var rows = _rows[key] || [];
     var kept = {};
     rows.forEach(function (r) {
       if (r.edited && r.step && !kept[r.step]) kept[r.step] = r.text;
     });
-    var d = CommentBank.draft(_bankContext(_activeCourse, st, _facts(st)), {
+    var d = CommentBank.draft(_bankContext(pageState._activeCourse, st, _facts(st)), {
       seed: _lastSeed[key] || CommentBank.seedFor(st.id + '|' + termId) + (_generated[st.id] || 1),
-      comments: _classmateComments(_activeCourse, st.id, termId),
-      exclude: lastTermIds(_activeCourse, st.id, termId),
+      comments: _classmateComments(pageState._activeCourse, st.id, termId),
+      exclude: lastTermIds(pageState._activeCourse, st.id, termId),
       kept: kept,
       order: _ordered[key]
         ? rows
@@ -5974,7 +6014,12 @@ window.ReportQuestionnaire = (function () {
     _lastSeed[key] = d.seed;
     _adoptDraft(key, d);
     var text = composeRows(_rows[key]);
-    upsertTermRating(_activeCourse, st.id, termId, _withName(_activeCourse, st.id, termId, { narrative: text }));
+    upsertTermRating(
+      pageState._activeCourse,
+      st.id,
+      termId,
+      _withName(pageState._activeCourse, st.id, termId, { narrative: text }),
+    );
     _syncLast(key, _rows[key], text);
   }
 
@@ -5999,15 +6044,15 @@ window.ReportQuestionnaire = (function () {
     if (!st) return;
     tqSaveCurrentIfNeeded();
     var termId = getTermId();
-    var cs = CommentBank.classSettings(_activeCourse);
+    var cs = CommentBank.classSettings(pageState._activeCourse);
     // The lines as the comment had them, before a save changes one.
-    var before = /^save|^pick/.test(what) ? _bankContext(_activeCourse, st, _facts(st, true)) : null;
+    var before = /^save|^pick/.test(what) ? _bankContext(pageState._activeCourse, st, _facts(st, true)) : null;
     switch (what) {
       case 'supportMenu':
-        _supportMenu = !_supportMenu;
-        _langMenu = false;
-        if (_lineEdit === 'own') _lineEdit = null;
-        _redrawLines(_supportMenu ? null : 'tq-support-btn');
+        pageState._supportMenu = !pageState._supportMenu;
+        pageState._langMenu = false;
+        if (pageState._lineEdit === 'own') pageState._lineEdit = null;
+        _redrawLines(pageState._supportMenu ? null : 'tq-support-btn');
         _focusMenu();
         return;
       case 'pickSupport': {
@@ -6015,21 +6060,21 @@ window.ReportQuestionnaire = (function () {
         picks[termId] = Object.assign({}, picks[termId] || {});
         picks[termId][st.id] = el && el.dataset.line ? String(el.dataset.line) : null;
         _saveSettings({ supportFor: picks });
-        _supportMenu = false;
+        pageState._supportMenu = false;
         _afterLine(before, 'supportLine', false);
         _redrawLines(null);
         _focusSel('#tq-support-btn');
         return;
       }
       case 'writeOwn':
-        _lineEdit = 'own';
+        pageState._lineEdit = 'own';
         _redrawLines('tq-line-own');
         return;
       case 'langMenu':
-        _langMenu = !_langMenu;
-        _supportMenu = false;
-        if (_lineEdit === 'ownLang') _lineEdit = null;
-        _redrawLines(_langMenu ? null : 'tq-lang-btn');
+        pageState._langMenu = !pageState._langMenu;
+        pageState._supportMenu = false;
+        if (pageState._lineEdit === 'ownLang') pageState._lineEdit = null;
+        _redrawLines(pageState._langMenu ? null : 'tq-lang-btn');
         _focusSel('#tq-lang-menu .qn-menu-item.on, #tq-lang-menu .qn-menu-item, #tq-lang-menu input');
         return;
       case 'pickLang': {
@@ -6038,14 +6083,14 @@ window.ReportQuestionnaire = (function () {
         var lineId = el && el.dataset.line ? String(el.dataset.line) : null;
         goalPicks[termId][st.id] = lineId === 'none' ? null : lineId;
         _saveSettings({ languageGoalsFor: goalPicks });
-        _langMenu = false;
+        pageState._langMenu = false;
         _afterLine(before, 'languageGoalLine', false);
         _redrawLines(null);
         _focusSel('#tq-lang-btn');
         return;
       }
       case 'writeOwnLang':
-        _lineEdit = 'ownLang';
+        pageState._lineEdit = 'ownLang';
         _redrawLines('tq-line-own-lang');
         return;
       case 'saveOwnLang': {
@@ -6056,7 +6101,7 @@ window.ReportQuestionnaire = (function () {
           languageGoalsOwn: cs.languageGoalsOwn.concat([{ id: langId, text: langText }]),
           languageGoalsChosen: cs.languageGoalsChosen.concat([langId]),
         });
-        _lineEdit = null;
+        pageState._lineEdit = null;
         _afterLine(before, 'languageGoalLine', false);
         _redrawLines(null);
         _focusSel('#tq-lang-menu .qn-menu-add');
@@ -6070,44 +6115,47 @@ window.ReportQuestionnaire = (function () {
           supportOwn: cs.supportOwn.concat([{ id: id, text: text }]),
           supportChosen: cs.supportChosen.concat([id]),
         });
-        _lineEdit = null;
+        pageState._lineEdit = null;
         _afterLine(before, 'supportLine', false);
         _redrawLines(null);
         _focusSel('#tq-support-menu .qn-menu-add');
         return;
       }
       case 'editClosing':
-        _lineEdit = 'closing';
-        _supportMenu = false;
-        _langMenu = false;
+        pageState._lineEdit = 'closing';
+        pageState._supportMenu = false;
+        pageState._langMenu = false;
         _redrawLines('tq-line-closing');
         return;
       case 'saveClosing':
         _saveSettings({ closing: _lineValue('closing') });
-        _lineEdit = null;
+        pageState._lineEdit = null;
         _afterLine(before, 'closingLine', true);
         _redrawLines(null);
         _focusSel('#tq-closing-btn');
         return;
       case 'editLate':
-        _lineEdit = 'late';
-        _supportMenu = false;
-        _langMenu = false;
+        pageState._lineEdit = 'late';
+        pageState._supportMenu = false;
+        pageState._langMenu = false;
         _redrawLines('tq-line-late');
         return;
       case 'saveLate': {
         var late = _lineValue('late');
-        if (late !== String((COURSES[_activeCourse] && COURSES[_activeCourse].lateWorkPolicy) || '').trim())
-          updateCourse(_activeCourse, { lateWorkPolicy: late || null });
-        _lineEdit = null;
+        if (
+          late !==
+          String((COURSES[pageState._activeCourse] && COURSES[pageState._activeCourse].lateWorkPolicy) || '').trim()
+        )
+          updateCourse(pageState._activeCourse, { lateWorkPolicy: late || null });
+        pageState._lineEdit = null;
         _afterLine(before, 'lateLine', true);
         _redrawLines(null);
         _focusSel('#tq-late-btn');
         return;
       }
       case 'cancel': {
-        var was = _lineEdit;
-        _lineEdit = null;
+        var was = pageState._lineEdit;
+        pageState._lineEdit = null;
         _redrawLines(null);
         _focusSel(
           was === 'own'
@@ -6128,7 +6176,7 @@ window.ReportQuestionnaire = (function () {
   function _afterLine(before, slot, everyone) {
     var st = _current();
     if (!st || !before) return;
-    var after = _bankContext(_activeCourse, st, _facts(st, true));
+    var after = _bankContext(pageState._activeCourse, st, _facts(st, true));
     if (before[slot] === after[slot]) return;
     // A line the comment had none of goes in where its part falls, the
     // rest of the comment as it is (Nov 3 sweep: a support line picked
@@ -6146,7 +6194,7 @@ window.ReportQuestionnaire = (function () {
      comment with sentences that is not approved; true when it went in. */
   function _putLine(st, step, text) {
     if (!step || !_stepDef(step)) return false;
-    var r = getStudentTermRating(_activeCourse, st.id, getTermId()) || {};
+    var r = getStudentTermRating(pageState._activeCourse, st.id, getTermId()) || {};
     if (r.approvedAt) return false;
     var key = _rowKey(st);
     var rows = _rowsFor(st, _facts(st));
@@ -6178,8 +6226,8 @@ window.ReportQuestionnaire = (function () {
       var stu = _current();
       if (!stu) return;
       tqSaveCurrentIfNeeded();
-      var was = _bankContext(_activeCourse, stu, _facts(stu, true));
-      var langChosen = CommentBank.classSettings(_activeCourse).languageGoalsChosen.filter(function (x) {
+      var was = _bankContext(pageState._activeCourse, stu, _facts(stu, true));
+      var langChosen = CommentBank.classSettings(pageState._activeCourse).languageGoalsChosen.filter(function (x) {
         return x !== langId;
       });
       if (el.checked) langChosen.push(langId);
@@ -6194,8 +6242,8 @@ window.ReportQuestionnaire = (function () {
     var st = _current();
     if (!st) return;
     tqSaveCurrentIfNeeded();
-    var before = _bankContext(_activeCourse, st, _facts(st, true));
-    var chosen = CommentBank.classSettings(_activeCourse).supportChosen.filter(function (x) {
+    var before = _bankContext(pageState._activeCourse, st, _facts(st, true));
+    var chosen = CommentBank.classSettings(pageState._activeCourse).supportChosen.filter(function (x) {
       return x !== id;
     });
     if (el.checked) chosen.push(id);
@@ -6222,21 +6270,27 @@ window.ReportQuestionnaire = (function () {
 
   /* Whether a popover or a line's box is open. */
   function linesOpen() {
-    return _supportMenu || _langMenu || !!_lineEdit || !!_own || ReportWc.ways() != null;
+    return (
+      pageState._supportMenu ||
+      pageState._langMenu ||
+      !!pageState._lineEdit ||
+      !!pageState._own ||
+      ReportWc.ways() != null
+    );
   }
   /* A click outside an open menu closes it; a box being
      edited stays until Cancel, Save for Class or Escape. */
   function clickOutside(target) {
     if (!target || !target.closest) return;
     var redraw = false;
-    if (_supportMenu && !target.closest('#tq-support-menu, #tq-support-btn')) {
-      _supportMenu = false;
-      if (_lineEdit === 'own') _lineEdit = null;
+    if (pageState._supportMenu && !target.closest('#tq-support-menu, #tq-support-btn')) {
+      pageState._supportMenu = false;
+      if (pageState._lineEdit === 'own') pageState._lineEdit = null;
       redraw = true;
     }
-    if (_langMenu && !target.closest('#tq-lang-menu, #tq-lang-btn')) {
-      _langMenu = false;
-      if (_lineEdit === 'ownLang') _lineEdit = null;
+    if (pageState._langMenu && !target.closest('#tq-lang-menu, #tq-lang-btn')) {
+      pageState._langMenu = false;
+      if (pageState._lineEdit === 'ownLang') pageState._lineEdit = null;
       redraw = true;
     }
     if (redraw) _redrawLines(null);
@@ -6244,17 +6298,17 @@ window.ReportQuestionnaire = (function () {
   /* Escape: the open menu or the box being edited closes. */
   function closeLines() {
     if (!linesOpen()) return false;
-    if (_own) {
+    if (pageState._own) {
       _ownCancel();
       return true;
     }
     if (ReportWc.closeWays()) return true;
-    var menu = _supportMenu || _langMenu;
-    var langWas = _langMenu;
-    var was = _lineEdit;
-    _supportMenu = false;
-    _langMenu = false;
-    _lineEdit = null;
+    var menu = pageState._supportMenu || pageState._langMenu;
+    var langWas = pageState._langMenu;
+    var was = pageState._lineEdit;
+    pageState._supportMenu = false;
+    pageState._langMenu = false;
+    pageState._lineEdit = null;
     _redrawLines(null);
     _focusSel(
       menu
@@ -6280,11 +6334,11 @@ window.ReportQuestionnaire = (function () {
      Teacher Comment stays in view beside it. Opening and closing redraw
      only the drawer, so the page under it does not move. */
   var DRAWER_ID = 'tq-drawer';
-  var _drawer = null; // null | { kind: 'obs' | 'skills', filter, q, expanded: { obId: true } }
-  var _drawerFrom = null; // the control that opened it, for the focus on close
+  pageState._drawer = null; // null | { kind: 'obs' | 'skills', filter, q, expanded: { obId: true } }
+  pageState._drawerFrom = null; // the control that opened it, for the focus on close
 
   function drawerOpen() {
-    return !!_drawer;
+    return !!pageState._drawer;
   }
 
   /* The skills in groups by curriculum folder (Questioning and Predicting,
@@ -6354,7 +6408,7 @@ window.ReportQuestionnaire = (function () {
      as a type filter and a search box. Filtering hides rows in place
      (_syncObsList), so the search box keeps its focus. _obsIndex holds the
      drawn rows and what each one is searched by. */
-  var _obsIndex = null; // { list: [{ ob, day, month, hay }], endsOn }
+  pageState._obsIndex = null; // { list: [{ ob, day, month, hay }], endsOn }
 
   /* What a row is searched by: its text, tags, linked work, context and type. */
   function _obsHay(ob, ctx) {
@@ -6374,7 +6428,7 @@ window.ReportQuestionnaire = (function () {
      (before the newest one shown dated on or before the report's last day),
      and the counts. */
   function _obsView() {
-    var d = _drawer || {};
+    var d = pageState._drawer || {};
     var q = String(d.q || '')
       .trim()
       .toLowerCase();
@@ -6382,18 +6436,18 @@ window.ReportQuestionnaire = (function () {
     var n = 0;
     var cp = null;
     var months = {};
-    (_obsIndex ? _obsIndex.list : []).forEach(function (x) {
+    (pageState._obsIndex ? pageState._obsIndex.list : []).forEach(function (x) {
       var ok = (!d.filter || d.filter === 'all' || x.ob.sentiment === d.filter) && (!q || x.hay.indexOf(q) >= 0);
       if (!ok) return;
       shown[x.ob.id] = true;
       n++;
       months[x.month] = (months[x.month] || 0) + 1;
-      if (!cp && _obsIndex.endsOn && x.day <= _obsIndex.endsOn) cp = x.ob.id;
+      if (!cp && pageState._obsIndex.endsOn && x.day <= pageState._obsIndex.endsOn) cp = x.ob.id;
     });
     return {
       shown: shown,
       n: n,
-      total: _obsIndex ? _obsIndex.list.length : 0,
+      total: pageState._obsIndex ? pageState._obsIndex.list.length : 0,
       months: months,
       cp: cp,
       filtering: (d.filter && d.filter !== 'all') || !!q,
@@ -6414,7 +6468,7 @@ window.ReportQuestionnaire = (function () {
     var first = student.firstName || displayNameFirst(student);
     var ctx = ObsCard.context(cid);
     var list = studentObs(cid, student.id);
-    _obsIndex = {
+    pageState._obsIndex = {
       endsOn: f.lastReport ? f.lastReport.endsOn : '',
       list: list.map(function (ob) {
         var day = ObsCard.obDay(ob);
@@ -6428,7 +6482,7 @@ window.ReportQuestionnaire = (function () {
         parseLocalDate(f.lastReport.endsOn).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
       : '';
     var groups = [];
-    _obsIndex.list.forEach(function (x) {
+    pageState._obsIndex.list.forEach(function (x) {
       var g = groups[groups.length - 1];
       if (!g || g.month !== x.month) groups.push((g = { month: x.month, items: [] }));
       g.items.push(x);
@@ -6440,7 +6494,7 @@ window.ReportQuestionnaire = (function () {
         var rows = g.items
           .map(function (x) {
             var id = x.ob.id;
-            var open = !!_drawer.expanded[id];
+            var open = !!pageState._drawer.expanded[id];
             return `<div class="qno-item" data-obid="${esc(id)}" data-day="${esc(x.day)}"${v.shown[id] ? '' : ' hidden'}>${
               v.cp === id ? `<div class="qno-checkpoint"><span>${esc(cpLine)}</span></div>` : ''
             }${ObsCard.html(x.ob, ctx, {
@@ -6469,9 +6523,9 @@ window.ReportQuestionnaire = (function () {
         </div>
         <button type="button" class="qno-close" data-action="tqCloseDrawer" title="Close (Esc)" aria-label="Close observations">✕</button>
       </div>
-      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), _drawer.filter || 'all')}</div>
+      <div class="qno-strip qno-strip-panel" role="group" aria-label="Show one type">${_obsStripHtml(obsCounts(list), pageState._drawer.filter || 'all')}</div>
       <div class="qno-search">
-        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(_drawer.q || '')}" autocomplete="off"></div>
+        <div class="obs-search-wrap"><span class="obs-search-icon">${SEARCH_SVG}</span><input class="obs-search-input" id="tq-obs-search" type="text" placeholder="Search text, tags or work" aria-label="Search ${esc(first)}’s observations" value="${esc(pageState._drawer.q || '')}" autocomplete="off"></div>
         <span class="qno-showing" id="tq-obs-showing">${esc(_showingText(v))}</span>
       </div>
       <div class="qno-panel-list" id="tq-obs-list">
@@ -6484,10 +6538,10 @@ window.ReportQuestionnaire = (function () {
   /* The type and the search applied to the drawn rows, in place. */
   function _syncObsList() {
     var root = document.getElementById(DRAWER_ID);
-    if (!root || !_drawer || _drawer.kind !== 'obs' || !root.querySelectorAll) return;
+    if (!root || !pageState._drawer || pageState._drawer.kind !== 'obs' || !root.querySelectorAll) return;
     var v = _obsView();
     root.querySelectorAll('.qno-seg').forEach(function (b) {
-      var on = b.getAttribute('data-filter') === (_drawer.filter || 'all');
+      var on = b.getAttribute('data-filter') === (pageState._drawer.filter || 'all');
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -6516,7 +6570,7 @@ window.ReportQuestionnaire = (function () {
      rows are drawn or shown. */
   function _measureObs() {
     var root = document.getElementById(DRAWER_ID);
-    if (!root || !root.querySelectorAll || !_drawer || _drawer.kind !== 'obs') return;
+    if (!root || !root.querySelectorAll || !pageState._drawer || pageState._drawer.kind !== 'obs') return;
     root.querySelectorAll('.qno-item:not([hidden]) .obs-card').forEach(function (card) {
       var text = card.querySelector('.obs-card-text');
       if (!text) return;
@@ -6558,8 +6612,8 @@ window.ReportQuestionnaire = (function () {
 
   // html-safe: the drawer's own builders, which escape every value
   function _drawerHtml(cid, student, f) {
-    if (!_drawer) return '';
-    return _drawer.kind === 'obs' ? _obsDrawerHtml(cid, student, f) : _skillsDrawerHtml(cid, student, f);
+    if (!pageState._drawer) return '';
+    return pageState._drawer.kind === 'obs' ? _obsDrawerHtml(cid, student, f) : _skillsDrawerHtml(cid, student, f);
   }
 
   /* Draws the drawer in place, or takes it away, and fits it to the left
@@ -6568,7 +6622,7 @@ window.ReportQuestionnaire = (function () {
     var out = document.getElementById('report-output');
     var el = document.getElementById(DRAWER_ID);
     var st = _current();
-    if (!_drawer || !st || !out) {
+    if (!pageState._drawer || !st || !out) {
       if (el) el.remove();
       return;
     }
@@ -6576,7 +6630,7 @@ window.ReportQuestionnaire = (function () {
       el = document.createElement('div');
       out.appendChild(el);
     }
-    el.outerHTML = _drawerHtml(_activeCourse, st, _facts(st));
+    el.outerHTML = _drawerHtml(pageState._activeCourse, st, _facts(st));
     _fitDrawer();
     _measureObs();
     var target = focusSel ? document.querySelector('#' + DRAWER_ID + ' ' + focusSel) : null;
@@ -6601,8 +6655,8 @@ window.ReportQuestionnaire = (function () {
   }
 
   function _openDrawer(state, from) {
-    _drawerFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
-    _drawer = Object.assign({ kind: 'skills', filter: 'all', q: '', expanded: {} }, state);
+    pageState._drawerFrom = from || (document.activeElement !== document.body ? document.activeElement : null);
+    pageState._drawer = Object.assign({ kind: 'skills', filter: 'all', q: '', expanded: {} }, state);
     _redrawDrawer('.qno-close');
   }
   function tqOpenSkills(from) {
@@ -6616,8 +6670,8 @@ window.ReportQuestionnaire = (function () {
   function tqOpenObsAt(obid, from) {
     var expanded = {};
     expanded[obid] = true;
-    _drawerFrom = from || null;
-    _drawer = { kind: 'obs', filter: 'all', q: '', expanded: expanded };
+    pageState._drawerFrom = from || null;
+    pageState._drawer = { kind: 'obs', filter: 'all', q: '', expanded: expanded };
     _redrawDrawer();
     _scrollToOb(obid);
     var row = _obRow(obid);
@@ -6626,31 +6680,31 @@ window.ReportQuestionnaire = (function () {
   }
   /* The drawer's strip: one type, or All. */
   function tqObsFilter(filter) {
-    if (!_drawer || _drawer.kind !== 'obs') return;
-    _drawer.filter = filter || 'all';
+    if (!pageState._drawer || pageState._drawer.kind !== 'obs') return;
+    pageState._drawer.filter = filter || 'all';
     _syncObsList();
   }
   /* Typing in the drawer's search box. */
   function tqObsSearch(q) {
-    if (!_drawer || _drawer.kind !== 'obs') return;
-    _drawer.q = String(q || '');
+    if (!pageState._drawer || pageState._drawer.kind !== 'obs') return;
+    pageState._drawer.q = String(q || '');
     _syncObsList();
   }
   /* "No observations match. Show All". */
   function tqObsShowAll() {
-    if (!_drawer || _drawer.kind !== 'obs') return;
-    _drawer.filter = 'all';
-    _drawer.q = '';
+    if (!pageState._drawer || pageState._drawer.kind !== 'obs') return;
+    pageState._drawer.filter = 'all';
+    pageState._drawer.q = '';
     var box = document.getElementById('tq-obs-search');
     if (box) box.value = '';
     _syncObsList();
   }
   /* Show More / Show Less on a row. */
   function tqObsMore(obid) {
-    if (!_drawer || _drawer.kind !== 'obs') return;
-    var open = !_drawer.expanded[obid];
-    if (open) _drawer.expanded[obid] = true;
-    else delete _drawer.expanded[obid];
+    if (!pageState._drawer || pageState._drawer.kind !== 'obs') return;
+    var open = !pageState._drawer.expanded[obid];
+    if (open) pageState._drawer.expanded[obid] = true;
+    else delete pageState._drawer.expanded[obid];
     var row = _obRow(obid);
     var card = row && row.querySelector('.obs-card');
     if (!card) return;
@@ -6660,14 +6714,14 @@ window.ReportQuestionnaire = (function () {
   }
   if (typeof window.addEventListener === 'function')
     window.addEventListener('resize', function () {
-      if (_drawer) _fitDrawer();
+      if (pageState._drawer) _fitDrawer();
     });
   function tqCloseDrawer() {
-    if (!_drawer) return;
-    _drawer = null;
+    if (!pageState._drawer) return;
+    pageState._drawer = null;
     _redrawDrawer();
-    var from = _drawerFrom;
-    _drawerFrom = null;
+    var from = pageState._drawerFrom;
+    pageState._drawerFrom = null;
     if (from && from.isConnected && from.focus) from.focus();
   }
 
@@ -6677,35 +6731,35 @@ window.ReportQuestionnaire = (function () {
      one before follows (the Write Your Own box, a menu, a gap's menu, the
      calendar, an IE choice waiting for its date, Browse Sentences and the
      gap it inserts at). */
-  var _screen = null;
+  pageState._screen = null;
   function _enterScreen(cid, student) {
     var key = cid + '|' + student.id + '|' + getTermId();
-    if (_screen === key) return;
-    _screen = key;
-    _drawer = null;
-    _own = null;
-    _cal = null;
-    _iePending = null;
-    _supportMenu = false;
-    _langMenu = false;
-    if (_lineEdit === 'own' || _lineEdit === 'ownLang') _lineEdit = null;
-    if (_browse) _closeBrowse(true);
+    if (pageState._screen === key) return;
+    pageState._screen = key;
+    pageState._drawer = null;
+    pageState._own = null;
+    pageState._cal = null;
+    pageState._iePending = null;
+    pageState._supportMenu = false;
+    pageState._langMenu = false;
+    if (pageState._lineEdit === 'own' || pageState._lineEdit === 'ownLang') pageState._lineEdit = null;
+    if (pageState._browse) _closeBrowse(true);
   }
 
   // html-safe: student id is our own; every card it joins is checked and escaped
   function renderTermQuestionnaire(cid) {
     var students = getTqStudents();
     if (students.length === 0) return '<div class="empty-state"><div class="empty-state-title">No students</div></div>';
-    if (tqStudentIndex >= students.length) tqStudentIndex = 0;
-    var student = students[tqStudentIndex];
+    if (pageState.tqStudentIndex >= students.length) pageState.tqStudentIndex = 0;
+    var student = students[pageState.tqStudentIndex];
     _enterScreen(cid, student);
     var f = _facts(student, true);
     // The pronouns may have changed (Edit Student) since the rows were drawn.
     _syncPronouns(cid, student, f);
     // Marks may have changed since the page was last drawn.
-    _shared = null;
-    _staleCache = {};
-    _claimCache = {};
+    pageState._shared = null;
+    pageState._staleCache = {};
+    pageState._claimCache = {};
     return ReportWc.render(cid, student, f) + _drawerHtml(cid, student, f);
   }
 
@@ -6753,12 +6807,12 @@ window.ReportQuestionnaire = (function () {
     }
     if (e.key === 'Escape') {
       // The drawer closes first, then a sheet.
-      if (_drawer) tqCloseDrawer();
+      if (pageState._drawer) tqCloseDrawer();
       else if (document.getElementById(BOTH_ID)) tqCloseBoth();
       else if (document.getElementById(INFO_ID)) tqCloseInfo();
       else if (browseOpen()) {
         if (!closeLines()) _closeBrowse();
-      } else if (_cal) tqCloseDeadline();
+      } else if (pageState._cal) tqCloseDeadline();
       else closeLines();
       return;
     }
@@ -6799,7 +6853,7 @@ window.ReportQuestionnaire = (function () {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
       // An earlier report's tab is read only: ⌘ Return does nothing there.
-      if (_commentTab === 'this') tqApproveNext();
+      if (pageState._commentTab === 'this') tqApproveNext();
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
@@ -6835,7 +6889,7 @@ window.ReportQuestionnaire = (function () {
     // Arrow keys in the open calendar stay there (and with the focus lost
     // to the page while it is open): they never move to another student,
     // which would drop an IE waiting for its date.
-    if (_cal && (!t || t === document.body || (t.closest && t.closest('#tq-cal')))) {
+    if (pageState._cal && (!t || t === document.body || (t.closest && t.closest('#tq-cal')))) {
       if (e.stopPropagation) e.stopPropagation();
       return;
     }
@@ -6871,7 +6925,7 @@ window.ReportQuestionnaire = (function () {
      menus, the Required rows, the stale card, the basis switch). */
   var _wcHost = ReportWcHost.make({
     cid: function () {
-      return _activeCourse;
+      return pageState._activeCourse;
     },
     termId: getTermId,
     current: _current,
@@ -6895,7 +6949,7 @@ window.ReportQuestionnaire = (function () {
     closeNext: _closeNext,
     addClose: _addClose,
     pieceMark: function (f, w) {
-      return _pieceMark(_activeCourse, f, w);
+      return _pieceMark(pageState._activeCourse, f, w);
     },
     pieces: _pieces,
     glanceChange: glanceChange,
@@ -6913,7 +6967,7 @@ window.ReportQuestionnaire = (function () {
     headerGrade: headerGrade,
     first: _first,
     own: function () {
-      return _own;
+      return pageState._own;
     },
     ownBoxHtml: _ownBoxHtml,
     pronounNote: pronounNote,
@@ -6935,22 +6989,22 @@ window.ReportQuestionnaire = (function () {
     bankById: _bankById,
     applyEdit: _applyEdit,
     alignNow: function (strict) {
-      clearTimeout(_alignTimer);
-      _strictAlign = !!strict;
+      clearTimeout(pageState._alignTimer);
+      pageState._strictAlign = !!strict;
       _alignNow();
-      _strictAlign = false;
+      pageState._strictAlign = false;
     },
     openBrowse: _openBrowse,
     courseName: _courseName,
     habitsOf: _habitsOf,
     supportMenu: function () {
-      return _supportMenu;
+      return pageState._supportMenu;
     },
     langMenu: function () {
-      return _langMenu;
+      return pageState._langMenu;
     },
     lineEdit: function () {
-      return _lineEdit;
+      return pageState._lineEdit;
     },
     supportMenuHtml: _supportMenuHtml,
     langMenuHtml: _langMenuHtml,
@@ -6960,7 +7014,7 @@ window.ReportQuestionnaire = (function () {
     attendanceNoteHtml: _attendanceNoteHtml,
     earlierReports: _earlierReports,
     commentTab: function () {
-      return _commentTab;
+      return pageState._commentTab;
     },
     reportLabel: _reportLabel,
     shownText: _shownText,
@@ -6981,14 +7035,14 @@ window.ReportQuestionnaire = (function () {
     sharedStepHtml: _sharedStepHtml,
     keepHabitNote: _keepHabitNote,
     setNeedsLook: function (on) {
-      _notReadyOnly = !!on;
+      pageState._notReadyOnly = !!on;
       syncRoster();
     },
   });
   ReportWc.configure(_wcHost);
   ReportWcLook.configure({
     cid: function () {
-      return _activeCourse;
+      return pageState._activeCourse;
     },
     termId: getTermId,
     students: getTqStudents,
@@ -7030,10 +7084,10 @@ window.ReportQuestionnaire = (function () {
     tqOpenDeadline: tqOpenDeadline,
     tqCloseDeadline: tqCloseDeadline,
     deadlineOpen: function () {
-      return !!_cal;
+      return !!pageState._cal;
     },
     iePending: function () {
-      return !!_iePending;
+      return !!pageState._iePending;
     },
     tqDeadlineMonth: tqDeadlineMonth,
     tqPickDeadline: tqPickDeadline,
@@ -7053,7 +7107,7 @@ window.ReportQuestionnaire = (function () {
     lastTermIds: lastTermIds,
     browseOpen: browseOpen,
     ownOpen: function () {
-      return !!_own;
+      return !!pageState._own;
     },
     PARTS: PARTS,
     partOf: partOf,
@@ -7136,17 +7190,17 @@ window.ReportQuestionnaire = (function () {
     voiceRows: voiceRows,
     SCREEN_SOURCES: SCREEN_SOURCES,
     get tqStudentIndex() {
-      return tqStudentIndex;
+      return pageState.tqStudentIndex;
     },
     set tqStudentIndex(v) {
-      tqStudentIndex = v;
-      _tqSid = null;
+      pageState.tqStudentIndex = v;
+      pageState._tqSid = null;
     },
     get tqNarrativeDirty() {
-      return tqNarrativeDirty;
+      return pageState.tqNarrativeDirty;
     },
     set tqNarrativeDirty(v) {
-      tqNarrativeDirty = v;
+      pageState.tqNarrativeDirty = v;
     },
   };
 })();
