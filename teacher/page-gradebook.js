@@ -3638,9 +3638,8 @@ window.PageGradebook = (function () {
         var rows = Array.from(document.querySelectorAll('.gb-scores-row'));
         var rowIdx = rows.indexOf(row);
         /** @type {string | null | undefined} */
-        var targetAid = null;
-        /** @type {string | null | undefined} */
-        var targetSid = null;
+        var targetAid = null,
+          targetSid = /** @type {string | null | undefined} */ (null);
         if (navDir === 'right' && colIdx < cells.length - 1) {
           targetAid = cells[colIdx + 1].dataset.aid;
           targetSid = cells[colIdx + 1].dataset.sid;
