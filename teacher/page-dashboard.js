@@ -1,3 +1,4 @@
+// @ts-check
 /* ── page-dashboard.js — Dashboard page module ───────────── */
 window.PageDashboard = (function () {
   'use strict';
@@ -14,6 +15,7 @@ window.PageDashboard = (function () {
   var showFlaggedOnly = false;
   var sortMode = 'last-asc';
   var searchQuery = '';
+  /** @type {number | null} */
   var _dashSearchTimer = null;
 
   /* Class insights (dash-insights.js): Cards or Grid and the Who Needs Help
@@ -59,12 +61,12 @@ window.PageDashboard = (function () {
   function dashSearchInput(el) {
     var val = el.value.toLowerCase();
     var pos = el.selectionStart;
-    clearTimeout(_dashSearchTimer);
+    clearTimeout(/** @type {number | undefined} */ (_dashSearchTimer));
     _dashSearchTimer = setTimeout(function () {
       searchQuery = val;
       renderStudents();
       requestAnimationFrame(function () {
-        var inp = document.querySelector('.dash-search-input');
+        var inp = /** @type {HTMLInputElement | null} */ (document.querySelector('.dash-search-input'));
         if (inp) {
           inp.focus();
           inp.setSelectionRange(pos, pos);
@@ -216,13 +218,13 @@ window.PageDashboard = (function () {
     _slideCards = false;
     // html-safe: checked builders in dash-overview, dash-insights and dash-student-cards escape every name, title and label; colours are fixed score variables.
     if (window.DashInbox) DashInbox.beforeRender();
-    document.getElementById('main').innerHTML = html;
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = html;
     if (before) StudentCards.slideFrom(before);
     if (window.DashInbox) DashInbox.afterRender(cid);
     DashOverview.sizeRow();
     _watchAboveRow();
 
-    var sortSelect = document.querySelector('.dash-sort-select');
+    var sortSelect = /** @type {HTMLSelectElement | null} */ (document.querySelector('.dash-sort-select'));
     if (sortSelect) sortSelect.value = sortMode;
   }
 
@@ -263,7 +265,7 @@ window.PageDashboard = (function () {
 
   function _toolbar() {
     // html-safe: DashOverview.renderDashToolbar escapes class names.
-    document.getElementById('page-toolbar-mount').innerHTML = Overview.renderDashToolbar({
+    /** @type {HTMLElement} */ (document.getElementById('page-toolbar-mount')).innerHTML = Overview.renderDashToolbar({
       activeCourse: activeCourse,
     });
   }
@@ -291,7 +293,7 @@ window.PageDashboard = (function () {
       getScores(cid),
     );
     if (before) StudentCards.slideFrom(before);
-    var sortSelect = host.querySelector('.dash-sort-select');
+    var sortSelect = /** @type {HTMLSelectElement | null} */ (host.querySelector('.dash-sort-select'));
     if (sortSelect) sortSelect.value = sortMode;
   }
 
@@ -316,17 +318,21 @@ window.PageDashboard = (function () {
   /* The middle row is as tall as the window leaves below where it starts, so it is measured again whenever what sits
      above it changes height (the photo-expiry line arriving after the first draw). A width alone is dash-row-size's own
      watch: measuring twice a frame slowed the student list's and Help's slide. */
+  /** @typedef {Element & { _fvH?: number }} PageDashboardMeasured */
+  /** @type {ResizeObserver | null} */
   var _aboveRowWatch = null;
   function _watchAboveRow() {
     if (_aboveRowWatch) _aboveRowWatch.disconnect();
     _aboveRowWatch = null;
     if (typeof ResizeObserver === 'undefined' || !document.querySelector('.dash-row')) return;
     _aboveRowWatch = new ResizeObserver(function (seen) {
-      var moved = seen.filter(e => e.target._fvH !== (e.target._fvH = e.contentRect.height));
+      var moved = /** @type {{ target: PageDashboardMeasured, contentRect: DOMRectReadOnly }[]} */ (seen).filter(
+        e => e.target._fvH !== (e.target._fvH = e.contentRect.height),
+      );
       if (moved.length) DashOverview.sizeRow();
     });
     document.querySelectorAll('.page-dashboard .photo-expiry, .page-dashboard .dash-glance').forEach(function (el) {
-      _aboveRowWatch.observe(el);
+      /** @type {ResizeObserver} */ (_aboveRowWatch).observe(el);
     });
   }
 
@@ -447,7 +453,9 @@ window.PageDashboard = (function () {
                 ? 'obs:' + dir
                 : key + ':' + dir;
         renderStudents();
-        var again = document.querySelector('.dash-sg-sort[data-key="' + CSS.escape(key) + '"]');
+        var again = /** @type {HTMLElement | null} */ (
+          document.querySelector('.dash-sg-sort[data-key="' + CSS.escape(key) + '"]')
+        );
         if (again) again.focus();
       },
       studentView: function () {
@@ -540,13 +548,13 @@ window.PageDashboard = (function () {
 
     // The student list, as on the other pages (_syncSidebar in render); the one
     // from the last page is patched, not drawn again (teacher/sidebar-keep.js)
-    delete document.getElementById('sidebar-mount').dataset.cid;
+    delete (/** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).dataset.cid);
     initSidebarToggle();
 
     // Add page-specific class for scoped CSS
-    document.getElementById('main').classList.add('page-dashboard');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.add('page-dashboard');
 
-    var sidebarBtn = document.querySelector('.tb-btn');
+    var sidebarBtn = /** @type {HTMLElement | null} */ (document.querySelector('.tb-btn'));
     if (sidebarBtn) sidebarBtn.style.display = '';
 
     // Expose switchCourse globally for dock course selector
@@ -575,7 +583,7 @@ window.PageDashboard = (function () {
     else if (params && params.manage) openClassManager(params.manage, params.class);
 
     requestAnimationFrame(function () {
-      document.getElementById('main').scrollTop = 0;
+      /** @type {HTMLElement} */ (document.getElementById('main')).scrollTop = 0;
     });
   }
 
@@ -592,7 +600,7 @@ window.PageDashboard = (function () {
     });
     _listeners = [];
     if (_dashSearchTimer) clearTimeout(_dashSearchTimer);
-    document.getElementById('main').classList.remove('page-dashboard');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.remove('page-dashboard');
     _clearClassSettingsClasses();
     delete window._pageSwitchCourse;
   }

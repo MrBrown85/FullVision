@@ -1,3 +1,4 @@
+// @ts-check
 /* The student's page for one class, drawn from a view (S4-F1; the
    artboard's "To Do Card", "All Caught Up", "All Assignments" and "Page on
    a Chromebook"; S4-F3: "Your Feedback" for each way of scoring, "The
