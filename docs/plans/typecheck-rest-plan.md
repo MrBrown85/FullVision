@@ -165,7 +165,7 @@ Starts after step 5. A section leaves its file when it is loosely tied (the tabl
 
 `teacher/page-gradebook.js` (177 lines) and `s/page-view.js` (153) have one loosely tied section each. Those leave when someone next works in the file.
 
-**Plain scripts.** `cut.mjs` and its proof learn to take a plain top-level script (one pull request, with tests). Then `teacher/ui.js` gives up 1,302 lines in five sections (Colour Popover, Help Panel, Report a Problem, the Sidebar, Roster Annotations).
+**Plain scripts.** `cut.mjs` and its proof take a plain top-level script (`scripts/split/plain.mjs`, whose header lists what the proof establishes and refuses); on `shared/data.js` it proves a piece that loads just before the main file and holds only functions and plain values, and refuses the pieces that hold start-up. Then `teacher/ui.js` gives up 1,302 lines in five sections (Colour Popover, Help Panel, Report a Problem, the Sidebar, Roster Annotations).
 
 **Open, for Colin when Phase 2 starts: `shared/data.js`.** It is the file pull requests collide on most (98 commits in 30 days) and it has no loosely tied section. But it is a plain script, so cutting it along its 31 sections would lose no checking; two files collide less than one. Against: its parts would still be one tangle in several files, and the order its top-level lines run in is the data layer's start-up. A cut there gets a Fable review, and Colin's if saving or loading could run in a different order.
 
