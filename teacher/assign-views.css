@@ -32,3 +32,11 @@
   margin-left: auto;
   padding-left: var(--space-3);
 }
+
+/* Beside the switch, Search can be squeezed below its 300 px. The chip row's
+   -8 px margins (styles.css) then left it narrower than its own gaps, so a
+   first chip gave Search 8 px and moved Show. Kept at its leading item's
+   8 px, a chip row costs the bar what no chip row does. */
+.assess-toolbar .atb-chips {
+  min-width: 8px;
+}
