@@ -21,7 +21,7 @@ async function openDemo(page, route = '/assignments') {
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('#gb-sidebar').waitFor();
   // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
-  await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
+  if (route === '/assignments') await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
 }
 const sidebarWidth = page =>
   page.evaluate(() => document.getElementById('sidebar-mount').getBoundingClientRect().width);
