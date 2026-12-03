@@ -259,6 +259,20 @@ describe('rule 6: a throw no longer stops the rest', () => {
     const r = prove([listen, LIMIT], [listen], [LIMIT], { side: 'before' });
     expect(r.text).toBe('');
   });
+  it('passes a listener registered before a moved value its callback reads, loaded before', () => {
+    const listen =
+      "if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {\n" +
+      "  document.addEventListener('wheel', function () {\n    return LIMIT;\n  });\n}";
+    expect(prove([listen, LIMIT], [listen], [LIMIT], { side: 'before' }).text).toBe('');
+  });
+  it('refuses code that fires the event before the moved value is set', () => {
+    const listen =
+      "if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {\n" +
+      "  document.addEventListener('wheel', function () {\n    return LIMIT;\n  });\n}";
+    const fire = "document.dispatchEvent(new Event('wheel'));";
+    const r = prove([listen, fire, LIMIT], [listen, fire], [LIMIT], { side: 'before' });
+    expect(r.rules.has(3)).toBe(true);
+  });
   it('refuses when the listener body does anything else', () => {
     const listen =
       "if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {\n" +
@@ -351,6 +365,16 @@ describe('rule 7: the pages', () => {
     expect(r.text).toMatch(/rule 7: code that loads before the pair mentions show/);
     expect(r.text).toMatch(/it reaches format in shared\/main-piece\.js \(show → format/);
   });
+  it('refuses earlier code calling a function stored on an object at load that reaches a moved name', () => {
+    const ns = 'window.ns = {};';
+    const store = 'window.ns.run = function () {\n  return format(1);\n};';
+    const r = prove([FORMAT, ns, store], [ns, store], [FORMAT], {
+      early: 'setTimeout(function () { window.ns.run(); }, 0);\n',
+    });
+    expect(r.rules.has(2) || r.rules.has(7)).toBe(true);
+    expect(r.ok).toBe(false);
+  });
+
   it('passes earlier code that mentions only kept names that reach nothing moved', () => {
     const r = prove(base, main, piece, { early: 'setTimeout(function () { add(1); }, 0);\n' });
     expect(r.text).toBe('');

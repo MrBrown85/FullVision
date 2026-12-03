@@ -48,7 +48,9 @@
 //     eval, Function or `with` is refused: the chain cannot be followed.
 //  3. Load-time order. Every L statement of E came before every L statement of
 //     L in S. A P of E that came after an L of L in S: that L must not reach
-//     the P's name (it saw it unset before).
+//     the P's name (it saw it unset before). A registration-only L (rule 6's
+//     shape) is not a starting point here: it runs no code of S as it loads,
+//     and a later statement that fires the event reaches the listener itself.
 //  4. `var` hoisting is per script: N_L holds L's vars, lets, consts and
 //     classes too, so rule 2 covers reading or assigning one early (a sloppy
 //     assignment that would make a global the later `var` keeps). A top-level
@@ -583,8 +585,23 @@ function result({ common, sides = null, side = null, pages = [], moved = 0, kept
 function sideChecks(E, L, order, gapWords) {
   const out = [];
   const fail = (rule, text) => out.push({ rule, text });
-  const defs = new Map(); // name → statements that declare it or set it with a P
-  for (const st of [...E.stmts, ...L.stmts]) for (const n of namesOf(st)) defs.set(n, [...(defs.get(n) || []), st]);
+  /* name → the statements that may give it a value: those that declare it or
+     set it with a P, and each L that mentions it and has run by then (an L
+     can store a function under it, as `window.v2.save = function () { … }`
+     does under v2). While E loads and in the gap, only E's L can have run;
+     while L loads (rule 3), both files' have. */
+  const defsOf = withL => {
+    const m = new Map();
+    const def = (n, st) => m.set(n, [...(m.get(n) || []), st]);
+    for (const st of [...E.stmts, ...L.stmts]) {
+      for (const n of namesOf(st)) def(n, st);
+      if (st.kind === 'L' && withL.includes(st.file)) for (const n of st.refs) if (!st.declares.has(n)) def(n, st);
+    }
+    return m;
+  };
+  const defsEarly = defsOf([E.file]);
+  const defsLate = defsOf([E.file, L.file]);
+  let defs = defsEarly;
   const NL = new Map();
   for (const st of L.stmts) for (const n of namesOf(st)) NL.set(n, st);
   const NE = new Set(E.stmts.flatMap(namesOf));
@@ -727,8 +744,15 @@ function sideChecks(E, L, order, gapWords) {
   const reachOfL = new Map();
   for (const pst of E.stmts.filter(st => st.kind === 'P')) {
     for (const l of lL) {
-      if (l.pos > pst.pos) continue;
-      if (!reachOfL.has(l)) reachOfL.set(l, reachFrom([{ st: l }], null));
+      /* A registration-only L (rule 6's shape) runs no code of S while it
+         loads; a later statement that fires the event reaches the listener
+         itself, through document or window. */
+      if (l.pos > pst.pos || l.noThrow) continue;
+      if (!reachOfL.has(l)) {
+        defs = defsLate;
+        reachOfL.set(l, reachFrom([{ st: l }], null));
+        defs = defsEarly;
+      }
       const r = reachOfL.get(l);
       for (const n of namesOf(pst))
         if (r.via.has(n))
