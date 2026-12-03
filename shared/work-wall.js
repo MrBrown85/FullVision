@@ -1,3 +1,4 @@
+// @ts-check
 /* ── work-wall.js — seeing everyone's work (S14-F1 to F2) ──────────────
    The Work Wall: one assessment's work side by side, a card per student with the first page's thumbnail, sorted
    by Name, To Grade First or Level, filtered by level, To Grade or Not In. A card, like Grade in This Order,
@@ -62,7 +63,9 @@ window.WorkWall = (function () {
   function _day(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (d)))
+      ? ''
+      : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   function _pages(sub) {
@@ -90,7 +93,7 @@ window.WorkWall = (function () {
       return out;
     }
     if (by) {
-      var v = null;
+      var v = /** @type {number | null} */ (null);
       if (by.kind === 'criterion') v = rubricCriterionLevel(cid, sid, a, by.obj);
       else {
         var m = (tagMarksByAssessment(cid, sid, by.id) || []).find(function (e) {
@@ -98,10 +101,10 @@ window.WorkWall = (function () {
         });
         v = m && m.score > 0 ? m.score : null;
       }
-      if (!(v > 0)) return out;
+      if (!(/** @type {number} */ (v) > 0)) return out;
       out.text = formatLevel(cid, v, '');
       out.level = nearestScoreLevel(v).level;
-      out.value = v;
+      out.value = /** @type {number} */ (v);
       return out;
     }
     if (cell.kind === 'points') {
@@ -164,7 +167,22 @@ window.WorkWall = (function () {
   }
 
   /* ── The Work Wall ────────────────────────────────────────── */
-  var _wall = null; // { cid, aid, sort, filter, by, overlay, pics, onClose, opener }
+  /**
+   * @typedef {object} WorkWallState
+   * @property {any} cid
+   * @property {any} aid
+   * @property {string} sort
+   * @property {string} filter
+   * @property {string} by
+   * @property {HTMLElement} overlay
+   * @property {any} pics
+   * @property {string[]} shown
+   * @property {any} onClose
+   * @property {any} onGrade
+   * @property {Element | null} opener
+   */
+  /** @type {WorkWallState | null} */
+  var _wall = null;
 
   function _wallModel(w) {
     var cid = w.cid;
@@ -460,14 +478,14 @@ window.WorkWall = (function () {
     if (keep && keep.ww) {
       var again = Array.prototype.find.call(w.overlay.querySelectorAll('[data-ww="' + keep.ww + '"]'), function (el) {
         var k = el.getAttribute('data-sort') || el.getAttribute('data-filter') || el.getAttribute('data-sid');
-        return k === keep.key;
+        return k === /** @type {{ ww: string, key: string }} */ (keep).key;
       });
       _focus(again);
     }
   }
 
   function _wallClick(e) {
-    var w = _wall;
+    var w = /** @type {WorkWallState} */ (_wall);
     var btn = e.target.closest && e.target.closest('[data-ww]');
     if (!w || !btn || btn.disabled || btn.tagName === 'SELECT') return;
     var what = btn.getAttribute('data-ww');
@@ -608,7 +626,18 @@ window.WorkWall = (function () {
   }
 
   /* ── The Work tab on the teacher's student page ──────────────── */
-  var _tab = null; // { cid, sid, panel, pics, lookup, onChange, gen }
+  /**
+   * @typedef {object} WorkTabState
+   * @property {any} cid
+   * @property {any} sid
+   * @property {any} panel
+   * @property {any} pics
+   * @property {number} gen
+   * @property {any} onChange
+   * @property {(img: any) => any} lookup
+   */
+  /** @type {WorkTabState | null} */
+  var _tab = null;
   // What the teacher picked, kept while the same student is shown: the
   // competency, where the work stands, the category and the order.
   var _tabPick = { key: '' };
@@ -941,7 +970,10 @@ window.WorkWall = (function () {
     if (keep) {
       _focus(
         Array.prototype.find.call(controls.querySelectorAll('[data-sw="' + keep.sw + '"]'), function (el) {
-          return keep.sw === 'cat' || _swKey(el) === keep.key;
+          return (
+            /** @type {{ sw: string, key: string }} */ (keep).sw === 'cat' ||
+            _swKey(el) === /** @type {{ sw: string, key: string }} */ (keep).key
+          );
         }),
       );
     }
@@ -1046,7 +1078,7 @@ window.WorkWall = (function () {
   }
 
   function _tabClick(e) {
-    var t = _tab;
+    var t = /** @type {WorkTabState} */ (_tab);
     var btn = e.target.closest && e.target.closest('[data-sw]');
     if (!t || !btn || btn.disabled) return;
     var what = btn.getAttribute('data-sw');
@@ -1096,11 +1128,11 @@ window.WorkWall = (function () {
   function mountTab(panel, cid, sid, opts) {
     if (!panel) return unmountTab();
     var same = _tab && _tab.cid === cid && _tab.sid === sid;
-    var pics = same ? _tab.pics : WorkThumbs.holder();
+    var pics = same ? /** @type {WorkTabState} */ (_tab).pics : WorkThumbs.holder();
     if (!same) unmountTab();
     else {
-      _tab.panel.removeEventListener('click', _tabClick);
-      _tab.panel.removeEventListener('change', _tabChange);
+      /** @type {WorkTabState} */ (_tab).panel.removeEventListener('click', _tabClick);
+      /** @type {WorkTabState} */ (_tab).panel.removeEventListener('change', _tabChange);
     }
     _tab = {
       cid: cid,
@@ -1221,7 +1253,16 @@ window.WorkWall = (function () {
     );
   }
 
-  var _row = null; // { cid, sid, root, pics }: the open rows' pictures on the student page
+  /**
+   * The open rows' pictures on the student page.
+   * @typedef {object} WorkRowState
+   * @property {any} cid
+   * @property {any} sid
+   * @property {any} root
+   * @property {any} pics
+   */
+  /** @type {WorkRowState | null} */
+  var _row = null;
   function _rowClick(e) {
     var r = _row;
     var btn = e.target.closest && e.target.closest('[data-ovw]');
