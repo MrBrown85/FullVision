@@ -1,14 +1,16 @@
+// @ts-check
 /* student-edit-dialog.js — the Edit Student dialog (name, school record,
    contact, language support, designations). Moved from teacher/page-student.js
    on 2026-11-12. PageStudent hands over its class, student and redraw through
    configure() whenever they change. */
+/** @typedef {HTMLDivElement & { _onSaved: (() => void) | null, _opener: Element | null, _dirty: boolean, _guardianEmails: string[], _escHandler: (e: KeyboardEvent) => void }} StudentEditDialogOverlay */
 window.StudentEditDialog = (function () {
   'use strict';
 
   /* Handed over by PageStudent (configure). */
   var activeCourse;
   var studentId;
-  var _render = null;
+  var _render = /** @type {() => void} */ (/** @type {unknown} */ (null)); // set by configure(), which PageStudent calls before any Edit Student press
   function configure(opts) {
     activeCourse = opts.activeCourse;
     studentId = opts.studentId;
@@ -32,7 +34,7 @@ window.StudentEditDialog = (function () {
     });
     if (!st) return;
 
-    var overlay = document.createElement('div');
+    var overlay = /** @type {StudentEditDialogOverlay} */ (document.createElement('div'));
     overlay.className = 'edit-modal-overlay';
     overlay.id = 'edit-modal-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -45,7 +47,9 @@ window.StudentEditDialog = (function () {
     overlay._opener = document.activeElement;
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return _dismissEditStudent();
-      var el = e.target.closest ? e.target.closest('[data-action]') : null;
+      var el = /** @type {HTMLElement | null} */ (
+        /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('[data-action]') : null
+      );
       if (!el) return;
       var action = el.dataset.action;
       if (action === 'closeEditStudent') closeEditStudent();
@@ -179,7 +183,7 @@ window.StudentEditDialog = (function () {
         if (!overlay.isConnected) return;
         overlay._guardianEmails = emails;
         ['edit-g0', 'edit-g1'].forEach(function (id, i) {
-          var inp = overlay.querySelector('#' + id);
+          var inp = /** @type {HTMLInputElement | null} */ (overlay.querySelector('#' + id));
           if (inp && !inp.value && document.activeElement !== inp) inp.value = emails[i];
         });
       });
@@ -194,7 +198,7 @@ window.StudentEditDialog = (function () {
     overlay.addEventListener('change', markDirty);
 
     document.body.appendChild(overlay);
-    document.getElementById('edit-first').focus();
+    /** @type {HTMLElement} */ (document.getElementById('edit-first')).focus();
     overlay._escHandler = function (e) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -205,8 +209,8 @@ window.StudentEditDialog = (function () {
         e.key === 'Enter' &&
         !e.isComposing &&
         e.target &&
-        e.target.tagName === 'INPUT' &&
-        overlay.contains(e.target)
+        /** @type {Element} */ (e.target).tagName === 'INPUT' &&
+        overlay.contains(/** @type {Node} */ (e.target))
       ) {
         e.preventDefault();
         return saveEditStudent();
@@ -218,7 +222,9 @@ window.StudentEditDialog = (function () {
   }
 
   function _trapEditFocus(overlay, e) {
-    var boxes = Array.from(overlay.querySelectorAll('input, select, textarea, button')).filter(function (el) {
+    var boxes = Array.from(
+      /** @type {NodeListOf<HTMLInputElement>} */ (overlay.querySelectorAll('input, select, textarea, button')),
+    ).filter(function (el) {
       return !el.disabled && el.getAttribute('tabindex') !== '-1';
     });
     if (!boxes.length) return;
@@ -252,7 +258,8 @@ window.StudentEditDialog = (function () {
   /* Escape or a click outside: closes, and changes not saved can be got
      back with Undo, which opens the dialog again as it was. */
   function _dismissEditStudent() {
-    var overlay = document.getElementById('edit-modal-overlay');
+    // The guard that follows is the whole check; the cast keeps `overlay` non-null inside the callbacks below.
+    var overlay = /** @type {StudentEditDialogOverlay} */ (document.getElementById('edit-modal-overlay'));
     if (!overlay) return;
     var changed = overlay._dirty;
     closeEditStudent();
@@ -265,13 +272,13 @@ window.StudentEditDialog = (function () {
       overlay._opener = document.activeElement;
       document.body.appendChild(overlay);
       document.addEventListener('keydown', overlay._escHandler);
-      var first = overlay.querySelector('#edit-first');
+      var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#edit-first'));
       if (first) first.focus();
     });
   }
 
   function closeEditStudent() {
-    var overlay = document.getElementById('edit-modal-overlay');
+    var overlay = /** @type {StudentEditDialogOverlay | null} */ (document.getElementById('edit-modal-overlay'));
     if (overlay) {
       if (overlay._escHandler) document.removeEventListener('keydown', overlay._escHandler);
       overlay.remove();
@@ -290,34 +297,41 @@ window.StudentEditDialog = (function () {
   }
 
   function saveEditStudent() {
-    var overlay = document.getElementById('edit-modal-overlay');
+    // The guard that follows is the whole check; the cast keeps `overlay` non-null inside the callbacks below.
+    var overlay = /** @type {StudentEditDialogOverlay} */ (document.getElementById('edit-modal-overlay'));
     if (!overlay) return;
     var cid = overlay.dataset.cid || activeCourse;
     var sid = overlay.dataset.sid || studentId;
-    var firstEl = document.getElementById('edit-first');
+    var firstEl = /** @type {HTMLInputElement} */ (document.getElementById('edit-first'));
     var firstName = (firstEl.value || '').trim();
     if (!firstName) return _editFieldError(firstEl);
     var bad = ['edit-email', 'edit-g0', 'edit-g1']
       .map(function (id) {
-        return document.getElementById(id);
+        return /** @type {HTMLInputElement} */ (document.getElementById(id));
       })
       .find(function (el) {
         return el.value.trim() && !el.checkValidity();
       });
     if (bad) return _editFieldError(bad);
-    var lastName = (document.getElementById('edit-last').value || '').trim();
-    var preferred = (document.getElementById('edit-pref').value || '').trim();
-    var pronouns = (document.getElementById('edit-pro').value || '').trim();
-    var studentNumber = (document.getElementById('edit-num').value || '').trim();
-    var email = (document.getElementById('edit-email').value || '').trim();
-    var dateOfBirth = (document.getElementById('edit-dob').value || '').trim();
+    // prettier-ignore
+    var lastName = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-last'))).value || '').trim();
+    // prettier-ignore
+    var preferred = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-pref'))).value || '').trim();
+    // prettier-ignore
+    var pronouns = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-pro'))).value || '').trim();
+    // prettier-ignore
+    var studentNumber = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-num'))).value || '').trim();
+    // prettier-ignore
+    var email = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-email'))).value || '').trim();
+    // prettier-ignore
+    var dateOfBirth = ((/** @type {HTMLInputElement} */ (document.getElementById('edit-dob'))).value || '').trim();
     var designations = Array.from(document.querySelectorAll('#edit-modal-overlay .es-toggle[aria-pressed="true"]')).map(
       function (btn) {
-        return btn.dataset.code;
+        return /** @type {HTMLElement} */ (btn).dataset.code;
       },
     );
     var parentEmails = ['edit-g0', 'edit-g1'].map(function (id) {
-      return document.getElementById(id).value.trim();
+      return /** @type {HTMLInputElement} */ (document.getElementById(id)).value.trim();
     });
 
     var students = getStudents(cid);
