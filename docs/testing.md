@@ -25,7 +25,7 @@ The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a ch
 
 ### A pull request the proof passes on skips the browser run on the Mac
 
-A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it (it proves the commit, so commit first; it refuses uncommitted changes), the program is the same and nothing is silenced, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs, and GitHub still runs `browser-tests` before the merge. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
+A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it (it proves the commit, read from git, so commit first; what is not committed is not proved), the program is the same and nothing is silenced, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs, and GitHub still runs `browser-tests` before the merge. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
 
 ### A new file must be registered
 
