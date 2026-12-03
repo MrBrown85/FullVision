@@ -1,3 +1,4 @@
+// @ts-check
 /* ── page-assignments.js — Assignments page module ─────────── */
 window.PageAssignments = (function () {
   'use strict';
@@ -1391,7 +1392,7 @@ window.PageAssignments = (function () {
   function saveNewAssess(how) {
     var addAnother = how === true;
     if (_formResBusy()) return;
-    var titleEl = document.getElementById('af-title');
+    var titleEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-title'));
     var title = (titleEl ? titleEl.value : '').trim();
     if (!title) {
       if (titleEl) {
@@ -1419,22 +1420,32 @@ window.PageAssignments = (function () {
       })
     )
       return;
-    var dateAssigned = (document.getElementById('af-date-assigned') || {}).value || courseToday(pageState.activeCourse);
+    var dateAssigned =
+      /** @type {{ value?: string }} */ (document.getElementById('af-date-assigned') || {}).value ||
+      courseToday(pageState.activeCourse);
     var date = dateAssigned;
-    var description = (document.getElementById('af-desc') ? document.getElementById('af-desc').value : '').trim();
-    var tagIds = Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
+    var description = (
+      document.getElementById('af-desc')
+        ? /** @type {HTMLInputElement} */ (document.getElementById('af-desc')).value
+        : ''
+    ).trim();
+    var tagIds = Array.from(
+      /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb:checked')),
+    ).map(function (cb) {
       return cb.value;
     });
-    var evidence = (document.getElementById('af-evidence') || {}).value;
-    var categoryId = (document.getElementById('af-category') || {}).value || '';
-    var moduleId = (document.getElementById('af-module') || {}).value || '';
-    var coreCompetencyIds = Array.from(document.querySelectorAll('.af-cc-chip.active')).map(function (el) {
+    var evidence = /** @type {{ value?: string }} */ (document.getElementById('af-evidence') || {}).value;
+    var categoryId = /** @type {{ value?: string }} */ (document.getElementById('af-category') || {}).value || '';
+    var moduleId = /** @type {{ value?: string }} */ (document.getElementById('af-module') || {}).value || '';
+    var coreCompetencyIds = Array.from(
+      /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-cc-chip.active')),
+    ).map(function (el) {
       return el.dataset.cc;
     });
     var assessments = getAssessments(pageState.activeCourse);
     var id = uid();
-    var rubricId = (document.getElementById('af-rubric') || {}).value || '';
-    var dueDate = (document.getElementById('af-due') || {}).value || '';
+    var rubricId = /** @type {{ value?: string }} */ (document.getElementById('af-rubric') || {}).value || '';
+    var dueDate = /** @type {{ value?: string }} */ (document.getElementById('af-due') || {}).value || '';
     var newAssess = {
       id: id,
       title: title,
@@ -1456,7 +1467,8 @@ window.PageAssignments = (function () {
     if (moduleId) newAssess.moduleId = moduleId;
     // Only proficiency work is scored on a rubric; a rubric picked before
     // switching to Points or Complete/Incomplete isn't saved with it.
-    var formMode = (document.getElementById('af-scoremode') || {}).value || 'proficiency';
+    var formMode =
+      /** @type {{ value?: string }} */ (document.getElementById('af-scoremode') || {}).value || 'proficiency';
     if (rubricId && formMode === 'proficiency') newAssess.rubricId = rubricId;
     if (coreCompetencyIds.length > 0) newAssess.coreCompetencyIds = coreCompetencyIds;
     if (pageState.newCollaboration !== 'individual') newAssess.collaboration = pageState.newCollaboration;
@@ -1467,7 +1479,8 @@ window.PageAssignments = (function () {
       if (pageState.collabGroups.length > 0) newAssess.groups = pageState.collabGroups;
       newAssess.groupCount = pageState.collabGroupCount;
     }
-    var scoreModeVal = (document.getElementById('af-scoremode') || {}).value || 'proficiency';
+    var scoreModeVal =
+      /** @type {{ value?: string }} */ (document.getElementById('af-scoremode') || {}).value || 'proficiency';
     if (scoreModeVal === 'points') {
       newAssess.scoreMode = 'points';
       newAssess.maxPoints = _formMaxPoints();
@@ -1622,7 +1635,7 @@ window.PageAssignments = (function () {
       // Handouts and Links (board 3a).
       afResAddFile: function () {
         var f = document.querySelector('#af-res .af-res-file');
-        if (f && pageState._formRes && !pageState._formRes.busy) f.click();
+        if (f && pageState._formRes && !pageState._formRes.busy) /** @type {HTMLElement} */ (f).click();
       },
       afResAddLink: function () {
         _formResOpenLink();
@@ -1818,7 +1831,7 @@ window.PageAssignments = (function () {
         }
         render();
         AssignShow.afterDraw();
-        var again = document.querySelector('.atb-show [data-show="' + show + '"]');
+        var again = /** @type {HTMLElement | null} */ (document.querySelector('.atb-show [data-show="' + show + '"]'));
         if (again) again.focus({ preventScroll: true });
       },
       gradeSubmissions: function () {
@@ -1848,7 +1861,7 @@ window.PageAssignments = (function () {
           onClose: function () {
             if (!pageState._pageBehind) return;
             render();
-            var more = document.querySelector('#ac-' + aid + ' .assess-more-btn');
+            var more = /** @type {HTMLElement | null} */ (document.querySelector('#ac-' + aid + ' .assess-more-btn'));
             if (more) more.focus({ preventScroll: true });
           },
         });
@@ -1862,7 +1875,7 @@ window.PageAssignments = (function () {
           onClose: function () {
             if (pageState.activeCourse !== cid || !document.getElementById('ac-' + aid)) return;
             render();
-            var more = document.querySelector('#ac-' + aid + ' .assess-more-btn');
+            var more = /** @type {HTMLElement | null} */ (document.querySelector('#ac-' + aid + ' .assess-more-btn'));
             if (more) more.focus({ preventScroll: true });
           },
         });
@@ -2156,7 +2169,7 @@ window.PageAssignments = (function () {
         FactorField.stepIn(document.getElementById('af-weight'), Number(el.dataset.dir));
       },
       setMaxPoints: function () {
-        var mp = document.getElementById('af-maxpoints');
+        var mp = /** @type {HTMLInputElement | null} */ (document.getElementById('af-maxpoints'));
         if (mp) {
           mp.value = el.dataset.value;
           _formInput({ target: mp });
@@ -2208,7 +2221,7 @@ window.PageAssignments = (function () {
     if (AssignToolbar.filterOpen() && e.key === 'Escape') {
       e.preventDefault();
       AssignToolbar.setFilter(false);
-      var trigger = document.querySelector('.atb-filter-btn');
+      var trigger = /** @type {HTMLElement | null} */ (document.querySelector('.atb-filter-btn'));
       if (trigger) trigger.focus();
       return;
     }
@@ -2232,19 +2245,21 @@ window.PageAssignments = (function () {
     // An overall comment the criterion comments led to: Tab goes on to the
     // next student's or group's first criterion comment, Shift+Tab back.
     if (CritComment.flowKey(e)) return;
-    var ldgRow = document.activeElement.closest && document.activeElement.closest('.ldg-row.ldg-cmp');
+    var ldgRow =
+      /** @type {HTMLElement} */ (document.activeElement).closest &&
+      /** @type {HTMLElement} */ (document.activeElement).closest('.ldg-row.ldg-cmp');
     // Typing in the row's Overall Comment, or in its + menu and Link…
     // form, is not a c / i answer.
     if (
       ldgRow &&
-      document.activeElement.tagName !== 'TEXTAREA' &&
-      !document.activeElement.closest('.rsg-attach') &&
+      /** @type {HTMLElement} */ (document.activeElement).tagName !== 'TEXTAREA' &&
+      !(/** @type {HTMLElement} */ (document.activeElement).closest('.rsg-attach')) &&
       handleLedgerKey(e, ldgRow)
     )
       return;
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(/** @type {HTMLElement} */ (document.activeElement).tagName)) {
       // Handle points keyboard navigation
-      if (document.activeElement.classList.contains('gb-pts-input')) {
+      if (/** @type {HTMLElement} */ (document.activeElement).classList.contains('gb-pts-input')) {
         handlePointsKey(e, document.activeElement);
       }
       return;
@@ -2401,7 +2416,9 @@ window.PageAssignments = (function () {
             card = document.getElementById('ac-' + aid);
             if (card) {
               card.scrollIntoView({ block: 'start', behavior: 'smooth' });
-              var first = card.querySelector('.assess-body input, .assess-body button, .assess-body [tabindex="0"]');
+              var first = /** @type {HTMLElement | null} */ (
+                card.querySelector('.assess-body input, .assess-body button, .assess-body [tabindex="0"]')
+              );
               if (first) first.focus({ preventScroll: true });
             }
           },
@@ -2449,8 +2466,8 @@ window.PageAssignments = (function () {
     }
 
     // Show sidebar
-    document.getElementById('sidebar-mount').style.display = '';
-    document.getElementById('page-layout').classList.remove('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.remove('sidebar-hidden');
 
     // Set up sidebar with student list
     window.toggleFocusStudent = toggleFocusStudent;

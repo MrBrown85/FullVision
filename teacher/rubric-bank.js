@@ -1,3 +1,4 @@
+// @ts-check
 /* ── Rubric Bank ────────────────────────────────────────────────
    The window the Rubrics button opens: the class's rubrics on the left,
    grouped by whether an assessment uses them, and the selected rubric read
@@ -25,7 +26,29 @@ window.RubricBank = (function () {
 
   // { cid, hooks, scope, selected, selCid, query, openClasses, loaded,
   //   menuOpen, renaming, allUses, statsAid, trigger, keyHandler }
-  var _s = null;
+  /** @typedef {{ title: string, tagIds: string[], current?: string | null, tag?: string, use?: Function }} RubricBankPick */
+  /** @typedef {{ edit?: Function, newRubric?: Function, remove?: Function, print?: Function, useInNew?: Function, goToAssessment?: Function, changed?: Function, pick?: RubricBankPick | null }} RubricBankHooks */
+  /**
+   * @typedef {Object} RubricBankState
+   * @property {string} cid
+   * @property {RubricBankHooks} hooks
+   * @property {string} scope
+   * @property {string | null} selected
+   * @property {string} selCid
+   * @property {string} query
+   * @property {Object<string, boolean>} openClasses
+   * @property {boolean} loaded
+   * @property {boolean} menuOpen
+   * @property {boolean} [newMenuOpen]
+   * @property {boolean} renaming
+   * @property {boolean} allUses
+   * @property {string} statsAid
+   * @property {HTMLElement | null} trigger
+   * @property {RubricBankPick} pick Null in Choose a Rubric's absence; every use checks it first.
+   * @property {(e: KeyboardEvent) => void} [keyHandler]
+   */
+  // Null while the window is closed; the functions that draw it run only while it is open.
+  var _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -422,7 +445,7 @@ window.RubricBank = (function () {
       '<div class="confirm-actions"><button type="button" class="confirm-cancel" data-del="cancel">Cancel</button>' +
       '<button type="button" class="confirm-ok danger" data-del="ok">Delete Rubric</button></div></div>';
 
-    var trigger = document.activeElement;
+    var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'alertdialog');
@@ -459,12 +482,14 @@ window.RubricBank = (function () {
     }
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return done(false);
-      var btn = e.target.closest ? e.target.closest('[data-del]') : null;
-      if (btn) done(btn.dataset.del === 'ok');
+      var btn = /** @type {HTMLInputElement} */ (e.target).closest
+        ? /** @type {HTMLInputElement} */ (e.target).closest('[data-del]')
+        : null;
+      if (btn) done(/** @type {HTMLElement} */ (btn).dataset.del === 'ok');
     });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
-    overlay.querySelector('[data-del="cancel"]').focus();
+    /** @type {HTMLElement} */ (overlay.querySelector('[data-del="cancel"]')).focus();
   }
 
   /* ── Remembered selection ───────────────────────────────── */
@@ -921,7 +946,9 @@ window.RubricBank = (function () {
     if (!el) return;
     // html-safe: fixed markup; the scoring guides' names and help go through esc
     el.innerHTML = _newHtml();
-    var target = focusFirst ? el.querySelector('.rb-new-menu button') : el.querySelector('[data-rb="new-menu"]');
+    var target = /** @type {HTMLElement | null} */ (
+      focusFirst ? el.querySelector('.rb-new-menu button') : el.querySelector('[data-rb="new-menu"]')
+    );
     if (target && focusFirst) target.focus();
   }
 
@@ -1156,7 +1183,7 @@ window.RubricBank = (function () {
   }
 
   function _root() {
-    return document.getElementById(OVERLAY_ID);
+    return /** @type {HTMLElement} */ (document.getElementById(OVERLAY_ID));
   }
 
   function _renderList() {
@@ -1168,7 +1195,7 @@ window.RubricBank = (function () {
   function _renderPane() {
     var el = document.getElementById('rb-pane');
     if (el) el.innerHTML = paneHtml();
-    var input = document.getElementById('rb-rename');
+    var input = /** @type {HTMLInputElement | null} */ (document.getElementById('rb-rename'));
     if (input) {
       input.focus();
       input.select();
@@ -1208,7 +1235,7 @@ window.RubricBank = (function () {
     });
     var next = rows[i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + dir))];
     _select(next.dataset.rid, next.dataset.cid);
-    var row = _root() && _root().querySelector('.rb-row.is-selected');
+    var row = /** @type {HTMLElement | null} */ (_root() && _root().querySelector('.rb-row.is-selected'));
     if (row && row.focus) row.focus();
   }
 
@@ -1259,7 +1286,7 @@ window.RubricBank = (function () {
     var hooks = _s.hooks;
     var current = save ? getRubricById(cid, _s.selected) : null;
     var before = current ? structuredClone(current) : null;
-    if (save && input && !rename(cid, _s.selected, input.value)) {
+    if (save && input && !rename(cid, _s.selected, /** @type {HTMLInputElement} */ (input).value)) {
       input.classList.add('is-invalid');
       input.setAttribute('aria-invalid', 'true');
       return;
@@ -1337,7 +1364,7 @@ window.RubricBank = (function () {
         _s.menuOpen = !_s.menuOpen;
         _renderPane();
         if (_s.menuOpen) {
-          var first = _root().querySelector('.rb-menu button');
+          var first = /** @type {HTMLElement | null} */ (_root().querySelector('.rb-menu button'));
           if (first) first.focus();
         }
         break;
@@ -1403,12 +1430,12 @@ window.RubricBank = (function () {
       if (_s.newMenuOpen) {
         _s.newMenuOpen = false;
         _renderNew(false);
-        var newBtn = _root().querySelector('[data-rb="new-menu"]');
+        var newBtn = /** @type {HTMLElement | null} */ (_root().querySelector('[data-rb="new-menu"]'));
         if (newBtn) newBtn.focus();
       } else if (_s.menuOpen) {
         _s.menuOpen = false;
         _renderPane();
-        var more = _root().querySelector('[data-rb="more"]');
+        var more = /** @type {HTMLElement | null} */ (_root().querySelector('[data-rb="more"]'));
         if (more) more.focus();
       } else {
         close();
@@ -1444,8 +1471,8 @@ window.RubricBank = (function () {
       renaming: false,
       allUses: false,
       statsAid: '',
-      trigger: document.activeElement,
-      pick: (hooks && hooks.pick) || null,
+      trigger: /** @type {HTMLElement | null} */ (document.activeElement),
+      pick: /** @type {RubricBankPick} */ (/** @type {unknown} */ ((hooks && hooks.pick) || null)),
     };
     if (_s.pick) {
       var first = pickGroups(cid, '', _s.pick.tagIds);
@@ -1463,25 +1490,41 @@ window.RubricBank = (function () {
         close();
         return;
       }
-      if (_s.menuOpen && !(e.target.closest && e.target.closest('.rb-more-wrap'))) {
+      if (
+        _s.menuOpen &&
+        !(
+          /** @type {HTMLInputElement} */ (e.target).closest &&
+          /** @type {HTMLInputElement} */ (e.target).closest('.rb-more-wrap')
+        )
+      ) {
         _s.menuOpen = false;
         _renderPane();
       }
-      if (_s.newMenuOpen && !(e.target.closest && e.target.closest('.rb-new-wrap'))) {
+      if (
+        _s.newMenuOpen &&
+        !(
+          /** @type {HTMLInputElement} */ (e.target).closest &&
+          /** @type {HTMLInputElement} */ (e.target).closest('.rb-new-wrap')
+        )
+      ) {
         _s.newMenuOpen = false;
         _renderNew(false);
       }
-      var btn = e.target.closest ? e.target.closest('[data-rb]') : null;
+      var btn = /** @type {HTMLElement | null} */ (
+        /** @type {HTMLInputElement} */ (e.target).closest
+          ? /** @type {HTMLInputElement} */ (e.target).closest('[data-rb]')
+          : null
+      );
       if (btn) _act(btn.dataset.rb, btn);
     });
     overlay.addEventListener('input', function (e) {
-      if (e.target && e.target.id === 'rb-search') {
-        _s.query = e.target.value;
+      if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rb-search') {
+        _s.query = /** @type {HTMLInputElement} */ (e.target).value;
         _renderList();
       }
     });
     overlay.addEventListener('change', function (e) {
-      var t = e.target;
+      var t = /** @type {HTMLInputElement} */ (e.target);
       if (!t || !t.dataset) return;
       if (t.dataset.rbChange === 'stats-on') {
         _setStatsOn(t.checked);
@@ -1491,12 +1534,13 @@ window.RubricBank = (function () {
       } else if (t.dataset.rbChange === 'stats-scope') {
         _s.statsAid = t.value;
         _renderPane();
-        var sel = _root().querySelector('.rb-stats-scope');
+        var sel = /** @type {HTMLElement | null} */ (_root().querySelector('.rb-stats-scope'));
         if (sel) sel.focus();
       }
     });
     overlay.addEventListener('focusout', function (e) {
-      if (e.target && e.target.id === 'rb-rename' && _s && _s.renaming) _finishRename(true);
+      if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rb-rename' && _s && _s.renaming)
+        _finishRename(true);
     });
     _s.keyHandler = _onKey;
     document.addEventListener('keydown', _s.keyHandler);
@@ -1509,9 +1553,9 @@ window.RubricBank = (function () {
     var overlay = _root();
     if (overlay && overlay.remove) overlay.remove();
     if (!_s) return;
-    document.removeEventListener('keydown', _s.keyHandler);
+    document.removeEventListener('keydown', /** @type {(e: KeyboardEvent) => void} */ (_s.keyHandler));
     var trigger = _s.trigger;
-    _s = null;
+    _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
     try {
       if (trigger && document.body.contains(trigger) && trigger.focus) trigger.focus();
     } catch (e) {
