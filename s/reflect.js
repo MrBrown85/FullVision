@@ -69,7 +69,7 @@
   }
   function day(iso) {
     var t = iso ? new Date(iso) : null;
-    return t && !isNaN(t) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
+    return t && !isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   }
   // Only a returned piece with a result, in a class with Reflect on Feedback on.
   function canReflect(v, p) {

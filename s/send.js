@@ -256,7 +256,7 @@
   function fmtDay(iso, opts) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', opts || DAY);
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || DAY);
   }
   // A clock time, "11:40" (Colin's approved line has no a.m. or p.m.).
   function clockTime(ms) {
@@ -1197,8 +1197,8 @@
       var i = next++;
       if (bad || i >= send.pages.length) return null;
       var pg = send.pages[i];
-      return Promise.all([part(send, pg, 'photo'), part(send, pg, 'thumb')]).then(function (got) {
-        got = got[0] !== 'up' ? got[0] : got[1];
+      return Promise.all([part(send, pg, 'photo'), part(send, pg, 'thumb')]).then(function (parts) {
+        var got = parts[0] !== 'up' ? parts[0] : parts[1];
         if (got === 'up') pg.sent = true;
         else if (!bad || i < bad.i) bad = { i: i, got: got };
         return lane();
