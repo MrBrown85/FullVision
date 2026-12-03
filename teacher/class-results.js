@@ -16,7 +16,10 @@
 window.ClassResults = (function () {
   'use strict';
 
+  /** @typedef {{ cid: string, aid: string, opts: any, from: HTMLElement | null, sel: any, view: string | null, chart: string | null, showAll: string | null, showWithout: boolean, showDone: boolean, drawn?: string }} ClassResultsState */
+  /** @type {ClassResultsState | null} */
   var _state = null; // { cid, aid, opts, from, sel, view, chart, showAll, showWithout, showDone }
+  /** @type {((cid: string, aid: string) => any) | null} */
   var _page = null; // the page's options: function (cid, aid) → { grade, onChange, markBlank, beforeOpen }
   var _otherToken = 0;
   var SHOWN = 6; // rows a list shows before Show All
@@ -1511,7 +1514,7 @@ window.ClassResults = (function () {
     panel.innerHTML = _state.drawn = html;
     panel.scrollTop = top;
     if (focusKey) {
-      var again = panel.querySelector(focusKey);
+      var again = /** @type {HTMLElement | null} */ (panel.querySelector(focusKey));
       if (again) again.focus({ preventScroll: true });
     }
     _markOpener();
@@ -1564,7 +1567,7 @@ window.ClassResults = (function () {
     if (typeof opts.beforeOpen === 'function') opts.beforeOpen();
     if (typeof _helpOpen !== 'undefined' && _helpOpen && typeof setHelpOpen === 'function') setHelpOpen(false);
     var same = _state && _state.cid === cid && _state.aid === aid;
-    var from = opts.from || (same ? _state.from : document.activeElement);
+    var from = opts.from || (same ? _state.from : /** @type {HTMLElement | null} */ (document.activeElement));
     _state = {
       cid: cid,
       aid: aid,
@@ -1672,6 +1675,7 @@ window.ClassResults = (function () {
   }
 
   /* ── The view menus (Results by…, Score Spread as…) ──────── */
+  /** @type {{ el: HTMLElement, btn: HTMLElement } | null} */
   var _menu = null;
   function _dismissMenu(focusBack) {
     if (!_menu) return;
@@ -1713,7 +1717,7 @@ window.ClassResults = (function () {
     btn.setAttribute('aria-expanded', 'true');
     _menu = { el: el, btn: btn };
     el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-v]');
+      var b = /** @type {HTMLElement} */ (e.target).closest('[data-v]');
       if (!b) return;
       e.stopPropagation();
       _dismissMenu();
@@ -1735,7 +1739,9 @@ window.ClassResults = (function () {
     setTimeout(function () {
       document.addEventListener('click', _menuAway, true);
     }, 0);
-    var first = el.querySelector('[aria-checked="true"]') || el.querySelector('[data-v]');
+    var first = /** @type {HTMLElement | null} */ (
+      el.querySelector('[aria-checked="true"]') || el.querySelector('[data-v]')
+    );
     if (first) first.focus();
   }
 
@@ -1872,7 +1878,7 @@ window.ClassResults = (function () {
       return;
     var panel = _panel();
     var active = document.activeElement;
-    var inPanel = active && panel.contains(active);
+    var inPanel = active && /** @type {HTMLElement} */ (panel).contains(active);
     var onOpener = active && active.matches && active.matches('[data-action="classResults"]');
     if (!inPanel && !onOpener && active && active !== document.body) return;
     e.preventDefault();

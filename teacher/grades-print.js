@@ -149,6 +149,8 @@
   var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  /** @typedef {{ cid: any, opts: any, trigger: HTMLElement | null, at: number, unbind?: () => void }} GradesPrintState */
+  /** @type {GradesPrintState | null} */
   var _state = null;
 
   /* ── Small helpers ─────────────────────────────────────── */
@@ -186,8 +188,8 @@
     if (!a || !b) return formatDate(a || b);
     var da = parseLocalDate(a);
     var db = parseLocalDate(b);
-    var short = { month: 'short', day: 'numeric' };
-    var long = { month: 'short', day: 'numeric', year: 'numeric' };
+    var short = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric' });
+    var long = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric', year: 'numeric' });
     return (
       da.toLocaleDateString('en-CA', da.getFullYear() === db.getFullYear() ? short : long) +
       ' – ' +
@@ -1454,7 +1456,7 @@
     if (preview) preview.innerHTML = (n ? _thumbHtml(model, _state.at) : '') + PrintBox.navHtml(_state.at, n);
     var summary = document.getElementById('pb-summary');
     if (summary) summary.textContent = previewLines(model).detail;
-    var btn = document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]');
+    var btn = /** @type {HTMLButtonElement | null} */ (document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]'));
     if (btn) {
       btn.disabled = !n;
       btn.textContent = PrintBox.printLabel(n, _state.opts.paper === 'legal');
@@ -1472,7 +1474,7 @@
     pane.scrollTop = top;
     pick = pane.querySelector('.pb-pick');
     if (pick) pick.scrollTop = pickTop;
-    var el = focusId ? document.getElementById(focusId) : null;
+    var el = /** @type {HTMLButtonElement | null} */ (focusId ? document.getElementById(focusId) : null);
     if (el && el.matches && el.matches('.seg')) el = el.querySelector('[aria-checked="true"]');
     if (el && !el.disabled && el.focus) el.focus();
   }
@@ -1507,12 +1509,14 @@
     change: function (e) {
       var t = e.target;
       var o = _state.opts;
-      var overlay = document.getElementById(OVERLAY_ID);
+      var overlay = /** @type {HTMLElement} */ (document.getElementById(OVERLAY_ID)); // the dialog is open while its handlers run
       if (t.dataset.pick != null) {
         o.picked = [];
-        overlay.querySelectorAll('input[data-pick]:checked').forEach(function (box) {
-          o.picked.push(box.dataset.pick);
-        });
+        /** @type {NodeListOf<HTMLInputElement>} */ (overlay.querySelectorAll('input[data-pick]:checked')).forEach(
+          function (box) {
+            o.picked.push(box.dataset.pick);
+          },
+        );
       } else if (t.dataset.date) {
         // The dates change which assessments can be picked.
         o[t.dataset.date] = t.value || '';
@@ -1525,7 +1529,9 @@
     page: function (dir) {
       _state.at += dir;
       _refreshPreview();
-      var back = document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+      var back = /** @type {HTMLButtonElement | null} */ (
+        document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]')
+      );
       if (back && !back.disabled) back.focus();
     },
     cancel: function () {
@@ -1542,7 +1548,12 @@
     close();
     _given = given;
     if (window.PrintLegal) PrintLegal.close();
-    _state = { cid: cid, opts: _loadOptions(cid, given), trigger: document.activeElement, at: 0 };
+    _state = {
+      cid: cid,
+      opts: _loadOptions(cid, given),
+      trigger: /** @type {HTMLElement | null} */ (document.activeElement),
+      at: 0,
+    };
     var overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
     overlay.className = 'confirm-overlay grades-print-overlay';
@@ -1562,7 +1573,7 @@
     _state.unbind = PrintBox.bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
-    var first = overlay.querySelector('#pb-sheet [aria-checked="true"]');
+    var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-sheet [aria-checked="true"]'));
     if (first && first.focus) first.focus();
   }
 
