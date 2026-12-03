@@ -50,7 +50,7 @@ var StudentVoice = (function () {
       });
     }
     if (_loading[cid]) return _loading[cid];
-    var v2 = window.v2 || {};
+    var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     _loading[cid] = Promise.all([
       Questionnaires.load(cid),
       v2.listCourseResponses
@@ -221,7 +221,7 @@ var StudentVoice = (function () {
   function _checkin(entry) {
     if (!entry) return null;
     var items = entry.items;
-    var out = { at: entry.at, status: null, next: null, core: null, coreGoal: null, coreStep: null };
+    var out = { at: entry.at, status: /** @type {StudentVoiceItem | null} */ (null), next: /** @type {StudentVoiceItem | null} */ (null), core: /** @type {StudentVoiceItem | null} */ (null), coreGoal: /** @type {StudentVoiceItem | null} */ (null), coreStep: /** @type {StudentVoiceItem | null} */ (null) };
     for (var i = 0; i < items.length; i++) {
       var k = items[i].q.kind;
       if (k === 'goal_status') {
@@ -242,7 +242,7 @@ var StudentVoice = (function () {
     var about = list.find(function (e) {
       return e.kind === 'about_me';
     });
-    var a = null;
+    /** @type {Record<string, unknown> | null} */ var a = null;
     if (about) {
       var items = about.items;
       var used = {};
@@ -310,7 +310,7 @@ var StudentVoice = (function () {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
     if (!m) return String(iso || '');
     var t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-    return isNaN(t) ? String(iso) : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t))) ? String(iso) : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   function _str(x) {
@@ -440,3 +440,8 @@ var StudentVoice = (function () {
   };
 })();
 if (typeof window !== 'undefined') window.StudentVoice = StudentVoice;
+
+/**
+ * One answered question in a check-in (only what this file reads).
+ * @typedef {{ q: { kind: string }, v?: { text?: string } }} StudentVoiceItem
+ */

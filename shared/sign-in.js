@@ -92,11 +92,11 @@ function showRestoreAccountPrompt(deletionDate) {
       resolve(result);
     }
 
-    overlay.querySelector('#restore-confirm-btn').focus();
-    overlay.querySelector('#restore-confirm-btn').onclick = function () {
+    /** @type {HTMLElement} */ (overlay.querySelector('#restore-confirm-btn')).focus();
+    /** @type {HTMLElement} */ (overlay.querySelector('#restore-confirm-btn')).onclick = function () {
       close(true);
     };
-    overlay.querySelector('#restore-continue-btn').onclick = function () {
+    /** @type {HTMLElement} */ (overlay.querySelector('#restore-continue-btn')).onclick = function () {
       close(false);
     };
   });
@@ -110,7 +110,7 @@ async function ensureDisplayName(user) {
   var meta = (user && user.user_metadata) || {};
   if (meta.display_name) return user;
   var name = meta.full_name || meta.name;
-  var sb = getSupabase();
+  var sb = /** @type {SignInClient} */ (/** @type {unknown} */ (getSupabase()));
   if (!name || !sb) return user;
   try {
     var res = await sb.auth.updateUser({ data: { display_name: name } });
@@ -128,7 +128,7 @@ var ACCOUNT_OPEN_FAILED =
   "You're signed in, but FullVision couldn't open your account. Try again in a minute. If it keeps happening, email colin.brown04@gmail.com.";
 
 function accountOpenError(cause) {
-  var err = new Error(ACCOUNT_OPEN_FAILED);
+  var err = /** @type {Error & { code?: string, cause?: unknown }} */ (new Error(ACCOUNT_OPEN_FAILED));
   err.code = 'account_open_failed';
   err.cause = cause;
   return err;
@@ -140,7 +140,7 @@ function accountOpenError(cause) {
  * showSuccess(msg) is the screen's own success line. */
 async function promptRestoreAccount(user, showSuccess) {
   if (getPortal(user) !== 'teacher') return true;
-  var sb = getSupabase();
+  var sb = /** @type {SignInClient} */ (/** @type {unknown} */ (getSupabase()));
   if (!sb) return true;
 
   var bootRes = await sb.rpc('bootstrap_teacher', {
@@ -199,10 +199,10 @@ function startCheckInbox(opts) {
   opts.emailEl.textContent = opts.email;
   var btn = opts.resendBtn;
   var label = btn.textContent;
-  var timer = null;
+  /** @type {number | null} */ var timer = null;
 
   function cooldown(seconds) {
-    clearInterval(timer);
+    clearInterval(/** @type {number} */ (timer));
     btn.disabled = true;
     btn.textContent = 'Resend Email (' + seconds + ')';
     timer = setInterval(function () {
@@ -211,7 +211,7 @@ function startCheckInbox(opts) {
         btn.textContent = 'Resend Email (' + seconds + ')';
         return;
       }
-      clearInterval(timer);
+      clearInterval(/** @type {number} */ (timer));
       btn.disabled = false;
       btn.textContent = label;
     }, 1000);
@@ -239,8 +239,8 @@ function startCheckInbox(opts) {
   };
   if (opts.justSent) cooldown(RESEND_WAIT_SECONDS);
 
-  var sub = null;
-  var sb = getSupabase();
+  /** @type {{ unsubscribe(): void } | null} */ var sub = null;
+  var sb = /** @type {SignInClient} */ (/** @type {unknown} */ (getSupabase()));
   if (sb) {
     sub = sb.auth.onAuthStateChange(function (event, session) {
       if (event === 'SIGNED_IN' && session) opts.onSignedIn(session.user);
@@ -248,10 +248,22 @@ function startCheckInbox(opts) {
   }
 
   return function stop() {
-    clearInterval(timer);
+    clearInterval(/** @type {number} */ (timer));
     btn.disabled = false;
     btn.textContent = label;
     btn.onclick = null;
     if (sub) sub.unsubscribe();
   };
 }
+
+/**
+ * The Supabase client as sign-in.js uses it.
+ * @typedef {{
+ *   auth: {
+ *     updateUser(attrs: object): Promise<{ error?: unknown, data?: { user?: object } }>,
+ *     signOut(): Promise<unknown>,
+ *     onAuthStateChange(cb: (event: string, session: { user: object } | null) => void): { data: { subscription: { unsubscribe(): void } } },
+ *   },
+ *   rpc(name: string, args: object): Promise<{ error?: unknown, data?: any }>,
+ * }} SignInClient
+ */

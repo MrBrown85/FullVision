@@ -53,7 +53,7 @@ window.CompetencyWording = (function () {
 
   /* Loads the bank's descriptors and comment phrases the first time a page
      needs them. Resolves true when both are here. */
-  var _loading = null;
+  /** @type {Promise<boolean> | null} */ var _loading = null;
   function _script(src, ready) {
     return new Promise(function (resolve) {
       if (ready()) return resolve(true);

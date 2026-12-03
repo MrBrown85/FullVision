@@ -34,7 +34,7 @@ var LearnerProfile = (function () {
   function day(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t))) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   function text(v) {
@@ -412,6 +412,7 @@ var LearnerProfile = (function () {
     });
     if (plain.length) {
       // A section heading in a reflection a teacher built starts a group of its own.
+      /** @type {{ head: { options?: { subtitle?: string }, prompt?: string } | null, html: string }[]} */
       var groups = [{ head: null, html: '' }];
       plain.forEach(function (it) {
         if (it.q.kind === 'section') {

@@ -305,6 +305,7 @@ var CmRosterFile = (function () {
      field offered but not chosen; dateOrder[i] is a date column's order. */
   function rosterImportTable(text) {
     var rows = parseRosterCsv(text);
+    /** @type {{ headers: string[], body: string[][], map: string[], how: string[], suggest: string[], dateOrder: string[], myEd: boolean }} */
     var table = { headers: [], body: [], map: [], how: [], suggest: [], dateOrder: [], myEd: false };
     if (!rows.length) return table;
     var map = rows[0].map(rosterFieldFor);
@@ -355,7 +356,7 @@ var CmRosterFile = (function () {
       table.headers = rows[0];
       table.body = rows.slice(1);
     }
-    var used = {};
+    /** @type {Record<string, boolean>} */ var used = {};
     table.map = table.headers.map(function (h) {
       return rosterFieldFor(h);
     });
@@ -466,7 +467,7 @@ var CmRosterFile = (function () {
     table.body.forEach(function (r, idx) {
       var line = r.line || idx + (named ? 2 : 1);
       var fix = fixes[line] || {};
-      var p = { parentEmails: [] };
+      /** @type {{ parentEmails: string[], [key: string]: unknown }} */ var p = { parentEmails: [] };
       Object.defineProperty(p, 'line', { value: line, enumerable: false, writable: true });
       table.map.forEach(function (field, i) {
         var v = (r[i] || '').trim();

@@ -126,7 +126,7 @@ window.PhotoShrink = (function () {
   }
 
   function _fail(reason, message) {
-    var err = new Error(message || reason);
+    var err = /** @type {Error & { reason?: string, extra?: object }} */ (new Error(message || reason));
     err.reason = reason;
     return err;
   }
@@ -191,7 +191,7 @@ window.PhotoShrink = (function () {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
       reader.onload = function () {
-        resolve(new Uint8Array(reader.result));
+        resolve(new Uint8Array(/** @type {ArrayBuffer} */ (reader.result)));
       };
       reader.onerror = function () {
         reject(reader.error || new Error('The file could not be read'));
@@ -508,7 +508,7 @@ window.PhotoShrink = (function () {
     };
   }
 
-  var _browser = null;
+  /** @type {ReturnType<typeof browserSurface> | null} */ var _browser = null;
   function _surface(o) {
     if (o.surface) return o.surface;
     if (!_browser) _browser = browserSurface();
@@ -656,7 +656,7 @@ window.PhotoShrink = (function () {
     var thumbBlob = await thumbCanvas.toJpeg(THUMB_QUALITY);
     thumbCanvas.release();
 
-    var score = null;
+    /** @type {number | null} */ var score = null;
     if (checkBlur) {
       var grey = _fit(size.w, size.h, BLUR_LONG_SIDE);
       var greyCanvas = surface.canvas(grey.w, grey.h);
@@ -694,7 +694,7 @@ window.PhotoShrink = (function () {
       if (orientation > 1 && !(await _rotatesItself(surface))) turn = orientation;
     }
     var stored = storedSize(head);
-    var hint = null;
+    /** @type {{ resizeWidth: number } | { resizeHeight: number } | null} */ var hint = null;
     if (stored && Math.max(stored.width, stored.height) > LONG_SIDE) {
       // The browser turns a sideways photo as it decodes it (turn 1): its width is then the stored height.
       var wide = orientation >= 5 && turn === 1 ? stored.height >= stored.width : stored.width >= stored.height;

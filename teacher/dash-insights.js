@@ -356,14 +356,14 @@ window.DashInsights = (function () {
      proficiency with a score, the one with more pieces on a tie, then the
      first in the folder. { secId, value } or null. */
   function _folderLowest(cid, col, sid) {
-    var best = null;
+    /** @type {{ secId: string, value: number, n: number } | null} */ var best = null;
     col.sectionIds.forEach(function (secId) {
       var v = getSectionProficiency(cid, sid, secId);
       if (!(v > 0)) return;
       var n = getSectionEvidenceCount(cid, sid, secId);
       if (!best || v < best.value || (v === best.value && n > best.n)) best = { secId: secId, value: v, n: n };
     });
-    return best;
+    return /** @type {{ secId: string, value: number, n: number } | null} */ (best);
   }
   /* A column's next step for one student: a competency's step at their
      value; in a folder, the step of their lowest competency there, at
@@ -377,7 +377,7 @@ window.DashInsights = (function () {
     }
     var low = sid ? _folderLowest(cid, col, sid) : null;
     var text = low ? _secNextStep(cid, low.secId, low.value) : '';
-    return text ? { text: text, label: _secLabel(cid, low.secId) } : null;
+    return text ? { text: text, label: _secLabel(cid, /** @type {{ secId: string }} */ (low).secId) } : null;
   }
   /* A band's shared next step: a competency's step at the band's level; in
      a folder, the competency that is lowest for the most students in the

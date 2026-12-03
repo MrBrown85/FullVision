@@ -408,7 +408,7 @@ window.CommentLint = (function () {
   }
   // Compounds whose word is no judgement: "high school" is a place, not a
   // mark ("high" alone is evaluative).
-  var COMPOUNDS = [[/\bhigh school\b/gi, 'highschool']];
+  /** @type {[RegExp, string][]} */ var COMPOUNDS = [[/\bhigh school\b/gi, 'highschool']];
   function words(text) {
     var t = plain(text);
     COMPOUNDS.forEach(function (c) {

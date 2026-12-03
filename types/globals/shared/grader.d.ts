@@ -15,6 +15,12 @@ declare var GraderWork: {
   workInIds(...args: any[]): any;
   workOn(...args: any[]): any;
   workStateOf(...args: any[]): any;
+  revisionStateOf(...args: any[]): any;
+  classWorkCounts(...args: any[]): any;
+  returnedThisWeek(...args: any[]): any;
+  heldForRevision(...args: any[]): any;
+  workShownInClass(...args: any[]): any;
+  quizConfirmPlan(...args: any[]): any;
 };
 interface Window {
   GraderWork?: typeof GraderWork;

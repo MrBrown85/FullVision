@@ -50,7 +50,7 @@ window.MStudentsList = (function () {
       var missingN = allAssessments.filter(function (a) {
         return allStatuses[st.id + ':' + a.id] === 'NS';
       }).length;
-      var subtitle = [];
+      /** @type {string[] | string} */ var subtitle = [];
       if (st.pronouns) subtitle.push(MC.esc(st.pronouns));
       if (missingN) subtitle.push('<span class="m-cell-missing">' + missingN + ' missing</span>');
       subtitle = subtitle.join(' \u00b7 ');

@@ -40,7 +40,7 @@
   window.sentryOnLoad = function () {
     var releaseMeta = document.querySelector('meta[name="sentry-release"]');
     Sentry.init({
-      release: releaseMeta && releaseMeta.content ? releaseMeta.content : undefined,
+      release: releaseMeta && /** @type {HTMLMetaElement} */ (releaseMeta).content ? /** @type {HTMLMetaElement} */ (releaseMeta).content : undefined,
       environment:
         location.hostname === 'fullvision.ca' || location.hostname === 'www.fullvision.ca'
           ? 'production'

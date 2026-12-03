@@ -31,9 +31,9 @@
   var GLANCE_WIDE = 340; // px, a page's width in the card
   var GLANCE_MAX = { thumb: 240, page: 16 }; // pictures kept in memory, of each size
   var GLANCE_AGE = 10 * 60 * 1000; // ms a kept picture is used for
-  var _glance = null; // { btn, el, shown, cid }
-  var _glanceTimer = null;
-  var _glanceDoc = null;
+  /** @type {{ btn: Element, el: HTMLElement } | null} */ var _glance = null; // { btn, el, shown, cid }
+  /** @type {number | null} */ var _glanceTimer = null;
+  /** @type {Document | null} */ var _glanceDoc = null;
   var _glanceKept = new Map(); // which|path -> { which, at, page: { url, release } | null | undefined, wait: Promise }
   var _glanceWarmed = typeof WeakSet === 'function' ? new WeakSet() : null; // the buttons whose thumbnails are asked for
   function _glanceBtn(e) {
@@ -69,7 +69,12 @@
       _glanceKept.set(key, kept);
       return kept;
     }
-    var entry = { which: which, at: Date.now(), page: undefined, wait: null };
+    var entry = {
+      which: which,
+      at: Date.now(),
+      page: /** @type {{ url: string, release(): void } | null | undefined} */ (undefined),
+      wait: /** @type {Promise<unknown> | null} */ (null),
+    };
     entry.wait = openStudentWorkPage(cid, f, which).then(
       function (page) {
         entry.page = page || null;
@@ -129,12 +134,12 @@
       function (e) {
         var btn = _glanceBtn(e);
         if (!btn) {
-          var card = e.target && e.target.closest ? e.target.closest('.assess-card.open') : null;
+          var card = /** @type {Element} */ (e.target) && /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('.assess-card.open') : null;
           if (card) _glanceWarm(card);
           return _glance && _glanceHide();
         }
         if (_glance && _glance.btn === btn) return;
-        clearTimeout(_glanceTimer);
+        clearTimeout(/** @type {number} */ (_glanceTimer));
         // The full pages start now; the card shows when the pointer has rested.
         var p = _glancePages(btn);
         p.shown.forEach(function (f) {
@@ -176,7 +181,7 @@
     );
   }
   function _glanceHide() {
-    clearTimeout(_glanceTimer);
+    clearTimeout(/** @type {number} */ (_glanceTimer));
     _glanceOff();
   }
   function _glanceOff() {

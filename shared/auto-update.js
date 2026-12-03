@@ -27,7 +27,7 @@ var _autoUpdate = {
   shownAt: 0, // when the tab last became visible
   inputAt: 0, // when the teacher last clicked, tapped or typed
   checkedAt: 0,
-  retryTimer: null,
+  /** @type {ReturnType<typeof setInterval> | null} */ retryTimer: null,
 };
 
 /* Writes not yet sent, or sent and refused. */
@@ -36,7 +36,7 @@ function _autoUpdateOutboxBusy() {
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
   try {
-    var s = q.stats();
+    var s = /** @type {{ queued?: number, deadLettered?: number, flushing?: boolean }} */ (q.stats());
     return (s.queued || 0) > 0 || (s.deadLettered || 0) > 0 || !!s.flushing;
   } catch (e) {
     return true;

@@ -160,7 +160,7 @@
   StudentPage.placeThumbs = placeThumbs;
 
   // The state, as student.js hands it over.
-  var S = null;
+  /** @type {AssignmentsState | null} */ var S = null;
 
   StudentPage.addScreens({
     file: 'assignments',
@@ -184,3 +184,8 @@
     },
   });
 })();
+
+/**
+ * The page state student.js hands over (only what this file reads).
+ * @typedef {{ screen: string, sendAsk?: object | null }} AssignmentsState
+ */

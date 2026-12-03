@@ -552,13 +552,13 @@ window.GradeState = (function () {
       (getAssessments(cid) || []).find(function (a) {
         return a && a.id === aid;
       }) || null;
-    var units = groupGradingUnits(
+    var units = /** @type {{ linked: string[] }[]} */ (groupGradingUnits(
       cid,
       piece,
       sortStudents(getStudents(cid), 'lastName').map(function (s) {
         return s.id;
       }),
-    );
+    ));
     if (!units) return sids;
     var out = sids.slice();
     sids.forEach(function (sid) {

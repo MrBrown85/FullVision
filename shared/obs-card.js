@@ -268,7 +268,7 @@ window.ObsCard = (function () {
     if (!menu) return false;
     var items = Array.prototype.slice.call(menu.querySelectorAll('.obs-menu-item'));
     var i = items.indexOf(document.activeElement);
-    var next = null;
+    /** @type {HTMLElement | null} */ var next = null;
     if (e.key === 'ArrowDown') next = items[(i + 1) % items.length];
     else if (e.key === 'ArrowUp') next = items[(i - 1 + items.length) % items.length];
     else if (e.key === 'Home') next = items[0];

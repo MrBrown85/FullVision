@@ -207,7 +207,7 @@ function reportingTermReportNames(terms) {
   var match = reportingTermsSchoolMatch(terms);
   if (!match) return null;
   return terms.map(function (t) {
-    return match.school.terms[Number(t.ordinal) - 1].report || '';
+    return /** @type {{ school: { terms: { report?: string }[] } }} */ (match).school.terms[Number(t.ordinal) - 1].report || '';
   });
 }
 

@@ -7,4 +7,5 @@ declare var ObsCard: {
   html(ob: unknown, ctx: unknown, opts?: unknown): string;
   cardWhen(ob: unknown, dayOnly?: boolean): string;
   TRASH_SVG: string;
+  typePillHtml(...args: any[]): any;
 };
