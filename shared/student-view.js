@@ -1117,6 +1117,16 @@ window.StudentView = (function () {
   /* work: the `work` reply for this class (sending, S5-F2), or nothing.
      With Send Work off, or no reply, no piece says anything of sending and
      the page is as it was. */
+  // Does a returned grade give a mark: a value, a level on a competency or criterion, or a ticked box? A comment does not.
+  function gradeGiven(g) {
+    if (num(g.value) != null || (Array.isArray(g.checks) && g.checks.length > 0)) return true;
+    return [g.tags, g.criteria].some(function (parts) {
+      return Object.keys(parts || {}).some(function (k) {
+        return !!parts[k] && num(parts[k].value) != null;
+      });
+    });
+  }
+
   function build(page, cid, cellOf, work, feedback, groups) {
     page = page || {};
     var grouped = groupsBy(groups);
@@ -1145,12 +1155,14 @@ window.StudentView = (function () {
       var status = STATUSES[row.status] || null;
       var hidden = status === 'NS' || status === 'EXC';
       var grade = !hidden && row.returned_at && row.grade && typeof row.grade === 'object' ? row.grade : null;
+      var open = !!grade && !gradeGiven(grade); // a comment with no grade: work still to do (decisions/2026-12-03)
       var piece = {
         id: str(row.id),
         title: str(row.title),
         date: str(row.date).slice(0, 10),
         dueDate: str(row.due_date).slice(0, 10),
-        kind: status === 'NS' ? 'missing' : status === 'EXC' ? 'excused' : row.returned_at ? 'back' : 'due',
+        kind: status === 'NS' ? 'missing' : status === 'EXC' ? 'excused' : row.returned_at && !open ? 'back' : 'due',
+        feedbackOnly: open,
         late: status === 'LATE',
         returnedAt: hidden ? '' : str(row.returned_at),
         updated: false,
@@ -1175,8 +1187,7 @@ window.StudentView = (function () {
         reviseUnseen: false,
       };
       Object.assign(piece, aboutOf(row));
-      // Sending: what this piece takes, and what is in. Work sent and not back yet is Sent.
-      piece.send = sending[piece.id] || null;
+      piece.send = sending[piece.id] || null; // what it takes and what is in: work sent and not back yet is Sent
       // A group's work is in once any member has sent it: the piece is Sent for every member.
       piece.group = hidden ? null : grouped[piece.id] || null;
       if (piece.group && piece.group.sent && (piece.kind === 'due' || piece.kind === 'missing')) piece.kind = 'sent';
@@ -1198,8 +1209,7 @@ window.StudentView = (function () {
         piece.result = resultOf(cid, row, typeof cellOf === 'function' ? cellOf(piece.id) : null);
         piece.comment = str(grade.comment);
         piece.marks = marked[piece.id] || null;
-        // The student's reflection on it (S10-F1): only on work that came back with a grade.
-        piece.reflection = reflections[piece.id] || null;
+        piece.reflection = reflections[piece.id] || null; // the student's reflection on it (S10-F1)
         if (row.rubric_id && rubrics[row.rubric_id]) {
           piece.rubric = rubricView(rubrics[row.rubric_id], grade, tags);
         } else if (row.score_mode !== 'points' && row.score_mode !== 'complete') {
@@ -1220,9 +1230,8 @@ window.StudentView = (function () {
         }
         if (piece.updated) markWas(piece, row);
       }
-      /* A revision asked for (S11-F2): Needs Revision while nothing is in,
-         Sent again once the revision is in, and Back with Before and After
-         once its grade is returned. Missing and Excused show their status. */
+      /* A revision asked for (S11-F2): Needs Revision while nothing is in, Sent again once it is in, and Back with
+         Before and After once its grade is returned. Missing and Excused show their status. */
       var rev = hidden ? null : revisions[piece.id] || null;
       if (rev && (rev.state !== 'returned' || grade)) {
         piece.revision = revisionView(
@@ -1393,8 +1402,7 @@ window.StudentView = (function () {
       id: p.id,
       title: p.title,
       date: p.dueDate || p.date || '',
-      // Placed by the step it is named by, so the dot's height says no
-      // more than its name (calc.js studentLevelStep).
+      // Placed by the step it is named by, so the dot's height says no more than its name (calc.js studentLevelStep).
       value: letter ? value : studentLevelStep(value),
       level: bandOf(value),
       text: letter ? formatLevel(cid, value) : scoreLevelText(whole, e.mod) || levelText(cid, value),
@@ -1572,24 +1580,16 @@ window.StudentView = (function () {
       .filter(Boolean);
   }
 
-  /* The student's My Learning, from the teacher's cache. Called inside
-     withReturnedOnly (fromCache), so every level, letter and % is calc.js's
-     on returned work only, for the year so far. `view` is the page built
-     from the same reply (its returned pieces and its Missing work).
-       { mode: 'proficiency' | 'letter' | 'both', empty,
-         overall: { text, level, word, letter: null | { grade, pct } },
-         categories: [ { id, name, weight, text, level } ],
-         strongest: skill | null, missing: [ piece ], work: [ piece ]
-         (returned pieces with a result, newest first),
-         groups: [ { subject, folder, skills: [ skill ] } ],
-         steps: [ { level, name, code } ], Emerging to Extending }
-       skill: { id, name, level, text, code, iCan: [ text ], pieces:
-         [ { id, title, date, value, level, text, code } ] }
-     Nothing in it is another student's or the class's: no average, no
-     rank, no count of anyone else.
-       trend: { dir: 1 | -1, from } | null, how the grade moved in a month;
-       next: { id, name, text } | null, the Next Step My Learning names;
-       skill.next: { top, text } | null, its own Next Step, or the Top Step. */
+  /* The student's My Learning, from the teacher's cache. Called inside withReturnedOnly (fromCache), so every level,
+     letter and % is calc.js's on returned work only, for the year so far. `view` is the page built from the same reply
+     (its returned pieces and its Missing work). { mode: 'proficiency' | 'letter' | 'both', empty, overall: { text,
+     level, word, letter: null | { grade, pct } }, categories: [ { id, name, weight, text, level } ], strongest: skill |
+     null, missing: [ piece ], work: [ piece ] (returned pieces with a result, newest first), groups: [ { subject,
+     folder, skills: [ skill ] } ], steps: [ { level, name, code } ], Emerging to Extending } skill: { id, name, level,
+     text, code, iCan: [ text ], pieces: [ { id, title, date, value, level, text, code } ] } Nothing in it is another
+     student's or the class's: no average, no rank, no count of anyone else. trend: { dir: 1 | -1, from } | null, how
+     the grade moved in a month; next: { id, name, text } | null, the Next Step My Learning names; skill.next: { top,
+     text } | null, its own Next Step, or the Top Step. */
   function learning(cid, sid, view) {
     return readAsOfTerm(cid, null, function () {
       var mode = courseGradeMode(cid);
