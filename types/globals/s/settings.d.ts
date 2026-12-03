@@ -4,3 +4,5 @@ interface Window {
   // classes, and the keys for Settings and Log Out? over the page.
   StudentSettings: unknown;
 }
+// Set on window by s/settings.js; read by name in files not type-checked yet.
+declare var StudentSettings: any;

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { findProblems, run, TSCONFIG_INCLUDE, TSCONFIG_EXCLUDE } from '../scripts/typecheck-ratchet.mjs';
+import { findProblems, readLists, run, TSCONFIG_INCLUDE, TSCONFIG_EXCLUDE } from '../scripts/typecheck-ratchet.mjs';
+import fs from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const TAG = '// @ts-check';
 const base = () => ({
-  notYetChecked: ['shared/b.js'],
+  lists: { 'small-files.json': ['shared/b.js'], 'phone.json': [] },
   files: [
     { path: 'shared/a.js', firstLine: TAG },
     { path: 'shared/b.js', firstLine: '(function () {' },
@@ -51,7 +52,9 @@ describe('type-check ratchet', () => {
     s.files[1].firstLine = TAG;
     const p = findProblems(s);
     expect(p).toHaveLength(1);
-    expect(p[0]).toMatch(/^shared\/b\.js is now type-checked\. Take it off "notYetChecked"/);
+    expect(p[0]).toMatch(
+      /^shared\/b\.js is now type-checked\. Take it off "notYetChecked" in scripts\/typecheck-ratchet\/small-files\.json/,
+    );
   });
 
   it('fails when a not-yet-checked file no longer exists', () => {
@@ -76,6 +79,27 @@ describe('type-check ratchet', () => {
     }
   });
 
+  it('fails when a file is on two lists', () => {
+    const s = base();
+    s.lists['phone.json'] = ['shared/b.js'];
+    const p = findProblems(s);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/^shared\/b\.js is on two lists, .*small-files\.json and .*phone\.json/);
+  });
+
+  it('fails when a list is not a list of paths', () => {
+    const s = base();
+    s.lists['bad.json'] = undefined;
+    expect(findProblems(s)).toEqual([expect.stringMatching(/bad\.json must hold "notYetChecked"/)]);
+  });
+
+  it('an empty list is a lane that is done', () => {
+    const s = base();
+    s.lists['small-files.json'] = [];
+    s.files[1].firstLine = TAG;
+    expect(findProblems(s)).toEqual([]);
+  });
+
   it('ignores exempt data files', () => {
     const s = base();
     s.files.push(
@@ -89,5 +113,35 @@ describe('type-check ratchet', () => {
   it('passes on the real repository', () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
     expect(run(root)).toEqual([]);
+  });
+
+  it('keeps one list per lane, each naming its lane, and every file on exactly one', () => {
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    const lists = readLists(root);
+    expect(Object.keys(lists).sort()).toEqual([
+      'app-frame.json',
+      'assignments-rubrics.json',
+      'dashboard-class-settings.json',
+      'data-layer-sign-in.json',
+      'gradebook.json',
+      'phone.json',
+      'pilot.json',
+      'reports-comments.json',
+      'small-files.json',
+      'student-page.json',
+      'student-pages-observations.json',
+    ]);
+    const all = Object.values(lists).flat();
+    expect(new Set(all).size).toBe(all.length);
+    for (const name of Object.keys(lists)) {
+      const list = JSON.parse(fs.readFileSync(resolve(root, 'scripts/typecheck-ratchet', name), 'utf8'));
+      expect(typeof list.lane, name).toBe('string');
+      expect(list.notYetChecked, name).toEqual([...list.notYetChecked].sort());
+    }
+  });
+
+  it('the old single list is gone', () => {
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    expect(fs.existsSync(resolve(root, 'scripts/typecheck-ratchet.json'))).toBe(false);
   });
 });

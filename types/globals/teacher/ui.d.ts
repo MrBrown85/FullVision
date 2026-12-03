@@ -34,3 +34,8 @@ declare var refreshSidebarGrades: any;
 declare var rerenderKeeping: any;
 declare var printFileName: any;
 declare var setPrintTitle: any;
+// Set on window by teacher/ui.js; read by name in files not type-checked yet.
+declare var UI: any;
+// The open page's class switch: each page (page-dashboard.js, page-gradebook.js and the rest) sets it
+// while it is open and deletes it on leaving; this file's class menu calls it.
+declare var _pageSwitchCourse: any;

@@ -6,3 +6,14 @@ declare function refreshSupabaseSession(): Promise<{ session?: { access_token?: 
 declare function showSessionExpiredToast(): void;
 declare function isDemoMode(): boolean;
 declare function signOut(opts?: { force?: boolean; redirect?: string }): Promise<unknown>;
+// Set on window by shared/supabase.js; read by name in files not type-checked yet.
+declare var __fvClientId: any;
+declare var _supabase: any;
+declare var getCurrentUser: any;
+declare var isSigningOut: any;
+declare var onAuthChange: any;
+declare var requireAuth: any;
+declare var resendSignUpEmail: any;
+declare var signIn: any;
+declare var signInWithGoogle: any;
+declare var signUp: any;

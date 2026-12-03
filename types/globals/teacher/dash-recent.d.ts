@@ -2,3 +2,5 @@
 interface Window {
   DashRecent: unknown;
 }
+// Set on window by teacher/dash-recent.js; read by name in files not type-checked yet.
+declare var DashRecent: any;

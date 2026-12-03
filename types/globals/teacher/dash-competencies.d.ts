@@ -2,3 +2,5 @@
 interface Window {
   DashCompetencies: unknown;
 }
+// Set on window by teacher/dash-competencies.js; read by name in files not type-checked yet.
+declare var DashCompetencies: any;

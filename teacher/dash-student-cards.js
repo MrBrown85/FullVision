@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-student-cards.js — Dashboard student card rendering helpers */
 window.DashStudentCards = (function () {
   'use strict';

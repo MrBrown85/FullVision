@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-observations.js — observation helpers: the short row name the
    Dashboard's lists use, and the Observations page's roster days and date
    filter ranges.

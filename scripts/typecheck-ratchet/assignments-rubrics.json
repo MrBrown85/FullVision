@@ -1,0 +1,12 @@
+{
+  "lane": "Assignments and rubrics",
+  "about": "Assignments and rubrics: one area of plan step 4.",
+  "notYetChecked": [
+    "teacher/assessment-copy.js",
+    "teacher/assign-collab.js",
+    "teacher/assign-competency-picker.js",
+    "teacher/page-assignments.js",
+    "teacher/rubric-bank.js",
+    "teacher/rubric-print.js"
+  ]
+}

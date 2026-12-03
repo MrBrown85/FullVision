@@ -2,8 +2,10 @@
 
 Every file type-checked, then the biggest files cut where the cut is clean. Plan: `docs/plans/typecheck-rest-plan.md` (its "Picking this up in a new session" says how to start). Colin, Nov 29 2026: "For everything we do from now on, there must be type checking."
 
-- **Where it stands (Dec 2 2026):** planned and reviewed; nothing built, and no run has started. 106 files are still on `notYetChecked` in `scripts/typecheck-ratchet.json`, with 6,540 errors measured at `30426cd7` (6,531 on Dec 1 at `e33ae954`).
-- **Next:** step 1 of Phase 1 (declarations, a list per lane, the proof tool), alone, before anything else. Main's browser run is green and no pull request is open, so nothing is in its way.
+- **Where it stands (Dec 2 2026):** step 1 of Phase 1 is built (pull request #2262, branch `claude/typecheck-step1`): 178 names other files set are declared in `types/globals/`, the list is one list per lane in `scripts/typecheck-ratchet/`, `scripts/split/same-program.mjs` proves a pull request changed no running code, and nine files left with no errors are checked. Errors in the files not yet checked went from 6,540 (106 files) to 5,106 (97 files), measured at `d4518a15`; files already checked have none.
+- **Lanes after step 1:** small files 46 files (340 errors), the pilot 2 (218), Dashboard and Class Settings 1 (43), Gradebook 5 (421), Phone 7 (785), Student pages and observations 6 (429), Data layer and sign-in 6 (460), App frame 1 (241), Student page 8 (859), Assignments and rubrics 6 (396), Reports and comments 9 (914). Fewer area files than the plan's table: six more files reached no errors than it expected, and `teacher/router.js`, `teacher/page-dashboard.js` and the rest of Dashboard now have 20 or fewer, so they are on the small files' list.
+- **Names step 1 did not declare** (each needs its code looked at, or has no file that owns it): `CommentPersonal`, `activeCourse`, `focusStudentId`, `_focusGap`, `filterPopoverItems` and `__V2_GRADEBOOK_READY` are read but set by no file; `__MOBILE` is set only in `teacher-mobile/index.html`; `BarcodeDetector` is the browser's; `Sentry` already has a typed declaration a checked file uses.
+- **Next:** the small files and the pilot, side by side, once step 1 has merged.
 - **Left out of the first run:** the seven files `claude/missing-counts-as` changes, which takes out the Data layer and App frame areas until that branch has a pull request and lands.
 - **Waiting for Colin:** nothing yet. Fixes that change what anyone sees, a grade or what is saved will wait here as draft pull requests.
-- **Not built:** all of it.
+- **Not built:** Phase 1 steps 2 to 5 and Phase 2.

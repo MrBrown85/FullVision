@@ -5,3 +5,5 @@ declare function seedDemoBulletins(): boolean;
 declare var DEFAULT_COURSES: Record<string, unknown>;
 declare function seedIfNeeded(): void;
 declare function seedDemoDrafts(): boolean;
+// Set on window by shared/seed-data.js; read by name in files not type-checked yet.
+declare var LEARNING_MAP: any;

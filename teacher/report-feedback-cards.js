@@ -1,3 +1,4 @@
+// @ts-check
 /* report-feedback-cards.js — the cards on the Feedback Pages One Report
    prints after a report (grade-report.js feedbackPages).
 

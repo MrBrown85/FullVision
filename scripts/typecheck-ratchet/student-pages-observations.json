@@ -1,0 +1,12 @@
+{
+  "lane": "Student pages and observations",
+  "about": "Student pages and observations: one area of plan step 4.",
+  "notYetChecked": [
+    "teacher/page-observations.js",
+    "teacher/page-starters.js",
+    "teacher/page-student.js",
+    "teacher/preview-student.js",
+    "teacher/student-edit-dialog.js",
+    "teacher/student-evidence.js"
+  ]
+}
