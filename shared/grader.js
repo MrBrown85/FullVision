@@ -1,3 +1,4 @@
+// @ts-check
 /* grader.js — the one grader.
  *
  * The one module a screen writes a grade through
@@ -359,7 +360,15 @@ window.Grader = (function () {
 
   function quizConfirmPlan(cid, aid, rows) {
     var a = _piece(cid, aid);
-    var plan = { aid: aid, points: !!a && isPointsScored(a), cells: [], students: 0, kept: 0, locked: 0, waiting: 0 };
+    var plan = {
+      aid: aid,
+      points: !!a && isPointsScored(a),
+      cells: /** @type {object[]} */ ([]),
+      students: 0,
+      kept: 0,
+      locked: 0,
+      waiting: 0,
+    };
     plan.replaced = 0;
     plan.marks = [];
     if (!a) return plan;
@@ -767,7 +776,7 @@ window.Grader = (function () {
       : sortStudents(getStudents(cid) || [], 'lastName').map(function (s) {
           return s.id;
         });
-    var lists = { tograde: [], toreturn: [], returned: [], notin: [] };
+    /** @type {Record<string, string[]>} */ var lists = { tograde: [], toreturn: [], returned: [], notin: [] };
     ids.forEach(function (sid) {
       var k = workStateOf(cid, aid, sid);
       if (k) lists[k].push(sid);
@@ -848,7 +857,15 @@ window.Grader = (function () {
      the To Grade are pairs or groups; oldest: when the longest-waiting work
      came in. To Grade is 0 in a class whose work is off. */
   function classWorkCounts(cid, studentIds, aids) {
-    var out = { tograde: 0, toreturn: 0, notin: 0, groups: 0, revised: 0, oldest: null, pieces: [] };
+    var out = {
+      tograde: 0,
+      toreturn: 0,
+      notin: 0,
+      groups: 0,
+      revised: 0,
+      oldest: /** @type {number | null} */ (null),
+      pieces: /** @type {object[]} */ ([]),
+    };
     (getAssessments(cid) || []).forEach(function (a) {
       if (!a || !a.id || isDibelsScored(a)) return;
       if (aids && aids.indexOf(a.id) < 0) return;

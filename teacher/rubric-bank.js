@@ -1,3 +1,4 @@
+// @ts-check
 /* ── Rubric Bank ────────────────────────────────────────────────
    The window the Rubrics button opens: the class's rubrics on the left,
    grouped by whether an assessment uses them, and the selected rubric read
@@ -25,7 +26,29 @@ window.RubricBank = (function () {
 
   // { cid, hooks, scope, selected, selCid, query, openClasses, loaded,
   //   menuOpen, renaming, allUses, statsAid, trigger, keyHandler }
-  var _s = null;
+  /** @typedef {{ title: string, tagIds: string[], current?: string | null, tag?: string, use?: Function }} RubricBankPick */
+  /** @typedef {{ edit?: Function, newRubric?: Function, remove?: Function, print?: Function, useInNew?: Function, goToAssessment?: Function, changed?: Function, pick?: RubricBankPick | null }} RubricBankHooks */
+  /**
+   * @typedef {Object} RubricBankState
+   * @property {string} cid
+   * @property {RubricBankHooks} hooks
+   * @property {string} scope
+   * @property {string | null} selected
+   * @property {string} selCid
+   * @property {string} query
+   * @property {Object<string, boolean>} openClasses
+   * @property {boolean} loaded
+   * @property {boolean} menuOpen
+   * @property {boolean} [newMenuOpen]
+   * @property {boolean} renaming
+   * @property {boolean} allUses
+   * @property {string} statsAid
+   * @property {HTMLElement | null} trigger
+   * @property {RubricBankPick} pick Null in Choose a Rubric's absence; every use checks it first.
+   * @property {(e: KeyboardEvent) => void} [keyHandler]
+   */
+  // Null while the window is closed; the functions that draw it run only while it is open.
+  var _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -422,7 +445,7 @@ window.RubricBank = (function () {
       '<div class="confirm-actions"><button type="button" class="confirm-cancel" data-del="cancel">Cancel</button>' +
       '<button type="button" class="confirm-ok danger" data-del="ok">Delete Rubric</button></div></div>';
 
-    var trigger = document.activeElement;
+    var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'alertdialog');
@@ -459,12 +482,14 @@ window.RubricBank = (function () {
     }
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return done(false);
-      var btn = e.target.closest ? e.target.closest('[data-del]') : null;
-      if (btn) done(btn.dataset.del === 'ok');
+      var btn = /** @type {HTMLInputElement} */ (e.target).closest
+        ? /** @type {HTMLInputElement} */ (e.target).closest('[data-del]')
+        : null;
+      if (btn) done(/** @type {HTMLElement} */ (btn).dataset.del === 'ok');
     });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
-    overlay.querySelector('[data-del="cancel"]').focus();
+    /** @type {HTMLElement} */ (overlay.querySelector('[data-del="cancel"]')).focus();
   }
 
   /* ── Remembered selection ───────────────────────────────── */
@@ -490,8 +515,10 @@ window.RubricBank = (function () {
 
   /* The selected rubric, falling back to the first in this class. */
   function _current() {
-    var hit = _rubrics(_s.selCid).find(function (r) {
-      return r.id === _s.selected;
+    if (!_s) return null;
+    var s = _s;
+    var hit = _rubrics(s.selCid).find(function (r) {
+      return r.id === s.selected;
     });
     if (hit) return hit;
     var g = groups(_s.cid, '');
@@ -502,12 +529,14 @@ window.RubricBank = (function () {
   }
 
   function _isForeign() {
+    if (!_s) return false;
     return _s.selCid !== _s.cid;
   }
 
   /* ── Rendering ──────────────────────────────────────────── */
 
   function _rowHtml(cid, r) {
+    if (!_s) return '';
     var selected = r.id === _s.selected && cid === _s.selCid;
     return (
       '<button type="button" class="rb-row' +
@@ -531,11 +560,12 @@ window.RubricBank = (function () {
   function _fmtDay(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).slice(0, 10) + 'T12:00:00');
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* Pick mode's rows: the last assessment a rubric was on, and when. */
   function _pickRowHtml(cid, r) {
+    if (!_s) return '';
     var selected = r.id === _s.selected && cid === _s.selCid;
     var last = usesOf(cid, r.id)[0];
     var meta =
@@ -608,6 +638,7 @@ window.RubricBank = (function () {
   }
 
   function _pickListHtml() {
+    if (!_s) return '';
     var cid = _s.cid;
     if (!_rubrics(cid).length) return '<div class="rb-empty-list">No rubrics yet.</div>';
     var g = pickGroups(cid, _s.query, _s.pick.tagIds);
@@ -629,6 +660,7 @@ window.RubricBank = (function () {
   }
 
   function _classListHtml() {
+    if (!_s) return '';
     var cid = _s.cid;
     if (_s.pick) return _pickListHtml();
     var g = groups(cid, _s.query);
@@ -653,6 +685,8 @@ window.RubricBank = (function () {
   /* One collapsible group per class, this class first and open. A search
      opens every group that has a match. */
   function _allListHtml() {
+    if (!_s) return '';
+    var s = _s;
     var cid = _s.cid;
     var classes = [{ id: cid, name: _className(cid) + ' (This Class)' }].concat(
       otherClasses(cid).map(function (c) {
@@ -664,15 +698,15 @@ window.RubricBank = (function () {
     var any = false;
     classes.forEach(function (c) {
       var own = c.id === cid;
-      var ready = own || _s.loaded;
+      var ready = own || s.loaded;
       var rows = ready
         ? _rubrics(c.id).filter(function (r) {
-            return matches(c.id, r, _s.query);
+            return matches(c.id, r, s.query);
           })
         : [];
       if (searching && !rows.length) return;
       any = true;
-      var open = searching || !!_s.openClasses[c.id];
+      var open = searching || !!s.openClasses[c.id];
       html +=
         '<button type="button" class="rb-class" data-rb="group" data-cid="' +
         esc(c.id) +
@@ -694,6 +728,7 @@ window.RubricBank = (function () {
   }
 
   function listHtml() {
+    if (!_s) return '';
     return _s.scope === 'all' ? _allListHtml() : _classListHtml();
   }
 
@@ -797,6 +832,8 @@ window.RubricBank = (function () {
   /* "Class So Far" above the grid: the count, the assessment to look at,
      the note that only the teacher sees it, and the switch. */
   function _statsLineHtml(cid, rubric, stats, uses) {
+    if (!_s) return '';
+    var s = _s;
     var on = _statsOn();
     var html = '<div class="rb-stats"><span class="rb-stats-label">Class So Far</span>';
     if (on) {
@@ -817,7 +854,7 @@ window.RubricBank = (function () {
                 '<option value="' +
                 esc(a.id) +
                 '"' +
-                (_s.statsAid === a.id ? ' selected' : '') +
+                (s.statsAid === a.id ? ' selected' : '') +
                 '>' +
                 esc(a.title || 'Untitled') +
                 '</option>'
@@ -874,6 +911,7 @@ window.RubricBank = (function () {
 
   /* "+ New Rubric": a menu of Standard Rubric and Advanced Rubric (C9). */
   function _newHtml() {
+    if (!_s) return '';
     var open = !!_s.newMenuOpen;
     return (
       '<button type="button" class="rb-btn rb-btn-new' +
@@ -895,6 +933,7 @@ window.RubricBank = (function () {
   /* Six-Point rubrics, in English and Social Studies classes: a blank one
      and the three English 12 scoring guides, ready to use. */
   function _sixPointMenuHtml() {
+    if (!_s) return '';
     if (!window.RubricScale || !RubricScale.courseOffersGuides(typeof COURSES !== 'undefined' ? COURSES[_s.cid] : null))
       return '';
     return (
@@ -921,7 +960,9 @@ window.RubricBank = (function () {
     if (!el) return;
     // html-safe: fixed markup; the scoring guides' names and help go through esc
     el.innerHTML = _newHtml();
-    var target = focusFirst ? el.querySelector('.rb-new-menu button') : el.querySelector('[data-rb="new-menu"]');
+    var target = /** @type {HTMLElement | null} */ (
+      focusFirst ? el.querySelector('.rb-new-menu button') : el.querySelector('[data-rb="new-menu"]')
+    );
     if (target && focusFirst) target.focus();
   }
 
@@ -939,6 +980,7 @@ window.RubricBank = (function () {
   /* A rubric from another class: where it is from, how its competencies
      match this class, and Copy. */
   function _foreignPaneHtml(r) {
+    if (!_s) return '';
     var cid = _s.cid;
     var src = _s.selCid;
     var here = _className(cid);
@@ -1000,6 +1042,7 @@ window.RubricBank = (function () {
   }
 
   function paneHtml() {
+    if (!_s) return '';
     var cid = _s.cid;
     var r = _current();
     if (!r) {
@@ -1080,6 +1123,7 @@ window.RubricBank = (function () {
 
   /* Pick mode's pane: the rubric read only, and Use This Rubric. */
   function _pickPaneHtml(cid, r, head, uses) {
+    if (!_s) return '';
     var html = head;
     html +=
       '<div class="rb-actions">' +
@@ -1105,6 +1149,7 @@ window.RubricBank = (function () {
   }
 
   function _scopeHtml() {
+    if (!_s) return '';
     if (!otherClasses(_s.cid).length) return '';
     var all = _s.scope === 'all';
     return (
@@ -1124,6 +1169,7 @@ window.RubricBank = (function () {
 
   // html-safe: fixed markup; search text through esc; listHtml and paneHtml escape every class, rubric, criterion and assessment name
   function _overlayHtml() {
+    if (!_s) return '';
     return (
       '<div class="rb-card" role="dialog" aria-modal="true" aria-labelledby="rb-heading">' +
       '<div class="rb-head"><h2 class="rb-heading" id="rb-heading">' +
@@ -1156,7 +1202,7 @@ window.RubricBank = (function () {
   }
 
   function _root() {
-    return document.getElementById(OVERLAY_ID);
+    return /** @type {HTMLElement} */ (document.getElementById(OVERLAY_ID));
   }
 
   function _renderList() {
@@ -1168,7 +1214,7 @@ window.RubricBank = (function () {
   function _renderPane() {
     var el = document.getElementById('rb-pane');
     if (el) el.innerHTML = paneHtml();
-    var input = document.getElementById('rb-rename');
+    var input = /** @type {HTMLInputElement | null} */ (document.getElementById('rb-rename'));
     if (input) {
       input.focus();
       input.select();
@@ -1187,6 +1233,7 @@ window.RubricBank = (function () {
 
   function _select(rid, cid) {
     if (!rid) return;
+    if (!_s) return;
     _s.selected = rid;
     _s.selCid = cid || _s.cid;
     _s.menuOpen = false;
@@ -1201,19 +1248,22 @@ window.RubricBank = (function () {
 
   /* Up and Down walk the rows as drawn, across open class groups too. */
   function _step(dir) {
+    if (!_s) return;
+    var s = _s;
     var rows = Array.prototype.slice.call(_root().querySelectorAll('#rb-list .rb-row'));
     if (!rows.length) return;
     var i = rows.findIndex(function (row) {
-      return row.dataset.rid === _s.selected && row.dataset.cid === _s.selCid;
+      return row.dataset.rid === s.selected && row.dataset.cid === s.selCid;
     });
     var next = rows[i < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, i + dir))];
     _select(next.dataset.rid, next.dataset.cid);
-    var row = _root() && _root().querySelector('.rb-row.is-selected');
+    var row = /** @type {HTMLElement | null} */ (_root() && _root().querySelector('.rb-row.is-selected'));
     if (row && row.focus) row.focus();
   }
 
   /* All My Classes needs the other classes' rubrics on this device. */
   function _loadOthers() {
+    if (!_s) return;
     if (_s.loaded) return;
     var cid = _s.cid;
     var load = window.RubricLibrary && RubricLibrary.loadClass;
@@ -1228,6 +1278,7 @@ window.RubricBank = (function () {
   }
 
   function _setScope(scope) {
+    if (!_s) return;
     _s.scope = scope === 'all' ? 'all' : 'class';
     _s.openClasses = {};
     _s.openClasses[_s.cid] = true;
@@ -1241,6 +1292,7 @@ window.RubricBank = (function () {
 
   /* Copy another class's rubric here, then show it in This Class. */
   function _copyHere() {
+    if (!_s) return;
     var cid = _s.cid;
     var src = _s.selCid;
     var rubric = getRubricById(src, _s.selected);
@@ -1254,12 +1306,13 @@ window.RubricBank = (function () {
   }
 
   function _finishRename(save) {
+    if (!_s) return;
     var input = document.getElementById('rb-rename');
     var cid = _s.cid;
     var hooks = _s.hooks;
     var current = save ? getRubricById(cid, _s.selected) : null;
     var before = current ? structuredClone(current) : null;
-    if (save && input && !rename(cid, _s.selected, input.value)) {
+    if (save && input && !rename(cid, _s.selected, /** @type {HTMLInputElement} */ (input).value)) {
       input.classList.add('is-invalid');
       input.setAttribute('aria-invalid', 'true');
       return;
@@ -1282,6 +1335,7 @@ window.RubricBank = (function () {
   }
 
   function _act(action, el) {
+    if (!_s) return;
     var cid = _s.cid;
     var hooks = _s.hooks;
     var rid = _s.selected;
@@ -1337,7 +1391,7 @@ window.RubricBank = (function () {
         _s.menuOpen = !_s.menuOpen;
         _renderPane();
         if (_s.menuOpen) {
-          var first = _root().querySelector('.rb-menu button');
+          var first = /** @type {HTMLElement | null} */ (_root().querySelector('.rb-menu button'));
           if (first) first.focus();
         }
         break;
@@ -1403,12 +1457,12 @@ window.RubricBank = (function () {
       if (_s.newMenuOpen) {
         _s.newMenuOpen = false;
         _renderNew(false);
-        var newBtn = _root().querySelector('[data-rb="new-menu"]');
+        var newBtn = /** @type {HTMLElement | null} */ (_root().querySelector('[data-rb="new-menu"]'));
         if (newBtn) newBtn.focus();
       } else if (_s.menuOpen) {
         _s.menuOpen = false;
         _renderPane();
-        var more = _root().querySelector('[data-rb="more"]');
+        var more = /** @type {HTMLElement | null} */ (_root().querySelector('[data-rb="more"]'));
         if (more) more.focus();
       } else {
         close();
@@ -1444,8 +1498,8 @@ window.RubricBank = (function () {
       renaming: false,
       allUses: false,
       statsAid: '',
-      trigger: document.activeElement,
-      pick: (hooks && hooks.pick) || null,
+      trigger: /** @type {HTMLElement | null} */ (document.activeElement),
+      pick: /** @type {RubricBankPick} */ (/** @type {unknown} */ ((hooks && hooks.pick) || null)),
     };
     if (_s.pick) {
       var first = pickGroups(cid, '', _s.pick.tagIds);
@@ -1463,25 +1517,43 @@ window.RubricBank = (function () {
         close();
         return;
       }
-      if (_s.menuOpen && !(e.target.closest && e.target.closest('.rb-more-wrap'))) {
+      if (!_s) return;
+      if (
+        _s.menuOpen &&
+        !(
+          /** @type {HTMLInputElement} */ (e.target).closest &&
+          /** @type {HTMLInputElement} */ (e.target).closest('.rb-more-wrap')
+        )
+      ) {
         _s.menuOpen = false;
         _renderPane();
       }
-      if (_s.newMenuOpen && !(e.target.closest && e.target.closest('.rb-new-wrap'))) {
+      if (
+        _s.newMenuOpen &&
+        !(
+          /** @type {HTMLInputElement} */ (e.target).closest &&
+          /** @type {HTMLInputElement} */ (e.target).closest('.rb-new-wrap')
+        )
+      ) {
         _s.newMenuOpen = false;
         _renderNew(false);
       }
-      var btn = e.target.closest ? e.target.closest('[data-rb]') : null;
+      var btn = /** @type {HTMLElement | null} */ (
+        /** @type {HTMLInputElement} */ (e.target).closest
+          ? /** @type {HTMLInputElement} */ (e.target).closest('[data-rb]')
+          : null
+      );
       if (btn) _act(btn.dataset.rb, btn);
     });
     overlay.addEventListener('input', function (e) {
-      if (e.target && e.target.id === 'rb-search') {
-        _s.query = e.target.value;
+      if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rb-search') {
+        if (!_s) return;
+        _s.query = /** @type {HTMLInputElement} */ (e.target).value;
         _renderList();
       }
     });
     overlay.addEventListener('change', function (e) {
-      var t = e.target;
+      var t = /** @type {HTMLInputElement} */ (e.target);
       if (!t || !t.dataset) return;
       if (t.dataset.rbChange === 'stats-on') {
         _setStatsOn(t.checked);
@@ -1489,14 +1561,16 @@ window.RubricBank = (function () {
         var sw = document.getElementById('rb-stats-on');
         if (sw) sw.focus();
       } else if (t.dataset.rbChange === 'stats-scope') {
+        if (!_s) return;
         _s.statsAid = t.value;
         _renderPane();
-        var sel = _root().querySelector('.rb-stats-scope');
+        var sel = /** @type {HTMLElement | null} */ (_root().querySelector('.rb-stats-scope'));
         if (sel) sel.focus();
       }
     });
     overlay.addEventListener('focusout', function (e) {
-      if (e.target && e.target.id === 'rb-rename' && _s && _s.renaming) _finishRename(true);
+      if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rb-rename' && _s && _s.renaming)
+        _finishRename(true);
     });
     _s.keyHandler = _onKey;
     document.addEventListener('keydown', _s.keyHandler);
@@ -1509,9 +1583,9 @@ window.RubricBank = (function () {
     var overlay = _root();
     if (overlay && overlay.remove) overlay.remove();
     if (!_s) return;
-    document.removeEventListener('keydown', _s.keyHandler);
+    document.removeEventListener('keydown', /** @type {(e: KeyboardEvent) => void} */ (_s.keyHandler));
     var trigger = _s.trigger;
-    _s = null;
+    _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
     try {
       if (trigger && document.body.contains(trigger) && trigger.focus) trigger.focus();
     } catch (e) {

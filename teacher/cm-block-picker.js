@@ -1,3 +1,4 @@
+// @ts-check
 /* cm-block-picker.js — Class Settings: the block picker (None, A–E, X or Other), the first screen for a teacher with no classes, and the New Class wizard's rows.
    Moved from teacher/dash-class-manager.js on 2026-11-12; DashClassManager uses it through CmBlockPicker. */
 var CmBlockPicker = (function () {
@@ -52,15 +53,15 @@ var CmBlockPicker = (function () {
     );
   }
   function readBlockPicker(id) {
-    var other = document.getElementById(id + '-other');
+    var other = /** @type {HTMLInputElement | null} */ (document.getElementById(id + '-other'));
     var typed = other ? normalizeCourseBlock(other.value) : '';
     if (typed) return typed;
-    var on = document.querySelector('#' + id + ' .seg-btn.active');
+    var on = /** @type {HTMLElement | null} */ (document.querySelector('#' + id + ' .seg-btn.active'));
     return on ? on.dataset.val || '' : '';
   }
   function blockChipSelect(btn) {
     segSelect(btn);
-    var other = document.getElementById(btn.dataset.picker + '-other');
+    var other = /** @type {HTMLInputElement | null} */ (document.getElementById(btn.dataset.picker + '-other'));
     if (other) other.value = '';
   }
   // Typing an "Other" label clears the chips; clearing it selects None.

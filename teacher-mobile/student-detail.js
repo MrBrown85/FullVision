@@ -1,3 +1,4 @@
+// @ts-check
 /* student-detail.js — Mobile student detail rendering helpers */
 window.MStudentDetail = (function () {
   'use strict';
@@ -148,7 +149,7 @@ window.MStudentDetail = (function () {
      A bank competency's wording loads the first time and fills in place. */
   var _bankAsked = false;
   // The class last drawn, for the refresh once the bank's wording lands.
-  var _nowCid = null;
+  /** @type {string | null} */ var _nowCid = null;
   function _secNowHtml(cid, sid, sec, prof) {
     _nowCid = cid;
     var tag = sec && sec.tags ? sec.tags[0] : null;
@@ -162,11 +163,11 @@ window.MStudentDetail = (function () {
           _bankAsked = false;
           return;
         }
-        var at = _nowCid;
+        var at = /** @type {string} */ (_nowCid);
         document.querySelectorAll('.m-section-card[data-sec] .m-sec-now').forEach(function (box) {
           var card = box.closest('.m-section-card');
           var s = (getSections(at) || []).find(function (x) {
-            return x.id === card.getAttribute('data-sec');
+            return x.id === /** @type {Element} */ (card).getAttribute('data-sec');
           });
           var sid = box.getAttribute('data-sid');
           if (!s || !sid) return;
@@ -201,7 +202,9 @@ window.MStudentDetail = (function () {
   function _shortDay(dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (d)))
+      ? ''
+      : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* One assessment's score as the gradebook shows it: 65/80 · 81%, 3.3. */
@@ -217,7 +220,9 @@ window.MStudentDetail = (function () {
   function _voiceDay(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
+      ? ''
+      : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
   function _coreLabel(id) {
     var c = typeof getCoreCompetency === 'function' ? getCoreCompetency(id) : null;
@@ -711,7 +716,7 @@ window.MStudentDetail = (function () {
      (the class is-long); opened, it keeps its button, now Less. A
      ResizeObserver measures it when it is laid out, and again if the
      width or the text size changes. */
-  var _measure = null;
+  /** @type {ResizeObserver | null} */ var _measure = null;
   function _fits(box) {
     var answer = box.closest('.m-sp-answer');
     if (!answer || box.classList.contains('is-open')) return;
@@ -726,7 +731,7 @@ window.MStudentDetail = (function () {
         });
       });
     root.querySelectorAll('.m-sp-clamp').forEach(function (box) {
-      _measure.observe(box);
+      /** @type {ResizeObserver} */ (_measure).observe(box);
     });
   }
 
@@ -745,7 +750,7 @@ window.MStudentDetail = (function () {
   function refreshPanels(cid) {
     var screen = document.getElementById('m-screen-student-detail');
     if (!screen) return;
-    var desc = null;
+    /** @type {{ sid?: string } | null} */ var desc = null;
     try {
       desc = JSON.parse(screen.getAttribute('data-restore') || 'null');
     } catch (e) {
@@ -841,7 +846,7 @@ window.MStudentDetail = (function () {
     var label = OBS_FOLLOW_UP_KINDS[kind] ? OBS_FOLLOW_UP_KINDS[kind].label : '';
     MC.showToast(label, {
       onUndo: function () {
-        deleteObservationFollowUp(cid, obId, f.id);
+        deleteObservationFollowUp(cid, obId, /** @type {{ id: string }} */ (f).id);
         refreshPanels(cid);
       },
     });
@@ -849,14 +854,17 @@ window.MStudentDetail = (function () {
 
   if (typeof document !== 'undefined')
     document.addEventListener('click', function (e) {
-      var el = e.target && e.target.closest ? e.target.closest('[data-sp-action]') : null;
+      var el =
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('[data-sp-action]')
+          : null;
       if (!el) return;
       var action = el.getAttribute('data-sp-action');
       var cid = el.getAttribute('data-cid');
       var sid = el.getAttribute('data-sid');
       if (action === 'more') {
-        var box = el.parentNode.querySelector('.m-sp-clamp');
-        var openNow = box.classList.toggle('is-open');
+        var box = /** @type {Node & ParentNode} */ (el.parentNode).querySelector('.m-sp-clamp');
+        var openNow = /** @type {Element} */ (box).classList.toggle('is-open');
         el.setAttribute('aria-expanded', String(openNow));
         el.textContent = openNow ? 'Less' : 'More';
       } else if (action === 'observe') observeFrom(cid, sid);

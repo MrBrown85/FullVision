@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { findProblems, run, TSCONFIG_INCLUDE, TSCONFIG_EXCLUDE } from '../scripts/typecheck-ratchet.mjs';
+import fs from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const TAG = '// @ts-check';
 const base = () => ({
-  notYetChecked: ['shared/b.js'],
   files: [
     { path: 'shared/a.js', firstLine: TAG },
-    { path: 'shared/b.js', firstLine: '(function () {' },
+    { path: 'shared/b.js', firstLine: TAG },
   ],
   tsconfig: { include: TSCONFIG_INCLUDE.slice(), exclude: TSCONFIG_EXCLUDE.slice() },
 });
 
-describe('type-check ratchet', () => {
+describe('type-check ratchet: every file is checked', () => {
   it('passes on the clean case', () => {
     expect(findProblems(base())).toEqual([]);
   });
 
-  it('a new file with // @ts-check needs no list', () => {
+  it('a new file with // @ts-check passes', () => {
     const s = base();
     s.files.push({ path: 'teacher/new.js', firstLine: TAG });
     expect(findProblems(s)).toEqual([]);
@@ -44,22 +44,6 @@ describe('type-check ratchet', () => {
     const s = base();
     s.files = s.files.filter(f => f.path !== 'shared/a.js');
     expect(findProblems(s)).toEqual([]);
-  });
-
-  it('fails when a not-yet-checked file is checked but still listed', () => {
-    const s = base();
-    s.files[1].firstLine = TAG;
-    const p = findProblems(s);
-    expect(p).toHaveLength(1);
-    expect(p[0]).toMatch(/^shared\/b\.js is now type-checked\. Take it off "notYetChecked"/);
-  });
-
-  it('fails when a not-yet-checked file no longer exists', () => {
-    const s = base();
-    s.files = s.files.filter(f => f.path !== 'shared/b.js');
-    const p = findProblems(s);
-    expect(p).toHaveLength(1);
-    expect(p[0]).toMatch(/^shared\/b\.js is on the not-yet-checked list but no longer exists\. Remove it/);
   });
 
   it('fails when tsconfig.json goes back to a list of files or leaves a folder out', () => {
@@ -89,5 +73,11 @@ describe('type-check ratchet', () => {
   it('passes on the real repository', () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
     expect(run(root)).toEqual([]);
+  });
+
+  it('the lane lists and the old single list are gone', () => {
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    expect(fs.existsSync(resolve(root, 'scripts/typecheck-ratchet'))).toBe(false);
+    expect(fs.existsSync(resolve(root, 'scripts/typecheck-ratchet.json'))).toBe(false);
   });
 });

@@ -1,13 +1,13 @@
 {
-  "lines": 1560,
+  "lines": 1565,
   "functions": {
     "_assemble": 53,
     "_cols": 56,
     "_entries": 83,
-    "_feedbackPages": 107,
-    "_summaryHtml": 88,
+    "_feedbackPagesBare": 107,
+    "_summaryHtmlBare": 88,
     "_tableHtml": 67,
-    "listPart": 81,
-    "rows": 81
+    "listPartBare": 81,
+    "rowsBare": 81
   }
 }

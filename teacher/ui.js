@@ -1,3 +1,4 @@
+// @ts-check
 /* gb-ui.js — Shared UI components for FullVision */
 
 /* ── Colour popover ────────────────────────────────────────── */
@@ -7,6 +8,9 @@
    remove it, and follows its swatch as the page scrolls or re-renders.
    opts: key (which swatch is open), colors, current, label,
    findSwatch() (the live swatch after a render), onPick(color). */
+/** @typedef {HTMLElement & { _fvSettle?: (() => void) | null, _fvCancel?: (() => void) | null }} UiSettleElement */
+/** @typedef {{ key: string, colors: string[], current: string, label?: string, findSwatch: () => HTMLElement | null, onPick: (color: string) => void, pending?: string, orig?: string }} UiColorPopOpts */
+/** @type {UiColorPopOpts | null} */
 var _colorPopOpts = null;
 var _COLOR_POP_HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 function normHexColor(v) {
@@ -45,7 +49,8 @@ function _colorPopAway() {
   var opts = _colorPopOpts;
   var pending = opts && opts.pending;
   closeColorPop();
-  if (pending) opts.onPick(pending);
+  // pending is only set while a pop is open, so opts is there.
+  if (pending) /** @type {UiColorPopOpts} */ (opts).onPick(pending);
 }
 function _colorPopOutside(e) {
   if (e.target.closest('#color-pop')) return;
@@ -60,7 +65,7 @@ function _colorPopKey(e) {
   closeColorPop();
   var sw = opts && opts.findSwatch();
   if (sw) {
-    sw.style.background = opts.orig;
+    sw.style.background = /** @type {string} */ (/** @type {UiColorPopOpts} */ (opts).orig);
     sw.focus();
   }
 }
@@ -120,7 +125,7 @@ function openColorPop(swatch, opts) {
     if (color && color !== current) opts.onPick(color);
   }
   pop.addEventListener('click', function (e) {
-    var opt = e.target.closest('.color-pop-opt');
+    var opt = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.color-pop-opt'));
     if (opt) apply(opt.dataset.color);
   });
   // The well and the hex box preview on the swatch as the teacher picks;
@@ -158,7 +163,9 @@ function openColorPop(swatch, opts) {
   document.addEventListener('keydown', _colorPopKey, true);
   window.addEventListener('scroll', _placeColorPop, true);
   window.addEventListener('resize', _placeColorPop);
-  var sel = pop.querySelector('.color-pop-opt.selected') || pop.querySelector('.color-pop-opt');
+  var sel = /** @type {HTMLElement | null} */ (
+    pop.querySelector('.color-pop-opt.selected') || pop.querySelector('.color-pop-opt')
+  );
   if (sel) sel.focus({ preventScroll: true });
 }
 
@@ -170,13 +177,13 @@ function sanitizeHtml(raw) {
   var holder = document.createElement('template');
   // html-safe: parsed into an inert <template> only to be cleaned; never shown as is.
   holder.innerHTML = raw;
-  var root = holder.content || holder;
+  var root = /** @type {Element} */ (/** @type {unknown} */ (holder.content || holder));
   (function walk(node) {
     for (var i = node.childNodes.length - 1; i >= 0; i--) {
-      var child = node.childNodes[i];
+      var child = /** @type {Element} */ (node.childNodes[i]);
       if (child.nodeType === 1) {
         if (allowed.indexOf(child.tagName) === -1) {
-          child.replaceWith(document.createTextNode(child.textContent));
+          child.replaceWith(document.createTextNode(/** @type {string} */ (child.textContent)));
         } else {
           [].slice.call(child.attributes).forEach(function (a) {
             child.removeAttribute(a.name);
@@ -292,8 +299,10 @@ function printThen(cleanup, titleParts) {
 /* ── Shared HTML: Unified Toolbar ──────────────────────────── */
 const OFFLINE_BANNER_COPY = "You're offline. Changes will sync when connection returns.";
 let _syncUIBound = false;
+/** @type {(() => void) | null} */
 let _syncUIUnsubscribe = null;
 let _sessionExpiredRetries = {};
+/** @type {(() => string) | null} */
 let _sessionExpiredCopyDraft = null;
 let _sessionExpiredModalOpen = false;
 
@@ -330,8 +339,8 @@ function demoPillHTML() {
 function _setDemoMenu(open, focusButton) {
   var wrap = document.querySelector('.tb-demo-menu');
   if (!wrap) return;
-  var btn = wrap.querySelector('.tb-demo-pill');
-  var panel = wrap.querySelector('.tb-demo-panel');
+  var btn = /** @type {HTMLElement} */ (wrap.querySelector('.tb-demo-pill'));
+  var panel = /** @type {HTMLElement} */ (wrap.querySelector('.tb-demo-panel'));
   wrap.classList.toggle('open', !!open);
   panel.hidden = !open;
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -342,7 +351,11 @@ document.addEventListener('click', function (e) {
   var wrap = document.querySelector('.tb-demo-menu.open');
   if (!wrap) return;
   // A click outside closes it; so does Reset Demo Data, which opens its own confirm.
-  if (!wrap.contains(e.target) || e.target.closest('[data-action="resetDemoData"]')) _setDemoMenu(false);
+  if (
+    !wrap.contains(/** @type {Node} */ (e.target)) ||
+    /** @type {Element} */ (e.target).closest('[data-action="resetDemoData"]')
+  )
+    _setDemoMenu(false);
 });
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape' || !document.querySelector('.tb-demo-menu.open')) return;
@@ -371,8 +384,10 @@ try {
 } catch (e) {
   _helpOpen = false;
 }
+/** @type {{ slug: string, title: string, video?: string, summary?: string, section?: string, pages?: string[] }[] | null} */
 let _helpIndex = null; // the article list, once loaded
 let _helpIndexState = 'idle'; // idle | loading | ready | error
+/** @type {string | null} */
 let _helpSlug = null; // the article shown, or null for the list
 let _helpQuery = '';
 
@@ -584,7 +599,7 @@ function _helpRenderArticle(body, slug) {
     '<a class="help-all-link" href="/help/' +
     esc(slug) +
     '" target="_blank" rel="noopener">Open in Help Site</a>';
-  var holder = document.getElementById('help-article');
+  var holder = /** @type {HTMLElement} */ (document.getElementById('help-article'));
   fetch('/help/fragments/' + encodeURIComponent(slug) + '.html', { cache: 'no-cache' })
     .then(function (r) {
       if (!r.ok) throw new Error('help fragment ' + r.status);
@@ -787,7 +802,7 @@ function _helpSlide(layout, panel, open, then) {
 function _helpSync(animate) {
   var layout = document.getElementById('page-layout');
   if (!layout || typeof layout.appendChild !== 'function') return;
-  var panel = document.getElementById('help-panel');
+  var panel = /** @type {UiSettleElement} */ (document.getElementById('help-panel'));
   animate = !!animate && _panelMotionOK();
   if (!_helpOpen) {
     if (!panel || typeof panel.remove !== 'function') return;
@@ -820,7 +835,7 @@ function _helpSync(animate) {
     panel.innerHTML = _helpPanelHTML();
     layout.appendChild(panel);
     if (animate) _helpSlide(layout, panel, true, null);
-    var input = panel.querySelector('#help-search');
+    var input = /** @type {HTMLInputElement} */ (panel.querySelector('#help-search'));
     input.value = _helpQuery;
     input.addEventListener('input', function () {
       _helpQuery = input.value.trim();
@@ -852,7 +867,7 @@ function setHelpOpen(open, focusButton, animate) {
     var input = document.getElementById('help-search');
     if (input && !_helpSlug) input.focus({ preventScroll: true }); // mid-slide it is past the edge: nothing scrolls to it
   } else if (focusButton) {
-    var btn = document.querySelector('[data-action="toggleHelp"]');
+    var btn = /** @type {HTMLElement | null} */ (document.querySelector('[data-action="toggleHelp"]'));
     if (btn) btn.focus();
   }
 }
@@ -860,20 +875,23 @@ function setHelpOpen(open, focusButton, animate) {
 function _helpOpenArticle(slug) {
   _helpSlug = slug;
   _helpRenderBody();
-  var back = document.querySelector('#help-body .help-back');
+  var back = /** @type {HTMLElement | null} */ (document.querySelector('#help-body .help-back'));
   if (back) back.focus();
 }
 
 // A link inside an article to another help article opens it in the panel;
 // the video poster, which links to its own article, opens the video (help-video.js).
 document.addEventListener('click', function (e) {
-  var link = e.target.closest && e.target.closest('#help-article a[href^="/help/"]');
+  var link =
+    /** @type {Element} */ (e.target).closest &&
+    /** @type {Element} */ (e.target).closest('#help-article a[href^="/help/"]');
   if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
   var href = link.getAttribute('href'); // starts with /help/
-  var a = _helpArticle(href.slice(6).replace(/[?#].*$/, ''));
+  var a = _helpArticle(/** @type {string} */ (href).slice(6).replace(/[?#].*$/, ''));
   if (!a) return;
   e.preventDefault();
-  if (link.classList.contains('help-video') && a.video && window.HelpVideo) HelpVideo.open(a, link);
+  if (link.classList.contains('help-video') && a.video && window.HelpVideo)
+    HelpVideo.open(/** @type {{ title: string, video: string }} */ (a), /** @type {HTMLElement} */ (link));
   else _helpOpenArticle(a.slug);
 });
 
@@ -956,10 +974,10 @@ function openReportProblem(opts) {
   var page = opts.page || _helpPage().name;
   var build = '';
   var demo = typeof isDemoMode === 'function' && isDemoMode();
-  var trigger = document.activeElement;
+  var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
   // From the account menu, which closes: the focus goes back to its button.
   var menu = trigger && trigger.closest && trigger.closest('.tb-user-menu');
-  if (menu) trigger = menu.querySelector('.tb-user-btn');
+  if (menu) trigger = /** @type {HTMLElement | null} */ (menu.querySelector('.tb-user-btn'));
   var overlay = document.createElement('div');
   overlay.className = 'confirm-overlay cm-help-overlay';
   overlay.id = 'report-problem';
@@ -990,9 +1008,9 @@ function openReportProblem(opts) {
         '<button type="button" class="btn btn-primary" data-report="send" disabled>Send</button>') +
     '</div></div></div>';
   document.body.appendChild(overlay);
-  var text = overlay.querySelector('#report-message');
-  var attached = overlay.querySelector('#report-attached');
-  var send = overlay.querySelector('[data-report="send"]');
+  var text = /** @type {HTMLInputElement} */ (overlay.querySelector('#report-message'));
+  var attached = /** @type {HTMLElement} */ (overlay.querySelector('#report-attached'));
+  var send = /** @type {HTMLButtonElement | null} */ (overlay.querySelector('[data-report="send"]'));
   _reportBuildId().then(function (id) {
     build = id;
     if (attached.isConnected) attached.textContent = _reportAttachedText(page, build);
@@ -1032,18 +1050,18 @@ function openReportProblem(opts) {
     }
   }
   function done(message) {
-    var body = overlay.querySelector('#report-body');
+    var body = /** @type {HTMLElement} */ (overlay.querySelector('#report-body'));
     // html-safe: message is one of two fixed sentences.
     body.innerHTML =
       '<p class="report-done" role="status">' +
       message +
       '</p><div class="report-actions"><span class="report-spacer"></span>' +
       '<button type="button" class="btn btn-primary" data-report="close">Done</button></div>';
-    body.querySelector('[data-report="close"]').focus();
+    /** @type {HTMLElement} */ (body.querySelector('[data-report="close"]')).focus();
   }
   if (send) {
     text.addEventListener('input', function () {
-      send.disabled = !text.value.trim();
+      /** @type {HTMLButtonElement} */ (send).disabled = !text.value.trim();
     });
   }
   overlay.addEventListener('click', function (e) {
@@ -1052,7 +1070,7 @@ function openReportProblem(opts) {
       if (!text.isConnected || !text.value.trim()) close();
       return;
     }
-    var b = e.target.closest('[data-report]');
+    var b = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-report]'));
     if (!b) return;
     var act = b.getAttribute('data-report');
     if (act === 'close' || act === 'cancel') close();
@@ -1120,8 +1138,10 @@ function _reportFromUrl() {
    Every shortcut in KEYBOARD_SHORTCUTS (shared/constants.js), grouped by
    where it works, in the Where These Appear modal's chrome. Opens from the
    Help panel and from ? when no field has the focus. */
+/** @typedef {Navigator & { userAgentData: { platform: string } }} UiNavigatorUAData */
 function _isMacKeyboard() {
-  var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
+  // prettier-ignore
+  var p = (/** @type {UiNavigatorUAData} */ (navigator).userAgentData && /** @type {UiNavigatorUAData} */ (navigator).userAgentData.platform) || navigator.platform || navigator.userAgent;
   return /mac|iphone|ipad/i.test(p || '');
 }
 
@@ -1178,7 +1198,7 @@ function _shortcutsBodyHTML(mac) {
 
 function openKeyboardShortcuts() {
   if (document.getElementById('kbd-sheet')) return;
-  var trigger = document.activeElement;
+  var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
   var overlay = document.createElement('div');
   overlay.className = 'confirm-overlay cm-help-overlay';
   overlay.id = 'kbd-sheet';
@@ -1196,7 +1216,7 @@ function openKeyboardShortcuts() {
     _shortcutsBodyHTML(_isMacKeyboard()) +
     '</div></div>';
   document.body.appendChild(overlay);
-  var closeBtn = overlay.querySelector('.cm-help-close');
+  var closeBtn = /** @type {HTMLElement} */ (overlay.querySelector('.cm-help-close'));
   function close() {
     overlay.remove();
     document.removeEventListener('keydown', onKey, true);
@@ -1340,7 +1360,10 @@ function _ensureSyncStatusUI() {
 }
 
 async function retrySyncQueue() {
-  var q = window.v2Queue;
+  var q =
+    /** @type {typeof window.v2Queue & { flush?: () => Promise<{ succeeded: number } | undefined>, resume?: () => Promise<{ succeeded: number } | undefined> }} */ (
+      window.v2Queue
+    );
   if (!q || typeof q.flush !== 'function') return;
   // resume() also lifts a pause left by an expired session.
   var result = typeof q.resume === 'function' ? await q.resume() : await q.flush();
@@ -1450,11 +1473,11 @@ function queueSessionExpiredRetry(opts) {
   </div>`;
   document.body.appendChild(overlay);
 
-  var emailInput = overlay.querySelector('#session-expired-email');
-  var passwordInput = overlay.querySelector('#session-expired-password');
-  var errorEl = overlay.querySelector('#session-expired-error');
-  var cancelBtn = overlay.querySelector('#session-expired-cancel');
-  var submitBtn = overlay.querySelector('#session-expired-submit');
+  var emailInput = /** @type {HTMLInputElement} */ (overlay.querySelector('#session-expired-email'));
+  var passwordInput = /** @type {HTMLInputElement} */ (overlay.querySelector('#session-expired-password'));
+  var errorEl = /** @type {HTMLElement} */ (overlay.querySelector('#session-expired-error'));
+  var cancelBtn = /** @type {HTMLButtonElement} */ (overlay.querySelector('#session-expired-cancel'));
+  var submitBtn = /** @type {HTMLButtonElement} */ (overlay.querySelector('#session-expired-submit'));
 
   function closeModal(showDraftToast) {
     overlay.remove();
@@ -1510,7 +1533,9 @@ function _populateDockUser() {
     .getSession()
     .then(({ data: { session } }) => {
       if (!session) return;
-      const user = session.user;
+      const user = /** @type {{ user: { user_metadata?: { display_name?: string }, email?: string } }} */ (
+        /** @type {unknown} */ (session)
+      ).user;
       const name = user.user_metadata?.display_name || user.email?.split('@')[0] || 'User';
       el.textContent = name;
     })
@@ -1527,7 +1552,7 @@ setTimeout(_populateDockUser, 0);
 // Close user dropdown on click outside
 document.addEventListener('click', function (e) {
   const menu = document.querySelector('.tb-user-menu');
-  if (menu && !menu.contains(e.target)) {
+  if (menu && !menu.contains(/** @type {Node} */ (e.target))) {
     menu.classList.remove('open');
     const button = menu.querySelector('.tb-user-btn');
     if (button) button.setAttribute('aria-expanded', 'false');
@@ -1539,7 +1564,7 @@ document.addEventListener('keydown', function (e) {
   const menu = document.querySelector('.tb-user-menu.open');
   if (!menu) return;
   menu.classList.remove('open');
-  const button = menu.querySelector('.tb-user-btn');
+  const button = /** @type {HTMLElement | null} */ (menu.querySelector('.tb-user-btn'));
   if (button) {
     button.setAttribute('aria-expanded', 'false');
     button.focus();
@@ -1681,7 +1706,7 @@ function renderStudentHeader(cid, sid, opts) {
   if (work.length) {
     html += `<div class="sh-stats">`;
     work.forEach(([list, label, color, cls]) => {
-      html += `<div class="sh-stat" title="${list.map(t => esc(t)).join('\n')}">
+      html += `<div class="sh-stat" title="${/** @type {string[]} */ (list).map(t => esc(t)).join('\n')}">
       <div class="sh-stat-val${cls ? ' ' + cls : ''}"${color ? ` style="color:${color}"` : ''}>${list.length}</div>
       <div class="sh-stat-label">${label}</div>
     </div>`;
@@ -1739,7 +1764,7 @@ function _rosterSortMode(cid) {
   return ROSTER_SORTS.some(o => o[0] === mode) ? mode : 'lastName';
 }
 function _rosterSortLabel(mode) {
-  return ROSTER_SORTS.find(o => o[0] === mode)[1];
+  return /** @type {string[]} */ (ROSTER_SORTS.find(o => o[0] === mode))[1];
 }
 // Ties in the other sorts keep last-name order (the sort is stable).
 function _sortedRoster(cid, mode) {
@@ -1768,7 +1793,7 @@ function _rosterShowMode(cid) {
   return opts.some(o => o[0] === mode) ? mode : opts === ROSTER_SHOWS ? 'both' : 'grade';
 }
 function _rosterShowLabel(cid, mode) {
-  return _rosterShowOptions(cid).find(o => o[0] === mode)[1];
+  return /** @type {string[]} */ (_rosterShowOptions(cid).find(o => o[0] === mode))[1];
 }
 // The Show button beside Sort has room for a short word: % for Percentage.
 // "Proficiency" doesn't fit beside "Sort: Last Name", so a Proficiency class
@@ -1899,11 +1924,11 @@ function _applyRosterShow(mode) {
   const cid = _sidebarCid;
   if (!cid || !document.getElementById('gb-roster-list')) return;
   saveViewPref('gb-roster-show-' + cid, mode);
-  const btn = document.getElementById('sb-show-btn');
+  const btn = /** @type {HTMLElement} */ (document.getElementById('sb-show-btn'));
   btn.title = 'Show: ' + _rosterShowLabel(cid, mode);
   btn.setAttribute('aria-label', btn.title);
-  document.getElementById('sb-show-label').textContent = _rosterShowShort(cid, mode);
-  document.getElementById('sb-show-menu').innerHTML = _rosterShowMenuHtml(cid, mode);
+  /** @type {HTMLElement} */ (document.getElementById('sb-show-label')).textContent = _rosterShowShort(cid, mode);
+  /** @type {HTMLElement} */ (document.getElementById('sb-show-menu')).innerHTML = _rosterShowMenuHtml(cid, mode);
   fillSidebarBadges(cid);
 }
 
@@ -1914,36 +1939,38 @@ function _applyRosterSort(mode) {
   const list = document.getElementById('gb-roster-list');
   if (!cid || !list) return;
   saveViewPref('gb-roster-sort-' + cid, mode);
-  const sel = list.querySelector('.student-row.selected');
+  const sel = /** @type {HTMLElement | null} */ (list.querySelector('.student-row.selected'));
   list.innerHTML = _sidebarRowsHtml(cid, _sortedRoster(cid, mode), sel ? sel.dataset.sid : null, _sidebarClickFnName);
-  document.getElementById('sb-sort-label').textContent = _rosterSortLabel(mode);
-  document.getElementById('sb-sort-menu').innerHTML = _rosterSortMenuHtml(mode);
+  /** @type {HTMLElement} */ (document.getElementById('sb-sort-label')).textContent = _rosterSortLabel(mode);
+  /** @type {HTMLElement} */ (document.getElementById('sb-sort-menu')).innerHTML = _rosterSortMenuHtml(mode);
   fillSidebarBadges(cid);
   filterRoster();
 }
 
 document.addEventListener('click', function (e) {
-  if (!e.target.closest) return;
+  if (!(/** @type {Element} */ (e.target).closest)) return;
   for (const m of _ROSTER_MENUS) {
-    const btn = e.target.closest('#' + m.btn);
+    const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('#' + m.btn));
     if (btn) {
-      const menu = document.getElementById(m.menu);
+      const menu = /** @type {HTMLElement} */ (document.getElementById(m.menu));
       const open = menu.hidden;
       _closeRosterSortMenu();
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
-      if (open) (menu.querySelector('.is-on') || menu.firstElementChild).focus();
+      if (open) /** @type {HTMLElement} */ (menu.querySelector('.is-on') || menu.firstElementChild).focus();
       return;
     }
-    const item = e.target.closest('#' + m.menu + ' [data-' + m.key + ']');
+    const item = /** @type {HTMLElement | null} */ (
+      /** @type {Element} */ (e.target).closest('#' + m.menu + ' [data-' + m.key + ']')
+    );
     if (item) {
       _closeRosterSortMenu();
       m.apply(item.dataset[m.key]);
-      document.getElementById(m.btn).focus();
+      /** @type {HTMLElement} */ (document.getElementById(m.btn)).focus();
       return;
     }
   }
-  if (!e.target.closest('.sb-sort-menu')) _closeRosterSortMenu();
+  if (!(/** @type {Element} */ (e.target).closest('.sb-sort-menu'))) _closeRosterSortMenu();
 });
 document.addEventListener(
   'keydown',
@@ -1953,14 +1980,14 @@ document.addEventListener(
       return el && !el.hidden;
     });
     if (!m) return;
-    const menu = document.getElementById(m.menu);
+    const menu = /** @type {HTMLElement} */ (document.getElementById(m.menu));
     if (e.key === 'Escape') {
       _closeRosterSortMenu();
-      document.getElementById(m.btn).focus();
+      /** @type {HTMLElement} */ (document.getElementById(m.btn)).focus();
       e.stopPropagation();
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      const items = [...menu.querySelectorAll('[data-' + m.key + ']')];
-      const i = items.indexOf(document.activeElement);
+      const items = /** @type {HTMLElement[]} */ ([...menu.querySelectorAll('[data-' + m.key + ']')]);
+      const i = items.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
       e.preventDefault();
       e.stopPropagation();
@@ -1997,8 +2024,8 @@ const ROSTER_CODE_NAMES = (function () {
    or beside every student, and leave the names and the roster's scroll as
    they are. Without a roster for this class it rebuilds (refreshSidebar). */
 function refreshSidebarGrades(sid) {
-  const cid = typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse();
-  const picker = document.getElementById('gb-course-select');
+  const cid = getActiveCourse();
+  const picker = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-course-select'));
   if (!document.getElementById('gb-roster-list') || !picker || picker.value !== cid) {
     refreshSidebar();
     return;
@@ -2056,13 +2083,14 @@ function fillSidebarBadges(cid) {
    optional .top() giving the HTML above the list. Every drawing of the
    sidebar applies it, so a redraw (a score changed, the class switched)
    keeps the marks; null gives the grades back. */
+/** @typedef {((sid: string) => { sub?: string, mark?: string, hidden?: boolean } | null | undefined) & { top?: () => string }} UiSidebarAnnotator */
+/** @type {UiSidebarAnnotator | null} */
 let _sidebarAnnotator = null;
 function setSidebarAnnotator(fn) {
   const had = !!_sidebarAnnotator;
   _sidebarAnnotator = fn || null;
   applySidebarAnnotations();
-  if (had && !_sidebarAnnotator)
-    fillSidebarBadges(typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse());
+  if (had && !_sidebarAnnotator) fillSidebarBadges(getActiveCourse());
 }
 function applySidebarAnnotations() {
   const a = _sidebarAnnotator;
@@ -2079,29 +2107,32 @@ function applySidebarAnnotations() {
   } else if (extra) {
     extra.remove();
   }
-  document.querySelectorAll('#gb-roster-list .student-row[data-sid]').forEach(function (row) {
-    const n = (a && a(row.dataset.sid)) || {};
-    let sub = row.querySelector('.student-row-note');
-    if (n.sub) {
-      if (!sub) {
-        sub = document.createElement('span');
-        sub.className = 'student-row-note';
-        row.querySelector('.student-info').appendChild(sub);
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-roster-list .student-row[data-sid]')).forEach(
+    function (row) {
+      const n = (a && a(/** @type {string} */ (row.dataset.sid))) || {};
+      let sub = row.querySelector('.student-row-note');
+      if (n.sub) {
+        if (!sub) {
+          sub = document.createElement('span');
+          sub.className = 'student-row-note';
+          /** @type {Element} */ (row.querySelector('.student-info')).appendChild(sub);
+        }
+        sub.textContent = n.sub;
+      } else if (sub) {
+        sub.remove();
       }
-      sub.textContent = n.sub;
-    } else if (sub) {
-      sub.remove();
-    }
-    const cell = row.querySelector('.student-row-grades');
-    // html-safe: the annotators (report-questionnaire.js and obs-roster.js sync) return fixed spans; the days' title is escaped.
-    if (cell && a) cell.innerHTML = n.mark || '';
-    row.classList.toggle('roster-hidden', !!n.hidden);
-  });
+      const cell = row.querySelector('.student-row-grades');
+      // html-safe: the annotators (report-questionnaire.js and obs-roster.js sync) return fixed spans; the days' title is escaped.
+      if (cell && a) cell.innerHTML = n.mark || '';
+      row.classList.toggle('roster-hidden', !!n.hidden);
+    },
+  );
 }
 
 function filterRoster() {
-  const q = (document.getElementById('gb-roster-search').value || '').toLowerCase().trim();
-  document.querySelectorAll('.student-row').forEach(row => {
+  // prettier-ignore
+  const q = (/** @type {HTMLInputElement} */ (document.getElementById('gb-roster-search')).value || '').toLowerCase().trim();
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.student-row')).forEach(row => {
     // The row shows the preferred name; its search key holds the legal name too.
     const name = row.dataset.search || row.querySelector('.student-row-name')?.textContent?.toLowerCase() || '';
     row.style.display = !q || name.includes(q) ? '' : 'none';
@@ -2111,11 +2142,11 @@ function filterRoster() {
 /* The CSP blocks inline on* attributes, so the sidebar's class picker and
    roster search are wired here, once, by delegation. */
 document.addEventListener('change', function (e) {
-  if (!e.target.matches('[data-action="sidebarSwitchCourse"]')) return;
-  if (window._pageSwitchCourse) window._pageSwitchCourse(e.target.value);
+  if (!(/** @type {Element} */ (e.target).matches('[data-action="sidebarSwitchCourse"]'))) return;
+  if (window._pageSwitchCourse) window._pageSwitchCourse(/** @type {HTMLSelectElement} */ (e.target).value);
 });
 document.addEventListener('input', function (e) {
-  if (e.target.id === 'gb-roster-search') filterRoster();
+  if (/** @type {Element} */ (e.target).id === 'gb-roster-search') filterRoster();
 });
 
 /* Up and down arrows step through the student list once the teacher has
@@ -2127,7 +2158,10 @@ let _rosterActive = false;
 document.addEventListener(
   'pointerdown',
   function (e) {
-    _rosterActive = !!(e.target.closest && e.target.closest('#gb-roster-list .student-row'));
+    _rosterActive = !!(
+      /** @type {Element} */ (e.target).closest &&
+      /** @type {Element} */ (e.target).closest('#gb-roster-list .student-row')
+    );
   },
   true,
 );
@@ -2136,14 +2170,14 @@ document.addEventListener('keydown', function (e) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   const list = document.getElementById('gb-roster-list');
   if (!list || !list.offsetParent) return;
-  const inList = list.contains(e.target);
+  const inList = list.contains(/** @type {Node} */ (e.target));
   const onPage = e.target === document.body || e.target === document.documentElement;
   if (!inList && !(onPage && _rosterActive)) return;
   const rows = Array.prototype.filter.call(list.querySelectorAll('.student-row'), function (r) {
     return r.style.display !== 'none' && !r.classList.contains('roster-hidden');
   });
   const selected = list.querySelector('.student-row.selected');
-  const from = (inList && e.target.closest('.student-row')) || selected;
+  const from = (inList && /** @type {Element} */ (e.target).closest('.student-row')) || selected;
   const i = rows.indexOf(from);
   if (i < 0) return;
   e.preventDefault();
@@ -2162,7 +2196,9 @@ document.addEventListener('keydown', function (e) {
 /* The page may redraw the list after the click: focus the student's row
    once it is there. */
 function _focusRosterRow(sid, tries) {
-  const row = document.querySelector('#gb-roster-list .student-row[data-sid="' + sid + '"]');
+  const row = /** @type {HTMLElement | null} */ (
+    document.querySelector('#gb-roster-list .student-row[data-sid="' + sid + '"]')
+  );
   if (row && row.classList.contains('selected')) {
     row.focus({ preventScroll: true });
     row.scrollIntoView({ block: 'nearest' });
@@ -2180,10 +2216,11 @@ function _focusRosterRow(sid, tries) {
    teacher scrolls and put back, before the browser paints, whenever the
    sidebar is replaced with the same class's roster. Switching class starts
    at the top. */
+/** @type {{ course: string | null, top: number }} */
 var _rosterScroll = { course: null, top: 0 };
 
 function _rosterCourse() {
-  var sel = document.getElementById('gb-course-select');
+  var sel = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-course-select'));
   return sel ? sel.value : null;
 }
 
@@ -2224,12 +2261,13 @@ function refreshRosterRows() {
 
 // Refresh sidebar in place (call after score changes)
 function refreshSidebar() {
-  const cid = typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse();
+  const cid = getActiveCourse();
   const clickFn = _sidebarClickFnName || null;
-  // Use focusStudentId if available (assignments page), otherwise parse from selected row href
-  let selId = typeof focusStudentId !== 'undefined' ? focusStudentId : null;
+  // Parse the selected student from the selected row's data-sid or href
+  /** @type {string | null} */
+  let selId = null;
   if (!selId) {
-    const sel = document.querySelector('.student-row.selected');
+    const sel = /** @type {HTMLElement | null} */ (document.querySelector('.student-row.selected'));
     if (sel) {
       // Support both route links (/student?id=x) and data-sid attributes
       const sid = sel.dataset.sid;
@@ -2282,7 +2320,7 @@ function toggleSidebar() {
    before. A second press mid-slide turns round from where it is. */
 function _slideSidebar() {
   const layout = document.getElementById('page-layout');
-  const mount = document.getElementById('sidebar-mount');
+  const mount = /** @type {UiSettleElement | null} */ (document.getElementById('sidebar-mount'));
   const sb = document.getElementById('gb-sidebar');
   if (!layout || !mount || !sb || !_panelMotionOK()) {
     if (mount && mount._fvSettle) mount._fvSettle();
@@ -2351,7 +2389,9 @@ function initSidebarToggle() {
 }
 
 /* ── Undo Toast ───────────────────────────────────────────── */
+/** @type {{ fn: (() => void) | undefined, commit: (() => void) | undefined } | null} */
 let _undoState = null;
+/** @type {number | null} */
 let _undoTimer = null;
 
 /* commitFn runs when the toast closes without Undo: it times out, another
@@ -2382,7 +2422,7 @@ function executeUndo() {
 }
 
 function dismissUndoToast() {
-  clearTimeout(_undoTimer);
+  clearTimeout(/** @type {number | undefined} */ (_undoTimer));
   const state = _undoState;
   _undoState = null;
   const el = document.getElementById('undo-toast');
@@ -2391,6 +2431,7 @@ function dismissUndoToast() {
 }
 
 /* ── Sync Toast ──────────────────────────────────────────── */
+/** @type {number | null} */
 let _syncToastTimer = null;
 
 function showSyncToast(message, type) {
@@ -2412,7 +2453,7 @@ function showSyncToast(message, type) {
 }
 
 function dismissSyncToast() {
-  clearTimeout(_syncToastTimer);
+  clearTimeout(/** @type {number | undefined} */ (_syncToastTimer));
   const el = document.getElementById('sync-toast');
   if (el) el.remove();
 }
@@ -2474,7 +2515,7 @@ function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
   </div>`;
   document.body.appendChild(overlay);
   // Focus the cancel button for keyboard users
-  overlay.querySelector('#confirm-cancel-btn').focus();
+  /** @type {HTMLElement} */ (overlay.querySelector('#confirm-cancel-btn')).focus();
   // Shared cleanup: remove overlay + escHandler + trapHandler in all close paths
   function closeOverlay() {
     overlay.remove();
@@ -2482,11 +2523,11 @@ function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
     document.removeEventListener('keydown', trapHandler);
     focusBack();
   }
-  overlay.querySelector('#confirm-ok-btn').onclick = () => {
+  /** @type {HTMLElement} */ (overlay.querySelector('#confirm-ok-btn')).onclick = () => {
     closeOverlay();
     onConfirm();
   };
-  overlay.querySelector('#confirm-cancel-btn').onclick = () => {
+  /** @type {HTMLElement} */ (overlay.querySelector('#confirm-cancel-btn')).onclick = () => {
     closeOverlay();
   };
   // Close on backdrop click
@@ -2516,20 +2557,22 @@ function showConfirm(title, message, okLabel, okStyle, onConfirm, cancelLabel) {
 }
 
 /* ── Shared delegated click handler for gb-ui.js components ── */
+/** @typedef {((sid?: string) => void) & { [name: string]: UiDotPath }} UiDotPath */
+/** @type {string | null} */
 var _sidebarClickFnName = null;
 
 document.addEventListener('click', function (e) {
-  var el = e.target.closest('[data-action]');
+  var el = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
   if (!el) return;
   var action = el.dataset.action;
   var handlers = {
     toggleUserMenu: function () {
-      var isOpen = el.parentElement.classList.toggle('open');
+      var isOpen = /** @type {HTMLElement} */ (el.parentElement).classList.toggle('open');
       el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     },
     // Create an Account and Sign In leave Demo Mode first (shared/data.js).
     leaveDemoMode: async function () {
-      var href = el.getAttribute('href');
+      var href = /** @type {string} */ (el.getAttribute('href'));
       var res = await window.leaveDemoMode(href);
       if (!res || !res.unsent) return;
       showConfirm('Unsent Changes', window.leaveDemoUnsentText(res.unsent), 'Leave Demo Mode', 'danger', function () {
@@ -2548,10 +2591,10 @@ document.addEventListener('click', function (e) {
     // A link elsewhere in the app (Import Roster) opens the Help panel at
     // one article. Its href is the help site page, for a new tab.
     openHelpArticle: function () {
-      _helpSlug = el.dataset.slug;
+      _helpSlug = /** @type {string} */ (el.dataset.slug);
       if (_helpOpen) _helpRenderBody();
       else setHelpOpen(true, false, true);
-      var back = document.querySelector('#help-body .help-back');
+      var back = /** @type {HTMLElement | null} */ (document.querySelector('#help-body .help-back'));
       if (back) back.focus();
     },
     helpBack: function () {
@@ -2587,7 +2630,7 @@ document.addEventListener('click', function (e) {
       setHelpOpen(true);
     },
     toggleDemoMenu: function () {
-      _setDemoMenu(!el.parentElement.classList.contains('open'));
+      _setDemoMenu(!(/** @type {HTMLElement} */ (el.parentElement).classList.contains('open')));
     },
     signOut: async function () {
       var res = await signOut();
@@ -2624,7 +2667,7 @@ document.addEventListener('click', function (e) {
       if (!_sidebarClickFnName) return;
       // Support dot-path names like 'PageStudent.switchStudent'
       var parts = _sidebarClickFnName.split('.');
-      var fn = window;
+      var fn = /** @type {UiDotPath | null} */ (/** @type {unknown} */ (window));
       for (var i = 0; i < parts.length; i++) {
         fn = fn ? fn[parts[i]] : null;
       }
@@ -2645,7 +2688,7 @@ document.addEventListener('click', function (e) {
 
 // Delegated click handler for sync toast buttons
 document.addEventListener('click', function (e) {
-  var btn = e.target.closest('[data-action]');
+  var btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
   if (!btn) return;
   switch (btn.dataset.action) {
     case 'retry-sync':
@@ -2738,6 +2781,7 @@ function copyTextToClipboard(text) {
 }
 
 function _execCommandCopy(text) {
+  /** @type {HTMLTextAreaElement | null} */
   var ta = null;
   try {
     ta = document.createElement('textarea');

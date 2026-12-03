@@ -26,7 +26,7 @@ const MAX_LINES = 40;
 /** True when `file` (relative to the repo root, / separators) is read by the type check. */
 export function watched(file) {
   const f = String(file || '').replace(/\\/g, '/');
-  if (f === 'tsconfig.json' || f === 'scripts/typecheck-ratchet.json') return true;
+  if (f === 'tsconfig.json') return true;
   if (/^types\/.*\.d\.ts$/.test(f)) return true;
   return /^(shared|teacher|teacher-mobile|s)\/.*\.js$/.test(f);
 }

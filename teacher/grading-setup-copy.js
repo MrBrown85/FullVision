@@ -1,3 +1,4 @@
+// @ts-check
 /* grading-setup-copy.js — one class's grading setup in another class.
  *
  * A teacher with several sections sets up grading once and copies it, as
@@ -307,11 +308,14 @@ window.GradingSetupCopy = (function () {
      loaded. Returns { dstCid, dstName, changes: [{ key, label, lines }],
      same: [labels already matching], skipped: [notes], categories }. */
   function planSetup(srcCid, dstCid, groups) {
+    /** @type {{ srcCid: any, dstCid: any, dstName: any, changes: { key: any, label: string, lines: any }[], same: string[], skipped: string[], categories?: any }} */
     var plan = { srcCid: srcCid, dstCid: dstCid, dstName: _className(dstCid), changes: [], same: [], skipped: [] };
     function add(key, lines) {
-      var label = GROUPS.find(function (g) {
-        return g.key === key;
-      }).label;
+      var label = /** @type {{ label: string }} */ (
+        GROUPS.find(function (g) {
+          return g.key === key;
+        })
+      ).label;
       if (lines.length) plan.changes.push({ key: key, label: label, lines: lines });
       else plan.same.push(label);
     }

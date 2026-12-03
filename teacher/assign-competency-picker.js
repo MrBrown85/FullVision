@@ -1,3 +1,4 @@
+// @ts-check
 /* assign-competency-picker.js — the assessment form's competency picker: Choose Competencies, the Codes and List views, the focus box and type to narrow.
    Moved from teacher/page-assignments.js on 2026-11-12; PageAssignments uses it through AssignCompPicker. */
 window.AssignCompPicker = (function () {
@@ -42,12 +43,16 @@ window.AssignCompPicker = (function () {
   /* Choose Competencies: the list in a window over the form (Colin, Nov 4,
      option A). Done keeps the ticks; Cancel or Escape puts back the ones the
      window opened with. */
+  /** @type {string[] | null} */
   var _compPickerStart = null;
   function _compTicks() {
-    return Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
+    return Array.from(
+      /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb:checked')),
+    ).map(function (cb) {
       return cb.value;
     });
   }
+  /** @param {HTMLInputElement} cb @param {boolean} on */
   function _setCompTick(cb, on) {
     if (cb.checked === on) return;
     cb.checked = on;
@@ -99,13 +104,13 @@ window.AssignCompPicker = (function () {
     if (!overlay || overlay.hidden) return;
     if (restore && _compPickerStart) {
       var keep = _compPickerStart;
-      document.querySelectorAll('.af-tag-cb').forEach(function (cb) {
+      /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb')).forEach(function (cb) {
         _setCompTick(cb, keep.indexOf(cb.value) >= 0);
       });
       _syncCodes();
     }
     _compPickerStart = null;
-    var find = document.getElementById('af-comp-find');
+    var find = /** @type {HTMLInputElement | null} */ (document.getElementById('af-comp-find'));
     if (find && find.value) {
       find.value = '';
       _filterComps('');
@@ -118,18 +123,22 @@ window.AssignCompPicker = (function () {
   }
   // A chip's ✕: untick that competency.
   function _removeComp(tagId) {
-    var cb = Array.from(document.querySelectorAll('.af-tag-cb')).find(function (x) {
-      return x.value === tagId;
-    });
+    var cb = Array.from(/** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb'))).find(
+      function (x) {
+        return x.value === tagId;
+      },
+    );
     if (!cb || cb.disabled) return;
     _setCompTick(cb, false);
     _syncCodes();
-    var next = document.querySelector('#af-comp-chosen .af-comp-chip-x') || document.getElementById('af-comp-choose');
+    var next = /** @type {HTMLElement | null} */ (
+      document.querySelector('#af-comp-chosen .af-comp-chip-x') || document.getElementById('af-comp-choose')
+    );
     if (next) next.focus({ preventScroll: true });
   }
 
   function setCompView(view) {
-    var card = document.querySelector('.af-card-competencies');
+    var card = /** @type {HTMLElement | null} */ (document.querySelector('.af-card-competencies'));
     if (!card) return;
     card.dataset.view = view === 'list' ? 'list' : 'codes';
     try {
@@ -224,10 +233,12 @@ window.AssignCompPicker = (function () {
   // Chips, header chips and the rubric note follow the checkboxes.
   function _syncCodes() {
     _refreshCompHint();
-    var card = document.querySelector('.af-card-competencies');
+    var card = /** @type {HTMLElement | null} */ (document.querySelector('.af-card-competencies'));
     if (!card) return;
     var cid = activeCourse;
-    var mode = (document.getElementById('af-scoremode') || {}).value || 'proficiency';
+    var mode =
+      /** @type {HTMLInputElement | {value?: string}} */ (document.getElementById('af-scoremode') || {}).value ||
+      'proficiency';
     // The list follows the rubric only when its criteria score competencies;
     // with a rubric that scores none, the teacher ticks them.
     var fromRubric = mode === 'proficiency' && _rubricTagIds(_formChosenRubric()).length > 0;
@@ -235,11 +246,11 @@ window.AssignCompPicker = (function () {
     var note = document.getElementById('af-comp-rubric-note');
     if (note) note.hidden = !fromRubric;
     var chosen = [];
-    document.querySelectorAll('.af-tag-cb').forEach(function (cb) {
+    /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb')).forEach(function (cb) {
       if (cb.checked) chosen.push(cb.value);
       cb.disabled = fromRubric;
     });
-    card.querySelectorAll('.af-group-cb').forEach(function (box) {
+    /** @type {NodeListOf<HTMLInputElement>} */ (card.querySelectorAll('.af-group-cb')).forEach(function (box) {
       var ids = String(box.dataset.tags || '')
         .split(',')
         .filter(Boolean);
@@ -250,7 +261,7 @@ window.AssignCompPicker = (function () {
       box.indeterminate = n > 0 && n < ids.length;
       box.disabled = fromRubric;
     });
-    card.querySelectorAll('.af-code').forEach(function (chip) {
+    /** @type {NodeListOf<HTMLElement>} */ (card.querySelectorAll('.af-code')).forEach(function (chip) {
       var on = chosen.indexOf(chip.dataset.tag) >= 0;
       chip.classList.toggle('on', on);
       chip.setAttribute('aria-pressed', String(on));
@@ -285,8 +296,8 @@ window.AssignCompPicker = (function () {
     if (count) count.textContent = chosen.length ? chosen.length + ' chosen' : 'None chosen';
     var choose = document.getElementById('af-comp-choose');
     if (choose) choose.hidden = fromRubric;
-    card.querySelectorAll('.af-comp-view .seg-btn').forEach(function (b) {
-      var on = b.dataset.view === card.dataset.view;
+    /** @type {NodeListOf<HTMLElement>} */ (card.querySelectorAll('.af-comp-view .seg-btn')).forEach(function (b) {
+      var on = b.dataset.view === /** @type {HTMLElement} */ (card).dataset.view;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -294,9 +305,12 @@ window.AssignCompPicker = (function () {
     _renderTagRubric();
   }
 
+  /** @param {HTMLElement} chip */
   function toggleCode(chip) {
     if (!chip || chip.getAttribute('aria-disabled') === 'true') return;
-    var cb = document.querySelector('.af-tag-cb[value="' + chip.dataset.tag + '"]');
+    var cb = /** @type {HTMLInputElement | null} */ (
+      document.querySelector('.af-tag-cb[value="' + chip.dataset.tag + '"]')
+    );
     if (cb) cb.click();
     _syncCodes();
   }
@@ -306,7 +320,7 @@ window.AssignCompPicker = (function () {
     var want = String(tagIds || '')
       .split(',')
       .filter(Boolean);
-    document.querySelectorAll('.af-tag-cb').forEach(function (cb) {
+    /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.af-tag-cb')).forEach(function (cb) {
       var on = want.indexOf(cb.value) >= 0;
       if (cb.checked !== on && !cb.disabled) cb.click();
     });
@@ -383,19 +397,21 @@ window.AssignCompPicker = (function () {
         );
       });
     };
-    document.querySelectorAll('.af-code').forEach(function (chip) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-code')).forEach(function (chip) {
       chip.hidden = !match(chip.dataset.tag);
     });
-    document.querySelectorAll('.af-codes-group').forEach(function (g) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-codes-group')).forEach(function (g) {
       g.hidden = !g.querySelector('.af-code:not([hidden])');
     });
-    document.querySelectorAll('.af-comp-list .af-tag-row').forEach(function (row) {
-      var cb = row.querySelector('.af-tag-cb');
-      var hide = cb ? !match(cb.value) : false;
-      row.hidden = hide;
-      var list = row.nextElementSibling;
-      if (hide && list && list.classList.contains('af-tag-icans')) list.hidden = true;
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-comp-list .af-tag-row')).forEach(
+      function (row) {
+        var cb = /** @type {HTMLInputElement | null} */ (row.querySelector('.af-tag-cb'));
+        var hide = cb ? !match(cb.value) : false;
+        row.hidden = hide;
+        var list = /** @type {HTMLElement | null} */ (row.nextElementSibling);
+        if (hide && list && list.classList.contains('af-tag-icans')) list.hidden = true;
+      },
+    );
   }
   function _compKeydown(e) {
     var t = e.target;
@@ -403,7 +419,7 @@ window.AssignCompPicker = (function () {
     if (t.id === 'af-comp-find') {
       if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
-        var first = document.querySelector('.af-code:not([hidden])');
+        var first = /** @type {HTMLElement | null} */ (document.querySelector('.af-code:not([hidden])'));
         if (first) toggleCode(first);
       } else if (e.key === 'Escape' && t.value) {
         e.preventDefault();
@@ -415,7 +431,9 @@ window.AssignCompPicker = (function () {
     if (!t.classList.contains('af-code')) return;
     var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
     if (!keys[e.key]) return;
-    var chips = Array.from(document.querySelectorAll('.af-code:not([hidden])'));
+    var chips = Array.from(
+      /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-code:not([hidden])')),
+    );
     var i = chips.indexOf(t);
     var next = chips[i + keys[e.key]];
     if (next) {

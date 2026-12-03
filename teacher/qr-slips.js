@@ -1,3 +1,4 @@
+// @ts-check
 /* The print sheet student cards are printed on (teacher/student-cards.js).
 
    Eight cells to a letter page, two across and four down, black and white,

@@ -2,3 +2,5 @@
 interface Window {
   ReportOneHead: unknown;
 }
+// Set on window by teacher/report-one-head.js; read by name in files not type-checked yet.
+declare var ReportOneHead: any;

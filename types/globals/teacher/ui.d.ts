@@ -26,11 +26,8 @@ declare function segSelect(btn: Element): void; // teacher/ui.js
 declare function showUndoToast(message: string, undoFn?: () => void, commitFn?: () => void, durationMs?: number): void;
 declare function dismissUndoToast(): void;
 declare function printClassName(course: unknown): string;
-declare var closeColorPop: any;
-declare var renderBreadcrumb: any;
-declare var _avatarColor: any;
-declare var openColorPop: any;
-declare var refreshSidebarGrades: any;
-declare var rerenderKeeping: any;
-declare var printFileName: any;
-declare var setPrintTitle: any;
+// Set on window by teacher/ui.js; read by name in files not type-checked yet.
+declare var UI: any;
+// The open page's class switch: each page (page-dashboard.js, page-gradebook.js and the rest) sets it
+// while it is open and deletes it on leaving; this file's class menu calls it.
+declare var _pageSwitchCourse: any;

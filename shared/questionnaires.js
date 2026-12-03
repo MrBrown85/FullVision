@@ -1,3 +1,4 @@
+// @ts-check
 /* Student questionnaires: a class's forms, from the server or, in Demo
    Mode, this device (docs/STUDENT-VOICE-PLAN.md, PR 5).
 
@@ -68,7 +69,7 @@ var Questionnaires = (function () {
   function courseGrade(course) {
     var m = /^\s*(\d{1,2})\s*$/.exec(String((course && course.gradeLevel) || ''));
     var g = m ? Number(m[1]) : null;
-    return g >= 8 && g <= 12 ? g : null;
+    return /** @type {number} */ (g) >= 8 && /** @type {number} */ (g) <= 12 ? g : null;
   }
 
   /* The reporting period a date falls in: September–December November's,
@@ -97,7 +98,7 @@ var Questionnaires = (function () {
       return Promise.resolve(_byCourse[cid]);
     }
     if (_loading[cid]) return _loading[cid];
-    var v2 = window.v2 || {};
+    var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     var tpl =
       _templates || !v2.listQuestionnaireTemplates
         ? Promise.resolve(null)
@@ -191,7 +192,7 @@ var Questionnaires = (function () {
       });
       return Promise.resolve(_replace(cid, saved));
     }
-    var v2 = window.v2 || {};
+    var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     if (!v2.upsertQuestionnaire) return Promise.resolve(null);
     var serverQs = Array.isArray(q.questions)
       ? q.questions.map(function (x) {
@@ -303,7 +304,7 @@ var Questionnaires = (function () {
     if (!q) return Promise.resolve(null);
     q.is_on = !!on;
     if (_demo()) return Promise.resolve(_replace(cid, q));
-    var v2 = window.v2 || {};
+    var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     return (v2.setQuestionnaireOn ? v2.setQuestionnaireOn(id, on) : Promise.resolve()).then(function () {
       return q;
     });
@@ -326,7 +327,7 @@ var Questionnaires = (function () {
     };
     if ((q.answered || []).length) return Promise.resolve({ refused: true });
     if (_demo()) return Promise.resolve(drop());
-    var v2 = window.v2 || {};
+    var v2 = /** @type {Record<string, (...args: any[]) => Promise<any>>} */ (window.v2 || {});
     if (!v2.deleteQuestionnaire) return Promise.resolve({ error: 'unavailable' });
     return v2.deleteQuestionnaire(id).then(function (res) {
       var err = res && res.error;
@@ -386,7 +387,9 @@ var Questionnaires = (function () {
     var d = today || _todayIso();
     var fmt = function (iso) {
       var t = new Date(iso + 'T12:00:00');
-      return isNaN(t) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
+        ? iso
+        : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
     };
     if (!q || !q.is_on) return { state: 'off', text: 'Off' };
     if (q.closes_on && q.closes_on < d) return { state: 'closed', text: 'Closed ' + fmt(q.closes_on) };

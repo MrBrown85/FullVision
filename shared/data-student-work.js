@@ -1,3 +1,4 @@
+// @ts-check
 /* Student work: what students sent and the settings that let them send (the read side), group work's reader, work a teacher adds,
    and the same for a signed-in teacher from the server (Add Work's uploads). Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
@@ -72,6 +73,7 @@ function _studentWorkStored(cid) {
   // A signed-in class with its student page on: the server's (S5-W1, below).
   if (_workOnServer(cid)) return _workServerView(cid);
   if (!cid || !_isDemoSession()) return null;
+  /** @type {string | null} */
   var raw = null;
   try {
     raw = localStorage.getItem('gb-student-work-' + cid);
@@ -124,7 +126,7 @@ function getCourseSendWork(cid) {
 
 function getAssessmentStudentWork(cid, aid, stored) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
-  var own = ix && ix.settings.get(aid);
+  var own = ix && /** @type {Map<string, any>} */ (ix.settings).get(aid); // set above: settings was asked for
   var out = workKindsStored(Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}));
   out.id = aid;
   if (out.after_due !== 'until') out.accept_until = null;
@@ -317,12 +319,17 @@ function getStudentWorkGroup(cid, sid, aid) {
    student once for each stored copy of it, and only the submission asked
    for is copied. (Copying the whole class's work for each ask took
    seconds a draw in a class with 600 pieces of work in.) */
+/**
+ * @typedef {{ cid: string | null, stored: any, by: Record<string, any>, settings?: Map<string, any>, piece: Map<string, any[]>, pair: Map<string, Map<string, any[]>>, student: Map<string, any[]>, sub: Map<string, any[]>, file: Map<string, any[]> }} DataStudentWorkIndex
+ */
+/** @type {Partial<DataStudentWorkIndex>} */
 var _workByPiece = { cid: null, stored: null, by: {} };
 /* The same index serves the other readers (Mark Up, revisions, reflections):
    every handed-in submission, in stored order, by piece, by piece and
    student, by student, by submission id and by page id; and each piece's
    settings (the first of an id). Nothing in it is a copy; a reader copies
    only what it gives. */
+/** @returns {DataStudentWorkIndex | null} */
 function _workIndexOf(cid, settings) {
   var stored = _studentWorkStored(cid);
   if (!stored) return null;
@@ -335,7 +342,7 @@ function _workIndexOf(cid, settings) {
     });
     ix.settings = own;
   }
-  if (settings || ix.by) return ix;
+  if (settings || ix.by) return /** @type {DataStudentWorkIndex} */ (ix); // `by` and the maps are built together, below
   var maps = { by: {} };
   ['piece', 'pair', 'student', 'sub', 'file'].forEach(function (k) {
     maps[k] = new Map();
@@ -359,7 +366,7 @@ function _workIndexOf(cid, settings) {
       if (f) add(maps.file, f.id, s);
     });
   });
-  return Object.assign(ix, maps);
+  return /** @type {DataStudentWorkIndex} */ (Object.assign(ix, maps));
 }
 /* Handed-in submissions of pieces still in the class, in stored order, not
    copied (for reading only), by 'piece', 'student', 'sub' (its id) or 'file'
@@ -393,7 +400,7 @@ function _newestSubmissionsOf(cid, sids, aid) {
   if (!ix) return [];
   var out = [];
   sids.forEach(function (sid) {
-    var mine = ix.by[aid + '|' + sid];
+    var mine = /** @type {DataStudentWorkIndex} */ (ix).by[aid + '|' + sid]; // ix is checked above
     if (mine) out.push(_studentWorkReadable(mine));
   });
   return out;
@@ -710,11 +717,11 @@ function addStudentWorkLink(cid, sid, aid, address, title) {
     var stamp = new Date().toISOString();
     var link = {
       id: _teacherWorkId(),
-      url: check.url,
-      host: check.host,
+      url: /** @type {Extract<NonNullable<typeof check>, { ok: true }>} */ (check).url, // checked above
+      host: /** @type {Extract<NonNullable<typeof check>, { ok: true }>} */ (check).host,
       title:
         name ||
-        check.url
+        /** @type {Extract<NonNullable<typeof check>, { ok: true }>} */ (check).url
           .replace(/^https?:\/\//i, '')
           .replace(/^www\./i, '')
           .replace(/\/$/, ''),
@@ -842,11 +849,12 @@ function openStudentWorkPage(cid, file, which) {
   }
   return Promise.resolve()
     .then(function () {
-      return q.blobs(m[1]);
+      return q.blobs(/** @type {RegExpExecArray} */ (m)[1]);
     })
     .then(
       function (found) {
-        var blob = found && (m[2] ? found.thumb : found.photo);
+        // prettier-ignore
+        var blob = found && (/** @type {RegExpExecArray} */ (m)[2] ? found.thumb : found.photo);
         if (!blob) return null;
         var url = URL.createObjectURL(blob);
         var released = false;
@@ -928,6 +936,7 @@ var _workWrites = {}; // cid → how many of this device's work writes have land
 var _workViewMemo = {}; // cid → this turn's view (cleared at the end of the turn)
 var _workViewClearing = false;
 var _workQueueWired = false;
+/** @type {ReturnType<typeof setTimeout> | null} */
 var _workSweepTimer = null;
 
 /* A signed-in class's work is the server's, student page on or off: the
@@ -1222,6 +1231,7 @@ function refreshStudentWork(cid, opts) {
     return Promise.resolve({ changed: false });
   }
   st.running = (async function () {
+    /** @type {{ changed?: boolean, skipped?: boolean, error?: any }} */
     var out = { changed: false };
     try {
       do {
@@ -1468,6 +1478,7 @@ function _openServerWorkPage(cid, name) {
 /* A 300-second link for one stored page. The links asked for in one turn
    (a screen drawing its pictures) are signed together in one request when
    the client can (createSignedUrls), instead of one request each. */
+/** @type {{ bucket: string, sb: any, names: Record<string, Function[]> } | null} */
 var _workSigning = null; // { bucket, sb, names: { path: [resolve] } } for this turn
 function _workSignLink(sb, bucket, name) {
   return new Promise(function (resolve) {
@@ -1557,7 +1568,9 @@ function _workUploadFile(path, blob) {
   if (file) return file;
   return Promise.resolve(_signInWait)
     .then(function () {
-      return sb.storage.from('student-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      return /** @type {FvSupabase} */ (sb).storage
+        .from('student-photos')
+        .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     })
     .then(function (res) {
       return { error: (res && res.error) || null };
@@ -1634,7 +1647,10 @@ function _workUploadStarted(key, data) {
   }
   return Promise.resolve(q.ready && q.ready())
     .then(function () {
-      var pages = typeof q.pages === 'function' ? q.pages() : [];
+      var pages =
+        typeof (/** @type {Window['PhotoQueue']} */ (q).pages) === 'function'
+          ? /** @type {Window['PhotoQueue']} */ (q).pages()
+          : [];
       var map = {};
       var bad = false;
       rec.ids.forEach(function (qid, i) {
@@ -1645,7 +1661,7 @@ function _workUploadStarted(key, data) {
         var ids = Object.assign({}, meta.ids, { submission: res.submission_id, file: files[i].file_id });
         // Where the queue will put it is where the server said, or nothing goes.
         try {
-          if (q.pathFor(ids) !== String(files[i].path).toLowerCase()) bad = true;
+          if (/** @type {Window['PhotoQueue']} */ (q).pathFor(ids) !== String(files[i].path).toLowerCase()) bad = true;
         } catch (e) {
           bad = true;
         }
@@ -1653,7 +1669,7 @@ function _workUploadStarted(key, data) {
         map[meta.ids.file] = files[i].file_id;
       });
       if (bad) return { bad: true };
-      return Promise.resolve(q.rekey(map)).then(function (out) {
+      return Promise.resolve(/** @type {Window['PhotoQueue']} */ (q).rekey(map)).then(function (out) {
         return out && out.ok ? { ok: true } : { bad: true };
       });
     })
@@ -1678,12 +1694,15 @@ function _workUploadStarted(key, data) {
       return Promise.all(
         again
           ? rec.ids.map(function (qid) {
-              return Promise.resolve(q.retry(qid, { again: true })).then(null, function () {});
+              return Promise.resolve(/** @type {Window['PhotoQueue']} */ (q).retry(qid, { again: true })).then(
+                null,
+                function () {},
+              );
             })
           : [],
       ).then(function () {
         _sweepWorkRemovals(); // an earlier upload for the piece was dropped
-        q.send();
+        /** @type {Window['PhotoQueue']} */ (q).send();
         return { result: 'sent', submission: getStudentSubmission(rec.cid, rec.sid, rec.aid) };
       });
     });

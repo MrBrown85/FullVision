@@ -1,3 +1,4 @@
+// @ts-check
 /* The assessment form's Factor (2026-11-06): a stepper, [−][ 2.3 ][+], and
    the share bar under the scoring that shows what the Factor means.
 
@@ -202,7 +203,7 @@ window.FactorField = (function () {
   // The switch shown or hidden, and its hint, as the form is now.
   function refreshFactored(doc) {
     var wrap = doc && doc.getElementById('af-factored-wrap');
-    var now = doc ? _formNow(doc) : null;
+    var now = /** @type {NonNullable<ReturnType<typeof _formNow>>} */ (doc ? _formNow(doc) : null);
     var bar = doc && doc.getElementById('af-counts-as');
     if (!wrap && bar && factoredShown(now.mode, now.weight)) {
       // html-safe: factoredHtml escapes its one text

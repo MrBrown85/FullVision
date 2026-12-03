@@ -1,3 +1,4 @@
+// @ts-check
 /* ── class-results.js — the Class Results panel and the Class Average card ──
    How the class did on one assessment, and who needs follow-up
    (docs/plans/class-results-plan.md; Colin, 2026-11-05). The panel opens
@@ -16,7 +17,10 @@
 window.ClassResults = (function () {
   'use strict';
 
+  /** @typedef {{ cid: string, aid: string, opts: any, from: HTMLElement | null, sel: any, view: string | null, chart: string | null, showAll: string | null, showWithout: boolean, showDone: boolean, drawn?: string }} ClassResultsState */
+  /** @type {ClassResultsState | null} */
   var _state = null; // { cid, aid, opts, from, sel, view, chart, showAll, showWithout, showDone }
+  /** @type {((cid: string, aid: string) => any) | null} */
   var _page = null; // the page's options: function (cid, aid) → { grade, onChange, markBlank, beforeOpen }
   var _otherToken = 0;
   var SHOWN = 6; // rows a list shows before Show All
@@ -268,7 +272,11 @@ window.ClassResults = (function () {
     var avg = classColumnAverage(cid, students, col);
     var st = classColumnStatusCounts(cid, students, a);
     var html = '<div class="gb-tip-head">Class Average</div>';
-    var level = avg ? (mode === 'level' ? roundLevel(avg.avg) : pointsToProf(avg.pct, 100, getGradingScale(cid))) : 0;
+    var level = avg
+      ? mode === 'level'
+        ? roundLevel(avg.avg)
+        : pointsToProf(Number(avg.pct), 100, getGradingScale(cid))
+      : 0;
     var word = mode === 'level' && avg && courseGradeMode(cid) === 'proficiency' ? levelWord(cid, avg.avg) : '';
     html +=
       '<div class="gb-tip-avg-line"><span class="gb-tip-grade" style="color:' +
@@ -659,6 +667,7 @@ window.ClassResults = (function () {
   /* ── Student lists ──────────────────────────────────────── */
   // The list on the left: the cell, band or slice picked, else Below Proficient.
   function _studentList(cid, a, students, byId, rowsFor) {
+    if (!_state) return '';
     var labels = _bandLabels(cid);
     var sel = _state.sel;
     var title;
@@ -760,6 +769,7 @@ window.ClassResults = (function () {
     );
   }
   function _feedbackSection(cid, a, students, byId) {
+    if (!_state) return '';
     var fb = classFeedbackCounts(cid, students, a);
     var n = fb.withComment.length + fb.without.length;
     if (!n) return '';
@@ -837,6 +847,7 @@ window.ClassResults = (function () {
     return code && name && code !== name ? code + ' ' + name : code || name;
   }
   function _resultsGrid(cid, a, students) {
+    if (!_state) return '';
     var rubricGrid = classRubricGrid(cid, students, a);
     var compGrid = classCompetencyGrid(cid, students, a);
     if (!rubricGrid && !compGrid) return '';
@@ -944,7 +955,8 @@ window.ClassResults = (function () {
     ['dots', 'as Dots'],
   ];
   function _scoreSpread(cid, a, students) {
-    var pb = pointsBands(cid, students, a);
+    if (!_state) return '';
+    const pb = pointsBands(cid, students, a);
     var spread = classColumnSpread(cid, students, { assessment: a });
     if (!pb || !spread) return '';
     var chart = _state.chart || 'bars';
@@ -1228,6 +1240,7 @@ window.ClassResults = (function () {
     );
   }
   function _dibelsBody(cid, a, students, byId) {
+    if (!_state) return '';
     var res = dibelsClassResults(cid, students, a);
     var latest = res.latest ? res.periods[res.latest] : null;
     var html =
@@ -1315,8 +1328,9 @@ window.ClassResults = (function () {
         );
       });
     } else {
+      const latestPeriod = res.latest;
       var intensive = latest.ids.intensive.slice().sort(function (x, y) {
-        return res.rows[x][res.latest].wrc - res.rows[y][res.latest].wrc;
+        return res.rows[x][latestPeriod].wrc - res.rows[y][latestPeriod].wrc;
       });
       left = intensive.length
         ? _section(
@@ -1389,6 +1403,7 @@ window.ClassResults = (function () {
 
   /* ── Complete/Incomplete lists ──────────────────────────── */
   function _completeBody(cid, a, students, byId, cc) {
+    if (!_state) return '';
     function names(ids, chip) {
       return (
         '<div class="cr-list">' +
@@ -1511,7 +1526,7 @@ window.ClassResults = (function () {
     panel.innerHTML = _state.drawn = html;
     panel.scrollTop = top;
     if (focusKey) {
-      var again = panel.querySelector(focusKey);
+      var again = /** @type {HTMLElement | null} */ (panel.querySelector(focusKey));
       if (again) again.focus({ preventScroll: true });
     }
     _markOpener();
@@ -1563,16 +1578,16 @@ window.ClassResults = (function () {
     opts = Object.assign({}, pageOpts, opts);
     if (typeof opts.beforeOpen === 'function') opts.beforeOpen();
     if (typeof _helpOpen !== 'undefined' && _helpOpen && typeof setHelpOpen === 'function') setHelpOpen(false);
-    var same = _state && _state.cid === cid && _state.aid === aid;
-    var from = opts.from || (same ? _state.from : document.activeElement);
+    var kept = _state && _state.cid === cid && _state.aid === aid ? _state : null;
+    var from = opts.from || (kept ? kept.from : /** @type {HTMLElement | null} */ (document.activeElement));
     _state = {
       cid: cid,
       aid: aid,
       opts: opts,
       from: from,
       sel: null,
-      view: same ? _state.view : null,
-      chart: same ? _state.chart : null,
+      view: kept ? kept.view : null,
+      chart: kept ? kept.chart : null,
       showAll: null,
       showWithout: false,
       showDone: false,
@@ -1672,6 +1687,7 @@ window.ClassResults = (function () {
   }
 
   /* ── The view menus (Results by…, Score Spread as…) ──────── */
+  /** @type {{ el: HTMLElement, btn: HTMLElement } | null} */
   var _menu = null;
   function _dismissMenu(focusBack) {
     if (!_menu) return;
@@ -1713,7 +1729,7 @@ window.ClassResults = (function () {
     btn.setAttribute('aria-expanded', 'true');
     _menu = { el: el, btn: btn };
     el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-v]');
+      var b = /** @type {HTMLElement} */ (e.target).closest('[data-v]');
       if (!b) return;
       e.stopPropagation();
       _dismissMenu();
@@ -1735,7 +1751,9 @@ window.ClassResults = (function () {
     setTimeout(function () {
       document.addEventListener('click', _menuAway, true);
     }, 0);
-    var first = el.querySelector('[aria-checked="true"]') || el.querySelector('[data-v]');
+    var first = /** @type {HTMLElement | null} */ (
+      el.querySelector('[aria-checked="true"]') || el.querySelector('[data-v]')
+    );
     if (first) first.focus();
   }
 
@@ -1807,10 +1825,12 @@ window.ClassResults = (function () {
           { value: 'competency', label: 'by Competency', on: view === 'competency' },
         ],
         function (v) {
+          if (!_state) return;
           _state.view = v;
           _state.sel = null;
           _draw(true);
-          var b = _panel() && _panel().querySelector('[data-cr="viewMenu"]');
+          var viewPanel = _panel();
+          var b = /** @type {HTMLElement | null} */ (viewPanel && viewPanel.querySelector('[data-cr="viewMenu"]'));
           if (b) b.focus();
         },
       );
@@ -1823,10 +1843,12 @@ window.ClassResults = (function () {
           return { value: c[0], label: c[1].replace(/^as (a )?/, ''), on: c[0] === chart };
         }),
         function (v) {
+          if (!_state) return;
           _state.chart = v;
           _state.sel = null;
           _draw(true);
-          var b = _panel() && _panel().querySelector('[data-cr="chartMenu"]');
+          var chartPanel = _panel();
+          var b = /** @type {HTMLElement | null} */ (chartPanel && chartPanel.querySelector('[data-cr="chartMenu"]'));
           if (b) b.focus();
         },
       );
@@ -1872,7 +1894,7 @@ window.ClassResults = (function () {
       return;
     var panel = _panel();
     var active = document.activeElement;
-    var inPanel = active && panel.contains(active);
+    var inPanel = active && /** @type {HTMLElement} */ (panel).contains(active);
     var onOpener = active && active.matches && active.matches('[data-action="classResults"]');
     if (!inPanel && !onOpener && active && active !== document.body) return;
     e.preventDefault();

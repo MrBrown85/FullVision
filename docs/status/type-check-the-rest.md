@@ -1,9 +1,13 @@
 # Type-Check the Rest
 
-Every file type-checked, then the biggest files cut where the cut is clean. Plan: `docs/plans/typecheck-rest-plan.md` (its "Picking this up in a new session" says how to start). Colin, Nov 29 2026: "For everything we do from now on, there must be type checking."
+Every file type-checked, then the biggest files cut where the cut is clean. Plan: `docs/plans/typecheck-rest-plan.md`. Colin, Nov 29 2026: "For everything we do from now on, there must be type checking."
 
-- **Where it stands (Dec 2 2026):** planned and reviewed; nothing built, and no run has started. 106 files are still on `notYetChecked` in `scripts/typecheck-ratchet.json`, with 6,540 errors measured at `30426cd7` (6,531 on Dec 1 at `e33ae954`).
-- **Next:** step 1 of Phase 1 (declarations, a list per lane, the proof tool), alone, before anything else. Main's browser run is green and no pull request is open, so nothing is in its way.
-- **Left out of the first run:** the seven files `claude/missing-counts-as` changes, which takes out the Data layer and App frame areas until that branch has a pull request and lands.
-- **Waiting for Colin:** nothing yet. Fixes that change what anyone sees, a grade or what is saved will wait here as draft pull requests.
-- **Not built:** all of it.
+- **Phase 1 is done (Dec 3 2026).** Every app file under `shared/`, `teacher/`, `teacher-mobile/` and `s/` starts with `// @ts-check`, apart from the data files the ratchet exempts (the banks, the demo class, minified files). `npm run typecheck:ratchet` now refuses any file without that line, and the lists of files not yet checked are gone. At the start: 106 unchecked files and 6,540 errors.
+- **How it ran:** three runs over Dec 2–3, about 50 pull requests (#2262–#2308 with this close). Each area went fixes, then gather, then types. A fix that changed nothing anyone sees merged after review. A types or gather pull request merged on its proof (`scripts/split/same-program.mjs`, `scripts/split/state.mjs`). One fix changed what a teacher sees and waited for Colin: the Add Tag search in the observation editor (#2303).
+- **Decision A** (`docs/decisions/2026-12-03-typecheck-state-set-at-start.md`): state filled before any use gets a non-null cast with a comment naming where it is filled. A value that can really be empty stays `X | null`, guarded first.
+- **Still open, later:**
+  - A tidy-up of the casts merged in #2270 and #2276 before decision A: add its comment, or type them `X | null`.
+  - `claude/missing-counts-as` changes seven files typed since it was written (`shared/data.js`, `shared/backup-restore.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/student-data.js`, `s/page-view.js`, `teacher/grading-setup-copy.js`). Merging it means keeping their type comments and casts, moving `page-student.js`'s variables to `state`, and its new code passing the check (Colin, Dec 3: type them first).
+  - Calls between files: names one file sets and another reads are still declared `any` in `types/globals/`. Typing them is a second job, sized after Phase 2.
+- **Next: Phase 2**, cutting the big files where the cut is clean (the plan's Phase 2). Open for Colin when it starts: whether to cut `shared/data.js`.
+- **Flaky tests seen:** `e2e/audio-engine.spec.js:273`, `e2e/grader-recording.spec.js:256` (each failed once on GitHub, passed on a re-run); `points-ruler-lock.spec.js:76` fails on main's code locally.

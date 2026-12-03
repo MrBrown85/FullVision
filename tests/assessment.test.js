@@ -531,9 +531,9 @@ describe('assessment-copy', () => {
       const src = readFileSync('teacher/page-gradebook.js', 'utf-8');
       const branch = src.slice(
         src.indexOf("action === 'deleteAssess'"),
-        src.indexOf('_deleteAssessWithUndo(activeCourse'),
+        src.indexOf('_deleteAssessWithUndo(state.activeCourse'),
       );
-      expect(branch).toContain('AssessmentCopy.deleteNote(activeCourse, assess)');
+      expect(branch).toContain('AssessmentCopy.deleteNote(state.activeCourse, assess)');
       expect(branch).toMatch(/will be removed\.' \+\s+copyNote \+\s+' You can undo/);
     });
 

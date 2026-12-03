@@ -2,3 +2,5 @@
 interface Window {
   ReportPrintBox: unknown;
 }
+// Set on window by teacher/report-print-box.js; read by name in files not type-checked yet.
+declare var ReportPrintBox: any;

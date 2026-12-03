@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/photo-readers.js — what reads a file the browser cannot draw itself
  *
  * shared/photo-shrink.js takes its PDF reader as a seam (openPdf). This file
@@ -46,7 +47,7 @@ window.PhotoReaders = (function () {
   var REASONS = { NO_DECODER: 'no_decoder', UNREADABLE: 'unreadable' };
 
   function _fail(reason, message, extra) {
-    var err = new Error(message || reason);
+    var err = /** @type {Error & { reason?: string, extra?: object }} */ (new Error(message || reason));
     err.reason = reason;
     if (extra) err.extra = extra;
     return err;
@@ -58,14 +59,14 @@ window.PhotoReaders = (function () {
     return import(LIBRARY_URL);
   }
 
-  var _load = _importLibrary;
+  /** @type {(url: string) => Promise<any>} */ var _load = _importLibrary;
   var _canvas = function (w, h) {
     var el = document.createElement('canvas');
     el.width = w;
     el.height = h;
     return el;
   };
-  var _lib = null; // Promise of the library, once asked for
+  /** @type {Promise<any> | null} */ var _lib = null; // Promise of the library, once asked for
 
   /* Swap how the library is fetched or how a canvas is made (tests). */
   function configure(opts) {
@@ -146,7 +147,7 @@ window.PhotoReaders = (function () {
 
   /* Page n drawn on a white canvas with its long side at longSide. */
   function _draw(lib, doc, n, longSide) {
-    var canvas = null;
+    /** @type {HTMLCanvasElement | null} */ var canvas = null;
     return doc
       .getPage(n)
       .then(function (page) {
@@ -171,7 +172,7 @@ window.PhotoReaders = (function () {
         });
         return task.promise.then(function () {
           page.cleanup();
-          var drawn = canvas;
+          var drawn = /** @type {HTMLCanvasElement} */ (canvas);
           return {
             width: w,
             height: h,
@@ -186,8 +187,8 @@ window.PhotoReaders = (function () {
       })
       .catch(function (err) {
         if (canvas) {
-          canvas.width = 0;
-          canvas.height = 0;
+          /** @type {HTMLCanvasElement} */ (canvas).width = 0;
+          /** @type {HTMLCanvasElement} */ (canvas).height = 0;
         }
         throw _why(err);
       });

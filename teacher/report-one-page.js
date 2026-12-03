@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one-page.js — what One Report's pages do on screen: Hide a part,
    leave a row off, rename a heading, edit the Teacher Comment where it
    prints, choose the assessments, reword the questions. Everything it
@@ -6,12 +7,15 @@
 window.ReportOnePage = (function () {
   'use strict';
 
-  var _api = null; // () => api, set at mount
+  var _api = /** @type {(() => any) | null} */ (null); // () => api, set at mount
   var MINE = 'one-pg'; // on every element this file adds to the page
-  var _dlg = null; // the open dialog: { kind, key, overlay, card, opener, q, work, timer }
-  var _then = null; // run once after the next draw (focus, flash)
-  var _renaming = null; // { h, key, old }
-  var _hot = null; // the row whose − button shows
+  var _dlg =
+    /** @type {{ kind: any, key: any, overlay: HTMLElement, card: HTMLElement, opener: { el: any, action: any, part: any }, q: string, work: any, timer: any } | null} */ (
+      null
+    ); // the open dialog: { kind, key, overlay, card, opener, q, work, timer }
+  var _then = /** @type {((preview: any) => void) | null} */ (null); // run once after the next draw (focus, flash)
+  var _renaming = /** @type {{ h: HTMLElement, key: any, old: any } | null} */ (null); // { h, key, old }
+  var _hot = /** @type {(HTMLElement & { _oneBtn?: HTMLElement }) | null} */ (null); // the row whose − button shows
 
   var PAGE_CELLS = '.sheet-zoom > .report-sheet.one-sheet > .sheet-body > .sheet-row > .sheet-cell[data-part]';
   var WORDED = ['student-reflection-learning', 'student-reflection-habits', 'parent-response'];
@@ -302,7 +306,7 @@ window.ReportOnePage = (function () {
       _hot.classList.remove('one-row-hot');
     }
     _hot = row && row._oneBtn ? row : null;
-    if (_hot) {
+    if (_hot && _hot._oneBtn) {
       _hot._oneBtn.classList.add('one-rm-on');
       _hot.classList.toggle('one-row-hot', !!rm);
     }
@@ -384,8 +388,10 @@ window.ReportOnePage = (function () {
       var r = document.createRange();
       r.selectNodeContents(h);
       var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(r);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
     }
     h.addEventListener('blur', _onRenameBlur);
   }
@@ -410,8 +416,9 @@ window.ReportOnePage = (function () {
     };
     var text = bare(h.textContent);
     var api = _api && _api();
+    var renamedKey = r.key;
     var refocus = function (preview) {
-      var c = _cellsOf(preview, r.key)[0];
+      var c = _cellsOf(preview, renamedKey)[0];
       var again = c && c.querySelector('[data-one-title]');
       _focus(again);
     };
@@ -470,7 +477,7 @@ window.ReportOnePage = (function () {
     var at = rows.indexOf(rowKey);
     var next = rows[at + 1] != null ? rows[at + 1] : rows[at - 1];
     _then = function (p) {
-      var target = null;
+      var target = /** @type {(HTMLElement & { _oneRow?: any }) | null} */ (null);
       _each(p.querySelectorAll('.one-rm'), function (b) {
         if (!target && b.getAttribute('data-part') === key && b.getAttribute('data-row') === next) target = b;
       });
@@ -609,10 +616,11 @@ window.ReportOnePage = (function () {
     _dlg = null;
     if (d.overlay.parentNode) d.overlay.parentNode.removeChild(d.overlay);
     if (focusBack === false) return;
-    var target = d.opener.el && d.opener.el.isConnected ? d.opener.el : null;
-    if (!target && d.opener.action) {
-      _each(document.querySelectorAll('[data-action="' + d.opener.action + '"]'), function (x) {
-        if (!target && (x.getAttribute('data-part') || '') === d.opener.part) target = x;
+    var opener = d.opener;
+    var target = opener.el && opener.el.isConnected ? opener.el : null;
+    if (!target && opener.action) {
+      _each(document.querySelectorAll('[data-action="' + opener.action + '"]'), function (x) {
+        if (!target && (x.getAttribute('data-part') || '') === opener.part) target = x;
       });
     }
     if (target && target.focus) target.focus();
@@ -698,6 +706,7 @@ window.ReportOnePage = (function () {
 
   function _drawChoose(api, whole) {
     var d = _dlg;
+    if (!d) return;
     var scope = api.scope();
     var first = _first(api.student());
     var rows = _chooseRows(api);
@@ -718,9 +727,9 @@ window.ReportOnePage = (function () {
         '<div class="one-dlg-list" data-one-list></div>' +
         '<p class="one-dlg-foot">Missing Work always lists missing pieces, whatever is chosen here.</p>';
     } else {
-      d.card.querySelector('#one-dlg-sub').textContent = sub;
+      /** @type {HTMLElement} */ (d.card.querySelector('#one-dlg-sub')).textContent = sub; // drawn by the whole draw that opened the dialog
     }
-    var list = d.card.querySelector('[data-one-list]');
+    var list = /** @type {HTMLElement} */ (d.card.querySelector('[data-one-list]')); // drawn by the whole draw that opened the dialog
     var scrollTop = list.scrollTop;
     var active = document.activeElement;
     var focusKey = active && list.contains(active) ? active.getAttribute('data-key') : null;
@@ -759,7 +768,7 @@ window.ReportOnePage = (function () {
       : '<p class="one-dlg-empty">' + (rows.length ? 'Nothing matches.' : 'No assessments yet.') + '</p>';
     list.scrollTop = scrollTop;
     if (focusKey != null) {
-      var again = null;
+      var again = /** @type {HTMLElement | null} */ (null);
       _each(list.querySelectorAll('[data-key]'), function (x) {
         if (!again && x.getAttribute('data-key') === focusKey) again = x;
       });
@@ -858,6 +867,7 @@ window.ReportOnePage = (function () {
 
   function _drawWording(api) {
     var d = _dlg;
+    if (!d) return;
     var key = d.key;
     var w = d.work || {};
     var html =
@@ -980,10 +990,11 @@ window.ReportOnePage = (function () {
   }
 
   function _drawReset(api) {
-    var slot = _dlg && _dlg.card.querySelector('[data-one-reset]');
-    if (!slot) return;
+    var d = _dlg;
+    var slot = d && d.card.querySelector('[data-one-reset]');
+    if (!d || !slot) return;
     var m = api.model();
-    var changed = !!(m.wording && m.wording[_dlg.key]);
+    var changed = !!(m.wording && m.wording[d.key]);
     var has = !!slot.querySelector('button');
     if (changed === has) return;
     slot.textContent = '';
@@ -996,6 +1007,7 @@ window.ReportOnePage = (function () {
   }
 
   function _wordingInput(api, t) {
+    if (!_dlg) return;
     var w = _dlg.work;
     var f = t.getAttribute('data-f');
     var i = t.getAttribute('data-i');
@@ -1011,9 +1023,11 @@ window.ReportOnePage = (function () {
     _scheduleSave(api);
   }
   function _scheduleSave(api) {
-    if (_dlg.timer) clearTimeout(_dlg.timer);
-    var key = _dlg.key;
-    _dlg.timer = setTimeout(function () {
+    var d = _dlg;
+    if (!d) return;
+    if (d.timer) clearTimeout(d.timer);
+    var key = d.key;
+    d.timer = setTimeout(function () {
       if (_dlg && _dlg.key === key) {
         _dlg.timer = null;
         _saveWording(api);
@@ -1044,6 +1058,7 @@ window.ReportOnePage = (function () {
     return out;
   }
   function _saveWording(api) {
+    if (!_dlg) return;
     var key = _dlg.key;
     var m = api.model();
     var w = _clean(_dlg.work);
@@ -1055,8 +1070,9 @@ window.ReportOnePage = (function () {
 
   function _wordingClick(api, what, b) {
     var d = _dlg;
+    if (!d) return;
     var f = b.getAttribute('data-f');
-    var focusSel = null;
+    var focusSel = /** @type {{ f?: any, i?: number, del?: boolean, first?: boolean } | null} */ (null);
     if (what === 'add') {
       var list = d.work[f];
       var last = list[list.length - 1];
@@ -1079,20 +1095,21 @@ window.ReportOnePage = (function () {
       focusSel = { first: true };
     } else return;
     _drawWording(api);
-    var target = null;
-    if (focusSel.first) target = d.card.querySelector('[data-f]');
-    else if (focusSel.i >= 0)
-      _each(d.card.querySelectorAll(focusSel.del ? '[data-one="del"]' : 'input[data-f]'), function (x) {
-        if (!target && x.getAttribute('data-f') === focusSel.f && x.getAttribute('data-i') === String(focusSel.i))
-          target = x;
+    var want = focusSel;
+    var target = /** @type {HTMLElement | null} */ (null);
+    if (want.first) target = d.card.querySelector('[data-f]');
+    else if (/** @type {number} */ (want.i) >= 0)
+      _each(d.card.querySelectorAll(want.del ? '[data-one="del"]' : 'input[data-f]'), function (x) {
+        if (!target && x.getAttribute('data-f') === want.f && x.getAttribute('data-i') === String(want.i)) target = x;
       });
     if (!target)
       _each(d.card.querySelectorAll('[data-one="add"]'), function (x) {
-        if (!target && x.getAttribute('data-f') === focusSel.f) target = x;
+        if (!target && x.getAttribute('data-f') === want.f) target = x;
       });
     if (target) target.focus();
   }
   function _flushNow(api) {
+    if (!_dlg) return;
     if (_dlg.timer) clearTimeout(_dlg.timer);
     _dlg.timer = null;
     _saveWording(api);

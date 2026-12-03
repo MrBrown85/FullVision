@@ -1,29 +1,56 @@
+// @ts-check
 /* ── page-student.js — Student Dashboard page module ───────── */
+/** @typedef {{ type: string, handler: EventListener, options?: boolean | AddEventListenerOptions }} PageStudentListener */
+/** @typedef {{
+ *   _listeners: PageStudentListener[],
+ *   studentId: string,
+ *   activeCourse: string,
+ *   _tab: string,
+ *   _ovOpen: string,
+ *   _ovFilter: string,
+ *   _ovComp: string,
+ *   _coreTerm: number | null,
+ *   _coreEditing: string,
+ *   _openTags: Set<string>,
+ *   _compSort: string,
+ *   _grGroup: string,
+ *   _grFilter: string,
+ *   _grClass: boolean,
+ *   _overrideSelectedLevel: number,
+ *   _bankAsked: boolean,
+ *   _drawnFor: string,
+ * }} PageStudentState */
 window.PageStudent = (function () {
   'use strict';
 
+  /* What this file holds while its page is open: every variable that is
+     assigned again as the teacher works. One object, so a part of this
+     file that moves to its own file can be handed it once. */
+  // Every field is set by the lines that follow, or by init() before the page draws (studentId, activeCourse).
+  var state = /** @type {PageStudentState} */ ({});
+
   /* ── Listener tracking for cleanup ──────────────────────── */
-  var _listeners = [];
+  state._listeners = [];
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
-    _listeners.push({ type: type, handler: handler, options: options });
+    state._listeners.push({ type: type, handler: handler, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
-  var studentId;
-  var activeCourse;
-  var _tab = 'overview'; // the open tab: overview, comps, grades, work, evidence, profile
-  var _ovOpen = ''; // Overview: the assessment open in All Your Work ('' = none)
-  var _ovFilter = 'all'; // Overview, All Your Work: all, marked, missing
-  var _ovComp = ''; // Overview, All Your Work: only the work on this competency (section id)
-  var _coreTerm = null; // Learner Profile: the term ordinal whose self-assessments show
-  var _coreEditing = ''; // Learner Profile: the Core Competency being self-assessed
-  var _openTags = new Set(); // competency cards whose evidence drawer is open
-  var _compSort = 'map'; // Competencies tab: 'map' (learning-map order) or 'lowest'
-  var _grGroup = 'category'; // Grades tab: Group By
-  var _grFilter = 'all'; // Grades tab: all, marked or missing
-  var _grClass = false; // Grades tab: show the class average (off by default)
-  var _overrideSelectedLevel = 0;
+  state.studentId = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by init() before the page draws
+  state.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by init() before the page draws
+  state._tab = 'overview'; // the open tab: overview, comps, grades, work, evidence, profile
+  state._ovOpen = ''; // Overview: the assessment open in All Your Work ('' = none)
+  state._ovFilter = 'all'; // Overview, All Your Work: all, marked, missing
+  state._ovComp = ''; // Overview, All Your Work: only the work on this competency (section id)
+  state._coreTerm = null; // Learner Profile: the term ordinal whose self-assessments show
+  state._coreEditing = ''; // Learner Profile: the Core Competency being self-assessed
+  state._openTags = new Set(); // competency cards whose evidence drawer is open
+  state._compSort = 'map'; // Competencies tab: 'map' (learning-map order) or 'lowest'
+  state._grGroup = 'category'; // Grades tab: Group By
+  state._grFilter = 'all'; // Grades tab: all, marked or missing
+  state._grClass = false; // Grades tab: show the class average (off by default)
+  state._overrideSelectedLevel = 0;
   var Evidence = StudentEvidence;
   var Overrides = StudentOverrides;
 
@@ -40,22 +67,22 @@ window.PageStudent = (function () {
   /* Another student keeps the open tab, so a teacher can go down the class
      on one tab. */
   function switchStudent(sid) {
-    studentId = sid;
+    state.studentId = sid;
     _shareWithEditStudent();
-    Router.navigate('/student?id=' + sid + '&course=' + activeCourse + '&tab=' + _tab);
+    Router.navigate('/student?id=' + sid + '&course=' + state.activeCourse + '&tab=' + state._tab);
   }
 
   /* ── Override UI ─────────────────────────────────────────── */
   function toggleOverridePanel(secId) {
     Overrides.toggleOverridePanel({
-      activeCourse: activeCourse,
-      studentId: studentId,
+      activeCourse: state.activeCourse,
+      studentId: state.studentId,
       secId: secId,
       setSelectedLevel: function (level) {
-        _overrideSelectedLevel = level;
+        state._overrideSelectedLevel = level;
       },
       getSelectedLevel: function () {
-        return _overrideSelectedLevel;
+        return state._overrideSelectedLevel;
       },
     });
   }
@@ -63,22 +90,22 @@ window.PageStudent = (function () {
   function selectOverrideLevel(level) {
     Overrides.selectOverrideLevel(
       level,
-      _overrideSelectedLevel,
+      state._overrideSelectedLevel,
       function (levelValue) {
-        _overrideSelectedLevel = levelValue;
+        state._overrideSelectedLevel = levelValue;
       },
       function () {
-        return _overrideSelectedLevel;
+        return state._overrideSelectedLevel;
       },
     );
   }
 
   function saveOverride(secId) {
-    Overrides.saveOverride(activeCourse, studentId, secId, _overrideSelectedLevel, render);
+    Overrides.saveOverride(state.activeCourse, state.studentId, secId, state._overrideSelectedLevel, render);
   }
 
   function clearOverride(secId) {
-    Overrides.clearOverride(activeCourse, studentId, secId, render);
+    Overrides.clearOverride(state.activeCourse, state.studentId, secId, render);
   }
 
   function closeOverridePanel(secId) {
@@ -94,8 +121,8 @@ window.PageStudent = (function () {
       row.parentElement.classList.toggle('open', open);
     var tagId = row.dataset.tagid;
     if (tagId) {
-      if (open) _openTags.add(tagId);
-      else _openTags.delete(tagId);
+      if (open) state._openTags.add(tagId);
+      else state._openTags.delete(tagId);
     }
   }
 
@@ -111,26 +138,29 @@ window.PageStudent = (function () {
     if (row) row.classList.toggle('gl-editing', on || !!row.querySelector('.stu-goal-part.is-editing'));
   }
   function editGoal(secId) {
-    document.getElementById('goal-edit-' + secId).style.display = '';
-    document.getElementById('goal-text-' + secId).style.display = 'none';
+    /** @type {HTMLElement} */ (document.getElementById('goal-edit-' + secId)).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('goal-text-' + secId)).style.display = 'none';
     _markEditing('goal-edit-' + secId, true);
-    document.getElementById('goal-input-' + secId).focus();
+    /** @type {HTMLElement} */ (document.getElementById('goal-input-' + secId)).focus();
   }
   function cancelGoalEdit(secId) {
-    document.getElementById('goal-edit-' + secId).style.display = 'none';
-    document.getElementById('goal-text-' + secId).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('goal-edit-' + secId)).style.display = 'none';
+    /** @type {HTMLElement} */ (document.getElementById('goal-text-' + secId)).style.display = '';
     _markEditing('goal-edit-' + secId, false);
     _focusEditButton('editGoal', secId);
   }
   // Back on the + Goal / Edit button the editor came from.
   function _focusEditButton(action, secId) {
-    var btn = document.querySelector('[data-action="' + action + '"][data-secid="' + secId + '"]');
+    var btn = /** @type {HTMLElement | null} */ (
+      document.querySelector('[data-action="' + action + '"][data-secid="' + secId + '"]')
+    );
     if (btn) btn.focus();
   }
   async function saveGoalField(secId) {
-    var text = (document.getElementById('goal-input-' + secId).value || '').trim();
-    var cid = activeCourse;
-    var sid = studentId;
+    // prettier-ignore
+    var text = ((/** @type {HTMLInputElement} */ (document.getElementById('goal-input-' + secId))).value || '').trim();
+    var cid = state.activeCourse;
+    var sid = state.studentId;
     var was = (getGoals(cid)[sid] || {})[secId] || '';
     var wasDate = (typeof getGoalDates === 'function' ? (getGoalDates(cid)[sid] || {})[secId] : null) || null;
     var saving = _writeGoal(cid, sid, secId, text, text ? new Date().toISOString() : null);
@@ -139,7 +169,7 @@ window.PageStudent = (function () {
     if (was && !text && typeof showUndoToast === 'function') {
       showUndoToast('Goal removed', function () {
         _writeGoal(cid, sid, secId, was, wasDate);
-        if (activeCourse === cid && studentId === sid) render();
+        if (state.activeCourse === cid && state.studentId === sid) render();
       });
     }
     await saving;
@@ -150,39 +180,47 @@ window.PageStudent = (function () {
     goals[sid][secId] = text;
     saveGoals(cid, goals);
     if (typeof setGoalDate === 'function') setGoalDate(cid, sid, secId, text ? date : null);
-    if (window.v2 && _isUuid && _isUuid(sid)) return window.v2.saveGoal(sid, secId, text);
+    if (window.v2 && _isUuid && _isUuid(sid))
+      return /** @type {(sid: string, secId: string, text: string) => Promise<unknown>} */ (window.v2.saveGoal)(
+        sid,
+        secId,
+        text,
+      );
     return Promise.resolve();
   }
   function removeGoal(secId) {
-    var box = document.getElementById('goal-input-' + secId);
+    var box = /** @type {HTMLInputElement | null} */ (document.getElementById('goal-input-' + secId));
     if (box) box.value = '';
     return saveGoalField(secId);
   }
 
   /* ── Reflection editing ─────────────────────────────────── */
   function editReflection(secId) {
-    document.getElementById('refl-edit-' + secId).style.display = '';
-    document.getElementById('refl-text-' + secId).style.display = 'none';
+    /** @type {HTMLElement} */ (document.getElementById('refl-edit-' + secId)).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('refl-text-' + secId)).style.display = 'none';
     _markEditing('refl-edit-' + secId, true);
     // Typing goes straight into the box, as it does for + Goal.
-    document.getElementById('refl-input-' + secId).focus();
+    /** @type {HTMLElement} */ (document.getElementById('refl-input-' + secId)).focus();
   }
   function cancelReflEdit(secId) {
-    document.getElementById('refl-edit-' + secId).style.display = 'none';
-    document.getElementById('refl-text-' + secId).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('refl-edit-' + secId)).style.display = 'none';
+    /** @type {HTMLElement} */ (document.getElementById('refl-text-' + secId)).style.display = '';
     _markEditing('refl-edit-' + secId, false);
     _focusEditButton('editReflection', secId);
   }
   async function saveReflField(secId) {
-    var text = (document.getElementById('refl-input-' + secId).value || '').trim();
-    var conf = parseInt(document.getElementById('refl-conf-' + secId).value, 10) || 0;
-    var cid = activeCourse;
+    // prettier-ignore
+    var text = ((/** @type {HTMLInputElement} */ (document.getElementById('refl-input-' + secId))).value || '').trim();
+    var conf = parseInt(/** @type {HTMLInputElement} */ (document.getElementById('refl-conf-' + secId)).value, 10) || 0;
+    var cid = state.activeCourse;
     var reflections = getReflections(cid);
-    if (!reflections[studentId]) reflections[studentId] = {};
-    reflections[studentId][secId] = { confidence: conf, text: text, date: new Date().toISOString() };
+    if (!reflections[state.studentId]) reflections[state.studentId] = {};
+    reflections[state.studentId][secId] = { confidence: conf, text: text, date: new Date().toISOString() };
     saveReflections(cid, reflections);
-    if (window.v2 && _isUuid && _isUuid(studentId)) {
-      await window.v2.saveReflection(studentId, secId, text, conf || null);
+    if (window.v2 && _isUuid && _isUuid(state.studentId)) {
+      await /** @type {(sid: string, secId: string, text: string, conf: number | null) => Promise<unknown>} */ (
+        window.v2.saveReflection
+      )(state.studentId, secId, text, conf || null);
     }
     render();
   }
@@ -195,7 +233,7 @@ window.PageStudent = (function () {
     return StudentEditDialog.closeEditStudent();
   }
   function _shareWithEditStudent() {
-    StudentEditDialog.configure({ activeCourse: activeCourse, studentId: studentId, render: render });
+    StudentEditDialog.configure({ activeCourse: state.activeCourse, studentId: state.studentId, render: render });
   }
 
   /* ── Tabs ───────────────────────────────────────────────── */
@@ -219,7 +257,7 @@ window.PageStudent = (function () {
 
   // The tabs this class shows: Work is drawn by shared/work-wall.js.
   function _shownTabs() {
-    var work = !!window.WorkWall && WorkWall.tabOn(activeCourse);
+    var work = !!window.WorkWall && WorkWall.tabOn(state.activeCourse);
     return TABS.filter(function (t) {
       return t.id !== 'work' || work;
     });
@@ -232,7 +270,7 @@ window.PageStudent = (function () {
   function _shortDay(dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* A level as the class shows it, with its proficiency word unless the
@@ -263,7 +301,7 @@ window.PageStudent = (function () {
   function _compEntries(cid, sec) {
     var tag = sec.tags[0];
     if (!tag) return [];
-    return getTagScores(cid, studentId, tag.id)
+    return getTagScores(cid, state.studentId, tag.id)
       .filter(function (s) {
         return s.score > 0;
       })
@@ -295,9 +333,9 @@ window.PageStudent = (function () {
   function _refreshEvidenceTile() {
     var tile = document.getElementById('stu-tab-evidence');
     if (!tile) return;
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-    var obs = getStudentQuickObs(cid, studentId).filter(function (o) {
+    var obs = getStudentQuickObs(cid, state.studentId).filter(function (o) {
       return CompetencyEvidence._helpers.obsInTerm(o, term);
     });
     var stat = tile.querySelector('.stu-tab-stat');
@@ -313,12 +351,12 @@ window.PageStudent = (function () {
     var out = {};
     // The Missing count only (the Overview's own list, without its grades).
     var nMiss = ctx.assessments.filter(function (a) {
-      return countsTowardGrades(cid, a) && ctx.statuses[studentId + ':' + a.id] === 'NS';
+      return countsTowardGrades(cid, a) && ctx.statuses[state.studentId + ':' + a.id] === 'NS';
     }).length;
     out.overview = nMiss ? { badge: nMiss + ' Missing', tone: 'miss' } : { stat: '0 Missing' };
     var profs = ctx.sections
       .map(function (sec) {
-        return getSectionProficiency(cid, studentId, sec.id);
+        return getSectionProficiency(cid, state.studentId, sec.id);
       })
       .filter(function (v) {
         return v > 0;
@@ -334,11 +372,11 @@ window.PageStudent = (function () {
           : atProf + ' of ' + ctx.sections.length + ' Proficient',
     };
     out.grades = { stat: _plural(ctx.assessments.length, 'Piece', 'Pieces') };
-    if (window.WorkWall && WorkWall.tabOn(cid)) out.work = WorkWall.tabSummary(cid, studentId);
+    if (window.WorkWall && WorkWall.tabOn(cid)) out.work = WorkWall.tabSummary(cid, state.studentId);
     out.evidence = _evidenceSummary(ctx.obs);
     // The Learner Profile: goals set (the student's own and the competency
     // goals), or the feedback reflections once there are any (S10-F4).
-    var goals = getGoals(cid)[studentId] || {};
+    var goals = getGoals(cid)[state.studentId] || {};
     var goalCount =
       LearnerProfile.goalCount(ctx.voice) +
       ctx.sections.filter(function (sec) {
@@ -346,7 +384,7 @@ window.PageStudent = (function () {
       }).length;
     out.profile = { stat: _plural(goalCount, 'Goal', 'Goals') };
     // The Learner Profile's own feedback when it is the tab drawn; the two counts otherwise.
-    var fb = _tab === 'profile' ? _feedbackOf(ctx) : LearnerProfile.feedbackCounts(cid, studentId);
+    var fb = state._tab === 'profile' ? _feedbackOf(ctx) : LearnerProfile.feedbackCounts(cid, state.studentId);
     if (fb && fb.count) out.profile = { stat: _plural(fb.count, 'Reflection', 'Reflections') };
     if (fb && fb.waiting) out.profile = { badge: fb.waiting + ' to Answer', tone: 'todo' };
     return out;
@@ -357,7 +395,7 @@ window.PageStudent = (function () {
       '<div class="stu-tabs" role="tablist" aria-label="Student details">' +
       TABS.map(function (t) {
         if (!sums[t.id]) return ''; // Work, while the class has it off
-        var on = t.id === _tab;
+        var on = t.id === state._tab;
         var sm = sums[t.id];
         return (
           '<button type="button" role="tab" class="stu-tab' +
@@ -403,12 +441,12 @@ window.PageStudent = (function () {
     if (ctx.ov) return ctx.ov;
     var cid = ctx.cid;
     var letterOnly = courseGradeMode(cid) === 'letter';
-    var overall = getOverallProficiency(cid, studentId);
+    var overall = getOverallProficiency(cid, state.studentId);
     var cellOf = {};
     ctx.cells.forEach(function (c) {
       cellOf[c.a.id] = c.cell;
     });
-    var o = StudentOutlook.model(cid, studentId, ctx.assessments, cellOf);
+    var o = StudentOutlook.model(cid, state.studentId, ctx.assessments, cellOf);
     var lg = o.lg;
     var hasPct = !!(lg && lg.R != null);
     var now = { hasPct: hasPct, lg: lg, level: overall, showLevel: !letterOnly && overall > 0 };
@@ -514,7 +552,7 @@ window.PageStudent = (function () {
 
   // The feedback on one piece, to read at a glance (teacher/student-overview.js).
   function _ovFbHtml(ov, a) {
-    return window.StudentOverview ? StudentOverview.feedbackHtml(ov.cid, studentId, a, ov.statusOf(a)) : '';
+    return window.StudentOverview ? StudentOverview.feedbackHtml(ov.cid, state.studentId, a, ov.statusOf(a)) : '';
   }
 
   /* The model for the picture of the grade (teacher/student-overview.js):
@@ -531,7 +569,7 @@ window.PageStudent = (function () {
     var items = function (sections) {
       return sections.map(function (sec) {
         var tag = sec.tags[0];
-        var v = getSectionProficiency(cid, studentId, sec.id);
+        var v = getSectionProficiency(cid, state.studentId, sec.id);
         var es = _compEntries(cid, sec);
         var aids = [];
         es.forEach(function (e) {
@@ -584,7 +622,7 @@ window.PageStudent = (function () {
     });
     var days = Object.keys(byDay).sort();
     if (days.length && days[days.length - 1] < today) days.push(today);
-    var points = gradeOverYear(cid, studentId, days)
+    var points = gradeOverYear(cid, state.studentId, days)
       .filter(function (h) {
         return h.value != null;
       })
@@ -611,7 +649,7 @@ window.PageStudent = (function () {
       levelNames: { 1: levelWord(cid, 1), 2: levelWord(cid, 2), 3: levelWord(cid, 3), 4: levelWord(cid, 4) },
       bands: BC_LETTER_BANDS,
       comps: { items: list, counts: split, scored: scored, total: total },
-      compFilter: _ovComp,
+      compFilter: state._ovComp,
     };
   }
 
@@ -634,7 +672,7 @@ window.PageStudent = (function () {
     var st = ov.statusOf(a);
     var sc = _ovScore(ov, a);
     var fb = _ovFbHtml(ov, a);
-    var work = st !== 'NS' && window.WorkWall ? WorkWall.pieceHtml(cid, studentId, a.id) : '';
+    var work = st !== 'NS' && window.WorkWall ? WorkWall.pieceHtml(cid, state.studentId, a.id) : '';
     var gain = st === 'NS' && ov.proj && ov.gains[a.id] > 0 ? ov.gains[a.id] : 0;
     var task = st === 'NS' && a.description ? '<p class="stu-ov-task">' + esc(a.description) + '</p>' : '';
     var cat = showsCategoryBadge(cid, a) ? _assessmentCategoryLabel(cid, a) : '';
@@ -665,7 +703,7 @@ window.PageStudent = (function () {
       '&open=' +
       a.id +
       '&student=' +
-      studentId +
+      state.studentId +
       '">' +
       (st === 'NS' ? 'Enter a Score' : 'Open in Assignments') +
       '</a><span class="stu-ov-row-score' +
@@ -746,7 +784,7 @@ window.PageStudent = (function () {
       '<div class="stu-ov-open"><div class="stu-ov-open-cols"><div class="stu-ov-open-main">' +
       (left || '<div class="stu-ov-sub">No comment or rubric on this one yet.</div>') +
       '</div>' +
-      (window.WorkWall ? WorkWall.pieceHtml(cid, studentId, a.id) : '') +
+      (window.WorkWall ? WorkWall.pieceHtml(cid, state.studentId, a.id) : '') +
       factsHtml +
       // What only the teacher acts on, marked as theirs.
       '</div><div class="stu-ov-teacher"><span class="stu-ov-only">' +
@@ -756,7 +794,7 @@ window.PageStudent = (function () {
       '&open=' +
       a.id +
       '&student=' +
-      studentId +
+      state.studentId +
       '">' +
       (st === 'NS' ? 'Enter a Score in Assignments' : 'Open in Assignments') +
       '</a></div></div>'
@@ -767,7 +805,7 @@ window.PageStudent = (function () {
      Overview's All Your Work and the Grades tab share it. */
   function _ovRowHtml(ov, ctx, a) {
     var st = ov.statusOf(a);
-    var open = _ovOpen === a.id;
+    var open = state._ovOpen === a.id;
     var sc = _ovScore(ov, a);
     var pill = _ovPill(st);
     return (
@@ -800,9 +838,9 @@ window.PageStudent = (function () {
 
   function _ovAllHtml(ov, ctx, pic) {
     // A competency picked on Your Competencies narrows the list to its work.
-    var comp = null;
+    var comp = /** @type {{ id: string, name: string, aids: string[] } | null} */ (null);
     pic.comps.items.forEach(function (it) {
-      if (it.id === _ovComp) comp = it;
+      if (it.id === state._ovComp) comp = it;
     });
     var list = ctx.assessments
       .slice()
@@ -812,8 +850,8 @@ window.PageStudent = (function () {
       .filter(function (a) {
         var st = ov.statusOf(a);
         if (comp && comp.aids.indexOf(a.id) < 0) return false;
-        if (_ovFilter === 'missing') return st === 'NS';
-        if (_ovFilter === 'marked') {
+        if (state._ovFilter === 'missing') return st === 'NS';
+        if (state._ovFilter === 'marked') {
           var c = ov.cellOf[a.id];
           return st !== 'NS' && st !== 'EXC' && c && c.kind !== 'none';
         }
@@ -828,7 +866,7 @@ window.PageStudent = (function () {
         ['missing', 'Missing'],
       ]
         .map(function (f) {
-          var on = _ovFilter === f[0];
+          var on = state._ovFilter === f[0];
           return (
             '<button type="button" class="stu-ov-chip" data-action="stuOvFilter" data-filter="' +
             f[0] +
@@ -977,8 +1015,8 @@ window.PageStudent = (function () {
   function _compRowHtml(ctx, sec) {
     var cid = ctx.cid;
     var tag = sec.tags[0];
-    var sp = getSectionProficiency(cid, studentId, sec.id);
-    var override = getSectionOverride(cid, studentId, sec.id);
+    var sp = getSectionProficiency(cid, state.studentId, sec.id);
+    var override = getSectionOverride(cid, state.studentId, sec.id);
     var entries = _compEntries(cid, sec);
     var tr = _cpTrend(cid, entries);
     if (!tag) {
@@ -993,8 +1031,8 @@ window.PageStudent = (function () {
       );
     }
     var drawerId = 'ced-' + sec.id;
-    var open = _openTags.has(tag.id);
-    var ev = CompetencyEvidence.evidenceFor(cid, studentId, tag.id); // once; a closed drawer is built when it opens
+    var open = state._openTags.has(tag.id);
+    var ev = CompetencyEvidence.evidenceFor(cid, state.studentId, tag.id); // once; a closed drawer is built when it opens
     var sub = tag.ican || (tag.label && tag.label !== sec.name ? tag.label : '');
     return (
       '<div class="stu-comp' +
@@ -1027,13 +1065,17 @@ window.PageStudent = (function () {
       esc(tr.text) +
       '</span>' +
       '<span class="stu-cp-ev dash-tag-evidence">' +
-      esc(CompetencyEvidence.rowCount(cid, studentId, tag.id, ev)) +
+      esc(CompetencyEvidence.rowCount(cid, state.studentId, tag.id, ev)) +
       '</span>' +
       '<span class="dash-tag-chevron" aria-hidden="true">&#9654;</span>' +
       '</button>' +
       _compNowHtml(cid, tag, sp) +
       _compWhereHtml(ctx, entries) +
-      CompetencyEvidence.drawerHtml(cid, studentId, sec, tag, drawerId, { later: !open, ev: ev, map: ctx.assessMap }) +
+      CompetencyEvidence.drawerHtml(cid, state.studentId, sec, tag, drawerId, {
+        later: !open,
+        ev: ev,
+        map: ctx.assessMap,
+      }) +
       _cpFactsHtml(ctx, sec, sp, entries, tr, override) +
       '<div class="stu-comp-override">' +
       '<button type="button" class="override-btn' +
@@ -1081,17 +1123,17 @@ window.PageStudent = (function () {
      level above. The level word follows the class's grading style
      (levelWord: none in a Letter class). A bank competency's wording loads
      the first time, and the page draws again once it is here. */
-  var _bankAsked = false;
+  state._bankAsked = false;
   function _compNowHtml(cid, tag, sp) {
     if (!(sp > 0) || !window.CompetencyWording) return '';
     var l = CompetencyWording.lines(tag, Math.max(1, Math.min(4, roundLevel(sp))));
     if (!l || (!l.descriptor && !l.next)) return '';
-    if (!l.ready && !_bankAsked && window.RubricPrint && RubricPrint.loadBankLevels) {
-      _bankAsked = true;
+    if (!l.ready && !state._bankAsked && window.RubricPrint && RubricPrint.loadBankLevels) {
+      state._bankAsked = true;
       RubricPrint.loadBankLevels().then(function (ok) {
         // Offline: ask again on the next draw.
-        if (!ok) _bankAsked = false;
-        else if (activeCourse === cid) _refreshNowHeaders(cid);
+        if (!ok) state._bankAsked = false;
+        else if (state.activeCourse === cid) _refreshNowHeaders(cid);
       });
     }
     var word = levelWord(cid, sp);
@@ -1109,14 +1151,14 @@ window.PageStudent = (function () {
      the page keeps its scroll and focus. */
   function _refreshNowHeaders(cid) {
     document.querySelectorAll('.stu-comp-row[data-tagid]').forEach(function (row) {
-      var tag = getTagById(cid, row.dataset.tagid);
+      var tag = getTagById(cid, /** @type {HTMLElement} */ (row).dataset.tagid);
       var sec = tag && getSectionForTag(cid, tag.id);
       if (!sec) return;
       var old =
         row.nextElementSibling && row.nextElementSibling.classList.contains('stu-comp-now')
           ? row.nextElementSibling
           : null;
-      var html = _compNowHtml(cid, tag, getSectionProficiency(cid, studentId, sec.id));
+      var html = _compNowHtml(cid, tag, getSectionProficiency(cid, state.studentId, sec.id));
       if (old) old.remove();
       // html-safe: _compNowHtml escapes the level word, descriptor and step
       if (html) row.insertAdjacentHTML('afterend', html);
@@ -1139,7 +1181,7 @@ window.PageStudent = (function () {
         return r.v != null;
       })
       .sort(function (x, y) {
-        return y.v - x.v;
+        return /** @type {number} */ (y.v) - /** @type {number} */ (x.v);
       });
     if (rows.length < 2) return '';
     var html = '<div class="stu-comp-where"><div class="stu-comp-where-title">Where It Shows</div>';
@@ -1179,7 +1221,7 @@ window.PageStudent = (function () {
     var cid = ctx.cid;
     var scored = [];
     ctx.sections.forEach(function (sec) {
-      var v = getSectionProficiency(cid, studentId, sec.id);
+      var v = getSectionProficiency(cid, state.studentId, sec.id);
       if (!(v > 0)) return;
       var entries = _compEntries(cid, sec);
       var enough = _cpTrend(cid, entries).dir !== 'none';
@@ -1240,7 +1282,7 @@ window.PageStudent = (function () {
       '<div class="seg seg-sm stu-cp-sort" role="radiogroup" aria-labelledby="stu-cp-sort-label">' +
       sorts
         .map(function (s) {
-          var on = _compSort === s[0];
+          var on = state._compSort === s[0];
           return (
             '<button type="button" class="seg-btn' +
             (on ? ' active' : '') +
@@ -1261,10 +1303,10 @@ window.PageStudent = (function () {
       '<div class="stu-cp-list"><div class="stu-cp-colhead" aria-hidden="true"><span>Competency</span>' +
       '<span class="stu-cp-colscale"><span>1</span><span>2</span><span>3</span><span>4</span></span>' +
       '<span>Level</span><span class="stu-cp-ringkey"><i></i>Since the Start</span><span>Evidence</span><span></span></div>';
-    if (_compSort === 'lowest') {
+    if (state._compSort === 'lowest') {
       ctx.sections
         .map(function (sec, i) {
-          return { sec: sec, i: i, v: getSectionProficiency(cid, studentId, sec.id) || 0 };
+          return { sec: sec, i: i, v: getSectionProficiency(cid, state.studentId, sec.id) || 0 };
         })
         .sort(function (x, y) {
           // Not yet assessed last; otherwise lowest first, map order on a tie.
@@ -1289,7 +1331,7 @@ window.PageStudent = (function () {
           esc(gi.group.name) +
           (note ? '<span class="stu-group-note">' + esc(note) + '</span>' : '') +
           '</span>' +
-          _levelPill(cid, getGroupProficiency(cid, studentId, gi.group.id)) +
+          _levelPill(cid, getGroupProficiency(cid, state.studentId, gi.group.id)) +
           '</h3>';
         gi.sections.forEach(function (sec) {
           html += _compRowHtml(ctx, sec);
@@ -1327,7 +1369,7 @@ window.PageStudent = (function () {
 
   function _dayNum(date) {
     var d = new Date(String(date || '').slice(0, 10) + 'T00:00:00');
-    return isNaN(d) ? null : Math.round(d.getTime() / 864e5);
+    return isNaN(d.getTime()) ? null : Math.round(d.getTime() / 864e5);
   }
 
   /* ── Grades (redesign R4) ─────────────────────────────────
@@ -1348,8 +1390,8 @@ window.PageStudent = (function () {
   function _grFiltered(ov, list) {
     return list.filter(function (a) {
       var st = ov.statusOf(a);
-      if (_grFilter === 'missing') return st === 'NS';
-      if (_grFilter === 'marked') {
+      if (state._grFilter === 'missing') return st === 'NS';
+      if (state._grFilter === 'marked') {
         var c = ov.cellOf[a.id];
         return st !== 'NS' && st !== 'EXC' && c && c.kind !== 'none';
       }
@@ -1365,7 +1407,7 @@ window.PageStudent = (function () {
 
   function _grCourseHtml(ctx) {
     var cid = ctx.cid;
-    var summary = studentGradeSummary(cid, studentId);
+    var summary = studentGradeSummary(cid, state.studentId);
     var cats = _assessGroups(cid, ctx.assessments, 'category').filter(function (g) {
       return !!g.key && g.category && Number(g.category.weight || 0) > 0;
     });
@@ -1374,13 +1416,13 @@ window.PageStudent = (function () {
       '<div class="stu-gr-course-v">' +
       (courseGradeMode(cid) === 'letter'
         ? _gradePill(summary)
-        : _levelPill(cid, getOverallProficiency(cid, studentId))) +
+        : _levelPill(cid, getOverallProficiency(cid, state.studentId))) +
       '</div></div>';
     if (!cats.length) return html + '</div>';
     var label = [];
     html += '<div class="stu-gr-bar">';
     cats.forEach(function (g) {
-      var mine = assessmentGroupGrade(cid, studentId, g.assessments, _groupCalcMode(g));
+      var mine = assessmentGroupGrade(cid, state.studentId, g.assessments, _groupCalcMode(g));
       var w = Number(g.category.weight || 0);
       var fill = mine ? (mine.pct != null ? mine.pct : mine.prof != null ? (mine.prof / 4) * 100 : 0) : 0;
       label.push(g.name + ' ' + (mine ? mine.text : 'not yet graded') + ', ' + w + '% of the grade');
@@ -1426,7 +1468,7 @@ window.PageStudent = (function () {
       '<div class="stu-gr-controls"><span class="stu-gr-label" id="stu-gr-group-label">Group By</span>' +
       '<div class="seg seg-sm" role="radiogroup" aria-labelledby="stu-gr-group-label">' +
       GR_GROUPS.map(function (g) {
-        var on = _grGroup === g.id;
+        var on = state._grGroup === g.id;
         return (
           '<button type="button" class="seg-btn' +
           (on ? ' active' : '') +
@@ -1451,7 +1493,7 @@ window.PageStudent = (function () {
             '<button type="button" class="stu-ov-chip" data-action="stuGrFilter" data-filter="' +
             f[0] +
             '" aria-pressed="' +
-            (_grFilter === f[0]) +
+            (state._grFilter === f[0]) +
             '">' +
             f[1] +
             ' <span class="stu-gr-count">' +
@@ -1462,7 +1504,7 @@ window.PageStudent = (function () {
         .join('') +
       '</div><span class="stu-gr-grow"></span>' +
       '<label class="stu-gr-classavg"><input type="checkbox" data-action="stuGrClass"' +
-      (_grClass ? ' checked' : '') +
+      (state._grClass ? ' checked' : '') +
       '> Show Class Average</label></div>'
     );
   }
@@ -1483,7 +1525,7 @@ window.PageStudent = (function () {
 
   function _grGroupsHtml(ov, ctx) {
     var cid = ctx.cid;
-    if (_grGroup === 'date') {
+    if (state._grGroup === 'date') {
       var months = [];
       var byKey = {};
       _grNewestFirst(_grFiltered(ov, ctx.assessments)).forEach(function (a) {
@@ -1491,7 +1533,8 @@ window.PageStudent = (function () {
         if (!byKey[key]) {
           var d = key ? new Date(key + '-01T00:00:00') : null;
           byKey[key] = {
-            name: d && !isNaN(d) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
+            name:
+              d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
             list: [],
           };
           months.push(byKey[key]);
@@ -1511,17 +1554,17 @@ window.PageStudent = (function () {
         })
         .join('');
     }
-    var groups = _assessGroups(cid, ctx.assessments, _grGroup).filter(function (g) {
+    var groups = _assessGroups(cid, ctx.assessments, state._grGroup).filter(function (g) {
       // The Rubric view shows each rubric's table; work with no rubric has none.
-      return _grGroup !== 'rubric' || !!g.rubric;
+      return state._grGroup !== 'rubric' || !!g.rubric;
     });
     if (!groups.length)
       return (
         '<div class="stu-gr-none">' +
-        (_grGroup === 'rubric' ? 'No work uses a rubric yet.' : 'No assessments yet.') +
+        (state._grGroup === 'rubric' ? 'No work uses a rubric yet.' : 'No assessments yet.') +
         '</div>'
       );
-    if (_grGroup === 'rubric')
+    if (state._grGroup === 'rubric')
       return groups
         .map(function (g) {
           return (
@@ -1535,7 +1578,7 @@ window.PageStudent = (function () {
         .join('');
     return groups
       .map(function (g) {
-        var mine = assessmentGroupGrade(cid, studentId, g.assessments, _groupCalcMode(g));
+        var mine = assessmentGroupGrade(cid, state.studentId, g.assessments, _groupCalcMode(g));
         var missing = g.assessments.filter(function (a) {
           return ov.statusOf(a) === 'NS';
         }).length;
@@ -1549,7 +1592,7 @@ window.PageStudent = (function () {
             : '') +
           (missing ? ' · <span class="stu-gr-miss">' + esc(missing + ' missing') + '</span>' : '') +
           '</div></div>' +
-          (_grClass ? _grClassHtml(cid, g) : '') +
+          (state._grClass ? _grClassHtml(cid, g) : '') +
           _gradePill(mine) +
           '</div>' +
           _grRowsHtml(ov, ctx, g.assessments) +
@@ -1633,7 +1676,7 @@ window.PageStudent = (function () {
     html += '<span role="columnheader" class="stu-rt-right">Average</span></div>';
     (g.rubric.criteria || []).filter(Boolean).forEach(function (crit) {
       var vals = list.map(function (a) {
-        return rubricCriterionLevel(cid, studentId, a, crit);
+        return rubricCriterionLevel(cid, state.studentId, a, crit);
       });
       var points = [];
       vals.forEach(function (v, i) {
@@ -1790,7 +1833,7 @@ window.PageStudent = (function () {
   function _voiceModel(cid) {
     if (typeof StudentVoice === 'undefined') return _EMPTY_VOICE;
     var redraw = function (loadedCid) {
-      if (loadedCid === activeCourse) render();
+      if (loadedCid === state.activeCourse) render();
     };
     if (!StudentVoice.loaded(cid)) {
       StudentVoice.load(cid, redraw);
@@ -1799,7 +1842,7 @@ window.PageStudent = (function () {
       // Answers sent since the last read show when the page opens again:
       // redrawn only when this student's answers changed, and never under
       // a box being typed in.
-      var sid = studentId;
+      var sid = state.studentId;
       var sig = function () {
         return StudentVoice.entries(cid, sid)
           .map(function (e) {
@@ -1809,18 +1852,18 @@ window.PageStudent = (function () {
       };
       var was = sig();
       StudentVoice.refreshIfStale(cid, VOICE_FRESH_MS, function (loadedCid) {
-        if (loadedCid !== activeCourse || sid !== studentId || sig() === was) return;
+        if (loadedCid !== state.activeCourse || sid !== state.studentId || sig() === was) return;
         var a = document.activeElement;
         if (a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) return;
         render();
       });
     }
-    return StudentVoice.profile(StudentVoice.entries(cid, studentId));
+    return StudentVoice.profile(StudentVoice.entries(cid, state.studentId));
   }
 
   // Reflect on Feedback as the Learner Profile shows it, once a draw (null while it is off).
   function _feedbackOf(ctx) {
-    if (!('fb' in ctx)) ctx.fb = LearnerProfile.feedbackOf(ctx.cid, studentId);
+    if (!('fb' in ctx)) ctx.fb = LearnerProfile.feedbackOf(ctx.cid, state.studentId);
     return ctx.fb;
   }
 
@@ -1893,9 +1936,9 @@ window.PageStudent = (function () {
   function _compGoalsHtml(ctx, showEmpty) {
     var cid = ctx.cid;
     var first = displayNameFirst(ctx.student);
-    var goals = getGoals(cid)[studentId] || {};
-    var reflections = getReflections(cid)[studentId] || {};
-    var dates = (typeof getGoalDates === 'function' ? getGoalDates(cid)[studentId] : null) || {};
+    var goals = getGoals(cid)[state.studentId] || {};
+    var reflections = getReflections(cid)[state.studentId] || {};
+    var dates = (typeof getGoalDates === 'function' ? getGoalDates(cid)[state.studentId] : null) || {};
     var full = [];
     var rest = [];
     ctx.sections.forEach(function (sec) {
@@ -1912,7 +1955,7 @@ window.PageStudent = (function () {
         '<div class="gl-card lp2-goal lp2-compgoal"><div class="gl-top"><div class="gl-title">' +
         esc(sec.name) +
         '</div>' +
-        _levelPill(cid, getSectionProficiency(cid, studentId, sec.id)) +
+        _levelPill(cid, getSectionProficiency(cid, state.studentId, sec.id)) +
         '</div><div class="gl-pair"><div id="goal-' +
         sec.id +
         '">' +
@@ -1970,7 +2013,7 @@ window.PageStudent = (function () {
           '<div class="gl-row"><strong>' +
           esc(sec.name) +
           '</strong>' +
-          _levelPill(cid, getSectionProficiency(cid, studentId, sec.id)) +
+          _levelPill(cid, getSectionProficiency(cid, state.studentId, sec.id)) +
           '<span class="gl-adds">' +
           _goalBlockHtml(ctx, sec, '', null, true) +
           _reflBlockHtml(ctx, sec, {}, true) +
@@ -2007,13 +2050,13 @@ window.PageStudent = (function () {
   function _calibrationHtml(ctx) {
     var cid = ctx.cid;
     var first = displayNameFirst(ctx.student);
-    var mine = getReflections(cid)[studentId] || {};
+    var mine = getReflections(cid)[state.studentId] || {};
     var rows = [];
     ctx.sections.forEach(function (sec) {
       var r = mine[sec.id];
       var self = r && Number(r.confidence);
       if (!(self >= 1 && self <= 4)) return;
-      var v = getSectionProficiency(cid, studentId, sec.id);
+      var v = getSectionProficiency(cid, state.studentId, sec.id);
       var teach = v > 0 ? Math.max(1, Math.min(4, roundLevel(v))) : 0;
       var d = teach ? self - teach : 0;
       rows.push({
@@ -2045,7 +2088,7 @@ window.PageStudent = (function () {
       var r = mine[sec.id];
       var self = r && Number(r.confidence);
       if (self >= 1 && self <= 4) return;
-      unrated.push({ sec: sec, v: getSectionProficiency(cid, studentId, sec.id) });
+      unrated.push({ sec: sec, v: getSectionProficiency(cid, state.studentId, sec.id) });
     });
     html +=
       '<div class="lp-calib" role="table" aria-label="' +
@@ -2246,7 +2289,7 @@ window.PageStudent = (function () {
     var course = COURSES[cid] || {};
     var first = displayNameFirst(ctx.student);
     var model = ctx.voice;
-    var goals = getGoals(cid)[studentId] || {};
+    var goals = getGoals(cid)[state.studentId] || {};
     var block = typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : '';
     var o = {
       cid: cid,
@@ -2257,7 +2300,7 @@ window.PageStudent = (function () {
       grade: course.gradeLevel || '',
       pronouns: ctx.student.pronouns || '',
       courseName: course.name || 'Course',
-      compRefl: LearnerProfile.compReflections(cid, studentId, ctx.sections),
+      compRefl: LearnerProfile.compReflections(cid, state.studentId, ctx.sections),
       aboutOn:
         typeof Questionnaires !== 'undefined' &&
         Questionnaires.list(cid).some(function (q) {
@@ -2300,16 +2343,16 @@ window.PageStudent = (function () {
      only. Closing it draws the profile again, so an answered question
      clears here, if this student's Learner Profile is still the page shown. */
   function _answerInGrader(aid) {
-    var cid = activeCourse;
-    var sid = studentId;
+    var cid = state.activeCourse;
+    var sid = state.studentId;
     if (!aid || !window.PageAssignments || !PageAssignments.openGrader) return;
     PageAssignments.openGrader(cid, aid, sid, {
       studentIds: [sid],
       onClose: function () {
         if (
-          activeCourse === cid &&
-          studentId === sid &&
-          _tab === 'profile' &&
+          state.activeCourse === cid &&
+          state.studentId === sid &&
+          state._tab === 'profile' &&
           document.querySelector('#main .lp-layout')
         )
           render();
@@ -2318,24 +2361,26 @@ window.PageStudent = (function () {
   }
 
   function _saveCoreSelf(coreId, clear) {
-    var picked = document.querySelector('input[name="core-level-' + coreId + '"]:checked');
-    var text = document.getElementById('core-text-' + coreId);
-    var goal = document.getElementById('core-goal-' + coreId);
+    var picked = /** @type {HTMLInputElement | null} */ (
+      document.querySelector('input[name="core-level-' + coreId + '"]:checked')
+    );
+    var text = /** @type {HTMLInputElement | null} */ (document.getElementById('core-text-' + coreId));
+    var goal = /** @type {HTMLInputElement | null} */ (document.getElementById('core-goal-' + coreId));
     var tk = coreSelfTerm(
-      activeCourse,
-      _coreTerm,
-      typeof getActiveTerm === 'function' ? getActiveTerm(activeCourse) : null,
+      state.activeCourse,
+      state._coreTerm,
+      typeof getActiveTerm === 'function' ? getActiveTerm(state.activeCourse) : null,
     );
     saveCoreSelfAssessment(
-      activeCourse,
-      studentId,
+      state.activeCourse,
+      state.studentId,
       tk.key,
       coreId,
       clear
         ? null
         : { level: picked ? Number(picked.value) : null, text: text ? text.value : '', goal: goal ? goal.value : '' },
     );
-    _coreEditing = '';
+    state._coreEditing = '';
     render();
   }
 
@@ -2350,13 +2395,16 @@ window.PageStudent = (function () {
     var first = displayNameFirst(ctx.student);
     // The term picked here, else the term in view, else today's
     // (shared/core-self.js; the dashboard's Core Competencies card reads the same).
-    var tk = coreSelfTerm(cid, _coreTerm, ctx.term);
-    var mine = ((typeof getCoreSelf === 'function' ? getCoreSelf(cid)[studentId] : null) || {})[tk.key] || {};
+    var tk = coreSelfTerm(cid, state._coreTerm, ctx.term);
+    var mine = ((typeof getCoreSelf === 'function' ? getCoreSelf(cid)[state.studentId] : null) || {})[tk.key] || {};
     // What the student gave in that term's questionnaire, where you haven't
     // entered anything yourself.
     var theirs =
-      tk.pick && typeof StudentVoice !== 'undefined' && StudentVoice.coreSelf && StudentVoice.loaded(cid)
-        ? StudentVoice.coreSelf(StudentVoice.entries(cid, studentId), tk.pick.ordinal)
+      tk.pick &&
+      typeof StudentVoice !== 'undefined' &&
+      typeof StudentVoice.coreSelf === 'function' &&
+      StudentVoice.loaded(cid)
+        ? StudentVoice.coreSelf(StudentVoice.entries(cid, state.studentId), tk.pick.ordinal)
         : {};
     // Scored work tagged with each Core Competency: evidence to point to.
     var tally = {};
@@ -2422,7 +2470,7 @@ window.PageStudent = (function () {
         '<span>Work to Point To</span></div>';
       CORE_COMPETENCIES.forEach(function (cc) {
         var e = mine[cc.id] || theirs[cc.id];
-        var editing = _coreEditing === cc.id;
+        var editing = state._coreEditing === cc.id;
         var n = tally[cc.id] || 0;
         html +=
           '<div class="stu-core-trow lp2-core-item"><div class="lp2-core-row"><span class="stu-core-cname"><strong>' +
@@ -2484,7 +2532,7 @@ window.PageStudent = (function () {
       '’s Goal</span><span>Work to Point To</span></div>';
     CORE_COMPETENCIES.forEach(function (cc) {
       var e = mine[cc.id] || theirs[cc.id];
-      var editing = _coreEditing === cc.id;
+      var editing = state._coreEditing === cc.id;
       var n = tally[cc.id] || 0;
       html +=
         '<div class="stu-core-trow"><span class="stu-core-cname"><strong>' +
@@ -2610,15 +2658,20 @@ window.PageStudent = (function () {
      place: navigating would re-render the page. */
   function _syncTabToUrl() {
     Router.setUrl(
-      '/student?id=' + encodeURIComponent(studentId) + '&course=' + encodeURIComponent(activeCourse) + '&tab=' + _tab,
+      '/student?id=' +
+        encodeURIComponent(state.studentId) +
+        '&course=' +
+        encodeURIComponent(state.activeCourse) +
+        '&tab=' +
+        state._tab,
     );
   }
 
   /* The students in the sidebar's order (sorted once a draw), and this one's neighbours as ‹ and ›. */
   function _stepButtonsHtml() {
-    var list = sortStudents(getStudents(activeCourse), 'lastName');
+    var list = sortStudents(getStudents(state.activeCourse), 'lastName');
     var i = list.findIndex(function (s) {
-      return s.id === studentId;
+      return s.id === state.studentId;
     });
     return _stepButtonHtml('prev', i > 0 ? list[i - 1] : null) + _stepButtonHtml('next', i >= 0 ? list[i + 1] : null);
   }
@@ -2640,7 +2693,7 @@ window.PageStudent = (function () {
 
   function setTab(id) {
     if (!_isTab(id)) return;
-    _tab = id;
+    state._tab = id;
     try {
       localStorage.setItem(TAB_KEY, id);
     } catch (e) {
@@ -2654,15 +2707,15 @@ window.PageStudent = (function () {
 
   /* ── Main render ────────────────────────────────────────── */
   function render() {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var course = COURSES[cid];
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid); // read now and then, as Assignments does
     var students = getStudents(cid);
     var student = students.find(function (s) {
-      return s.id === studentId;
+      return s.id === state.studentId;
     });
     if (!student) {
-      document.getElementById('main').innerHTML =
+      /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML =
         '<div style="text-align:center;padding:60px 20px">' +
         '<div style="font-size:2rem;margin-bottom:12px;opacity:0.5">?</div>' +
         '<div style="font-weight:600;font-size:1.1rem;margin-bottom:6px">Student not found</div>' +
@@ -2672,7 +2725,7 @@ window.PageStudent = (function () {
     }
 
     // Send Work turned off while the Work tab was open.
-    if (!_isTab(_tab)) _tab = 'overview';
+    if (!_isTab(state._tab)) state._tab = 'overview';
     // Every grade on this page is the year so far (Colin, 2026-11-03).
     if (typeof setActiveTerm === 'function') setActiveTerm(cid, null);
     var sections = getSections(cid);
@@ -2681,7 +2734,7 @@ window.PageStudent = (function () {
     assessments.forEach(function (a) {
       assessMap[a.id] = a;
     });
-    var allScores = getScores(cid)[studentId] || [];
+    var allScores = getScores(cid)[state.studentId] || [];
     var statuses = getAssignmentStatuses(cid);
 
     var html =
@@ -2698,9 +2751,9 @@ window.PageStudent = (function () {
     html += '<div class="student-scroll"><div style="padding:12px 12px 20px">';
 
     // ── Header ──
-    html += renderStudentHeader(cid, studentId, {
+    html += renderStudentHeader(cid, state.studentId, {
       buttonLabel: 'Write Comments',
-      buttonHref: '/reports?course=' + cid + '&tab=questionnaire&student=' + studentId,
+      buttonHref: '/reports?course=' + cid + '&tab=questionnaire&student=' + state.studentId,
     });
 
     // ── Tabs ──
@@ -2724,27 +2777,27 @@ window.PageStudent = (function () {
       allScores: allScores,
       statuses: statuses,
       term: term,
-      obs: getStudentQuickObs(cid, studentId).filter(function (o) {
+      obs: getStudentQuickObs(cid, state.studentId).filter(function (o) {
         return CompetencyEvidence._helpers.obsInTerm(o, term);
       }),
       cells: termAssessments.map(function (a) {
-        return { a: a, cell: assessmentCellValue(cid, studentId, a) };
+        return { a: a, cell: assessmentCellValue(cid, state.studentId, a) };
       }),
       voice: _voiceModel(cid), // the tab's count and the Learner Profile both read it
     };
     html += _tabBarHtml(_tabSummaries(ctx));
     // Grade Breakdown's sections are cards of their own on the page.
-    html += '<div class="stu-panel' + '" id="stu-panel" role="tabpanel" aria-labelledby="stu-tab-' + _tab + '">';
-    if (_tab === 'overview') html += _overviewTabHtml(ctx);
-    else if (_tab === 'grades') html += _gradesTabHtml(ctx);
-    else if (_tab === 'work') html += WorkWall.tabHtml(cid, studentId);
-    else if (_tab === 'evidence') html += Evidence.panelHtml();
-    else if (_tab === 'profile') html += _profileTabHtml(ctx);
+    html += '<div class="stu-panel' + '" id="stu-panel" role="tabpanel" aria-labelledby="stu-tab-' + state._tab + '">';
+    if (state._tab === 'overview') html += _overviewTabHtml(ctx);
+    else if (state._tab === 'grades') html += _gradesTabHtml(ctx);
+    else if (state._tab === 'work') html += WorkWall.tabHtml(cid, state.studentId);
+    else if (state._tab === 'evidence') html += Evidence.panelHtml();
+    else if (state._tab === 'profile') html += _profileTabHtml(ctx);
     else html += _compsTabHtml(ctx);
     html += '</div>';
 
     html += '</div></div>'; // close padding wrapper + scroll wrapper
-    var main = document.getElementById('main');
+    var main = /** @type {HTMLElement} */ (document.getElementById('main'));
     // A redraw on the same student and tab (a view switch, a chip, a fold)
     // keeps the page where it was and the focus on the control clicked.
     var place = _placeBefore(main);
@@ -2752,17 +2805,18 @@ window.PageStudent = (function () {
     _placeAfter(main, place);
     // The Evidence panel and the competency drawers show the same
     // observations; a change in one redraws the other.
-    Evidence.mount(activeCourse, studentId, {
+    Evidence.mount(state.activeCourse, state.studentId, {
       onChange: function () {
         CompetencyEvidence.refresh();
         _refreshEvidenceTile();
       },
     });
-    if (_tab === 'work') WorkWall.mountTab(document.getElementById('stu-panel'), cid, studentId, { onChange: render });
+    if (state._tab === 'work')
+      WorkWall.mountTab(document.getElementById('stu-panel'), cid, state.studentId, { onChange: render });
     else if (window.WorkWall) WorkWall.unmountTab();
-    if (window.WorkWall) WorkWall.mountPiece(document.getElementById('main'), cid, studentId);
-    if (_tab === 'overview' && window.StudentOverview) StudentOverview.mount(main);
-    CompetencyEvidence.mount(activeCourse, studentId, main, {
+    if (window.WorkWall) WorkWall.mountPiece(document.getElementById('main'), cid, state.studentId);
+    if (state._tab === 'overview' && window.StudentOverview) StudentOverview.mount(main);
+    CompetencyEvidence.mount(state.activeCourse, state.studentId, main, {
       onAdd: function () {
         Evidence.refresh();
         _refreshEvidenceTile();
@@ -2770,16 +2824,19 @@ window.PageStudent = (function () {
     });
   }
 
-  var _drawnFor = ''; // student and tab the page was last drawn for
+  state._drawnFor = ''; // student and tab the page was last drawn for
 
   function _placeBefore(main) {
-    var key = studentId + '|' + _tab;
-    var same = key === _drawnFor;
-    _drawnFor = key;
+    var key = state.studentId + '|' + state._tab;
+    var same = key === state._drawnFor;
+    state._drawnFor = key;
     if (!same) return null;
     var scroller = main.querySelector('.student-scroll');
     var active = document.activeElement;
-    var ctl = active && main.contains(active) && active.dataset ? active.dataset : null;
+    var ctl =
+      active && main.contains(active) && /** @type {HTMLElement} */ (active).dataset
+        ? /** @type {HTMLElement} */ (active).dataset
+        : null;
     return {
       top: scroller ? scroller.scrollTop : 0,
       action: ctl && ctl.action ? ctl.action : '',
@@ -2820,10 +2877,10 @@ window.PageStudent = (function () {
       },
       // Learner Profile, Add Goal: open the competencies with none yet.
       lpAddGoal: function () {
-        var more = document.querySelector('#lp-goals details.gl-rest');
+        var more = /** @type {HTMLDetailsElement | null} */ (document.querySelector('#lp-goals details.gl-rest'));
         if (!more) return;
         more.open = true;
-        var btn = more.querySelector('[data-action="editGoal"]');
+        var btn = /** @type {HTMLElement | null} */ (more.querySelector('[data-action="editGoal"]'));
         if (btn) btn.focus();
       },
       stuStep: function () {
@@ -2832,12 +2889,12 @@ window.PageStudent = (function () {
       // Overview: open or close one piece of work in All Your Work.
       stuOvOpen: function () {
         var aid = el.dataset.aid || '';
-        _ovOpen = _ovOpen === aid ? '' : aid;
+        state._ovOpen = state._ovOpen === aid ? '' : aid;
         render();
       },
       // Overview: All, Assessed or Missing; the Missing tile shows the missing work.
       stuOvFilter: function () {
-        _ovFilter = el.dataset.filter || 'all';
+        state._ovFilter = el.dataset.filter || 'all';
         render();
         if (el.dataset.reveal) _ovReveal(document.querySelector('.stu-ov-all'), 'start');
       },
@@ -2847,8 +2904,8 @@ window.PageStudent = (function () {
         var aid = (el.dataset.aids || '').split(' ')[0];
         if (!aid) return;
         if (!document.getElementById('stu-ov-row-' + aid)) {
-          _ovFilter = 'all';
-          _ovComp = '';
+          state._ovFilter = 'all';
+          state._ovComp = '';
           render();
         }
         var row = document.getElementById('stu-ov-row-' + aid);
@@ -2856,48 +2913,54 @@ window.PageStudent = (function () {
         if (row) {
           row.classList.add('flash');
           setTimeout(function () {
-            row.classList.remove('flash');
+            /** @type {HTMLElement} */ (row).classList.remove('flash');
           }, 1200);
         }
       },
       // Overview: a competency on Your Competencies shows only its work; again, all of it.
       stuGpComp: function () {
         if (StudentOverview.armFirst(el)) return;
-        _ovComp = _ovComp === el.dataset.sec ? '' : el.dataset.sec || '';
+        state._ovComp = state._ovComp === el.dataset.sec ? '' : el.dataset.sec || '';
         render();
-        if (_ovComp) _ovReveal(document.querySelector('.stu-ov-all'), 'start');
+        if (state._ovComp) _ovReveal(document.querySelector('.stu-ov-all'), 'start');
       },
       stuOvComp: function () {
-        _ovComp = '';
+        state._ovComp = '';
         render();
       },
       stuCompSort: function () {
-        _compSort = el.dataset.sort === 'lowest' ? 'lowest' : 'map';
+        state._compSort = el.dataset.sort === 'lowest' ? 'lowest' : 'map';
         render();
-        var btn = document.querySelector('.stu-cp-sort [data-sort="' + _compSort + '"]');
+        var btn = /** @type {HTMLElement | null} */ (
+          document.querySelector('.stu-cp-sort [data-sort="' + state._compSort + '"]')
+        );
         if (btn) btn.focus({ preventScroll: true });
       },
       stuGrGroup: function () {
         var g = el.dataset.group;
-        _grGroup = GR_GROUPS.some(function (x) {
+        state._grGroup = GR_GROUPS.some(function (x) {
           return x.id === g;
         })
           ? g
           : 'category';
         render();
-        var btn = document.querySelector('[data-action="stuGrGroup"][data-group="' + _grGroup + '"]');
+        var btn = /** @type {HTMLElement | null} */ (
+          document.querySelector('[data-action="stuGrGroup"][data-group="' + state._grGroup + '"]')
+        );
         if (btn) btn.focus({ preventScroll: true });
       },
       stuGrClass: function () {
-        _grClass = !_grClass;
+        state._grClass = !state._grClass;
         render();
-        var box = document.querySelector('[data-action="stuGrClass"]');
+        var box = /** @type {HTMLElement | null} */ (document.querySelector('[data-action="stuGrClass"]'));
         if (box) box.focus({ preventScroll: true });
       },
       stuGrFilter: function () {
-        _grFilter = el.dataset.filter || 'all';
+        state._grFilter = el.dataset.filter || 'all';
         render();
-        var btn = document.querySelector('[data-action="stuGrFilter"][data-filter="' + _grFilter + '"]');
+        var btn = /** @type {HTMLElement | null} */ (
+          document.querySelector('[data-action="stuGrFilter"][data-filter="' + state._grFilter + '"]')
+        );
         if (btn) btn.focus({ preventScroll: true });
       },
       // Full Screen: the Overview alone, for turning the screen to the student.
@@ -2908,18 +2971,18 @@ window.PageStudent = (function () {
         else if (panel.requestFullscreen) panel.requestFullscreen();
       },
       stuCoreTerm: function () {
-        _coreTerm = Number(el.dataset.ordinal);
-        _coreEditing = '';
+        state._coreTerm = Number(el.dataset.ordinal);
+        state._coreEditing = '';
         render();
       },
       stuCoreEdit: function () {
-        _coreEditing = el.dataset.core || '';
+        state._coreEditing = el.dataset.core || '';
         render();
-        var box = document.getElementById('core-text-' + _coreEditing);
+        var box = document.getElementById('core-text-' + state._coreEditing);
         if (box) box.focus();
       },
       stuCoreCancel: function () {
-        _coreEditing = '';
+        state._coreEditing = '';
         render();
       },
       stuCoreSave: function () {
@@ -3037,35 +3100,35 @@ window.PageStudent = (function () {
     var el = e.target && e.target.closest && e.target.closest('[data-ced="jump"]');
     if (!el) return;
     var obId = el.getAttribute('data-obid');
-    _tab = 'evidence';
+    state._tab = 'evidence';
     render();
     Evidence.jumpTo(obId);
   }
 
   /* ── init / destroy ─────────────────────────────────────── */
   function init(params) {
-    activeCourse = params.course || getActiveCourse();
-    setActiveCourse(activeCourse);
-    studentId = params.id;
+    state.activeCourse = params.course || getActiveCourse();
+    setActiveCourse(state.activeCourse);
+    state.studentId = params.id;
     _shareWithEditStudent();
-    _openTags = new Set();
-    _coreTerm = null;
-    _coreEditing = '';
-    _drawnFor = '';
+    state._openTags = new Set();
+    state._coreTerm = null;
+    state._coreEditing = '';
+    state._drawnFor = '';
     // The tab the link names; a link to one observation opens Observations;
     // otherwise the tab last opened on this device.
     // Goals and Reflections is part of the Learner Profile now; old links open it.
     var asked = _tabAlias(params.tab);
-    _tab = _isTab(asked) ? asked : params.ob ? 'evidence' : _savedTab() || 'overview';
-    _ovOpen = '';
-    _ovFilter = 'all';
-    _ovComp = '';
-    _overrideSelectedLevel = 0;
+    state._tab = _isTab(asked) ? asked : params.ob ? 'evidence' : _savedTab() || 'overview';
+    state._ovOpen = '';
+    state._ovFilter = 'all';
+    state._ovComp = '';
+    state._overrideSelectedLevel = 0;
 
     // Show sidebar with student roster
-    document.getElementById('sidebar-mount').style.display = '';
-    document.getElementById('page-layout').classList.remove('sidebar-hidden');
-    SidebarKeep.draw(renderSidebar(activeCourse, studentId, 'PageStudent.switchStudent'));
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.remove('sidebar-hidden');
+    SidebarKeep.draw(renderSidebar(state.activeCourse, state.studentId, 'PageStudent.switchStudent'));
     initSidebarToggle();
 
     // Expose switchCourse for dock
@@ -3080,19 +3143,19 @@ window.PageStudent = (function () {
 
     // "&ob=<id>" (a week on the dashboard's Observations card): show that
     // observation in the Evidence panel once the page has settled.
-    var jumpOb = params.ob ? resolveObservationId(activeCourse, params.ob) : null;
+    var jumpOb = params.ob ? resolveObservationId(state.activeCourse, params.ob) : null;
 
     requestAnimationFrame(function () {
-      document.getElementById('main').scrollTop = 0;
+      /** @type {HTMLElement} */ (document.getElementById('main')).scrollTop = 0;
       if (jumpOb) Evidence.jumpTo(jumpOb);
     });
   }
 
   function destroy() {
-    _listeners.forEach(function (l) {
+    state._listeners.forEach(function (l) {
       document.removeEventListener(l.type, l.handler, l.options);
     });
-    _listeners = [];
+    state._listeners = [];
     // Clean up any open edit modal
     closeEditStudent();
     Evidence.destroy();

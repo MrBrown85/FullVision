@@ -1,3 +1,4 @@
+// @ts-check
 /* Print Grades: the class grade sheet.
 
    A portrait class list with a grid, laid out like MyEd BC's "Class List
@@ -38,9 +39,9 @@
   var _inReportScores = function (fn) {
     return ReportScores.scoped('printGrades', fn);
   };
-  buildModel = _inReportScores(buildModel);
-  cellText = _inReportScores(cellText);
-  columnAverageText = _inReportScores(columnAverageText);
+  var buildModel = _inReportScores(buildModelBare);
+  var cellText = _inReportScores(cellTextBare);
+  var columnAverageText = _inReportScores(columnAverageTextBare);
 
   var ROOT_ID = 'grades-print-root';
   var STYLE_ID = 'grades-print-page';
@@ -149,6 +150,8 @@
   var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  /** @typedef {{ cid: any, opts: any, trigger: HTMLElement | null, at: number, unbind?: () => void }} GradesPrintState */
+  /** @type {GradesPrintState | null} */
   var _state = null;
 
   /* ── Small helpers ─────────────────────────────────────── */
@@ -186,8 +189,8 @@
     if (!a || !b) return formatDate(a || b);
     var da = parseLocalDate(a);
     var db = parseLocalDate(b);
-    var short = { month: 'short', day: 'numeric' };
-    var long = { month: 'short', day: 'numeric', year: 'numeric' };
+    var short = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric' });
+    var long = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric', year: 'numeric' });
     return (
       da.toLocaleDateString('en-CA', da.getFullYear() === db.getFullYear() ? short : long) +
       ' – ' +
@@ -479,7 +482,7 @@
      every score as a proficiency or a %, or as marked: points as points and
      other work as the gradebook shows it. Complete/Incomplete and the
      status marks print the same under every choice. */
-  function cellText(cid, sid, col, opts) {
+  function cellTextBare(cid, sid, col, opts) {
     if (opts.blank) return { text: '', mark: '' };
     var cell = assessmentCellValue(cid, sid, col.assessment);
     var out = { text: cell.text, mark: '' };
@@ -502,7 +505,7 @@
 
   /* The class average under a column, over every student on the sheet, in
      the Scores choice's terms. */
-  function columnAverageText(cid, students, col, opts) {
+  function columnAverageTextBare(cid, students, col, opts) {
     var a = col.assessment;
     var as = opts.scoresAs || defaultScoresAs(cid);
     if (col.complete || (col.outOf != null && as !== 'proficiency')) {
@@ -712,7 +715,7 @@
 
   /* Everything the sheet prints, as data. Grades are read with the class
      scoped to the period's term and the gradebook's term put back after. */
-  function buildModel(cid, rawOpts) {
+  function buildModelBare(cid, rawOpts) {
     var opts = normalizeOptions(rawOpts);
     if (!opts.scoresAs) opts.scoresAs = defaultScoresAs(cid);
     // An attendance sheet is blank: no scores, averages or final grade.
@@ -1046,7 +1049,7 @@
     html += '</tbody></table>';
 
     // The key, at the foot of the page.
-    var key = keyLines(model, page);
+    var key = keyLines(model);
     html +=
       '<div class="gp-key" style="height:' +
       size.keyH +
@@ -1158,8 +1161,9 @@
     }
     var opts = normalizeOptions({});
     if (saved && typeof saved === 'object') {
+      const savedOpts = saved;
       REMEMBERED.forEach(function (k) {
-        if (saved[k] !== undefined && typeof saved[k] === typeof DEFAULT_OPTIONS[k]) opts[k] = saved[k];
+        if (savedOpts[k] !== undefined && typeof savedOpts[k] === typeof DEFAULT_OPTIONS[k]) opts[k] = savedOpts[k];
       });
     }
     opts.paper = _loadPaper(cid);
@@ -1454,7 +1458,7 @@
     if (preview) preview.innerHTML = (n ? _thumbHtml(model, _state.at) : '') + PrintBox.navHtml(_state.at, n);
     var summary = document.getElementById('pb-summary');
     if (summary) summary.textContent = previewLines(model).detail;
-    var btn = document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]');
+    var btn = /** @type {HTMLButtonElement | null} */ (document.querySelector('#' + OVERLAY_ID + ' [data-pb="print"]'));
     if (btn) {
       btn.disabled = !n;
       btn.textContent = PrintBox.printLabel(n, _state.opts.paper === 'legal');
@@ -1464,7 +1468,7 @@
   /* Redraws the rows after a change, keeping the scroll and the focus. */
   function _redraw(focusId) {
     var pane = document.getElementById('pb-settings');
-    if (!pane) return;
+    if (!pane || !_state) return;
     var pick = pane.querySelector('.pb-pick');
     var pickTop = pick ? pick.scrollTop : 0;
     var top = pane.scrollTop;
@@ -1472,12 +1476,13 @@
     pane.scrollTop = top;
     pick = pane.querySelector('.pb-pick');
     if (pick) pick.scrollTop = pickTop;
-    var el = focusId ? document.getElementById(focusId) : null;
+    var el = /** @type {HTMLButtonElement | null} */ (focusId ? document.getElementById(focusId) : null);
     if (el && el.matches && el.matches('.seg')) el = el.querySelector('[aria-checked="true"]');
     if (el && !el.disabled && el.focus) el.focus();
   }
 
   function _changed(focusId) {
+    if (!_state) return;
     _saveOptions(_state.cid, _state.opts);
     _redraw(focusId);
     _refreshPreview();
@@ -1486,13 +1491,16 @@
   /* A change in the box: a menu item, a switch, a date or a pick. */
   var _handlers = {
     menu: function (key) {
+      if (!_state) return { items: [], value: '' };
       return { items: _menus(_state.cid, _state.opts)[key], value: _state.opts[key] };
     },
     pick: function (key, value) {
+      if (!_state) return;
       _state.opts[key] = value;
       _changed('pb-' + key);
     },
     seg: function (key, value) {
+      if (!_state) return;
       var o = _state.opts;
       if (key === 'sheet') {
         o.blank = value === 'blank';
@@ -1501,18 +1509,22 @@
       _changed('pb-' + key);
     },
     toggle: function (key, checked, el) {
+      if (!_state) return;
       _state.opts[key] = checked;
       _changed(el.id);
     },
     change: function (e) {
+      if (!_state) return;
       var t = e.target;
       var o = _state.opts;
-      var overlay = document.getElementById(OVERLAY_ID);
+      var overlay = /** @type {HTMLElement} */ (document.getElementById(OVERLAY_ID)); // the dialog is open while its handlers run
       if (t.dataset.pick != null) {
         o.picked = [];
-        overlay.querySelectorAll('input[data-pick]:checked').forEach(function (box) {
-          o.picked.push(box.dataset.pick);
-        });
+        /** @type {NodeListOf<HTMLInputElement>} */ (overlay.querySelectorAll('input[data-pick]:checked')).forEach(
+          function (box) {
+            o.picked.push(box.dataset.pick);
+          },
+        );
       } else if (t.dataset.date) {
         // The dates change which assessments can be picked.
         o[t.dataset.date] = t.value || '';
@@ -1523,9 +1535,12 @@
       _refreshPreview();
     },
     page: function (dir) {
+      if (!_state) return;
       _state.at += dir;
       _refreshPreview();
-      var back = document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+      var back = /** @type {HTMLButtonElement | null} */ (
+        document.querySelector('#' + OVERLAY_ID + ' [data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]')
+      );
       if (back && !back.disabled) back.focus();
     },
     cancel: function () {
@@ -1542,7 +1557,12 @@
     close();
     _given = given;
     if (window.PrintLegal) PrintLegal.close();
-    _state = { cid: cid, opts: _loadOptions(cid, given), trigger: document.activeElement, at: 0 };
+    _state = {
+      cid: cid,
+      opts: _loadOptions(cid, given),
+      trigger: /** @type {HTMLElement | null} */ (document.activeElement),
+      at: 0,
+    };
     var overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
     overlay.className = 'confirm-overlay grades-print-overlay';
@@ -1562,7 +1582,7 @@
     _state.unbind = PrintBox.bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
-    var first = overlay.querySelector('#pb-sheet [aria-checked="true"]');
+    var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-sheet [aria-checked="true"]'));
     if (first && first.focus) first.focus();
   }
 

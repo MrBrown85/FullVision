@@ -1,3 +1,4 @@
+// @ts-check
 /* card-stack.js — Swipeable card deck with touch gestures
    Renders a stack of 3 visible cards with depth. Swipe left/right to advance.
    Used by Students tab (browse) and reusable elsewhere. */
@@ -9,11 +10,11 @@ window.MCardStack = (function () {
    * Create a card stack inside a container element.
    * @param {HTMLElement} containerEl - Mount point (should have .m-card-stack class)
    * @param {Array} cards - Array of data objects, one per card
-   * @param {Object} opts
-   * @param {Function} opts.renderCard(data, idx) - Returns HTML string for a card
-   * @param {Function} [opts.onSwipe(dir, data, idx)] - Called after swipe completes ('left'|'right')
-   * @param {Function} [opts.onTap(data, idx)] - Called on tap (no drag)
-   * @returns {{ goTo, destroy, refresh, getCurrentIndex }}
+   * @param {{ renderCard: Function, onSwipe?: Function, onTap?: Function, counter?: boolean, counterEl?: HTMLElement }} opts
+   * opts.renderCard(data, idx) - Returns HTML string for a card
+   * opts.onSwipe(dir, data, idx) - Called after swipe completes ('left'|'right')
+   * opts.onTap(data, idx) - Called on tap (no drag)
+   * @returns {{ goTo: Function, destroy: Function, refresh: Function, getCurrentIndex: Function } | null}
    */
   function create(containerEl, cards, opts) {
     if (!containerEl || !cards || cards.length === 0) return null;
@@ -33,7 +34,7 @@ window.MCardStack = (function () {
     var _deltaX = 0,
       _isDragging = false,
       _committed = false;
-    var _dragDir = null; // 'left' | 'right' — direction locked once per gesture
+    /** @type {string | null} */ var _dragDir = null; // 'left' | 'right' — direction locked once per gesture
     var DEAD_ZONE = 10;
     var SWIPE_THRESHOLD = 100;
     var VELOCITY_THRESHOLD = 0.4; // px/ms

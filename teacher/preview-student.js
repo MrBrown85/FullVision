@@ -1,3 +1,4 @@
+// @ts-check
 /* Preview as Student (docs/plans/student-page-build-plan.md S4-F6; board
    "Teacher: Preview as Student").
 
@@ -28,13 +29,19 @@
    data layer redraws the page on screen; Class Settings, redrawn, calls
    refresh(cid) and the preview draws again, but only while it is still
    open on that class and student. */
+/* The page's own state: `ui` is the student page's whole state (s/page-view.js owns its shape) and
+   `quiz` the quiz open on the device (s/quiz-view.js and s/quiz-model.js own theirs). */
+/** @typedef {{ cid: string, sid: string, device: string, trigger: Element | null, returnTo: string | null, ui: any, learning: boolean, bltPictures?: Record<string, string[]>, car?: Record<string, any>, carReleases?: (() => void)[], releases?: (() => void)[], quiz?: any }} PreviewStudentOpen */
 window.PreviewStudent = (function () {
   'use strict';
 
   var OVERLAY_ID = 'preview-student';
   // What is open: { cid, sid, device: 'phone' | 'chromebook', trigger }, or null.
+  /** @type {PreviewStudentOpen | null} */
   var _open = null;
+  /** @type {((e: KeyboardEvent) => void) | null} */
   var _onKey = null;
+  /** @type {(() => void) | null} */
   var _onLeave = null;
 
   // What a student reads when their card does not open their page (s/student.js, card_closed).
@@ -66,7 +73,10 @@ window.PreviewStudent = (function () {
         return b && b.visible && b.posted_at && !isNaN(Date.parse(b.posted_at));
       })
       .sort(function (a, b) {
-        return Date.parse(a.posted_at) - Date.parse(b.posted_at) || (a.id < b.id ? -1 : 1);
+        return (
+          Date.parse(/** @type {string} */ (a.posted_at)) - Date.parse(/** @type {string} */ (b.posted_at)) ||
+          (a.id < b.id ? -1 : 1)
+        );
       })
       .map(function (b) {
         return {
@@ -98,6 +108,7 @@ window.PreviewStudent = (function () {
 
   // A bulletin's file as the class's store holds it, for its pictures.
   function _bulletinFile(cid, fid) {
+    /** @type {BulletinFile | null} */
     var out = null;
     (typeof getBulletins === 'function' ? getBulletins(cid) : []).forEach(function (b) {
       (b.files || []).forEach(function (f) {
@@ -116,9 +127,9 @@ window.PreviewStudent = (function () {
       return (p && p[i]) || '';
     },
     load: function (fid, i) {
-      var mine = _open;
+      const mine = _open;
       var f = mine ? _bulletinFile(mine.cid, fid) : null;
-      if (!f || typeof getBulletinPage !== 'function') return Promise.resolve('');
+      if (!mine || !f || typeof getBulletinPage !== 'function') return Promise.resolve('');
       return Promise.resolve(getBulletinPage(mine.cid, f, Number(i) || 0)).then(
         function (o) {
           if (!o || !o.url || _open !== mine) return '';
@@ -336,6 +347,7 @@ window.PreviewStudent = (function () {
 
   // The device's screen: the page, the quiz open on it, or Send My Work's own screens (preview-send.js).
   function _screenHtml(built) {
+    if (!_open) return '';
     var quiz = _open.quiz && (_open.quiz.m || _open.quiz.back);
     if (quiz) return StudentQuizView.html(_quizCtx(built.view, _open.quiz));
     if (PreviewSend.showing()) return PreviewSend.screenHtml(built.view);
@@ -344,16 +356,17 @@ window.PreviewStudent = (function () {
 
   // A press inside an open quiz. Nothing is sent.
   function _pressQuiz(act, el, built) {
+    if (!_open) return;
     var quiz = _open.quiz;
-    var screen = _overlay() && _overlay().querySelector('.ps-screen');
+    var screen = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-screen');
     if (act === 'quiz-back') {
       var aid = quiz.aid;
       _open.quiz = null;
       return _drawScreen('[data-act="quiz-open"][data-piece="' + String(aid).replace(/["\\]/g, '') + '"]');
     }
     if (act === 'quiz-look' && screen) {
-      var row = screen.querySelector(
-        '.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]',
+      var row = /** @type {HTMLElement | null} */ (
+        screen.querySelector('.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]')
       );
       if (row) {
         if (row.scrollIntoView) row.scrollIntoView({ block: 'start' });
@@ -382,11 +395,12 @@ window.PreviewStudent = (function () {
   }
 
   function _typedQuiz(el) {
+    if (!_open) return;
     var quiz = _open && _open.quiz;
     var built = quiz ? _fromCache(_open.cid, _open.sid) : null;
-    var screen = _overlay() && _overlay().querySelector('.ps-screen');
+    var screen = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-screen');
     var hit = quiz && built && built.ready && screen ? StudentQuizView.typed(quiz.m, el) : null;
-    if (!hit) return;
+    if (!hit || !screen) return;
     if (hit.value == null) delete quiz.answers[hit.q.id];
     else quiz.answers[hit.q.id] = hit.value;
     var note = screen.querySelector('#q-' + String(hit.q.id).replace(/[^A-Za-z0-9-]/g, '') + '-hint');
@@ -404,6 +418,7 @@ window.PreviewStudent = (function () {
 
   // html-safe: every name goes through esc() (_item and here); drawPage is s/page-view.js, which escapes every title, date line and result; the device and the rest are fixed markup
   function _previewHtml() {
+    if (!_open) return '';
     var cid = _open.cid;
     var sid = _open.sid;
     var st = _student(cid, sid) || {};
@@ -464,7 +479,9 @@ window.PreviewStudent = (function () {
   function _draw() {
     var el = _overlay();
     if (!el || !_open) return;
-    var had = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null;
+    var had = /** @type {HTMLElement | null} */ (
+      document.activeElement && el.contains(document.activeElement) ? document.activeElement : null
+    );
     var focusKey = had
       ? had.hasAttribute('data-ps-close')
         ? '[data-ps-close]'
@@ -477,7 +494,7 @@ window.PreviewStudent = (function () {
     el.innerHTML = _previewHtml();
     _settle(el.querySelector('.ps-screen'));
     if (focusKey) {
-      var again = el.querySelector(focusKey);
+      var again = /** @type {HTMLElement | null} */ (el.querySelector(focusKey));
       if (again) again.focus();
     }
   }
@@ -506,16 +523,22 @@ window.PreviewStudent = (function () {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'ps-title');
     el.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target : null;
+      var t = /** @type {HTMLElement | null} */ (
+        e.target && /** @type {Element} */ (e.target).closest ? e.target : null
+      );
       if (!t) return;
       if (t === el || t.closest('[data-ps-close]')) return close();
-      var d = t.closest('[data-ps-device]');
+      var d = /** @type {HTMLElement | null} */ (t.closest('[data-ps-device]'));
       if (d) return setDevice(d.dataset.psDevice);
       var a = t.closest('.ps-screen [data-act]');
       if (a) _press(a.getAttribute('data-act'), a);
     });
     el.addEventListener('input', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('.ps-screen [data-q]') : null;
+      var t = /** @type {HTMLElement | null} */ (
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('.ps-screen [data-q]')
+          : null
+      );
       if (t) _typedQuiz(t);
     });
     PreviewSend.listen(el, sid, _drawScreen);
@@ -537,7 +560,7 @@ window.PreviewStudent = (function () {
       } else if (e.key === 'Tab') {
         var box = _overlay();
         var all = box ? Array.prototype.slice.call(box.querySelectorAll('button, input, textarea')) : [];
-        if (!all.length) return;
+        if (!box || !all.length) return;
         var first = all[0];
         var last = all[all.length - 1];
         var at = document.activeElement;
@@ -569,7 +592,7 @@ window.PreviewStudent = (function () {
       });
     }
     _readQuizzes(cid);
-    var start = el.querySelector('[data-ps-close]');
+    var start = /** @type {HTMLElement | null} */ (el.querySelector('[data-ps-close]'));
     if (start) start.focus();
     return true;
   }
@@ -578,7 +601,8 @@ window.PreviewStudent = (function () {
      show Start the Quiz; the device is drawn again when they are. Demo Mode has them on the device already. */
   function _readQuizzes(cid) {
     if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes') || typeof probeQuizzes !== 'function') return;
-    var opened = _open;
+    const opened = _open;
+    if (!opened) return;
     Promise.resolve(probeQuizzes(cid))
       .then(function (ok) {
         var built = ok && _open === opened ? _fromCache(cid, opened.sid) : null;
@@ -641,7 +665,9 @@ window.PreviewStudent = (function () {
     _onKey = _onLeave = null;
     if (el) el.remove();
     if (!was) return;
-    var back = (was.returnTo && document.getElementById(was.returnTo)) || was.trigger;
+    var back = /** @type {HTMLElement | null} */ (
+      (was.returnTo && document.getElementById(was.returnTo)) || was.trigger
+    );
     if (back && back.isConnected && typeof back.focus === 'function') back.focus();
   }
 
@@ -687,7 +713,7 @@ window.PreviewStudent = (function () {
   }
 
   function _openQuiz(aid) {
-    if (!aid || !_quizzesOn(_open.cid)) return;
+    if (!_open || !aid || !_quizzesOn(_open.cid)) return;
     var built = _fromCache(_open.cid, _open.sid);
     var piece =
       built && built.ready
@@ -734,7 +760,7 @@ window.PreviewStudent = (function () {
      signed link otherwise). A web page or a book runs sealed, as it does
      for the student. */
   function _openFile(el) {
-    var mine = _open;
+    const mine = _open;
     if (!mine || typeof HandoutViewer === 'undefined') return;
     var rid = (el && el.getAttribute('data-resource')) || '';
     var piece = (el && el.getAttribute('data-piece')) || '';
@@ -743,7 +769,7 @@ window.PreviewStudent = (function () {
     ).filter(function (r) {
       return r.id === rid;
     })[0];
-    var device = _overlay() && _overlay().querySelector('.ps-device');
+    var device = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-device');
     if (!row || !device) return;
     HandoutViewer.open({
       host: device,
@@ -768,9 +794,9 @@ window.PreviewStudent = (function () {
   /* Print or Save to Phone on the open handout (shared/handout-out.js), as on
      the student's phone. The preview holds every page when it shows any. */
   function _handoutOut(print) {
-    var mine = _open;
+    const mine = _open;
     var got = mine && mine.ui.handoutPages;
-    if (!got || got.state !== 'ready' || typeof HandoutOut === 'undefined') return;
+    if (!mine || !got || got.state !== 'ready' || typeof HandoutOut === 'undefined') return;
     var how = print ? 'print' : 'save';
     var heading = document.getElementById('sp-handout-title');
     var title = heading ? heading.textContent || '' : '';
@@ -778,14 +804,14 @@ window.PreviewStudent = (function () {
       return pg && pg.url;
     });
     // `menu`: whether the Save or Print sheet is open after this change; `focus`: where the keyboard goes.
-    function mark(out, menu, focus) {
+    var mark = function (out, menu, focus) {
       if (_open !== mine || !mine.ui.handoutPages || mine.ui.handoutPages.id !== got.id) return;
       mine.ui = Object.assign({}, mine.ui, {
         handoutMenu: menu,
         handoutPages: Object.assign({}, mine.ui.handoutPages, { out: out }),
       });
       _drawScreen(focus);
-    }
+    };
     var row = '.sp-handout-sheet [data-act="handout-' + how + '"]';
     if (!pages.length || pages.length < (got.pages || []).length) return mark({ state: 'failed', how: how }, true, row);
     // Every page is here: the sheet closes and the print sheet or share sheet opens.
@@ -796,7 +822,7 @@ window.PreviewStudent = (function () {
   }
 
   function _loadHandout(rid) {
-    var mine = _open;
+    const mine = _open;
     if (!mine) return;
     var cid = mine.cid;
     _letGo(mine);
@@ -829,10 +855,10 @@ window.PreviewStudent = (function () {
         return;
       }
       var pages = [];
-      mine.releases = [];
+      var releases = (mine.releases = []);
       opened.forEach(function (o) {
         if (!o || !o.url) return;
-        if (typeof o.release === 'function') mine.releases.push(o.release);
+        if (typeof o.release === 'function') releases.push(o.release);
         pages.push({ url: o.url });
       });
       mine.ui = Object.assign({}, mine.ui, {
@@ -865,7 +891,7 @@ window.PreviewStudent = (function () {
      come through openStudentWorkPage. The answer draws only while the
      preview is still open on this student with See Your Work on this piece. */
   function _loadWork(aid) {
-    var mine = _open;
+    const mine = _open;
     if (!mine) return;
     var cid = mine.cid;
     var sid = mine.sid;
@@ -909,10 +935,10 @@ window.PreviewStudent = (function () {
         return;
       }
       var pages = [];
-      mine.releases = [];
+      var releases = (mine.releases = []);
       opened.forEach(function (o, i) {
         if (!o || !o.url) return;
-        if (typeof o.release === 'function') mine.releases.push(o.release);
+        if (typeof o.release === 'function') releases.push(o.release);
         pages.push({ url: o.url, marks: byFile[files[i].id] || null });
       });
       mine.ui = Object.assign({}, mine.ui, {
@@ -970,15 +996,15 @@ window.PreviewStudent = (function () {
       return got && typeof got === 'string' ? got : '';
     },
     load: function (piece, rid, i) {
-      var mine = _open;
+      const mine = _open;
       if (!mine || typeof openAssessmentHandoutPage !== 'function') return Promise.resolve('');
       var key = rid + ':' + i;
-      mine.car = mine.car || {};
-      if (mine.car[key]) return Promise.resolve(mine.car[key]);
+      var car = (mine.car = mine.car || {});
+      if (car[key]) return Promise.resolve(car[key]);
       var asking = Promise.resolve(openAssessmentHandoutPage(mine.cid, rid, Number(i) || 0)).then(
         function (o) {
           if (!o || !o.url) {
-            delete mine.car[key];
+            delete car[key];
             return '';
           }
           if (_open !== mine) {
@@ -987,15 +1013,15 @@ window.PreviewStudent = (function () {
           }
           mine.carReleases = mine.carReleases || [];
           if (typeof o.release === 'function') mine.carReleases.push(o.release);
-          mine.car[key] = o.url;
+          car[key] = o.url;
           return o.url;
         },
         function () {
-          delete mine.car[key];
+          delete car[key];
           return '';
         },
       );
-      mine.car[key] = asking;
+      car[key] = asking;
       return asking;
     },
   };

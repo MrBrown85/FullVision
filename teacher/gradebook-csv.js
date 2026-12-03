@@ -1,3 +1,4 @@
+// @ts-check
 /* gradebook-csv.js — the Gradebook's Export CSV (Scores tab toolbar).
    Moved from teacher/page-gradebook.js on 2026-11-12. */
 window.GradebookCsv = (function () {

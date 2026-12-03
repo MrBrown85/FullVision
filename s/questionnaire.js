@@ -1,3 +1,4 @@
+// @ts-check
 /* The questionnaire on the student page (docs/STUDENT-VOICE-PLAN.md, PR 7;
    canvas screens 2–5): Is This You, one page per part (the questionnaire,
    then its Goal Check-In), and Sent. Moved out of student.js, which holds
@@ -23,13 +24,15 @@
   var grow = StudentPage.grow;
   // A teacher-built reflection's questions and the new kinds (s/question-kinds.js); a copy of
   // index.html from before it draws the ready-made reflections as it always did.
+  /** @type {typeof StudentQuestionKinds | null} */
   var Kinds = typeof StudentQuestionKinds !== 'undefined' ? StudentQuestionKinds : null;
   var STARRED = 'Answer the questions marked with a star first.';
   var PREVIEW_KEY = 'fv-reflect-preview';
 
   // The page's state and its #app: student.js's own, handed over by share.
-  var S = null;
-  var root = null;
+  // Both are set by share() in s/student.js at page start, before any use.
+  var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null));
+  var root = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
 
   var CORE = {
     COM: { name: 'Communicating', group: 'Communication', line: 'I can share my ideas and listen to others.' },
@@ -78,7 +81,7 @@
      ones after it. */
   function goalGroups(part) {
     var groups = [];
-    var cur = null;
+    var cur = /** @type {{ lead: string, items: any[] } | null} */ (null);
     (part.questions || []).forEach(function (q) {
       if (q.kind === 'goal_status' || q.kind === 'core_pick' || !cur) {
         cur = { lead: q.kind, items: [] };
@@ -125,7 +128,7 @@
   }
 
   function isAnswered(q, v) {
-    if (isNewKind(q)) return Kinds.isAnswered(q, v);
+    if (Kinds && isNewKind(q)) return Kinds.isAnswered(q, v);
     if (v == null) return false;
     if (typeof v === 'string') return v.trim() !== '';
     if (Array.isArray(v))
@@ -149,7 +152,7 @@
 
   // Answered in full: a likert needs every statement (s/question-kinds.js); the rest as isAnswered.
   function isComplete(q, v) {
-    return isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
+    return Kinds && isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
   }
 
   /* The progress counts the questions every student answers; the private
@@ -166,12 +169,13 @@
      sent agree. The ready-made reflections' choices are left as they are. */
   function tidyChoices(state) {
     if (!Kinds || !state || !state.answers) return;
+    var kinds = Kinds;
     ((state.data && state.data.parts) || []).forEach(function (p) {
       if (p.kind !== 'custom') return;
       (p.questions || []).forEach(function (q) {
         if (q.kind !== 'choice' || !Object.prototype.hasOwnProperty.call(state.answers, q.id)) return;
         var v = state.answers[q.id];
-        var kept = Kinds.choiceKept(q, v);
+        var kept = kinds.choiceKept(q, v);
         if (JSON.stringify(kept) !== JSON.stringify(v)) state.answers[q.id] = kept;
       });
     });
@@ -207,7 +211,7 @@
     tidyChoices(state);
     allQuestions(state.data).forEach(function (q) {
       var v = state.answers[q.id];
-      if (isNewKind(q)) {
+      if (Kinds && isNewKind(q)) {
         var nv = Kinds.value(q, v);
         if (nv !== undefined) out[q.id] = nv;
         return;
@@ -745,7 +749,7 @@
     } else if (kind === 'select') {
       var v = el.value;
       var ons = state.otherOn || (state.otherOn = {});
-      if (v === Kinds.OTHER) {
+      if (Kinds && v === Kinds.OTHER) {
         ons[id] = true;
         state.answers[id] = [];
       } else {
@@ -777,6 +781,7 @@
      none when pressed again (Other goes). Many: it joins or leaves, the
      typed Other kept. */
   function pickChoice(state, q, value) {
+    if (!Kinds) return;
     var single = (q.options || {}).multiple === false;
     var list = Kinds.choicesOf(q);
     var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id].slice() : [];
@@ -793,6 +798,7 @@
 
   // Other pressed: chosen (one answer: the choices go) or not (the typed answer goes).
   function toggleOther(state, q) {
+    if (!Kinds) return false;
     var ons = state.otherOn || (state.otherOn = {});
     var on = !otherOn(state, q, state.answers[q.id]);
     ons[q.id] = on;
@@ -812,6 +818,7 @@
      nothing kept. Typed the same as a listed choice (any case), it is that
      choice picked and Other goes off. */
   function setOther(state, q, text) {
+    if (!Kinds) return;
     var list = Kinds.choicesOf(q);
     var single = (q.options || {}).multiple === false;
     var cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []).filter(function (x) {
@@ -840,6 +847,7 @@
 
   // A likert statement's column pressed: that one, or none when pressed again.
   function setLikert(state, q, si, choice) {
+    if (!Kinds) return;
     var s = Kinds.statementsOf(q)[si];
     if (s == null) return;
     var cur = Object.assign(
@@ -853,6 +861,7 @@
 
   // A ranking's row moved one place up (-1) or down (+1); from then on it is the student's order.
   function moveRank(state, q, i, dir) {
+    if (!Kinds) return -1;
     var order = Kinds.rankOrder(q, state.answers[q.id]);
     var j = i + dir;
     if (i < 0 || i >= order.length || j < 0 || j >= order.length) return -1;
@@ -960,7 +969,7 @@
     if (!box) return;
     var tmp = document.createElement('div');
     tmp.innerHTML = progressHtml(S);
-    box.replaceWith(tmp.firstChild);
+    box.replaceWith(/** @type {ChildNode} */ (tmp.firstChild));
   }
 
   function onClick(act, el) {
@@ -1012,7 +1021,7 @@
           '"]',
       );
     } else if (act === 'starter' && q) {
-      var box = root.querySelector('#q-' + q.id);
+      var box = /** @type {HTMLTextAreaElement | null} */ (root.querySelector('#q-' + q.id));
       var cur = (S.answers[q.id] || '').replace(/\s+$/, '');
       var add = el.dataset.text.replace(/\u2026$/, '').trim() + ' ';
       S.answers[q.id] = cur ? cur + '\n' + add : add;
@@ -1025,13 +1034,13 @@
       saveDraft();
       updateCount();
     } else if (act === 'other-open' && q) {
-      var row = root.querySelector('[data-other="' + q.id + '"]');
+      var row = /** @type {HTMLElement | null} */ (root.querySelector('[data-other="' + q.id + '"]'));
       if (row) {
         row.hidden = false;
-        row.querySelector('input').focus();
+        /** @type {HTMLInputElement} */ (row.querySelector('input')).focus();
       }
     } else if (act === 'other-add' && q) {
-      var input = root.querySelector('#q-' + q.id + '-other');
+      var input = /** @type {HTMLInputElement | null} */ (root.querySelector('#q-' + q.id + '-other'));
       var val = input ? input.value.trim().slice(0, 60) : '';
       if (val) {
         var list = Array.isArray(S.answers[q.id]) ? S.answers[q.id].slice() : [];
@@ -1074,7 +1083,9 @@
       glide(q, before);
       // The focus stays on the row moved: the same arrow, or the other one at either end.
       var sel = '[data-q="' + cssEsc(q.id) + '"][data-i="' + to + '"]';
-      var btn = root.querySelector('[data-act="' + act + '"]' + sel) || root.querySelector('.sp-rq-move' + sel);
+      var btn = /** @type {HTMLElement | null} */ (
+        root.querySelector('[data-act="' + act + '"]' + sel) || root.querySelector('.sp-rq-move' + sel)
+      );
       if (btn) btn.focus({ preventScroll: true });
     }
   }
@@ -1088,11 +1099,11 @@
      (about 200 ms); nothing fades. Read before the page is drawn again. */
   function rankTops(q) {
     var out = {};
-    var list = root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]');
+    var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
     if (!list || typeof list.querySelectorAll !== 'function') return out;
     list.querySelectorAll('li[data-rank]').forEach(function (li) {
       if (typeof li.getBoundingClientRect === 'function')
-        out[li.getAttribute('data-rank')] = li.getBoundingClientRect().top;
+        out[/** @type {string} */ (li.getAttribute('data-rank'))] = li.getBoundingClientRect().top;
     });
     return out;
   }
@@ -1101,11 +1112,11 @@
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var list = root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]');
+    var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
     if (still || !list) return;
     var moved = [];
-    list.querySelectorAll('li[data-rank]').forEach(function (li) {
-      var was = before[li.getAttribute('data-rank')];
+    list.querySelectorAll('li[data-rank]').forEach(function (/** @type {HTMLElement} */ li) {
+      var was = before[/** @type {string} */ (li.getAttribute('data-rank'))];
       if (was == null || typeof li.getBoundingClientRect !== 'function') return;
       var now = li.getBoundingClientRect();
       /* The screen's pixels to the row's own: at a Text Size the page is
@@ -1130,10 +1141,11 @@
   function focusQuestion(q) {
     var box = root && root.querySelector('[data-qbox="' + cssEsc(q.id) + '"]');
     if (!box) return;
-    var el =
+    var el = /** @type {HTMLElement | null} */ (
       box.querySelector('input, textarea, select') ||
-      box.querySelector('[role="radio"][tabindex="0"]') ||
-      box.querySelector('button');
+        box.querySelector('[role="radio"][tabindex="0"]') ||
+        box.querySelector('button')
+    );
     if (el && el.focus) el.focus({ preventScroll: false });
   }
 
@@ -1179,7 +1191,7 @@
      #preview-reflection. It is read once and removed. A reflection in the
      shape the `form` route gives, or null for nothing to preview. */
   function readPreview() {
-    var d = null;
+    var d = /** @type {{ questions: any[], course?: any, title?: any, description?: any } | null} */ (null);
     try {
       var raw = localStorage.getItem(PREVIEW_KEY);
       localStorage.removeItem(PREVIEW_KEY);

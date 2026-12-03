@@ -2,3 +2,5 @@
 interface Window {
   ReportQnVoiceObservations: unknown;
 }
+// Set on window by teacher/report-qn-voice-observations.js; read by name in files not type-checked yet.
+declare var ReportQnVoiceObservations: any;

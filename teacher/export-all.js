@@ -1,3 +1,4 @@
+// @ts-check
 /* Download All My Data: one Excel workbook with every class's student data,
    so a teacher is never trapped in FullVision and the file makes sense when
    it is opened (docs/DECISIONS.md, "Download All My Data").
@@ -22,7 +23,7 @@
      ReportScores.withReportScores so nothing else can decide it. Comments,
      notes and statuses are read through ReportScores' readers, which have
      the data layer's names. */
-  rows = ReportScores.scoped('exportData', rows);
+  var rows = ReportScores.scoped('exportData', rowsBare);
 
   var LIB_URL = '/vendor/exceljs.min.js';
   var TEXT_WIDTH = 60;
@@ -297,7 +298,7 @@
     });
   }
 
-  function rows(opts) {
+  function rowsBare(opts) {
     opts = opts || {};
     var cids = opts.cids || classIds();
     var entries = typeof opts.entries === 'function' ? opts.entries : null;
@@ -515,8 +516,8 @@
             return text(a.title);
           }),
         ),
-        rows: [],
-        average: [],
+        rows: /** @type {{ cells: string[], levels: number[] }[]} */ ([]),
+        average: /** @type {string[]} */ ([]),
       };
       students.forEach(function (st) {
         var cells = [studentName(st), studentGradeSummary(cid, st.id).text];
@@ -558,7 +559,7 @@
               .filter(Boolean)
               .join(' ');
             var beyond = text(ReportScores.getRubricCriterionBeyond(cid, st.id, a.id, crit));
-            if (!(lv > 0) && !workOn && !beyond) return;
+            if (!(lv && lv > 0) && !workOn && !beyond) return;
             var lt = criterionLevelText(lv);
             rubric.push([
               cname,
@@ -1091,7 +1092,7 @@
     return 'FullVision – ' + safe + ' – ' + date + '.xlsx';
   }
 
-  var _lib = null;
+  /** @type {Promise<any> | null} */ var _lib = null;
   function library() {
     if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
     if (_lib) return _lib;
@@ -1111,7 +1112,7 @@
     return _lib;
   }
 
-  var _status = null;
+  /** @type {HTMLElement | null} */ var _status = null;
   function status(message) {
     if (!message) {
       if (_status && _status.parentNode) _status.parentNode.removeChild(_status);

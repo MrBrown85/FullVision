@@ -605,9 +605,9 @@ describe('report-calc-callers', () => {
 
     it('page-reports.js asks calc.js only from inside the seam', () => {
       // The Reports page itself draws through the blocks; the one function of its own that asks is a door.
-      expect(PINNED['teacher/page-reports.js']).toEqual(['_draftsInPrint']);
+      expect(PINNED['teacher/page-reports.js']).toEqual(['_draftsInPrintBare']);
       expect(readFileSync(resolve(ROOT, 'teacher/page-reports.js'), 'utf-8')).toContain(
-        '_draftsInPrint = _inReportScores(_draftsInPrint);',
+        'var _draftsInPrint = _inReportScores(_draftsInPrintBare);',
       );
     });
 

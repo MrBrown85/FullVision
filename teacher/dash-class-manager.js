@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-class-manager.js — Class manager + curriculum wizard (extracted from page-dashboard.js) */
 window.DashClassManager = (function () {
   'use strict';

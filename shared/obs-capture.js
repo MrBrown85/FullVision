@@ -1,3 +1,4 @@
+// @ts-check
 /* obs-capture.js — the one observation capture strip.
 
    Every surface that writes an observation uses this: the Observations page,
@@ -327,6 +328,7 @@ window.ObsCapture = (function () {
     lists = lists || {};
     var students = lists.students || [];
     var tags = lists.tags || [];
+    /** @type {{ text: string, studentIds: any[], dims: any[], sentiment: string | null }} */
     var out = { text: '', studentIds: [], dims: [], sentiment: null };
     var src = String(text || '');
     var re = /(^|\s)([@#!])([^\s@#!/]+)/g;
@@ -406,6 +408,31 @@ window.ObsCapture = (function () {
     opts = opts || {};
     var cid = opts.cid;
     var p = opts.idPrefix || '';
+    /**
+     * @typedef {object} ObsCaptureSuggest
+     * @property {string} kind
+     * @property {string} query
+     * @property {number} start
+     * @property {number} end
+     * @property {any[]} items
+     * @property {number} index
+     */
+    /**
+     * @typedef {object} ObsCaptureState
+     * @property {any[]} students
+     * @property {string | null} sentiment
+     * @property {string | null} context
+     * @property {any[]} dims
+     * @property {any} assessmentId
+     * @property {any} competencyId
+     * @property {number | null} level
+     * @property {string | null} menu
+     * @property {ObsCaptureSuggest | null} suggest
+     * @property {any[]} flagOffer
+     * @property {string} error
+     * @property {any} templateId
+     */
+    /** @type {ObsCaptureState} */
     var state = {
       students: (opts.students || []).slice(),
       sentiment: null,
@@ -443,7 +470,7 @@ window.ObsCapture = (function () {
       '<div class="obsc-slot" data-slot="links"></div>' +
       '<div class="obsc-flag" data-part="flag" aria-live="polite"></div>';
 
-    var input = root.querySelector('textarea');
+    var input = /** @type {HTMLTextAreaElement} */ (root.querySelector('textarea'));
     input.value = _drafts[draftKey] || '';
 
     function lists() {
@@ -818,7 +845,7 @@ window.ObsCapture = (function () {
       var id = '';
       if (name === 'starters') {
         id = p + 'starter-dropdown';
-        var starters = starterList(cid);
+        var starters = starterList();
         if (starters.length) h += search('Search starters…');
         h += '<div class="obsc-menu-list">';
         if (!starters.length) h += '<div class="obsc-menu-empty">You have no sentence starters yet.</div>';
@@ -911,13 +938,13 @@ window.ObsCapture = (function () {
     }
 
     function suggestHtml() {
-      var sg = state.suggest;
+      var sg = /** @type {ObsCaptureSuggest} */ (state.suggest);
       if (!sg) return '';
       var h = '';
       if (sg.kind === '/') {
         if (sg.items.length && !sg.query) h += section('Most Used');
         if (!sg.items.length) {
-          h += starterList(cid).length
+          h += starterList().length
             ? '<div class="obsc-menu-empty">No starter matches “' + esc(sg.query) + '”.</div>'
             : '<div class="obsc-menu-empty">You have no sentence starters yet.</div>';
         }
@@ -967,23 +994,23 @@ window.ObsCapture = (function () {
     /* ── render ────────────────────────────────────────── */
     function render() {
       if (_destroyed) return;
-      var openSearch = root.querySelector('.obsc-menu [data-obsc-search]');
+      var openSearch = /** @type {HTMLInputElement | null} */ (root.querySelector('.obsc-menu [data-obsc-search]'));
       var searchVal = openSearch ? openSearch.value : '';
       var searchFocused = openSearch && document.activeElement === openSearch;
-      root.querySelector('[data-part="who"]').innerHTML = renderWho();
-      root.querySelector('[data-part="links"]').innerHTML = renderLinks();
-      root.querySelector('[data-part="flag"]').innerHTML = renderFlag();
+      /** @type {Element} */ (root.querySelector('[data-part="who"]')).innerHTML = renderWho();
+      /** @type {Element} */ (root.querySelector('[data-part="links"]')).innerHTML = renderLinks();
+      /** @type {Element} */ (root.querySelector('[data-part="flag"]')).innerHTML = renderFlag();
       ['who', 'input', 'links'].forEach(function (slot) {
         var el = root.querySelector('[data-slot="' + slot + '"]');
         var html = '';
         if (slot === 'input') html = suggestHtml();
         else if (state.menu && MENU_ROW[state.menu] === slot) html = menuHtml(state.menu);
         // html-safe: html is suggestHtml() or menuHtml(), both escaping every label; dot colours come from obsTagColor.
-        el.innerHTML = html;
+        /** @type {Element} */ (el).innerHTML = html;
       });
       if (state.menu && state.menu !== 'context') {
         placeMenu();
-        var s = root.querySelector('.obsc-menu [data-obsc-search]');
+        var s = /** @type {HTMLInputElement | null} */ (root.querySelector('.obsc-menu [data-obsc-search]'));
         if (s && searchVal) {
           s.value = searchVal;
           filterMenu(searchVal);
@@ -995,26 +1022,27 @@ window.ObsCapture = (function () {
 
     function placeMenu() {
       if (opts.layout === 'sheet') return;
-      var menu = root.querySelector('.obsc-slot .obsc-menu');
+      var menu = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-slot .obsc-menu'));
       var trigger = document.getElementById(p + MENU_TRIGGER[state.menu]);
       if (!menu || !trigger || typeof menu.getBoundingClientRect !== 'function') return;
-      var slot = menu.parentNode;
+      var slot = /** @type {HTMLElement} */ (menu.parentNode);
       var left = trigger.getBoundingClientRect().left - slot.getBoundingClientRect().left;
       var max = Math.max(0, slot.clientWidth - menu.offsetWidth);
       menu.style.left = Math.max(0, Math.min(left, max)) + 'px';
       // Open upward when there is no room below (popovers near the bottom).
       menu.style.top = '';
       var r = menu.getBoundingClientRect();
-      var row = slot.previousElementSibling;
+      var row = /** @type {HTMLElement | null} */ (slot.previousElementSibling);
       if (r.bottom > window.innerHeight - 8 && row && r.top - menu.offsetHeight - row.offsetHeight > 8) {
         menu.style.top = -(menu.offsetHeight + row.offsetHeight + 6) + 'px';
       }
     }
 
     function filterMenu(q) {
-      var menu = root.querySelector('.obsc-slot .obsc-menu');
+      var menu = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-slot .obsc-menu'));
       if (!menu) return;
       var nq = _norm(q);
+      /** @type {HTMLElement | null} */
       var lastSection = null;
       var sectionHasHit = false;
       Array.prototype.forEach.call(menu.querySelectorAll('.obsc-menu-list > *'), function (el) {
@@ -1030,14 +1058,14 @@ window.ObsCapture = (function () {
         el.style.display = hit ? '' : 'none';
         if (hit) sectionHasHit = true;
       });
-      if (lastSection) lastSection.style.display = sectionHasHit ? '' : 'none';
+      if (lastSection) /** @type {HTMLElement} */ (lastSection).style.display = sectionHasHit ? '' : 'none';
     }
 
     function updateAdd() {
       var btn = root.querySelector('.obsc-add');
-      if (btn) btn.disabled = !state.students.length || !input.value.trim();
+      if (btn) /** @type {HTMLButtonElement} */ (btn).disabled = !state.students.length || !input.value.trim();
       var save = root.querySelector('.obsc-save-starter');
-      if (save) save.disabled = !input.value.trim();
+      if (save) /** @type {HTMLButtonElement} */ (save).disabled = !input.value.trim();
     }
 
     /* The starter picked for this note, while its words are still there.
@@ -1131,10 +1159,11 @@ window.ObsCapture = (function () {
       function close() {
         keys.removeEventListener('keydown', onKey, true);
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-        if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
+        if (returnFocus && typeof (/** @type {HTMLElement} */ (returnFocus).focus) === 'function')
+          /** @type {HTMLElement} */ (returnFocus).focus();
       }
       function save() {
-        var body = box.value.trim();
+        var body = /** @type {HTMLTextAreaElement} */ (box).value.trim();
         if (!body) {
           _focus(box);
           return;
@@ -1166,7 +1195,7 @@ window.ObsCapture = (function () {
         }
       }
       overlay.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-save-starter]');
+        var b = /** @type {Element} */ (e.target).closest('[data-save-starter]');
         if (b) {
           if (b.getAttribute('data-save-starter') === 'save') save();
           else close();
@@ -1242,7 +1271,7 @@ window.ObsCapture = (function () {
           return { label: OBS_SENTIMENTS[k] ? OBS_SENTIMENTS[k].label : k, value: k };
         });
       } else if (tok.kind === '/') {
-        items = matchStarters(tok.query, starterList(cid))
+        items = matchStarters(tok.query, starterList())
           .slice(0, 8)
           .map(function (t) {
             return { label: t.text, value: t.id, hint: starterHint(t), starter: t };
@@ -1258,7 +1287,7 @@ window.ObsCapture = (function () {
 
     /* The starter replaces the /token, or goes in at the caret. */
     function useStarter(starterId, range) {
-      var t = starterList(cid).find(function (x) {
+      var t = starterList().find(function (x) {
         return x.id === starterId;
       });
       if (!t) return;
@@ -1527,7 +1556,7 @@ window.ObsCapture = (function () {
 
     function addNewTag() {
       var inp = root.querySelector('[data-obsc-newtag]');
-      var label = inp ? inp.value.trim() : '';
+      var label = inp ? /** @type {HTMLInputElement} */ (inp).value.trim() : '';
       if (!label) return;
       if (typeof addCustomTag === 'function') addCustomTag(cid, label);
       var key = 'tag:' + label;
@@ -1737,6 +1766,14 @@ window.ObsCapture = (function () {
   }
 
   /* ── A dialog holding the strip (gradebook cell menu) ───── */
+  /**
+   * @typedef {object} ObsCaptureDialog
+   * @property {HTMLElement} overlay
+   * @property {any} capture
+   * @property {Element | null} returnFocus
+   * @property {(e: KeyboardEvent) => void} onKey
+   */
+  /** @type {ObsCaptureDialog | null} */
   var _dialog = null;
   function closeDialog() {
     if (!_dialog) return;
@@ -1745,7 +1782,8 @@ window.ObsCapture = (function () {
     d.capture.destroy();
     document.removeEventListener('keydown', d.onKey, true);
     if (d.overlay.parentNode) d.overlay.parentNode.removeChild(d.overlay);
-    if (d.returnFocus && typeof d.returnFocus.focus === 'function') d.returnFocus.focus();
+    if (d.returnFocus && typeof (/** @type {HTMLElement} */ (d.returnFocus).focus) === 'function')
+      /** @type {HTMLElement} */ (d.returnFocus).focus();
   }
 
   /* opts: create() options plus title, subtitle, onClose. */
@@ -1802,7 +1840,7 @@ window.ObsCapture = (function () {
         if (typeof opts.onClose === 'function') opts.onClose();
       }
     });
-    overlay.querySelector('.obsc-dialog-close').addEventListener('click', function () {
+    /** @type {Element} */ (overlay.querySelector('.obsc-dialog-close')).addEventListener('click', function () {
       closeDialog();
       if (typeof opts.onClose === 'function') opts.onClose();
     });

@@ -1,3 +1,4 @@
+// @ts-check
 /* report-feedback.js — the data behind the Feedback Pages.
 
    After the report, One Report can print every assessment that has a
@@ -42,7 +43,7 @@ window.ReportFeedback = (function () {
      (teacher/report-scores.js): forStudent runs inside
      ReportScores.withReportScores every time it is called, and every
      score, mark and status below is read through ReportScores. */
-  forStudent = ReportScores.scoped('progress', forStudent);
+  var forStudent = ReportScores.scoped('progress', forStudentBare);
 
   var LEVELS = [4, 3, 2, 1];
 
@@ -153,10 +154,10 @@ window.ReportFeedback = (function () {
       dateIso: dateIso,
       category: cats[a.categoryId || a.category_id] || '',
       kind: '',
-      grade: null,
+      grade: /** @type {ReturnType<typeof _grade>} */ (null),
       status: _statusLabel(status),
       feedback: feedback,
-      rubric: null,
+      rubric: /** @type {ReturnType<typeof _rubric> | null} */ (null),
     };
     var off = status === 'NS' || status === 'EXC';
     if (isPointsScored(a)) {
@@ -205,7 +206,7 @@ window.ReportFeedback = (function () {
 
   /* One student's feedback items, the year to date as of the report's end
      (Colin, 2026-11-03). opts.order: 'oldest' (default) or 'newest'. */
-  function forStudent(cid, student, opts) {
+  function forStudentBare(cid, student, opts) {
     if (!student) return [];
     var cats = {};
     (getCategories(cid) || []).forEach(function (c) {

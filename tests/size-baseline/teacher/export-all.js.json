@@ -1,10 +1,10 @@
 {
-  "lines": 1287,
+  "lines": 1288,
   "functions": {
-    "rows": 651,
-    "rows > forEach callback 1": 400,
-    "rows > forEach callback 1 > forEach callback 11": 51,
-    "rows > forEach callback 1 > forEach callback 4": 64,
+    "rowsBare": 651,
+    "rowsBare > forEach callback 1": 400,
+    "rowsBare > forEach callback 1 > forEach callback 11": 51,
+    "rowsBare > forEach callback 1 > forEach callback 4": 64,
     "run": 73
   }
 }

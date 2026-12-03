@@ -1,3 +1,4 @@
+// @ts-check
 /* page-work.js — See Your Work, with Show Marks: a returned piece's pages and the marks given on them. Moved from s/page-view.js
    on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
    over what this file uses through configure(). It loads before page-view.js. */

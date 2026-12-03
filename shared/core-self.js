@@ -1,3 +1,4 @@
+// @ts-check
 /* Core Competency self-assessments: which reporting term they are read for,
    and each student's step this term. The student page (teacher/page-student.js)
    and the dashboard's Core Competencies card (teacher/dash-overview.js) both
@@ -40,7 +41,10 @@ function coreSelfRatings(cid, studentIds) {
   var tk = coreSelfTerm(cid);
   var all = typeof getCoreSelf === 'function' ? getCoreSelf(cid) || {} : {};
   var voice =
-    tk.pick && typeof StudentVoice !== 'undefined' && StudentVoice.coreSelf && StudentVoice.loaded(cid)
+    tk.pick &&
+    typeof StudentVoice !== 'undefined' &&
+    typeof StudentVoice.coreSelf === 'function' &&
+    StudentVoice.loaded(cid)
       ? StudentVoice
       : null;
   var byCore = {};

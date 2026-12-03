@@ -1,3 +1,4 @@
+// @ts-check
 /* rubric-library.js — one rubric in several classes.
  *
  * A rubric belongs to one class. "Copy to another class" on the Rubric Bank
@@ -79,7 +80,7 @@ window.RubricLibrary = (function () {
       dstName: _className(dstCid),
       name: uniqueName(rubric.name, existing),
       collision: !!_byName(existing, rubric.name),
-      criteria: [],
+      criteria: /** @type {object[]} */ ([]),
       matchedCount: 0,
       tagCount: 0,
       mostlyDropped: false,
@@ -202,15 +203,19 @@ window.RubricLibrary = (function () {
       window.v2 &&
       typeof window.v2.listRubricCopies === 'function';
     if (useServer) {
-      return window.v2.listRubricCopies(rubric.copyGroup).then(function (res) {
-        return ((res && res.data) || [])
-          .filter(function (r) {
-            return r.course_id !== cid && COURSES[r.course_id];
-          })
-          .map(function (r) {
-            return { cid: r.course_id, rubricId: r.rubric_id, className: r.course_name || _className(r.course_id) };
-          });
-      });
+      return /** @type {{ listRubricCopies(group: string): Promise<{ data?: { course_id: string, rubric_id: string, course_name?: string }[] }> }} */ (
+        /** @type {unknown} */ (window.v2)
+      )
+        .listRubricCopies(rubric.copyGroup)
+        .then(function (res) {
+          return ((res && res.data) || [])
+            .filter(function (r) {
+              return r.course_id !== cid && COURSES[r.course_id];
+            })
+            .map(function (r) {
+              return { cid: r.course_id, rubricId: r.rubric_id, className: r.course_name || _className(r.course_id) };
+            });
+        });
     }
     var others = Object.keys(COURSES || {}).filter(function (id) {
       return id !== cid && _isLive(id);
@@ -444,16 +449,18 @@ window.RubricLibrary = (function () {
           return loadClass(c.cid);
         }),
       ).then(function () {
-        var rows = copies
-          .map(function (c) {
-            var copy = (getRubrics(c.cid) || []).find(function (r) {
-              return r.id === c.rubricId;
-            });
-            if (!copy) return null;
-            var plan = planLinkedEdit(srcCid, before, after, c.cid, copy);
-            return plan.changed ? Object.assign({ copy: c, original: copy }, plan) : null;
-          })
-          .filter(Boolean);
+        var rows = /** @type {RubricLibraryLinkedRow[]} */ (
+          copies
+            .map(function (c) {
+              var copy = (getRubrics(c.cid) || []).find(function (r) {
+                return r.id === c.rubricId;
+              });
+              if (!copy) return null;
+              var plan = planLinkedEdit(srcCid, before, after, c.cid, copy);
+              return plan.changed ? Object.assign({ copy: c, original: copy }, plan) : null;
+            })
+            .filter(Boolean)
+        );
         if (!rows.length) return;
         return new Promise(function (resolve) {
           var html =
@@ -733,3 +740,8 @@ window.RubricLibrary = (function () {
     openCopyDialog: openCopyDialog,
   };
 })();
+
+/**
+ * One class's copy of a rubric, with what Update the Other Classes would change.
+ * @typedef {{ copy: { cid: string, rubricId: string, className: string }, original: object, changed: boolean, next: { criteria: any[] }, lines: any[], removals: any[], skipped: any[] }} RubricLibraryLinkedRow
+ */

@@ -1,9 +1,9 @@
 {
-  "lines": 1630,
+  "lines": 1650,
   "functions": {
     "_thumbHtml": 64,
-    "buildModel": 64,
-    "buildModel > withPeriod callback 1": 57,
+    "buildModelBare": 64,
+    "buildModelBare > withPeriod callback 1": 57,
     "renderPage": 230
   }
 }

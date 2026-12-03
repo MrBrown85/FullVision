@@ -1,3 +1,4 @@
+// @ts-check
 /* report-blocks.js — Report block renderers (extracted from page-reports.js) */
 window.ReportBlocks = (function () {
   'use strict';
@@ -9,29 +10,29 @@ window.ReportBlocks = (function () {
      timer or another module alike, so no block reads a grade outside it.
      A block drawn for another surface (a phone copy) takes that one's set. */
   const _inReportScores = fn => ReportScores.scoped('progress', fn);
-  renderReportBlock = _inReportScores(renderReportBlock);
-  focusArea = _inReportScores(focusArea);
-  renderBlockHeader = _inReportScores(renderBlockHeader);
-  renderBlockAcademicSummary = _inReportScores(renderBlockAcademicSummary);
-  renderBlockLearnerDimensions = _inReportScores(renderBlockLearnerDimensions);
-  renderBlockTeacherNarrative = _inReportScores(renderBlockTeacherNarrative);
-  renderBlockCompetencyTable = _inReportScores(renderBlockCompetencyTable);
-  renderBlockObservations = _inReportScores(renderBlockObservations);
-  renderBlockSectionOutcomes = _inReportScores(renderBlockSectionOutcomes);
-  renderBlockNextSteps = _inReportScores(renderBlockNextSteps);
-  renderBlockProgress = _inReportScores(renderBlockProgress);
-  renderBlockProficiency = _inReportScores(renderBlockProficiency);
-  renderBlockLegend = _inReportScores(renderBlockLegend);
-  renderBlockParentResponse = _inReportScores(renderBlockParentResponse);
-  renderBlockStudentReflectionLearning = _inReportScores(renderBlockStudentReflectionLearning);
-  renderBlockStudentReflectionHabits = _inReportScores(renderBlockStudentReflectionHabits);
-  renderBlockSectionChart = _inReportScores(renderBlockSectionChart);
-  renderBlockScoreDistribution = _inReportScores(renderBlockScoreDistribution);
-  renderBlockCoreCompetencies = _inReportScores(renderBlockCoreCompetencies);
-  renderBlockTermGlance = _inReportScores(renderBlockTermGlance);
-  renderBlockGrowth = _inReportScores(renderBlockGrowth);
-  renderBlockAttendance = _inReportScores(renderBlockAttendance);
-  renderBlockSelfAssessment = _inReportScores(renderBlockSelfAssessment);
+  var renderReportBlock = _inReportScores(renderReportBlockBare);
+  var focusArea = _inReportScores(focusAreaBare);
+  var renderBlockHeader = _inReportScores(renderBlockHeaderBare);
+  var renderBlockAcademicSummary = _inReportScores(renderBlockAcademicSummaryBare);
+  var renderBlockLearnerDimensions = _inReportScores(renderBlockLearnerDimensionsBare);
+  var renderBlockTeacherNarrative = _inReportScores(renderBlockTeacherNarrativeBare);
+  var renderBlockCompetencyTable = _inReportScores(renderBlockCompetencyTableBare);
+  var renderBlockObservations = _inReportScores(renderBlockObservationsBare);
+  var renderBlockSectionOutcomes = _inReportScores(renderBlockSectionOutcomesBare);
+  var renderBlockNextSteps = _inReportScores(renderBlockNextStepsBare);
+  var renderBlockProgress = _inReportScores(renderBlockProgressBare);
+  var renderBlockProficiency = _inReportScores(renderBlockProficiencyBare);
+  var renderBlockLegend = _inReportScores(renderBlockLegendBare);
+  var renderBlockParentResponse = _inReportScores(renderBlockParentResponseBare);
+  var renderBlockStudentReflectionLearning = _inReportScores(renderBlockStudentReflectionLearningBare);
+  var renderBlockStudentReflectionHabits = _inReportScores(renderBlockStudentReflectionHabitsBare);
+  var renderBlockSectionChart = _inReportScores(renderBlockSectionChartBare);
+  var renderBlockScoreDistribution = _inReportScores(renderBlockScoreDistributionBare);
+  var renderBlockCoreCompetencies = _inReportScores(renderBlockCoreCompetenciesBare);
+  var renderBlockTermGlance = _inReportScores(renderBlockTermGlanceBare);
+  var renderBlockGrowth = _inReportScores(renderBlockGrowthBare);
+  var renderBlockAttendance = _inReportScores(renderBlockAttendanceBare);
+  var renderBlockSelfAssessment = _inReportScores(renderBlockSelfAssessmentBare);
 
   /* ── Report context ──────────────────────────────────────────
      Block renderers are pure: they take the report's term as an argument
@@ -50,7 +51,9 @@ window.ReportBlocks = (function () {
 
   /** { termId: 'term-2', termLabel: 'Nov Report Card' } from the term picker. */
   function reportContext() {
-    const sel = typeof document !== 'undefined' ? document.getElementById('report-period') : null;
+    const sel = /** @type {HTMLSelectElement | null} */ (
+      typeof document !== 'undefined' ? document.getElementById('report-period') : null
+    );
     const opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
     return { termId: termIdFromPeriod(sel && sel.value), termLabel: opt ? opt.text : '' };
   }
@@ -222,8 +225,8 @@ window.ReportBlocks = (function () {
     if (!a || !b) return '';
     const da = parseLocalDate(a);
     const db = parseLocalDate(b);
-    const short = { month: 'short', day: 'numeric' };
-    const long = { month: 'short', day: 'numeric', year: 'numeric' };
+    const short = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric' });
+    const long = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric', year: 'numeric' });
     const first = da.toLocaleDateString('en-CA', da.getFullYear() === db.getFullYear() ? short : long);
     return first + ' \u2013 ' + db.toLocaleDateString('en-CA', long);
   }
@@ -231,7 +234,7 @@ window.ReportBlocks = (function () {
   /* The letterhead: school (when the class uses a school's preset terms),
      class and block, the student; then the report by its name, the term's
      dates, the teacher and the student number. DECISIONS.md, "Report forms" 7. */
-  function renderBlockHeader(cid, student, ctx, options) {
+  function renderBlockHeaderBare(cid, student, ctx, options) {
     options = options || {};
     const course = COURSES[cid];
     const period = (ctx && ctx.termLabel) || '';
@@ -247,12 +250,13 @@ window.ReportBlocks = (function () {
     const titleParts = [school, course.name, block, period].filter(Boolean);
     let dates = term && options.dates !== false ? _formatDateRange(term.starts_on, term.ends_on) : '';
     if (dates && term.label && term.label !== period) dates = esc(term.label) + ' \u00B7 ' + dates;
-    const meta = [
-      dates ? ['Term', dates] : null,
-      teacher && options.teacher !== false ? ['Teacher', esc(teacher)] : null,
-      student.studentNumber && options.studentNumber !== false ? ['Student No.', esc(student.studentNumber)] : null,
-    ]
-      .filter(Boolean)
+    const meta = /** @type {string[][]} */ (
+      [
+        dates ? ['Term', dates] : null,
+        teacher && options.teacher !== false ? ['Teacher', esc(teacher)] : null,
+        student.studentNumber && options.studentNumber !== false ? ['Student No.', esc(student.studentNumber)] : null,
+      ].filter(Boolean)
+    )
       .map(([k, v]) => `<span class="report-header-k">${k}</span><span>${v}</span>`)
       .join('');
 
@@ -285,7 +289,7 @@ window.ReportBlocks = (function () {
   /* ctx: the report ({ termId }); its reporting basis can print IE, or No
      Letter Grade for language or IEP goals, in place of the letter
      (calc.js reportingBasis). */
-  function renderBlockAcademicSummary(cid, student, ctx) {
+  function renderBlockAcademicSummaryBare(cid, student, ctx) {
     const sections = getSections(cid);
     const overall = getOverallProficiency(cid, student.id);
     const overallRound = roundLevel(overall);
@@ -365,7 +369,7 @@ window.ReportBlocks = (function () {
      Rated off lists the unrated with a dash); a student with none rated
      prints no block. Three columns at Row width, one at Side by Side. No
      dots, no bars; Developing only means proficiency. */
-  function renderBlockLearnerDimensions(cid, student, ctx, options) {
+  function renderBlockLearnerDimensionsBare(cid, student, ctx, options) {
     options = options || {};
     const half = options.size === 'half';
     const termId = ctx && ctx.termId;
@@ -435,7 +439,7 @@ window.ReportBlocks = (function () {
     return CommentBank.withDeadline(narrative, iso, ok);
   }
 
-  function renderBlockTeacherNarrative(cid, student, ctx) {
+  function renderBlockTeacherNarrativeBare(cid, student, ctx) {
     const termId = ctx && ctx.termId;
     // ctx.narrativeOverride is the questionnaire's unsaved draft, so the
     // editor can say how the comment will sit on the form while it is typed.
@@ -494,7 +498,7 @@ window.ReportBlocks = (function () {
     return getSections(cid);
   }
 
-  function renderBlockCompetencyTable(cid, student, ctx, options) {
+  function renderBlockCompetencyTableBare(cid, student, ctx, options) {
     options = options || {};
     const showEvidence = options.evidence !== false;
     const hideEmpty = options.noEvidence === 'hide';
@@ -549,7 +553,7 @@ window.ReportBlocks = (function () {
   </div>`;
   }
 
-  function renderBlockObservations(cid, student) {
+  function renderBlockObservationsBare(cid, student) {
     // Private (Concern, Note) observations never print.
     const quickObs = getStudentQuickObs(cid, student.id).filter(ob => !isPrivateObservation(ob));
     const recentObs = quickObs.slice(0, 5);
@@ -575,7 +579,7 @@ window.ReportBlocks = (function () {
     return html;
   }
 
-  function renderBlockSectionOutcomes(cid, student) {
+  function renderBlockSectionOutcomesBare(cid, student) {
     const sections = getSections(cid);
     const assessments = getAssignedAssessments(cid);
     const allScores = ReportScores.entries(cid, student.id);
@@ -634,15 +638,17 @@ window.ReportBlocks = (function () {
           }
           evidenceMap[s.assessmentId].push(s.score);
         });
-        const evidence = pieceOrder
-          .map(aId => {
-            const a = assessments.find(x => x.id === aId);
-            if (!a) return null;
-            const avg = evidenceMap[aId].reduce((s, x) => s + x, 0) / evidenceMap[aId].length;
-            const ar = roundLevel(avg);
-            return { title: a.title, r: ar, label: PROF_LABELS[ar] || '?' };
-          })
-          .filter(Boolean);
+        const evidence = /** @type {{ title: string, r: number, label: string }[]} */ (
+          pieceOrder
+            .map(aId => {
+              const a = assessments.find(x => x.id === aId);
+              if (!a) return null;
+              const avg = evidenceMap[aId].reduce((s, x) => s + x, 0) / evidenceMap[aId].length;
+              const ar = roundLevel(avg);
+              return { title: a.title, r: ar, label: PROF_LABELS[ar] || '?' };
+            })
+            .filter(Boolean)
+        );
         html += `<div class="report-outcome-row">
         <div class="report-outcome-info">
           <div class="report-outcome-label">${esc(tag.label || tag.text)}</div>`;
@@ -708,7 +714,7 @@ window.ReportBlocks = (function () {
       })
       .filter(r => r.now > 0);
   }
-  function focusArea(cid, student, ctx, which) {
+  function focusAreaBare(cid, student, ctx, which) {
     const rows = _areaRows(cid, student, ctx);
     if (!rows.length) return null;
     const termId = ctx && ctx.termId;
@@ -854,7 +860,7 @@ window.ReportBlocks = (function () {
      The Focus Area (and the next lowest competency on request): its I Can
      statement and the student's latest score on it. The student's goal
      prints in Self-Assessment and Goal, not here. */
-  function renderBlockNextSteps(cid, student, ctx, options) {
+  function renderBlockNextStepsBare(cid, student, ctx, options) {
     options = options || {};
     const half = options.size === 'half';
     const focus = focusArea(cid, student, ctx, 'focus');
@@ -891,7 +897,7 @@ window.ReportBlocks = (function () {
      the start of the term and now with the change, the best and latest
      work, and the first I Can statement to work toward. Side by Side
      stacks the facts over the list. */
-  function renderBlockProgress(cid, student, ctx, options) {
+  function renderBlockProgressBare(cid, student, ctx, options) {
     options = options || {};
     const half = options.size === 'half';
     const which = options.area === 'lowest' || options.area === 'highest' ? options.area : 'focus';
@@ -1058,6 +1064,7 @@ window.ReportBlocks = (function () {
      render; they are kept until the current task ends (scores can't change
      inside it). The key holds the set of scores in use, so a level read
      from returned grades is never given to a report on all work. */
+  /** @type {Object<string, any> | null} */
   let _passCache = null;
   function _pass(key, make) {
     key = ReportScores.setInUse() + '#' + key;
@@ -1112,7 +1119,7 @@ window.ReportBlocks = (function () {
     return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function renderBlockProficiency(cid, student, ctx, options) {
+  function renderBlockProficiencyBare(cid, student, ctx, options) {
     options = options || {};
     const sid = student.id;
     const half = options.size === 'half';
@@ -1392,7 +1399,7 @@ window.ReportBlocks = (function () {
   }
 
   /* The BC Proficiency Scale: report-legend.js draws it. */
-  function renderBlockLegend(options, cid) {
+  function renderBlockLegendBare(options, cid) {
     return window.ReportLegend.html(options, cid);
   }
 
@@ -1416,10 +1423,11 @@ window.ReportBlocks = (function () {
      teacher's name. A teacher's text is escaped; today's own text prints
      as it always has (it is the file's own, and escaping it would change
      an & or an apostrophe in today's output). */
-  const _LEARNING_GROUPS = () => [
-    ['Learning Dispositions', LEARNING_DIMS],
-    ['Relational & Identity', RELATIONAL_DIMS],
-  ];
+  const _LEARNING_GROUPS = () =>
+    /** @type {[string, string[]][]} */ ([
+      ['Learning Dispositions', LEARNING_DIMS],
+      ['Relational & Identity', RELATIONAL_DIMS],
+    ]);
   const WORDING = {
     'student-reflection-learning': () => ({
       title: 'How I See Myself as a Learner',
@@ -1472,12 +1480,13 @@ window.ReportBlocks = (function () {
     return WORDING[blockId] ? WORDING[blockId]() : null;
   }
   // Every string of today's wording: these print as they always have.
+  /** @type {Set<string> | null} */
   let _ownText = null;
   function _say(s) {
     if (!_ownText) {
       _ownText = new Set();
       const add = v => {
-        if (typeof v === 'string') _ownText.add(v);
+        if (typeof v === 'string') /** @type {Set<string>} */ (_ownText).add(v);
         else if (Array.isArray(v)) v.forEach(add);
         else if (v && typeof v === 'object') Object.keys(v).forEach(k => add(v[k]));
       };
@@ -1511,7 +1520,7 @@ window.ReportBlocks = (function () {
 
   /* ── Parent / Guardian Response ── drawn by report-response.js, with
      the class's wording and this file's way of printing it. */
-  function renderBlockParentResponse(cid, student, options) {
+  function renderBlockParentResponseBare(cid, student, options) {
     return ReportResponse.html(cid, student, options, {
       wording: _wording('parent-response', options),
       say: _say,
@@ -1562,6 +1571,7 @@ window.ReportBlocks = (function () {
      with no statement under it yet (a blank statement) prints alone. */
   function _ratedRows(items, scale) {
     let rows = '';
+    /** @type {string | null} */
     let group = null;
     items.forEach((it, i) => {
       const item = typeof it === 'string' ? { label: it } : it || {};
@@ -1578,7 +1588,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Student Self-Reflection: My Learning ── */
-  function renderBlockStudentReflectionLearning(cid, student, options) {
+  function renderBlockStudentReflectionLearningBare(cid, student, options) {
     const w = _wording('student-reflection-learning', options);
     const scale = w.scale;
     const rows = _ratedRows(w.items, scale);
@@ -1591,7 +1601,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Student Self-Reflection: My Habits ── */
-  function renderBlockStudentReflectionHabits(cid, student, options) {
+  function renderBlockStudentReflectionHabitsBare(cid, student, options) {
     const w = _wording('student-reflection-habits', options);
     const scale = w.scale;
     const rows = _ratedRows(w.items, scale);
@@ -1612,7 +1622,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Section Proficiency Bar Chart (horizontal bars) ── */
-  function renderBlockSectionChart(cid, student) {
+  function renderBlockSectionChartBare(cid, student) {
     const sections = getSections(cid);
     const assessments = getAssignedAssessments(cid);
     const levelScores = _levelScores(cid, student.id);
@@ -1750,7 +1760,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Score Distribution & Assignment Highlights ── */
-  function renderBlockScoreDistribution(cid, student) {
+  function renderBlockScoreDistributionBare(cid, student) {
     const allScores = ReportScores.entries(cid, student.id);
     const assessments = getAssignedAssessments(cid);
     const scored = _levelScores(cid, student.id).filter(s => s.score > 0);
@@ -1979,7 +1989,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Core Competencies ── */
-  function renderBlockCoreCompetencies(cid, student, options) {
+  function renderBlockCoreCompetenciesBare(cid, student, options) {
     options = options || {};
     const assessments = getAssignedAssessments(cid);
     // Count competency exposure: how many assessments touched each competency, and avg score
@@ -2074,7 +2084,7 @@ window.ReportBlocks = (function () {
   }
 
   /* ── This Term at a Glance ── six figures in a row. */
-  function renderBlockTermGlance(cid, student) {
+  function renderBlockTermGlanceBare(cid, student) {
     const cells = _termCells(cid, student);
     if (!cells.length) return '';
     const assessed = cells.filter(c => ['level', 'points', 'complete'].includes(c.cell.kind)).length;
@@ -2110,7 +2120,7 @@ window.ReportBlocks = (function () {
      by the reports ("Report 1", "Report 2"). calc.js reads the last report
      with its term in view and puts this one back (readAsOfTerm). Nothing
      when there is no previous term or no evidence by its end. */
-  function renderBlockGrowth(cid, student) {
+  function renderBlockGrowthBare(cid, student) {
     const now = getActiveTerm(cid);
     if (!now) return '';
     const prev = previousReportTerm(cid);
@@ -2151,7 +2161,7 @@ window.ReportBlocks = (function () {
      neither number is entered. When an earlier report's attendance is
      blank, this term's share is unknown, so the block prints the year to
      date (Colin, 2026-11-03). */
-  function renderBlockAttendance(cid, student, ctx, options) {
+  function renderBlockAttendanceBare(cid, student, ctx, options) {
     options = options || {};
     const half = options.size === 'half';
     const att = getTermAttendance(cid, student.id, ctx.termId);
@@ -2202,7 +2212,7 @@ window.ReportBlocks = (function () {
     <div class="report-reflect-open">${rows.join('')}</div>
   </div>`;
   }
-  function renderBlockSelfAssessment(cid, student, ctx, options) {
+  function renderBlockSelfAssessmentBare(cid, student, ctx, options) {
     options = options || {};
     const half = options.size === 'half';
     const ownTitle = typeof options.title === 'string' && options.title.trim();
@@ -2219,8 +2229,15 @@ window.ReportBlocks = (function () {
     const item = (k, v, strong) =>
       `<div class="report-self-item"><div class="report-self-k">${k}</div><div${strong ? ' class="report-self-goal"' : ''}>${esc(v)}</div></div>`;
     const quote = t => '“' + t.replace(/^[“"]|[”"]$/g, '') + '”';
-    if (options.strength !== false && profile.about && profile.about.goodAt && profile.about.goodAt.v) {
-      left.push(item("What I'm good at as a learner", quote(_voiceText(profile.about.goodAt.v))));
+    if (
+      options.strength !== false &&
+      profile.about &&
+      profile.about.goodAt &&
+      /** @type {{ v?: any }} */ (profile.about.goodAt).v
+    ) {
+      left.push(
+        item("What I'm good at as a learner", quote(_voiceText(/** @type {{ v?: any }} */ (profile.about.goodAt).v))),
+      );
       sources.push('About Me');
     }
     if (options.core !== false) {
@@ -2287,7 +2304,7 @@ window.ReportBlocks = (function () {
   };
   /* options: the cell's options from the form (report-sheets.js), read by
      the renderers that offer choices; the rest ignore it. */
-  function renderReportBlock(blockId, cid, student, ctx, options) {
+  function renderReportBlockBare(blockId, cid, student, ctx, options) {
     if (BY_STUDENT[blockId]) return BY_STUDENT[blockId](cid, student);
     ctx = ctx || reportContext();
     options = options || {};

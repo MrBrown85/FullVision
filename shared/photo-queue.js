@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/photo-queue.js — photos waiting to send
  *
  * The outbox (shared/offline-queue.js) keeps JSON in localStorage and cannot
@@ -116,24 +117,42 @@ window.PhotoQueue = (function () {
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var BUSY = {}; // another tab holds the lease
 
+  /**
+   * @typedef {Record<string, any>} PhotoQueueRecord  one saved page's record, without its bytes
+   * @typedef {{ list: () => Promise<PhotoQueueRecord[]>, putAll: (items: any) => Promise<any>, update: (id: string, patch: any) => Promise<any>, blobs: (id: string) => Promise<any>, remove: (ids: string[]) => Promise<any>, clear: () => Promise<any> }} PhotoQueueStore
+   */
+  /** @type {PhotoQueueStore | null} */
   var _store = null; // where pages are kept (IndexedDB unless configured)
+  /** @type {Function | null} */
   var _upload = null; // (path, blob, info) → Promise<{ error }>
+  /** @type {Function | null} */
   var _commit = null; // ({ key, ids, files }) → Promise<{ error }>
+  /** @type {Function | null} */
   var _bulletinUpload = null; // (path, blob, info) → Promise<{ error }>, a bulletin's page only
+  /** @type {Function | null} */
   var _bulletinCommit = null; // ({ kind: 'bulletin', key, batch, ids, files }) → Promise<{ error }>
+  /** @type {Function | null} */
   var _isDemo = null;
+  /** @type {Function | null} */
   var _owner = null; // () → who is signed in
+  /** @type {PhotoQueueRecord[] | null} */
   var _metas = null; // this tab's copy of every record, without the bytes
+  /** @type {Promise<any> | null} */
   var _loaded = null;
   var _listeners = [];
+  /** @type {Promise<any> | null} */
   var _sending = null; // the pass in progress
   var _again = false; // send() was called during a pass: run one more after it
+  /** @type {string | null} */
   var _sendingId = null; // the page going out now
+  /** @type {ReturnType<typeof setTimeout> | null} */
   var _retryTimer = null;
   var _storageFull = false;
+  /** @type {string | null | undefined} */
   var _storeError = null;
   var _epoch = 0; // goes up on wipe() and release(): work begun before it stops
   var _released = false;
+  /** @type {BroadcastChannel | null} */
   var _channel = null;
   var _tabId = _uuid4();
 
@@ -302,6 +321,7 @@ window.PhotoQueue = (function () {
      device rejects putAll with a QuotaExceededError. Photos are kept as
      bytes, not Blobs: Safari has lost Blobs kept in IndexedDB. */
   function indexedDbStore(name) {
+    /** @type {Promise<IDBDatabase> | null} */
     var opening = null;
 
     function open() {
@@ -1189,7 +1209,8 @@ window.PhotoQueue = (function () {
       var res;
       try {
         res = _isBulletin(first)
-          ? await _bulletinCommit({
+          ? await /** @type {Function} */ (_bulletinCommit)({
+              // its typeof check is above
               kind: 'bulletin',
               key: first.ids.key,
               batch: keys[i],
@@ -1211,7 +1232,8 @@ window.PhotoQueue = (function () {
               }),
             })
           : _isHandout(first)
-            ? await _commit({
+            ? await /** @type {Function} */ (_commit)({
+                // its typeof check is above
                 kind: 'handout',
                 key: keys[i],
                 ids: { course: first.ids.course, assessment: first.ids.assessment, resource: first.ids.resource },
@@ -1227,7 +1249,8 @@ window.PhotoQueue = (function () {
                   };
                 }),
               })
-            : await _commit({
+            : await /** @type {Function} */ (_commit)({
+                // its typeof check is above
                 key: keys[i],
                 ids: {
                   course: first.ids.course,
@@ -1298,6 +1321,7 @@ window.PhotoQueue = (function () {
   // Wake up when the soonest backoff ends.
   function _scheduleRetry() {
     var owner = _ownerNow();
+    /** @type {number | null} */
     var soonest = null;
     (_metas || []).forEach(function (m) {
       if (!_mine(m, owner) || m.state === 'failed' || !m.next_at) return;
@@ -1309,6 +1333,7 @@ window.PhotoQueue = (function () {
   }
 
   async function _run(opts) {
+    /** @type {{ sent: number, failed: number, committed: number, commitFailed: number, note: string | null, error?: string }} */
     var out = { sent: 0, failed: 0, committed: 0, commitFailed: 0, note: null };
     var epoch = _epoch;
     try {

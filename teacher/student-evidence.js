@@ -1,3 +1,4 @@
+// @ts-check
 /* student-evidence.js — The student page's Observations tab: the shared
    capture strip with the student fixed, the term's timeline with its gaps,
    Seen in Class (each competency and how many notes it has, which narrows
@@ -6,6 +7,7 @@
    reflection) keep their words off the screen until the teacher shows
    them, since the student may be looking (redesign R3,
    docs/plans/teacher-student-page-redesign-plan.md). */
+/** @typedef {{ mount(el: Element): void, destroy(): void }} StudentEvidenceCapture */
 window.StudentEvidence = (function () {
   'use strict';
 
@@ -291,8 +293,8 @@ window.StudentEvidence = (function () {
 
   /* ── Panel state ────────────────────────────────────────── */
 
-  var _cid = null;
-  var _sid = null;
+  var _cid = /** @type {string} */ (/** @type {unknown} */ (null)); // set by mount() before any use
+  var _sid = /** @type {string} */ (/** @type {unknown} */ (null)); // set by mount() before any use
   var _type = 'all';
   var _comp = '';
   var _query = '';
@@ -300,8 +302,11 @@ window.StudentEvidence = (function () {
   var _shown = {};
   /* Deleted observations stay in the data layer until their Undo toast closes. */
   var _pending = {};
+  /** @type {HTMLElement | null} */
   var _root = null;
-  var _hitTimer = null;
+  /** @type {number | undefined} */
+  var _hitTimer;
+  /** @type {(() => void) | null} */
   var _onChange = null;
 
   /* After an add, a delete or an Undo here, tell the page (the competency
@@ -620,7 +625,7 @@ window.StudentEvidence = (function () {
   function refreshList() {
     if (!_root) return;
     var all = searched();
-    var seen = _root.querySelector('#ev-seen');
+    var seen = /** @type {HTMLElement | null} */ (_root.querySelector('#ev-seen'));
     if (seen) {
       // html-safe: this file's seenHtml escapes labels and ids.
       seen.innerHTML = seenHtml(coverage(all, ObsCapture.competencyItems(_cid)));
@@ -640,7 +645,7 @@ window.StudentEvidence = (function () {
 
   function refreshTimeline() {
     if (!_root) return;
-    var el = _root.querySelector('#ev-timeline');
+    var el = /** @type {HTMLElement | null} */ (_root.querySelector('#ev-timeline'));
     if (!el) return;
     el.innerHTML = timelineHtml();
     el.hidden = !el.innerHTML;
@@ -673,7 +678,9 @@ window.StudentEvidence = (function () {
   function reveal(obId) {
     _shown[obId] = true;
     refresh();
-    var card = _root && _root.querySelector('#ev-list .obs-card[data-obid="' + obId + '"]');
+    var card = /** @type {HTMLElement | null} */ (
+      _root && _root.querySelector('#ev-list .obs-card[data-obid="' + obId + '"]')
+    );
     if (card && card.focus) card.focus();
   }
 
@@ -687,13 +694,13 @@ window.StudentEvidence = (function () {
     if (!ob) return;
     if (q && !matchesQuery(ob, q)) {
       _query = '';
-      var input = _root.querySelector('#ev-search');
+      var input = /** @type {HTMLInputElement | null} */ (_root.querySelector('#ev-search'));
       if (input) input.value = '';
     }
     if (_type !== 'all' && ob.sentiment !== _type) _type = 'all';
     if (_comp && ob.competencyId !== _comp) _comp = '';
     refreshList();
-    var card = _root.querySelector('#ev-list .obs-card[data-obid="' + obId + '"]');
+    var card = /** @type {HTMLElement | null} */ (_root.querySelector('#ev-list .obs-card[data-obid="' + obId + '"]'));
     if (!card) return;
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (card.scrollIntoView) card.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
@@ -701,13 +708,13 @@ window.StudentEvidence = (function () {
     if (card.focus) card.focus({ preventScroll: true });
     clearTimeout(_hitTimer);
     _hitTimer = setTimeout(function () {
-      card.classList.remove('ev-card-hit');
+      /** @type {HTMLElement} */ (card).classList.remove('ev-card-hit');
     }, 2000);
   }
 
   function showTip(mark) {
-    var tip = _root && _root.querySelector('#ev-tl-tip');
-    var box = _root && _root.querySelector('#ev-timeline');
+    var tip = /** @type {HTMLElement | null} */ (_root && _root.querySelector('#ev-tl-tip'));
+    var box = /** @type {HTMLElement | null} */ (_root && _root.querySelector('#ev-timeline'));
     if (!tip || !box || !mark.getBoundingClientRect) return;
     tip.textContent = mark.getAttribute('aria-label');
     tip.hidden = false;
@@ -720,7 +727,7 @@ window.StudentEvidence = (function () {
     tip.style.top = r.top - b.top - (tip.offsetHeight || 0) - 6 + 'px';
   }
   function hideTip() {
-    var tip = _root && _root.querySelector('#ev-tl-tip');
+    var tip = /** @type {HTMLElement | null} */ (_root && _root.querySelector('#ev-tl-tip'));
     if (tip) tip.hidden = true;
   }
 
@@ -801,7 +808,7 @@ window.StudentEvidence = (function () {
       return;
     }
     var mark = e.target.closest && e.target.closest('.ev-tl-mark');
-    if (mark && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    if (_root && mark && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       var marks = Array.prototype.slice.call(_root.querySelectorAll('.ev-tl-mark'));
       var j = marks.indexOf(mark) + (e.key === 'ArrowRight' ? 1 : -1);
       if (marks[j]) {
@@ -843,7 +850,7 @@ window.StudentEvidence = (function () {
     _sid = studentId;
     _root = document.getElementById('ev-panel');
     if (!_root) return;
-    var input = _root.querySelector('#ev-search');
+    var input = /** @type {HTMLInputElement | null} */ (_root.querySelector('#ev-search'));
     if (input) input.value = _query;
     _root.addEventListener('click', onClick);
     _root.addEventListener('keydown', onKeydown);
@@ -859,27 +866,31 @@ window.StudentEvidence = (function () {
   /* The note box is the shared capture strip with this student fixed. One
      strip per student, kept across page re-renders so its state and draft
      survive. */
+  /** @type {StudentEvidenceCapture | null} */
   var _capture = null;
+  /** @type {string | null} */
   var _captureKey = null;
   function mountCapture(cid, studentId, container) {
     if (!container || typeof ObsCapture === 'undefined') return null;
     var key = cid + '|' + studentId;
     if (!_capture || _captureKey !== key) {
       destroyCapture();
-      _capture = ObsCapture.create({
-        cid: cid,
-        idPrefix: 'note-',
-        students: [studentId],
-        lockStudents: true,
-        draftKey: 'student|' + studentId,
-        placeholder: 'Add an observation…',
-        onAdd: function () {
-          if (_cid === cid && _sid === studentId) {
-            refresh();
-            changed();
-          }
-        },
-      });
+      _capture = /** @type {StudentEvidenceCapture} */ (
+        ObsCapture.create({
+          cid: cid,
+          idPrefix: 'note-',
+          students: [studentId],
+          lockStudents: true,
+          draftKey: 'student|' + studentId,
+          placeholder: 'Add an observation…',
+          onAdd: function () {
+            if (_cid === cid && _sid === studentId) {
+              refresh();
+              changed();
+            }
+          },
+        })
+      );
       _captureKey = key;
     }
     _capture.mount(container);

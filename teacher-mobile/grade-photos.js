@@ -1,3 +1,4 @@
+// @ts-check
 /* grade-photos.js — the student's work on the phone's grading card.
 
    The speed grader (teacher-mobile/tab-grade.js) asks this file what to draw
@@ -543,14 +544,14 @@ window.MGradePhotos = (function () {
   function wire(swiper, cid) {
     if (!swiper || !on(cid)) return;
     hydrate(swiper, cid);
-    var settle = null;
+    /** @type {number | null} */ var settle = null;
     swiper.addEventListener(
       'scroll',
       function (e) {
         var t = e.target;
         // The cards stopped moving: fill the one on screen and its neighbours.
         if (t === swiper) {
-          clearTimeout(settle);
+          clearTimeout(/** @type {number} */ (settle));
           settle = setTimeout(function () {
             hydrate(swiper, cid);
           }, 100);

@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-realiser.js — the realiser (plan PR 9, "Sentence grammar"). Every
    Generate draft passes through it after selection and before verify
    (teacher/comment-bank.js); it fills a bank template's slots by the
@@ -122,7 +123,7 @@ window.CommentRealiser = (function () {
     var first = (t.match(/^[^\s,.;:!?”’)]+/) || [''])[0];
     if (!first) return 'a';
     if (/^\d/.test(first)) {
-      var digits = first.match(/^\d+/)[0];
+      var digits = /** @type {RegExpMatchArray} */ (first.match(/^\d+/))[0];
       return /^8/.test(digits) || /^1[18](\d{3})*$/.test(digits) ? 'an' : 'a';
     }
     if (/^[A-Z]{1,4}[+-]?$/.test(first)) return VOWEL_LETTERS.test(first) ? 'an' : 'a';
@@ -324,7 +325,7 @@ window.CommentRealiser = (function () {
         return xs[i];
       });
     }
-    var who = null;
+    /** @type {{ name: string } | null} */ var who = null;
     xs.forEach(function (x) {
       if (!who && x && x.who) who = x.who;
     });

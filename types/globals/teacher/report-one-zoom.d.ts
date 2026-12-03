@@ -2,3 +2,5 @@
 interface Window {
   ReportOneZoom: unknown;
 }
+// Set on window by teacher/report-one-zoom.js; read by name in files not type-checked yet.
+declare var ReportOneZoom: any;

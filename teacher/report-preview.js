@@ -1,3 +1,4 @@
+// @ts-check
 /* report-preview.js — lays the class's report into #rb-preview (ReportSheets.renderPreview). */
 window.ReportPreview = (function () {
   'use strict';

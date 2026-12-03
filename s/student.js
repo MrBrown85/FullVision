@@ -1,3 +1,4 @@
+// @ts-check
 /* The student phone page (docs/STUDENT-VOICE-PLAN.md, PR 7; canvas screens
    1–5). A student scans their slip (fullvision.ca/s/#K7M-4QX) or types the
    code, checks it's them, answers one page per part (the questionnaire,
@@ -28,6 +29,72 @@
 
    The render functions are pure (state in, HTML out) and exposed as
    StudentPage._test for tests. */
+/**
+ * @typedef {Object} StudentPageState
+ * @property {string} screen
+ * @property {string} code
+ * @property {string} typed
+ * @property {any} data
+ * @property {number} part
+ * @property {Object<string,any>} answers
+ * @property {string} message
+ * @property {boolean} sending
+ * @property {boolean} demo
+ * @property {boolean} demoSend
+ * @property {any} send
+ * @property {Object<string,any>} demoSent
+ * @property {any} realWork
+ * @property {boolean} demoReflect
+ * @property {boolean} demoGroup
+ * @property {any} demoReflections
+ * @property {boolean} demoRevise
+ * @property {any} demoRevisions
+ * @property {boolean} compare
+ * @property {any} reflect
+ * @property {any} sendAsk
+ * @property {any} ident
+ * @property {string} number
+ * @property {{ m: string, d: string, y: string }} bday
+ * @property {any} page
+ * @property {string} heading
+ * @property {boolean} again
+ * @property {string} from
+ * @property {boolean} settings
+ * @property {string} textSize
+ * @property {any} reply
+ * @property {string} tab
+ * @property {string} segment
+ * @property {string} pick
+ * @property {string} card
+ * @property {boolean} logout
+ * @property {string} feedback
+ * @property {boolean} whole
+ * @property {boolean} levels
+ * @property {string} work
+ * @property {number} workPage
+ * @property {boolean} marksOff
+ * @property {any} workPages
+ * @property {string} handout
+ * @property {string} handoutPiece
+ * @property {number} handoutPage
+ * @property {boolean} handoutMenu
+ * @property {any} handoutPages
+ * @property {string} form
+ * @property {string} back
+ * @property {any} realForms
+ * @property {any} cardForm
+ * @property {boolean} [calm]
+ * @property {boolean} [demoRec]
+ * @property {any} [demoFail]
+ * @property {boolean} [reflectOn]
+ * @property {any} [realFeedback]
+ * @property {any} [realGroups]
+ * @property {any} [realRevisionPages]
+ * @property {any} [preview]
+ * @property {any} [otherOn]
+ * @property {any} [demoParts]
+ * @property {any} [demoContext]
+ */
 var StudentPage = (function () {
   'use strict';
 
@@ -79,7 +146,8 @@ var StudentPage = (function () {
     'December',
   ];
 
-  var S = null;
+  // Set by start() (freshState, then share()) before any use.
+  var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null));
 
   function freshState() {
     return {
@@ -169,7 +237,7 @@ var StudentPage = (function () {
   function fmtDate(iso, opts) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
   }
 
   /* ── Rendering ─────────────────────────────────────────────── */
@@ -508,10 +576,10 @@ var StudentPage = (function () {
      each keep turns every answer into text. Any other keep, a clear, and the page being hidden or
      closed keep or drop it at once. */
   var DRAFT_PAUSE_MS = 400;
-  var draftLater = null;
+  var draftLater = /** @type {number | null} */ (null);
   function saveDraftSoon() {
     var mine = S;
-    clearTimeout(draftLater);
+    clearTimeout(/** @type {number} */ (draftLater));
     draftLater = setTimeout(function () {
       draftLater = null;
       if (S === mine) saveDraft();
@@ -521,7 +589,7 @@ var StudentPage = (function () {
     if (draftLater) saveDraft();
   }
   function saveDraft() {
-    clearTimeout(draftLater);
+    clearTimeout(/** @type {number} */ (draftLater));
     draftLater = null;
     if (!S || S.demo) return;
     try {
@@ -547,7 +615,7 @@ var StudentPage = (function () {
     }
   }
   function clearDraft() {
-    clearTimeout(draftLater);
+    clearTimeout(/** @type {number} */ (draftLater));
     draftLater = null;
     try {
       if (S.cardForm) {
@@ -564,7 +632,7 @@ var StudentPage = (function () {
   }
   // Every card's draft in this tab, at sign-out.
   function wipeCardDrafts() {
-    clearTimeout(draftLater);
+    clearTimeout(/** @type {number} */ (draftLater));
     draftLater = null;
     try {
       sessionStorage.removeItem(CARD_DRAFTS);
@@ -629,7 +697,8 @@ var StudentPage = (function () {
 
   /* ── Flow ──────────────────────────────────────────────────── */
 
-  var root = null;
+  // Set by start() before any use.
+  var root = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
 
   function paint(focusSel) {
     if (!root) return;
@@ -679,7 +748,7 @@ var StudentPage = (function () {
   function pageY() {
     return typeof window !== 'undefined' ? window.scrollY || window.pageYOffset || 0 : 0;
   }
-  var listAt = null; // { y, tab, segment }: the list's scroll when something opened over it
+  var listAt = /** @type {{ y: number, tab: string, segment: string } | null} */ (null); // { y, tab, segment }: the list's scroll when something opened over it
   var listScroll = {
     before: function (u) {
       return { over: overList(u), y: pageY(), tab: u.tab, segment: u.segment };
@@ -750,13 +819,21 @@ var StudentPage = (function () {
      back its focus and caret: a page drawn again under the student's
      typing, as a photo is ready. */
   function paintKeepingCaret() {
-    var el = typeof document !== 'undefined' ? document.activeElement : null;
-    var at = el && el.id && el.tagName === 'TEXTAREA' ? [el.id, el.selectionStart, el.selectionEnd] : null;
+    var el = /** @type {HTMLTextAreaElement | null} */ (
+      typeof document !== 'undefined' ? document.activeElement : null
+    );
+    var at = /** @type {[string, number, number] | null} */ (
+      el && el.id && el.tagName === 'TEXTAREA' ? [el.id, el.selectionStart, el.selectionEnd] : null
+    );
     paint();
-    var box = at && document.getElementById(at[0]);
+    var box = /** @type {HTMLTextAreaElement | null} */ (at && document.getElementById(at[0]));
     if (!box || !root.contains(box)) return;
     box.focus({ preventScroll: true });
-    if (box.setSelectionRange) box.setSelectionRange(at[1], at[2]);
+    if (box.setSelectionRange)
+      box.setSelectionRange(
+        /** @type {[string, number, number]} */ (at)[1],
+        /** @type {[string, number, number]} */ (at)[2],
+      );
   }
 
   /* Each set of choices is one Tab stop, as a radio group is: the chosen
@@ -911,13 +988,19 @@ var StudentPage = (function () {
   function verifyIdentity(card) {
     var by = S.data.check;
     var paper = paperOf(S.data);
-    var typed = ((root.querySelector('#sp-ident') || {}).value || '').trim();
-    var m = (root.querySelector('#sp-bm') || {}).value || '';
-    var dd = (root.querySelector('#sp-bd') || {}).value || '';
-    var y = (root.querySelector('#sp-by') || {}).value || '';
+    // Prettier moves this cast to the wrong brackets, so it leaves the line alone.
+    // prettier-ignore
+    var typed = (/** @type {HTMLInputElement} */ (root.querySelector('#sp-ident') || {}).value || '').trim();
+    var m = /** @type {HTMLInputElement} */ (root.querySelector('#sp-bm') || {}).value || '';
+    var dd = /** @type {HTMLInputElement} */ (root.querySelector('#sp-bd') || {}).value || '';
+    var y = /** @type {HTMLInputElement} */ (root.querySelector('#sp-by') || {}).value || '';
     S.number = typed;
     S.bday = { m: m, d: dd, y: y };
-    var ident = { birthday: null, student_number: null, password: null };
+    var ident = {
+      birthday: /** @type {string | null} */ (null),
+      student_number: /** @type {string | null} */ (null),
+      password: /** @type {string | null} */ (null),
+    };
     /* On a card, a message leaves the focus on the field it is about: the
        one typed in, or the first. The screen was drawn again, so without
        this the focus is on nothing. A slip's check is as it was. */
@@ -1086,7 +1169,7 @@ var StudentPage = (function () {
     }
     // Enter in a card's Is This You? box answers it, as Yes, That's Me does.
     if (e.key === 'Enter' && e.target && e.target.id === 'sp-ident') {
-      var yes = root.querySelector('[data-act="card-yes"]');
+      var yes = /** @type {HTMLButtonElement | null} */ (root.querySelector('[data-act="card-yes"]'));
       if (yes && !yes.disabled) {
         e.preventDefault();
         yes.click();
@@ -1182,7 +1265,7 @@ var StudentPage = (function () {
       window.addEventListener('hashchange', function () {
         var h = location.hash.replace(/^#/, '');
         if (h && cleanCode(h) !== S.code) {
-          root.replaceWith((root = root.cloneNode(false)));
+          root.replaceWith((root = /** @type {HTMLElement} */ (root.cloneNode(false))));
           start(root, location.hash);
         }
       });

@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one-panel.js — One Report's panel: the Setup, who a change
    applies to, the parts on the report in print order (a switch each, drag
    the icon to reorder, options under the name), the Feedback Pages and Add
@@ -15,13 +16,13 @@
 window.ReportOnePanel = (function () {
   'use strict';
 
-  var _apiFn = null; // () => api, set at mount
-  var _palette = null;
+  var _apiFn = /** @type {(() => any) | null} */ (null); // () => api, set at mount
+  var _palette = /** @type {HTMLElement | null} */ (null);
   var _open = {}; // parts whose options are open
   var _fold = { add: true }; // sections folded shut: on, fb, add
   var _menu = false; // the Setup menu is open
-  var _focusAfter = null; // a selector to focus once the panel is redrawn
-  var _drag = null; // a pointer drag in progress
+  var _focusAfter = /** @type {string | null} */ (null); // a selector to focus once the panel is redrawn
+  var _drag = /** @type {{ key: any, item: HTMLElement, list: HTMLElement, moved: boolean } | null} */ (null); // a pointer drag in progress
   var _owed = false; // a redraw asked for during the drag
   var _lit = null; // the part lit on the page while a row is pointed to
   var _docBound = false;
@@ -541,9 +542,13 @@ window.ReportOnePanel = (function () {
 
   /* ── The Setup menu ────────────────────────────────────────── */
 
+  /** @returns {{ btn?: HTMLElement | null, menu?: HTMLElement | null }} */
   function _menuEls() {
     if (!_palette || !_palette.querySelector) return {};
-    return { btn: _palette.querySelector('.one-setup-btn'), menu: _palette.querySelector('.one-setup-menu') };
+    return {
+      btn: /** @type {HTMLElement | null} */ (_palette.querySelector('.one-setup-btn')),
+      menu: /** @type {HTMLElement | null} */ (_palette.querySelector('.one-setup-menu')),
+    };
   }
   function _menuItems() {
     var e = _menuEls();

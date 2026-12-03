@@ -1,3 +1,4 @@
+// @ts-check
 /* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
 
 window.MStudents = (function () {
@@ -34,7 +35,8 @@ window.MStudents = (function () {
   }
 
   /* ── Init card stack after DOM render ─────────────────────── */
-  var _stackInstance = null;
+  /** @type {{ goTo: Function, destroy: Function, refresh: Function, getCurrentIndex: Function } | null} */ var _stackInstance =
+    null;
 
   function initCardStack(cid) {
     destroyCardStack();
@@ -64,7 +66,7 @@ window.MStudents = (function () {
   /* A card whose list runs past its bottom says so: "More Below" over a
      fade, until it is scrolled to the end. Checked when cards are drawn
      and as a card's list scrolls. */
-  var _moreObserver = null;
+  /** @type {MutationObserver | null} */ var _moreObserver = null;
   var _moreScrollOn = false;
   function _markMoreBelow(box) {
     var more = box.scrollHeight - box.scrollTop - box.clientHeight > 4;
@@ -89,7 +91,7 @@ window.MStudents = (function () {
       document.addEventListener(
         'scroll',
         function (e) {
-          var box = e.target;
+          var box = /** @type {Element | null} */ (e.target);
           if (box && box.classList && box.classList.contains('m-sc-scroll')) _markMoreBelow(box);
         },
         true,
@@ -182,14 +184,16 @@ window.MStudents = (function () {
   function filterList(query) {
     var q = (query || '').toLowerCase().trim();
     var matches = 0;
-    document.querySelectorAll('#m-student-list .m-cell').forEach(function (cell) {
-      // The shown name, then every name the student goes by (data-search).
-      var name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
-      var names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
-      var match = names.indexOf(q) >= 0;
-      if (match) matches++;
-      cell.style.display = match ? '' : 'none';
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#m-student-list .m-cell')).forEach(
+      function (cell) {
+        // The shown name, then every name the student goes by (data-search).
+        var name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
+        var names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
+        var match = names.indexOf(q) >= 0;
+        if (match) matches++;
+        cell.style.display = match ? '' : 'none';
+      },
+    );
     _showNoMatch(q && !matches ? (query || '').trim() : '');
   }
 
@@ -207,7 +211,7 @@ window.MStudents = (function () {
       el.id = 'm-student-search-empty';
       el.className = 'm-search-empty';
       el.setAttribute('role', 'status');
-      list.parentNode.insertBefore(el, list.nextSibling);
+      /** @type {Node} */ (list.parentNode).insertBefore(el, list.nextSibling);
     }
     el.textContent = 'No students match \u201c' + query + '\u201d.';
   }

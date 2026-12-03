@@ -1,3 +1,4 @@
+// @ts-check
 /* gb-data.js — Data access layer for FullVision
    Cache-through pattern: Supabase persistence with synchronous in-memory reads.
    - initData(cid) fetches all data from Supabase (or localStorage) into _cache
@@ -61,8 +62,8 @@
    In-memory cache — populated by initData(), read by get*(), updated by save*()
    ══════════════════════════════════════════════════════════════════ */
 const _cache = {
-  courses: null, // COURSES object (global)
-  config: null, // gb-config (global)
+  courses: /** @type {Record<string, any> | null} */ (null), // COURSES object (global)
+  config: /** @type {Record<string, any> | null} */ (null), // gb-config (global)
   students: {}, // keyed by cid
   categories: {}, // keyed by cid
   assessments: {}, // keyed by cid
@@ -128,7 +129,9 @@ const _DATA_KEYS = {
 };
 
 let _useSupabase = false;
+/** @type {string | null | undefined} */
 let _teacherId = null;
+/** @type {(Promise<void> & { _cid?: string }) | null} */
 let _initPromise = null; // dedup concurrent initData calls
 /* A save this device couldn't keep: localStorage keys that failed for lack
    of room, and whether the outbox has refused a write since its last
@@ -157,6 +160,7 @@ function _saveProblemChanged() {
    the outbox sends everything saved in the meantime. */
 let _supabaseDegraded = false;
 let _degradedReason = null;
+/** @type {ReturnType<typeof setTimeout> | null} */
 let _recoveryProbeTimer = null;
 let _recoveryProbeInFlight = false;
 const _BOOTSTRAP_RETRY_DELAYS_MS = [1000, 2000, 4000];
@@ -201,7 +205,9 @@ function _localWriteCount(cid, field) {
    ══════════════════════════════════════════════════════════════════ */
 let _syncStatus = 'idle';
 let _pendingSyncs = 0;
+/** @type {string | null} */
 let _lastSyncedAt = null;
+/** @type {{ active: boolean, kind: string, getDraftText: Function | null } | null} */
 let _longFormAuthContext = null;
 let _longFormSessionExpired = false;
 
@@ -266,7 +272,7 @@ window.markLongFormSessionExpired = markLongFormSessionExpired;
     or diagnostics; sign-out intentionally calls this without a ceiling. */
 function waitForPendingSyncs(timeoutMs) {
   if (_pendingSyncs <= 0) return Promise.resolve();
-  return new Promise(resolve => {
+  return new Promise((/** @type {(v?: any) => void} */ resolve) => {
     const start = Date.now();
     let warned = false;
     const check = setInterval(() => {
@@ -420,7 +426,7 @@ function _updateSyncIndicator() {
       : [];
   if (dots.indexOf(first) < 0) dots.unshift(first);
   var state = getSyncDotState();
-  dots.forEach(function (dot) {
+  dots.forEach(function (/** @type {HTMLElement} */ dot) {
     dot.className = 'tb-sync-dot ' + state.status;
     dot.title = state.title;
     if (typeof dot.setAttribute === 'function') dot.setAttribute('aria-label', state.title);
@@ -753,6 +759,7 @@ function _moveCourseDataLocalToCanonical(localId, canonicalId) {
 /* ══════════════════════════════════════════════════════════════════
    Cross-tab conflict detection
    ══════════════════════════════════════════════════════════════════ */
+/** @type {BroadcastChannel | null} */
 let _crossTabChannel = null;
 let _crossTabAlerted = false;
 let _courseSyncChannel = null;
@@ -1189,6 +1196,7 @@ function _migrateAssignmentStatusFormat() {
    their own owner and are filtered by v2Queue. */
 function _scopeLocalDataToTeacher(uid) {
   if (!uid) return;
+  /** @type {string | null} */
   var owner = null;
   try {
     owner = localStorage.getItem('gb-owner');
@@ -1238,8 +1246,9 @@ function _releaseDiscardsByClassList(rows) {
       var cid = e && e.until_reload;
       if (!cid || seen[cid]) return;
       seen[cid] = true;
-      if (!listed[cid]) released += q.releaseDiscarded(cid);
-      else if (listed[cid].is_archived) released += q.releaseDiscarded(cid, { earlierPage: true });
+      if (!listed[cid]) released += /** @type {Window['v2Queue']} */ (q).releaseDiscarded(cid);
+      else if (listed[cid].is_archived)
+        released += /** @type {Window['v2Queue']} */ (q).releaseDiscarded(cid, { earlierPage: true });
     });
     if (released) _updateSyncIndicator();
   } catch (e) {
@@ -1299,7 +1308,8 @@ function _takeBootstrap(data, kept) {
   COURSES = _cache.courses;
   _cache.config = (kept && kept.config) || _configFromTeacher(teacher);
   var open = kept && kept.open;
-  if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open)) _cache.config.activeCourse = open;
+  if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open))
+    /** @type {Record<string, any>} */ (_cache.config).activeCourse = open; // set just above
   _safeLSSet('gb-courses', JSON.stringify(_cache.courses));
   _safeLSSet('gb-config', JSON.stringify(_cache.config));
   _purgeUnlistedCourseData(_cache.courses);
@@ -1330,6 +1340,7 @@ function _takeBootstrap(data, kept) {
    leaves for Sign In (shared/supabase.js); its promise never resolves, so
    none of this ever lifts. One that cannot reach the server stands aside
    after its retries, as it always has. */
+/** @type {Promise<any> | null} */
 var _signInWait = null; // the re-check's promise until it has answered
 
 /* The class list this device saved for this teacher, or null: none saved,
@@ -1367,6 +1378,7 @@ function _holdForSignIn(check) {
    passed, and the page is drawn again (`redraw`) only if what the server
    holds differs from what is showing. */
 async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
+  /** @type {Promise<{ data?: any, error?: any }>} */
   var asked = _bootstrapWithRetry(sb).then(
     function (data) {
       return { data: data };
@@ -1418,6 +1430,7 @@ async function initAllCourses(opts) {
 
   // Who this device says is signed in: getSession reads the saved session,
   // with no request unless its token has run out.
+  /** @type {string | null | undefined} */
   var uid = null;
   if (!_demoMode && typeof getSupabase === 'function') {
     const sb = getSupabase();
@@ -1473,7 +1486,7 @@ async function initAllCourses(opts) {
   }
 
   // Ensure COURSES global is set
-  COURSES = _cache.courses;
+  COURSES = /** @type {Record<string, any>} */ (_cache.courses); // filled just above when it was empty
   if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
 
   // v2: the legacy gb-retry-queue (targeted dropped public-schema tables) is
@@ -1503,7 +1516,7 @@ async function initAllCourses(opts) {
    handler saves the half-typed value ("1" of "16"), and the new input shows
    that value, so the number appears to jump around. */
 function _isEditingField() {
-  var el = typeof document !== 'undefined' ? document.activeElement : null;
+  var el = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.activeElement) : null;
   if (!el || el === document.body) return false;
   return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
 }
@@ -1565,7 +1578,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
   document.addEventListener(
     'wheel',
     function (e) {
-      var el = e.target;
+      var el = /** @type {HTMLInputElement | null} */ (e.target);
       if (el && el.tagName === 'INPUT' && el.type === 'number' && el === document.activeElement) el.blur();
     },
     { passive: true, capture: true },
@@ -1699,6 +1712,7 @@ function classesToPreload() {
   });
 }
 
+/** @type {Promise<void> | null} */
 var _preloadRun = null,
   _preloadFull = false; // a background copy didn't fit (it makes no room): the rest load when opened
 function preloadClasses() {
@@ -1765,7 +1779,7 @@ async function _initClassData(cid) {
     st.skipped = false;
   }
 
-  const p = _doInitData(cid);
+  const p = /** @type {Promise<void> & { _cid?: string }} */ (_doInitData(cid));
   p._cid = cid;
   _initPromise = p;
   try {
@@ -2082,6 +2096,7 @@ function _dismissOverriddenStatusWrites(cid, baseline, next) {
 }
 
 /* Which baseline row a write sets, from its RPC name and params. */
+/** @returns {{ field: string, match?: string, id?: string, sid?: string, aid?: string } | null} */
 function _baselineRowOf(name, params) {
   params = params || {};
   switch (name) {
@@ -2117,7 +2132,7 @@ function _baselineCidOf(row) {
   for (var i = 0; i < cids.length; i++) {
     var value = byCid[cids[i]];
     if (row.match) {
-      if (Array.isArray(value) && value.some(r => r && r[row.match] === row.id)) return cids[i];
+      if (Array.isArray(value) && value.some(r => r && r[/** @type {string} */ (row.match)] === row.id)) return cids[i];
     } else if (_assessmentById(cids[i], row.aid) || (value && value[row.sid])) {
       return cids[i];
     }
@@ -2134,9 +2149,20 @@ function _snapshotBaselineRow(name, params) {
   var value = _serverState[row.field][cid];
   var prev;
   if (row.match) {
-    prev = _cloneValue(value.find(r => r && r[row.match] === row.id));
+    prev = _cloneValue(
+      value.find(
+        r =>
+          r &&
+          r[/** @type {string} */ (/** @type {NonNullable<typeof row>} */ (row).match)] ===
+            /** @type {NonNullable<typeof row>} */ (row).id,
+      ),
+    );
   } else if (row.field === 'scores') {
-    prev = _cloneValue((value[row.sid] || []).filter(e => e && e.assessmentId === row.aid));
+    prev = _cloneValue(
+      (value[/** @type {string} */ (row.sid)] || []).filter(
+        e => e && e.assessmentId === /** @type {NonNullable<typeof row>} */ (row).aid,
+      ),
+    );
   } else {
     prev = value[row.sid + ':' + row.aid];
   }
@@ -2153,7 +2179,7 @@ function _revertBaselineRow(undo, name, params) {
   var value = _serverState[undo.field][undo.cid];
   if (undo.match) {
     if (!Array.isArray(value) || !row.id) return;
-    var at = value.findIndex(r => r && r[undo.match] === row.id);
+    var at = value.findIndex(r => r && r[undo.match] === /** @type {NonNullable<typeof row>} */ (row).id);
     if (undo.prev === undefined) return;
     var prev = _cloneValue(undo.prev);
     prev[undo.match] = row.id;
@@ -2162,12 +2188,14 @@ function _revertBaselineRow(undo, name, params) {
     return;
   }
   if (undo.field === 'scores') {
-    var entries = (value[row.sid] || []).filter(e => e && e.assessmentId !== row.aid);
+    var entries = (value[/** @type {string} */ (row.sid)] || []).filter(
+      e => e && e.assessmentId !== /** @type {NonNullable<typeof row>} */ (row).aid,
+    );
     (undo.prev || []).forEach(function (e) {
-      entries.push(Object.assign(_cloneValue(e), { assessmentId: row.aid }));
+      entries.push(Object.assign(_cloneValue(e), { assessmentId: /** @type {NonNullable<typeof row>} */ (row).aid }));
     });
-    if (entries.length) value[row.sid] = entries;
-    else delete value[row.sid];
+    if (entries.length) value[/** @type {string} */ (row.sid)] = entries;
+    else delete value[/** @type {string} */ (row.sid)];
     return;
   }
   var key = row.sid + ':' + row.aid;
@@ -2270,10 +2298,14 @@ function _applyIdRekeysToStatuses(cid, statuses) {
    callbacks call the same function, for the direct-send path without the
    outbox; the second caller finds nothing left to do. */
 var _IDMAP_KEY = 'fv-idmap-v1';
+/** @type {string | null} */
 var _idmapRaw = null;
+/** @type {Record<string, Record<string, any>> | null} */
 var _idmapCache = null;
 
+/** @returns {Record<string, Record<string, any>>} */
 function _idmap() {
+  /** @type {string | null} */
   var raw = null;
   try {
     raw = localStorage.getItem(_IDMAP_KEY);
@@ -2986,6 +3018,7 @@ function _onCreateLanded(entryId, data) {
       return;
     }
     _unregisterPendingCreate(rec);
+    /** @type {{ personId: any, rosterPosition: any } | null} */
     var extra = null;
     if (rec.kind === 'student') extra = { personId: data && data.student_id, rosterPosition: rec.rosterPosition };
     _rekey(rec.cid, rec.kind, rec.localId, serverId, extra);
@@ -3242,6 +3275,7 @@ function _registerRubricRows(cid, rubrics) {
   if (!_isUuid(cid)) return;
   (rubrics || []).forEach(function (rubric) {
     if (!rubric || !rubric.id) return;
+    /** @type {ReturnType<typeof _registerPendingCreate> | null} */
     var rec = null;
     if (!_isUuid(rubric.id) && _resolveKnownId('rubric', rubric.id) === rubric.id) {
       rec = _registerPendingCreate(cid, 'rubric', rubric.id, 'upsert_rubric');
@@ -4512,6 +4546,7 @@ function _purgeStaleSavedCopies() {
    while writes wait in the outbox (it shares the storage). Its category draft stays. True when something went. */
 function _evictOldestSavedCopy(keepCid) {
   if (_hasUnsentWrites()) return false;
+  /** @type {string | null} */
   var oldest = null;
   var oldestAt = Infinity;
   try {
@@ -4889,6 +4924,7 @@ function _courseLoadFailed(cid, error) {
 /* Tries a failed load again after 15 s, 30 s, 1 minute, then every
    2 minutes, while that class stays open and the problem lasts. */
 var _LOAD_RETRY_DELAYS_MS = [15000, 30000, 60000, 120000];
+/** @type {ReturnType<typeof setTimeout> | null} */
 var _loadRetryTimer = null;
 var _loadRetryCount = 0;
 function _scheduleLoadRetry(cid) {
@@ -5047,7 +5083,7 @@ function _storageSaved(key) {
 
 function _loadCoursesFromLS() {
   try {
-    const stored = JSON.parse(localStorage.getItem('gb-courses'));
+    const stored = JSON.parse(/** @type {string} */ (localStorage.getItem('gb-courses')));
     if (stored && Object.keys(stored).length > 0) return stored;
   } catch (e) {
     console.warn('Courses parse error:', e);
@@ -5943,6 +5979,7 @@ function saveCourses(obj) {
   _safeLSSet('gb-courses', JSON.stringify(obj));
 }
 
+/** @type {Record<string, any>} */
 let COURSES = loadCourses();
 if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
 
@@ -6001,13 +6038,13 @@ function getAssignmentStatuses(cid) {
     var shown = {};
     Object.keys(all).forEach(function (key) {
       var aid = key.slice(key.indexOf(':') + 1);
-      if (!seen.later[aid]) shown[key] = all[key];
+      if (!(/** @type {NonNullable<typeof seen>} */ (seen).later[aid])) shown[key] = all[key];
     });
     return shown;
   }
   if (_cache.statuses[cid] !== undefined) return _cache.statuses[cid];
   try {
-    return JSON.parse(localStorage.getItem('gb-statuses-' + cid)) || {};
+    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-statuses-' + cid))) || {};
   } catch (e) {
     console.warn('Statuses parse fallback:', e);
     return {};
@@ -6113,7 +6150,7 @@ function applyAssignmentStatus(cid, sid, aid, status) {
 function getConfig() {
   if (_cache.config !== null) return _cache.config;
   try {
-    return JSON.parse(localStorage.getItem('gb-config')) || {};
+    return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-config'))) || {};
   } catch (e) {
     console.warn('Config parse fallback:', e);
     return {};
@@ -6197,7 +6234,7 @@ function sortStudents(arr, mode, cid) {
     return c.sort(function (a, b) {
       var va = gradeMap[a.id];
       var vb = gradeMap[b.id];
-      if (va === null || vb === null) return (va === null) - (vb === null);
+      if (va === null || vb === null) return Number(va === null) - Number(vb === null);
       return va - vb;
     });
   }
@@ -6325,6 +6362,7 @@ function _migrateRubricScoreKeys(cid, scores) {
         var has = own.find(function (e) {
           return e.tagId === c.id;
         });
+        /** @type {Record<string, any> | null} */
         var legacy = null;
         for (var i = 0; i < c.tagIds.length && !legacy; i++) {
           legacy =
@@ -6339,7 +6377,8 @@ function _migrateRubricScoreKeys(cid, scores) {
         }
         // The criterion's own entry wins; a note only the old entry holds moves.
         ['critNote', 'critBeyond', 'critOwn'].forEach(function (field) {
-          if (legacy[field] && !has[field]) has[field] = legacy[field];
+          if (/** @type {Record<string, any>} */ (legacy)[field] && !has[field])
+            has[field] = /** @type {Record<string, any>} */ (legacy)[field];
         });
       });
       own.forEach(function (e) {
@@ -6358,7 +6397,10 @@ function _migrateRubricScoreKeys(cid, scores) {
 function getScores(cid) {
   if (_cache.scores[cid] !== undefined) return _migrateRubricScoreKeys(cid, _cache.scores[cid]);
   try {
-    return _migrateRubricScoreKeys(cid, JSON.parse(localStorage.getItem('gb-scores-' + cid)) || {});
+    return _migrateRubricScoreKeys(
+      cid,
+      JSON.parse(/** @type {string} */ (localStorage.getItem('gb-scores-' + cid))) || {},
+    );
   } catch (e) {
     console.warn('Scores parse fallback:', e);
     return {};
@@ -6398,9 +6440,9 @@ function _scoresOfLiveRows(cid, prev) {
   if (!work || !roster) return null;
   var out = {};
   Object.keys(prev).forEach(function (sid) {
-    if (!roster[sid]) return;
+    if (!(/** @type {Record<string, any>} */ (roster)[sid])) return;
     out[sid] = (prev[sid] || []).filter(function (e) {
-      return e && work[e.assessmentId];
+      return e && /** @type {Record<string, any>} */ (work)[e.assessmentId];
     });
   });
   return out;
@@ -6764,7 +6806,7 @@ function _onlyOwnReturnSettings(name, params) {
 
 // A promise that is already settled, with its answer on it as `now`.
 function _settledNow(answer) {
-  var p = Promise.resolve(answer);
+  var p = /** @type {Promise<any> & { now?: any }} */ (Promise.resolve(answer));
   p.now = answer;
   return p;
 }
@@ -7321,6 +7363,7 @@ function _gradeReturnsLoaded(cid) {
    ticks, in the parts of a copy (GradeState.copyOf tidies it). Points and
    Complete/Incomplete work keeps one score however many entries carry it. */
 function _gradeOf(a, entries, checks) {
+  /** @type {{ value: number | null, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
   var grade = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
   var points = isPointsScored(a);
   var onRubric = !points && !!(a.rubricId || a.rubric_id);
@@ -7434,8 +7477,11 @@ function _gradeRule(cid, was, next) {
   var klass = getReturnSettings(cid);
   var scores = was.scores || was.cells ? next : getScores(cid);
   var checks = was.checks ? next : getRubricChecks(cid);
-  var now = was.cells ? null : _gradeCells(scores, checks);
-  var before = was.cells ? null : _gradeCells(was.scores || scores, was.checks || checks);
+  // Both are empty only when was.cells is set, and they are read only in the branch where it is not.
+  var now = /** @type {Record<string, any>} */ (was.cells ? null : _gradeCells(scores, checks));
+  var before = /** @type {Record<string, any>} */ (
+    was.cells ? null : _gradeCells(was.scores || scores, was.checks || checks)
+  );
   var rows = getGradeReturns(cid);
   var out = Object.assign({}, rows);
   var at = new Date().toISOString();
@@ -7732,7 +7778,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
     var shown = {};
     Object.keys(all).forEach(function (sid) {
       shown[sid] = (all[sid] || []).filter(function (e) {
-        return !(e && seen.later[e.assessmentId]);
+        return !(e && /** @type {NonNullable<typeof seen>} */ (seen).later[e.assessmentId]);
       });
     });
     return shown;
@@ -7752,7 +7798,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
     var scoped = Object.assign({}, base);
     scoped[first.sid] = (base[first.sid] || [])
       .filter(function (e) {
-        return !(e && e.assessmentId === first.aid);
+        return !(e && e.assessmentId === /** @type {NonNullable<typeof first>} */ (first).aid);
       })
       .concat(first.entries);
     return scoped;
@@ -7765,9 +7811,11 @@ window.getReturnedScores = function getReturnedScores(cid) {
   if (klass.student_page && GradeState.holds(klass)) {
     if (!_gradeReturnsLoaded(cid)) {
       // Marked (code RETURNED_NOT_LOADED) so a page can tell this refusal from a fault: ReportScores.ready.
-      var notLoaded = new Error(
-        'This class holds grades until they are returned, and which of its grades are returned has not loaded. ' +
-          'No returned grade was worked out, so no draft is shown.',
+      var notLoaded = /** @type {Error & { code?: string }} */ (
+        new Error(
+          'This class holds grades until they are returned, and which of its grades are returned has not loaded. ' +
+            'No returned grade was worked out, so no draft is shown.',
+        )
       );
       notLoaded.code = RETURNED_NOT_LOADED;
       throw notLoaded;
@@ -7880,10 +7928,11 @@ function _dropGradeReturnsNotIn(cid, validIds) {
 // A withdrawn student was deleted for good: their rows go too.
 function _dropGradeReturnsOf(cid, sid) {
   var rows = getGradeReturns(cid);
+  /** @type {Record<string, any> | null} */
   var out = null;
   Object.keys(rows).forEach(function (aid) {
     if (!rows[aid] || rows[aid][sid] === undefined) return;
-    out = out || Object.assign({}, rows);
+    out = out || /** @type {Record<string, any>} */ (Object.assign({}, rows));
     out[aid] = Object.assign({}, rows[aid]);
     delete out[aid][sid];
     if (!Object.keys(out[aid]).length) delete out[aid];
@@ -8231,7 +8280,7 @@ function _restoreGroupGradeAside(cid, aid, sid) {
   var a = _assessmentById(cid, aid);
   if (!at || !at.stored.groupGradeAside || isGroupWithheld(cid, sid, aid) || _groupRowsBlocked(cid, a)) return false;
   var holder = at.members.find(function (m) {
-    return at.stored.groupGradeAside[m];
+    return /** @type {NonNullable<typeof at>} */ (at).stored.groupGradeAside[m];
   });
   var scores = getScores(cid);
   var own = _groupRowSkip(_groupRowSplit(cid, a), sid, sid); // the rows that are sid's own stay as they are
@@ -8500,15 +8549,18 @@ async function _callRpcWithAuthGuard(name, params, options) {
   // Only the check of an old write waits (it reads the class): a write from
   // this build goes out in the same turn it always did.
   if (name === 'update_course') {
+    /** @type {{ params?: any, answer?: any, then?: undefined } | Promise<{ params?: any, answer?: any }>} */
     var checked = _sendableCoursePatch(params, options);
     if (checked && typeof checked.then === 'function') checked = await checked;
-    if (checked.answer) return checked.answer;
-    params = checked.params;
+    // Settled by the line above.
+    if (/** @type {{ answer?: any }} */ (checked).answer) return /** @type {{ answer?: any }} */ (checked).answer;
+    params = /** @type {{ params?: any }} */ (checked).params;
   }
 
   // A list of categories that waited in the outbox is sent only over the
   // list it was made for, or not at all.
   if (name === 'save_categories') {
+    /** @type {{ answer?: any } | Promise<{ answer?: any } | null> | null} */
     var guarded = _guardCategorySave(params, options);
     if (guarded) {
       guarded = await guarded;
@@ -8527,7 +8579,7 @@ async function _callRpcWithAuthGuard(name, params, options) {
 
   async function execRpc() {
     try {
-      return await sb.rpc(name, params);
+      return await /** @type {FvSupabase} */ (sb).rpc(name, params);
     } catch (err) {
       return { data: null, error: err };
     }
@@ -8593,6 +8645,7 @@ function _isDemoSession() {
 }
 
 var _outboxConfigured = false;
+/** @type {(() => void) | null} */
 var _outboxUnsubscribe = null;
 function _outbox() {
   var q = window.v2Queue;
@@ -8701,6 +8754,7 @@ function _rpcOrNoop(name, params, options) {
 
 /* ── v2 write RPCs from Phase 5.5 ─────────────────────────────────────── */
 
+/** @param {Record<string, any>} [payload] */
 window.v2.saveTermRating = function (enrollmentId, term, payload) {
   payload = payload || {};
   var wire = {};
@@ -8917,6 +8971,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 
 /* Revisions (revisionsOn, returnForRevision, setRevisionRequest, cancelRevision, getRevisionRequest, saveDemoRevisions) are in shared/data-revisions.js,
    which loads after this file. _firstVersionScope (getReturnedScores reads it) and withStudentsToday stay here. */
+/** @type {{ cid: string, sid: string, aid: string, entries: unknown } | null} */
 var _firstVersionScope = null; // { cid, sid, aid, entries } while getRevisionFirstCell reads
 
 /* Preview as Student shows what the student's page shows. The page lists,
@@ -8929,6 +8984,7 @@ var _firstVersionScope = null; // { cid, sid, aid, entries } while getRevisionFi
    cleared before and after, so nothing worked out inside is kept for the
    teacher's own screens, and nothing of theirs is read inside. `fn` must
    finish at once. */
+/** @type {{ cid: string, later: Record<string, boolean> } | null} */
 var _studentsTodayScope = null; // { cid, later: { aid: true } } while Preview as Student works grades out
 function withStudentsToday(cid, fn) {
   var today = courseToday(cid);
@@ -8950,6 +9006,7 @@ function withStudentsToday(cid, fn) {
 }
 
 /* ── Namespace ──────────────────────────────────────────────── */
+/** @type {(() => void) | null} */
 var _mobileRerender = null;
 
 function hasPendingLocalCid(cid) {
@@ -9046,6 +9103,7 @@ var _RES_ENDPOINTS = {
 };
 
 function _resStored(cid) {
+  /** @type {string | null} */
   var raw = null;
   try {
     raw = localStorage.getItem(_RES_KEY_PREFIX + cid);
@@ -9054,6 +9112,7 @@ function _resStored(cid) {
   }
   var memo = _resMemo[cid];
   if (memo && memo.raw === raw) return memo.value;
+  /** @type {Record<string, any> | null} */
   var value = null;
   try {
     value = raw ? JSON.parse(raw) : null;
@@ -9061,10 +9120,13 @@ function _resStored(cid) {
     value = null;
   }
   if (!_plainObject(value)) value = {};
+  // value is an object here: _plainObject said so, or it was set to {} above.
   value = {
-    rows: Array.isArray(value.rows) ? value.rows.filter(_plainObject) : [],
-    gone: Array.isArray(value.gone)
-      ? value.gone.filter(function (id) {
+    rows: Array.isArray(/** @type {Record<string, any>} */ (value).rows)
+      ? /** @type {Record<string, any>} */ (value).rows.filter(_plainObject)
+      : [],
+    gone: Array.isArray(/** @type {Record<string, any>} */ (value).gone)
+      ? /** @type {Record<string, any>} */ (value).gone.filter(function (id) {
           return typeof id === 'string';
         })
       : [],
@@ -9094,11 +9156,13 @@ function _resDraft(cid) {
    no scheme gets https://), at most 2,000 characters, with a host that has
    a dot in it or is localhost. → { ok: true, url, host } or { ok: false,
    reason: 'empty' | 'not_web' | 'too_long' }. */
+/** @returns {{ ok: true, url: string, host: string } | { ok: false, reason: string }} */
 function assessmentLinkCheck(address) {
   var s = String(address == null ? '' : address).trim();
   if (!s) return { ok: false, reason: 'empty' };
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s) || /^[a-z0-9.-]+:\d+(\/|$)/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
   if (s.length > RESOURCE_URL_MAX) return { ok: false, reason: 'too_long' };
+  /** @type {URL | null} */
   var u = null;
   try {
     u = new URL(s);
@@ -9310,33 +9374,37 @@ function addAssessmentHandout(cid, aid, title, pages, original) {
   var rid = _resLocalId();
   var name = _resTitle(title, 'Handout');
   return Promise.resolve(q.addHandout({ course: cid, assessment: aid, resource: rid }, pages))
-    .then(function (res) {
-      if (!res || !res.ok)
-        return { ok: false, reason: res && res.reason === 'storage_full' ? 'storage_full' : 'store_failed' };
-      return _handoutOriginalQueue(q, cid, aid, rid, original).then(function (kept) {
-        var draft = _resDraft(cid);
-        var row = {
-          id: rid,
-          assessment_id: aid,
-          kind: 'pdf',
-          title: name,
-          url: null,
-          page_count: pages.length,
-          status: live ? 'uploading' : 'ready',
-          position: _resNextPosition(draft.rows, aid),
-          created_at: new Date().toISOString(),
-          pages: res.ids.map(function (id) {
-            return 'photo-queue:' + id;
-          }),
-          original: kept ? 'photo-queue:' + kept.ids[0] : null,
-        };
-        draft.rows.push(row);
-        _resWrite(cid, draft);
-        if (live) _handoutStart(cid, aid, rid, name, res, null, kept);
-        _resChanged(cid);
-        return { ok: true, resource: _resRowOut(row) };
-      });
-    })
+    .then(
+      /** @returns {Promise<{ ok: boolean, reason?: string, resource?: any }> | { ok: boolean, reason?: string, resource?: any }} */ function (
+        res,
+      ) {
+        if (!res || !res.ok)
+          return { ok: false, reason: res && res.reason === 'storage_full' ? 'storage_full' : 'store_failed' };
+        return _handoutOriginalQueue(q, cid, aid, rid, original).then(function (kept) {
+          var draft = _resDraft(cid);
+          var row = {
+            id: rid,
+            assessment_id: aid,
+            kind: 'pdf',
+            title: name,
+            url: null,
+            page_count: pages.length,
+            status: live ? 'uploading' : 'ready',
+            position: _resNextPosition(draft.rows, aid),
+            created_at: new Date().toISOString(),
+            pages: res.ids.map(function (id) {
+              return 'photo-queue:' + id;
+            }),
+            original: kept ? 'photo-queue:' + kept.ids[0] : null,
+          };
+          draft.rows.push(row);
+          _resWrite(cid, draft);
+          if (live) _handoutStart(cid, aid, rid, name, res, null, kept);
+          _resChanged(cid);
+          return { ok: true, resource: _resRowOut(row) };
+        });
+      },
+    )
     .then(null, function () {
       return { ok: false, reason: 'store_failed' };
     });
@@ -9407,7 +9475,10 @@ function refreshAssessmentResources(cid, force) {
       }
       _resReadAt[cid] = Date.now();
       var data = res.data;
-      var list = _plainObject(data) && Array.isArray(data.resources) ? data.resources : _rpcRows(data);
+      var list =
+        _plainObject(data) && Array.isArray(/** @type {Record<string, any>} */ (data).resources)
+          ? /** @type {Record<string, any>} */ (data).resources
+          : _rpcRows(data);
       _resTakeServer(cid, list.map(_resFromServer).filter(Boolean));
     })
     .then(null, function (e) {
@@ -9548,7 +9619,7 @@ function _handoutStarted(key, data) {
     .then(function () {
       // By the local id the pages were queued under: the class's own re-key may already have run.
       var local = rec.local || rec.rid;
-      return local !== id ? q.rekey(local, id) : { ok: true };
+      return local !== id ? /** @type {Window['PhotoQueue']} */ (q).rekey(local, id) : { ok: true };
     })
     .then(function (out) {
       if (!out || !out.ok) return { ok: false };
@@ -9556,7 +9627,7 @@ function _handoutStarted(key, data) {
       rec.ids.forEach(function (qid, i) {
         map[qid] = numbered[i];
       });
-      return q.placeHandout(map);
+      return /** @type {Window['PhotoQueue']} */ (q).placeHandout(map);
     })
     .then(function (placed) {
       if (!placed || !placed.ok) return _handoutGiveUp(rec, true);
@@ -9566,7 +9637,7 @@ function _handoutStarted(key, data) {
         now[key].rid = id;
         _handoutUploadsSave(now);
       }
-      q.send();
+      /** @type {Window['PhotoQueue']} */ (q).send();
       return null;
     })
     .then(null, function (e) {
@@ -9707,9 +9778,14 @@ function _onResourceWriteEvent(kind, endpoint, payload, data) {
       var draft = _resDraft(cid);
       var changed = false;
       draft.rows = draft.rows.map(function (r) {
-        if (r.id !== row.id) return r;
+        if (r.id !== /** @type {NonNullable<typeof row>} */ (row).id) return r;
         changed = true;
-        return Object.assign({}, r, { title: row.title, url: row.url, position: row.position, status: 'ready' });
+        return Object.assign({}, r, {
+          title: /** @type {NonNullable<typeof row>} */ (row).title,
+          url: /** @type {NonNullable<typeof row>} */ (row).url,
+          position: /** @type {NonNullable<typeof row>} */ (row).position,
+          status: 'ready',
+        });
       });
       if (changed) _resWrite(cid, draft);
       return;

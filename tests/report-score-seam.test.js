@@ -191,7 +191,21 @@ function doorsOf(source) {
     const helper =
       statement.type === 'VariableDeclaration' && statement.declarations.every(d => d.id.name === '_inReportScores');
     const wraps = statement.type === 'ExpressionStatement' && statement.expression.type === 'AssignmentExpression';
-    if (!statement.directive && !helper && !wraps) break;
+    // A function the type check will not let a file reassign is declared as NameBare and wrapped as var Name = wrap(NameBare).
+    const wrapsVar =
+      statement.type === 'VariableDeclaration' &&
+      statement.declarations.every(d => d.init && d.init.type === 'CallExpression');
+    // The one line that gathers a file's changing variables (`var state = {};`) runs nothing.
+    const gathered =
+      statement.type === 'VariableDeclaration' &&
+      statement.declarations.every(
+        d =>
+          /^(state|pageState)$/.test(d.id.name) &&
+          d.init &&
+          d.init.type === 'ObjectExpression' &&
+          d.init.properties.length === 0,
+      );
+    if (!statement.directive && !helper && !wraps && !wrapsVar && !gathered) break;
     firstLines.add(statement);
   }
   const scopedSurface = call =>
@@ -211,18 +225,20 @@ function doorsOf(source) {
     }
   });
   eachNode(ast, (node, parent) => {
-    if (node.type !== 'AssignmentExpression' || node.left.type !== 'Identifier') return;
-    const call = node.right;
+    const declared = node.type === 'VariableDeclarator' && node.id.type === 'Identifier';
+    if (!declared && (node.type !== 'AssignmentExpression' || node.left.type !== 'Identifier')) return;
+    const name = declared ? node.id.name : node.left.name;
+    const call = declared ? node.init : node.right;
     if (!call || call.type !== 'CallExpression') return;
     const viaHelper = call.callee.type === 'Identifier' && call.callee.name === '_inReportScores';
     const surface = viaHelper ? surfaceOfHelper : scopedSurface(call);
     if (!surface) return;
     const arg = call.arguments[viaHelper ? 0 : 1];
-    expect(arg && arg.name, 'a door wraps the function it is named for').toBe(node.left.name);
+    expect(arg && arg.name, 'a door wraps the function it is named for').toBe(declared ? name + 'Bare' : name);
     expect(out.surface === null || out.surface === surface, 'one surface for each file').toBe(true);
     out.surface = surface;
-    out.names.push(node.left.name);
-    if (!firstLines.has(parent)) out.late.push(node.left.name);
+    out.names.push(name);
+    if (!firstLines.has(parent)) out.late.push(name);
   });
   return out;
 }
@@ -446,18 +462,22 @@ describe('report files read scores only through ReportScores', () => {
     [
       'teacher/report-questionnaire.js',
       '_factsCache',
-      "var key = _activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();",
+      "var key = pageState._activeCourse + '|' + student.id + '|' + getTermId() + '|' + _scoreSetKey();",
     ],
     [
       'teacher/report-questionnaire.js',
       '_staleCache',
       "var key = cid + '|' + student.id + '|' + termId + '|' + _scoreSetKey();",
     ],
-    ['teacher/report-questionnaire.js', '_claimCache (read)', "var hit = _claimCache[key + '|' + _scoreSetKey()];"],
+    [
+      'teacher/report-questionnaire.js',
+      '_claimCache (read)',
+      "var hit = pageState._claimCache[key + '|' + _scoreSetKey()];",
+    ],
     [
       'teacher/report-questionnaire.js',
       '_claimCache (kept)',
-      "_claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };",
+      "pageState._claimCache[key + '|' + _scoreSetKey()] = { sig: sig, v: v };",
     ],
     ['teacher/report-questionnaire.js', '_shared', "var key = cid + '|' + termId + '|' + _scoreSetKey();"],
     [
@@ -468,13 +488,17 @@ describe('report files read scores only through ReportScores', () => {
     [
       'teacher/page-reports.js',
       '_classFit',
-      "return [activeCourse, ctx.termId, reportPaper, form, _reportSet(), _day()].join('|');",
+      "return [pageState.activeCourse, ctx.termId, pageState.reportPaper, form, _reportSet(), _day()].join('|');",
     ],
-    ['teacher/page-reports.js', '_lastSummary (kept)', '_lastSummary = summary;\n    _lastSummarySet = _reportSet();'],
+    [
+      'teacher/page-reports.js',
+      '_lastSummary (kept)',
+      'pageState._lastSummary = summary;\n    pageState._lastSummarySet = _reportSet();',
+    ],
     [
       'teacher/page-reports.js',
       '_lastSummary (read)',
-      'var s = (_lastSummarySet === _reportSet() && _lastSummary) || {',
+      'var s = (pageState._lastSummarySet === _reportSet() && pageState._lastSummary) || {',
     ],
     ['teacher/page-reports.js', 'the set in those keys', "return ReportScores.reportScoreSet('progress');"],
   ])('%s keys %s by the set of scores', (file, what, text) => {

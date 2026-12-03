@@ -1029,13 +1029,15 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     });
     const page = await signIn(dev);
     expect(unseenRows(page)).toEqual([id(306)]);
-    // Only the new result's row is marked: the rest carry no mark, and work never returned is not on My Learning.
+    // Only the new result's row is marked: the rest carry no mark. Work never returned is not on My Learning, nor
+    // a comment with no grade, which stays on Assignments (docs/decisions/2026-12-03-comment-only-feedback.md).
     const li = title =>
       [...page.root().querySelectorAll('.sp-ml-work li')].find(
         el => el.querySelector('.sp-row-title').textContent === title,
       );
     expect(li('Not Graded')).toBeUndefined();
-    for (const title of ['Missing', 'Excused', 'Comment Only', 'Seen Already']) {
+    expect(li('Comment Only')).toBeUndefined();
+    for (const title of ['Missing', 'Excused', 'Seen Already']) {
       expect(li(title).attributes.length, title).toBe(0);
       expect(li(title).querySelector('.sp-ml-new-on'), title).toBeNull();
     }

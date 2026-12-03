@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-overview.js — Dashboard overview rendering helpers */
 window.DashOverview = (function () {
   'use strict';
@@ -338,7 +339,7 @@ window.DashOverview = (function () {
      every piece, and a busy class has dozens. Outside a draw, a plain call.
      The answer is kept by the student list it was asked about: another list
      in the same draw is counted on its own, never given the first's answer. */
-  var _draw = null;
+  /** @type {{ cid: string, counts: Record<string, unknown> } | null} */ var _draw = null;
   function _idsKey(studentIds) {
     return Array.isArray(studentIds) ? studentIds.map(String).join('\u0001') : String(studentIds);
   }

@@ -1,3 +1,4 @@
+// @ts-check
 /* The student's page for one class on the student page (S4-F1): the view
    from shared/student-view.js, drawn by s/page-view.js.
 
@@ -160,7 +161,7 @@
   StudentPage.placeThumbs = placeThumbs;
 
   // The state, as student.js hands it over.
-  var S = null;
+  /** @type {AssignmentsState | null} */ var S = null;
 
   StudentPage.addScreens({
     file: 'assignments',
@@ -184,3 +185,8 @@
     },
   });
 })();
+
+/**
+ * The page state student.js hands over (only what this file reads).
+ * @typedef {{ screen: string, sendAsk?: object | null }} AssignmentsState
+ */

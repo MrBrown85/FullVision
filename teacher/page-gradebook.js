@@ -1,17 +1,69 @@
+// @ts-check
 /* ── page-gradebook.js — Gradebook (spreadsheet) page module ── */
 window.PageGradebook = (function () {
   'use strict';
 
+  /* What this file holds while its page is open: every variable that is
+     assigned again as the teacher works. One object, so a part of this
+     file that moves to its own file can be handed it once. */
+  /**
+   * @typedef {{ cid: string, aid: string, statuses: any[] }} GradebookBulkUndo
+   * @typedef {{ cid: string, sid: string, aid: string, tagIds: any, prevEntries: any }} GradebookScoreUndo
+   * @typedef {{ byAid: Record<string, any>, bySid: Record<string, any>, total: number, returns: Record<string, any> }} GradebookDrafts
+   * @typedef {{ total: number, byAid: Record<string, any>, bySid: Record<string, any>, n: Record<string, any> }} GradebookWork
+   * @typedef {{ total: number, byAid: Record<string, any>, bySid: Record<string, any>, cells: Record<string, any> }} GradebookQuestions
+   * @typedef {{ sids: string[], head: string, rowheads: string[], rows: any[], statsHead: string, stats: string, t: any, [more: string]: any }} GradebookParts
+   * @typedef {{ key: string, by?: string, dir: string }} GradebookSort
+   * @typedef {{
+   *   _listeners: { type: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions }[],
+   *   activeCourse: string,
+   *   viewMode: string,
+   *   _scoreMode: { assessmentId: string, studentIdx: number } | null,
+   *   filterSections: string[],
+   *   filterModules: string[],
+   *   filterCategories: string[],
+   *   filterStudentIds: string[],
+   *   searchQuery: string,
+   *   searchText: string,
+   *   _averageStudents: any[] | null,
+   *   sortCol: GradebookSort | null,
+   *   _printShownIds: string[] | null,
+   *   _toReturnOnly: boolean,
+   *   _toGradeOnly: boolean,
+   *   _work: GradebookWork | null,
+   *   _questionsOnly: boolean,
+   *   _questions: GradebookQuestions | null,
+   *   _revisions: boolean,
+   *   _drafts: GradebookDrafts | null,
+   *   _scrollKey: string | null,
+   *   _tipSource: Element | null,
+   *   _lastPointer: string,
+   *   _parts: GradebookParts,
+   *   _drawn: any,
+   *   _hasRubricWork: boolean,
+   *   _scoreToast: GradebookScoreUndo | null,
+   *   _menuReturnFocus: HTMLElement | null,
+   *   _headClickTimer: number | undefined,
+   *   _bulkToast: GradebookBulkUndo | null,
+   *   _mounted: boolean,
+   *   _nameTipTimer: number | undefined,
+   *   _colheadStopAid: string | null | undefined,
+   *   _headerStop: number,
+   * }} GradebookPageState
+   */
+  // Every field is set in the lines below, as the file loads, before any use.
+  var state = /** @type {GradebookPageState} */ (/** @type {unknown} */ ({}));
+
   /* ── Listener tracking for cleanup ──────────────────────── */
-  var _listeners = [];
+  state._listeners = [];
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
-    _listeners.push({ type: type, handler: handler, options: options });
+    state._listeners.push({ type: type, handler: handler, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
-  var activeCourse;
-  var viewMode = 'scores';
+  state.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by init() before any use
+  state.viewMode = 'scores';
   /* The Competencies view shows a rubric assessment as one column per
      criterion ('criteria', the default: no score repeated across columns)
      or one per competency ('competencies'). Remembered per class for the
@@ -20,7 +72,7 @@ window.PageGradebook = (function () {
     return getViewPref('gb_rubricColumns_' + cid) === 'competencies' ? 'competencies' : 'criteria';
   }
   function setRubricColumns(mode) {
-    saveViewPref('gb_rubricColumns_' + activeCourse, mode === 'criteria' ? 'criteria' : 'competencies');
+    saveViewPref('gb_rubricColumns_' + state.activeCourse, mode === 'criteria' ? 'criteria' : 'competencies');
     render();
   }
   /* Newest First puts the latest assessments on the left, in both views.
@@ -34,40 +86,41 @@ window.PageGradebook = (function () {
   }
   var _pinnedCols = { name: true, final: true }; // pinnable: name, categories, final
   var _undoStack = [];
-  var _scoreMode = null; // null or { assessmentId, studentIdx }
-  var filterSections = [];
-  var filterModules = [];
-  var filterCategories = [];
+  state._scoreMode = null; // null or { assessmentId, studentIdx }
+  state.filterSections = [];
+  state.filterModules = [];
+  state.filterCategories = [];
   // Students a dashboard link opened the gradebook on (?students=), until cleared.
-  var filterStudentIds = [];
-  var searchQuery = '';
-  var searchText = ''; // what the box holds, spaces and capitals as typed
-  var _averageStudents = null; // the class's students, for Class Average
-  var sortCol = null;
-  var _printShownIds = null;
+  state.filterStudentIds = [];
+  state.searchQuery = '';
+  state.searchText = ''; // what the box holds, spaces and capitals as typed
+  state._averageStudents = null; // the class's students, for Class Average
+  state.sortCol = null;
+  state._printShownIds = null;
   // Draft and Returned (S1-F1): the "N to return" filter, and the drafts on
   // screen as the last render counted them (null where grades aren't held).
-  var _toReturnOnly = false;
+  state._toReturnOnly = false;
   // Work to grade (S6-F4): the "N to grade" filter, and what each cell's
   // student has in (GraderWork, shared/grader.js).
-  var _toGradeOnly = false;
-  var _work = null;
+  state._toGradeOnly = false;
+  state._work = null;
   // Questions From Students (S10-F4): the "N questions" filter, and the
   // questions waiting on each cell (getQuestionsWaiting, shared/data.js).
-  var _questionsOnly = false;
-  var _questions = null;
+  state._questionsOnly = false;
+  state._questions = null;
   // Revisions (S11): true while the class's revisions show (GraderWork.revisionsOnInClass).
-  var _revisions = false;
-  var _drafts = null;
+  state._revisions = false;
+  state._drafts = null;
+  /** @type {(() => void) | null} */
   var _scrollShadowCleanup = null;
-  var _scrollKey = null; // class and view of the last render, so a redraw keeps the table's scroll
-  var _tipSource = null;
+  state._scrollKey = null; // class and view of the last render, so a redraw keeps the table's scroll
+  state._tipSource = null;
   // The kind of pointer that last pressed (pointerdown): a tap toggles a
   // header's tip; a mouse click keeps the tip its hover showed. Safari's
   // click carries no pointerType of its own.
-  var _lastPointer = 'mouse';
+  state._lastPointer = 'mouse';
   function _flushActiveScoreEditor() {
-    var active = document.activeElement;
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!active || typeof active.blur !== 'function' || !active.classList) return;
     if (!active.classList.contains('gb-scores-input') && !active.classList.contains('gb-pts-input')) return;
     active.blur();
@@ -75,32 +128,32 @@ window.PageGradebook = (function () {
 
   function clearAllFilters() {
     _flushActiveScoreEditor();
-    filterCategories = [];
-    filterSections = [];
-    filterModules = [];
+    state.filterCategories = [];
+    state.filterSections = [];
+    state.filterModules = [];
     render();
   }
 
   /* ── Course switch ──────────────────────────────────────── */
   function toggleModuleFilter(moduleId) {
     _flushActiveScoreEditor();
-    var idx = filterModules.indexOf(moduleId);
-    if (idx >= 0) filterModules.splice(idx, 1);
-    else filterModules.push(moduleId);
+    var idx = state.filterModules.indexOf(moduleId);
+    if (idx >= 0) state.filterModules.splice(idx, 1);
+    else state.filterModules.push(moduleId);
     render();
   }
   async function switchCourse(cid) {
     _flushActiveScoreEditor();
     if (window.ClassResults) ClassResults.close();
-    activeCourse = cid;
+    state.activeCourse = cid;
     if (!(await switchActiveCourse(cid))) return;
-    _toReturnOnly = false;
-    _toGradeOnly = false;
-    _questionsOnly = false;
-    filterStudentIds = [];
-    filterSections = [];
-    filterModules = [];
-    filterCategories = [];
+    state._toReturnOnly = false;
+    state._toGradeOnly = false;
+    state._questionsOnly = false;
+    state.filterStudentIds = [];
+    state.filterSections = [];
+    state.filterModules = [];
+    state.filterCategories = [];
     render();
   }
 
@@ -108,20 +161,20 @@ window.PageGradebook = (function () {
   // The Gradebook tab always opens on Scores; the choice lasts until the page is left.
   function setView(mode) {
     _flushActiveScoreEditor();
-    viewMode = mode;
+    state.viewMode = mode;
     render();
   }
   function toggleSectionFilter(secId) {
     _flushActiveScoreEditor();
-    var idx = filterSections.indexOf(secId);
-    if (idx >= 0) filterSections.splice(idx, 1);
-    else filterSections.push(secId);
+    var idx = state.filterSections.indexOf(secId);
+    if (idx >= 0) state.filterSections.splice(idx, 1);
+    else state.filterSections.push(secId);
     render();
   }
   // Every competency in a folder on, or all off when all are already on.
   function toggleFolderFilter(grpId) {
     _flushActiveScoreEditor();
-    var gi = getGroupedSections(activeCourse).groups.find(function (g) {
+    var gi = getGroupedSections(state.activeCourse).groups.find(function (g) {
       return g.group.id === grpId;
     });
     if (!gi) return;
@@ -129,28 +182,28 @@ window.PageGradebook = (function () {
       return sec.id;
     });
     var all = ids.every(function (id) {
-      return filterSections.includes(id);
+      return state.filterSections.includes(id);
     });
-    filterSections = filterSections.filter(function (id) {
+    state.filterSections = state.filterSections.filter(function (id) {
       return !ids.includes(id);
     });
-    if (!all) filterSections = filterSections.concat(ids);
+    if (!all) state.filterSections = state.filterSections.concat(ids);
     render();
   }
   function toggleCategoryFilter(catId) {
     _flushActiveScoreEditor();
-    var idx = filterCategories.indexOf(catId);
-    if (idx >= 0) filterCategories.splice(idx, 1);
-    else filterCategories.push(catId);
+    var idx = state.filterCategories.indexOf(catId);
+    if (idx >= 0) state.filterCategories.splice(idx, 1);
+    else state.filterCategories.push(catId);
     render();
   }
   // The search box is redrawn with the page, so the new box gets the focus
   // and the caret back.
   function onSearch(val, caret) {
-    searchText = val || '';
-    searchQuery = searchText.toLowerCase().trim();
+    state.searchText = val || '';
+    state.searchQuery = state.searchText.toLowerCase().trim();
     render();
-    var inp = document.querySelector('.gb-search-input');
+    var inp = /** @type {HTMLInputElement | null} */ (document.querySelector('.gb-search-input'));
     if (!inp) return;
     inp.focus();
     if (caret != null) inp.setSelectionRange(caret, caret);
@@ -168,21 +221,23 @@ window.PageGradebook = (function () {
     if (key === 'name') {
       // No sort chosen yet is last name A–Z, the cycle's first step; from
       // the Overall sort a click goes back to it.
-      var step = sortCol ? -1 : 0;
-      if (sortCol && sortCol.key === 'name') {
+      var step = state.sortCol ? -1 : 0;
+      const sorted = state.sortCol;
+      if (sorted && sorted.key === 'name') {
         step = NAME_SORT_CYCLE.findIndex(function (c) {
-          return c.by === sortCol.by && c.dir === sortCol.dir;
+          return c.by === sorted.by && c.dir === sorted.dir;
         });
       }
       var next = NAME_SORT_CYCLE[(step + 1) % NAME_SORT_CYCLE.length];
-      sortCol = { key: 'name', by: next.by, dir: next.dir };
-    } else if (sortCol && sortCol.key === key) sortCol.dir = sortCol.dir === 'asc' ? 'desc' : 'asc';
-    else sortCol = { key: key, dir: 'asc' };
+      state.sortCol = { key: 'name', by: next.by, dir: next.dir };
+    } else if (state.sortCol && state.sortCol.key === key)
+      state.sortCol.dir = state.sortCol.dir === 'asc' ? 'desc' : 'asc';
+    else state.sortCol = { key: key, dir: 'asc' };
     render();
   }
   function sortArrow(key) {
-    if (!sortCol || sortCol.key !== key) return '';
-    return '<span class="gb-sort-arrow">' + (sortCol.dir === 'asc' ? '▲' : '▼') + '</span>';
+    if (!state.sortCol || state.sortCol.key !== key) return '';
+    return '<span class="gb-sort-arrow">' + (state.sortCol.dir === 'asc' ? '▲' : '▼') + '</span>';
   }
 
   /* The grid corner's two sort buttons. Student says which name order is
@@ -195,8 +250,8 @@ window.PageGradebook = (function () {
     'first-desc': 'First Name Z\u2013A',
   };
   function _cornerSortButtons() {
-    var byName = !sortCol || sortCol.key === 'name';
-    var cur = byName ? (sortCol ? sortCol.by + '-' + sortCol.dir : 'last-asc') : null;
+    var byName = !state.sortCol || state.sortCol.key === 'name';
+    var cur = byName ? (state.sortCol ? state.sortCol.by + '-' + state.sortCol.dir : 'last-asc') : null;
     var at = cur
       ? NAME_SORT_CYCLE.findIndex(function (c) {
           return c.by + '-' + c.dir === cur;
@@ -207,12 +262,12 @@ window.PageGradebook = (function () {
     var nameTip = cur
       ? 'Sorted by ' + NAME_SORT_TEXT[cur] + '. Click for ' + nextText + '.'
       : 'Click to sort by ' + nextText + '.';
-    var byOverall = sortCol && sortCol.key === 'overall';
-    var overallTip = byOverall
+    var overall = state.sortCol && state.sortCol.key === 'overall' ? state.sortCol : null;
+    var overallTip = overall
       ? 'Sorted by Overall, ' +
-        (sortCol.dir === 'asc' ? 'lowest' : 'highest') +
+        (overall.dir === 'asc' ? 'lowest' : 'highest') +
         ' first. Click for ' +
-        (sortCol.dir === 'asc' ? 'highest' : 'lowest') +
+        (overall.dir === 'asc' ? 'highest' : 'lowest') +
         ' first.'
       : 'Click to sort by Overall, lowest first.';
     return (
@@ -286,11 +341,11 @@ window.PageGradebook = (function () {
      toolbar, each student's row and name, the Class Average row, and the
      rest as one string) so a redraw can write only the parts that changed
      (GradebookChrome.patch). The table builders fill in _parts. */
-  var _parts = null;
-  var _drawn = null; // the draw on the page
+  state._parts = /** @type {GradebookParts} */ (/** @type {unknown} */ (null)); // set by _build() before any use
+  state._drawn = null; // the draw on the page
   function _build() {
-    var cid = activeCourse;
-    _parts = { sids: [], head: '', rowheads: [], rows: [], statsHead: '', stats: '', t: null };
+    var cid = state.activeCourse;
+    state._parts = { sids: [], head: '', rowheads: [], rows: [], statsHead: '', stats: '', t: null };
     var students = sortStudents(getStudents(cid), 'lastName');
     // The gradebook always shows the year so far (Colin, 2026-11-03): no
     // report's term is in view here.
@@ -311,50 +366,50 @@ window.PageGradebook = (function () {
 
     // Class Average is the whole class's, whoever a search or a dashboard
     // link leaves on screen.
-    _averageStudents = students;
+    state._averageStudents = students;
 
-    if (filterStudentIds.length) {
+    if (state.filterStudentIds.length) {
       students = students.filter(function (s) {
-        return filterStudentIds.indexOf(s.id) >= 0;
+        return state.filterStudentIds.indexOf(s.id) >= 0;
       });
     }
 
-    if (searchQuery) {
+    if (state.searchQuery) {
       students = students.filter(function (s) {
         return (
-          displayName(s).toLowerCase().includes(searchQuery) ||
-          (s.firstName || '').toLowerCase().includes(searchQuery) ||
-          (s.lastName || '').toLowerCase().includes(searchQuery) ||
-          (s.studentNumber || '').toLowerCase().includes(searchQuery)
+          displayName(s).toLowerCase().includes(state.searchQuery) ||
+          (s.firstName || '').toLowerCase().includes(state.searchQuery) ||
+          (s.lastName || '').toLowerCase().includes(state.searchQuery) ||
+          (s.studentNumber || '').toLowerCase().includes(state.searchQuery)
         );
       });
     }
 
     var assessments = allAssessments;
-    if (filterCategories.length > 0) {
+    if (state.filterCategories.length > 0) {
       assessments = assessments.filter(function (a) {
         var catId = _getAssessmentCategoryId(a);
-        return catId && filterCategories.indexOf(catId) >= 0;
+        return catId && state.filterCategories.indexOf(catId) >= 0;
       });
     }
-    if (filterSections.length > 0) {
+    if (state.filterSections.length > 0) {
       assessments = assessments.filter(function (a) {
         return (a.tagIds || []).some(function (tid) {
           var sec = getSectionForTag(cid, tid);
-          return sec && filterSections.includes(sec.id);
+          return sec && state.filterSections.includes(sec.id);
         });
       });
     }
-    if (filterModules.length > 0) {
+    if (state.filterModules.length > 0) {
       assessments = assessments.filter(function (a) {
-        return a.moduleId && filterModules.includes(a.moduleId);
+        return a.moduleId && state.filterModules.includes(a.moduleId);
       });
     }
 
     // What Print Grades offers as "Shown in the Gradebook": the columns the
     // filter chips leave, when any chip is on.
-    _printShownIds =
-      filterCategories.length + filterSections.length + filterModules.length > 0
+    state._printShownIds =
+      state.filterCategories.length + state.filterSections.length + state.filterModules.length > 0
         ? assessments.map(function (a) {
             return a.id;
           })
@@ -362,41 +417,45 @@ window.PageGradebook = (function () {
 
     // Draft and Returned (S1-F1): the drafts among the students and columns
     // shown, and the "N to return" filter, which leaves only those.
-    _parts.ids = students.map(function (s) {
+    state._parts.ids = students.map(function (s) {
       return s.id;
     });
-    _drafts = _countDrafts(cid, students, assessments);
-    if (!_drafts || !_drafts.total) _toReturnOnly = false;
+    state._drafts = _countDrafts(cid, students, assessments);
+    if (!state._drafts || !state._drafts.total) state._toReturnOnly = false;
     // Work to grade (S6-F4), over the students and columns shown: the same
     // count as the grader's Show bar and the dashboard's To Grade cell.
-    _work = _countWork(cid, students, assessments);
-    if (!_work || !_work.total) _toGradeOnly = false;
-    _revisions = !!window.GraderWork && GraderWork.revisionsOnInClass(cid);
+    state._work = _countWork(cid, students, assessments);
+    if (!state._work || !state._work.total) state._toGradeOnly = false;
+    state._revisions = !!window.GraderWork && GraderWork.revisionsOnInClass(cid);
     // Questions From Students (S10-F4), over the students and columns shown.
-    _questions = _countQuestions(cid, students, assessments);
-    if (!_questions || !_questions.total) _questionsOnly = false;
-    if (_questionsOnly) {
+    state._questions = _countQuestions(cid, students, assessments);
+    if (!state._questions || !state._questions.total) state._questionsOnly = false;
+    // Each flag above is cleared when its count is null, so a flag that is on has its count.
+    const questions = state._questions;
+    if (state._questionsOnly && questions) {
       students = students.filter(function (s) {
-        return _questions.bySid[s.id];
+        return questions.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return _questions.byAid[a.id];
+        return questions.byAid[a.id];
       });
     }
-    if (_toGradeOnly) {
+    const work = state._work;
+    if (state._toGradeOnly && work) {
       students = students.filter(function (s) {
-        return _work.bySid[s.id];
+        return work.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return _work.byAid[a.id];
+        return work.byAid[a.id];
       });
     }
-    if (_toReturnOnly) {
+    const drafts = state._drafts;
+    if (state._toReturnOnly && drafts) {
       students = students.filter(function (s) {
-        return _drafts.bySid[s.id];
+        return drafts.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return _drafts.byAid[a.id];
+        return drafts.byAid[a.id];
       });
     }
 
@@ -405,7 +464,7 @@ window.PageGradebook = (function () {
     // ── Toolbar ── (gradebook-toolbar.js)
     // The Competencies view's Rubric Columns picker sits in the grid's
     // corner, beside Newest First, so the toolbar is the same in both views.
-    _hasRubricWork = allAssessments.some(function (a) {
+    state._hasRubricWork = allAssessments.some(function (a) {
       return rubricCriterionColumns(a, cid).length > 0;
     });
     html += GradebookToolbar.html(_toolbarState(cid));
@@ -415,44 +474,50 @@ window.PageGradebook = (function () {
     var empty = _emptyState(cid, everyAssessment, allAssessments, assessments, students);
     var table = empty
       ? ''
-      : viewMode === 'scores'
+      : state.viewMode === 'scores'
         ? renderScoresTable(cid, students, assessments, sections, isLetter, scores)
         : renderDetailedTable(cid, students, assessments, sections, isLetter, scores);
     var key = empty ? '' : _keyHtml();
     html += empty || table + key;
-    _parts.cid = cid;
-    _parts.view = viewMode;
-    _parts.html = html;
-    _parts.toolbar = html.slice(0, toolbarEnd);
-    _parts.frame = viewMode + (empty || _parts.head + key);
-    return _parts;
+    state._parts.cid = cid;
+    state._parts.view = state.viewMode;
+    state._parts.html = html;
+    state._parts.toolbar = html.slice(0, toolbarEnd);
+    state._parts.frame = state.viewMode + (empty || state._parts.head + key);
+    return state._parts;
   }
 
   /* What the toolbar draws (gradebook-toolbar.js): Show's choice and the
      counts on its options, and the filters. */
   function _showState() {
     return {
-      show: _toGradeOnly ? 'tograde' : _toReturnOnly ? 'toreturn' : _questionsOnly ? 'questions' : 'all',
-      avail: !!(_work || _drafts || _questions),
+      show: state._toGradeOnly
+        ? 'tograde'
+        : state._toReturnOnly
+          ? 'toreturn'
+          : state._questionsOnly
+            ? 'questions'
+            : 'all',
+      avail: !!(state._work || state._drafts || state._questions),
       counts: {
-        tograde: _work ? _work.total : 0,
-        toreturn: _drafts ? _drafts.total : 0,
-        questions: _questions ? _questions.total : 0,
+        tograde: state._work ? state._work.total : 0,
+        toreturn: state._drafts ? state._drafts.total : 0,
+        questions: state._questions ? state._questions.total : 0,
       },
     };
   }
   function _toolbarState(cid) {
     return Object.assign(_showState(), {
       cid: cid,
-      courses: getPickerCourses(activeCourse),
-      view: viewMode,
-      search: searchText,
-      students: filterStudentIds.length,
+      courses: getPickerCourses(state.activeCourse),
+      view: state.viewMode,
+      search: state.searchText,
+      students: state.filterStudentIds.length,
       cats: _getSortedCategories(cid).map(function (cat, i) {
         var t = typeof categoryTintByIndex === 'function' ? categoryTintByIndex(i, cat.name) : { fg: '' };
         return { id: cat.id, name: cat.name, color: t.fg };
       }),
-      filters: { cats: filterCategories, secs: filterSections, mods: filterModules },
+      filters: { cats: state.filterCategories, secs: state.filterSections, mods: state.filterModules },
     });
   }
 
@@ -463,20 +528,21 @@ window.PageGradebook = (function () {
     // A redraw (a saved score, a sort, a filter) leaves the table where it
     // was; another class or view starts at the top, and so does the "N to
     // return" filter's shorter grid.
-    var scrollKey = cid + '|' + viewMode + (_toReturnOnly ? '|toReturn' : '');
+    var scrollKey = cid + '|' + state.viewMode + (state._toReturnOnly ? '|toReturn' : '');
     var prevData = document.getElementById('gb-data');
     var keepScroll =
-      prevData && _scrollKey === scrollKey ? { top: prevData.scrollTop, left: prevData.scrollLeft } : null;
-    _scrollKey = scrollKey;
+      prevData && state._scrollKey === scrollKey ? { top: prevData.scrollTop, left: prevData.scrollLeft } : null;
+    state._scrollKey = scrollKey;
 
     var refocus = _cellKey(document.activeElement);
-    var refocusHead =
+    var refocusHead = /** @type {HTMLElement | null} */ (
       document.activeElement && document.activeElement.closest
         ? document.activeElement.closest('#gb-colheads .gb-grid-colhead[data-aid]')
-        : null;
+        : null
+    );
     var refocusHeadAid = refocusHead ? refocusHead.dataset.aid : null;
     // html-safe: names, titles and category/section/module names are escaped; colours go through cssColor; grades come from calc.js.
-    document.getElementById('main').innerHTML = html;
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = html;
     GradebookToolbar.afterDraw();
     initScrollShadows();
     initGridScrollSync();
@@ -494,7 +560,7 @@ window.PageGradebook = (function () {
         '#gb-colheads .gb-grid-colhead[data-aid="' + CSS.escape(refocusHeadAid) + '"] .gb-grid-colhead-label',
       );
     if (headAgain) _focusColhead(headAgain);
-    _drawn = b;
+    state._drawn = b;
     if (window.ClassResults && ClassResults.isOpen()) ClassResults.refresh();
   }
 
@@ -524,13 +590,15 @@ window.PageGradebook = (function () {
     return document.querySelector(sel);
   }
   function _selectCell(td, focus) {
-    if (_tipSource && _tipSource.matches && _tipSource.matches('td')) _hideTip();
+    if (state._tipSource && state._tipSource.matches && state._tipSource.matches('td')) _hideTip();
     document.querySelectorAll('#gb-data .gb-focus').forEach(function (el) {
       if (el !== td) el.classList.remove('gb-focus');
     });
-    document.querySelectorAll('#gb-data td[tabindex="0"]').forEach(function (el) {
-      if (el !== td) el.tabIndex = -1;
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-data td[tabindex="0"]')).forEach(
+      function (el) {
+        if (el !== td) el.tabIndex = -1;
+      },
+    );
     td.classList.add('gb-focus');
     td.tabIndex = 0;
     if (focus !== false) td.focus({ preventScroll: true });
@@ -538,18 +606,18 @@ window.PageGradebook = (function () {
     return td;
   }
   function _clearSelection() {
-    document.querySelectorAll('#gb-data .gb-focus').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-data .gb-focus')).forEach(function (el) {
       el.classList.remove('gb-focus');
       if (el === document.activeElement) el.blur();
     });
   }
   function _initRovingCell() {
-    var cell = document.querySelector('#gb-data tr[data-sid] td[tabindex]');
+    var cell = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data tr[data-sid] td[tabindex]'));
     if (cell) cell.tabIndex = 0;
   }
   /* The grid's cells by row: the student rows only, never Class Average. */
   function _gridMatrix() {
-    var cellSel = viewMode === 'scores' ? 'td.gb-scores-cell' : 'td.gb-score';
+    var cellSel = state.viewMode === 'scores' ? 'td.gb-scores-cell' : 'td.gb-score';
     return Array.prototype.map.call(document.querySelectorAll('#gb-data tbody tr[data-sid]'), function (r) {
       return r.querySelectorAll(cellSel);
     });
@@ -561,7 +629,7 @@ window.PageGradebook = (function () {
     gbTip.className = 'dark';
     gbTip.textContent = text;
     gbTip.style.display = 'block';
-    _tipSource = td;
+    state._tipSource = td;
     var rect = td.getBoundingClientRect();
     var left = rect.left + rect.width / 2 - gbTip.offsetWidth / 2;
     if (left < 8) left = 8;
@@ -574,7 +642,9 @@ window.PageGradebook = (function () {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return false;
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !e.target.closest) return false;
     var rows = _gridMatrix();
-    var names = document.querySelectorAll('#gb-rowheads .gb-grid-rowhead-name');
+    var names = /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#gb-rowheads .gb-grid-rowhead-name')
+    );
     var name = e.key === 'ArrowRight' && e.target.closest('#gb-rowheads .gb-grid-rowhead-name');
     if (name) {
       var r = Array.prototype.indexOf.call(names, name);
@@ -601,10 +671,10 @@ window.PageGradebook = (function () {
   function _scoresKeydown(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
     if (e.target.closest && e.target.closest('a[data-href], button, [role="menu"]')) return;
-    if (_scoreMode) return;
+    if (state._scoreMode) return;
     var rows = _gridMatrix();
     if (!rows.length || !rows[0].length) return;
-    var focused = document.querySelector('#gb-data td.gb-scores-cell.gb-focus');
+    var focused = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data td.gb-scores-cell.gb-focus'));
     var nav = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Tab'];
     if (!focused) {
       if (['ArrowDown', 'ArrowRight'].indexOf(e.key) >= 0 && !e.target.closest('input, select, textarea')) {
@@ -658,7 +728,7 @@ window.PageGradebook = (function () {
      in a spreadsheet and the Competencies view: any digit on points work,
      1–4 on a level. Work that takes no typed score says what to do. */
   function _scoresTypeDigit(e, cell) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var a = getAssessments(cid).find(function (x) {
       return x.id === cell.dataset.aid;
     });
@@ -693,13 +763,13 @@ window.PageGradebook = (function () {
     if (inp) inp.value = e.key;
   }
 
-  var _hasRubricWork = false;
+  state._hasRubricWork = false;
   /* The corner's view options: Newest First, and in Competencies the Rubric
      Columns picker when the class has rubric work. */
   function _cornerTools(withRubricCols) {
     var html = '<div class="gb-corner-tools">' + _newestFirstButton();
-    if (withRubricCols && _hasRubricWork) {
-      var rubricCols = rubricColumnsMode(activeCourse);
+    if (withRubricCols && state._hasRubricWork) {
+      var rubricCols = rubricColumnsMode(state.activeCourse);
       html +=
         '<select class="class-picker gb-rubric-cols-select" data-action="setRubricColumns" aria-label="Rubric columns">' +
         '<option value="competencies"' +
@@ -725,7 +795,7 @@ window.PageGradebook = (function () {
 
   /* One line under the grid: what the colours and marks mean. */
   function _keyHtml() {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     // Graded Separately is in the key only in a class where someone is.
     var separate = getAssessments(cid).some(function (a) {
       return a && Array.isArray(a.gradedSeparately) && a.gradedSeparately.length > 0;
@@ -747,10 +817,10 @@ window.PageGradebook = (function () {
       (separate ? '<span class="gb-key-item"><span class="gb-late gb-separate">S</span>Graded Separately</span>' : '') +
       '<span class="gb-key-item"><span class="gb-key-dash">\u2014</span>No Score</span>' +
       // The dashed mark, in a class that holds grades until they are returned.
-      (_drafts
+      (state._drafts
         ? '<span class="gb-key-item gb-key-item-draft"><span class="gb-key-draft"></span>' + DRAFT_KEY_TEXT + '</span>'
         : '') +
-      (_work
+      (state._work
         ? '<span class="gb-key-item"><span class="gb-to-grade">' +
           WORK_TRAY +
           '</span>To Grade</span>' +
@@ -758,8 +828,8 @@ window.PageGradebook = (function () {
           WORK_CAMERA +
           'Has photos</span>'
         : '') +
-      (_revisions ? '<span class="gb-key-item">' + REVISING_MARK + 'Returned for revision</span>' : '') +
-      (_questions ? '<span class="gb-key-item">' + QUESTION_DOT + 'Question waiting</span>' : '') +
+      (state._revisions ? '<span class="gb-key-item">' + REVISING_MARK + 'Returned for revision</span>' : '') +
+      (state._questions ? '<span class="gb-key-item">' + QUESTION_DOT + 'Question waiting</span>' : '') +
       '</div>';
     return html;
   }
@@ -813,7 +883,7 @@ window.PageGradebook = (function () {
 
   // True when `sid`'s piece on `aid` was a draft at the last render.
   function _isDraft(sid, aid) {
-    return !!(_drafts && _drafts.byAid[aid] && _drafts.byAid[aid].indexOf(sid) >= 0);
+    return !!(state._drafts && state._drafts.byAid[aid] && state._drafts.byAid[aid].indexOf(sid) >= 0);
   }
 
   /* ── Work to grade (S6-F4) ──────────────────────────────────
@@ -855,9 +925,9 @@ window.PageGradebook = (function () {
 
   // What a cell's student has in on `a`, or null: { tograde, photos, words, title }.
   function _workCell(cid, a, sid) {
-    if (!_work || !GraderWork.workOn(cid, a)) return null;
+    if (!state._work || !GraderWork.workOn(cid, a)) return null;
     var sub = getStudentSubmission(cid, sid, a.id);
-    var tograde = !!(_work.byAid[a.id] && _work.byAid[a.id].indexOf(sid) >= 0);
+    var tograde = !!(state._work.byAid[a.id] && state._work.byAid[a.id].indexOf(sid) >= 0);
     if (!sub) return null;
     var n = (sub.files || []).length;
     var day = sub.sent_at || sub.created_at ? formatShortDate(String(sub.sent_at || sub.created_at).slice(0, 10)) : '';
@@ -912,7 +982,7 @@ window.PageGradebook = (function () {
 
   // The question waiting on this cell, or null.
   function _questionCell(aid, sid) {
-    return (_questions && _questions.cells[aid + '|' + sid]) || null;
+    return (state._questions && state._questions.cells[aid + '|' + sid]) || null;
   }
 
   // When the question waiting was asked: a follow-up's day, or the reflection's.
@@ -934,7 +1004,7 @@ window.PageGradebook = (function () {
      each of those students' whole pair or group, as the dialog's Return
      hands it, and returns the drafts among them. */
   function _returnDrafts(aid) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var klass = getReturnSettings(cid);
     if (!klass.student_page || !GradeState.holds(klass)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, _rowIds());
@@ -954,9 +1024,9 @@ window.PageGradebook = (function () {
      the button goes with the drafts, so the assessment's title takes the
      focus. */
   function _askReturnDrafts(button) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var aid = button.dataset.aid;
-    var waiting = _drafts ? GraderWork.draftsReturned(cid, aid, _rowIds()) : [];
+    var waiting = state._drafts ? GraderWork.draftsReturned(cid, aid, _rowIds()) : [];
     var n = waiting.length;
     if (!n) return;
     // The dialog gives the focus back to what had it when it opened. Safari
@@ -968,7 +1038,7 @@ window.PageGradebook = (function () {
       GradeState.returnNGraded(n),
       'primary',
       function () {
-        if (!_mounted || activeCourse !== cid || !_returnDrafts(aid)) return;
+        if (!state._mounted || state.activeCourse !== cid || !_returnDrafts(aid)) return;
         var title = Array.prototype.find.call(
           document.querySelectorAll('.gb-grid-assess-group .gb-assess-title'),
           function (t) {
@@ -985,7 +1055,7 @@ window.PageGradebook = (function () {
      view has it at the top of the column's menu (showHeaderContextMenu). */
   // html-safe: the id is ours; the names in the title go through esc
   function _returnDraftsButton(cid, a) {
-    var waiting = _drafts && _drafts.returns[a.id];
+    var waiting = state._drafts && state._drafts.returns[a.id];
     if (!waiting) return '';
     return (
       '<button type="button" class="gb-return-drafts" data-action="returnDrafts" data-aid="' +
@@ -1021,8 +1091,8 @@ window.PageGradebook = (function () {
     } else if (!shownAssessments.length) {
       text = 'No assessments match these filters.';
       action = '<button class="tb-action-btn tb-action-secondary" data-action="clearAllFilters">Clear Filters</button>';
-    } else if (!shownStudents.length && searchQuery) {
-      text = 'No students match \u201c' + esc(searchText.trim()) + '\u201d.';
+    } else if (!shownStudents.length && state.searchQuery) {
+      text = 'No students match \u201c' + esc(state.searchText.trim()) + '\u201d.';
       action = '<button class="tb-action-btn tb-action-secondary" data-action="clearSearch">Clear Search</button>';
     } else if (!shownStudents.length) {
       text = 'None of these students are in this class.';
@@ -1062,8 +1132,8 @@ window.PageGradebook = (function () {
       _scrollShadowCleanup();
       _scrollShadowCleanup = null;
     }
-    var wrap = document.querySelector('.gb-scroll-wrap');
-    var scroller = document.querySelector('.gb-scroll');
+    var wrap = /** @type {HTMLElement} */ (document.querySelector('.gb-scroll-wrap')); // null is checked on the line below
+    var scroller = /** @type {HTMLElement} */ (document.querySelector('.gb-scroll')); // null is checked on the line below
     if (!wrap || !scroller) return;
     function update() {
       var sl = scroller.scrollLeft;
@@ -1099,7 +1169,7 @@ window.PageGradebook = (function () {
      written by calc.js (classGradeSummary), as the dashboard's top bar shows
      it; over the whole class, whoever a search leaves on screen. */
   function _classOverallHtml(cid, cls) {
-    var ids = (_averageStudents || getStudents(cid)).map(function (s) {
+    var ids = (state._averageStudents || getStudents(cid)).map(function (s) {
       return s.id;
     });
     var sum = ids.length ? classGradeSummary(cid, ids) : null;
@@ -1229,11 +1299,11 @@ window.PageGradebook = (function () {
       // Competencies, rubric criteria with none, or one overall column.
       var tagIds = scoreTagIds(a, cid);
       if (!byCriterion) tagIds = _competencyColumnKeys(cid, a, tagIds);
-      if (filterSections.length > 0) {
+      if (state.filterSections.length > 0) {
         tagIds = tagIds.filter(function (tid) {
           return _keyCompetencyIds(cid, a, tid).some(function (t) {
             var sec = getSectionForTag(cid, t);
-            return sec && filterSections.includes(sec.id);
+            return sec && state.filterSections.includes(sec.id);
           });
         });
       }
@@ -1303,7 +1373,7 @@ window.PageGradebook = (function () {
         return i >= g.startIdx && i < g.startIdx + g.count;
       });
     });
-    var sortedStudents = GradebookChrome.sortRows(cid, students, sortCol);
+    var sortedStudents = GradebookChrome.sortRows(cid, students, state.sortCol);
 
     // 4-quadrant grid layout
     var html = '<div' + _headStyle('--gb-head-h', GradebookChrome.headerHeight([])) + ' class="gb-grid gb-grid-comp">';
@@ -1427,7 +1497,7 @@ window.PageGradebook = (function () {
         // One Tab stop for the whole row of headers (the first); the arrow
         // keys move between them (_handleHeaderKeys).
         '" tabindex="' +
-        (i === (_headerStop < cols.length ? _headerStop : 0) ? '0' : '-1') +
+        (i === (state._headerStop < cols.length ? state._headerStop : 0) ? '0' : '-1') +
         '" aria-label="' +
         esc(col.tagText || col.tagCode) +
         '">' +
@@ -1436,9 +1506,15 @@ window.PageGradebook = (function () {
     });
     html += '</div>';
     html += '</div>' + HEAD_HANDLE + '</div>';
-    _parts.head = html;
-    _parts.students = sortedStudents;
-    var t = (_parts.t = { cols: cols, map: colGroupMap, assessments: assessments, sections: sections, scores: scores });
+    state._parts.head = html;
+    state._parts.students = sortedStudents;
+    var t = (state._parts.t = {
+      cols: cols,
+      map: colGroupMap,
+      assessments: assessments,
+      sections: sections,
+      scores: scores,
+    });
 
     // Q3: Row headers — student name + overall
     html += '<div class="gb-grid-rowheads" id="gb-rowheads">';
@@ -1459,7 +1535,7 @@ window.PageGradebook = (function () {
     // Stats row (grid version — no name/overall cells, those are in Q3)
     var stats = '<tr class="gb-stats-row">';
     cols.forEach(function (col, i) {
-      stats += _detailAvgCell(cid, col, i, t, _averageStudents || sortedStudents);
+      stats += _detailAvgCell(cid, col, i, t, state._averageStudents || sortedStudents);
     });
     html += _part('stats', stats + '</tr>');
     html += '</tbody></table></div></div>';
@@ -1468,9 +1544,9 @@ window.PageGradebook = (function () {
 
   /* Keep one part of the draw (_build) and hand it back for the HTML. */
   function _part(kind, html, sid) {
-    if (Array.isArray(_parts[kind])) _parts[kind].push(html);
-    else _parts[kind] = html;
-    if (sid) _parts.sids.push(sid);
+    if (Array.isArray(state._parts[kind])) state._parts[kind].push(html);
+    else state._parts[kind] = html;
+    if (sid) state._parts.sids.push(sid);
     return html;
   }
 
@@ -1630,13 +1706,13 @@ window.PageGradebook = (function () {
         : studentScores.find(function (e) {
             return e.assessmentId === col.assessmentId && e.tagId === col.tagId;
           });
-      var score = entry ? entry.score : 0;
+      var levelScore = entry ? entry.score : 0;
       var mixed = !!(entry && entry.mixed);
       var assigned = rubricCol || (assess && scoreTagIds(assess, cid).includes(col.tagId));
       var content = statusMark
         ? statusMark
-        : score > 0
-          ? formatScoreLevel(score, entry.mod) + lateMark
+        : levelScore > 0
+          ? formatScoreLevel(levelScore, entry.mod) + lateMark
           : assigned
             ? '<span class="gb-unscored">\u2014</span>'
             : '\u2014';
@@ -1661,7 +1737,7 @@ window.PageGradebook = (function () {
           assess,
           col,
           cellStatus,
-          score > 0 ? formatScoreLevel(score, entry.mod) + ', ' + scoreLevelText(score, entry.mod) : '',
+          levelScore > 0 ? formatScoreLevel(levelScore, entry.mod) + ', ' + scoreLevelText(levelScore, entry.mod) : '',
           rubricCol ? 'Scored on the rubric. Press Return to open it.' : '',
           draft,
         ) +
@@ -1677,7 +1753,7 @@ window.PageGradebook = (function () {
           ? ' data-action="editScoreCell" title="' + rubricTitle + '"'
           : ' data-action="editScoreCell" data-kb="1"') +
         '><span class="gb-score-val s' +
-        score +
+        levelScore +
         (mixed ? ' gb-mixed' : '') +
         '">' +
         content +
@@ -1757,7 +1833,7 @@ window.PageGradebook = (function () {
      ══════════════════════════════════════════════════════════ */
   // html-safe: titles, names and designations are escaped; colours go through cssColor; cell text comes from calc.js.
   function renderScoresTable(cid, students, assessments, sections, isLetter, scores) {
-    var sortedStudents = GradebookChrome.sortRows(cid, students, sortCol);
+    var sortedStudents = GradebookChrome.sortRows(cid, students, state.sortCol);
     var cw = getCategoryWeights(cid);
     var rowH = '';
 
@@ -1793,9 +1869,9 @@ window.PageGradebook = (function () {
     // The titles are one Tab stop: ← → move along them, and Return, Space
     // or Shift+F10 opens the column's menu (_colheadKeys).
     var headStop = sortedAssess.some(function (a) {
-      return a.id === _colheadStopAid;
+      return a.id === state._colheadStopAid;
     })
-      ? _colheadStopAid
+      ? state._colheadStopAid
       : sortedAssess[0] && sortedAssess[0].id;
     sortedAssess.forEach(function (a, ai) {
       var m = metas[ai];
@@ -1855,9 +1931,9 @@ window.PageGradebook = (function () {
         '</div>';
     });
     html += '</div>' + HEAD_HANDLE + '</div>';
-    _parts.head = html;
-    _parts.students = sortedStudents;
-    var t = (_parts.t = { assessments: sortedAssess, sections: sections });
+    state._parts.head = html;
+    state._parts.students = sortedStudents;
+    var t = (state._parts.t = { assessments: sortedAssess, sections: sections });
 
     // Q3: Row headers (bottom-left, scrolls vertically)
     html += '<div class="gb-grid-rowheads" id="gb-rowheads">';
@@ -1879,7 +1955,7 @@ window.PageGradebook = (function () {
     // as the printed sheet and the CSV write it.
     var stats = '<tr class="gb-stats-row gb-scores-stats">';
     sortedAssess.forEach(function (a) {
-      stats += _scoresAvgCell(cid, a, _averageStudents || sortedStudents);
+      stats += _scoresAvgCell(cid, a, state._averageStudents || sortedStudents);
     });
     html += _part('stats', stats + '</tr>');
     html += '</tbody></table></div></div>'; // close table + data + grid
@@ -1893,7 +1969,7 @@ window.PageGradebook = (function () {
     // proficiency, the letter and %, or both stacked, each in its colour,
     // with the term in view's reporting basis (IE, or No Letter Grade).
     var badges = studentGradeBadges(cid, s.id, viewedReportTerm(cid));
-    var gradeParts = [badges.prof, badges.letter].filter(Boolean);
+    var gradeParts = /** @type {NonNullable<typeof badges.prof>[]} */ ([badges.prof, badges.letter].filter(Boolean));
     var desTags = (s.designations || [])
       .map(function (code) {
         var d = designationInfo(code);
@@ -1913,11 +1989,11 @@ window.PageGradebook = (function () {
       .join('');
     var basisRow = _basisRow(cid, s.id);
     // What this student has waiting, for Show's point to preview (gradebook.css).
-    var has = [
-      ['tograde', _work],
-      ['toreturn', _drafts],
-      ['questions', _questions],
-    ]
+    var has = /** @type {[string, GradebookWork | GradebookDrafts | GradebookQuestions | null][]} */ ([
+      ['tograde', state._work],
+      ['toreturn', state._drafts],
+      ['questions', state._questions],
+    ])
       .filter(function (k) {
         return k[1] && k[1].bySid[s.id];
       })
@@ -2038,7 +2114,7 @@ window.PageGradebook = (function () {
     }
     if (work && work.photos) corners += WORK_CAMERA;
     // Out for revision (S11): the turning arrow, nothing in yet.
-    var revising = _revisions && GraderWork.revisionStateOf(cid, s.id, a.id) === 'revising';
+    var revising = state._revisions && GraderWork.revisionStateOf(cid, s.id, a.id) === 'revising';
     if (revising) corners += REVISING_MARK;
     // A question waiting (S10-F4): the yellow dot and its hover line.
     var question = _questionCell(a.id, s.id);
@@ -2052,8 +2128,9 @@ window.PageGradebook = (function () {
         '. ' +
         (work && work.title ? work.title : 'Click to open in the grader.');
     }
-    var isScoreModeCell = _scoreMode && _scoreMode.assessmentId === a.id && si === _scoreMode.studentIdx;
-    var isScoreModeCol = _scoreMode && _scoreMode.assessmentId === a.id;
+    var isScoreModeCell =
+      state._scoreMode && state._scoreMode.assessmentId === a.id && si === state._scoreMode.studentIdx;
+    var isScoreModeCol = state._scoreMode && state._scoreMode.assessmentId === a.id;
     html +=
       '<td class="gb-scores-cell' +
       (isScoreModeCell ? ' gb-scores-focus' : '') +
@@ -2154,7 +2231,7 @@ window.PageGradebook = (function () {
     var open =
       '<td class="gb-score gb-avg-cell' + classes + '" style="' + wStyle + '"' + _avgCellAttrs(cid, assess) + '>';
     if (!stats) return open + '<span class="gb-score-val s0" style="background:transparent">\u2014</span></td>';
-    var r = pointsToProf(stats.pct, 100, getGradingScale(cid));
+    var r = pointsToProf(Number(stats.pct), 100, getGradingScale(cid));
     var text = isCompletionScored(assess) ? wholePercent(stats.pct) + '%' : _pointsAverageText(assess, stats);
     return (
       open + '<span class="gb-avg-val" style="color:' + PROF_COLORS[r] + ';font-weight:700">' + text + '</span></td>'
@@ -2201,7 +2278,7 @@ window.PageGradebook = (function () {
   }
 
   function setCellCompletion(td, mark) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var sid = td.dataset.sid;
     var aid = td.dataset.aid;
     var assess = getAssessments(cid).find(function (a) {
@@ -2241,12 +2318,18 @@ window.PageGradebook = (function () {
      when the whole grid has to be: a sort by a grade, a filter a score can
      change (To Grade, To Return, Questions), score mode. */
   function _redrawStudent(sid, aid) {
-    var d = _drawn;
-    var cid = activeCourse;
-    var data = document.getElementById('gb-data');
-    var heads = document.getElementById('gb-rowheads');
-    if (!d || !d.t || d.cid !== cid || d.view !== viewMode || !data || !heads || _scoreMode) return null;
-    if (_toGradeOnly || _toReturnOnly || _questionsOnly || (sortCol && sortCol.key !== 'name')) return null;
+    var d = state._drawn;
+    var cid = state.activeCourse;
+    var data = /** @type {HTMLElement} */ (document.getElementById('gb-data')); // null is checked on the next line
+    var heads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked on the next line
+    if (!d || !d.t || d.cid !== cid || d.view !== state.viewMode || !data || !heads || state._scoreMode) return null;
+    if (
+      state._toGradeOnly ||
+      state._toReturnOnly ||
+      state._questionsOnly ||
+      (state.sortCol && state.sortCol.key !== 'name')
+    )
+      return null;
     var a = d.t.assessments.find(function (x) {
       return x.id === aid;
     });
@@ -2254,7 +2337,7 @@ window.PageGradebook = (function () {
     if (!a || trs.length !== d.sids.length + 1 || heads.children.length !== d.sids.length + 1) return null;
     var show = GradebookToolbar.showHtml(_showState());
     var button = _returnDraftsButton(cid, a);
-    GradebookChrome.recountPiece(_drafts, _work, cid, a, d.ids);
+    GradebookChrome.recountPiece(state._drafts, state._work, cid, a, d.ids);
     d.t.scores = getScores(cid);
     var lists = a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : null;
     var sids = (lists || []).find(function (m) {
@@ -2271,12 +2354,12 @@ window.PageGradebook = (function () {
           if (col.assessmentId === aid) _put(cells[c], _detailCell(cid, s, col, c, d.t));
         });
       d.rows[i] = null;
-      var head = d.view === 'scores' ? _scoresRowhead : _detailRowhead;
-      head = head(cid, s, i, d.t.sections);
+      var rowheadFn = d.view === 'scores' ? _scoresRowhead : _detailRowhead;
+      var head = rowheadFn(cid, s, i, d.t.sections);
       if (head !== d.rowheads[i]) _put(heads.children[i], (d.rowheads[i] = head));
     });
     var avg = trs[trs.length - 1].children;
-    var everyone = _averageStudents || d.students;
+    var everyone = state._averageStudents || d.students;
     if (d.view === 'scores') _put(avg[d.t.assessments.indexOf(a)], _scoresAvgCell(cid, a, everyone));
     else
       d.t.cols.forEach(function (col, i) {
@@ -2299,10 +2382,13 @@ window.PageGradebook = (function () {
       d.toolbar = null;
     }
     if (d.view === 'detailed' && _returnDraftsButton(cid, a) !== button) {
-      var group = Array.prototype.find.call(data.parentNode.querySelectorAll('.gb-grid-assess-group'), function (g) {
-        var title = g.querySelector('.gb-assess-title');
-        return title && (title.dataset.href || '').split('&open=')[1] === aid;
-      });
+      var group = Array.prototype.find.call(
+        /** @type {ParentNode} */ (data.parentNode).querySelectorAll('.gb-grid-assess-group'),
+        function (g) {
+          var title = g.querySelector('.gb-assess-title');
+          return title && (title.dataset.href || '').split('&open=')[1] === aid;
+        },
+      );
       if (group)
         GradebookChrome.swapHtml(
           group.querySelector('.gb-return-drafts'),
@@ -2326,7 +2412,7 @@ window.PageGradebook = (function () {
   function _sidebarAfter(sids) {
     var mount = document.getElementById('sidebar-mount');
     if (!mount || mount.style.display === 'none') return;
-    var mode = typeof _rosterSortMode === 'function' ? _rosterSortMode(activeCourse) : '';
+    var mode = typeof _rosterSortMode === 'function' ? _rosterSortMode(state.activeCourse) : '';
     if (!sids || mode === 'gradeLow' || mode === 'missing') return refreshSidebar();
     sids.forEach(function (sid) {
       refreshSidebarGrades(sid);
@@ -2393,7 +2479,7 @@ window.PageGradebook = (function () {
      work stays and that edit can no longer be undone. */
   function _takeUndo() {
     for (var i = _undoStack.length - 1; i >= 0; i--) {
-      if (_undoStack[i].cid !== activeCourse) continue;
+      if (_undoStack[i].cid !== state.activeCourse) continue;
       var undo = _undoStack.splice(i, 1)[0];
       if (undo.statuses) return _bulkStatusStillSet(undo) ? undo : null;
       return _undoCellState(undo.cid, undo.sid, undo.aid, undo.tagIds) === undo.after ? undo : null;
@@ -2404,8 +2490,8 @@ window.PageGradebook = (function () {
   /* Puts back what one score edit replaced (an entry _takeUndo or
      _takeUndoEntry handed over), ticks included, and redraws. */
   function _restoreUndo(undo) {
-    if (_scoreToast === undo) {
-      _scoreToast = null;
+    if (state._scoreToast === undo) {
+      state._scoreToast = null;
       if (typeof dismissUndoToast === 'function') dismissUndoToast();
     }
     var scores = getScores(undo.cid);
@@ -2435,7 +2521,7 @@ window.PageGradebook = (function () {
       Grader.setTick(undo.cid, undo.sid, undo.aid, id, true);
     });
     clearProfCache();
-    if (_mounted && activeCourse === undo.cid) render();
+    if (state._mounted && state.activeCourse === undo.cid) render();
   }
 
   /* `undo` taken off the stack for its toast's Undo, when the cell still
@@ -2459,22 +2545,22 @@ window.PageGradebook = (function () {
 
   /* After a score is cleared: an Undo toast, as elsewhere in the app. Its
      Undo and Cmd+Z put back the same thing. */
-  var _scoreToast = null; // the clear the Undo toast on screen is for
+  state._scoreToast = null; // the clear the Undo toast on screen is for
   function _showClearToast(undo) {
     if (typeof showUndoToast !== 'function') return;
     var student = getStudents(undo.cid).find(function (s) {
       return s.id === undo.sid;
     });
-    _scoreToast = undo;
+    state._scoreToast = undo;
     showUndoToast(
       'Score cleared' + (student ? ' for ' + displayNameWithLast(student) : ''),
       function () {
-        _scoreToast = null;
+        state._scoreToast = null;
         var taken = _takeUndoEntry(undo);
         if (taken) _restoreUndo(taken);
       },
       function () {
-        if (_scoreToast === undo) _scoreToast = null;
+        if (state._scoreToast === undo) state._scoreToast = null;
       },
       10000,
     );
@@ -2483,7 +2569,7 @@ window.PageGradebook = (function () {
   /* The points assessment a Competencies-view cell is on, or null. */
   function _cellPointsAssess(td) {
     var a = td.dataset.aid
-      ? getAssessments(activeCourse).find(function (x) {
+      ? getAssessments(state.activeCourse).find(function (x) {
           return x.id === td.dataset.aid;
         })
       : null;
@@ -2499,7 +2585,7 @@ window.PageGradebook = (function () {
 
   // + / − on the focused cell's level; pressing the same key again clears it.
   function toggleCellMod(td, mod) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var aid = td.dataset.aid;
     var tid = td.dataset.tid;
     var sid = td.dataset.sid;
@@ -2537,7 +2623,7 @@ window.PageGradebook = (function () {
   /* ── Points-mode inline input ──────────────────────────── */
   function showPointsInput(td, assess) {
     if (td.querySelector('.gb-pts-input')) return;
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var aid = td.dataset.aid;
     var sid = td.dataset.sid;
     var isPtsCol = td.dataset.pts === '1';
@@ -2606,11 +2692,11 @@ window.PageGradebook = (function () {
       if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
         e.preventDefault();
         commit();
-        var cell = document.querySelector('#gb-data td.gb-focus');
+        var cell = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data td.gb-focus'));
         if (!cell) return;
         if (e.key === 'Enter') kbAdvanceDown(document.querySelector('.gb-table'), cell);
         else {
-          var row = cell.parentElement.querySelectorAll('td.gb-score');
+          var row = /** @type {HTMLElement} */ (cell.parentElement).querySelectorAll('td.gb-score');
           var next = row[Array.prototype.indexOf.call(row, cell) + 1];
           if (next) _selectCell(next);
         }
@@ -2632,7 +2718,7 @@ window.PageGradebook = (function () {
 
   function showAddAssessPopover(anchor) {
     dismissAddAssessPopover();
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var sections = getSections(cid);
     var categories = _getSortedCategories(cid);
     var today = courseToday(cid);
@@ -2690,9 +2776,10 @@ window.PageGradebook = (function () {
     document.body.appendChild(pop);
 
     // Show/hide points field
-    var smSel = pop.querySelector('#gb-new-scoremode');
+    var smSel = /** @type {HTMLSelectElement} */ (pop.querySelector('#gb-new-scoremode'));
     smSel.addEventListener('change', function () {
-      pop.querySelector('#gb-new-pts-wrap').style.display = smSel.value === 'points' ? '' : 'none';
+      /** @type {HTMLElement} */ (pop.querySelector('#gb-new-pts-wrap')).style.display =
+        smSel.value === 'points' ? '' : 'none';
     });
 
     // Position near button
@@ -2703,7 +2790,7 @@ window.PageGradebook = (function () {
     // Close on outside click (after a tick)
     setTimeout(function () {
       document.addEventListener('mousedown', function handler(ev) {
-        if (!pop.contains(ev.target) && ev.target !== anchor) {
+        if (!pop.contains(/** @type {Node | null} */ (ev.target)) && ev.target !== anchor) {
           dismissAddAssessPopover();
           document.removeEventListener('mousedown', handler);
         }
@@ -2712,27 +2799,33 @@ window.PageGradebook = (function () {
 
     // Focus title
     setTimeout(function () {
-      var t = pop.querySelector('#gb-new-title');
+      var t = /** @type {HTMLElement | null} */ (pop.querySelector('#gb-new-title'));
       if (t) t.focus();
     }, 50);
   }
 
   function confirmAddAssess() {
-    var cid = activeCourse;
-    var title = (document.getElementById('gb-new-title') || {}).value;
+    var cid = state.activeCourse;
+    var title = /** @type {HTMLInputElement} */ (document.getElementById('gb-new-title') || {}).value;
     if (!title || !title.trim()) {
-      var el = document.getElementById('gb-new-title');
+      var el = /** @type {HTMLInputElement | null} */ (document.getElementById('gb-new-title'));
       if (el) {
         el.style.border = '2px solid var(--score-1)';
         el.focus();
       }
       return;
     }
-    var date = (document.getElementById('gb-new-date') || {}).value || courseToday(activeCourse);
-    var categoryId = (document.getElementById('gb-new-category') || {}).value || '';
-    var scoreMode = (document.getElementById('gb-new-scoremode') || {}).value || 'proficiency';
-    var maxPoints = parseInt((document.getElementById('gb-new-maxpts') || {}).value, 10) || 100;
-    var tagIds = Array.from(document.querySelectorAll('.gb-add-tag input:checked')).map(function (cb) {
+    var date =
+      /** @type {HTMLInputElement} */ (document.getElementById('gb-new-date') || {}).value ||
+      courseToday(state.activeCourse);
+    var categoryId = /** @type {HTMLInputElement} */ (document.getElementById('gb-new-category') || {}).value || '';
+    var scoreMode =
+      /** @type {HTMLInputElement} */ (document.getElementById('gb-new-scoremode') || {}).value || 'proficiency';
+    var maxPoints =
+      parseInt(/** @type {HTMLInputElement} */ (document.getElementById('gb-new-maxpts') || {}).value, 10) || 100;
+    var tagIds = Array.from(
+      /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('.gb-add-tag input:checked')),
+    ).map(function (cb) {
       return cb.value;
     });
 
@@ -2793,7 +2886,7 @@ window.PageGradebook = (function () {
 
   /* Export CSV is teacher/gradebook-csv.js. */
   function exportScoresCSV() {
-    GradebookCsv.configure(activeCourse, {
+    GradebookCsv.configure(state.activeCourse, {
       _getStudentLetterData: _getStudentLetterData,
       _getDisplayedFinalPercent: _getDisplayedFinalPercent,
       _csvAverageText: _csvAverageText,
@@ -2817,8 +2910,8 @@ window.PageGradebook = (function () {
   /* A cell or column menu: arrow keys move through its items, Return or
      Space picks one, Escape closes it and gives focus back. The click that
      closes it does nothing else, so it can't open the grader under it. */
-  var _menuReturnFocus = null;
-  var _headClickTimer = null;
+  state._menuReturnFocus = null;
+  state._headClickTimer = undefined;
   function _wireMenu(menu, invoker) {
     menu.setAttribute('role', 'menu');
     menu.tabIndex = -1;
@@ -2829,7 +2922,9 @@ window.PageGradebook = (function () {
     menu.querySelectorAll('.gb-ctx-divider').forEach(function (d) {
       d.setAttribute('role', 'separator');
     });
-    _menuReturnFocus = invoker && invoker.hasAttribute('tabindex') ? invoker : document.activeElement;
+    state._menuReturnFocus = /** @type {HTMLElement | null} */ (
+      invoker && invoker.hasAttribute('tabindex') ? invoker : document.activeElement
+    );
     menu.addEventListener('keydown', _menuKeydown);
     document.addEventListener('click', _menuClickAway, true);
     menu.focus({ preventScroll: true });
@@ -2882,8 +2977,8 @@ window.PageGradebook = (function () {
     document.querySelectorAll('.gb-col-menu').forEach(function (el) {
       el.classList.remove('gb-col-menu');
     });
-    var back = _menuReturnFocus;
-    _menuReturnFocus = null;
+    var back = state._menuReturnFocus;
+    state._menuReturnFocus = null;
     if (restoreFocus === true && back && back.isConnected && back.focus) back.focus({ preventScroll: true });
   }
 
@@ -2914,20 +3009,20 @@ window.PageGradebook = (function () {
     _dismissContextMenu();
     var aid = cell.dataset.aid;
     var sid = cell.dataset.sid;
-    var status = getAssignmentStatus(activeCourse, sid, aid);
+    var status = getAssignmentStatus(state.activeCourse, sid, aid);
     // Missing and Excused never go on work with a score or feedback.
     function statusItem(ctx, key, icon, label) {
-      var locked = !canSetAssignmentStatus(activeCourse, sid, aid, key);
+      var locked = !canSetAssignmentStatus(state.activeCourse, sid, aid, key);
       return _ctxItem(ctx, icon, label, locked ? 'is-disabled' : '', locked ? STATUS_LOCKED_TITLE : '');
     }
     // Clear Score has nothing to clear on a cell with no score (Nov 3 sweep).
-    var cellAssess = getAssessments(activeCourse).find(function (a) {
+    var cellAssess = getAssessments(state.activeCourse).find(function (a) {
       return a.id === aid;
     });
     var hasScore =
-      (getScores(activeCourse)[sid] || []).some(function (en) {
+      (getScores(state.activeCourse)[sid] || []).some(function (en) {
         return en && en.assessmentId === aid && isScoreEntered(cellAssess, en);
-      }) || getRubricCheckIds(activeCourse, sid, aid).length > 0;
+      }) || getRubricCheckIds(state.activeCourse, sid, aid).length > 0;
     var menu = document.createElement('div');
     menu.className = 'gb-ctx-menu';
     // html-safe: _ctxItem gets only fixed actions, icons and labels.
@@ -2949,7 +3044,7 @@ window.PageGradebook = (function () {
     _placeContextMenu(menu, e.clientX, e.clientY);
     _wireMenu(menu, cell);
     menu.addEventListener('click', function (ev) {
-      var item = ev.target.closest('[data-ctx]');
+      var item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-ctx]'));
       if (!item || item.classList.contains('is-disabled')) return;
       var action = item.dataset.ctx;
       // The cell takes the focus back first, so it keeps it through the
@@ -2958,7 +3053,7 @@ window.PageGradebook = (function () {
       if (action === 'editCell') startCellEdit(cell);
       else if (action === 'addObservation') openObservationDialog(sid, aid);
       else if (action === 'clearCell') {
-        var cid = activeCourse;
+        var cid = state.activeCourse;
         var scores = getScores(cid);
         var assess = getAssessments(cid).find(function (a) {
           return a.id === aid;
@@ -2986,7 +3081,7 @@ window.PageGradebook = (function () {
         // Same path as the Assignments page's NS / EXC / Late buttons; picking
         // the cell's current status again takes it off.
         var next = action === 'markMissing' ? 'NS' : action === 'excuseCell' ? 'EXC' : 'LATE';
-        Grader.setStatus(activeCourse, sid, aid, status === next ? null : next);
+        Grader.setStatus(state.activeCourse, sid, aid, status === next ? null : next);
         clearProfCache();
         render();
       }
@@ -2997,7 +3092,7 @@ window.PageGradebook = (function () {
   /* The shared capture strip in a dialog, with this cell's student and
      assessment fixed. */
   function openObservationDialog(sid, aid) {
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var student = getStudents(cid).find(function (s) {
       return s.id === sid;
     });
@@ -3021,7 +3116,7 @@ window.PageGradebook = (function () {
      this device so Undo Marking Blank Cells can take them off again. */
   function _bulkStatusUndo(cid, aid) {
     try {
-      return JSON.parse(localStorage.getItem('gb_bulkStatus_' + cid + '_' + aid)) || [];
+      return JSON.parse(localStorage.getItem('gb_bulkStatus_' + cid + '_' + aid) || 'null') || [];
     } catch (e) {
       return [];
     }
@@ -3064,45 +3159,45 @@ window.PageGradebook = (function () {
         });
       }),
     );
-    if (_bulkToast === undo) {
-      _bulkToast = null;
+    if (state._bulkToast === undo) {
+      state._bulkToast = null;
       if (typeof dismissUndoToast === 'function') dismissUndoToast();
     }
     clearProfCache();
-    if (_mounted && activeCourse === undo.cid) render();
+    if (state._mounted && state.activeCourse === undo.cid) render();
   }
-  var _bulkToast = null; // the use the Undo toast on screen is for
+  state._bulkToast = null; // the use the Undo toast on screen is for
 
   /* Mark Blank Cells Missing / Excused, from the column's menu (the rows on
      screen) and from Class Results' Unmarked list: each of `sids` with
      nothing in the column (no score, no mark, no status) becomes NS
      (counted as 0) or EXC, with an Undo toast and Cmd+Z. */
   function _markBlankCells(aid, next, sids) {
-    var assess = getAssessments(activeCourse).find(function (a) {
+    var assess = getAssessments(state.activeCourse).find(function (a) {
       return a.id === aid;
     });
     if (!assess) return;
-    var statuses = getAssignmentStatuses(activeCourse);
-    var undo = _bulkStatusUndo(activeCourse, aid);
+    var statuses = getAssignmentStatuses(state.activeCourse);
+    var undo = _bulkStatusUndo(state.activeCourse, aid);
     var marked = [];
     (sids || []).forEach(function (sid) {
-      var cell = assessmentCellValue(activeCourse, sid, assess);
-      if (cell.kind === 'none' && !cell.status && canSetAssignmentStatus(activeCourse, sid, aid, next)) {
+      var cell = assessmentCellValue(state.activeCourse, sid, assess);
+      if (cell.kind === 'none' && !cell.status && canSetAssignmentStatus(state.activeCourse, sid, aid, next)) {
         statuses[sid + ':' + aid] = next;
         undo.push({ sid: sid, status: next });
         marked.push({ sid: sid, status: next });
       }
     });
     if (!marked.length) return;
-    Grader.markBlankCells(activeCourse, aid, statuses);
-    _saveBulkStatusUndo(activeCourse, aid, undo);
+    Grader.markBlankCells(state.activeCourse, aid, statuses);
+    _saveBulkStatusUndo(state.activeCourse, aid, undo);
     clearProfCache();
     render();
     // Undo from the toast or Cmd+Z takes off just these.
-    var use = { cid: activeCourse, aid: aid, statuses: marked };
+    var use = { cid: state.activeCourse, aid: aid, statuses: marked };
     _undoStack.push(use);
     while (_undoStack.length > 50) _undoStack.shift();
-    _bulkToast = use;
+    state._bulkToast = use;
     showUndoToast(
       marked.length +
         (marked.length === 1 ? ' blank cell' : ' blank cells') +
@@ -3112,7 +3207,7 @@ window.PageGradebook = (function () {
         _undoBulkStatus(use);
       },
       function () {
-        if (_bulkToast === use) _bulkToast = null;
+        if (state._bulkToast === use) state._bulkToast = null;
       },
       10000,
     );
@@ -3123,26 +3218,26 @@ window.PageGradebook = (function () {
     var aid = header.dataset.aid;
     var menu = document.createElement('div');
     menu.className = 'gb-ctx-menu';
-    var assess = getAssessments(activeCourse).find(function (a) {
+    var assess = getAssessments(state.activeCourse).find(function (a) {
       return a.id === aid;
     });
     // View Class Results shows the column's Class Average beside it.
     var avgHint = '';
     if (assess && !isDibelsScored(assess)) {
-      var colAvg = classColumnAverage(activeCourse, _averageStudents || getStudents(activeCourse), {
+      var colAvg = classColumnAverage(state.activeCourse, state._averageStudents || getStudents(state.activeCourse), {
         assessment: assess,
       });
-      if (colAvg) avgHint = 'Avg ' + classColumnAverageText(activeCourse, assess, colAvg);
+      if (colAvg) avgHint = 'Avg ' + classColumnAverageText(state.activeCourse, assess, colAvg);
     }
     // Print Rubrics (or Print Scores), as on Class Results and the grader.
-    var printLabel = window.RubricPrint ? RubricPrint.printLabel(activeCourse, assess) : '';
+    var printLabel = window.RubricPrint ? RubricPrint.printLabel(state.activeCourse, assess) : '';
     // Return N Graded and who is waiting, when the column has drafts (S1-F1).
-    var waiting = _drafts ? GraderWork.draftsReturned(activeCourse, aid, _rowIds()) : [];
+    var waiting = state._drafts ? GraderWork.draftsReturned(state.activeCourse, aid, _rowIds()) : [];
     // html-safe: the hint is a figure from calc.js, escaped; the drafts line's names go through esc
     menu.innerHTML =
       (waiting.length
         ? '<div class="gb-ctx-note">' +
-          esc(GradeState.draftsSentence(activeCourse, waiting)) +
+          esc(GradeState.draftsSentence(state.activeCourse, waiting)) +
           '</div>' +
           _ctxItem('returnDrafts', LINE_ICONS.send, esc(GradeState.returnNGraded(waiting.length)), 'gb-ctx-return') +
           '<div class="gb-ctx-divider"></div>'
@@ -3161,7 +3256,7 @@ window.PageGradebook = (function () {
       '<div class="gb-ctx-divider"></div>' +
       _ctxItem('markUngradedNS', LINE_ICONS.missing, 'Mark Blank Cells Missing') +
       _ctxItem('markUngradedEXC', LINE_ICONS.excused, 'Mark Blank Cells Excused') +
-      (_bulkStatusUndo(activeCourse, aid).length
+      (_bulkStatusUndo(state.activeCourse, aid).length
         ? _ctxItem('undoBulkStatus', LINE_ICONS.undo, 'Undo Marking Blank Cells')
         : '') +
       '<div class="gb-ctx-divider"></div>' +
@@ -3169,27 +3264,31 @@ window.PageGradebook = (function () {
     // The column stays highlighted while its menu is open, so it is clear
     // which assignment the menu acts on.
     header.classList.add('gb-col-menu');
-    document.querySelectorAll('.gb-scores-cell[data-aid="' + aid + '"]').forEach(function (cell) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('.gb-scores-cell[data-aid="' + aid + '"]')
+    ).forEach(function (cell) {
       cell.classList.add('gb-col-menu');
     });
     _placeContextMenu(menu, e.clientX, e.clientY);
     _wireMenu(menu, header.querySelector('.gb-grid-colhead-label') || header);
     menu.addEventListener('click', function (ev) {
-      var item = ev.target.closest('[data-ctx]');
+      var item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest('[data-ctx]'));
       if (!item) return;
       var action = item.dataset.ctx;
       _dismissContextMenu(true);
       if (action === 'returnDrafts') _returnDrafts(aid);
       else if (action === 'scoreMode') {
         // The grader opens on the top student in the order shown.
-        var firstRow = document.querySelector('.gb-scores-row[data-sid]');
+        var firstRow = /** @type {HTMLElement | null} */ (document.querySelector('.gb-scores-row[data-sid]'));
         if (firstRow) openGrader(firstRow.dataset.sid, aid);
       } else if (action === 'viewResults') {
         if (window.ClassResults)
-          ClassResults.open(activeCourse, aid, { from: header.querySelector('.gb-grid-colhead-label') || header });
-      } else if (action === 'editAssess') Router.navigate('/assignments?course=' + activeCourse + '&edit=' + aid);
+          ClassResults.open(state.activeCourse, aid, {
+            from: header.querySelector('.gb-grid-colhead-label') || header,
+          });
+      } else if (action === 'editAssess') Router.navigate('/assignments?course=' + state.activeCourse + '&edit=' + aid);
       else if (action === 'printRubrics') {
-        if (window.RubricPrint) RubricPrint.open(activeCourse, aid);
+        if (window.RubricPrint) RubricPrint.open(state.activeCourse, aid);
       } else if (action === 'markUngradedNS' || action === 'markUngradedEXC') {
         // Every student row on screen with nothing in this column.
         _markBlankCells(
@@ -3202,13 +3301,13 @@ window.PageGradebook = (function () {
       } else if (action === 'undoBulkStatus') {
         // Takes off only the NS / EXC the bulk items set, and only where the
         // cell still holds that status.
-        var st = getAssignmentStatuses(activeCourse);
-        _bulkStatusUndo(activeCourse, aid).forEach(function (u) {
+        var st = getAssignmentStatuses(state.activeCourse);
+        _bulkStatusUndo(state.activeCourse, aid).forEach(function (u) {
           var key = u.sid + ':' + aid;
           if (st[key] === u.status) delete st[key];
         });
-        Grader.undoMarkBlankCells(activeCourse, aid, st);
-        _saveBulkStatusUndo(activeCourse, aid, []);
+        Grader.undoMarkBlankCells(state.activeCourse, aid, st);
+        _saveBulkStatusUndo(state.activeCourse, aid, []);
         clearProfCache();
         render();
       } else if (action === 'deleteAssess') {
@@ -3219,13 +3318,13 @@ window.PageGradebook = (function () {
         // caught before anything happens.
         var title = assess && assess.title ? assess.title : 'this assessment';
         // A linked copy in another class stays; say so, as Assignments does.
-        var copyNote = window.AssessmentCopy && assess ? AssessmentCopy.deleteNote(activeCourse, assess) : '';
+        var copyNote = window.AssessmentCopy && assess ? AssessmentCopy.deleteNote(state.activeCourse, assess) : '';
         // Photos students sent for it go too (S8-F1, Colin's ruling 102). A class
         // whose work this session has not read is read first; if that read fails
         // the dialog says photos go rather than miss them.
-        var cid = activeCourse;
+        var cid = state.activeCourse;
         _photosBeforeDelete(cid, aid, function (sentPhotos, maybe) {
-          if (activeCourse !== cid) return;
+          if (state.activeCourse !== cid) return;
           var sent = sentPhotos
             ? 'the photos ' + sentPhotos + (sentPhotos === 1 ? ' student' : ' students') + ' sent for it.'
             : maybe
@@ -3281,7 +3380,7 @@ window.PageGradebook = (function () {
      without Undo: it times out, another toast replaces it, or the page is left. */
   var _pendingDeleteAids = {}; // aid → cid, hidden until the Undo window closes
   var DELETE_UNDO_MS = 10000;
-  var _mounted = false;
+  state._mounted = false;
 
   function _deleteAssessWithUndo(cid, aid, title) {
     if (_pendingDeleteAids[aid]) return;
@@ -3294,14 +3393,14 @@ window.PageGradebook = (function () {
         if (settled) return;
         settled = true;
         delete _pendingDeleteAids[aid];
-        if (_mounted && activeCourse === cid) render();
+        if (state._mounted && state.activeCourse === cid) render();
       },
       function () {
         if (settled) return;
         settled = true;
         delete _pendingDeleteAids[aid];
         _commitDeleteAssess(cid, aid);
-        if (_mounted && activeCourse === cid) render();
+        if (state._mounted && state.activeCourse === cid) render();
       },
       DELETE_UNDO_MS,
     );
@@ -3344,7 +3443,7 @@ window.PageGradebook = (function () {
 
   /* ── Scores tab: column-focus score mode ────────────────── */
   function enterScoreMode(assessmentId) {
-    _scoreMode = { assessmentId: assessmentId, studentIdx: 0 };
+    state._scoreMode = { assessmentId: assessmentId, studentIdx: 0 };
     render();
     setTimeout(function () {
       var firstCell = document.querySelector('.gb-scores-cell.gb-scores-focus');
@@ -3357,27 +3456,27 @@ window.PageGradebook = (function () {
   }
 
   function _scoreModeClickAway(e) {
-    if (!_scoreMode) {
+    if (!state._scoreMode) {
       document.removeEventListener('mousedown', _scoreModeClickAway);
       return;
     }
     // If clicking a cell in the same column, stay in score mode
     var cell = e.target.closest('.gb-scores-cell');
-    if (cell && cell.dataset.aid === _scoreMode.assessmentId) return;
+    if (cell && cell.dataset.aid === state._scoreMode.assessmentId) return;
     // Clicking anywhere else exits score mode
     _flushActiveScoreEditor();
     exitScoreMode();
   }
 
   function exitScoreMode() {
-    _scoreMode = null;
+    state._scoreMode = null;
     document.removeEventListener('mousedown', _scoreModeClickAway);
     render();
   }
 
   function advanceScoreMode() {
-    if (!_scoreMode) return;
-    _scoreMode.studentIdx++;
+    if (!state._scoreMode) return;
+    state._scoreMode.studentIdx++;
     render();
     setTimeout(function () {
       var target = document.querySelector('.gb-scores-cell.gb-scores-focus');
@@ -3402,12 +3501,12 @@ window.PageGradebook = (function () {
     });
     var key = _cellKey(cell);
     _hideTip();
-    PageAssignments.openGrader(activeCourse, aid, sid, {
+    PageAssignments.openGrader(state.activeCourse, aid, sid, {
       studentIds: ids,
       // Closing selects the cell of the student the grader ended on.
       onClose: function (lastSid) {
         _redraw();
-        var at = key ? Object.assign({}, key) : { scores: viewMode === 'scores', aid: aid, sid: sid, tid: '' };
+        var at = key ? Object.assign({}, key) : { scores: state.viewMode === 'scores', aid: aid, sid: sid, tid: '' };
         if (lastSid) at.sid = lastSid;
         var back =
           _findCell(at) ||
@@ -3429,8 +3528,8 @@ window.PageGradebook = (function () {
   function _redraw() {
     clearProfCache();
     var b = _build();
-    if (GradebookChrome.patch(_drawn, b) < 0) return _paint(b);
-    _drawn = b;
+    if (GradebookChrome.patch(state._drawn, b) < 0) return _paint(b);
+    state._drawn = b;
     if (window.ClassResults && ClassResults.isOpen()) ClassResults.refresh();
   }
   function _graderOpen() {
@@ -3439,7 +3538,7 @@ window.PageGradebook = (function () {
 
   function startCellEdit(td) {
     if (td.querySelector('.gb-scores-input')) return;
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var aid = td.dataset.aid;
     var sid = td.dataset.sid;
     var assess = getAssessments(cid).find(function (a) {
@@ -3532,7 +3631,7 @@ window.PageGradebook = (function () {
       clearProfCache();
       inp.remove();
       if (span) span.style.display = '';
-      if (_scoreMode) {
+      if (state._scoreMode) {
         advanceScoreMode();
         return;
       }
@@ -3544,8 +3643,9 @@ window.PageGradebook = (function () {
         var colIdx = cells.indexOf(td);
         var rows = Array.from(document.querySelectorAll('.gb-scores-row'));
         var rowIdx = rows.indexOf(row);
+        /** @type {string | null | undefined} */
         var targetAid = null,
-          targetSid = null;
+          targetSid = /** @type {string | null | undefined} */ (null);
         if (navDir === 'right' && colIdx < cells.length - 1) {
           targetAid = cells[colIdx + 1].dataset.aid;
           targetSid = cells[colIdx + 1].dataset.sid;
@@ -3553,7 +3653,7 @@ window.PageGradebook = (function () {
           targetAid = cells[colIdx - 1].dataset.aid;
           targetSid = cells[colIdx - 1].dataset.sid;
         } else if (navDir === 'down' && rowIdx < rows.length - 1) {
-          var nextCells = rows[rowIdx + 1].querySelectorAll('.gb-scores-cell');
+          var nextCells = /** @type {NodeListOf<HTMLElement>} */ (rows[rowIdx + 1].querySelectorAll('.gb-scores-cell'));
           if (nextCells[colIdx]) {
             targetAid = nextCells[colIdx].dataset.aid;
             targetSid = nextCells[colIdx].dataset.sid;
@@ -3577,6 +3677,7 @@ window.PageGradebook = (function () {
     }
 
     var _refocusAfterCommit = false;
+    /** @type {string | null} */
     var _navDir = null; // 'down' | 'right' | null
     var _cancelled = false; // Escape: removing the input blurs it, and blur saves
     inp.addEventListener('blur', function (ev) {
@@ -3635,9 +3736,9 @@ window.PageGradebook = (function () {
     // The filter panel's and ⋯'s keys: Escape, the arrows.
     if (GradebookToolbar.keydown(e)) return;
     // Escape closes a tooltip first (WCAG 1.4.13: dismissible without moving).
-    if (e.key === 'Escape' && _tipSource) _hideTip();
+    if (e.key === 'Escape' && state._tipSource) _hideTip();
     // Escape in the search box clears it; the box keeps the focus.
-    if (e.key === 'Escape' && e.target.matches && e.target.matches('.gb-search-input') && searchText) {
+    if (e.key === 'Escape' && e.target.matches && e.target.matches('.gb-search-input') && state.searchText) {
       e.preventDefault();
       onSearch('', 0);
       return;
@@ -3676,11 +3777,11 @@ window.PageGradebook = (function () {
     // → on a student's name goes to their first score; ← on a first score
     // goes back to the name.
     if (_nameCellArrow(e)) return;
-    if (viewMode === 'scores') {
+    if (state.viewMode === 'scores') {
       _scoresKeydown(e);
       return;
     }
-    if (viewMode !== 'detailed') return;
+    if (state.viewMode !== 'detailed') return;
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
     // Keys on a focused link or button (a student's name, the toolbar) are
     // theirs: Tab moves on and Enter follows the link, not the grid.
@@ -3691,7 +3792,7 @@ window.PageGradebook = (function () {
     if (rows.length === 0) return;
     var colsPerRow = rows[0].querySelectorAll('td.gb-score').length;
     if (colsPerRow === 0) return;
-    var focused = table.querySelector('.gb-focus');
+    var focused = /** @type {HTMLElement | null} */ (table.querySelector('.gb-focus'));
     if (!focused && !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab'].includes(e.key)) return;
     if (!focused && ['ArrowDown', 'ArrowRight', 'Tab'].includes(e.key)) {
       e.preventDefault();
@@ -3778,7 +3879,7 @@ window.PageGradebook = (function () {
       if (ptsAssess) {
         e.preventDefault();
         showPointsInput(focused, ptsAssess);
-        var pi = focused.querySelector('.gb-pts-input');
+        var pi = /** @type {HTMLInputElement | null} */ (focused.querySelector('.gb-pts-input'));
         if (pi) {
           pi.value = e.key;
           pi.dispatchEvent(new Event('input'));
@@ -3792,27 +3893,27 @@ window.PageGradebook = (function () {
       var tid = focused.dataset.tid;
       var sid = focused.dataset.sid;
       if (aid && tid && sid) {
-        var assess = getAssessments(activeCourse).find(function (a) {
+        var assess = getAssessments(state.activeCourse).find(function (a) {
           return a.id === aid;
         });
         // Every key the cell writes, as a click does (a criterion's
         // competencies in Criteria mode).
         var keys = _cellScoreKeys(focused);
-        var undo = _pushUndo(activeCourse, sid, aid, keys);
+        var keyUndo = _pushUndo(state.activeCourse, sid, aid, keys);
         keys.forEach(function (key) {
           Grader.typeLevel(
-            activeCourse,
+            state.activeCourse,
             sid,
             aid,
             key,
             val,
-            assess ? assess.date : courseToday(activeCourse),
+            assess ? assess.date : courseToday(state.activeCourse),
             scoreTypeFor(assess),
             '',
           );
         });
-        _undoSaved(undo);
-        focused = _redrawCompetencyCell(focused);
+        _undoSaved(keyUndo);
+        focused = /** @type {HTMLElement | null} */ (_redrawCompetencyCell(focused));
         table = document.querySelector('.gb-table');
       }
       if (focused && table) kbAdvanceDown(table, focused);
@@ -3829,33 +3930,34 @@ window.PageGradebook = (function () {
         return;
       }
       if (aid && sid) {
-        var assess = getAssessments(activeCourse).find(function (a) {
+        var assess = getAssessments(state.activeCourse).find(function (a) {
           return a.id === aid;
         });
-        var undo = null;
+        /** @type {GradebookScoreUndo | null} */
+        var clearUndo = null;
         if (focused.dataset.pts === '1') {
-          undo = _pushUndo(activeCourse, sid, aid, assess ? scoreTagIds(assess, activeCourse) : []);
-          Grader.setPoints(activeCourse, sid, aid, null);
-          _undoSaved(undo);
+          clearUndo = _pushUndo(state.activeCourse, sid, aid, assess ? scoreTagIds(assess, state.activeCourse) : []);
+          Grader.setPoints(state.activeCourse, sid, aid, null);
+          _undoSaved(clearUndo);
         } else if (tid) {
           var clearKeys = _cellScoreKeys(focused);
-          undo = _pushUndo(activeCourse, sid, aid, clearKeys);
+          clearUndo = _pushUndo(state.activeCourse, sid, aid, clearKeys);
           clearKeys.forEach(function (key) {
             Grader.typeLevel(
-              activeCourse,
+              state.activeCourse,
               sid,
               aid,
               key,
               0,
-              assess ? assess.date : courseToday(activeCourse),
+              assess ? assess.date : courseToday(state.activeCourse),
               scoreTypeFor(assess),
               '',
             );
           });
-          _undoSaved(undo);
+          _undoSaved(clearUndo);
         }
         _redrawCompetencyCell(focused);
-        if (undo && _undoHadScore(undo)) _showClearToast(undo);
+        if (clearUndo && _undoHadScore(clearUndo)) _showClearToast(clearUndo);
       }
       return;
     } else return;
@@ -3864,15 +3966,15 @@ window.PageGradebook = (function () {
   }
 
   /* ── Tooltip ─────────────────────────────────────────────── */
-  var _nameTipTimer = null;
+  state._nameTipTimer = undefined;
   function _handleMouseover(e) {
     if (_graderOpen()) return;
     var name = e.target.closest('.gb-grid-rowhead-name');
     if (name) {
       // A short pause first, so moving across the names doesn't flash cards.
-      if (name !== _tipSource) {
-        clearTimeout(_nameTipTimer);
-        _nameTipTimer = setTimeout(function () {
+      if (name !== state._tipSource) {
+        clearTimeout(state._nameTipTimer);
+        state._nameTipTimer = setTimeout(function () {
           if (name.isConnected && name.matches(':hover')) _showNameTip(name);
         }, 400);
       }
@@ -3880,7 +3982,7 @@ window.PageGradebook = (function () {
     }
     var avgCell = e.target.closest('#gb-data .gb-stats-row td[data-action="classResults"]');
     if (avgCell) {
-      if (avgCell !== _tipSource) _showAvgTip(avgCell);
+      if (avgCell !== state._tipSource) _showAvgTip(avgCell);
       return;
     }
     var assessGroup = e.target.closest('.gb-grid-assess-group');
@@ -3889,7 +3991,7 @@ window.PageGradebook = (function () {
       return;
     }
     var codeHead = e.target.closest('.gb-grid-tag-header');
-    if (codeHead && codeHead !== _tipSource) _showCodeTip(codeHead);
+    if (codeHead && codeHead !== state._tipSource) _showCodeTip(codeHead);
   }
 
   /* The Class Average card: above the cell (the row is at the foot of the
@@ -3900,16 +4002,18 @@ window.PageGradebook = (function () {
     if (!gbTip || !window.ClassResults) return;
     var aid = td.dataset.aid;
     if (ClassResults.isOpen() && td.classList.contains('cr-is-open')) return;
-    var a = getAssessments(activeCourse).find(function (x) {
+    var a = getAssessments(state.activeCourse).find(function (x) {
       return x.id === aid;
     });
-    var tipHtml = a ? ClassResults.cardHtml(activeCourse, _averageStudents || getStudents(activeCourse), a) : '';
+    var tipHtml = a
+      ? ClassResults.cardHtml(state.activeCourse, state._averageStudents || getStudents(state.activeCourse), a)
+      : '';
     if (!tipHtml) return;
     gbTip.className = 'gb-tip-avg';
     // html-safe: ClassResults.cardHtml escapes every string; figures come from calc.js.
     gbTip.innerHTML = tipHtml;
     gbTip.style.display = 'block';
-    _tipSource = td;
+    state._tipSource = td;
     var rect = td.getBoundingClientRect();
     var h = gbTip.offsetHeight;
     var w = gbTip.offsetWidth;
@@ -3933,7 +4037,7 @@ window.PageGradebook = (function () {
     gbTip.className = 'dark';
     // The I Can statements of each competency behind the column, named when
     // there are several (a rubric criterion on two competencies).
-    var cid = activeCourse;
+    var cid = state.activeCourse;
     var tags = String(head.dataset.tipTags || '')
       .split(',')
       .filter(Boolean)
@@ -3967,7 +4071,7 @@ window.PageGradebook = (function () {
       icans +
       '</div>';
     gbTip.style.display = 'block';
-    _tipSource = head;
+    state._tipSource = head;
     var rect = head.getBoundingClientRect();
     var left = rect.left + rect.width / 2 - gbTip.offsetWidth / 2;
     if (left < 8) left = 8;
@@ -3982,32 +4086,32 @@ window.PageGradebook = (function () {
 
   // The card on a student's name (GradebookChrome.showNameTip).
   function _showNameTip(name) {
-    if (GradebookChrome.showNameTip(name, activeCourse)) _tipSource = name;
+    if (GradebookChrome.showNameTip(name, state.activeCourse)) state._tipSource = name;
   }
 
   // Show Only This Student in the name's menu; no `sid` shows everyone. The address follows, for a reload.
   function _showOnly(sid) {
-    filterStudentIds = sid ? [sid] : [];
-    Router.setUrl('/gradebook?course=' + activeCourse + (sid ? '&students=' + sid : ''));
+    state.filterStudentIds = sid ? [sid] : [];
+    Router.setUrl('/gradebook?course=' + state.activeCourse + (sid ? '&students=' + sid : ''));
     render();
   }
 
   // A click or right-click on a name opens its menu (gradebook-student-menu.js), as a column's title does.
   function _studentMenu(e, name) {
     e.preventDefault();
-    clearTimeout(_nameTipTimer);
+    clearTimeout(state._nameTipTimer);
     _hideTip();
     GradebookStudentMenu.open(e, name, {
-      cid: activeCourse,
+      cid: state.activeCourse,
       item: _ctxItem,
       place: _placeContextMenu,
       wire: _wireMenu,
       dismiss: _dismissContextMenu,
       undoStack: _undoStack,
-      only: filterStudentIds,
+      only: state.filterStudentIds,
       showOnly: _showOnly,
       redraw: function (cid) {
-        if (_mounted && activeCourse === cid) render();
+        if (state._mounted && state.activeCourse === cid) render();
       },
     });
   }
@@ -4021,7 +4125,7 @@ window.PageGradebook = (function () {
     gbTip.className = 'dark';
     gbTip.textContent = link.textContent;
     gbTip.style.display = 'block';
-    _tipSource = group;
+    state._tipSource = group;
     var rect = group.getBoundingClientRect();
     var left = rect.left + rect.width / 2 - gbTip.offsetWidth / 2;
     if (left < 8) left = 8;
@@ -4036,7 +4140,7 @@ window.PageGradebook = (function () {
   /* Keys on a Scores column title: ← → Home End move along the titles,
      Return, Space, Shift+F10 or the Menu key open the column's menu. True
      when the key was used. */
-  var _colheadStopAid = null;
+  state._colheadStopAid = null;
   function _colheadKeys(e) {
     var label = e.target.closest && e.target.closest('#gb-colheads .gb-grid-colhead-label');
     if (!label) return false;
@@ -4058,12 +4162,14 @@ window.PageGradebook = (function () {
     return true;
   }
   function _focusColhead(label) {
-    document.querySelectorAll('#gb-colheads .gb-grid-colhead-label[tabindex="0"]').forEach(function (el) {
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#gb-colheads .gb-grid-colhead-label[tabindex="0"]')
+    ).forEach(function (el) {
       if (el !== label) el.tabIndex = -1;
     });
     label.tabIndex = 0;
     var head = label.closest('.gb-grid-colhead');
-    _colheadStopAid = head ? head.dataset.aid : null;
+    state._colheadStopAid = head ? head.dataset.aid : null;
     label.focus({ preventScroll: true });
     // The header row follows the grid's scroll, so the grid scrolls to it.
     var data = document.getElementById('gb-data');
@@ -4076,7 +4182,7 @@ window.PageGradebook = (function () {
     }
   }
 
-  var _headerStop = 0;
+  state._headerStop = 0;
   function _handleHeaderKeys(e) {
     if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0) return;
     var head = e.target.closest && e.target.closest('.gb-grid-tag-header');
@@ -4089,7 +4195,7 @@ window.PageGradebook = (function () {
     if (!next || next === head) return;
     head.setAttribute('tabindex', '-1');
     next.setAttribute('tabindex', '0');
-    _headerStop = to;
+    state._headerStop = to;
     // The header row follows the score grid's scroll (a transform), so the
     // grid scrolls to bring the header into view rather than the row itself.
     next.focus({ preventScroll: true });
@@ -4109,7 +4215,7 @@ window.PageGradebook = (function () {
       gbTip.style.display = 'none';
       gbTip.className = '';
     }
-    _tipSource = null;
+    state._tipSource = null;
   }
 
   function _handleFocusin(e) {
@@ -4138,14 +4244,14 @@ window.PageGradebook = (function () {
   }
 
   function _handleFocusout(e) {
-    if (_tipSource && _tipSource.contains(e.target)) _hideTip();
+    if (state._tipSource && state._tipSource.contains(e.target)) _hideTip();
   }
 
   function _handleMouseout(e) {
-    if (e.target.closest && e.target.closest('.gb-grid-rowhead-name')) clearTimeout(_nameTipTimer);
-    if (_tipSource) {
+    if (e.target.closest && e.target.closest('.gb-grid-rowhead-name')) clearTimeout(state._nameTipTimer);
+    if (state._tipSource) {
       var related = e.relatedTarget;
-      if (!related || !_tipSource.contains(related)) _hideTip();
+      if (!related || !state._tipSource.contains(related)) _hideTip();
     }
   }
 
@@ -4176,10 +4282,10 @@ window.PageGradebook = (function () {
       // A click on a title is that title's column.
       var onLabel = e.target.closest('.gb-grid-colhead-label');
       if (onLabel) hit = { el: onLabel.closest('.gb-grid-colhead') };
-      clearTimeout(_headClickTimer);
+      clearTimeout(state._headClickTimer);
       if (hit && e.detail <= 1) {
         var at = { clientX: e.clientX, clientY: e.clientY };
-        _headClickTimer = setTimeout(function () {
+        state._headClickTimer = setTimeout(function () {
           if (hit.el.isConnected && !_graderOpen()) showHeaderContextMenu(at, hit.el);
         }, 260);
       }
@@ -4189,7 +4295,7 @@ window.PageGradebook = (function () {
     // A tap on a competency's header shows its tip, and a second tap hides it.
     var codeHead = e.target.closest('.gb-grid-tag-header');
     if (codeHead) {
-      if (_tipSource === codeHead && _lastPointer !== 'mouse') _hideTip();
+      if (state._tipSource === codeHead && state._lastPointer !== 'mouse') _hideTip();
       else _showCodeTip(codeHead);
       return;
     }
@@ -4241,13 +4347,14 @@ window.PageGradebook = (function () {
         _flushActiveScoreEditor();
         var show = el.dataset.show;
         var was = _showState().show;
-        _toGradeOnly = show === 'tograde' && was !== show;
-        _toReturnOnly = show === 'toreturn' && was !== show;
-        _questionsOnly = show === 'questions' && was !== show;
+        state._toGradeOnly = show === 'tograde' && was !== show;
+        state._toReturnOnly = show === 'toreturn' && was !== show;
+        state._questionsOnly = show === 'questions' && was !== show;
         render();
-        var again =
+        var again = /** @type {HTMLElement | null} */ (
           document.querySelector('.atb-show [data-show="' + show + '"]') ||
-          document.querySelector('.atb-show [data-show="all"]');
+            document.querySelector('.atb-show [data-show="all"]')
+        );
         if (again) again.focus({ preventScroll: true });
       },
       // A Competencies header's Return N Graded.
@@ -4278,7 +4385,7 @@ window.PageGradebook = (function () {
       printGrades: function () {
         // grades-print.js loads the first time Print Grades is pressed (router.js _onDemand).
         Router.withScripts('gradesPrint', function () {
-          if (window.GradesPrint) GradesPrint.open(activeCourse, { shownIds: _printShownIds });
+          if (window.GradesPrint) GradesPrint.open(state.activeCourse, { shownIds: state._printShownIds });
         });
       },
       stopPropOnly: function () {
@@ -4309,40 +4416,40 @@ window.PageGradebook = (function () {
 
   /* ── init / destroy ─────────────────────────────────────── */
   function init(params) {
-    _mounted = true;
-    activeCourse = params.course || getActiveCourse();
-    setActiveCourse(activeCourse);
-    viewMode = 'scores';
-    filterSections = [];
-    filterModules = [];
-    filterCategories = [];
+    state._mounted = true;
+    state.activeCourse = params.course || getActiveCourse();
+    setActiveCourse(state.activeCourse);
+    state.viewMode = 'scores';
+    state.filterSections = [];
+    state.filterModules = [];
+    state.filterCategories = [];
     // From a dashboard link: these students, and one competency's columns.
-    filterStudentIds = params.students ? String(params.students).split(',').filter(Boolean) : [];
-    _toReturnOnly = false;
-    _toGradeOnly = false;
-    _questionsOnly = false;
-    _drafts = null;
+    state.filterStudentIds = params.students ? String(params.students).split(',').filter(Boolean) : [];
+    state._toReturnOnly = false;
+    state._toGradeOnly = false;
+    state._questionsOnly = false;
+    state._drafts = null;
     var linkedSection = params.section;
     if (
       linkedSection &&
-      getSections(activeCourse).some(function (sec) {
+      getSections(state.activeCourse).some(function (sec) {
         return sec.id === linkedSection;
       })
     )
-      filterSections = [linkedSection];
-    searchQuery = '';
-    searchText = '';
-    sortCol = null;
+      state.filterSections = [linkedSection];
+    state.searchQuery = '';
+    state.searchText = '';
+    state.sortCol = null;
     GradebookToolbar.reset();
-    _scrollKey = null;
-    _tipSource = null;
+    state._scrollKey = null;
+    state._tipSource = null;
 
     // For gradebook.css: the grid fills the page and #main does not scroll.
-    document.getElementById('main').classList.add('page-gradebook');
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.add('page-gradebook');
     // No sidebar for gradebook
-    document.getElementById('page-layout').classList.add('sidebar-hidden');
-    document.getElementById('sidebar-mount').style.display = 'none';
-    var _sidebarToggle = document.querySelector('[data-action="toggleSidebar"]');
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.add('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = 'none';
+    var _sidebarToggle = /** @type {HTMLElement | null} */ (document.querySelector('[data-action="toggleSidebar"]'));
     if (_sidebarToggle) _sidebarToggle.style.display = 'none';
 
     window._pageSwitchCourse = switchCourse;
@@ -4355,7 +4462,7 @@ window.PageGradebook = (function () {
         return {
           beforeOpen: _hideTip,
           grade: function (aid) {
-            var firstRow = document.querySelector('#gb-data tr[data-sid]');
+            var firstRow = /** @type {HTMLElement | null} */ (document.querySelector('#gb-data tr[data-sid]'));
             if (firstRow) openGrader(firstRow.dataset.sid, aid);
           },
           onChange: function () {
@@ -4367,7 +4474,7 @@ window.PageGradebook = (function () {
       });
 
     _addDocListener('pointerdown', function (e) {
-      _lastPointer = e.pointerType || 'mouse';
+      state._lastPointer = e.pointerType || 'mouse';
     });
     _addDocListener('click', _handleClick);
     _addDocListener('contextmenu', function (e) {
@@ -4401,7 +4508,7 @@ window.PageGradebook = (function () {
     });
     _addDocListener('dblclick', function (e) {
       if (_graderOpen()) return;
-      clearTimeout(_headClickTimer);
+      clearTimeout(state._headClickTimer);
       var el = e.target.closest('[data-action-dblclick]');
       if (_inSlantedHeads(e.target)) {
         var hit = _slantedColAt(e.clientX, e.clientY);
@@ -4425,22 +4532,22 @@ window.PageGradebook = (function () {
     render();
 
     requestAnimationFrame(function () {
-      document.getElementById('main').scrollTop = 0;
+      /** @type {HTMLElement} */ (document.getElementById('main')).scrollTop = 0;
     });
   }
 
   function destroy() {
-    _mounted = false;
+    state._mounted = false;
     if (window.ClassResults) ClassResults.setPage(null);
     if (_graderOpen()) PageAssignments.closeGrader();
     ObsCapture.closeDialog();
     if (window.GradesPrint) GradesPrint.close();
     _flushActiveScoreEditor();
-    if (_scoreMode) exitScoreMode();
-    _listeners.forEach(function (l) {
+    if (state._scoreMode) exitScoreMode();
+    state._listeners.forEach(function (l) {
       document.removeEventListener(l.type, l.handler, l.options);
     });
-    _listeners = [];
+    state._listeners = [];
     if (_scrollShadowCleanup) {
       _scrollShadowCleanup();
       _scrollShadowCleanup = null;
@@ -4450,8 +4557,8 @@ window.PageGradebook = (function () {
       gbTip.style.display = 'none';
       gbTip.className = '';
     }
-    _tipSource = null;
-    document.getElementById('main').classList.remove('page-gradebook');
+    state._tipSource = null;
+    /** @type {HTMLElement} */ (document.getElementById('main')).classList.remove('page-gradebook');
     delete window._pageSwitchCourse;
   }
 

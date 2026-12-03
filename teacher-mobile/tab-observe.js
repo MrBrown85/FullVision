@@ -1,3 +1,4 @@
+// @ts-check
 /* m-observe.js — Feature 2: Observations Notepad */
 
 window.MObserve = (function () {
@@ -54,6 +55,7 @@ window.MObserve = (function () {
     var g = MC.dateGroupLabel(ymd);
     if (g === 'Today' || g === 'Yesterday') return g;
     var d = new Date(ymd + 'T12:00:00');
+    /** @type {Intl.DateTimeFormatOptions} */
     var o = { weekday: 'short', month: 'short', day: 'numeric' };
     if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
     return d.toLocaleDateString('en-CA', o);
@@ -206,7 +208,7 @@ window.MObserve = (function () {
 
     // Sort newest first
     filtered.sort(function (a, b) {
-      return new Date(b.created) - new Date(a.created);
+      return new Date(b.created).getTime() - new Date(a.created).getTime();
     });
     return filtered;
   }
@@ -299,6 +301,7 @@ window.MObserve = (function () {
   }
 
   // The student's own words a note starts from, quoted above it (the board "Surprise Words").
+  /** @type {{ label: string, day?: string, text: string } | null} */
   var _words = null;
   // html-safe: the label, the day and the words go through MC.esc
   function _wordsHtml() {
@@ -593,8 +596,8 @@ window.MObserve = (function () {
   /* A picker inside the sheet, in place of the form. */
   function openPicker(kind) {
     if (kind === 'context' && _contextFixed()) return;
-    var form = document.querySelector('#m-obs-edit .m-edit-form');
-    var pick = document.getElementById('m-obs-edit-picker');
+    var form = /** @type {HTMLElement | null} */ (document.querySelector('#m-obs-edit .m-edit-form'));
+    var pick = /** @type {HTMLElement | null} */ (document.getElementById('m-obs-edit-picker'));
     if (!form || !pick) return;
     var cid = getActiveCourse();
     pick.setAttribute('data-kind', kind);
@@ -616,7 +619,7 @@ window.MObserve = (function () {
     form.hidden = true;
     pick.hidden = false;
     var first = pick.querySelector('[aria-checked="true"]') || pick.querySelector('.m-pick-row');
-    if (first) first.focus();
+    if (first) /** @type {HTMLElement} */ (first).focus();
   }
 
   /* Editing an observation from a reflection: its context stays. */
@@ -653,16 +656,18 @@ window.MObserve = (function () {
 
   function filterPicker(q) {
     q = String(q || '').toLowerCase();
-    document.querySelectorAll('#m-obs-edit-picker .m-pick-row[data-search]').forEach(function (row) {
-      row.style.display = row.getAttribute('data-search').indexOf(q) >= 0 ? '' : 'none';
-    });
+    document
+      .querySelectorAll('#m-obs-edit-picker .m-pick-row[data-search]')
+      .forEach(function (/** @type {HTMLElement} */ row) {
+        row.style.display = /** @type {string} */ (row.getAttribute('data-search')).indexOf(q) >= 0 ? '' : 'none';
+      });
     // A section heading shows only while a row under it does.
-    document.querySelectorAll('#m-obs-edit-picker .m-pick-section').forEach(function (head) {
+    document.querySelectorAll('#m-obs-edit-picker .m-pick-section').forEach(function (/** @type {HTMLElement} */ head) {
       var shown = false;
       for (
-        var el = head.nextElementSibling;
+        var el = /** @type {HTMLElement | null} */ (head.nextElementSibling);
         el && !el.classList.contains('m-pick-section');
-        el = el.nextElementSibling
+        el = /** @type {HTMLElement | null} */ (el.nextElementSibling)
       ) {
         if (el.hasAttribute('data-search') && el.style.display !== 'none') shown = true;
       }
@@ -671,8 +676,8 @@ window.MObserve = (function () {
   }
 
   function closePicker() {
-    var form = document.querySelector('#m-obs-edit .m-edit-form');
-    var pick = document.getElementById('m-obs-edit-picker');
+    var form = /** @type {HTMLElement | null} */ (document.querySelector('#m-obs-edit .m-edit-form'));
+    var pick = /** @type {HTMLElement | null} */ (document.getElementById('m-obs-edit-picker'));
     if (!form || !pick) return;
     pick.hidden = true;
     pick.innerHTML = '';
@@ -698,7 +703,7 @@ window.MObserve = (function () {
     _words = words || null;
     MC.presentSheet(_editSheetHtml(cid, null, null, null), {
       onClose: function () {
-        var ta = document.getElementById('m-obs-text');
+        var ta = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('m-obs-text'));
         if (ta && !_saved) _newDraft = ta.value;
         resetSheetState();
       },
@@ -743,10 +748,12 @@ window.MObserve = (function () {
   /* ── Sheet state management ─────────────────────────────────── */
   var _selectedStudents = [];
   var _selectedSentiment = null;
+  /** @type {string | null} */
   var _selectedContext = null;
   var _selectedDims = [];
   var _selectedAssessment = null;
   var _selectedCompetency = null;
+  /** @type {number | null} */
   var _selectedLevel = null;
   var _saved = false;
 
@@ -786,8 +793,8 @@ window.MObserve = (function () {
   function filterStudentPicker(query) {
     var items = document.querySelectorAll('#m-obs-student-options .m-picker-item');
     var q = (query || '').toLowerCase();
-    items.forEach(function (item) {
-      var name = item.textContent.toLowerCase();
+    items.forEach(function (/** @type {HTMLElement} */ item) {
+      var name = /** @type {string} */ (item.textContent).toLowerCase();
       item.style.display = name.indexOf(q) >= 0 ? '' : 'none';
     });
   }
@@ -821,13 +828,13 @@ window.MObserve = (function () {
       var sid = item.getAttribute('data-sid');
       var selected = _selectedStudents.indexOf(sid) >= 0;
       item.classList.toggle('m-picker-selected', selected);
-      item.querySelector('.m-picker-check').textContent = selected ? '✓' : '';
+      /** @type {HTMLElement} */ (item.querySelector('.m-picker-check')).textContent = selected ? '✓' : '';
     });
   }
 
   function setSentiment(val) {
     _selectedSentiment = _selectedSentiment === val ? null : val;
-    var sheet = document.getElementById('m-obs-edit');
+    var sheet = /** @type {HTMLElement | null} */ (document.getElementById('m-obs-edit'));
     if (sheet) ObsCard.syncTypeBand(sheet, _selectedSentiment);
   }
 
@@ -846,8 +853,8 @@ window.MObserve = (function () {
   }
 
   function _updateSubmitState() {
-    var btn = document.getElementById('m-obs-submit');
-    var text = document.getElementById('m-obs-text');
+    var btn = /** @type {HTMLButtonElement | null} */ (document.getElementById('m-obs-submit'));
+    var text = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('m-obs-text'));
     if (btn) {
       btn.disabled = !_selectedStudents.length || !(text && text.value.trim());
       if (text && !_editingObId) _newDraft = text.value;
@@ -855,7 +862,7 @@ window.MObserve = (function () {
   }
 
   function saveObservation(cid) {
-    var text = (document.getElementById('m-obs-text') || {}).value || '';
+    var text = /** @type {{ value?: string }} */ (document.getElementById('m-obs-text') || {}).value || '';
     var isEdit = _editingObId && _editingSid;
     if (!isEdit) {
       // @name, #tag and !type work here as they do on the strip.
@@ -896,7 +903,7 @@ window.MObserve = (function () {
       // "Also Save as Starter": the starter is saved first, so this
       // observation counts as written from it.
       var starterId = null;
-      var saveStarter = document.getElementById('m-obs-save-starter');
+      var saveStarter = /** @type {HTMLInputElement | null} */ (document.getElementById('m-obs-save-starter'));
       if (saveStarter && saveStarter.checked && typeof addObservationTemplate === 'function') {
         var tpl = addObservationTemplate(null, {
           text: text.trim(),
@@ -947,8 +954,8 @@ window.MObserve = (function () {
   }
 
   function _showFlagOffer(cid, sids) {
-    var pickEl = document.getElementById('m-obs-edit-picker');
-    var form = document.querySelector('#m-obs-edit .m-edit-form');
+    var pickEl = /** @type {HTMLElement | null} */ (document.getElementById('m-obs-edit-picker'));
+    var form = /** @type {HTMLElement | null} */ (document.querySelector('#m-obs-edit .m-edit-form'));
     if (!pickEl || !form) return;
     var students = getStudents(cid);
     // html-safe: names go through MC.esc; sid is a student id.
@@ -1054,7 +1061,7 @@ window.MObserve = (function () {
   }
 
   function _findQuickStarter(cid, key) {
-    var items = quickStarters(cid).items;
+    var items = quickStarters().items;
     var want = typeof resolveObservationTemplateId === 'function' ? resolveObservationTemplateId(cid, key) : key;
     return items.find(function (t) {
       return t.key === key || t.key === want;
@@ -1078,7 +1085,7 @@ window.MObserve = (function () {
       '</div><button type="button" class="m-edit-cancel m-quick-cancel" data-action="m-sheet-cancel">Cancel</button></div>' +
       '<div class="m-quick-rows" role="list" aria-labelledby="m-quick-title">';
 
-    var starters = quickStarters(cid);
+    var starters = quickStarters();
     starters.items.forEach(function (tmpl) {
       html +=
         '<button class="m-quick-row" data-action="m-obs-quick-post" data-sid="' +
@@ -1145,10 +1152,15 @@ window.MObserve = (function () {
 
   /* Swipe a card left to delete it (with the same Undo toast). A short
      swipe springs back. */
+  /** @typedef {{ card: HTMLElement, x: number, y: number, dx: number, on: boolean }} ObserveSwipe */
+  /** @type {ObserveSwipe | null} */
   var _swipe = null;
   var _swipeEndedAt = 0;
   function _swipeStart(e) {
-    var card = e.target.closest && e.target.closest('#m-obs-cards .m-obs-card[data-action]');
+    var card = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (e.target).closest &&
+        /** @type {HTMLElement} */ (e.target).closest('#m-obs-cards .m-obs-card[data-action]')
+    );
     if (!card || e.touches.length !== 1) return;
     _swipe = { card: card, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false };
   }
@@ -1200,7 +1212,11 @@ window.MObserve = (function () {
     document.addEventListener('touchcancel', _swipeEnd);
     document.addEventListener('click', _swipeClick, true);
     document.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('#m-obs-cards .m-obs-more')) showMore(getActiveCourse());
+      if (
+        /** @type {HTMLElement} */ (e.target).closest &&
+        /** @type {HTMLElement} */ (e.target).closest('#m-obs-cards .m-obs-more')
+      )
+        showMore(getActiveCourse());
     });
   }
 

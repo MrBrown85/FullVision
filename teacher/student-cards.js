@@ -1,3 +1,4 @@
+// @ts-check
 /* Student cards: the list in Class Settings › Student Page, and the printed
    card (docs/plans/student-page-build-plan.md, S0-W1, S3-W1 and S3-F2;
    DECISIONS, "Student cards" and "Card codes the database cannot read").
@@ -96,9 +97,13 @@ var StudentCards = (function () {
      go; the timer only hurries that along, since a closed lid, a tab in the
      background or an open print dialog can hold a timer back for hours.
      Every use looks at the clock (_heldFor). */
+  /** @typedef {{ cid: any, items: any, count: number, shown: boolean, until: number, timer: number }} StudentCardsHeld */
+  /** @type {StudentCardsHeld | null} */
   var _held = null;
   /* The screen that asked: { cid, gen, observer, interval }. gen changes
      whenever that screen goes away. */
+  /** @typedef {{ cid: any, gen: number, observer: MutationObserver | null, interval: number | null }} StudentCardsWatch */
+  /** @type {StudentCardsWatch | null} */
   var _watch = null;
   var _gen = 0;
 
@@ -135,7 +140,7 @@ var StudentCards = (function () {
 
   function _fmtDay(iso) {
     var t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   function _first(st) {
@@ -156,7 +161,7 @@ var StudentCards = (function () {
   function _onPage(cid) {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
     var el = document.querySelector('.sc-card');
-    return !!el && !!el.dataset && el.dataset.cid === cid;
+    return !!el && !!(/** @type {HTMLElement} */ (el).dataset) && /** @type {HTMLElement} */ (el).dataset.cid === cid;
   }
 
   function _shown(cid) {
@@ -772,7 +777,7 @@ var StudentCards = (function () {
      on students the teacher can see. */
   function setFilter(cid, value) {
     var st = _st(cid);
-    if (st.filter !== value && _sps()) _sps().clearPicked(cid);
+    if (st.filter !== value && _sps()) /** @type {NonNullable<ReturnType<typeof _sps>>} */ (_sps()).clearPicked(cid);
     st.filter = value;
   }
 
@@ -933,6 +938,8 @@ var StudentCards = (function () {
      Not Printed is the students Make and Print is for (no card, or a card
      never printed and never opened); Never Opened is a card that was
      printed and has not been opened. */
+  /** @typedef {{ value: string, label: string, tone?: string, empty: string, shows?: (card: any, student?: any, facts?: any) => boolean }} StudentCardsFilter */
+  /** @type {StudentCardsFilter[]} */
   var FILTERS = [
     { value: 'all', label: 'All', empty: '' },
     {
@@ -988,7 +995,11 @@ var StudentCards = (function () {
         .map(function (f) {
           var n = f.shows
             ? students.filter(function (s) {
-                return f.shows(byStudent[s.id], s, facts[s.id]);
+                return /** @type {NonNullable<StudentCardsFilter['shows']>} */ (f.shows)(
+                  byStudent[s.id],
+                  s,
+                  facts[s.id],
+                );
               }).length
             : students.length;
           var chosen = f.value === on;
@@ -1102,6 +1113,7 @@ var StudentCards = (function () {
     }
     st.picking = false;
     var days = _untilDays(cid);
+    /** @type {true | null} */
     var out = null;
     if (choice === 'term' && days.term) out = workUntil(cid, days.term);
     else if (choice === 'course') out = workUntil(cid, null);
@@ -1531,7 +1543,7 @@ var StudentCards = (function () {
   function _reset() {
     _left();
     _state = {};
-    if (_sps()) _sps()._reset();
+    if (_sps()) /** @type {NonNullable<ReturnType<typeof _sps>>} */ (_sps())._reset();
   }
 
   return {

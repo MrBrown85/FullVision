@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/offline-queue.js — the outbox every write goes through
  *
  * shared/data.js hands each write RPC to push(); nothing writes to Supabase
@@ -123,10 +124,12 @@
   }
 
   var _flushing = false;
+  /** @type {ReturnType<typeof setInterval> | null} */
   var _autoTimer = null;
   var _listeners = [];
 
   // In-memory state for this page. Entries themselves live in localStorage.
+  /** @type {((endpoint: string, payload: any, options?: any) => any) | null} */
   var _send = null; // (endpoint, payload, options) → Promise<{data, error}>
   var _isPaused = function () {
     return false;
@@ -136,6 +139,7 @@
   var _inFlight = {}; // entry id → Promise of its settle
   var _waiters = {}; // entry id → [resolve] for push() callers
   var _sendOptions = {}; // entry id → options for _send (not persisted)
+  /** @type {ReturnType<typeof setTimeout> | null} */
   var _retryTimer = null;
   var _counts = { processed: 0, succeeded: 0, deadLettered: 0 };
 
@@ -143,13 +147,18 @@
   var _loadedAt = Date.now();
   var _tabId = _uuid4();
   var _owner = false;
+  /** @type {((info: { endpoint: string, fromThisTab: boolean }) => void) | null} */
   var _onSend = null; // told about each entry as it goes out (see configure)
   var _released = false; // the page is going away: claim nothing until claim()
   var _usingLocks =
     typeof navigator !== 'undefined' && !!navigator.locks && typeof navigator.locks.request === 'function';
+  /** @type {{ abort: () => void, signal?: AbortSignal } | null} */
   var _lockAbort = null; // AbortController of a Web Locks request still waiting
+  /** @type {((value?: any) => void) | null} */
   var _lockRelease = null; // resolves the held lock's callback, letting it go
+  /** @type {ReturnType<typeof setInterval> | null} */
   var _heartbeat = null; // lease refresh / takeover timer (fallback only)
+  /** @type {BroadcastChannel | null} */
   var _channel = null; // BroadcastChannel to the other tabs
   var _flushReplies = {}; // request id → resolve for a flush() another tab ran
 
@@ -402,7 +411,7 @@
     if (!mine || mine.indexOf('narrative_html') < 0) return mine;
     return mine.concat(
       NARRATIVE_BOUND.filter(function (k) {
-        return mine.indexOf(k) < 0;
+        return /** @type {string[]} */ (mine).indexOf(k) < 0; // mine is checked above
       }),
     );
   }
@@ -410,7 +419,8 @@
   /* A term-rating write without these fields: itself when it sets none of
      them, null when nothing is left, else a copy. */
   function _withoutKeys(entry, keys) {
-    var theirs = _fields(entry);
+    // Not null: _without and the narrative pass both pick entries whose fields are known.
+    var theirs = /** @type {string[]} */ (_fields(entry));
     var left = theirs.filter(function (k) {
       return keys.indexOf(k) < 0;
     });
@@ -437,7 +447,7 @@
     if (!mine || mine.indexOf('narrative_html') < 0) return;
     var target = _target(entry.endpoint, entry.payload);
     var drop = NARRATIVE_BOUND.filter(function (k) {
-      return mine.indexOf(k) < 0;
+      return /** @type {string[]} */ (mine).indexOf(k) < 0; // mine is checked above
     });
     if (!target || !drop.length) return;
     entries.forEach(function (e, i) {
@@ -492,7 +502,7 @@
       for (var i = 0; i < localStorage.length; i++) {
         var key = localStorage.key(i);
         if (!key || !/^sb-.*-auth-token$/.test(key)) continue;
-        var session = JSON.parse(localStorage.getItem(key));
+        var session = JSON.parse(/** @type {string} */ (localStorage.getItem(key)));
         var user = session && (session.user || (session.currentSession && session.currentSession.user));
         if (user && user.id) return user.id;
       }
@@ -689,6 +699,7 @@
       return;
     }
     if (_lockAbort) return; // already waiting for the lock
+    /** @type {{ abort: () => void, signal?: AbortSignal }} */
     var controller = typeof AbortController === 'function' ? new AbortController() : { abort: function () {} };
     _lockAbort = controller;
     navigator.locks
@@ -780,7 +791,7 @@
   /* Lease fallback for browsers without Web Locks. */
   function _readLease() {
     try {
-      return JSON.parse(localStorage.getItem(LEASE_KEY)) || null;
+      return JSON.parse(/** @type {string} */ (localStorage.getItem(LEASE_KEY))) || null;
     } catch (e) {
       return null;
     }
@@ -974,6 +985,7 @@
       noFlush: true,
     });
     if (!queued.ok) {
+      /** @type {Promise<any> & { refused?: string }} */
       var refused = Promise.resolve({
         data: null,
         error: { message: queued.reason, refused: queued.reason },
@@ -1289,6 +1301,7 @@
   function _scheduleRetry(after) {
     if (_retryTimer) clearTimeout(_retryTimer);
     _retryTimer = null;
+    /** @type {number | null} */
     var next = null;
     _readQueue().entries.forEach(function (e) {
       if (_inFlight[e.id] || !e.next_at) return;

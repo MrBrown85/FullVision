@@ -1,3 +1,4 @@
+// @ts-check
 /* drafts-before-print.js — asked before a family or a student is handed
    paper with grades on it (student page build plan, S2-F1).
 
@@ -33,7 +34,7 @@ window.DraftsBeforePrint = (function () {
 
   var OVERLAY_ID = 'drafts-print-overlay';
   var FAILED_CLASS = 'drafts-print-failed';
-  var _closeOpen = null; // closes the question that is open, answering nothing
+  /** @type {(() => boolean) | null} */ var _closeOpen = null; // closes the question that is open, answering nothing
 
   // True when the class holds grades until the teacher returns them.
   function holds(cid) {
@@ -138,7 +139,7 @@ window.DraftsBeforePrint = (function () {
       return;
     }
     var words = WORDS[kind] || WORDS.reports;
-    var trigger = document.activeElement;
+    var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
     var overlay = document.createElement('div');
     overlay.id = OVERLAY_ID;
     overlay.className = 'confirm-overlay drafts-print-overlay';
@@ -148,7 +149,7 @@ window.DraftsBeforePrint = (function () {
     overlay.setAttribute('aria-describedby', 'drafts-print-why');
     overlay.innerHTML = _html(found, words);
     var done = false;
-    var watch = null;
+    /** @type {MutationObserver | null} */ var watch = null;
     var shut = function () {
       if (done) return false;
       done = true;
@@ -195,7 +196,9 @@ window.DraftsBeforePrint = (function () {
     };
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return finish('cancel');
-      var b = e.target.closest ? e.target.closest('[data-choice]') : null;
+      var b = /** @type {HTMLElement | null} */ (
+        /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('[data-choice]') : null
+      );
       if (b) finish(b.dataset.choice);
     });
     document.addEventListener('keydown', onKey, true);
@@ -209,7 +212,7 @@ window.DraftsBeforePrint = (function () {
       watch.observe(document.body, { childList: true, subtree: true });
     }
     // A Return cannot be undone: the keyboard starts on Cancel.
-    overlay.querySelector('[data-choice="cancel"]').focus();
+    /** @type {HTMLElement} */ (overlay.querySelector('[data-choice="cancel"]')).focus();
   }
 
   // Closes the question that is open, if any, answering nothing. The owner calls it when it goes.

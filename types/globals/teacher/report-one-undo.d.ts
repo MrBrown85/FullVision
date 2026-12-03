@@ -2,3 +2,5 @@
 interface Window {
   ReportOneUndo: any;
 }
+// Set on window by teacher/report-one-undo.js; read by name in files not type-checked yet.
+declare var ReportOneUndo: any;
