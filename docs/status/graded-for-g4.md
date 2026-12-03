@@ -1,6 +1,6 @@
 # Group Work Graded Two Ways on the Phone
 
-G4 of group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`, `docs/status/graded-for.md`): the phone grader on a pair or group piece whose rows are graded two ways. Built on `claude/graded-for-phone` (PR 2241); not released.
+G4 of group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`, `docs/status/graded-for.md`): the phone grader on a pair or group piece whose rows are graded two ways. Merged in PR 2241; released in #2245 (Dec 2).
 
 When a piece has a row graded for Each Student, or a member apart on a row, the group's card shows a part headed The Group with the group's rows, then a part per member, headed by their face, name and the grade `shared/calc.js` gives them (`assessmentCellValue`, said as the desktop's Students in This Group says it), holding their Each Student rows and any row they are apart on (`teacher-mobile/grade-group-rows.js`, `teacher-mobile/group-rows.css`). A piece with neither key draws as before.
 

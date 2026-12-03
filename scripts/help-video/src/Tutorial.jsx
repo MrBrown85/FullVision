@@ -5,20 +5,20 @@ export const FPS = 30;
 // The screen sits at its own size (1440 by 900, from 2x frames) on a 1920 by
 // 1080 stage, with the captions in the band below it. Motion follows
 // docs/design.md: ease in and out, no bounce or overshoot.
-const STAGE = { width: 1920, height: 1080 };
-const TOP = 36;
+export const STAGE = { width: 1920, height: 1080 };
+export const TOP = 36;
 const INTRO = 2.4; // keep in step with build.mjs
 const OUTRO = 3.0;
-const BLUE = '#1a6fd6';
-const INK = '#1d1d1f';
-const ease = Easing.bezier(0.65, 0, 0.35, 1);
-const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const lerp = (a, b, p) => a + (b - a) * p;
-const ramp = (t, start, len) => clamp((t - start) / len, 0, 1);
+export const BLUE = '#1a6fd6';
+export const INK = '#1d1d1f';
+export const ease = Easing.bezier(0.65, 0, 0.35, 1);
+export const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export const lerp = (a, b, p) => a + (b - a) * p;
+export const ramp = (t, start, len) => clamp((t - start) / len, 0, 1);
 
 // The last item at or before t in a list sorted by t.
-function lastAt(list, t) {
+export function lastAt(list, t) {
   let lo = 0;
   let hi = list.length - 1;
   let found = 0;
@@ -34,7 +34,7 @@ function lastAt(list, t) {
 
 /* ── Camera: zoom to each step, back out when nothing happens for a while ── */
 
-function cameraPlan(steps, screen) {
+export function cameraPlan(steps, screen) {
   const W = screen.width;
   const H = screen.height;
   const wide = { s: 1, cx: W / 2, cy: H / 2 };
@@ -65,7 +65,7 @@ function cameraPlan(steps, screen) {
   return { wide, moves };
 }
 
-function cameraAt(t, { wide, moves }) {
+export function cameraAt(t, { wide, moves }) {
   let cur = wide;
   for (const m of moves) {
     if (t >= m.end) cur = m.to;
@@ -79,7 +79,7 @@ function cameraAt(t, { wide, moves }) {
 
 /* ── Cursor: the mouse's recorded path, drawn ── */
 
-function cursorAt(t, track) {
+export function cursorAt(t, track) {
   const i = lastAt(track, t);
   const a = track[i];
   const b = track[i + 1];
@@ -88,7 +88,7 @@ function cursorAt(t, track) {
   return { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) };
 }
 
-function Cursor({ x, y, press }) {
+export function Cursor({ x, y, press }) {
   return (
     <svg
       width="30"
@@ -116,7 +116,7 @@ function Cursor({ x, y, press }) {
 
 /* ── Captions: the app's own labels in bold, as the help articles set them ── */
 
-function Caption({ text, labels }) {
+export function Caption({ text, labels }) {
   // A label like "Copy Grading Setup…" is said without its ellipsis.
   const found = [...new Set(labels.map(l => l.replace(/…$/, '')))]
     .filter(l => l.length > 2)

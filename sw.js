@@ -664,6 +664,10 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/help/video/')) {
     return;
   }
+  // So are the front page's scroll clips (assets/splash/video/), which the page fetches whole as it nears each one.
+  if (url.pathname.startsWith('/assets/splash/video/')) {
+    return;
+  }
 
   if (
     event.request.mode === 'navigate' ||

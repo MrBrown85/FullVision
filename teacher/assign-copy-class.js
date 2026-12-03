@@ -189,6 +189,7 @@
         });
       }
       delete held.copyGroup;
+      held._heldCopy = true; // keeps the defaults it was copied with (G6)
       held.name = RubricLibrary.uniqueName(r.name, getRubrics(cid) || []);
       pageState._startOpen = null;
       _holdFormRubric(held);

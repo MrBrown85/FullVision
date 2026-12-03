@@ -48,9 +48,8 @@ function _rubricCriteriaPayload(rubric) {
     if (levelValues[1] != null || levelValues['1'] != null)
       payload.level1Value = Number(levelValues[1] != null ? levelValues[1] : levelValues['1']);
     if (crit && _isUuid(crit.id)) payload.id = crit.id;
-    // The comment bank (docs/plans/comment-bank-plan.md): sent only once the
-    // database has the column.
-    if (_commentBankOn()) payload.comments = _criterionCommentsOf(crit);
+    if (_commentBankOn()) payload.comments = _criterionCommentsOf(crit); // the comment bank (comment-bank-plan.md)
+    payload.gradeIndividually = !!(crit && crit.gradeIndividually); // the rubric's default (2026120207)
     // Advanced Rubrics: the checkboxes in each level cell, ordered within
     // their level. A Standard rubric sends an empty list, which clears any
     // checkboxes it had.
@@ -147,7 +146,7 @@ async function _loadCanonicalRubrics(cid) {
     .from('criterion')
     .select(
       'id,rubric_id,name,level_6_descriptor,level_5_descriptor,level_4_descriptor,level_3_descriptor,level_2_descriptor,level_1_descriptor,' +
-        'level_4_value,level_3_value,level_2_value,level_1_value,weight,display_order' +
+        'level_4_value,level_3_value,level_2_value,level_1_value,weight,display_order,grade_individually' +
         (_commentBankOn() ? ',comments' : ''),
     );
   if (typeof criteriaQuery.in === 'function') criteriaQuery = criteriaQuery.in('rubric_id', rubricIds);
@@ -219,8 +218,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
     if (!tagsByCriterion[row.criterion_id]) tagsByCriterion[row.criterion_id] = [];
     tagsByCriterion[row.criterion_id].push(row.tag_id);
   });
-  // Checkboxes in display order within their level, then by id, the order
-  // _resolveRubricCriteria pairs new ones by.
+  // Checkboxes in display order within their level, then by id, the order _resolveRubricCriteria pairs new ones by.
   var checksByCriterion = {};
   (criterionCheckRows || [])
     .slice()
@@ -279,6 +277,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
       levelValues: Object.keys(levelValues).length ? levelValues : null,
       checks: checksByCriterion[row.id] || [],
       comments: _commentsFromRow(row.comments),
+      gradeIndividually: row.grade_individually === true || undefined, // the rubric's default (G6), only when ticked
     });
   });
 

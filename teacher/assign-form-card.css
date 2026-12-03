@@ -191,6 +191,7 @@
 }
 .af-each .af-sw-kind-name {
   line-height: 18px;
+  overflow-wrap: break-word; /* a column narrower than one word (an iPad, a wide font, ticked in bold): break it */
 }
 .af-each-note {
   margin: var(--space-1) 0 0;

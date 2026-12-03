@@ -253,7 +253,7 @@
     if (rubric && srcCid === cid) {
       _useRubricInForm(rubric.id);
     } else if (rubric && window.RubricLibrary) {
-      _holdFormRubric(RubricLibrary.cloneRubric(srcCid, cid, rubric));
+      _holdFormRubric(Object.assign(RubricLibrary.cloneRubric(srcCid, cid, rubric), { _heldCopy: true }));
     } else rubric = null;
     if (!rubric) {
       var ids = srcCid === cid ? a.tagIds || [] : AssessmentCopy.mapTags(srcCid, cid, a.tagIds).ids;

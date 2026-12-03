@@ -91,7 +91,7 @@
   function _setEveryoneMenuHtml(cid, a) {
     if (pageState.focusStudentId || isDibelsScored(a) || isCompletionScored(a) || a.scoreMode === 'points') return '';
     var rubric = a.rubricId && getRubricById(cid, a.rubricId);
-    var showRubric = pageState.rubricViewStates[a.id] !== undefined ? pageState.rubricViewStates[a.id] : true;
+    var showRubric = AssignGroupLines.showRubric(cid, a, pageState.rubricViewStates);
     var action = rubric && showRubric ? 'confirmFillRubricAll' : 'confirmFillAll';
     var items = levelOrderFor(cid)
       .map(function (l) {
@@ -190,14 +190,8 @@
       );
     var rubric = !a.isDraft && a.rubricId && getRubricById(cid, a.rubricId);
     if (rubric) {
-      var showRubric = pageState.rubricViewStates[a.id] !== undefined ? pageState.rubricViewStates[a.id] : true;
-      html +=
-        '<span class="assess-menu-sep" role="separator"></span>' +
-        _cardMenuItem(
-          'data-action="setRubricView" ' + aid + ' data-rubric="' + !showRubric + '"',
-          null,
-          showRubric ? 'Grade by Competencies' : 'Grade by Rubric',
-        );
+      var showRubric = AssignGroupLines.showRubric(cid, a, pageState.rubricViewStates);
+      html += AssignGroupLines.viewMenuHtml(cid, a, showRubric, _cardMenuItem);
       if (showRubric && _isAdvancedRubric(rubric)) {
         var show = _checklistMode() === 'show';
         html += _cardMenuItem(

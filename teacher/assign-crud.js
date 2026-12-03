@@ -98,6 +98,9 @@
     var editing = pageState._editingAssessId;
     held = structuredClone(held);
     delete held._copiedFrom;
+    // Built here, not copied: the piece's Grade Individually ticks become the rubric's defaults (G6).
+    if (!held._heldCopy) AssignFormEach.keepAsDefaults(pageState, held);
+    delete held._heldCopy;
     // Signed in, saving gives `held` and its criteria the server's ids in
     // place; the form's option and copiedFrom still use the ids it was sent with.
     var sent = structuredClone(held);

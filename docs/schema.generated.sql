@@ -466,6 +466,7 @@ table public.criterion (rls on)
   level_5_descriptor text
   level_6_descriptor text
   comments jsonb not null default '[]'::jsonb
+  grade_individually boolean not null default false
   constraint criterion_comments_is_list CHECK ((jsonb_typeof(comments) = 'array'::text))
   constraint criterion_comments_rule CHECK ((public._rubric_comment_list(comments, true) = comments))
   constraint criterion_comments_size CHECK (((jsonb_array_length(comments) <= 40) AND (octet_length((comments)::text) <= 121040)))

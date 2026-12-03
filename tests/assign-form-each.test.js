@@ -127,7 +127,7 @@ describe('the tick', () => {
     expect(document.querySelector('b')).toBeNull();
   });
 
-  it('is not drawn on Individual work, on Points or Complete/Incomplete, nor in the Rubric Bank’s editor', () => {
+  it('is not drawn on Individual work, on Points or Complete/Incomplete; the Rubric Bank’s editor draws the rubric’s own (G6)', () => {
     ps.newCollaboration = 'individual';
     expect(draw().length).toBe(0);
     ps.newCollaboration = 'pair';
@@ -139,8 +139,10 @@ describe('the tick', () => {
     expect(AssignFormEach.gridOpts(ps, 'tags').rowExtra).toBeDefined();
     document.body.innerHTML = '';
     expect(AssignFormEach.blankTick(ps, RUBRIC.criteria[0], 0)).toContain('af-each');
+    // The editor window never draws the piece's tick: its tick is the rubric's default (tests/rubric-grade-individually.test.js).
     ps._blank = { host: 'modal' };
-    expect(AssignFormEach.blankTick(ps, RUBRIC.criteria[0], 0)).toBe('');
+    expect(AssignFormEach.blankTick(ps, RUBRIC.criteria[0], 0)).not.toContain('data-each-row');
+    expect(AssignFormEach.blankTick(ps, RUBRIC.criteria[0], 0)).toContain('data-each-default="0"');
   });
 
   it('a press is held by the form until Save; pressing back leaves the form as it opened', () => {

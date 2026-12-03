@@ -263,13 +263,12 @@
       selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"][data-tag="' + tagId + '"]';
       toastMsg = value ? 'Column filled' : 'Column cleared';
     } else if (scope === 'row') {
-      if (!assess) return;
-      var sid = tagId;
-      if (!statuses[sid + ':' + aid])
-        scoreTagIds(assess, cid).forEach(function (tid) {
-          Grader.setLevel(cid, sid, aid, tid, value);
-        });
-      selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"][data-student="' + sid + '"]';
+      if (!assess || AssignGroupLines.fillRefused(cid, assess, tagId)) return;
+      // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
+      var rows = scoreTagIds(assess, cid).map(function (tid) {
+        return { id: tid, keys: [tid] };
+      });
+      selector = AssignGroupLines.fillRow(cid, assess, tagId, value, rows, '.rsg-criterion-row.is-tag');
       toastMsg = value ? 'Row filled' : 'Row cleared';
     } else {
       if (!assess) return;
@@ -437,11 +436,7 @@
       crit.id +
       '">' +
       '<div class="rsg-criterion-side">' +
-      '<div class="rsg-criterion-label" data-chip-tip-name="' +
-      esc(crit.name) +
-      '"><span class="rsg-criterion-name">' +
-      esc(crit.name) +
-      '</span></div>' +
+      AssignGroupLines.labelHtml(cid, aid, sid, crit.id, AssignGroupLines.critLabelHtml(crit.name)) +
       '<div class="rsg-crit-tools">' +
       (hasChecks ? '<div class="rsg-checks-cell">' + _checksButtonHtml(cid, aid, sid, crit) + '</div>' : '') +
       commentBtn +

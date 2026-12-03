@@ -484,6 +484,35 @@ const SHOTS = [
       return { clip: [0, 0, 390, 844] };
     },
   },
+  // The front page's tile grid (assets/splash/tiles.css).
+  {
+    file: 'tile-observe.jpg',
+    width: 390,
+    height: 844,
+    async run(page, base) {
+      // The phone's Observe tab: the class's notes, newest first.
+      if (!/teacher-mobile/.test(page.url())) await page.goto(base + '/teacher-mobile/');
+      await pause(page, 1500);
+      await page.locator('.m-tab-item[data-tab=observe]').click();
+      await pause(page, 1500);
+      return { clip: [0, 0, 390, 844] };
+    },
+  },
+  {
+    file: 'tile-quiz.jpg',
+    async run(page, base) {
+      // The sample quiz's Results: levels suggested from the answers, dashed until confirmed.
+      await page.goto(base + '/assignments?course=sci8');
+      const line = page.locator('[data-action="openQuizResults"][data-aid="sci8-quiz-plant-growth"]');
+      await line.waitFor({ timeout: 15000 });
+      await line.scrollIntoViewIfNeeded();
+      await line.click();
+      await page.locator('.quiz-results-overlay').waitFor();
+      await pause(page, 1200);
+      await page.mouse.move(0, 0);
+      return { clip: [0, 0, W, 560] };
+    },
+  },
   {
     file: 'teacher-grade.jpg',
     width: 390,

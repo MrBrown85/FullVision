@@ -192,6 +192,7 @@ create table criterion (
   weight              numeric     not null,
   display_order       integer     not null default 0,
   comments            jsonb       not null default '[]',               -- the teacher's comment bank: [{level, text}], at most 40; teacher-only, never on the student page (2026112601_rubric_comment_bank)
+  grade_individually  boolean     not null default false,              -- Grade Individually as the rubric's default; a pair or group piece takes a copy when the rubric is attached (assessment.collab_config.eachStudent), never changed by a later edit (2026120207_rubric_grade_individually)
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );

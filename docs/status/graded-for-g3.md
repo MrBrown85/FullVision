@@ -1,6 +1,6 @@
 # Group Work Graded Two Ways: G3, the Desktop Grader
 
-G3 of `docs/plans/graded-for-plan.md` (see `docs/status/graded-for.md` for G1). Built from the board Colin approved on Dec 2 2026. Not released.
+G3 of `docs/plans/graded-for-plan.md` (see `docs/status/graded-for.md` for G1). Built from the board Colin approved on Dec 2 2026. Released in #2245 (Dec 2).
 
 On a pair or group piece whose rows split (a row Graded Individually, or a member apart on one row), the desktop grader shows:
 

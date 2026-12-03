@@ -28,6 +28,10 @@
     level: function () {
       return 0;
     },
+    // A member's own line on a row Graded Individually (teacher/assign-group-lines.js).
+    mine: function () {
+      return false;
+    },
   };
   function configure(deps) {
     Object.keys(deps || {}).forEach(function (k) {
@@ -44,12 +48,26 @@
   var _critCommentState = null; // { cid, sid, aid, critId, draft, reuse, own } while a field is open
 
   /* ── Criterion comment ──────────────────────────────────── */
+  /* What `sid` holds in a row's box (the criterion's comment), or (`under`) in a line under it (critOwn). On a
+     member's own line on a row Graded Individually (`mine`) they swap, as the graders write there (GraderRowNotes):
+     the box is their line of their own, and a criterion comment they hold shows under it as Earlier Comment. */
+  function _note(cid, aid, sid, crit, under) {
+    var own = !!_deps.mine(aid, sid, crit.id) !== !!under;
+    return (own ? getRubricCriterionOwn : getRubricCriterionComment)(cid, sid, aid, crit) || '';
+  }
+  // Saves `text` there through the Grader when it changed. True when it was written.
+  function _saveNote(cid, aid, sid, crit, under, text) {
+    if (text === _note(cid, aid, sid, crit, under)) return false;
+    var own = !!_deps.mine(aid, sid, crit.id) !== !!under;
+    /** @type {any} */ (window).Grader[own ? 'setCriterionOwn' : 'setCriterionComment'](cid, sid, aid, crit.id, text);
+    return true;
+  }
   // One short note per rubric criterion, printed under its row on the rubric
   // handout. Its labelled button sits under the criterion's name, beside the
   // checklist button, solid once the criterion has a comment; the comment's
   // text shows under the levels.
   function criterionCommentButtonHtml(aid, sid, crit) {
-    var note = getRubricCriterionComment(_deps.course(), sid, aid, crit);
+    var note = _note(_deps.course(), aid, sid, crit);
     var has = !!note || _critOwnLines(_deps.course(), aid, sid, crit).length > 0;
     return (
       '<button type="button" class="rsg-crit-comment' +
@@ -107,12 +125,10 @@
     return row && row.querySelector('.rsg-crit-comment');
   }
   // Who the row is: a pair or group's name, or the student's first name.
-  function _critCommentWho(cid, aid, sid) {
-    var row = _deps.groupRow(aid, sid);
+  function _critCommentWho(cid, aid, sid, critId) {
+    var row = _deps.groupRow(aid, sid, critId);
     if (row && row.view) return row.view.label;
-    var st = getStudents(cid).find(function (s) {
-      return s.id === sid;
-    });
+    var st = _studentOf(cid, sid);
     return st ? displayNameFirst(st) : '';
   }
   // Comments on the same criterion for other students or groups, nearest
@@ -132,12 +148,12 @@
     order.forEach(function (id) {
       if (out.length >= 3) return;
       // A group member's comment is their group's, offered once under its name.
-      var row = _deps.groupRow(aid, id);
+      var row = _deps.groupRow(aid, id, crit.id);
       if (!(row && row.view) && a && isLinkedGroupMember(cid, aid, id)) return;
       var text = getRubricCriterionComment(cid, id, aid, crit);
       if (!text || seen[text]) return;
       seen[text] = true;
-      out.push({ who: _critCommentWho(cid, aid, id), text: text });
+      out.push({ who: _critCommentWho(cid, aid, id, crit.id), text: text });
     });
     return out;
   }
@@ -151,8 +167,8 @@
   // Who may have a line of their own on this row: on a group's row, the
   // members who take its grade (not graded separately, not Missing or
   // Excused); on a student's own row, that student once they have one.
-  function _critOwnMembers(cid, aid, sid) {
-    var row = _deps.groupRow(aid, sid);
+  function _critOwnMembers(cid, aid, sid, critId) {
+    var row = _deps.groupRow(aid, sid, critId);
     if (!row || !row.view) return [sid];
     var a = _assessmentById(cid, aid);
     return (row.view.members || []).filter(function (m) {
@@ -160,9 +176,9 @@
     });
   }
   function _critOwnLines(cid, aid, sid, crit) {
-    return _critOwnMembers(cid, aid, sid)
+    return _critOwnMembers(cid, aid, sid, crit.id)
       .map(function (m) {
-        return { sid: m, text: getRubricCriterionOwn(cid, m, aid, crit) };
+        return { sid: m, text: _note(cid, aid, m, crit, true) };
       })
       .filter(function (o) {
         return !!o.text;
@@ -177,7 +193,7 @@
           '<div class="rsg-crit-own-note" data-own="' +
           o.sid +
           '"><b>' +
-          esc((who ? displayNameFirst(who) : '') + ' Only:') +
+          esc(_deps.mine(aid, o.sid, crit.id) ? 'Earlier Comment:' : (who ? displayNameFirst(who) : '') + ' Only:') +
           '</b> ' +
           esc(o.text) +
           '</div>'
@@ -188,19 +204,19 @@
   // html-safe: names and lines through esc; ids are ours; limits are numbers
   function _critOwnFieldsHtml(cid, aid, sid, crit) {
     var st = _critCommentState;
-    var group = _deps.groupRow(aid, sid);
-    var members = _critOwnMembers(cid, aid, sid);
+    var group = _deps.groupRow(aid, sid, crit.id);
+    var members = _critOwnMembers(cid, aid, sid, crit.id);
     var html = '';
     members.forEach(function (m) {
       if (st.own[m] == null) return;
       var who = _studentOf(cid, m);
-      var name = who ? displayNameWithLast(who) : '';
+      var name = _deps.mine(aid, m, crit.id) ? 'Earlier Comment' : (who ? displayNameWithLast(who) : '') + ' Only';
       var first = who ? displayNameFirst(who) : '';
       html +=
         '<div class="rsg-crit-own"><label class="rsg-crit-own-label" for="crit-own-' +
         m +
         '">' +
-        esc(name + ' Only') +
+        esc(name) +
         '</label><div class="rsg-crit-edit-box"><textarea class="rsg-crit-input rsg-crit-own-input" id="crit-own-' +
         m +
         '" rows="1" maxlength="' +
@@ -245,7 +261,7 @@
     return !!_CB() && _CB().enabled();
   }
   function _bankCtx(cid, aid, sid, crit) {
-    var group = _deps.groupRow(aid, sid);
+    var group = _deps.groupRow(aid, sid, crit.id);
     var isGroup = !!(group && group.view);
     var who = isGroup ? null : _studentOf(cid, sid);
     return {
@@ -283,8 +299,8 @@
   // html-safe: criterion, student and group names and comments through esc; ids are ours; limits are numbers
   function _critCommentEditorHtml(cid, aid, sid, crit) {
     var st = _critCommentState;
-    var text = st.draft != null ? st.draft : getRubricCriterionComment(cid, sid, aid, crit);
-    var who = _critCommentWho(cid, aid, sid);
+    var text = st.draft != null ? st.draft : _note(cid, aid, sid, crit);
+    var who = _critCommentWho(cid, aid, sid, crit.id);
     var label = 'Comment on ' + (crit.name || 'this criterion') + (who ? ' for ' + who : '');
     var len = text.trim().length;
     st.reuse = _critCommentReuse(cid, aid, sid, crit);
@@ -342,6 +358,7 @@
   // comment and lines for one student (the same HTML as before the field,
   // when it isn't open and there are none).
   function _critNoteHtml(cid, aid, sid, crit, note) {
+    if (_deps.mine(aid, sid, crit.id)) note = _note(cid, aid, sid, crit);
     if (_critCommentOpenFor(aid, sid, crit.id)) return _critCommentEditorHtml(cid, aid, sid, crit);
     return (note ? '<div class="rsg-crit-note">' + esc(note) + '</div>' : '') + _critOwnNotesHtml(cid, aid, sid, crit);
   }
@@ -353,7 +370,7 @@
     var btn = _critCommentButton(st.aid, st.sid, st.critId);
     if (!btn) return;
     var crit = _deps.criterion(st.aid, st.critId);
-    var note = crit ? getRubricCriterionComment(st.cid, st.sid, st.aid, crit) : '';
+    var note = crit ? _note(st.cid, st.aid, st.sid, crit) : '';
     var own = crit ? _critOwnLines(st.cid, st.aid, st.sid, crit).length > 0 : false;
     btn.classList.toggle('has-comment', !!note || own);
     btn.classList.toggle('is-open', _critCommentState === st);
@@ -376,12 +393,10 @@
     }
     if (_critCommentState) closeCriterionComment();
     var crit = _deps.criterion(aid, critId);
-    var student = getStudents(cid).find(function (s) {
-      return s.id === sid;
-    });
+    var student = _studentOf(cid, sid);
     var row = _critRowEl(aid, sid, critId);
     var main = row && row.querySelector('.rsg-criterion-main');
-    if (!crit || !student || !main) return;
+    if (!crit || !student || !main || main.closest('.gfl-line.is-away')) return;
     _critCommentFlowEl = null;
     // own: each line for one student shown in the field, as typed.
     var st = { cid: cid, sid: sid, aid: aid, critId: critId, draft: null, own: {} };
@@ -458,21 +473,11 @@
     var st = _critCommentState;
     var crit = st && _deps.criterion(st.aid, st.critId);
     if (!crit) return;
-    var changed = false;
-    if (st.draft != null) {
-      var text = st.draft.trim();
-      if (text !== getRubricCriterionComment(st.cid, st.sid, st.aid, crit)) {
-        /** @type {any} */ (window).Grader.setCriterionComment(st.cid, st.sid, st.aid, st.critId, text);
-        changed = true;
-      }
-    }
+    var changed = st.draft != null && _saveNote(st.cid, st.aid, st.sid, crit, false, st.draft.trim());
     // Each line for one student is theirs alone, after the group's comment
     // (which is copied to every member, their own lines kept).
     Object.keys(st.own || {}).forEach(function (m) {
-      var line = String(st.own[m] || '').trim();
-      if (line === getRubricCriterionOwn(st.cid, m, st.aid, crit)) return;
-      /** @type {any} */ (window).Grader.setCriterionOwn(st.cid, m, st.aid, st.critId, line);
-      changed = true;
+      if (_saveNote(st.cid, st.aid, m, crit, true, String(st.own[m] || '').trim())) changed = true;
     });
     if (changed) _syncCritCommentChip(st);
   }
@@ -487,7 +492,7 @@
     var edit = row && row.querySelector('.rsg-crit-edit');
     var crit = _deps.criterion(st.aid, st.critId);
     if (edit && crit) {
-      var note = getRubricCriterionComment(st.cid, st.sid, st.aid, crit);
+      var note = _note(st.cid, st.aid, st.sid, crit);
       // html-safe: built by _critNoteHtml (the field is closed: the saved comment and lines)
       edit.insertAdjacentHTML('beforebegin', _critNoteHtml(st.cid, st.aid, st.sid, crit, note));
       edit.remove();
@@ -519,14 +524,8 @@
   }
   function _critCommentReuseChoose(i) {
     var st = _critCommentState;
-    /** @type {any} */
-    var inp = document.getElementById('crit-comment-input');
     var pick = st && st.reuse && st.reuse[i];
-    if (!pick || !inp) return;
-    inp.value = pick.text;
-    _critCommentInput(inp);
-    _saveCriterionCommentDraft();
-    _focusCritCommentInput();
+    if (pick) _critBankSet(pick.text);
   }
   // Each criterion's Comment, then the overall comment, student by student
   // (group by group), skipping Missing and Excused work.
@@ -536,7 +535,7 @@
     );
     return Array.prototype.filter.call(all, function (el) {
       if (el.classList.contains('grdr-chip')) return false;
-      if (el.closest('.rsg-student.has-status')) return false;
+      if (el.closest('.rsg-student.has-status, .gfl-line.is-away')) return false;
       return !!el.getClientRects().length;
     });
   }
