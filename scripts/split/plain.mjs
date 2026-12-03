@@ -24,8 +24,10 @@
 // that is. PROVED means: each page at HEAD behaves as it would with S in the
 // two files' place. The only changes allowed between the base and HEAD are
 // the main file, the new file, each page's one tag, tests/setup*.js,
-// tests/size-baseline/**, and the guard tests' file lists gaining only the new
-// file; a test that reads the main file by path may change only when a commit
+// tests/size-baseline/**, the guard tests' file lists and the scripts that
+// list every data file (scripts/lint-ratchet.mjs, scripts/eval/app.mjs)
+// gaining only strings naming the new file, and docs/ARCHITECTURE.md gaining
+// only whole lines naming it; a test that reads the main file by path may change only when a commit
 // names it (`Split-tests-repointed: <files>`), for a person to review. Any
 // other changed file is refused, and so is any change under scripts/split/ or
 // .github/: the proof cannot loosen itself in the pull request it judges. CI
@@ -1087,6 +1089,25 @@ function declarationsOnly(src, file) {
 /* Files that must name the new file wherever they name the main one. */
 /* Guard tests whose lists may name the new file (onlyRepointed), and nothing else. */
 const GUARD_LISTS = new Set(['tests/grader-guard.test.js', 'tests/scores-memory-guard.test.js']);
+/* Scripts that list every data file by name (lint, the eval harness): like
+   the guard lists, they may only gain strings naming the new file. */
+const NAME_LISTS = new Set(['scripts/lint-ratchet.mjs', 'scripts/eval/app.mjs']);
+/* Docs that list the shared scripts in load order (tests/docs-sync.test.js
+   holds docs/ARCHITECTURE.md to teacher/app.html's order): they may only
+   gain whole lines naming the new file. */
+const DOC_LISTS = new Set(['docs/ARCHITECTURE.md']);
+
+/** `now` is `before` plus whole lines that name `piece`, and nothing else. */
+export function onlyLinesNaming(before, now, piece) {
+  if (before === null || now === null) return false;
+  const name = piece.split('/').pop();
+  return (
+    now
+      .split('\n')
+      .filter(l => !l.includes(name))
+      .join('\n') === before && now !== before
+  );
+}
 
 export const ALSO_NAMES = /^(sw\.js|netlify\.toml|_headers|netlify\/edge-functions\/.+\.(?:js|ts))$/;
 
@@ -1292,7 +1313,12 @@ export function proveFromGit(cwd, ref, mainFile, pieceFile) {
     if (/^tests\/setup[^/]*\.js$/.test(f) || /^tests\/size-baseline\//.test(f)) continue;
     const was = show(base, f);
     const now = show(head, f);
-    if (GUARD_LISTS.has(f)) {
+    if (DOC_LISTS.has(f)) {
+      if (!onlyLinesNaming(was, now, pieceFile))
+        fail(7, `${f} changed in more than lines naming ${pieceFile}: only such lines may be added`);
+      continue;
+    }
+    if (GUARD_LISTS.has(f) || NAME_LISTS.has(f)) {
       if (!onlyRepointed(was, now, mainFile, pieceFile))
         fail(
           7,
@@ -1344,9 +1370,16 @@ export function onlyRepointed(before, after, main, piece) {
   while (i < a.length || j < b.length) {
     const x = a[i];
     const y = b[j];
-    if (x && y && x.label === y.label && x.value === y.value) {
+    const same = (p, q) => p && q && p.label === q.label && p.value === q.value;
+    if (same(x, y)) {
       i++;
       j++;
+    } else if (y && names(y) && b[j + 1] && b[j + 1].label === ',' && same(x, b[j + 2])) {
+      /* A name added just before an unchanged token: read it as an
+         insertion before trying it as a repointed string. Either reading
+         only ever accepts the allowed edits, so the order is about
+         finding a reading, not about soundness. */
+      j += 2;
     } else if (x && y && isStr(x) && isStr(y) && y.value === x.value.split(main).join(piece) && y.value !== x.value) {
       i++;
       j++;
