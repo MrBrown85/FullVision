@@ -107,7 +107,7 @@
     <main class="policy">
       <a class="back" role="link" tabindex="0" data-href="login.html">← Back to FullVision</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: November 29, 2026</p>
+      <p class="updated">Last updated: December 2, 2026</p>
 
       <p>
         FullVision is a gradebook and learning-profile tool for teachers in British Columbia. This page explains what
@@ -138,10 +138,12 @@
       <h2>For students</h2>
       <p>
         Your teacher uses FullVision to keep track of your marks, feedback and learning. What you send from your Student
-        Page (questionnaire answers, photos of your work, quiz answers and reactions to bulletins) goes only to your
-        teacher, who uses it to assess your learning and write your reports. It is collected as part of your education
-        program, under section 26(c) of FIPPA. Classmates never see it. If you have a question about it, ask your
-        teacher, or email
+        Page (questionnaire answers, photos of your work, your writing, files, voice recordings, links, quiz answers and
+        reactions to bulletins) goes to your teacher, who uses it to assess your learning and write your reports. It is
+        collected as part of your education program, under section 26(c) of FIPPA. Classmates never see it, with one
+        exception: when you work in a pair or a group, the others in your group see the work your group hands in, and
+        your name. You are in a group only if your teacher puts you in one, or you start one or join one with its code.
+        If you have a question about it, ask your teacher, or email
         <a role="link" tabindex="0" data-href="mailto:colin.brown04@gmail.com">colin.brown04@gmail.com</a>.
       </p>
 
@@ -164,13 +166,14 @@
       <h2>Student cards</h2>
       <p>
         A teacher can turn on a Student Page for a class and print a card for each student. The student scans or types
-        the card's code on a phone or Chromebook and opens their own page for that class, without an account.
+        the card's code on a phone, an iPad or a computer and opens their own page for that class, without an account.
       </p>
       <ul>
         <li>
           The page shows the student's first name, the class, and the work the teacher has returned: each result, the
           teacher's comments and the rubric, and marks such as Missing or Late. It never shows a grade the teacher has
-          not returned, designations, notes, observations or another student's information.
+          not returned, designations, notes or observations. It never shows another student's information, except to the
+          members of a pair or group (see "Student work").
         </li>
         <li>
           Before the page opens, the student shows the card is theirs: their birthday or student number, checked against
@@ -204,6 +207,64 @@
         <li>
           When a student opens a returned piece of work, FullVision records the time, so the page can mark the grade
           Updated if the teacher changes it later. Teachers do not see this time.
+        </li>
+      </ul>
+
+      <h2>Student work</h2>
+      <p>
+        A teacher can let a class hand in work from the Student Page: photos, a PDF, writing typed on the page, a Word
+        file, a voice recording or a link. The teacher chooses which of these each piece of work takes.
+      </p>
+      <ul>
+        <li>
+          <strong>Writing.</strong> What a student types is kept as text. A draft saves to the class every few seconds,
+          so it follows the student to another device; the teacher sees nothing until the student sends it. The teacher
+          can pin comments to passages, and the student sees them when the work comes back.
+        </li>
+        <li>
+          <strong>Word files.</strong> A Word file is turned into writing in the student's own browser; no outside
+          service reads it. The file itself is also kept, for the class's teacher only, to download. A Pages file or an
+          older Word file is kept the same way, as it is. No student is given a file back, their own or another's.
+        </li>
+        <li>
+          <strong>Voice recordings.</strong> A student can record their voice on the page or choose a sound file.
+          FullVision keeps the sound and, for each part, its name, its length, an outline of its loudness (to draw the
+          recording on the screen) and, in a group, who the students say is speaking. The teacher can leave comments at
+          moments in the recording, and the student sees them when the work comes back. FullVision records sound only,
+          never video.
+        </li>
+        <li>
+          <strong>A recording is saved as it is made.</strong> While a student records, the page sends the recording to
+          the class in small pieces, about every ten seconds, so a closed page or a lost connection does not lose it.
+          Only the student who made the recording can get these pieces back. They are deleted when the student keeps the
+          part, starts it over or cancels, and otherwise 30 days after the last piece. Pieces the server has not yet
+          confirmed stay on the student's device, tied to that student, for up to 24 hours: they are sent when the same
+          student signs in again, and wiped when a different student signs in. To tell one device from another, the page
+          makes a random number on the device; the server keeps only a scrambled form of it.
+        </li>
+        <li>
+          <strong>Transcripts.</strong> A student can have their device write out what was said, and can choose to send
+          that with the recording. A teacher can make one too, which only the teacher sees. Both are worked out on that
+          person's own device, by a speech model that FullVision's own pages deliver. No sound and no words go to an
+          outside service.
+        </li>
+        <li>
+          <strong>Links.</strong> A link is kept as its address and the time it was sent. What it points to stays where
+          the student keeps it, outside FullVision.
+        </li>
+        <li>
+          <strong>Pairs and groups.</strong> A teacher can make a piece pair or group work and choose the groups, or let
+          students make their own: one student starts a group and the others join by typing its four-letter code. A
+          student is in a group students made only by starting it or typing its code. The members of a pair or group see
+          each other's names and the work the group adds to that piece, and one send hands it in for all of them. A
+          student who has already sent their own work on the piece cannot join until they take it back, so work sent
+          alone is never shown to a group; parts of a recording not yet sent go into the group with the student, and the
+          page says so first. A mark or comment the teacher gives one member alone is shown only to that member.
+        </li>
+        <li>
+          Student work is stored in Canada with everything else (see "Where it is stored"). It reaches the class through
+          the same Montreal service as the student's card; files go to FullVision's storage in the same data centre on
+          one-time links that service gives out. None of it passes through Netlify.
         </li>
       </ul>
 
@@ -284,7 +345,9 @@
             <td>
               Email address, display name, password (stored only as a one-way hash), and display settings. The sign-in
               service also records the time and IP address of each sign-in. A teacher who uses Continue with Google has
-              no FullVision password; Google shares their name, email address and profile picture.
+              no FullVision password; Google shares their name, email address and profile picture. For a teacher who
+              turns on App Icon Count on a phone or tablet: that device's notification address and keys, and the last
+              count sent to it.
             </td>
           </tr>
           <tr>
@@ -322,7 +385,17 @@
             <td>Student work</td>
             <td>
               Photos of work a student sends from their page, or a teacher adds for them (a PDF is kept as a photo of
-              each page), with a small preview of each and what the teacher draws on them.
+              each page), with a small preview of each and what the teacher draws on them. Writing a student types, its
+              drafts, and the teacher's comments on passages. A Word or Pages file a student hands in. Voice recordings:
+              the sound, each part's name and length, who is speaking in a group, a transcript if one is sent or made,
+              and the teacher's comments at moments in it. A link a student sends. When each was sent.
+            </td>
+          </tr>
+          <tr>
+            <td>Pairs and groups</td>
+            <td>
+              Which students are in each pair or group on a piece of work. For a group students made: its four-letter
+              code, when each student joined, and the teacher's answer where the teacher's OK is needed.
             </td>
           </tr>
           <tr>
@@ -394,8 +467,16 @@
           address of the device that sends it, as any website does.
         </li>
         <li>
-          <strong>Companies outside Canada.</strong> Supabase, Netlify, Sentry and Google are U.S. companies. U.S. law
-          could, in rare cases, require them to hand over information they hold, including information stored in Canada.
+          <strong>Notifications to a teacher's device.</strong> If a teacher turns on App Icon Count, the number of
+          pieces waiting to grade is sent to that device through the notification service of the company that makes its
+          browser (Apple, Google or Mozilla). The message holds only the count, and is encrypted so that the service
+          cannot read it; the service sees only that a message went to the device. Students are never sent
+          notifications.
+        </li>
+        <li>
+          <strong>Companies outside Canada.</strong> Supabase, Netlify, Sentry, Google, Apple and Mozilla are U.S.
+          companies. U.S. law could, in rare cases, require them to hand over information they hold, including
+          information stored in Canada.
         </li>
         <li>
           <strong>Your own device.</strong> FullVision keeps a copy of your classes in your browser so it works offline,
@@ -415,6 +496,10 @@
           every request; signed-in teachers cannot read another teacher's data, and people who are not signed in cannot
           read anything but their own: a student can open their own page, and answer its questionnaires, with their
           card.
+        </li>
+        <li>
+          <strong>Students in a pair or group.</strong> The members see each other's names and the work their group adds
+          to that piece, as "Student work" describes. No other student sees a student's work, marks or feedback.
         </li>
         <li>
           <strong>The operator.</strong> Colin Brown has administrator access to the database. He uses it only to keep
@@ -455,6 +540,20 @@
           A teacher can also delete one student's work at any time. Backups do not hold photos, so a deleted photo
           cannot come back.
         </li>
+        <li>
+          <strong>Recordings and files</strong> a student hands in are kept and deleted as photos are: they stay as long
+          as their class exists, and go with the class, 30 days after it is deleted, or once the class has gone a year
+          without being opened. Backups do not hold them, so a deleted one cannot come back. The pieces saved while a
+          recording is being made are deleted when the part is kept, and otherwise 30 days after the last piece.
+        </li>
+        <li>
+          <strong>Writing, links and groups</strong> stay as long as their class exists, and are deleted with it, 30
+          days after the class is deleted.
+        </li>
+        <li>
+          A teacher's notification address is deleted when they turn App Icon Count off or sign out, or when the
+          device's notification service reports that it no longer works.
+        </li>
         <li>A student who no longer belongs to any class is deleted along with that class.</li>
         <li>Change history for scores and term ratings is kept for 2 years, or until its class is deleted.</li>
         <li>
@@ -486,6 +585,10 @@
         <li>
           Student card codes and passwords are kept only as keyed fingerprints, made with a key the database never
           holds. Every code is blocked after repeated wrong tries.
+        </li>
+        <li>
+          Recordings and the files students hand in are kept in private storage, and are opened only on links that work
+          for a short time.
         </li>
         <li>The pages only run scripts from FullVision itself and from Sentry's error-reporting service.</li>
       </ul>
