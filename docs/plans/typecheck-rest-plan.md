@@ -2,7 +2,7 @@
 
 Colin, Nov 29 2026: "For everything we do from now on, there must be type checking." The hooks check only files that start with `// @ts-check`. This plan moves the last 106 files over, so the rule holds everywhere. Colin, Dec 1 2026: the files over 2,000 lines are split too.
 
-Status: planned Dec 1 2026, reviewed with the engineering council the same day (five changes, at the end). Nothing built. How it runs unattended: "Running Phase 1 overnight".
+Status: planned Dec 1 2026, reviewed with the engineering council the same day (five changes, at the end). Measured again Dec 2 2026; the figures here are that day's. Nothing built. How it runs unattended: "Running Phase 1 overnight".
 
 Two phases. **Phase 1** makes every file type-checked. **Phase 2** cuts the big files, where a cut is clean.
 
@@ -21,13 +21,15 @@ A session that stops, for any reason, leaves the run sheet current and updates `
 
 ## What was measured
 
-Main at `e33ae954` (Dec 1 2026), `tsc -p tsconfig.json --checkJs`:
+Main at `30426cd7` (Dec 2 2026), `tsc -p tsconfig.json --checkJs`:
 
-- 106 files still on `notYetChecked`, 124,757 lines, 6,531 errors. 436 files are already checked.
+- 106 files still on `notYetChecked`, 124,673 lines, 6,540 errors. 487 files are already checked.
 - Turning the check on for these files adds no errors to files already checked.
-- Two open pull requests, neither touching an unchecked file.
-- 14 of the 106 are over 2,000 lines and hold 56,401 lines between them.
+- No open pull requests, and main's browser run is green.
+- 14 of the 106 are over 2,000 lines and hold 56,285 lines between them.
 - `main` does not require a branch to be up to date before it merges, so pull requests side by side do not force each other to rerun.
+
+First measured on Dec 1 at `e33ae954`: the same 106 files, 6,531 errors. The 226 commits between moved the total by 9 and no cause by more than 6, so the plan did not change.
 
 ## Where the errors come from
 
@@ -35,14 +37,14 @@ Most errors are one missing declaration reported many times.
 
 | Cause                                                                                                   | Errors | Fixed by                                    |
 | ------------------------------------------------------------------------------------------------------- | -----: | ------------------------------------------- |
-| A name another file sets (`CmEditActions`, `AssignRubricGrading`, `MObserve`) has no declaration        |  1,255 | 153 one-line files in `types/globals/`      |
-| A file's own state variable starts as `null` or `[]` with no type (`let S = null`), read as "never"     |  1,508 | A type on each of 224 variables             |
+| A name another file sets (`CmEditActions`, `AssignRubricGrading`, `MObserve`) has no declaration        |  1,258 | 154 one-line files in `types/globals/`      |
+| A file's own state variable starts as `null` or `[]` with no type (`let S = null`), read as "never"     |  1,514 | A type on each of 224 variables             |
 | A value that may be null (1,582 of these are the same state variables; 295 are page lookups)            |  1,877 | The same types, plus a cast at each lookup  |
-| A page element used as a specific kind (`.value`, `.focus()`, `.closest()` on an event target)          |    574 | A cast, as the 146 already in checked files |
+| A page element used as a specific kind (`.value`, `.focus()`, `.closest()` on an event target)          |    574 | A cast, as the 182 already in checked files |
 | A property read from `window` (79 names)                                                                |    200 | Declarations in `types/globals/`            |
 | Everything else: wrong shapes passed or assigned, a function reassigned, an untyped object's properties |  1,117 | One at a time                               |
 
-So about 4,840 of 6,531 errors (74%) go away with about 750 declarations. The rest are single fixes.
+So about 4,850 of 6,540 errors (74%) go away with about 750 declarations. The rest are single fixes.
 
 ### Errors a comment cannot fix
 
@@ -55,30 +57,30 @@ So about 4,840 of 6,531 errors (74%) go away with about 750 declarations. The re
 
 ## The 14 big files
 
-`scripts/split/state.mjs` and `map.mjs`, run without writing, on each (Dec 1 2026). A section is "loosely tied" when it is 150 lines or more and shares 12 or fewer names with the rest of its file.
+`scripts/split/state.mjs` and `map.mjs`, run without writing, on each (Dec 2 2026). A section is "loosely tied" when it is 150 lines or more and shares 12 or fewer names with the rest of its file.
 
 | File                              | Lines | Kind         | Variables to gather |       Lines in loosely tied sections |
 | --------------------------------- | ----: | ------------ | ------------------: | -----------------------------------: |
-| `shared/data.js`                  | 9,921 | Plain script |                none |                                    0 |
+| `shared/data.js`                  | 9,837 | Plain script |                none |                                    0 |
 | `teacher/comment-bank.js`         | 8,470 | One closure  |                   3 |                                1,894 |
 | `teacher/report-questionnaire.js` | 7,152 | One closure  |                  32 |                                    0 |
 | `teacher/page-gradebook.js`       | 4,464 | One closure  |                  34 |                                  177 |
-| `teacher-mobile/tab-grade.js`     | 3,606 | One closure  |                   0 | 940 (The list) or 2,614 (The grader) |
+| `teacher-mobile/tab-grade.js`     | 3,587 | One closure  |                   0 | 940 (The list) or 2,595 (The grader) |
 | `teacher/page-student.js`         | 3,113 | One closure  |                  17 |                                  497 |
 | `teacher/ui.js`                   | 2,807 | Plain script |                none |                                1,302 |
 | `s/page-view.js`                  | 2,724 | One closure  |                   0 |                                  153 |
-| `s/app.js`                        | 2,707 | One closure  |                  16 |                                  745 |
-| `teacher/page-assignments.js`     | 2,643 | One closure  |                   0 |                         split Nov 26 |
+| `s/app.js`                        | 2,709 | One closure  |                  16 |                                  745 |
+| `teacher/page-assignments.js`     | 2,644 | One closure  |                   0 |                         split Nov 26 |
 | `teacher/report-blocks.js`        | 2,374 | One closure  |                   0 |                                  650 |
 | `teacher/page-reports.js`         | 2,184 | One closure  |                  25 |                                    0 |
-| `s/send.js`                       | 2,138 | One closure  |                  10 |                                  309 |
-| `shared/data-student-work.js`     | 2,098 | Plain script |                none |                                  193 |
+| `s/send.js`                       | 2,128 | One closure  |                  10 |                                  309 |
+| `shared/data-student-work.js`     | 2,092 | Plain script |                none |                                  193 |
 
 What this says:
 
 - **Seven files have variables to gather** (137 in all): the variables behind most of the "never" and "may be null" errors. Gathering them after they were typed would mean typing them twice, so a gather comes before its file's types.
 - **Six already use the name `state`**, so the tool is run with `--name pageState` (tried; it works).
-- **The tangled files have no clean cut.** A typical large section of `report-questionnaire.js` shares 43 names with the rest of the file, of `page-reports.js` 32, of `shared/data.js` 28. None has a large section that shares 12 or fewer.
+- **The tangled files have no clean cut.** A typical large section of `report-questionnaire.js` shares 43 names with the rest of the file, of `page-reports.js` 32, of `shared/data.js` 26. None has a large section that shares 12 or fewer.
 - **Three are plain scripts, not one closure** (`shared/data.js`, `teacher/ui.js`, `shared/data-student-work.js`). `state.mjs` and `cut.mjs` stop on them; only `map.mjs` reads them.
 
 ## What a cut costs
@@ -96,7 +98,7 @@ So a cut is worth it where few names cross, and costs most in exactly the files 
 1. **A type-check pull request changes no running code, and a tool proves it.** It adds comments (`@type`, `@typedef`, `@param`), casts and declaration files. `scripts/split/same-program.mjs --prove origin/main` reads each changed file before and after, sets comments and brackets aside, and fails unless the two programs are the same. The pull request says it passed. The reviewer runs it again and does not read the diff for this.
 2. **A change to running code gets its own pull request first.** That covers the 125 errors above. A real bug's pull request has a test and says what a teacher or student saw. One that changes how code is written and not what it does (a reassigned function, a name declared twice) says so. The type-check pull request for that file follows.
 3. **A gather or a cut is its own pull request, and carries its proof.** `state.mjs --prove origin/main` or `cut.mjs --prove origin/main` passes, and the pull request says so. Nothing is retyped by hand in one. A gather raises the file's line limit by hand, with the reason (DECISIONS expects this).
-4. **No silencing.** No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, and no cast to `any` to make an error go away. App code has two `@ts-expect-error` today; this plan adds none. A name another file sets is declared `any` in `types/globals/`, as 131 of the 186 there are now (see "What this does not do").
+4. **No silencing.** No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, and no cast to `any` to make an error go away. App code has two `@ts-expect-error` today; this plan adds none. A name another file sets is declared `any` in `types/globals/`, as 163 of the 225 there are now (see "What this does not do").
 5. **State gets a named type.** In a gathered file the one object gets one `@typedef` with every field. In any other file `let S = null` becomes `/** @type {SendState | null} */`. This is where most of the value is: the checker then knows every field. A type's name starts with its file's name (`SendState`, `GradebookPageState`), because a `@typedef` in one script file is known in every other and two with one name clash.
 6. **One builder per area, start to finish**, checked by a reviewer who did not write it.
 7. **A busy file's steps happen in one sitting.** Its fixes, gather and types each touch lines all through the file, so a feature branch open across them will conflict. No other builder is in that file until its types merge.
@@ -105,16 +107,16 @@ So a cut is worth it where few names cross, and costs most in exactly the files 
 
 ### 1. Declarations, the list and the proof (one pull request)
 
-- 153 missing names and 79 `window` properties declared in `types/globals/`, each at its owner's path. Clears 1,455 errors and touches no app file, so it conflicts with nothing.
+- 154 missing names and 79 `window` properties declared in `types/globals/`, each at its owner's path. Clears 1,458 errors and touches no app file, so it conflicts with nothing.
 - `scripts/typecheck-ratchet.json` becomes one list per lane (`scripts/typecheck-ratchet/<lane>.json`: the small files, the pilot, and one for each area). Today every pull request that checks a file edits the same sorted list, and two that remove neighbouring lines conflict, which costs a 15-minute rerun. With a list per lane, the pull requests below never share a file.
 - `scripts/split/same-program.mjs`, with tests: the proof rule 1 needs. Tried as a sketch: comments and casts pass; one added guard fails.
-- `teacher/dash-class-manager.js` (261 errors, all missing names) and the three files with no errors move over here.
+- The three files left with no errors move over here: `teacher/dash-class-manager.js` (261 errors, all missing names), `teacher/qr-slips.js` (2, both missing names) and `s/page-work.js` (none).
 
-After this step `teacher/page-assignments.js`, the busiest file on main (42 commits in 7 days), drops from 522 errors to 34.
+After this step `teacher/page-assignments.js`, the busiest file on main (45 commits in 7 days), drops from 522 errors to 34.
 
 ### 2. The small files
 
-51 files with 20 or fewer errors left after step 1: 332 errors, about 25,000 lines. `s/page-view.js` is one of them. Their code changes first (rule 2), in one pull request; then their types in one. Three have had 5 or more commits in the last week (`teacher/dash-overview.js`, `teacher-mobile/student-detail.js`, `teacher-mobile/grade-photos.js`); those go last, in one sitting.
+49 files with 20 or fewer errors left after step 1, once the two that moved in step 1 are set aside: 332 errors, about 25,000 lines. Their code changes first (rule 2), in one pull request; then their types in one. `s/page-view.js` is the only one with 5 or more commits in the last week; it goes last.
 
 ### 3. One pilot area, to measure the pace
 
@@ -132,15 +134,15 @@ Areas share no files, and because names between files are `any`, typing one area
 
 | Area                           | Files | Errors |  Lines | Commits in 7 days | Of the 125 | Files to gather                                                 |
 | ------------------------------ | ----: | -----: | -----: | ----------------: | ---------: | --------------------------------------------------------------- |
-| Dashboard and Class Settings   |     3 |    112 |  1,384 |                 9 |          0 |                                                                 |
-| Gradebook                      |     5 |    429 | 10,067 |                 9 |         17 | `page-gradebook.js`                                             |
-| Data layer and sign-in         |     6 |    495 | 16,898 |                11 |          8 |                                                                 |
-| Student pages and observations |     6 |    412 |  9,103 |                14 |          5 | `page-student.js`                                               |
-| App frame                      |     2 |    262 |  3,362 |                25 |          9 |                                                                 |
-| Phone                          |     7 |    800 |  9,256 |                33 |          7 |                                                                 |
-| Student page                   |     8 |    861 | 10,704 |                36 |          1 | `s/app.js`, `s/send.js`                                         |
-| Assignments and rubrics        |     6 |    409 |  8,471 |                47 |          7 |                                                                 |
-| Reports and comments           |     9 |    941 | 26,054 |                57 |         49 | `report-questionnaire.js`, `page-reports.js`, `comment-bank.js` |
+| Dashboard and Class Settings   |     3 |    112 |  1,384 |                 5 |          0 |                                                                 |
+| Gradebook                      |     5 |    429 | 10,067 |                 6 |         17 | `page-gradebook.js`                                             |
+| Phone                          |     7 |    800 |  9,237 |                 8 |          7 |                                                                 |
+| Student pages and observations |     6 |    412 |  9,103 |                10 |          5 | `page-student.js`                                               |
+| Data layer and sign-in         |     6 |    496 | 16,808 |                18 |          8 |                                                                 |
+| App frame                      |     2 |    264 |  3,362 |                20 |          9 |                                                                 |
+| Student page                   |     8 |    864 | 10,696 |                32 |          1 | `s/app.js`, `s/send.js`                                         |
+| Assignments and rubrics        |     6 |    409 |  8,475 |                50 |          7 |                                                                 |
+| Reports and comments           |     9 |    941 | 26,054 |                50 |         49 | `report-questionnaire.js`, `page-reports.js`, `comment-bank.js` |
 
 ### 5. Close
 
@@ -155,7 +157,7 @@ Starts after step 5. A section leaves its file when it is loosely tied (the tabl
 | File                          | Lines that leave | Sections                                                                 |
 | ----------------------------- | ---------------: | ------------------------------------------------------------------------ |
 | `teacher/comment-bank.js`     |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file |
-| `teacher-mobile/tab-grade.js` |     940 or 2,614 | The List and The Grader part company; four names cross                   |
+| `teacher-mobile/tab-grade.js` |     940 or 2,595 | The List and The Grader part company; four names cross                   |
 | `s/app.js`                    |              745 | Demo Mode's three answers                                                |
 | `teacher/report-blocks.js`    |              650 | Curricular Competencies table, Proficiency                               |
 | `teacher/page-student.js`     |              497 | Overview tab                                                             |
@@ -165,7 +167,7 @@ Starts after step 5. A section leaves its file when it is loosely tied (the tabl
 
 **Plain scripts.** `cut.mjs` and its proof learn to take a plain top-level script (one pull request, with tests). Then `teacher/ui.js` gives up 1,302 lines in five sections (Colour Popover, Help Panel, Report a Problem, the Sidebar, Roster Annotations).
 
-**Open, for Colin when Phase 2 starts: `shared/data.js`.** It is the file pull requests collide on most (103 commits in 30 days) and it has no loosely tied section. But it is a plain script, so cutting it along its 31 sections would lose no checking; two files collide less than one. Against: its parts would still be one tangle in several files, and the order its top-level lines run in is the data layer's start-up. A cut there gets a Fable review, and Colin's if saving or loading could run in a different order.
+**Open, for Colin when Phase 2 starts: `shared/data.js`.** It is the file pull requests collide on most (98 commits in 30 days) and it has no loosely tied section. But it is a plain script, so cutting it along its 31 sections would lose no checking; two files collide less than one. Against: its parts would still be one tangle in several files, and the order its top-level lines run in is the data layer's start-up. A cut there gets a Fable review, and Colin's if saving or loading could run in a different order.
 
 **Not cut by this plan:** `teacher/report-questionnaire.js` and `teacher/page-reports.js`. Splitting them means untangling them first, which changes running code and is design work with its own plan. `teacher/page-assignments.js` was split on Nov 26 and is left. The other 63 unchecked files over 400 lines are split when someone next works in them, as now.
 
@@ -175,11 +177,11 @@ Written Dec 1 2026 for the first night. It holds for any unattended run of this 
 
 ### Before it starts
 
-1. **The Mac is plugged in with the lid open.** On Dec 1 at 6:45 pm it was on battery at 53% with 2 h 22 min left. A closed lid sleeps whatever is running, and both of CI's unit-test runners are on this Mac. Only Colin can do this.
+1. **The Mac is plugged in with the lid open.** The builders and every test they run before a push are on this Mac, and a closed lid sleeps them. CI itself runs on GitHub only; the Mac's two runners were removed on Dec 1. Only Colin can do this.
 2. **Main's browser run is green**, and no other pull request is waiting to merge into the files of step 1.
-3. **Errors are measured again** at the commit the run starts from. This plan's numbers are from `e33ae954`.
+3. **Errors are measured again** at the commit the run starts from. This plan's numbers are from `30426cd7` (Dec 2 2026).
 4. **Other chats are checked.** An area another session is working in tonight is left out of tonight's list.
-5. **The usage card is read**, and the stop line below is set against it. Dec 1: 41% of the week used, six days to the reset.
+5. **The usage card is read**, for the account the run is on, and the stop line below is set against it.
 
 ### The pipeline
 
@@ -207,14 +209,14 @@ One session keeps the list. Builders do not choose their own order.
 
 A file whose fix waits for Colin is left out of its area's types pull request and named in the morning report. One held file never holds its lane.
 
-### Tonight's order
+### The first run's order
 
 1. Step 1.
 2. The small files and the pilot, side by side.
-3. Areas, three at a time, **the busy ones first**: Assignments and rubrics, Student page, Phone. At night nobody else is in those files, and they hold only 15 of the 125 fixes between them. Then Dashboard and Class Settings, and Gradebook.
+3. Areas, three at a time, **the busy ones first**: Assignments and rubrics and Student page, with Phone beside them. At night nobody else is in those files, and the three hold only 15 of the 125 fixes between them. Then Dashboard and Class Settings, and Gradebook.
 4. **Reports and comments: its fixes are written and its types are not started** until Colin has seen the fixes. It holds 49 of the 125.
 
-Left out tonight: every file `claude/missing-counts-as` changes (`shared/data.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/page-view.js`, `s/student-data.js`, `shared/backup-restore.js`, `teacher/grading-setup-copy.js`). That takes out the Data layer and App frame areas until that branch lands.
+Left out of the first run: every file `claude/missing-counts-as` changes (`shared/data.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/page-view.js`, `s/student-data.js`, `shared/backup-restore.js`, `teacher/grading-setup-copy.js`). That takes out the Data layer and App frame areas until that branch lands.
 
 ### When the line stops
 
@@ -244,11 +246,11 @@ Each waits about 15 minutes on the browser tests.
 
 ## Work in flight that touches these files
 
-`claude/missing-counts-as` (built, no pull request yet) changes `shared/data.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/page-view.js`, `s/student-data.js`, `shared/backup-restore.js` and `teacher/grading-setup-copy.js`. It lands before the Data layer, App frame and Student pages areas, or rebases after them. Seventeen other local branches from the last five days touch an unchecked file; each is checked for whether it already merged before its area starts.
+`claude/missing-counts-as` (built Nov 30 and pushed Dec 1 as one unreviewed commit; on Dec 2 it still has no pull request and its migration is not applied) changes `shared/data.js`, `teacher/ui.js`, `teacher/page-student.js`, `s/page-view.js`, `s/student-data.js`, `shared/backup-restore.js` and `teacher/grading-setup-copy.js`. It lands before the Data layer, App frame and Student pages areas, or rebases after them. Other local branches touch unchecked files too; before an area starts, each is checked for whether it already merged.
 
 ## What this does not do
 
-After Phase 1 every file is checked inside itself. Calls between files are still unchecked wherever the name is declared `any` (131 of 186 today, plus the 153 this plan adds). Giving those real types is a second job, sized after this one. It is where a call with the wrong arguments between two files would be caught, and it would give back what a closure-file cut costs.
+After Phase 1 every file is checked inside itself. Calls between files are still unchecked wherever the name is declared `any` (163 of 225 today, plus the 154 this plan adds). Giving those real types is a second job, sized after this one. It is where a call with the wrong arguments between two files would be caught, and it would give back what a closure-file cut costs.
 
 It also leaves `strict` off (`strictNullChecks` is on). Turning on `noImplicitAny` is a third job.
 
