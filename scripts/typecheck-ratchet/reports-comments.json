@@ -1,11 +1,5 @@
 {
   "lane": "Reports and comments",
   "about": "Reports and comments: one area of plan step 4.",
-  "notYetChecked": [
-    "teacher/comment-bank.js",
-    "teacher/comment-personal.js",
-    "teacher/report-one-comment.js",
-    "teacher/report-one-page.js",
-    "teacher/report-one-panel.js"
-  ]
+  "notYetChecked": ["teacher/report-one-comment.js", "teacher/report-one-page.js", "teacher/report-one-panel.js"]
 }
