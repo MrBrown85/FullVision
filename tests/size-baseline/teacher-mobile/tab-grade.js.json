@@ -1,5 +1,5 @@
 {
-  "lines": 3587,
+  "lines": 3618,
   "functions": {
     "_checklistHtml": 51,
     "_criterionGroupHtml": 66,
@@ -11,6 +11,6 @@
     "readerModel": 60,
     "renderPicker": 114,
     "renderSwiper": 127,
-    "setupSwiper": 107
+    "setupSwiper": 113
   }
 }

@@ -656,13 +656,13 @@ window.MObserve = (function () {
 
   function filterPicker(q) {
     q = String(q || '').toLowerCase();
-    document.querySelectorAll('#m-obs-edit-picker .m-pick-row[data-search]').forEach(function (r) {
-      var row = /** @type {HTMLElement} */ (r);
-      row.style.display = /** @type {string} */ (row.getAttribute('data-search')).indexOf(q) >= 0 ? '' : 'none';
-    });
+    document
+      .querySelectorAll('#m-obs-edit-picker .m-pick-row[data-search]')
+      .forEach(function (/** @type {HTMLElement} */ row) {
+        row.style.display = /** @type {string} */ (row.getAttribute('data-search')).indexOf(q) >= 0 ? '' : 'none';
+      });
     // A section heading shows only while a row under it does.
-    document.querySelectorAll('#m-obs-edit-picker .m-pick-section').forEach(function (h) {
-      var head = /** @type {HTMLElement} */ (h);
+    document.querySelectorAll('#m-obs-edit-picker .m-pick-section').forEach(function (/** @type {HTMLElement} */ head) {
       var shown = false;
       for (
         var el = /** @type {HTMLElement | null} */ (head.nextElementSibling);
@@ -793,8 +793,7 @@ window.MObserve = (function () {
   function filterStudentPicker(query) {
     var items = document.querySelectorAll('#m-obs-student-options .m-picker-item');
     var q = (query || '').toLowerCase();
-    items.forEach(function (it) {
-      var item = /** @type {HTMLElement} */ (it);
+    items.forEach(function (/** @type {HTMLElement} */ item) {
       var name = /** @type {string} */ (item.textContent).toLowerCase();
       item.style.display = name.indexOf(q) >= 0 ? '' : 'none';
     });

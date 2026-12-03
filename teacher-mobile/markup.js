@@ -590,8 +590,8 @@ window.MMarkUp = (function () {
     var hit = hitTest(_s.marks, _toPage(cx, cy), HIT / _pxPerWidth(), _s.size.h / _s.size.w);
     var more = false;
     hit.forEach(function (id) {
-      var erasing = /** @type {Record<string, boolean>} */ (_s.erasing);
-      if (!erasing[id]) more = erasing[id] = true;
+      if (!(/** @type {Record<string, boolean>} */ (_s.erasing)[id]))
+        more = /** @type {Record<string, boolean>} */ (_s.erasing)[id] = true;
     });
     if (more) _drawPage();
   }

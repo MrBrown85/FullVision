@@ -3277,8 +3277,7 @@ window.MGrade = (function () {
       var allScores = getScores(cid);
       var assessment = _assessmentById(cid, aid);
       var segs = document.querySelectorAll('#m-grade-progress .m-prog-seg' + (sid ? '[data-sid="' + sid + '"]' : ''));
-      segs.forEach(function (sg) {
-        var seg = /** @type {HTMLElement} */ (sg);
+      segs.forEach(function (/** @type {HTMLElement} */ seg) {
         var stScores = allScores[/** @type {string} */ (seg.dataset.sid)] || [];
         seg.classList.toggle(
           'is-graded',

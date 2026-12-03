@@ -11,7 +11,7 @@
   var _navStacks = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
   /** @type {Record<string, unknown>} */
-  var _tabState = { students: null, observe: null, grade: null };
+  var _tabState = { students: null, observe: null, grade: null, bulletins: null };
   var _cid = null;
   var _searchTimer = /** @type {number} */ (/** @type {unknown} */ (null));
   // The student whose page opened the current grading screen (Grade button).
