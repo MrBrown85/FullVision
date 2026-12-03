@@ -17,10 +17,10 @@ window.PageReports = (function () {
   var _inReportScores = function (fn) {
     return ReportScores.scoped('progress', fn);
   };
-  renderReportPreview = _inReportScores(renderReportPreview);
-  renderStudioPanels = _inReportScores(renderStudioPanels);
-  _classSummary = _inReportScores(_classSummary);
-  _draftsInPrint = _inReportScores(_draftsInPrint);
+  var renderReportPreview = _inReportScores(renderReportPreviewBare);
+  var renderStudioPanels = _inReportScores(renderStudioPanelsBare);
+  var _classSummary = _inReportScores(_classSummaryBare);
+  var _draftsInPrint = _inReportScores(_draftsInPrintBare);
   function _reportSet() {
     return ReportScores.reportScoreSet('progress');
   }
@@ -689,7 +689,7 @@ window.PageReports = (function () {
 
   /* keep: the draw follows a change of the report only (a tick, a comment
      saved through redraw), so kept layouts are used; any other may follow new data. */
-  function renderReportPreview(keep) {
+  function renderReportPreviewBare(keep) {
     if (_issueState) keep = false; // the Print dialog's pages are what prints: laid out from the data now
     if (!keep && _kept.changed()) _classFitKey = '';
     if (viewingIssue) {
@@ -1258,7 +1258,7 @@ window.PageReports = (function () {
      report counts (the year to date as of the report's term), or null
      when the class does not hold grades or none is a draft
      (teacher/drafts-before-print.js). */
-  function _draftsInPrint(ids) {
+  function _draftsInPrintBare(ids) {
     var cid = activeCourse;
     if (!DraftsBeforePrint.holds(cid)) return null;
     var aids = (getAssignedAssessments(cid) || [])
@@ -1539,7 +1539,7 @@ window.PageReports = (function () {
     renderStudioPanels();
     renderReportPreview(true);
   }
-  function renderStudioPanels() {
+  function renderStudioPanelsBare() {
     var palette = document.getElementById('studio-palette');
     var refocus = _focusedPaletteControl(palette);
     if (palette) ReportOnePanel.render(palette, _oneApi());
@@ -1578,7 +1578,7 @@ window.PageReports = (function () {
     return typeof courseToday === 'function' ? courseToday(activeCourse) : new Date().toDateString();
   }
   /* A piece of the class fit, run inside the report's set of scores. */
-  function _classSummary(piece) {
+  function _classSummaryBare(piece) {
     return piece();
   }
   function _scheduleClassFit() {

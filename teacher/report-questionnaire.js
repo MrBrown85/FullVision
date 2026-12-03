@@ -19,11 +19,11 @@ window.ReportQuestionnaire = (function () {
   var _inReportScores = function (fn) {
     return ReportScores.scoped('questionnaire', fn);
   };
-  headerGrade = _inReportScores(headerGrade);
-  notHandedIn = _inReportScores(notHandedIn);
-  missingAndLate = _inReportScores(missingAndLate);
-  _basisHtml = _inReportScores(_basisHtml);
-  _requiredSource = _inReportScores(_requiredSource);
+  var headerGrade = _inReportScores(headerGradeBare);
+  var notHandedIn = _inReportScores(notHandedInBare);
+  var missingAndLate = _inReportScores(missingAndLateBare);
+  var _basisHtml = _inReportScores(_basisHtmlBare);
+  var _requiredSource = _inReportScores(_requiredSourceBare);
   function _scoreSetKey() {
     return ReportScores.reportScoreSet('questionnaire');
   }
@@ -772,7 +772,7 @@ window.ReportQuestionnaire = (function () {
      teacher chose shows as the report prints it: "IE" over "Insufficient
      Evidence", or "No Letter Grade" over "Assessed on language goals"
      (calc.js). An IE from calc.js says Insufficient Evidence under it too. */
-  function headerGrade(cid, sid, f, termId) {
+  function headerGradeBare(cid, sid, f, termId) {
     var mode = courseGradeMode(cid);
     var b = studentGradeBadges(cid, sid, termId);
     var big = [];
@@ -1018,7 +1018,7 @@ window.ReportQuestionnaire = (function () {
      report's end, whatever term it was assigned in (Colin, 2026-11-03):
      the one rule everywhere (Decision 4; facts().notHandedIn counts the
      same work). */
-  function notHandedIn(cid, sid) {
+  function notHandedInBare(cid, sid) {
     return (getAssignedAssessments(cid) || [])
       .filter(function (a) {
         return assessmentInYearToDate(cid, a) && assessmentCellValue(cid, sid, a).status === 'NS';
@@ -1117,7 +1117,7 @@ window.ReportQuestionnaire = (function () {
   function _dateOf(a) {
     return (typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date) || '';
   }
-  function missingAndLate(cid, sid) {
+  function missingAndLateBare(cid, sid) {
     var out = [];
     (getAssignedAssessments(cid) || []).forEach(function (a) {
       if (!assessmentInYearToDate(cid, a)) return;
@@ -1772,7 +1772,7 @@ window.ReportQuestionnaire = (function () {
   /* The switch at the top of the Teacher Comment card: "Letter Grade | IE",
      "Letter Grade | Language Goals" or "Letter Grade | IEP Goals" (one
      group when more than one is on offer). Letter Grade is the default. */
-  function _basisHtml(cid, student, f) {
+  function _basisHtmlBare(cid, student, f) {
     var c = basisChoices(f);
     var pending = c.ie && _iePending === _rowKey(student);
     var opts = ['grade'];
@@ -2471,7 +2471,7 @@ window.ReportQuestionnaire = (function () {
     '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="2.5" width="10" height="9" rx="1.5"></rect><path d="M1.5 5.5 H11.5 M4.5 1 V3.5 M8.5 1 V3.5"></path></svg>';
 
   /* Where each Required sentence comes from, as the mockup words it. */
-  function _requiredSource(cid, student, f, key) {
+  function _requiredSourceBare(cid, student, f, key) {
     var g = f.grade || {};
     var m = g.marked || { mine: 0, all: 0 };
     var problem = CommentBank.ieProblemOf(f);
