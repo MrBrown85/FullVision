@@ -245,6 +245,7 @@ load('shared/reporting-term-presets.js');
 load('shared/data-utilities.js');
 load('shared/data-report-notes.js');
 load('shared/data-scoring.js');
+load('shared/data-shape-upgrades.js');
 load('shared/data.js');
 load('shared/data-rpc-wrappers.js');
 load('shared/data-learning-map.js');

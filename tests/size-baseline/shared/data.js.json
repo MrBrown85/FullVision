@@ -1,5 +1,5 @@
 {
-  "lines": 8751,
+  "lines": 8369,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -20,7 +20,6 @@
     "_hydrateAssessmentDetails > forEach callback 2": 66,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 55,
     "_initClassData": 55,
-    "_migrateRubricScoreKeys": 62,
     "_moveCourseDataLocalToCanonical": 162,
     "_onResourceWriteEvent": 66,
     "_persistScoreToCanonical": 98,
@@ -31,8 +30,6 @@
     "getReturnedScores": 92,
     "initAllCourses": 98,
     "saveReturnSettings": 53,
-    "saveScores": 78,
-    "sortStudents": 65,
     "window.v2.saveTermRating": 53
   }
 }

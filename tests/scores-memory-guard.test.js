@@ -82,7 +82,7 @@ const ALLOWED = {
     how: 'callers',
     why: 'Clear Score; Grader.clearScore saves the list after it',
   },
-  'shared/data.js: _migrateRubricScoreKeys': {
+  'shared/data-shape-upgrades.js: _migrateRubricScoreKeys': {
     how: 'apart',
     why: 'old rubric keys moved under their criteria; nothing is saved, so it raises _scoresApart',
   },
