@@ -5592,7 +5592,6 @@ window.ReportQuestionnaire = (function () {
     if (!was) return;
     if (was.where === 'gap') {
       _syncRequired();
-      // Back to the button that opened the box.
       _focusSel('.qn-line-choose[data-do="ownPart"][data-step="' + was.step + '"]');
       return;
     }
