@@ -818,7 +818,7 @@ window.ObsCapture = (function () {
       var id = '';
       if (name === 'starters') {
         id = p + 'starter-dropdown';
-        var starters = starterList(cid);
+        var starters = starterList();
         if (starters.length) h += search('Search starters…');
         h += '<div class="obsc-menu-list">';
         if (!starters.length) h += '<div class="obsc-menu-empty">You have no sentence starters yet.</div>';
@@ -917,7 +917,7 @@ window.ObsCapture = (function () {
       if (sg.kind === '/') {
         if (sg.items.length && !sg.query) h += section('Most Used');
         if (!sg.items.length) {
-          h += starterList(cid).length
+          h += starterList().length
             ? '<div class="obsc-menu-empty">No starter matches “' + esc(sg.query) + '”.</div>'
             : '<div class="obsc-menu-empty">You have no sentence starters yet.</div>';
         }
@@ -1242,7 +1242,7 @@ window.ObsCapture = (function () {
           return { label: OBS_SENTIMENTS[k] ? OBS_SENTIMENTS[k].label : k, value: k };
         });
       } else if (tok.kind === '/') {
-        items = matchStarters(tok.query, starterList(cid))
+        items = matchStarters(tok.query, starterList())
           .slice(0, 8)
           .map(function (t) {
             return { label: t.text, value: t.id, hint: starterHint(t), starter: t };
@@ -1258,7 +1258,7 @@ window.ObsCapture = (function () {
 
     /* The starter replaces the /token, or goes in at the caret. */
     function useStarter(starterId, range) {
-      var t = starterList(cid).find(function (x) {
+      var t = starterList().find(function (x) {
         return x.id === starterId;
       });
       if (!t) return;
