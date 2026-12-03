@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one-comment.js — the Teacher Comment edited where it prints, in
    One Report: click the comment, type, and the changes are tracked until
    they are saved to the Term Questionnaire or discarded. Unsaved changes

@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one-panel.js — One Report's panel: the Setup, who a change
    applies to, the parts on the report in print order (a switch each, drag
    the icon to reorder, options under the name), the Feedback Pages and Add

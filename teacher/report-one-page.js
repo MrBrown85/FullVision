@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one-page.js — what One Report's pages do on screen: Hide a part,
    leave a row off, rename a heading, edit the Teacher Comment where it
    prints, choose the assessments, reword the questions. Everything it
