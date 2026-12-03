@@ -8305,7 +8305,7 @@ window.CommentBank = (function () {
       var s = document.createElement('script');
       s.src = '/shared/comment-bank.js';
       s.onload = function () {
-        if (window.CommentPersonal && typeof CommentPersonal.install === 'function') CommentPersonal.install();
+        if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
         resolve(typeof COMMENT_BANK !== 'undefined');
       };
       s.onerror = function () {
