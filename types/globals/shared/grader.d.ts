@@ -20,7 +20,6 @@ declare var GraderWork: {
   classWorkCounts(...args: any[]): any;
   returnedThisWeek(...args: any[]): any;
   heldForRevision(...args: any[]): any;
-  workShownInClass(...args: any[]): any;
   quizConfirmPlan(...args: any[]): any;
 };
 interface Window {
