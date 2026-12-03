@@ -1,3 +1,4 @@
+// @ts-check
 /* The student's own page data, for shared/calc.js and shared/constants.js
    (docs/plans/student-page-build-plan.md, 1.9).
 
@@ -27,9 +28,17 @@
 var StudentData = (function () {
   'use strict';
 
-  var G = typeof window !== 'undefined' ? window : globalThis;
+  // The page the edge function sends, as fromServer reshapes it. Fields typed `any` hold lists and maps whose
+  // items fromServer builds field by field (groups, subjects, sections, categories, tags, assessments, rubrics,
+  // grades, classes): not typed item by item yet.
+  /** @typedef {{ overrides: Record<string, any>, nextSteps: Record<string, any>, rubricTags: Record<string, string[]>, gradeLevel: string, config: Record<string, any>, calcMethod: any, decayWeight: any, timezone: string, groups: any[], subjects: any[], sections: any[], categories: any[] }} StudentDataLearning */
+  /** @typedef {{ v: number, student: { id: string, firstName: string }, course: { id: string, name: string, block: string, gradingSystem: string, gradingScale: any }, learning: StudentDataLearning | null, tags: any, assessments: any[], rubrics: any[], grades: Record<string, any>, classes: any[] }} StudentDataPage */
+  var G = /** @type {Window & typeof globalThis} */ (typeof window !== 'undefined' ? window : globalThis);
+  /** @type {StudentDataPage | null} */
   var page = null;
+  /** @type {Record<string, any[]> | null} */
   var byStudent = null; // { student id: [score entries] }, as getScores gives the teacher's apps
+  /** @type {Record<string, string>} */
   var statuses = {}; // { 'student id:assessment id': status }, as getAssignmentStatuses does
 
   function str(v) {
@@ -199,7 +208,7 @@ var StudentData = (function () {
     var config = { show_my_learning: true };
     config.calcMethod = text(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
-    if (num(c.recent_score_limit) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
+    if (/** @type {number} */ (num(c.recent_score_limit)) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
     if (typeof c.round_percent === 'boolean') config.roundPercent = c.round_percent;
     config.levelOrder = c.level_order === 'asc' ? 'asc' : 'desc';
     if (obj(c.grading_scale)) config.gradingScale = c.grading_scale;
@@ -281,7 +290,7 @@ var StudentData = (function () {
     var so = obj(l.section_overrides) || {};
     Object.keys(so).forEach(function (id) {
       var o = obj(so[id]);
-      if (o && num(o.level) > 0) overrides[id] = { level: num(o.level), date: text(o.date) };
+      if (o && /** @type {number} */ (num(o.level)) > 0) overrides[id] = { level: num(o.level), date: text(o.date) };
     });
     var steps = {};
     var ns = obj(l.next_steps) || {};
@@ -381,7 +390,7 @@ var StudentData = (function () {
     if (!p) return {};
     var list = [];
     p.assessments.forEach(function (a) {
-      var grade = p.grades[a.id];
+      var grade = /** @type {StudentDataPage} */ (p).grades[a.id];
       if (grade) Array.prototype.push.apply(list, entriesFrom(a, grade, p));
     });
     byStudent = {};
@@ -404,7 +413,8 @@ var StudentData = (function () {
     // A rubric that scores competencies as a whole names them, as the teacher's rubrics do (tagIds).
     if (learning) {
       rubrics.forEach(function (r) {
-        if (learning.rubricTags[r.id]) r.tagIds = learning.rubricTags[r.id].slice();
+        if (/** @type {StudentDataLearning} */ (learning).rubricTags[r.id])
+          r.tagIds = /** @type {StudentDataLearning} */ (learning).rubricTags[r.id].slice();
       });
     }
     var assessments = [];
@@ -488,7 +498,7 @@ var StudentData = (function () {
     var cur = page;
     if (!cur) return;
     cur.assessments.forEach(function (a) {
-      if (a.status) statuses[cur.student.id + ':' + a.id] = a.status;
+      if (a.status) statuses[/** @type {StudentDataPage} */ (cur).student.id + ':' + a.id] = a.status;
     });
     G.COURSES[cur.course.id] = {
       id: cur.course.id,
@@ -604,6 +614,7 @@ var StudentData = (function () {
     },
     nextStepOf: function (comps) {
       var strong = strongestOf(comps);
+      /** @type {{ level: number } | null} */
       var low = null;
       (comps || []).forEach(function (c) {
         if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
@@ -728,7 +739,7 @@ var StudentData = (function () {
           .reduce(function (o, x) {
             o[x.type] = x.value;
             return o;
-          }, {});
+          }, /** @type {Record<string, string>} */ ({}));
         if (parts.year && parts.month && parts.day) return parts.year + '-' + parts.month + '-' + parts.day;
       } catch (e) {
         /* an unknown time zone: the device's own day below */
