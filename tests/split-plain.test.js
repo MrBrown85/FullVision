@@ -494,9 +494,10 @@ describe('the proof from git: the commit, not the working tree (rule 8), and a r
   const RANGE = [[lineOf('function format'), lineOf("return 'n='") + 1]];
 
   /* A repo at the base, then the cut committed on a branch. */
-  function cutRepo({ sw = null } = {}) {
+  function cutRepo({ sw = null, extra = {} } = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-plain-'));
     g(dir, 'init', '-q', '-b', 'main');
+    for (const [f, t] of Object.entries(extra)) write(dir, f, t);
     write(dir, MAIN, SRC);
     write(dir, 'shared/early.js', 'var early = 1;\n');
     write(dir, 'shared/late.js', 'var late = 2;\n');
@@ -585,21 +586,86 @@ describe('the proof from git: the commit, not the working tree (rule 8), and a r
       expect(textOf(r)).toMatch(/rule 8: main is not an ancestor of HEAD/);
     }));
 
-  it('fails on another file a page loads that changed, and lists the rest as not covered', () =>
+  it('fails on another file a page loads that changed, and on any file off the named list', () =>
     inRepo(dir => {
       more(dir, { 'shared/early.js': 'var early = 3;\n', 'docs/notes.md': 'x\n', 'tests/x.test.js': '// t\n' });
-      const r = proveFromGit(dir, 'main', MAIN, PIECE);
-      expect(textOf(r)).toMatch(/rule 7: shared\/early\.js changed between the base and HEAD, and a page loads it/);
-      expect(r.notCovered).toEqual(['docs/notes.md', 'tests/x.test.js']);
+      const t = textOf(proveFromGit(dir, 'main', MAIN, PIECE));
+      expect(t).toMatch(/rule 7: shared\/early\.js changed between the base and HEAD, and a page loads it/);
+      expect(t).toMatch(/rule 7: docs\/notes\.md changed: a split changes only/);
+      expect(t).toMatch(/rule 7: tests\/x\.test\.js changed: a split changes only/);
     }));
 
-  it('says when it proves several commits as a whole', () =>
+  it('fails on a page-loaded file under tests/ before the tests allowance (g3)', () =>
+    inRepo(
+      dir => {
+        more(dir, { 'tests/rate.js': 'var RATE = 2;\n' });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+          /rule 7: tests\/rate\.js changed between the base and HEAD, and a page loads it/,
+        );
+      },
+      {
+        extra: { 'tests/rate.js': 'var RATE = 1;\n', 'teacher/other.html': '<script src="/tests/rate.js"></script>\n' },
+      },
+    ));
+
+  it('fails when the split tools or the workflows change in the same range (g1)', () =>
     inRepo(dir => {
-      more(dir, { 'docs/notes.md': 'x\n' });
-      const r = proveFromGit(dir, 'main', MAIN, PIECE);
-      expect(r.ok).toBe(true);
-      expect(proofReport(r, MAIN, PIECE).text).toMatch(/as a whole \(2 commits\)/);
+      more(dir, { 'scripts/split/plain.mjs': '// loosened\n', '.github/workflows/ci.yml': 'x: 1\n' });
+      const t = textOf(proveFromGit(dir, 'main', MAIN, PIECE));
+      expect(t).toMatch(/rule 7: scripts\/split\/plain\.mjs changed: the split tools and the workflows never change/);
+      expect(t).toMatch(/rule 7: \.github\/workflows\/ci\.yml changed: the split tools/);
     }));
+
+  it('allows the size baselines, and the guard lists gaining only the new file', () =>
+    inRepo(
+      dir => {
+        more(dir, {
+          'tests/size-baseline/shared/main.js.json': '{"lines":10}\n',
+          'tests/grader-guard.test.js': "const FILES = [\n  'shared/main.js',\n  'shared/main-piece.js',\n];\n",
+        });
+        const r = proveFromGit(dir, 'main', MAIN, PIECE);
+        expect(textOf(r)).toBe('');
+        expect(proofReport(r, MAIN, PIECE).text).toMatch(/as a whole \(2 commits\)/);
+        more(dir, {
+          'tests/grader-guard.test.js':
+            "const FILES = [\n  'shared/main.js',\n  'shared/main-piece.js',\n  'shared/other.js',\n];\n",
+        });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+          /rule 7: tests\/grader-guard\.test\.js changed in more than naming shared\/main-piece\.js/,
+        );
+      },
+      {
+        extra: {
+          'tests/size-baseline/shared/main.js.json': '{"lines":20}\n',
+          'tests/grader-guard.test.js': "const FILES = [\n  'shared/main.js',\n];\n",
+        },
+      },
+    ));
+
+  it('a test that reads the main file by path may be pointed at the new file; more needs a commit naming it', () =>
+    inRepo(
+      dir => {
+        more(dir, {
+          'tests/reads-main.test.js': "const KEYS = {\n  'shared/main-piece.js: format': {\n    how: 'x',\n  },\n};\n",
+        });
+        const r = proveFromGit(dir, 'main', MAIN, PIECE);
+        expect(textOf(r)).toBe('');
+        expect(r.repointedChecked).toEqual(['tests/reads-main.test.js']);
+        more(dir, {
+          'tests/reads-main.test.js': "const KEYS = {\n  'shared/main-piece.js: format': {\n    how: 'y',\n  },\n};\n",
+        });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+          /rule 7: tests\/reads-main\.test\.js reads shared\/main\.js by path and changed in more than its paths/,
+        );
+        g(dir, 'commit', '-q', '--allow-empty', '-m', 'note\n\nSplit-tests-repointed: tests/reads-main.test.js');
+        const r2 = proveFromGit(dir, 'main', MAIN, PIECE);
+        expect(textOf(r2)).toBe('');
+        expect(proofReport(r2, MAIN, PIECE).text).toMatch(
+          /Repointed tests, for a person to review .*tests\/reads-main\.test\.js/,
+        );
+      },
+      { extra: { 'tests/reads-main.test.js': "const KEYS = { 'shared/main.js: format': { how: 'x' } };\n" } },
+    ));
 
   it('fails on a file outside the tests that builds a script element and names the main file', () =>
     inRepo(dir => {
@@ -610,53 +676,115 @@ describe('the proof from git: the commit, not the working tree (rule 8), and a r
     }));
 
   it('checks that tests/setup.js loads the new file on the proven side, and lists other test loaders', () =>
+    inRepo(
+      dir => {
+        more(dir, { 'tests/setup.js': "const FILES = ['shared/main-piece.js', 'shared/main.js'];\n" });
+        const r = proveFromGit(dir, 'main', MAIN, PIECE);
+        expect(textOf(r)).toMatch(
+          /rule 7: tests\/setup\.js loads shared\/main-piece\.js on the wrong side of shared\/main\.js/,
+        );
+        expect(r.testLoaders).toEqual(['tests/other.test.js']);
+        more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js', 'shared/main-piece.js'];\n" });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toBe('');
+        more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js'];\n" });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+          /rule 7: tests\/setup\.js loads shared\/main\.js and not shared\/main-piece\.js/,
+        );
+      },
+      {
+        extra: {
+          'tests/setup.js': "const FILES = ['shared/main.js'];\n",
+          'tests/other.test.js': "load('shared/main.js');\n",
+        },
+      },
+    ));
+
+  /* CI: what GitHub checks out is a merge whose first parent is main. */
+  const mergeInto = (dir, msg = 'Merge pull request #1') => {
+    g(dir, 'checkout', '-q', 'main');
+    g(dir, 'merge', '-q', '--no-ff', '-m', msg, 'work');
+  };
+
+  it('CI: finds the split from the diff and fails without a Split-proof line', () =>
     inRepo(dir => {
-      more(dir, {
-        'tests/setup.js': "const FILES = ['shared/main-piece.js', 'shared/main.js'];\n",
-        'tests/other.test.js': "load('shared/main.js');\n",
-      });
-      const r = proveFromGit(dir, 'main', MAIN, PIECE);
-      expect(textOf(r)).toMatch(
-        /rule 7: tests\/setup\.js loads shared\/main-piece\.js on the wrong side of shared\/main\.js/,
-      );
-      expect(r.testLoaders).toEqual(['tests/other.test.js']);
-      more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js', 'shared/main-piece.js'];\n" });
-      expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toBe('');
-      more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js'];\n" });
-      expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
-        /rule 7: tests\/setup\.js loads shared\/main\.js and not shared\/main-piece\.js/,
-      );
+      mergeInto(dir);
+      const out = ciProof(dir);
+      expect(out.ok).toBe(false);
+      expect(out.text).toMatch(/shared\/main-piece\.js is split out of shared\/main\.js, and no commit says/);
     }));
 
-  it('CI: skips a commit with no Split-proof line, and proves one that has it, against HEAD^1', () =>
+  it('CI: proves a split named on any commit in the range, not only the head', () =>
     inRepo(dir => {
-      expect(ciProof(dir, ['HEAD'])).toEqual({
-        ok: true,
-        text: 'No Split-proof line in the commit message: not a split, nothing to prove.',
-      });
-      g(dir, 'checkout', '-q', 'main');
+      g(dir, 'commit', '-q', '--amend', '-m', 'cut\n\nSplit-proof: shared/main.js -> shared/main-piece.js');
+      more(dir, { 'tests/size-baseline/x.json': '{}\n' }, 'format');
+      mergeInto(dir);
+      const out = ciProof(dir);
+      expect(out.text).toMatch(/^PROVED/);
+      expect(out.ok).toBe(true);
+    }));
+
+  it('CI: a line for a split the diff does not show fails', () =>
+    inRepo(dir => {
       g(
         dir,
-        'merge',
+        'commit',
         '-q',
-        '--no-ff',
+        '--amend',
         '-m',
-        'Merge work\n\nSplit-proof: shared/main.js -> shared/main-piece.js',
-        'work',
+        'cut\n\nSplit-proof: shared/main.js -> shared/main-piece.js\nSplit-proof: shared/main.js -> shared/other.js',
       );
-      const out = ciProof(dir, ['HEAD']);
-      expect(out.ok).toBe(true);
-      expect(out.text).toMatch(/^PROVED/);
+      mergeInto(dir);
+      const out = ciProof(dir);
+      expect(out.ok).toBe(false);
+      expect(out.text).toMatch(
+        /names the split shared\/main\.js -> shared\/other\.js, and the diff shows no such split/,
+      );
     }));
 
-  it('CI: a Split-proof line on a broken cut fails', () =>
+  for (const line of [
+    'Split-proof: shared/main.js → shared/main-piece.js',
+    'split-proof: shared/main.js -> shared/main-piece.js',
+    'Split-proof : shared/main.js -> shared/main-piece.js',
+    '- Split-proof: shared/main.js -> shared/main-piece.js',
+  ])
+    it(`CI: a line that looks like Split-proof and does not parse fails: ${line}`, () =>
+      inRepo(dir => {
+        g(dir, 'commit', '-q', '--amend', '-m', `cut\n\nSplit-proof: shared/main.js -> shared/main-piece.js\n${line}`);
+        mergeInto(dir);
+        const out = ciProof(dir);
+        expect(out.ok).toBe(false);
+        expect(out.text).toMatch(/looks like a Split-proof line and does not parse/);
+      }));
+
+  it('CI: a broken cut fails even with its line', () =>
     inRepo(dir => {
-      more(dir, { [PIECE]: fs.readFileSync(path.join(dir, PIECE), 'utf8').replace("'n='", "'n: '") });
-      g(dir, 'checkout', '-q', 'main');
-      g(dir, 'merge', '-q', '--no-ff', '-m', 'Merge\n\nSplit-proof: shared/main.js -> shared/main-piece.js', 'work');
-      const out = ciProof(dir, ['HEAD']);
+      more(
+        dir,
+        { [PIECE]: fs.readFileSync(path.join(dir, PIECE), 'utf8').replace("'n='", "'n: '") },
+        'cut\n\nSplit-proof: shared/main.js -> shared/main-piece.js',
+      );
+      mergeInto(dir);
+      const out = ciProof(dir);
       expect(out.ok).toBe(false);
-      expect(out.text).toMatch(/^NOT PROVED/);
+      expect(out.text).toMatch(/NOT PROVED/);
+    }));
+
+  it('CI: a pull request that is not a split passes', () =>
+    inRepo(dir => {
+      g(dir, 'checkout', '-q', '-b', 'plain', 'main');
+      more(dir, { 'shared/new-feature.js': 'function brandNew() {}\n', 'docs/notes.md': 'x\n' });
+      write(
+        dir,
+        'teacher/app.html',
+        PAGE.replace(
+          '<script src="/shared/late.js">',
+          '<script src="/shared/new-feature.js"></script>\n    <script src="/shared/late.js">',
+        ),
+      );
+      g(dir, 'commit', '-qam', 'feature');
+      g(dir, 'checkout', '-q', 'main');
+      g(dir, 'merge', '-q', '--no-ff', '-m', 'Merge', 'plain');
+      expect(ciProof(dir)).toMatchObject({ ok: true, text: expect.stringMatching(/^Not a split/) });
     }));
 });
 
@@ -707,6 +835,10 @@ describe('the review fixtures: each cut changes what a browser does, and the pro
     ['f18_empty_comment', /rule 4: .*early\.js/],
     ['f25_earlier_calls_back', /rule 2: .*runHook/],
     ['f26_listener_this', /this/],
+    ['g1_lazy_and_tool', /rule 7: lazy\.js changed[\s\S]*scripts\/split\/plain\.mjs changed: the split tools/],
+    ['g2_handler', /rule 7: code that loads before the pair mentions helper/],
+    ['g2_control', /rule 7: code that loads before the pair mentions report/],
+    ['g3_tests_dir_script', /rule 7: tests\/rate\.js changed between the base and HEAD, and a page loads it/],
   ];
   for (const [name, why] of cases) {
     it(`${name}: NOT PROVED`, async () => {
@@ -727,10 +859,12 @@ describe('the tag reader and the CI line', () => {
     ).toEqual(['a.js']);
   });
   it('reads Split-proof lines', () => {
-    expect(splitLines('Cut\n\nSplit-proof: shared/data.js -> shared/data-x.js\nCo-Authored-By: x')).toEqual([
-      ['shared/data.js', 'shared/data-x.js'],
-    ]);
-    expect(splitLines('Split-proof shared/data.js')).toEqual([]);
+    expect(splitLines('Cut\n\nSplit-proof: shared/data.js -> shared/data-x.js\nCo-Authored-By: x')).toEqual({
+      pairs: [['shared/data.js', 'shared/data-x.js']],
+      bad: [],
+    });
+    expect(splitLines('Split-proof shared/data.js').bad).toEqual(['Split-proof shared/data.js']);
+    expect(splitLines('A split proof of x').bad).toEqual([]);
   });
 });
 

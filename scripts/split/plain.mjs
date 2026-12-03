@@ -23,10 +23,14 @@
 // HEAD, and base..HEAD is proved as a whole: the report says how many commits
 // that is. PROVED means: each page at HEAD behaves as it would with S in the
 // two files' place. The only changes allowed between the base and HEAD are
-// the main file, the new file, each page's one tag and the tests; any other
-// changed file a page loads or the proof reads is refused, and the rest are
-// listed as not covered. CI re-runs it (scripts/split/ci-proof.mjs) when the
-// head commit says `Split-proof: <main file> -> <new file>`.
+// the main file, the new file, each page's one tag, tests/setup*.js,
+// tests/size-baseline/**, and the guard tests' file lists gaining only the new
+// file; a test that reads the main file by path may change only when a commit
+// names it (`Split-tests-repointed: <files>`), for a person to review. Any
+// other changed file is refused, and so is any change under scripts/split/ or
+// .github/: the proof cannot loosen itself in the pull request it judges. CI
+// (scripts/split/ci-proof.mjs) finds every split in a merge's diff and runs
+// this on each.
 //
 // Statements are sorted into three kinds:
 //   D  a function declaration, a `var` with no value, an empty statement.
@@ -935,7 +939,7 @@ export function mentions(src) {
   return words;
 }
 
-function topNames(src, file) {
+export function topNames(src, file) {
   const out = new Map();
   try {
     const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true });
@@ -1072,11 +1076,18 @@ function declarationsOnly(src, file) {
   }
   if (info.problems.length || info.prologue.length) return null;
   const declared = new Set(info.stmts.flatMap(st => [...st.declares]));
+  /* A top-level name that is one of the window's own properties (onmessage,
+     name …) runs the window's setter: giving it a function sets a handler
+     that can run in the gap, so the script's words count after all. */
+  if ([...declared].some(n => WINDOW_OWN.has(n) || /^on/i.test(n))) return null;
   classify(info, info.writtenNames, declared);
   return info.stmts.every(st => st.kind === 'D' || st.kind === 'P') ? info.stmts : null;
 }
 
 /* Files that must name the new file wherever they name the main one. */
+/* Guard tests whose lists may name the new file (onlyRepointed), and nothing else. */
+const GUARD_LISTS = new Set(['tests/grader-guard.test.js', 'tests/scores-memory-guard.test.js']);
+
 export const ALSO_NAMES = /^(sw\.js|netlify\.toml|_headers|netlify\/edge-functions\/.+\.(?:js|ts))$/;
 
 /** Does `text` name `file` outside comments? */
@@ -1252,18 +1263,101 @@ export function proveFromGit(cwd, ref, mainFile, pieceFile) {
   if (dirty.length)
     fail(8, `the working tree differs from HEAD in ${dirty.map(d => d.slice(3)).join(', ')}; commit first`);
 
-  /* Every other changed file: a page's file, or one the proof read, fails;
-     a test file is allowed; the rest is listed as not covered. */
+  /* Every other changed file. A split changes only a short named list:
+     the main file, the new file, each page's one tag (checked above),
+     tests/setup*.js (checked above), tests/size-baseline/**, and the two
+     guard tests' file lists, with only lines naming the new file added. A
+     test that reads the main file by path may be pointed at the new file
+     only when a commit says so (`Split-tests-repointed: <files>`); a person
+     reviews it. The split tools and the workflows never change in a split:
+     the proof cannot loosen itself in the pull request it judges. */
   const pageFiles = new Set(pages.map(pg => pg.file));
+  const messages = git(cwd, ['log', '--format=%B', `${base}..${head}`]);
+  const repointed = new Set(
+    [...messages.matchAll(/^Split-tests-repointed:\s*(.+)$/gm)].flatMap(m => m[1].split(/[\s,]+/).filter(Boolean)),
+  );
   const notCovered = [];
+  const repointedChecked = [];
   for (const f of git(cwd, ['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean)) {
     if (f === mainFile || f === pieceFile || pageFiles.has(f)) continue;
-    if (TEST_FILE.test(f)) notCovered.push(f);
-    else if (pageLoads.has(f) || readFiles.has(f))
-      fail(7, `${f} changed between the base and HEAD, and a page loads it or the proof reads it`);
-    else notCovered.push(f);
+    if (/^scripts\/split\//.test(f) || /^\.github\//.test(f)) {
+      fail(7, `${f} changed: the split tools and the workflows never change in the pull request that splits`);
+      continue;
+    }
+    if (pageLoads.has(f) || readFiles.has(f)) {
+      if (!/^tests\/setup[^/]*\.js$/.test(f))
+        fail(7, `${f} changed between the base and HEAD, and a page loads it or the proof reads it`);
+      continue;
+    }
+    if (/^tests\/setup[^/]*\.js$/.test(f) || /^tests\/size-baseline\//.test(f)) continue;
+    const was = show(base, f);
+    const now = show(head, f);
+    if (GUARD_LISTS.has(f)) {
+      if (!onlyRepointed(was, now, mainFile, pieceFile))
+        fail(
+          7,
+          `${f} changed in more than naming ${pieceFile}: only strings naming it may be added, or ${mainFile} turned into it`,
+        );
+      continue;
+    }
+    if (TEST_FILE.test(f) && was !== null && listsFile(f, was, mainFile)) {
+      if (onlyRepointed(was, now, mainFile, pieceFile)) repointedChecked.push(f);
+      else if (repointed.has(f)) notCovered.push(f);
+      else
+        fail(
+          7,
+          `${f} reads ${mainFile} by path and changed in more than its paths: name it in a commit line \`Split-tests-repointed: ${f}\` for a person to review`,
+        );
+      continue;
+    }
+    fail(7, `${f} changed: a split changes only the main file, the new file, the pages' tag and the listed test files`);
   }
-  return { ...r, base, head, commits, notCovered, testLoaders, checkedLists: listed };
+  return { ...r, base, head, commits, notCovered, repointedChecked, testLoaders, checkedLists: listed };
+}
+
+/* Did a test file change only by naming the new file? Token by token (comments
+   and spacing aside): a string may turn `main` into `piece` within it, a
+   string naming `piece` may be added (with its comma), and a comma may be
+   added before a closing bracket (a formatter wrapping a line). */
+export function onlyRepointed(before, after, main, piece) {
+  if (before === null || after === null) return false;
+  const toks = text => {
+    try {
+      return [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })].map(
+        t => ({
+          label: t.type.label,
+          value: t.value === undefined ? t.type.label : String(t.value),
+        }),
+      );
+    } catch {
+      return null;
+    }
+  };
+  const a = toks(before);
+  const b = toks(after);
+  if (!a || !b) return false;
+  const isStr = t => t.label === 'string' || t.label === 'template';
+  const names = t => isStr(t) && t.value.includes(piece);
+  const closes = t => t && ['}', ']', ')', 'eof'].includes(t.label);
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    const x = a[i];
+    const y = b[j];
+    if (x && y && x.label === y.label && x.value === y.value) {
+      i++;
+      j++;
+    } else if (x && y && isStr(x) && isStr(y) && y.value === x.value.split(main).join(piece) && y.value !== x.value) {
+      i++;
+      j++;
+    } else if (y && names(y)) {
+      j++;
+      if (b[j] && b[j].label === ',') j++;
+    } else if (y && y.label === ',' && closes(b[j + 1]) && !(x && x.label === ',')) {
+      j++;
+    } else return false;
+  }
+  return true;
 }
 
 /* Where strings naming `file` (or ending in /its name) start in a script. */
@@ -1287,7 +1381,9 @@ export function proofReport(r, file, piece) {
   const problems = [...r.common, ...(r.sides && r.side ? r.sides[r.side] : [])];
   const tail = [];
   if (r.notCovered && r.notCovered.length)
-    tail.push(`Not covered by this proof (changed, and no page loads them): ${r.notCovered.join(', ')}`);
+    tail.push(`Repointed tests, for a person to review (Split-tests-repointed): ${r.notCovered.join(', ')}`);
+  if (r.repointedChecked && r.repointedChecked.length)
+    tail.push(`Tests pointed at ${piece} (checked: only paths changed): ${r.repointedChecked.join(', ')}`);
   if (r.testLoaders && r.testLoaders.length)
     tail.push(`Not covered (they read ${file} by path; their own tests run them): ${r.testLoaders.join(', ')}`);
   if (r.ok) {
