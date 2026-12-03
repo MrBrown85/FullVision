@@ -612,7 +612,7 @@ window.PageReports = (function () {
         const match = href.match(/id=([^&]+)/);
         row.classList.toggle(
           'selected',
-          !!match && /** @type {string[]} */ (pageState.selectedStudentIds).includes(match[1]),
+          /** @type {boolean} */ (match && /** @type {string[]} */ (pageState.selectedStudentIds).includes(match[1])),
         );
       });
     } else {
