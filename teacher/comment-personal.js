@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-personal.js — the teacher's own comment sentences (plan PR 10,
    "The personal bank"; migrations/20261031_comment_template.sql).
 
@@ -931,7 +932,7 @@ window.PersonalBank = (function () {
     names.sort(function (a, b) {
       return b.length - a.length;
     });
-    var p = null;
+    var p = /** @type {{ subj: string, obj: string, poss: string, refl: string } | null} */ (null);
     if (f && f.pronounsOnFile && f.pronouns) p = f.pronouns;
     else {
       var t = String(text || '');
@@ -947,7 +948,7 @@ window.PersonalBank = (function () {
     // {strengths} fills with the strongest competencies' skills (the plan's
     // part 3), but the teacher may have named the competency itself; its
     // label is slotted the same way, from the facts behind the slot.
-    var labels = { strengths: [] };
+    var labels = { strengths: /** @type {string[]} */ ([]) };
     ((ctx && ctx._facts && ctx._facts.strengths) || []).forEach(function (key) {
       var c = ((f && f.comps) || []).find(function (x) {
         return 'comp:' + x.id === key;
@@ -1151,7 +1152,15 @@ window.PersonalBank = (function () {
     text = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
-    var out = { text: text, template: null, chips: [], preview: '', offered: '', advice: [], blocked: '' };
+    var out = {
+      text: text,
+      template: /** @type {{ text: string, slots: any[], condition: any } | null} */ (null),
+      chips: /** @type {any[]} */ ([]),
+      preview: '',
+      offered: '',
+      advice: /** @type {string[]} */ ([]),
+      blocked: '',
+    };
     if (!text) return out;
     var hit = _privateHit(text);
     if (hit) out.blocked = _q(hit) + ' is a health or designation word; a bank sentence cannot hold one.';
@@ -1297,6 +1306,7 @@ window.PersonalBank = (function () {
 
   /* ── The bank: device copy, server, COMMENT_BANK ───────────────────── */
 
+  /** @type {any[] | null} */
   var _list = null;
   function list() {
     if (!_list) {
@@ -1353,7 +1363,7 @@ window.PersonalBank = (function () {
     return s;
   }
   function sentences() {
-    return list().map(toSentence).filter(Boolean);
+    return /** @type {NonNullable<ReturnType<typeof toSentence>>[]} */ (list().map(toSentence).filter(Boolean));
   }
   function count() {
     return sentences().length;
@@ -1374,7 +1384,7 @@ window.PersonalBank = (function () {
      the server has not confirmed yet (no server id) stays in front. A
      failed read keeps the device copy. Resolves true when the bank
      changed. */
-  var _loaded = null;
+  var _loaded = /** @type {Promise<boolean> | null} */ (null);
   function load(force) {
     install();
     if (_loaded && !force) return _loaded;
@@ -1633,7 +1643,9 @@ window.PersonalBank = (function () {
   /* ── The sheet ─────────────────────────────────────────────────────── */
 
   var SHEET_ID = 'tq-bank-overlay';
-  var _sheet = null; // { cid, termId, order, course, total }
+  var _sheet = /** @type {{ cid: string, termId: string, order: any[], course: string, total: number } | null} */ (
+    null
+  );
   var _shownNow = {};
 
   function isOpen() {
@@ -1666,7 +1678,7 @@ window.PersonalBank = (function () {
 
   // html-safe: course, counts, tally and left-out sentences esc()'d or numbers; cards from _cardHtml
   function _sheetHtml() {
-    var b = _sheet;
+    var b = /** @type {NonNullable<typeof _sheet>} */ (_sheet); // set by sheetHtml() before it draws
     var r = review(b.cid, b.termId, b.order);
     var shown = r.pending.slice(0, SHOWN);
     var left = r.left.length
@@ -1753,7 +1765,11 @@ window.PersonalBank = (function () {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'tq-bank-title');
     overlay.addEventListener('click', function (e) {
-      var btn = e.target && e.target.closest && e.target.closest('[data-bank]');
+      var btn = /** @type {HTMLElement | null} */ (
+        e.target &&
+          /** @type {Element} */ (e.target).closest &&
+          /** @type {Element} */ (e.target).closest('[data-bank]')
+      );
       if (btn) _act(btn.dataset.bank, btn.dataset.key);
     });
     overlay.addEventListener('keydown', function (e) {

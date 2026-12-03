@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-bank.js — the Term Questionnaire's Comment Bank engine (DECISIONS
    14, docs/questionnaire-plan.md). The teacher writes the comment; the bank
    (shared/comment-bank.js) offers wording in BC's four parts, each sentence
@@ -2641,7 +2642,7 @@ window.CommentBank = (function () {
       })
       .filter(Boolean)
       .sort(function (a, b) {
-        return b.c - a.c;
+        return /** @type {{ c: number }} */ (b).c - /** @type {{ c: number }} */ (a).c;
       });
 
     var overall = getOverallProficiency(cid, sid);
@@ -2968,7 +2969,9 @@ window.CommentBank = (function () {
     var d = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
     var date = typeof parseLocalDate === 'function' ? parseLocalDate(d) : new Date(d + 'T00:00:00');
-    return isNaN(date) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (date)))
+      ? ''
+      : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   }
 
   /* The school year a deadline is picked in: the class's first reporting
@@ -3240,7 +3243,7 @@ window.CommentBank = (function () {
      tag both read it. */
   function nextStepOf(comps) {
     var strong = strongestOf(comps);
-    var low = null;
+    var low = /** @type {Record<string, any> | null} */ (null);
     (comps || []).forEach(function (c) {
       if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
       // Never a sensitive set's competency (Colin, Nov 4): the next one.
@@ -3256,7 +3259,16 @@ window.CommentBank = (function () {
   function nextSkillOf(f) {
     var c = nextStepOf(f.comps);
     var sk = skillFor(f, c);
-    return sk ? { comp: c, key: sk.key, name: sk.name, skill: sk.skill, steps: sk.steps || null } : null;
+    // skillFor returns null for a null step, so c is set here
+    return sk
+      ? {
+          comp: /** @type {NonNullable<typeof c>} */ (c),
+          key: sk.key,
+          name: sk.name,
+          skill: sk.skill,
+          steps: sk.steps || null,
+        }
+      : null;
   }
 
   /* The next step at the student's level (Colin, 2026-11-02): for a bank
@@ -3347,7 +3359,7 @@ window.CommentBank = (function () {
   function progressOf(f) {
     if (!f.standing) return null;
     var next = nextSkillOf(f);
-    var pick = null;
+    var pick = /** @type {{ comp: any, key: any, from: any, to: any, skill: any, gain: number } | null} */ (null);
     (f.comps || []).forEach(function (c) {
       var sk = c.bankId ? skillFor(f, c) : null;
       var e = sk ? { key: sk.key, phrase: sk.skill } : null;
@@ -3392,7 +3404,7 @@ window.CommentBank = (function () {
         if (x) taken[x.key] = true;
       });
     var strong = strengthSkills(f)[0];
-    var pick = null;
+    var pick = /** @type {{ comp: any, key: any, skill?: any, label?: any } | null} */ (null);
     var pickV = 0;
     (f.comps || []).forEach(function (c) {
       var sc = (c.scores || []).find(function (x) {
@@ -3508,7 +3520,7 @@ window.CommentBank = (function () {
     var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
     var hi = highestFallbackOf(f);
     var piece = _pieceSkill(f);
-    var pick = null;
+    var pick = /** @type {Record<string, any> | null} */ (null);
     (f.comps || []).forEach(function (c) {
       if (!(roundLevel(c.level) >= 3) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
       var named = _namedComp(f, c);
@@ -3674,7 +3686,7 @@ window.CommentBank = (function () {
       if (
         !sk ||
         out.some(function (x) {
-          return x.key === sk.key;
+          return x.key === /** @type {{ key: any }} */ (sk).key;
         })
       )
         return;
@@ -3777,7 +3789,7 @@ window.CommentBank = (function () {
       if (
         !sk ||
         out.some(function (x) {
-          return x.key === sk.key;
+          return x.key === /** @type {{ key: any }} */ (sk).key;
         })
       )
         return;
@@ -3848,7 +3860,7 @@ window.CommentBank = (function () {
         !sk ||
         (next && next.key === sk.key) ||
         out.some(function (x) {
-          return x.key === sk.key;
+          return x.key === /** @type {{ key: any }} */ (sk).key;
         })
       )
         return;
@@ -3987,7 +3999,7 @@ window.CommentBank = (function () {
     // it looks like in the work, whatever its phrase's length).
     var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
     var piece = _pieceSkill(f);
-    var pick = null;
+    var pick = /** @type {Record<string, any> | null} */ (null);
     (f.comps || []).forEach(function (c) {
       if (!ok(c) || c === step || (piece && piece.comp === c)) return;
       if (!pick || tenths(c.level) > tenths(pick.level)) pick = c;
@@ -4020,7 +4032,7 @@ window.CommentBank = (function () {
             setComp: label,
             specific: 1,
             browse: only || !strong || strong !== c,
-            src: 'set ' + e.key,
+            src: 'set ' + /** @type {{ key: string }} */ (e).key,
           });
         });
       var lv = _setLevel(c);
@@ -4093,7 +4105,8 @@ window.CommentBank = (function () {
     // What rose: only competencies past the "improved" gate (improvedComp),
     // the biggest change first.
     var rises = f.comps.filter(improvedComp).sort(function (a, b) {
-      return riseOf(b) - riseOf(a);
+      // improvedComp passed, so each has a trend
+      return /** @type {number} */ (riseOf(b)) - /** @type {number} */ (riseOf(a));
     });
     var drops = withLevels.filter(function (c) {
       return tenths(c.now) < tenths(c.start);
@@ -4957,7 +4970,7 @@ window.CommentBank = (function () {
       .filter(function (w) {
         return /[a-z]{2}/i.test(w);
       });
-    var re = null;
+    var re = /** @type {RegExp | null} */ (null);
     var lits = [];
     if (fixed.length >= 4) {
       var src = String(s.text)
@@ -5061,7 +5074,7 @@ window.CommentBank = (function () {
     var out = {};
     a.keys.forEach(function (k, i) {
       if (PRONOUN_SLOTS[k] || k in out) return;
-      out[k] = hit[i + 1];
+      out[k] = /** @type {RegExpMatchArray} */ (hit)[i + 1];
     });
     return out;
   }
@@ -5603,7 +5616,7 @@ window.CommentBank = (function () {
      DRAFT_STEPS order. */
   function stepOf(s) {
     var st = DRAFT_STEPS.find(function (x) {
-      return !!s && !x.line && x.part === s.part && x.groups.indexOf(s.group) >= 0;
+      return !!s && !x.line && x.part === s.part && /** @type {string[]} */ (x.groups).indexOf(s.group) >= 0;
     });
     return st ? st.key : null;
   }
@@ -6627,9 +6640,11 @@ window.CommentBank = (function () {
     var path = ctx && ctx._path;
     var list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
     var parts = list.map(function (p) {
-      var step = DRAFT_STEPS.find(function (x) {
-        return x.key === p[0];
-      });
+      var step = /** @type {{ part: string, groups: string[] }} */ (
+        DRAFT_STEPS.find(function (x) {
+          return x.key === p[0];
+        })
+      );
       var s = bank.sentences.find(function (x) {
         return x.part === step.part && step.groups.indexOf(x.group) >= 0 && fits(x, ctx);
       });
@@ -6768,7 +6783,7 @@ window.CommentBank = (function () {
       };
       var all = {};
       var students = 0;
-      var worst = null;
+      var worst = /** @type {{ sentences: any, students: any } | null} */ (null);
       pools.forEach(function (p, i) {
         if (!p) return;
         students++;
@@ -6874,7 +6889,7 @@ window.CommentBank = (function () {
     return out;
   }
   function _gradeSentences(bank) {
-    var step = DRAFT_STEPS[0];
+    var step = /** @type {{ part: string, groups: string[] }} */ (DRAFT_STEPS[0]);
     // With the grade frames as worded before Nov 4 (COMMENT_BANK.retired),
     // so a saved comment that holds one still has its grade sentence set
     // aside.
@@ -7577,10 +7592,10 @@ window.CommentBank = (function () {
         if (_has(pv, slot)) checks.push(!!pv.values[slot] && pv.values[slot] === _quote(f.voice[said[slot]]));
       });
       var conf = f.confidence || [];
-      [
+      /** @type {[string, number][]} */ ([
         ['selfStrong', 1],
         ['selfLow', -1],
-      ].forEach(function (pair) {
+      ]).forEach(function (pair) {
         if (!_has(pv, pair[0])) return;
         var e = _byId(conf, _ids(pv, pair[0], 'confidence')[0]);
         checks.push(
@@ -8218,7 +8233,7 @@ window.CommentBank = (function () {
       byId[s.id] = s;
     });
     var at = {};
-    var d = { sentences: [], provenance: [] };
+    var d = { sentences: /** @type {any[]} */ ([]), provenance: /** @type {any[]} */ ([]) };
     list.forEach(function (x, i) {
       var s = byId[x.id];
       var check = !!s && !x.edited && !x.kept && !x.class_line && !!x.values;
