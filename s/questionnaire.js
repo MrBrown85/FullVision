@@ -23,6 +23,7 @@
   var grow = StudentPage.grow;
   // A teacher-built reflection's questions and the new kinds (s/question-kinds.js); a copy of
   // index.html from before it draws the ready-made reflections as it always did.
+  /** @type {typeof StudentQuestionKinds | null} */
   var Kinds = typeof StudentQuestionKinds !== 'undefined' ? StudentQuestionKinds : null;
   var STARRED = 'Answer the questions marked with a star first.';
   var PREVIEW_KEY = 'fv-reflect-preview';
@@ -125,7 +126,7 @@
   }
 
   function isAnswered(q, v) {
-    if (isNewKind(q)) return Kinds.isAnswered(q, v);
+    if (Kinds && isNewKind(q)) return Kinds.isAnswered(q, v);
     if (v == null) return false;
     if (typeof v === 'string') return v.trim() !== '';
     if (Array.isArray(v))
@@ -149,7 +150,7 @@
 
   // Answered in full: a likert needs every statement (s/question-kinds.js); the rest as isAnswered.
   function isComplete(q, v) {
-    return isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
+    return Kinds && isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
   }
 
   /* The progress counts the questions every student answers; the private
@@ -166,12 +167,13 @@
      sent agree. The ready-made reflections' choices are left as they are. */
   function tidyChoices(state) {
     if (!Kinds || !state || !state.answers) return;
+    var kinds = Kinds;
     ((state.data && state.data.parts) || []).forEach(function (p) {
       if (p.kind !== 'custom') return;
       (p.questions || []).forEach(function (q) {
         if (q.kind !== 'choice' || !Object.prototype.hasOwnProperty.call(state.answers, q.id)) return;
         var v = state.answers[q.id];
-        var kept = Kinds.choiceKept(q, v);
+        var kept = kinds.choiceKept(q, v);
         if (JSON.stringify(kept) !== JSON.stringify(v)) state.answers[q.id] = kept;
       });
     });
@@ -207,7 +209,7 @@
     tidyChoices(state);
     allQuestions(state.data).forEach(function (q) {
       var v = state.answers[q.id];
-      if (isNewKind(q)) {
+      if (Kinds && isNewKind(q)) {
         var nv = Kinds.value(q, v);
         if (nv !== undefined) out[q.id] = nv;
         return;
@@ -745,7 +747,7 @@
     } else if (kind === 'select') {
       var v = el.value;
       var ons = state.otherOn || (state.otherOn = {});
-      if (v === Kinds.OTHER) {
+      if (Kinds && v === Kinds.OTHER) {
         ons[id] = true;
         state.answers[id] = [];
       } else {
@@ -777,6 +779,7 @@
      none when pressed again (Other goes). Many: it joins or leaves, the
      typed Other kept. */
   function pickChoice(state, q, value) {
+    if (!Kinds) return;
     var single = (q.options || {}).multiple === false;
     var list = Kinds.choicesOf(q);
     var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id].slice() : [];
@@ -793,6 +796,7 @@
 
   // Other pressed: chosen (one answer: the choices go) or not (the typed answer goes).
   function toggleOther(state, q) {
+    if (!Kinds) return false;
     var ons = state.otherOn || (state.otherOn = {});
     var on = !otherOn(state, q, state.answers[q.id]);
     ons[q.id] = on;
@@ -812,6 +816,7 @@
      nothing kept. Typed the same as a listed choice (any case), it is that
      choice picked and Other goes off. */
   function setOther(state, q, text) {
+    if (!Kinds) return;
     var list = Kinds.choicesOf(q);
     var single = (q.options || {}).multiple === false;
     var cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []).filter(function (x) {
@@ -840,6 +845,7 @@
 
   // A likert statement's column pressed: that one, or none when pressed again.
   function setLikert(state, q, si, choice) {
+    if (!Kinds) return;
     var s = Kinds.statementsOf(q)[si];
     if (s == null) return;
     var cur = Object.assign(
@@ -853,6 +859,7 @@
 
   // A ranking's row moved one place up (-1) or down (+1); from then on it is the student's order.
   function moveRank(state, q, i, dir) {
+    if (!Kinds) return -1;
     var order = Kinds.rankOrder(q, state.answers[q.id]);
     var j = i + dir;
     if (i < 0 || i >= order.length || j < 0 || j >= order.length) return -1;
