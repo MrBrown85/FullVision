@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/offline-queue.js — the outbox every write goes through
  *
  * shared/data.js hands each write RPC to push(); nothing writes to Supabase

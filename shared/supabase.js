@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/supabase.js — Supabase authentication layer for FullVision
  *
  * PORTAL CONVENTION

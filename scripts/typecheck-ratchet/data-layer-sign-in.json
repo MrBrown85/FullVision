@@ -1,12 +1,5 @@
 {
   "lane": "Data layer and sign-in",
   "about": "Data layer and sign-in: one area of plan step 4.",
-  "notYetChecked": [
-    "shared/backup-restore.js",
-    "shared/data-student-work.js",
-    "shared/data.js",
-    "shared/offline-queue.js",
-    "shared/photo-queue.js",
-    "shared/supabase.js"
-  ]
+  "notYetChecked": []
 }

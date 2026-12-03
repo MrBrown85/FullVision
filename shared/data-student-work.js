@@ -1,3 +1,4 @@
+// @ts-check
 /* Student work: what students sent and the settings that let them send (the read side), group work's reader, work a teacher adds,
    and the same for a signed-in teacher from the server (Add Work's uploads). Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 

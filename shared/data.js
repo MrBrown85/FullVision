@@ -1,3 +1,4 @@
+// @ts-check
 /* gb-data.js — Data access layer for FullVision
    Cache-through pattern: Supabase persistence with synchronous in-memory reads.
    - initData(cid) fetches all data from Supabase (or localStorage) into _cache

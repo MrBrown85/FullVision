@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/photo-queue.js — photos waiting to send
  *
  * The outbox (shared/offline-queue.js) keeps JSON in localStorage and cannot

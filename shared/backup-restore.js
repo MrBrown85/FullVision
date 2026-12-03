@@ -1,3 +1,4 @@
+// @ts-check
 /* Restore Class from Backup (docs/DECISIONS.md, "Class backups").
 
    Download Class Backup (cmDownloadBackup in teacher/dash-class-manager.js)
