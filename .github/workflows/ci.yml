@@ -70,6 +70,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # A pull request that splits a plain script (shared/data.js) must prove
+      # it. This finds every split in the diff between the commit checked out
+      # here and its first parent (on a pull request, GitHub's merge into
+      # main; on main, the merge itself), proves each, and checks each against
+      # the `Split-proof: <main file> -> <new file>` lines in the commits.
+      # Anything else passes with a notice. Runs before the steps below so the
+      # tree is still clean.
+      - name: Prove any split of a plain script
+        run: node scripts/split/ci-proof.mjs
+
       # Fails on a new innerHTML site the audit can't prove safe (not in
       # docs/xss-baseline.json). See scripts/audit-innerhtml.mjs.
       - name: Check innerHTML sites
