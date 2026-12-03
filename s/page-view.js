@@ -66,7 +66,7 @@ window.StudentPageView = (function () {
   function fmtDate(iso, opts) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
   }
 
   // "Block A", as the class's name shows it.
@@ -330,7 +330,7 @@ window.StudentPageView = (function () {
   function sentAt(at) {
     if (!at) return 'Sent';
     var t = new Date(at);
-    if (isNaN(t) || String(at).length <= 10) return 'Sent ' + fmtDate(at, DAY);
+    if (isNaN(t.getTime()) || String(at).length <= 10) return 'Sent ' + fmtDate(at, DAY);
     return 'Sent ' + fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
   }
 
@@ -422,10 +422,10 @@ window.StudentPageView = (function () {
     );
   }
 
-  /* A returned piece with a result opens Your Feedback; so does work
-     returned for revision with its grade kept, and a revision sent while
-     its new grade is not back (the grade the student was given, S11-F2). */
+  /* A returned piece with a result opens Your Feedback; so does work returned for revision with its grade kept, a
+     revision sent while its new grade is not back (S11-F2), and a comment with no grade on work still to do. */
   function hasFeedback(p) {
+    if (p && p.feedbackOnly) return p.kind !== 'revise'; // Needs Revision shows the teacher's words itself
     if (!p || !p.result || !p.result.text) return false;
     return p.kind === 'back' || (!!p.revision && (p.kind === 'revise' || p.kind === 'sent'));
   }
@@ -1088,8 +1088,8 @@ window.StudentPageView = (function () {
       seeQuizHtml(p) +
       (hasFeedback(p)
         ? '<button type="button" class="sp-btn ' +
-          // One primary button on a card: on Needs Revision it is Send My Revision.
-          (p.kind === 'revise' && p.send && p.send.takes ? 'sp-btn-tint' : 'sp-btn-primary') +
+          // One primary button on a card: Send My Revision on Needs Revision, Send My Work on work to do.
+          ((p.kind === 'revise' || todo) && p.send && p.send.takes ? 'sp-btn-tint' : 'sp-btn-primary') +
           ' sp-btn-big" data-act="feedback" data-piece="' +
           esc(p.id) +
           '">See Your Feedback</button>'
@@ -1129,11 +1129,9 @@ window.StudentPageView = (function () {
     return learningAct(p) || 'open-piece';
   }
 
-  /* What a piece's row on My Learning opens (DECISIONS, "See Your Work from
-     My Learning (2026-11-18)"): work sent and waiting, or Missing, its card;
-     a piece with feedback, Your Feedback (which offers See Your Work when
-     there are pages); a piece with pages and no feedback, See Your Work;
-     anything else, nothing. */
+  /* What a piece's row on My Learning opens (DECISIONS, "See Your Work from My Learning (2026-11-18)"): work sent and
+     waiting, or Missing, its card; a piece with feedback, Your Feedback (which offers See Your Work when there are
+     pages); a piece with pages and no feedback, See Your Work; anything else, nothing. */
   function learningAct(p) {
     if (p.kind === 'sent' || p.kind === 'missing') return 'open-piece';
     if (hasFeedback(p)) return 'feedback';
@@ -1359,6 +1357,7 @@ window.StudentPageView = (function () {
     if (p.kind === 'revise' && p.revision) {
       return p.revision.reviseBy ? 'Revise by ' + fmtDate(p.revision.reviseBy, DUE_DAY) : 'Needs Revision';
     }
+    if (p.feedbackOnly) return 'No Grade Yet';
     if (p.updated) return 'Updated ' + fmtDate(p.updatedAt || p.returnedAt, DAY);
     return p.returnedAt ? 'Returned ' + fmtDate(p.returnedAt, DAY) : '';
   }
@@ -1439,9 +1438,9 @@ window.StudentPageView = (function () {
       seeWorkHtml(p) +
       seeQuizHtml(p) +
       '<div class="sp-fb-top' +
-      (p.comment ? ' sp-fb-top-two' : '') +
+      (p.comment && !p.feedbackOnly ? ' sp-fb-top-two' : '') +
       '">' +
-      yourResultHtml(p) +
+      (p.feedbackOnly ? '' : yourResultHtml(p)) +
       fbCommentHtml(p) +
       '</div>' +
       // A returned revision (S11-F2): its first version beside it.

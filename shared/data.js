@@ -6197,7 +6197,7 @@ function sortStudents(arr, mode, cid) {
     return c.sort(function (a, b) {
       var va = gradeMap[a.id];
       var vb = gradeMap[b.id];
-      if (va === null || vb === null) return (va === null) - (vb === null);
+      if (va === null || vb === null) return Number(va === null) - Number(vb === null);
       return va - vb;
     });
   }

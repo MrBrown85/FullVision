@@ -593,6 +593,7 @@ window.PageObservations = (function () {
 
   // html-safe: tag labels and keys are escaped; colours come from obsTagColor.
   function _renderFocusTagsHtml() {
+    if (!_focusDraft) return '';
     var h = '';
     _focusDraft.dims.forEach(function (t) {
       var info = resolveTag(t);
@@ -617,6 +618,7 @@ window.PageObservations = (function () {
 
   // html-safe: tags from _renderFocusTagsHtml; ObsCard.contextMenuHtml uses fixed OBS_CONTEXTS keys and escaped labels; obsPrivateLabelHtml is constant markup.
   function _focusRowHtml() {
+    if (!_focusDraft) return '';
     return (
       '<span class="obs-row-label">Tags</span>' +
       _renderFocusTagsHtml() +
@@ -669,6 +671,7 @@ window.PageObservations = (function () {
 
   // html-safe: the name, with-text, notice and note text are escaped; the type band uses fixed OBS_SENTIMENTS keys.
   function _renderFocusCardHtml(ob) {
+    if (!_focusDraft) return '';
     var p = Card.parts(ob, Card.context(activeCourse, { hidden: _pendingDeletes }));
     return (
       '<div class="obs-focus-card" id="obs-focus-card" role="dialog" aria-modal="true" aria-label="Edit observation for ' +
@@ -837,7 +840,7 @@ window.PageObservations = (function () {
   }
 
   function focusToggleCtxMenu() {
-    if (!_focusDraft || _focusFromReflection()) return;
+    if (!_focusDraft || !_focusEl || _focusFromReflection()) return;
     _focusCtxOpen = !_focusCtxOpen;
     _focusTagPopoverOpen = false;
     _refreshFocusRow();
@@ -1005,7 +1008,7 @@ window.PageObservations = (function () {
         }
         return;
       }
-      if (_focusCtxOpen && Card.contextMenuKey(e, _focusEl)) return;
+      if (_focusCtxOpen && _focusEl && Card.contextMenuKey(e, _focusEl)) return;
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'focus-textarea') {
         e.preventDefault();
         focusSave();

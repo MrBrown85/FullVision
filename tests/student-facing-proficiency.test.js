@@ -200,12 +200,14 @@ function asBefore(view) {
     out[k] = view[k];
     if (k === 'questionnaires') out.reports = [];
   });
-  // A piece's `pages` (Nov 18), how many pages See Your Work can show: a count of pages, not a grade.
+  // A piece's `pages` (Nov 18), how many pages See Your Work can show: a count of pages, not a grade. Its
+  // `feedbackOnly` (Dec 3, docs/decisions/2026-12-03-comment-only-feedback.md) when false: nothing changed for it.
   return JSON.parse(
     JSON.stringify(out, (key, v) => {
       if (!v || typeof v !== 'object' || Array.isArray(v) || !('marks' in v) || typeof v.pages !== 'number') return v;
       const piece = Object.assign({}, v);
       delete piece.pages;
+      if (piece.feedbackOnly === false) delete piece.feedbackOnly;
       return piece;
     }),
   );

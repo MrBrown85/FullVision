@@ -1997,7 +1997,7 @@ const ROSTER_CODE_NAMES = (function () {
    or beside every student, and leave the names and the roster's scroll as
    they are. Without a roster for this class it rebuilds (refreshSidebar). */
 function refreshSidebarGrades(sid) {
-  const cid = typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse();
+  const cid = getActiveCourse();
   const picker = document.getElementById('gb-course-select');
   if (!document.getElementById('gb-roster-list') || !picker || picker.value !== cid) {
     refreshSidebar();
@@ -2061,8 +2061,7 @@ function setSidebarAnnotator(fn) {
   const had = !!_sidebarAnnotator;
   _sidebarAnnotator = fn || null;
   applySidebarAnnotations();
-  if (had && !_sidebarAnnotator)
-    fillSidebarBadges(typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse());
+  if (had && !_sidebarAnnotator) fillSidebarBadges(getActiveCourse());
 }
 function applySidebarAnnotations() {
   const a = _sidebarAnnotator;
@@ -2224,10 +2223,10 @@ function refreshRosterRows() {
 
 // Refresh sidebar in place (call after score changes)
 function refreshSidebar() {
-  const cid = typeof activeCourse !== 'undefined' ? activeCourse : getActiveCourse();
+  const cid = getActiveCourse();
   const clickFn = _sidebarClickFnName || null;
-  // Use focusStudentId if available (assignments page), otherwise parse from selected row href
-  let selId = typeof focusStudentId !== 'undefined' ? focusStudentId : null;
+  // Parse the selected student from the selected row's data-sid or href
+  let selId = null;
   if (!selId) {
     const sel = document.querySelector('.student-row.selected');
     if (sel) {
