@@ -1,5 +1,5 @@
 {
-  "lines": 8475,
+  "lines": 8484,
   "functions": {
     "_composeNow": 302,
     "_composeNow > forEach callback 3": 225,
@@ -12,7 +12,7 @@
     "draft": 99,
     "draftMeta": 68,
     "factsBare": 231,
-    "habitPlan": 67,
+    "habitPlan": 69,
     "habits": 65,
     "parts": 68,
     "parts > map callback 1": 56,

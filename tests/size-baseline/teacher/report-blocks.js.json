@@ -1,5 +1,5 @@
 {
-  "lines": 2374,
+  "lines": 2391,
   "functions": {
     "renderBlockAcademicSummaryBare": 70,
     "renderBlockCompetencyTableBare": 54,
@@ -9,9 +9,9 @@
     "renderBlockScoreDistributionBare": 160,
     "renderBlockSectionChartBare": 136,
     "renderBlockSectionChartBare > forEach callback 1": 125,
-    "renderBlockSectionOutcomesBare": 104,
-    "renderBlockSectionOutcomesBare > forEach callback 1": 94,
-    "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 68,
-    "renderBlockSelfAssessmentBare": 59
+    "renderBlockSectionOutcomesBare": 106,
+    "renderBlockSectionOutcomesBare > forEach callback 1": 96,
+    "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 70,
+    "renderBlockSelfAssessmentBare": 66
   }
 }
