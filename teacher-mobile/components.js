@@ -146,7 +146,7 @@ window.MComponents = (function () {
       btn.appendChild(tip);
     }
     tip.textContent = dot.title || 'All changes saved';
-    clearTimeout(_syncTipTimer);
+    if (_syncTipTimer) clearTimeout(_syncTipTimer);
     _syncTipTimer = setTimeout(function () {
       if (tip.parentNode) tip.parentNode.removeChild(tip);
     }, 4000);
@@ -343,7 +343,7 @@ window.MComponents = (function () {
     opts = opts || {};
     var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
     var undoBtn = opts.onUndo ? '<button class="m-toast-undo" data-action="m-toast-undo">Undo</button>' : '';
-    clearTimeout(_toastOutTimer);
+    if (_toastOutTimer) clearTimeout(_toastOutTimer);
     el.innerHTML = '<div class="m-toast-item"><span>' + _esc(message) + '</span>' + undoBtn + '</div>';
     _placeToast(el);
     // `low`: over the tab bar, so it covers nothing on the screen above it (grade.css).
@@ -354,7 +354,7 @@ window.MComponents = (function () {
         hideToast();
       };
     }
-    clearTimeout(_toastTimer);
+    if (_toastTimer) clearTimeout(_toastTimer);
     _toastTimer = setTimeout(hideToast, opts.duration || 5000);
   }
 
@@ -370,12 +370,12 @@ window.MComponents = (function () {
 
   var _toastOutTimer = /** @type {number} */ (/** @type {unknown} */ (null));
   function hideToast() {
-    clearTimeout(_toastTimer);
+    if (_toastTimer) clearTimeout(_toastTimer);
     var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
     var item = /** @type {HTMLElement} */ (el.querySelector('.m-toast-item'));
     if (!item) return;
     item.classList.add('m-toast-out');
-    clearTimeout(_toastOutTimer);
+    if (_toastOutTimer) clearTimeout(_toastOutTimer);
     _toastOutTimer = setTimeout(function () {
       if (item.parentNode) item.parentNode.removeChild(item);
     }, 200);
