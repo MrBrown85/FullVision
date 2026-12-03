@@ -367,7 +367,8 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // two is sent or changed whatever that copy says, so add it and move on.
     expect(found).toEqual({
       // the class move's replay; Demo Mode's switch and the two settings' own writer
-      'shared/data.js': 3,
+      'shared/data.js': 1,
+      'shared/data-draft-returned.js': 2,
       'shared/data-config-settings.js': 1, // its definition
       'shared/data-courses-terms.js': 1, // the report-terms save
       // Reflect on Feedback's and Show My Learning's switches (S10, S13-W2: setCourseFeedbackOptions, Demo Mode only)
@@ -386,7 +387,12 @@ describe('every caller of saveCourseConfig and update_course', () => {
     // The class's settings (saveCourseConfig) moved to shared/data-config-settings.js, and
     // updateCourse to shared/data-courses-terms.js; the other senders are in shared/data.js.
     // The three files are read, in the order they load.
-    const SENDERS = ['shared/data.js', 'shared/data-config-settings.js', 'shared/data-courses-terms.js'];
+    const SENDERS = [
+      'shared/data.js',
+      'shared/data-draft-returned.js',
+      'shared/data-config-settings.js',
+      'shared/data-courses-terms.js',
+    ];
     const lines = SENDERS.map(read).join('\n').split('\n');
     const callers = [];
     let fn = null;
@@ -422,6 +428,8 @@ describe('every caller of saveCourseConfig and update_course', () => {
   it('each sender of class settings marks its write as only what changed; the two settings’ own writers do not', () => {
     const src =
       read('shared/data.js') +
+      '\n' +
+      read('shared/data-draft-returned.js') +
       '\n' +
       read('shared/data-config-settings.js') +
       '\n' +
@@ -1885,6 +1893,7 @@ describe('the page is redrawn only when the server’s rows would look different
 describe('what the client names', () => {
   const src = [
     'shared/data.js',
+    'shared/data-draft-returned.js',
     'shared/data-student-work.js',
     'shared/data-feedback-live.js',
     'shared/data-markup.js',

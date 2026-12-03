@@ -1,5 +1,5 @@
 {
-  "lines": 8369,
+  "lines": 7879,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -29,7 +29,6 @@
     "_v2GradebookToCache": 116,
     "getReturnedScores": 92,
     "initAllCourses": 98,
-    "saveReturnSettings": 53,
     "window.v2.saveTermRating": 53
   }
 }
