@@ -1,21 +1,25 @@
 // @ts-check
 /* ── assign-toolbar.js — the Assignments page's toolbar ────────────────
    Search, Show and New (Colin, Nov 25: "busy… janky"; he chose option C,
-   "Three Things", from the Assignments Toolbar Board). Left to right:
+   "Three Things", from the Assignments Toolbar Board), and the page's
+   three views (Colin, Dec 2 2026). Left to right:
 
+   - The class picker (while the student list is not beside the page) and
+     a course's sections, when it has some (assessment-copy.js).
+   - The views, Assess | Calendar | Bulk Edit, or one button naming the
+     view where the switch does not fit (assign-views.js).
    - Search, with the Filter button inside its right end (an icon; blue
      while any filter is on). Its menu holds the categories and Ungraded
      Only; ticking keeps the menu open, a click outside or Escape closes it.
    - Show (assign-show.js): All, Submitted, To Grade, To Return, Not In.
+     In Assess only; Bulk Edit and the Calendar have none.
    - A chip for each filter that is on, with an × that turns it off.
-   - Done Editing (in Bulk Edit) or Back to List (in the calendar), Show
-     All Students (one student open), ⋯, and + New Assessment with a ▾
-     joined to it.
-   - ⋯ holds Expand All, Collapse All, Bulk Edit, Calendar and
-     Rubrics (Rubrics only in Bulk Edit and
-     in the calendar). ▾ holds New Quiz and Add From Another Class.
+   - Show All Students (one student open), ⋯, and + New Assessment with a
+     ▾ joined to it ("+ New" beside the view button).
+   - ⋯ holds Expand All and Collapse All (in Assess) and Rubrics. ▾ holds
+     New Quiz and Add From Another Class.
 
-   The two menus are CardMenu's (card-menu.js): the same look, keys and
+   The menus are CardMenu's (card-menu.js): the same look, keys and
    focus as a card's ⋯. Every control is the toolbar height (--control-h),
    every chip --chip-h (e2e/toolbar-consistency.spec.js).
 
@@ -147,41 +151,20 @@
     );
   }
 
-  // The ⋯ menu's items. Expand All and Collapse All leave out what is already so.
+  var SEP = '<span class="assess-menu-sep" role="separator"></span>';
+  // The ⋯ menu's items. Expand All and Collapse All, in Assess, leave out what is already so.
   // html-safe: fixed words
   /** @param {State} s */
   function moreItemsHtml(s) {
     var rubrics = _item('openRubricBank', LINE_ICONS.rubric, 'Rubrics');
     if (s.bulk || _calendar()) return rubrics;
-    return (
+    var open =
       (s.cards && !s.allOpen ? _item('expandAllAssess', LINE_ICONS.expand, 'Expand All') : '') +
-      (s.cards && !s.noneOpen ? _item('collapseAllAssess', LINE_ICONS.collapse, 'Collapse All') : '') +
-      _item('', LINE_ICONS.checklist, 'Bulk Edit', ' data-alv-view="list"') +
-      (_calendarOffered() ? _item('', LINE_ICONS.calendar, 'Calendar', ' data-acal="open"') : '') +
-      '<span class="assess-menu-sep" role="separator"></span>' +
-      rubrics
-    );
-  }
-  /* The calendar (assign-calendar.js):
-     Calendar in the ⋯ menu beside Bulk Edit, and Back to List where Done
-     Editing sits while it is open. */
-  function _calendarOffered() {
-    return !!G.AssignCalendar;
+      (s.cards && !s.noneOpen ? _item('collapseAllAssess', LINE_ICONS.collapse, 'Collapse All') : '');
+    return open + (open ? SEP : '') + rubrics;
   }
   function _calendar() {
     return !!G.AssignCalendar && G.AssignCalendar.on();
-  }
-  // The way out of Bulk Edit or the calendar. html-safe: fixed words
-  /** @param {State} s */
-  function _doneHtml(s) {
-    if (s.bulk)
-      return '<button type="button" class="tb-action-btn tb-action-secondary" data-alv-view="cards">Done Editing</button>';
-    if (!_calendar()) return '';
-    return (
-      '<button type="button" class="tb-action-btn tb-action-secondary atb-back" data-acal="close" data-acal-f="close">' +
-      LINE_ICONS.earlier +
-      'Back to List</button>'
-    );
   }
 
   // html-safe: fixed words
@@ -240,6 +223,12 @@
         _item('collapseAllAssess', LINE_ICONS.collapse, 'Collapse All'),
       );
     }
+    // The line before Rubrics only while one of the two is there.
+    var sep = menu.querySelector('.assess-menu-sep');
+    var rubrics = menu.querySelector('[data-action="openRubricBank"]');
+    if (sep && !wantExpand && !wantCollapse) sep.remove();
+    // html-safe: fixed markup
+    else if (!sep && rubrics && (wantExpand || wantCollapse)) rubrics.insertAdjacentHTML('beforebegin', SEP);
   }
 
   /* ── The bar ───────────────────────────────────────────────── */
@@ -269,6 +258,7 @@
         .join('') +
       '</select>' +
       siblingHtml +
+      G.AssignViews.html(s) +
       '<div class="atb-search' +
       (_filterOpen ? ' open' : '') +
       '">' +
@@ -296,7 +286,6 @@
       chips.join('') +
       '</div>' +
       '<div class="atb-end">' +
-      _doneHtml(s) +
       (s.focusStudent
         ? '<button type="button" class="tb-action-btn tb-show-all-btn" data-action="clearFocusStudent">Show All Students</button>'
         : '') +
@@ -304,7 +293,9 @@
       '<div class="atb-new' +
       (newItems ? ' atb-split' : '') +
       '">' +
-      '<button type="button" class="tb-action-btn atb-new-main" data-action="showNewForm">+ New Assessment</button>' +
+      '<button type="button" class="tb-action-btn atb-new-main" data-action="showNewForm"' +
+      G.AssignViews.newHtml() +
+      '</button>' +
       (newItems ? _menu('new', 'More Ways to Add', 'tb-action-btn atb-new-more', CHEVRON_ICON, newItems) : '') +
       '</div>' +
       '</div>' +

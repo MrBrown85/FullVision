@@ -27,7 +27,7 @@ function seedWork() {
   });
 }
 
-function seed(config = {}) {
+function seed(config = {}, assessments) {
   seedClass(CID, {
     students: [{ id: U(11), firstName: 'Ava', lastName: 'Adams' }],
     learningMaps: {
@@ -41,7 +41,7 @@ function seed(config = {}) {
       { id: LABS, name: 'Labs & Investigations', weight: 50, displayOrder: 0 },
       { id: QUIZZES, name: 'Quizzes', weight: 50, displayOrder: 1 },
     ],
-    assessments: [
+    assessments: assessments || [
       { id: A1, title: 'Density Lab', tagIds: [Q], date: '2026-10-10', categoryId: LABS },
       { id: A2, title: 'Unit Quiz', tagIds: [Q], date: '2026-10-11', categoryId: QUIZZES },
     ],
@@ -88,9 +88,10 @@ describe('the bar', () => {
     openAssignments(() => seed({ student_page_enabled: true }), CID);
     await settled();
     const parts = Array.from(bar().children).map(el => el.className.split(' ')[0]);
-    // After the class picker (and a section toggle where the course has sections).
+    // After the class picker (and a section toggle where the course has sections): the views, then Search.
     expect(parts[0]).toBe('class-picker');
-    expect(parts.slice(-4)).toEqual(['atb-search', 'atb-show-slot', 'atb-chips', 'atb-end']);
+    expect(parts.slice(-5)).toEqual(['seg', 'atb-search', 'atb-show-slot', 'atb-chips', 'atb-end']);
+    expect(bar().querySelector('.atb-search').previousElementSibling.classList.contains('atb-views')).toBe(true);
     const filter = bar().querySelector('.atb-search .atb-filter-btn');
     expect(filter.getAttribute('aria-label')).toBe('Filter');
     expect(filter.getAttribute('title')).toBe('Filter');
@@ -171,31 +172,41 @@ describe('Filter and its chips', () => {
 });
 
 describe('the ⋯ menu', () => {
-  it('in the Grade view: Expand All, Bulk Edit and Calendar, then Rubrics; Collapse All appears once a card is open', async () => {
+  it('in Assess: Expand All, then Rubrics; Collapse All appears once a card is open; no view in it', async () => {
     openAssignments(() => seed(), CID);
     await settled();
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Rubrics']);
     expect(document.querySelectorAll('.atb-more-wrap .assess-menu-sep').length).toBe(1);
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
-    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Rubrics']);
     click(document.querySelector('.atb-more-wrap [data-action="expandAllAssess"]'));
-    expect(moreItems()).toEqual(['Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Collapse All', 'Rubrics']);
     click(document.querySelector('.atb-more-wrap [data-action="collapseAllAssess"]'));
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Rubrics']);
+    expect(document.querySelectorAll('.atb-more-wrap .assess-menu-sep').length).toBe(1);
+    expect(document.querySelector('.atb-more-wrap [data-alv-view], .atb-more-wrap [data-acal]')).toBeNull();
   });
 
-  it('in Bulk Edit it holds Rubrics alone, and Done Editing returns to the Grade view', async () => {
+  it('in a class with no assessments: Rubrics alone, with no line before it', async () => {
+    openAssignments(() => seed({}, []), CID);
+    await settled();
+    expect(moreItems()).toEqual(['Rubrics']);
+    expect(document.querySelectorAll('.atb-more-wrap .assess-menu-sep').length).toBe(0);
+  });
+
+  it('in Bulk Edit it holds Rubrics alone, and the switch’s Assess returns to the cards', async () => {
     openAssignments(() => seed(), CID);
     await settled();
-    click(document.querySelector('.atb-more-wrap [data-alv-view="list"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
     expect(AssignList.on()).toBe(true);
     expect(moreItems()).toEqual(['Rubrics']);
-    const done = document.querySelector('.atb-end > [data-alv-view="cards"]');
-    expect(done.textContent).toBe('Done Editing');
-    expect(done.className).toBe('tb-action-btn tb-action-secondary');
-    click(done);
+    // No Done Editing: the switch is the way back.
+    expect(document.querySelector('.assess-toolbar [data-alv-view]')).toBeNull();
+    const assess = document.querySelector('.assess-toolbar [data-aview="assess"]');
+    expect(assess.className).toBe('seg-btn');
+    click(assess);
     expect(AssignList.on()).toBe(false);
-    expect(document.querySelector('.atb-end > [data-alv-view="cards"]')).toBeNull();
+    expect(document.querySelector('#main .assess-card')).not.toBeNull();
   });
 
   it('has an icon before every item, Expand All and Collapse All too when they come back', async () => {
@@ -205,12 +216,12 @@ describe('the ⋯ menu', () => {
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
     click(document.querySelector('.atb-more-wrap [data-action="expandAllAssess"]'));
     click(document.querySelector('.atb-more-wrap [data-action="collapseAllAssess"]'));
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Rubrics']);
     expect(iconless('.atb-more-wrap')).toEqual([]);
     click(document.querySelector('#ac-' + A1 + ' .assess-header'));
-    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(moreItems()).toEqual(['Expand All', 'Collapse All', 'Rubrics']);
     expect(iconless('.atb-more-wrap')).toEqual([]);
-    click(document.querySelector('.atb-more-wrap [data-alv-view="list"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
     expect(moreItems()).toEqual(['Rubrics']);
     expect(iconless('.atb-more-wrap')).toEqual([]);
   });

@@ -1,0 +1,34 @@
+/* ── The Assignments views where the switch does not fit (assign-views.js) ──
+   One grey button naming the view: its icon, its name, ▾. The three names
+   share one place, two out of sight, so the button keeps one width as the
+   view changes. Its menu opens from the button's left edge. The switch
+   itself is a plain .seg (teacher/styles.css, beside Show). */
+.assess-toolbar .atb-view-btn {
+  gap: var(--space-2);
+}
+.atb-view-lab {
+  display: inline-grid;
+}
+.atb-view-lab > span {
+  grid-area: 1 / 1;
+}
+.atb-view-lab > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.atb-view-wrap {
+  display: flex;
+  flex-shrink: 0;
+}
+.atb-view-wrap .assess-menu,
+.atb-view-wrap .assess-menu.is-left {
+  right: auto;
+  left: 0;
+}
+.atb-view-item[aria-checked='true'] {
+  font-weight: 600;
+}
+.atb-view-tick {
+  display: flex;
+  margin-left: auto;
+  padding-left: var(--space-3);
+}

@@ -5,13 +5,11 @@
    student list beside the page while it is on the page
    (teacher/student-list-keep.css). The list is folded to no width and made
    invisible, not taken out of the layout, so its order, the student picked
-   and its scroll stay as they were: Done Editing, leaving the page or
-   switching class all find it where it was, with nothing to put back. A
-   reload starts the list at its top, as any reload does.
-
-   One thing needs a hand: where focus goes. Call hide(focus) just before
-   drawing such a view and the function it returns just after: if focus was
-   in the list, it moves to the `focus` selector rather than to nothing.
+   and its scroll stay as they were: going back to Assess, leaving the page
+   or switching class all find it where it was, with nothing to put back. A
+   reload starts the list at its top, as any reload does. Such a view is
+   opened from the toolbar's view switch (assign-views.js), which then has
+   the focus, so focus is never left in the hidden list.
 
    The app's sidebar button has nothing to show or hide in such a view, so
    while one is on the page it is dimmed and does nothing (aria-disabled,
@@ -31,16 +29,6 @@
   var G = /** @type {any} */ (window);
   var HERE = 'The Student List Is Hidden Here';
   var BUTTON = '[data-action="toggleSidebar"]';
-
-  /** @param {string} focus a selector for where focus goes if it was in the list */
-  function hide(focus) {
-    var mount = document.getElementById('sidebar-mount');
-    var inList = !!mount && mount.contains(document.activeElement);
-    return function () {
-      var to = inList ? /** @type {HTMLElement | null} */ (document.querySelector(focus)) : null;
-      if (to) to.focus({ preventScroll: true });
-    };
-  }
 
   /* Whether a view on the page takes the student list's room. */
   function held() {
@@ -81,5 +69,5 @@
     });
   }
 
-  return { hide: hide, held: held, sync: sync };
+  return { held: held, sync: sync };
 })();

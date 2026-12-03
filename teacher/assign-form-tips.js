@@ -596,7 +596,7 @@
       });
       // Returning the last draft turns the filter off.
       if (!pageState._toReturnTotal) pageState._toReturnOnly = false;
-      if (pageState._toReturnOnly)
+      if (pageState._toReturnOnly && AssignShow.here())
         assessments = assessments.filter(function (a) {
           return nums[a.id].drafts > 0;
         });
@@ -610,8 +610,8 @@
 
     // Render toolbar
     var result = renderAssessToolbar(cid);
-    // The bar's parts stay, only what changed is changed (keep-dom.js).
-    KeepDom.patch(/** @type {Element} */ (document.getElementById('page-toolbar-mount')), result.toolbarHtml);
+    // The bar's parts stay, only what changed is changed (keep-dom.js); then the views' control that fits.
+    AssignViews.draw(/** @type {Element} */ (document.getElementById('page-toolbar-mount')), result.toolbarHtml);
 
     // Render assessment list
     var keptForm = _openFormToKeep(cid);

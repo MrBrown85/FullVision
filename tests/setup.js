@@ -505,6 +505,7 @@ load('teacher/grading-setup-copy.js');
 load('teacher/grading-setup-copy-dialog.js');
 load('teacher/assign-show.js');
 load('teacher/assign-toolbar.js');
+load('teacher/assign-views.js');
 load('teacher/grade-change.js');
 load('teacher/assign-list-work.js');
 load('teacher/student-list-keep.js');

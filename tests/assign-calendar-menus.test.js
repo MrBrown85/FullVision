@@ -76,7 +76,7 @@ beforeEach(async () => {
   while (proto && !Object.prototype.hasOwnProperty.call(proto, 'getBoundingClientRect'))
     proto = Object.getPrototypeOf(proto);
   if (proto && !proto.getClientRects) proto.getClientRects = () => [{}];
-  click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+  click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
   // The month that holds the Wednesday.
   while (!document.querySelector('.acal-day[data-day="' + iso(wed) + '"]:not(.is-out)'))
     click(document.querySelector('[data-acal="next"]'));

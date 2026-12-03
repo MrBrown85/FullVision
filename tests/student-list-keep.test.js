@@ -73,11 +73,11 @@ describe('the class picker', () => {
   });
 
   it('is drawn in the calendar and in Bulk Edit', () => {
-    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
     expect(document.querySelector('.acal-page[data-hides-student-list]')).not.toBeNull();
     expect(document.querySelector('.assess-toolbar .assess-course-select')).not.toBeNull();
-    click(document.querySelector('[data-acal="close"]'));
-    AssignListBulk.switchView(true);
+    click(document.querySelector('.assess-toolbar [data-aview="assess"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
     expect(document.querySelector('.alv-page[data-hides-student-list]')).not.toBeNull();
     expect(document.querySelector('.assess-toolbar .assess-course-select')).not.toBeNull();
   });
@@ -98,10 +98,14 @@ describe('the sidebar button', () => {
       for (const [name, open, close] of [
         [
           'the calendar',
-          () => click(document.querySelector('.atb-more-wrap [data-acal="open"]')),
-          () => click(document.querySelector('[data-acal="close"]')),
+          () => click(document.querySelector('.assess-toolbar [data-aview="calendar"]')),
+          () => click(document.querySelector('.assess-toolbar [data-aview="assess"]')),
         ],
-        ['Bulk Edit', () => AssignListBulk.switchView(true), () => AssignListBulk.switchView(false)],
+        [
+          'Bulk Edit',
+          () => click(document.querySelector('.assess-toolbar [data-aview="bulk"]')),
+          () => click(document.querySelector('.assess-toolbar [data-aview="assess"]')),
+        ],
       ]) {
         it(`in ${name}: dimmed and named for the view, then given back as it was`, () => {
           expect(StudentListKeep.held()).toBe(false);
@@ -140,7 +144,7 @@ describe('the sidebar button', () => {
       layout().classList.toggle('sidebar-overlay', !!open);
     };
     try {
-      AssignListBulk.switchView(true);
+      click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
       StudentListKeep.sync();
       expect(calls).toEqual([false]);
       expect(layout().classList.contains('sidebar-overlay')).toBe(false);
@@ -155,7 +159,7 @@ describe('switching class and the calendar’s month', () => {
 
   it('switched in the calendar: the same month; opened on another class: today’s month; the same class: its month', async () => {
     seedClass(CID2, { assessments: [] });
-    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
     const now = month();
     click(document.querySelector('[data-acal="next"]'));
     const next = month();
@@ -165,15 +169,15 @@ describe('switching class and the calendar’s month', () => {
     expect(month()).toBe(next);
 
     // Back to the cards, another class, the calendar again: today's month.
-    click(document.querySelector('[data-acal="close"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="assess"]'));
     await PageAssignments.switchCourse(CID);
-    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
     expect(month()).toBe(now);
 
     // The same class again: the month it was on.
     click(document.querySelector('[data-acal="next"]'));
-    click(document.querySelector('[data-acal="close"]'));
-    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="assess"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
     expect(month()).toBe(next);
   });
 });

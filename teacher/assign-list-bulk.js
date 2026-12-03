@@ -1,5 +1,5 @@
 // @ts-check
-/* assign-list-bulk.js — Bulk Edit's Late Work… and Dates… menus, and its way in and out.
+/* assign-list-bulk.js — Bulk Edit's Late Work… and Dates… menus.
 
    docs/plans/assignments-calendar-plan.md, slice A2. On the bar over the
    ticked rows (AssignList's _bulkHtml), two menus with an icon on each item:
@@ -20,10 +20,10 @@
    date field is saved only when committed (Enter, or leaving it), never
    while typing. Every change has the bar's Undo line.
 
-   switchView(): the toolbar's Bulk Edit and Done Editing. Bulk Edit's page
-   (.alv-page, data-hides-student-list) hides the student list, which keeps
-   its place (teacher/student-list-keep.js); focus in it moves to Done
-   Editing, and Done Editing puts focus on ⋯. */
+   The way in and out is the toolbar's Assess | Calendar | Bulk Edit
+   (assign-views.js). Bulk Edit's page (.alv-page, data-hides-student-list)
+   hides the student list, which keeps its place
+   (teacher/student-list-keep.js). */
 /** @type {any} */ (window).AssignListBulk = (function () {
   'use strict';
 
@@ -357,19 +357,6 @@
     }, 0);
   }
 
-  /* Bulk Edit (list) or Done Editing: the student list hidden while it is
-     open, and back as it was after. */
-  /** @param {boolean} list */
-  function switchView(list) {
-    if (list === G.AssignList.on()) return;
-    var after = list ? G.StudentListKeep.hide('.atb-end [data-alv-view="cards"]') : null;
-    G.AssignList.setView(list);
-    if (G.PageAssignments) G.PageAssignments.render();
-    if (after) return after();
-    var more = /** @type {HTMLElement | null} */ (document.querySelector('.atb-more-wrap [data-atb="more"]'));
-    if (more) more.focus({ preventScroll: true });
-  }
-
   /** @param {(type: string, handler: (e: any) => void, options?: boolean) => void} add */
   function listen(add) {
     add('click', _onClick);
@@ -380,7 +367,6 @@
   return {
     html: html,
     listen: listen,
-    switchView: switchView,
     // For tests: what the menus write.
     setLate: setLate,
     setDue: setDue,
