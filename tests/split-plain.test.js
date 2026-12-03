@@ -18,6 +18,7 @@ import {
   provePlain,
   scriptTags,
   srcPath,
+  onlyLinesNaming,
 } from '../scripts/split/plain.mjs';
 import { ciProof, splitLines } from '../scripts/split/ci-proof.mjs';
 import { cut } from '../scripts/split/cut.mjs';
@@ -641,6 +642,43 @@ describe('the proof from git: the commit, not the working tree (rule 8), and a r
         },
       },
     ));
+
+  it('allows the lint and eval lists to gain only the new file, and ARCHITECTURE.md only whole lines naming it', () =>
+    inRepo(
+      dir => {
+        more(dir, {
+          'scripts/lint-ratchet.mjs': "const DATA = [\n  'shared/main.js',\n  'shared/main-piece.js',\n];\n",
+          'scripts/eval/app.mjs': "const LOAD = ['shared/main-piece.js', 'shared/main.js'];\n",
+          'docs/ARCHITECTURE.md':
+            '# Files\n\n- `shared/main-piece.js`: the piece.\n- `shared/main.js`: the data layer.\n',
+        });
+        expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toBe('');
+        more(dir, {
+          'scripts/lint-ratchet.mjs':
+            "const DATA = [\n  'shared/main.js',\n  'shared/main-piece.js',\n  'shared/other.js',\n];\n",
+          'docs/ARCHITECTURE.md': '# Files\n\n- `shared/main-piece.js`: the piece.\n- `shared/main.js`: changed too.\n',
+        });
+        const t = textOf(proveFromGit(dir, 'main', MAIN, PIECE));
+        expect(t).toMatch(/rule 7: scripts\/lint-ratchet\.mjs changed in more than naming shared\/main-piece\.js/);
+        expect(t).toMatch(/rule 7: docs\/ARCHITECTURE\.md changed in more than lines naming shared\/main-piece\.js/);
+      },
+      {
+        extra: {
+          'scripts/lint-ratchet.mjs': "const DATA = [\n  'shared/main.js',\n];\n",
+          'scripts/eval/app.mjs': "const LOAD = ['shared/main.js'];\n",
+          'docs/ARCHITECTURE.md': '# Files\n\n- `shared/main.js`: the data layer.\n',
+        },
+      },
+    ));
+
+  it('onlyLinesNaming: only whole added lines that name the piece', () => {
+    const was = 'a\nb\n';
+    expect(onlyLinesNaming(was, 'a\n- x-piece.js\nb\n', 'shared/x-piece.js')).toBe(true);
+    expect(onlyLinesNaming(was, 'a\nb\n', 'shared/x-piece.js')).toBe(false);
+    expect(onlyLinesNaming(was, 'a\nB\n- x-piece.js\n', 'shared/x-piece.js')).toBe(false);
+    expect(onlyLinesNaming(was, 'a x-piece.js\nb\n', 'shared/x-piece.js')).toBe(false);
+    expect(onlyLinesNaming(null, 'a\n', 'shared/x-piece.js')).toBe(false);
+  });
 
   it('a test that reads the main file by path may be pointed at the new file; more needs a commit naming it', () =>
     inRepo(
