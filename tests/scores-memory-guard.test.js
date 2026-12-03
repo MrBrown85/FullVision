@@ -53,26 +53,29 @@ const ALLOWED = {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _safeLSSet, which raises _scoresApart if it fails',
   },
-  'shared/data.js: _saveRubricCriterionNote': {
+  'shared/data-report-notes.js: _saveRubricCriterionNote': {
     how: 'saves',
     why: "a criterion's comment or Went Beyond: one-cell writer, saved with _safeLSSet",
   },
-  'shared/data.js: _saveTagCommentOne': {
+  'shared/data-report-notes.js: _saveTagCommentOne': {
     how: 'saves',
     why: "a competency's comment: one-cell writer, saved with _safeLSSet",
   },
-  'shared/data.js: _saveScoreCommentOne': {
+  'shared/data-report-notes.js: _saveScoreCommentOne': {
     how: 'saves',
     why: 'the Overall Comment: one-cell writer, saved with _safeLSSet',
   },
-  'shared/data.js: saveScoreReportNote': { how: 'saves', why: 'the Note for the Report, saved with _safeLSSet' },
+  'shared/data-report-notes.js: saveScoreReportNote': {
+    how: 'saves',
+    why: 'the Note for the Report, saved with _safeLSSet',
+  },
   'shared/data.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
   'shared/data.js: _setCompletionMarkOne': { how: 'saves', why: 'Complete/Incomplete cleared: saved with saveScores' },
   'shared/data.js: _applyIdRekeysToScores': {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
   },
-  'shared/data.js: clearScoreEntries': {
+  'shared/data-report-notes.js: clearScoreEntries': {
     how: 'callers',
     why: 'Clear Score; Grader.clearScore saves the list after it',
   },

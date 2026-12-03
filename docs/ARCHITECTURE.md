@@ -182,6 +182,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, termEnd, unlock, later, earlier)
 - `shared/reporting-term-presets.js`
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
+- `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
 - `shared/data.js`
 - `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
 - `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)
