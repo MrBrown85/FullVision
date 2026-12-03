@@ -13,7 +13,7 @@
   /** @type {Record<string, unknown>} */
   var _tabState = { students: null, observe: null, grade: null, bulletins: null };
   var _cid = null;
-  var _searchTimer = /** @type {number} */ (/** @type {unknown} */ (null));
+  var _searchTimer = /** @type {number | null} */ (null);
   // The student whose page opened the current grading screen (Grade button).
   var _gradeReturnSid = null;
   var _userEmail = '';

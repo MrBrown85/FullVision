@@ -1342,7 +1342,7 @@ window.MGrade = (function () {
        in shows no Return; a DIBELS benchmark is not returned; a group's
        card returns every member still graded with the group. It is drawn
        again only when it changes. */
-    var _swiperAid = /** @type {string} */ (/** @type {unknown} */ (null));
+    var _swiperAid = /** @type {string | null} */ (null);
     // Set while the next card slides in after Return and Next.
     /** @type {number | null} */
     var _returnSliding = null;
@@ -3382,7 +3382,7 @@ window.MGrade = (function () {
       _syncReturnBar();
     }
 
-    var _swiperCid = /** @type {string} */ (/** @type {unknown} */ (null));
+    var _swiperCid = /** @type {string | null} */ (null);
 
     /* What Full Screen scores while the paper is read (grade-reader.js): the
        card's marks as a list, one for each criterion (or competency), with
