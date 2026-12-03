@@ -558,7 +558,7 @@
               .filter(Boolean)
               .join(' ');
             var beyond = text(ReportScores.getRubricCriterionBeyond(cid, st.id, a.id, crit));
-            if (!(lv > 0) && !workOn && !beyond) return;
+            if (!(lv && lv > 0) && !workOn && !beyond) return;
             var lt = criterionLevelText(lv);
             rubric.push([
               cname,
