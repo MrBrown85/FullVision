@@ -1,7 +1,7 @@
 {
-  "lines": 4565,
+  "lines": 4570,
   "functions": {
-    "_build": 139,
+    "_build": 143,
     "_detailCell": 159,
     "_handleClick": 141,
     "_handleKeydown": 233,

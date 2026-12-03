@@ -42,10 +42,10 @@ window.PageGradebook = (function () {
    *   _hasRubricWork: boolean,
    *   _scoreToast: GradebookScoreUndo | null,
    *   _menuReturnFocus: HTMLElement | null,
-   *   _headClickTimer: ReturnType<typeof setTimeout> | null,
+   *   _headClickTimer: number | undefined,
    *   _bulkToast: GradebookBulkUndo | null,
    *   _mounted: boolean,
-   *   _nameTipTimer: ReturnType<typeof setTimeout> | null,
+   *   _nameTipTimer: number | undefined,
    *   _colheadStopAid: string | null | undefined,
    *   _headerStop: number,
    * }} GradebookPageState
@@ -221,9 +221,10 @@ window.PageGradebook = (function () {
       // No sort chosen yet is last name A–Z, the cycle's first step; from
       // the Overall sort a click goes back to it.
       var step = state.sortCol ? -1 : 0;
-      if (state.sortCol && state.sortCol.key === 'name') {
+      const sorted = state.sortCol;
+      if (sorted && sorted.key === 'name') {
         step = NAME_SORT_CYCLE.findIndex(function (c) {
-          return c.by === state.sortCol.by && c.dir === state.sortCol.dir;
+          return c.by === sorted.by && c.dir === sorted.dir;
         });
       }
       var next = NAME_SORT_CYCLE[(step + 1) % NAME_SORT_CYCLE.length];
@@ -260,12 +261,12 @@ window.PageGradebook = (function () {
     var nameTip = cur
       ? 'Sorted by ' + NAME_SORT_TEXT[cur] + '. Click for ' + nextText + '.'
       : 'Click to sort by ' + nextText + '.';
-    var byOverall = state.sortCol && state.sortCol.key === 'overall';
-    var overallTip = byOverall
+    var overall = state.sortCol && state.sortCol.key === 'overall' ? state.sortCol : null;
+    var overallTip = overall
       ? 'Sorted by Overall, ' +
-        (state.sortCol.dir === 'asc' ? 'lowest' : 'highest') +
+        (overall.dir === 'asc' ? 'lowest' : 'highest') +
         ' first. Click for ' +
-        (state.sortCol.dir === 'asc' ? 'highest' : 'lowest') +
+        (overall.dir === 'asc' ? 'highest' : 'lowest') +
         ' first.'
       : 'Click to sort by Overall, lowest first.';
     return (
@@ -428,28 +429,32 @@ window.PageGradebook = (function () {
     // Questions From Students (S10-F4), over the students and columns shown.
     state._questions = _countQuestions(cid, students, assessments);
     if (!state._questions || !state._questions.total) state._questionsOnly = false;
-    if (state._questionsOnly) {
+    // Each flag above is cleared when its count is null, so a flag that is on has its count.
+    const questions = state._questions;
+    if (state._questionsOnly && questions) {
       students = students.filter(function (s) {
-        return state._questions.bySid[s.id];
+        return questions.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return state._questions.byAid[a.id];
+        return questions.byAid[a.id];
       });
     }
-    if (state._toGradeOnly) {
+    const work = state._work;
+    if (state._toGradeOnly && work) {
       students = students.filter(function (s) {
-        return state._work.bySid[s.id];
+        return work.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return state._work.byAid[a.id];
+        return work.byAid[a.id];
       });
     }
-    if (state._toReturnOnly) {
+    const drafts = state._drafts;
+    if (state._toReturnOnly && drafts) {
       students = students.filter(function (s) {
-        return state._drafts.bySid[s.id];
+        return drafts.bySid[s.id];
       });
       assessments = assessments.filter(function (a) {
-        return state._drafts.byAid[a.id];
+        return drafts.byAid[a.id];
       });
     }
 
@@ -2225,7 +2230,7 @@ window.PageGradebook = (function () {
     var open =
       '<td class="gb-score gb-avg-cell' + classes + '" style="' + wStyle + '"' + _avgCellAttrs(cid, assess) + '>';
     if (!stats) return open + '<span class="gb-score-val s0" style="background:transparent">\u2014</span></td>';
-    var r = pointsToProf(stats.pct, 100, getGradingScale(cid));
+    var r = pointsToProf(Number(stats.pct), 100, getGradingScale(cid));
     var text = isCompletionScored(assess) ? wholePercent(stats.pct) + '%' : _pointsAverageText(assess, stats);
     return (
       open + '<span class="gb-avg-val" style="color:' + PROF_COLORS[r] + ';font-weight:700">' + text + '</span></td>'
@@ -2905,7 +2910,7 @@ window.PageGradebook = (function () {
      Space picks one, Escape closes it and gives focus back. The click that
      closes it does nothing else, so it can't open the grader under it. */
   state._menuReturnFocus = null;
-  state._headClickTimer = null;
+  state._headClickTimer = undefined;
   function _wireMenu(menu, invoker) {
     menu.setAttribute('role', 'menu');
     menu.tabIndex = -1;
@@ -3110,7 +3115,7 @@ window.PageGradebook = (function () {
      this device so Undo Marking Blank Cells can take them off again. */
   function _bulkStatusUndo(cid, aid) {
     try {
-      return JSON.parse(localStorage.getItem('gb_bulkStatus_' + cid + '_' + aid)) || [];
+      return JSON.parse(localStorage.getItem('gb_bulkStatus_' + cid + '_' + aid) || 'null') || [];
     } catch (e) {
       return [];
     }
@@ -3960,7 +3965,7 @@ window.PageGradebook = (function () {
   }
 
   /* ── Tooltip ─────────────────────────────────────────────── */
-  state._nameTipTimer = null;
+  state._nameTipTimer = undefined;
   function _handleMouseover(e) {
     if (_graderOpen()) return;
     var name = e.target.closest('.gb-grid-rowhead-name');
