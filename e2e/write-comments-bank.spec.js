@@ -111,13 +111,14 @@ test('+ Write Your Own in a box foot adds a Yours line there; Add to My Bank on 
   // Saved: the line says it is in the bank, and offers to add it no more.
   await expect(line.locator('[data-do="ownAdd"]')).toHaveCount(0);
   await expect(line.locator('.wc-chip', { hasText: 'In My Bank' })).toBeVisible();
-  // Still so after a reload, in whichever box the sentence is read back into.
+  // Still so after a reload. The kept sentence is now in the bank, so it is read
+  // back as that bank sentence, in its own part's box (Colin, Dec 3 2026).
   await page.reload();
   await page.locator('#tq-narrative').waitFor({ state: 'attached' });
+  await openBox(page, 'strength');
   const back = page.locator('.wc-line', { hasText: 'Cece asks a question' });
   await expect(back).toHaveCount(1);
-  const part = await back.getAttribute('data-wc-part');
-  await openBox(page, part);
+  await expect(back).toHaveAttribute('data-wc-part', 'strength');
   await expect(back.locator('.wc-chip', { hasText: 'In My Bank' })).toBeVisible();
   await expect(back.locator('[data-do="ownAdd"]')).toHaveCount(0);
   // Selected in the comment box, it is not offered for the bank either.

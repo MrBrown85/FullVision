@@ -129,13 +129,19 @@ window.ReportWcEnv = (function () {
     });
     var alts = !fixed && !row.earlier ? waysFor(env, x.ri) : [];
     var open = ui.ways === x.ri;
+    var mine = String(row.id || '').indexOf('mine:') === 0;
     return {
       ri: x.ri,
       rk: String(row.id) + '#' + env.dupe(x.ri),
       box: P.boxOf(row, env.isBest(row)),
       text: row.text,
-      yours: !fixed && (!!row.edited || !row.step) && !row.earlier,
-      inBank: !fixed && (!!row.edited || !row.step) && !row.earlier && !row.classLine && inBank(env, row),
+      // A sentence from the teacher's own bank (`mine:`) is theirs, and in their bank unless edited.
+      yours: !fixed && (mine || !!row.edited || !row.step) && !row.earlier,
+      inBank:
+        !fixed &&
+        !row.earlier &&
+        !row.classLine &&
+        ((mine && !row.edited) || ((!!row.edited || !row.step) && inBank(env, row))),
       earlier: !!row.earlier,
       last: !!(row.id && env.lastIds.indexOf(row.id) >= 0 && !row.classLine),
       classLine: !!row.classLine,
