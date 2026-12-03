@@ -11,13 +11,16 @@ window.ReportOneComment = (function () {
   var TARGET = 'one-com-target';
   var ED_W = 560; // the editor is never narrower than this
 
-  var _apiFn = null;
-  var _preview = null;
+  var _apiFn = /** @type {(() => any) | null} */ (null);
+  var _preview = /** @type {HTMLElement | null} */ (null);
   // Unsaved edits, kept in memory: 'cid|termId|sid' -> plain text.
   var _drafts = {};
-  var _ed = null; // the open editor
-  var _ask = null; // the open save question
-  var _pending = null; // what to open once a student is drawn: { sid, open, why, then }
+  var _ed =
+    /** @type {{ el: HTMLElement, ta: HTMLTextAreaElement, cid: any, termId: any, sid: any, key: string, base: string, before: any, fromWrite: boolean, then: any } | null} */ (
+      null
+    ); // the open editor
+  var _ask = /** @type {{ el: HTMLElement, sid: any, key: string, then: any } | null} */ (null); // the open save question
+  var _pending = /** @type {{ sid: any, open?: any, why?: any, then?: any } | null} */ (null); // what to open once a student is drawn: { sid, open, why, then }
 
   /* ── Text ─────────────────────────────────────────────── */
 
@@ -199,15 +202,15 @@ window.ReportOneComment = (function () {
     );
   }
   function _target() {
-    return _preview ? _preview.querySelector(CELL + ' .' + TARGET) : null;
+    return /** @type {HTMLElement | null} */ (_preview ? _preview.querySelector(CELL + ' .' + TARGET) : null);
   }
   /* Where an element sits in the preview's scrolled content. */
-  function _place(el) {
-    var pv = _preview.getBoundingClientRect();
+  function _place(el, preview) {
+    var pv = preview.getBoundingClientRect();
     var r = el.getBoundingClientRect();
     return {
-      left: r.left - pv.left + _preview.scrollLeft - _preview.clientLeft,
-      top: r.top - pv.top + _preview.scrollTop - _preview.clientTop,
+      left: r.left - pv.left + preview.scrollLeft - preview.clientLeft,
+      top: r.top - pv.top + preview.scrollTop - preview.clientTop,
       width: r.width,
       height: r.height,
     };
@@ -224,7 +227,7 @@ window.ReportOneComment = (function () {
     if (!cell || !api || api.view() !== 'one') return;
     var st = api.student();
     if (!st) return;
-    var box = cell.querySelector('.report-comment-box') || cell;
+    var box = /** @type {HTMLElement} */ (cell.querySelector('.report-comment-box') || cell);
     box.classList.add(TARGET);
     box.tabIndex = 0;
     box.setAttribute('role', 'button');
@@ -238,7 +241,7 @@ window.ReportOneComment = (function () {
     box.classList.toggle('one-com-changed', draft != null);
     if (draft == null) return;
     var base = _saved(api.cid, st.id, termId);
-    var text = box.querySelector('.report-comment-text, .report-ruled-empty');
+    var text = /** @type {HTMLElement | null} */ (box.querySelector('.report-comment-text, .report-ruled-empty'));
     var layer = document.createElement('div');
     layer.className = 'one-com-diff no-print';
     layer.setAttribute('aria-hidden', 'true');
@@ -290,8 +293,8 @@ window.ReportOneComment = (function () {
       '<div class="one-ce-foot"><span>Esc cancels · click off to finish</span>' +
       (next ? '<button type="button" data-action="oneComNext">Next Without a Comment ›</button>' : '') +
       '</div>';
-    var ta = wrap.querySelector('textarea');
-    var count = wrap.querySelector('.one-ce-count');
+    var ta = /** @type {HTMLTextAreaElement} */ (wrap.querySelector('textarea'));
+    var count = /** @type {HTMLElement} */ (wrap.querySelector('.one-ce-count'));
     _ed = {
       el: wrap,
       ta: ta,
@@ -336,11 +339,12 @@ window.ReportOneComment = (function () {
   function _position() {
     if (!_ed) return;
     var target = _target();
-    if (!target) return;
-    var a = _place(target);
+    var preview = _preview; // _target() is null without a preview, so this changes nothing
+    if (!target || !preview) return;
+    var a = _place(target, preview);
     var w = Math.max(a.width, ED_W);
-    var maxLeft = _preview.scrollLeft + _preview.clientWidth - w - 8;
-    var left = Math.max(_preview.scrollLeft + 8, Math.min(a.left - (w - a.width) / 2, maxLeft));
+    var maxLeft = preview.scrollLeft + preview.clientWidth - w - 8;
+    var left = Math.max(preview.scrollLeft + 8, Math.min(a.left - (w - a.width) / 2, maxLeft));
     _ed.el.style.width = w + 'px';
     _ed.el.style.left = left + 'px';
     _ed.el.style.top = Math.max(0, a.top - 30) + 'px';
@@ -460,15 +464,17 @@ window.ReportOneComment = (function () {
     _ask = { el: el, sid: st.id, key: _key(api.cid, _ctx(api).termId, st.id), then: then || null };
     _attach(el);
     _positionAsk();
-    el.querySelector('[data-action="oneComSave"]').focus({ preventScroll: true });
+    var saveBtn = /** @type {HTMLElement | null} */ (el.querySelector('[data-action="oneComSave"]'));
+    if (saveBtn) saveBtn.focus({ preventScroll: true });
   }
   function _positionAsk() {
     if (!_ask) return;
     var target = _target();
-    if (!target) return;
-    var a = _place(target);
+    var preview = _preview; // _target() is null without a preview, so this changes nothing
+    if (!target || !preview) return;
+    var a = _place(target, preview);
     var w = _ask.el.offsetWidth;
-    var left = Math.max(_preview.scrollLeft + 8, Math.min(a.left, _preview.scrollLeft + _preview.clientWidth - w - 8));
+    var left = Math.max(preview.scrollLeft + 8, Math.min(a.left, preview.scrollLeft + preview.clientWidth - w - 8));
     _ask.el.style.left = left + 'px';
     _ask.el.style.top = Math.max(0, a.top - _ask.el.offsetHeight - 12) + 'px';
   }
@@ -636,14 +642,15 @@ window.ReportOneComment = (function () {
     }
     var p = _pending;
     if (p && st && String(st.id) === String(p.sid)) {
+      var wait = p;
       _pending = null;
       setTimeout(function () {
         var now = _api();
         if (!now || now.view() !== 'one') return;
         var t = _target();
         if (t) t.scrollIntoView({ block: 'center' });
-        if (p.open) openEditor(now, p);
-        else askToSave(now, p.why, p.then);
+        if (wait.open) openEditor(now, wait);
+        else askToSave(now, wait.why, wait.then);
       }, 0);
     }
   }

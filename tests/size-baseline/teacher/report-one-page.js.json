@@ -1,9 +1,9 @@
 {
-  "lines": 1111,
+  "lines": 1127,
   "functions": {
     "_chooseClick": 60,
-    "_drawChoose": 70,
-    "_drawWording": 122,
+    "_drawChoose": 71,
+    "_drawWording": 123,
     "_drawWording > forEach callback 1": 106
   }
 }
