@@ -5,19 +5,23 @@ window.GradebookChrome = (function () {
 
   /* ── 4-quadrant grid: row hover sync between Q3 and Q4 ───── */
   function initGridHoverSync() {
-    var data = document.getElementById('gb-data');
-    var rowheads = document.getElementById('gb-rowheads');
+    var data = /** @type {HTMLElement} */ (document.getElementById('gb-data')); // null is checked on the line below
+    var rowheads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked on the line below
     if (!data || !rowheads) return;
     // A student's row lights up their name, and their name the row. The
     // two panes listen, not each row, so a row drawn again on its own
     // (page-gradebook.js, _redrawStudent) keeps it. Class Average lights nothing.
     var ROW = 'tr:not(.gb-stats-row)';
     var NAME = '.gb-grid-rowhead:not(.gb-grid-rowhead-stats)';
+    /** @type {Element | null} */
     var lit = null;
     function hover(pane, sel, other, otherSel) {
+      /** @type {Element | null} */
       var at = null;
       pane.addEventListener('mouseover', function (e) {
-        var el = e.target.closest ? e.target.closest(sel) : null;
+        var el = /** @type {HTMLElement} */ (e.target).closest
+          ? /** @type {HTMLElement} */ (e.target).closest(sel)
+          : null;
         if (el === at) return;
         at = el;
         var i = el && pane.contains(el) ? Array.prototype.indexOf.call(el.parentNode.children, el) : -1;
@@ -36,7 +40,9 @@ window.GradebookChrome = (function () {
     // Hover a Q4 cell → highlight its column too, header and all, so a
     // score reads against both its student and its assignment.
     data.addEventListener('mouseover', function (e) {
-      var td = e.target.closest ? e.target.closest('td') : null;
+      var td = /** @type {HTMLElement} */ (e.target).closest
+        ? /** @type {HTMLElement} */ (e.target).closest('td')
+        : null;
       var idx = td && data.contains(td) ? td.cellIndex : -1;
       if (idx === _hoveredColIdx) return;
       hideColTooltip();
@@ -54,6 +60,7 @@ window.GradebookChrome = (function () {
   }
 
   /* ── 4-quadrant grid scroll sync ─────────────────────────── */
+  /** @type {{ el: HTMLElement, fn: () => void, resize: () => void, win: Window } | null} */
   var _gridScrollHandler = null;
   function initGridScrollSync() {
     // Remove previous listener to prevent stacking
@@ -61,10 +68,12 @@ window.GradebookChrome = (function () {
       _gridScrollHandler.el.removeEventListener('scroll', _gridScrollHandler.fn);
       _gridScrollHandler.win.removeEventListener('resize', _gridScrollHandler.resize);
     }
-    var data = document.getElementById('gb-data');
+    var data = /** @type {HTMLElement} */ (document.getElementById('gb-data')); // null is checked below
     var colheads = document.getElementById('gb-colheads');
-    var colheadsInner = colheads && colheads.querySelector('.gb-grid-colheads-inner');
-    var rowheads = document.getElementById('gb-rowheads');
+    var colheadsInner = /** @type {HTMLElement | null} */ (
+      colheads && colheads.querySelector('.gb-grid-colheads-inner')
+    );
+    var rowheads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked below
     if (!data || !colheads || !rowheads) return;
     // A scroll only moves the headers and the names along: it reads no layout.
     var fn = function () {
@@ -129,8 +138,10 @@ window.GradebookChrome = (function () {
   var _headMax = () => (typeof matchMedia === 'function' && matchMedia('(max-height: 700px)').matches ? 120 : 170);
   var _headerHeight = _savedHeaderHeight || _headMax();
 
+  /** @type {CanvasRenderingContext2D | null} */
   var _measureCtx = null;
   // The titles' two fonts, read once from the first titles drawn.
+  /** @type {{ name: string, meta: string } | null} */
   var _titleFonts = null;
   var _titles = [];
   var _unsized = false; // the last draw's titles still wait for their height
@@ -169,7 +180,7 @@ window.GradebookChrome = (function () {
     var colheads = document.getElementById('gb-colheads');
     if (!colheads) return;
     // The drag handle at the bottom of the headers (drawn with them).
-    var handle = colheads.querySelector('.gb-header-resize-handle');
+    var handle = /** @type {HTMLElement | null} */ (colheads.querySelector('.gb-header-resize-handle'));
     if (!handle) {
       handle = document.createElement('div');
       handle.className = 'gb-header-resize-handle';
@@ -177,7 +188,7 @@ window.GradebookChrome = (function () {
     }
     handle.addEventListener('mousedown', function (e) {
       e.preventDefault();
-      var startY = e.clientY;
+      var startY = /** @type {MouseEvent} */ (e).clientY;
       var startH = _headerHeight;
       document.body.style.cursor = 'row-resize';
       document.body.style.userSelect = 'none';
@@ -216,9 +227,9 @@ window.GradebookChrome = (function () {
     var container = document.getElementById('gb-colheads');
     // The tilted label's length, and the room the data area keeps for the
     // last labels, are derived from this in gradebook.css.
-    var grid = container && container.closest('.gb-grid');
+    var grid = /** @type {HTMLElement | null} */ (container && container.closest('.gb-grid'));
     if (grid) grid.style.setProperty('--gb-head-h', _headerHeight + 'px');
-    var colheads = document.querySelectorAll('#gb-colheads .gb-grid-colhead');
+    var colheads = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-colheads .gb-grid-colhead'));
     colheads.forEach(function (el) {
       el.style.height = _headerHeight + 'px';
     });
@@ -228,6 +239,7 @@ window.GradebookChrome = (function () {
   /* The selected cell comes into view in the next frame, when the page is
      laid out anyway, and only if it is out of the grid's view or the
      window's: scrolling at once laid the page out again after each draw. */
+  /** @type {HTMLElement | null} */
   var _scrollCell = null;
   function scrollToCell(td) {
     var waiting = _scrollCell;
@@ -235,7 +247,7 @@ window.GradebookChrome = (function () {
     if (waiting) return;
     requestAnimationFrame(function () {
       var cell = _scrollCell;
-      var grid = document.getElementById('gb-data');
+      var grid = /** @type {HTMLElement} */ (document.getElementById('gb-data')); // read only when g is set, and g is null without it
       _scrollCell = null;
       if (!cell || !cell.isConnected) return;
       var r = cell.getBoundingClientRect();
@@ -288,7 +300,9 @@ window.GradebookChrome = (function () {
     if (!colheads) return;
     // Use mousemove for skew-aware hit-testing instead of DOM hover
     colheads.addEventListener('mousemove', function (e) {
-      var hit = _slantedColAt(e.clientX, e.clientY);
+      var hit = /** @type {{ idx: number, el: Element }} */ (
+        _slantedColAt(/** @type {MouseEvent} */ (e).clientX, /** @type {MouseEvent} */ (e).clientY)
+      ); // idx is -1 when hit is null, and that returns below
       var idx = hit ? hit.idx : -1;
       if (idx < 0) {
         if (_hoveredColIdx >= 0) hideColTooltip();
@@ -478,7 +492,7 @@ window.GradebookChrome = (function () {
      and nothing is written; else how many parts were. */
   function patch(d, b) {
     var data = document.getElementById('gb-data');
-    var heads = document.getElementById('gb-rowheads');
+    var heads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked before it is read
     var bar = document.querySelector('#main > .gb-toolbar');
     if (!d || d.cid !== b.cid || d.frame !== b.frame || d.sids.join() !== b.sids.join() || !bar) return -1;
     var n = 0;

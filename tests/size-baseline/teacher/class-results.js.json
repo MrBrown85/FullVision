@@ -1,10 +1,11 @@
 {
-  "lines": 1891,
+  "lines": 1897,
   "functions": {
     "_compareRow": 98,
     "_completeBody": 72,
     "_dibelsBody": 147,
     "_onPanelClick": 92,
+    "_openMenu": 52,
     "_resultsGrid": 87,
     "_scoreSpread": 200,
     "_studentList": 78,

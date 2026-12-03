@@ -1,3 +1,4 @@
+// @ts-check
 /* grade-report.js — the grade parts One Report (report-one.js) prints:
    the Assessments list (listPart), one row per assessment in the year to
    date as of the report's end; the summary by category (summaryHtml);
@@ -108,11 +109,12 @@ window.GradeReport = (function () {
   /* One formatter, made once: toLocaleDateString with options makes one
      each call, and Everyone dates every row of every report (about 15% of
      its draw). An unreadable date still reads "Invalid Date", as before. */
+  /** @type {Intl.DateTimeFormat | null} */
   var _whenFormat = null;
   function _when(d) {
     if (!d) return '';
     var date = parseLocalDate(d);
-    if (isNaN(date)) return 'Invalid Date';
+    if (isNaN(/** @type {number} */ (/** @type {unknown} */ (date)))) return 'Invalid Date'; // isNaN reads a Date as its time
     if (!_whenFormat) _whenFormat = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric' });
     return _whenFormat.format(date);
   }
@@ -406,6 +408,7 @@ window.GradeReport = (function () {
      headroom costs the title room: at 8%, a Letter class's sheet in a
      Verdana-wide font needed a back for its rows. */
   var FIT_ROOM = 1.04;
+  /** @type {{ dates: string[], levels: string[] } | null} */
   var _fitTexts = null;
   function _fitCanon() {
     if (_fitTexts) return _fitTexts;
@@ -734,6 +737,7 @@ window.GradeReport = (function () {
       word: '',
       note: r.note === 'Late' ? 'Late' : '',
     });
+    /** @type {string | null} */
     var own = null;
     if (a && typeof isPointsScored === 'function' && isPointsScored(a)) {
       var pc = getAssessmentGroupPercentage(cid, sid, [a]);
@@ -998,7 +1002,7 @@ window.GradeReport = (function () {
       };
     }
     if (org === 'list' && !two) return { list: list, html: _tableHtml(list, show, tier, tall) };
-    var t = _tableHtml(list, show, tier, tall, true);
+    var t = /** @type {{ open: string, head: string, rows: string[] }} */ (_tableHtml(list, show, tier, tall, true));
     var row2 = tier.row2Px || tier.rowPx;
     var items = entries.map(function (e, i) {
       return {
@@ -1023,7 +1027,7 @@ window.GradeReport = (function () {
     var table = tpl.querySelector('.gr-table');
     if (!body || !table) return html;
     var headEl = table.querySelector('.gr-head');
-    var shell = table.cloneNode(false);
+    var shell = /** @type {HTMLElement} */ (table.cloneNode(false));
     var t = { open: shell.outerHTML.replace(/<\/div>$/, ''), head: headEl ? headEl.outerHTML : '' };
     var items = Array.prototype.map.call(tpl.querySelectorAll('.gr-item'), function (el) {
       var row = el.querySelector('.gr-row');
@@ -1039,7 +1043,7 @@ window.GradeReport = (function () {
     var fresh = document.createElement('div');
     // html-safe: _assemble esc()s each name and grade; the rows are this part's own rows, already escaped
     fresh.innerHTML = _assemble(t, items.slice(start, end), !!tpl.querySelector('.gr-cols'), HEAD_U);
-    body.replaceWith(fresh.firstElementChild);
+    body.replaceWith(/** @type {Element} */ (fresh.firstElementChild));
     if (start > 0) {
       var title = tpl.querySelector('.report-block-title');
       if (title) title.textContent = title.textContent.replace(/\s*\(continued\)$/, '') + ' (continued)';
@@ -1281,6 +1285,7 @@ window.GradeReport = (function () {
      smaller than the descriptors (reports.css .fb-cks). */
   var FB_RB_SIZES = [9, 8.5, 8, 7.5];
   var _wordPx = {};
+  /** @type {CanvasRenderingContext2D | null} */
   var _ctx2d = null;
   function _textWidth(font, word) {
     var key = font + '|' + word;
@@ -1374,7 +1379,7 @@ window.GradeReport = (function () {
       var bottom = table.getBoundingClientRect().bottom;
       return { box: box, tops: tops, bottom: bottom };
     };
-    var full = part(cards[0]);
+    var full = /** @type {{ box: any, tops: number[], bottom: number }} */ (part(cards[0])); // null is checked on the line below
     var one = part(cards[1]);
     if (!full || !one || full.tops.length !== item.rubric.rows.length || !full.tops.length) return h;
     var rows = full.tops.map(function (t, i) {
@@ -1485,7 +1490,7 @@ window.GradeReport = (function () {
     });
     // Each piece of a split rubric is measured as it prints; a piece taller
     // than its sum (a border more or less) moves its last row on.
-    var packed = null;
+    var packed = /** @type {{ sides: any[][], over: boolean }} */ (/** @type {unknown} */ (null)); // set by the loop below, which always runs, before any use
     for (var tries = 0; tries < 4; tries++) {
       packed = packColumns(entries, colH, { gap: FB_CARD_GAP });
       var pieces = [];
