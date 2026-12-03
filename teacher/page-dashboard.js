@@ -313,16 +313,17 @@ window.PageDashboard = (function () {
     var shift = r.left < box.left ? box.left - r.left : r.right > box.right ? box.right - r.right : 0;
     if (shift) tip.style.setProperty('--tip-shift', Math.round(shift) + 'px');
   }
-  /* The middle row is as tall as the window leaves below where it starts, so
-     it is measured again whenever what sits above it changes height (the
-     photo-expiry line arriving after the first draw). */
+  /* The middle row is as tall as the window leaves below where it starts, so it is measured again whenever what sits
+     above it changes height (the photo-expiry line arriving after the first draw). A width alone is dash-row-size's own
+     watch: measuring twice a frame slowed the student list's and Help's slide. */
   var _aboveRowWatch = null;
   function _watchAboveRow() {
     if (_aboveRowWatch) _aboveRowWatch.disconnect();
     _aboveRowWatch = null;
     if (typeof ResizeObserver === 'undefined' || !document.querySelector('.dash-row')) return;
-    _aboveRowWatch = new ResizeObserver(function () {
-      DashOverview.sizeRow();
+    _aboveRowWatch = new ResizeObserver(function (seen) {
+      var moved = seen.filter(e => e.target._fvH !== (e.target._fvH = e.contentRect.height));
+      if (moved.length) DashOverview.sizeRow();
     });
     document.querySelectorAll('.page-dashboard .photo-expiry, .page-dashboard .dash-glance').forEach(function (el) {
       _aboveRowWatch.observe(el);
@@ -476,7 +477,6 @@ window.PageDashboard = (function () {
 
   function _handleChange(e) {
     var el = e.target;
-    // Dashboard-specific change handlers
     if (el.dataset.action === 'dashSwitchCourse') {
       switchCourse(el.value);
       return;
