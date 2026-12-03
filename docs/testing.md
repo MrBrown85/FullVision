@@ -23,9 +23,13 @@ npx playwright test e2e/<the spec for your change>.spec.js
 
 The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a checked file did it), so run both.
 
+### A pull request the proof passes on skips the browser run on the Mac
+
+A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it, the program is the same, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs, and GitHub still runs `browser-tests` before the merge. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
+
 ### A new file must be registered
 
-- A new JavaScript file starts with `// @ts-check`. That is all the type check needs: `tsconfig.json` reads the folders, not a list of files, and `scripts/typecheck-ratchet.json` lists only the files not yet checked (a list that only shrinks).
+- A new JavaScript file starts with `// @ts-check`. That is all the type check needs: `tsconfig.json` reads the folders, not a list of files, and the lists in `scripts/typecheck-ratchet/` (one per lane of `docs/plans/typecheck-rest-plan.md`) hold only the files not yet checked (lists that only shrink; a file is on one at most).
 - A file a page loads by a tag is precached by the build (`scripts/sw-precache.mjs`), so it needs no line in `sw.js`. Only a file no page names by a tag (one loaded on demand, a picture, a font) is written into `sw.js`'s list; `tests/sw-precache.test.js` fails if one is missing, or if `sw.js` repeats a page's file.
 - A new script tag also goes in `tests/setup.js` when the unit tests load it, and in `docs/ARCHITECTURE.md`'s list in `teacher/app.html`'s order, as a bullet, not a number, so nothing after it is renumbered (`tests/docs-sync.test.js` checks it). For the phone: `teacher-mobile/index.html` and `tests/setup-mobile.js`. For the student page: the list of scripts in `tests/student-card.test.js`.
 - A new `Grader` action is listed in `tests/grader.test.js`, `tests/grade-return-data.test.js` and `scripts/differential/writers.mjs`.
@@ -81,7 +85,7 @@ Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 
 GitHub's merge queue is not available here (the repository belongs to a personal account), so the order is kept by hand. Whoever starts the builders keeps one ordered list of open pull requests, in lanes. Ask them for your place before you open a pull request.
 
 - **Lanes.** The live database is one lane: one migration pull request at a time, applied and merged before the next is applied. Pull requests that edit the same file are one lane: the later one is not pushed until the earlier has merged. Everything else runs side by side.
-- **A push is expected to be green.** Before the first push, run on the Mac the whole unit suite, both type checks, Prettier, the size and audit tests, your browser spec, and every browser spec that loads a file you changed. Never use GitHub to find out.
+- **A push is expected to be green.** Before the first push, run on the Mac the whole unit suite, both type checks, Prettier, the size and audit tests, your browser spec, and every browser spec that loads a file you changed (not the browser specs when `same-program.mjs --prove` passes: "A pull request the proof passes on skips the browser run on the Mac"). Never use GitHub to find out.
 - **Never push to a pull request whose run is still going.** Each push cancels that run and costs 15 minutes. If a run has failed, read every failing job's log, reproduce each failure on the Mac at that commit, fix them all, prove them, then push once.
 - **A migration pull request is a draft until its migration is applied.** It carries the schema snapshot as it will be after the migration, so one re-run of `checks` after the apply turns it green with no new commit. Apply it only when it is next to merge and green but for `checks`. Then re-run `checks` alone (`gh run rerun <run> --job <id>`, or `--failed`) and merge it. No other pull request merges in those minutes. A pull request that touches no database file does not run the snapshot step, so an apply does not turn it red.
 - **When `origin/main` has moved in files you touch,** merge it in once, right before your final run, not after every merge.
@@ -129,9 +133,9 @@ If the guard itself fails it lets the call through, so a bug in it never stops w
 
 Colin, Nov 29 2026: "For everything we do from now on, there must be type checking … Type checking as we go." The type check CI runs (`npm run typecheck`, then `npm run typecheck:ratchet`) also runs at two earlier moments, through `scripts/hooks/typecheck.mjs`:
 
-- **After every edit** a Claude session makes to a file the check reads (app code under `shared/`, `teacher/`, `teacher-mobile/` and `s/`, `types/*.d.ts`, `tsconfig.json`, the ratchet list), as a PostToolUse hook in `.claude/settings.json`. Errors go back to the session as the edit's result; fix them before moving on.
+- **After every edit** a Claude session makes to a file the check reads (app code under `shared/`, `teacher/`, `teacher-mobile/` and `s/`, `types/*.d.ts`, `tsconfig.json`, the lists in `scripts/typecheck-ratchet/`), as a PostToolUse hook in `.claude/settings.json`. Errors go back to the session as the edit's result; fix them before moving on.
 - **Before every commit** that stages such a file, whoever or whatever makes it, through `.githooks/pre-commit`. A failing check stops the commit. `npm install` turns it on (`prepare` sets `core.hooksPath`); run `git config core.hooksPath .githooks` in a checkout made before then.
 
-The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers every file that starts with `// @ts-check`: a file still on `notYetChecked` is not type-checked, so an error made in one is not caught until the file moves over.
+The whole check takes under a second (TypeScript 7), so it costs nothing to run this often. It covers every file that starts with `// @ts-check`: a file still on a `notYetChecked` list is not type-checked, so an error made in one is not caught until the file moves over.
 
 Like the guard, a failure inside the script itself lets the edit or commit through. Its cases are in `tests/hooks-typecheck.test.js`.
