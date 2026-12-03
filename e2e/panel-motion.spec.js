@@ -10,6 +10,7 @@
  * reduced motion there is no slide or glide: the change is complete at once.
  */
 import { test, expect } from '@playwright/test';
+import { FONTS, useFont } from './wide-font.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
@@ -210,20 +211,24 @@ test.describe('with motion', () => {
   });
 
   /* The Dashboard is the heaviest page beside the panels: on a slow computer
-     the page still follows each panel's edge in every frame drawn, both ways. */
-  test('on a slow computer the Dashboard still follows both panels', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'slows the CPU through Chrome DevTools');
-    await openDemo(page, '/dashboard');
-    const mainFull = await mainWidth(page);
-    const full = await sidebarWidth(page);
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull, mainFull + full);
-    followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull + full, mainFull);
-    followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull, mainFull - 400);
-    followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull - 400, mainFull);
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  });
+     the page still follows each panel's edge in every frame drawn, both ways,
+     in the page's own font and in a wide one (its tiles fit their words). */
+  for (const font of FONTS) {
+    test(`on a slow computer the Dashboard still follows both panels (${font} font)`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'slows the CPU through Chrome DevTools');
+      await openDemo(page, '/dashboard');
+      await useFont(page, font);
+      const mainFull = await mainWidth(page);
+      const full = await sidebarWidth(page);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull, mainFull + full);
+      followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull + full, mainFull);
+      followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull, mainFull - 400);
+      followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull - 400, mainFull);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    });
+  }
 
   test('the lit tab glides from the page left to the page opened', async ({ page }) => {
     await openDemo(page);
