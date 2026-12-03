@@ -13,5 +13,9 @@ interface Window {
     markReloaded(classId: string): number;
     // shared/data-categories.js reads why waiting writes have not gone (queued, signedOut, owner).
     stats(): { queued: number; signedOut: boolean; owner: boolean; [k: string]: unknown };
+    // shared/supabase.js and shared/data.js call these; the rest of what the queue sets is read by name.
+    configure(opts?: any): void;
+    release(): void;
+    [k: string]: any;
   };
 }

@@ -1,7 +1,7 @@
 {
-  "lines": 700,
+  "lines": 710,
   "functions": {
-    "window.requireAuth": 113,
+    "window.requireAuth": 114,
     "window.signOut": 53
   }
 }

@@ -87,7 +87,7 @@ interface FvSupabaseQuery extends PromiseLike<{
 }
 interface FvSupabase {
   from(table: string): FvSupabaseQuery;
-  auth: { getSession(): Promise<{ data: { session: { access_token?: string } | null } }> };
+  auth: FvSupabaseAuth;
 }
 interface Window {
   // Set by the Netlify edge function (inject-env.js).

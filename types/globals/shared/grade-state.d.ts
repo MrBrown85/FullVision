@@ -19,4 +19,13 @@ declare var GradeState: {
   draftsReturned(...args: any[]): any;
   studentPrevious(...args: any[]): any;
   heldNote(...args: any[]): any;
+  // Read by shared/data.js.
+  afterNote(...args: any[]): any;
+  draftsWaiting(...args: any[]): any;
+  afterSettingChange(...args: any[]): any;
+  afterWrite(...args: any[]): any;
+  afterReturn(...args: any[]): any;
+  returnedScores(...args: any[]): any;
+  returnedCheckIds(...args: any[]): any;
+  afterMove(...args: any[]): any;
 };
