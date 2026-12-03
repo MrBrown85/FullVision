@@ -2892,7 +2892,7 @@ window.MGrade = (function () {
       MC.paintLevelButtons(card.querySelectorAll('.m-score-btn' + row), level, mod);
       var box = card.querySelector('.m-score-mods' + row);
       if (!box) return;
-      box.closest('.m-score-group').setAttribute('data-level', level);
+      box.closest('.m-score-group').setAttribute('data-level', String(level));
       box.setAttribute('aria-label', MC.fineTuneLabel(level, box.getAttribute('data-name')));
       // html-safe: MC.fineTuneButtonsHTML is fixed markup
       box.innerHTML = MC.fineTuneButtonsHTML(level, mod);

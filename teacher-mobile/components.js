@@ -406,7 +406,7 @@ window.MComponents = (function () {
   function relativeTime(isoStr) {
     var d = new Date(isoStr);
     var now = new Date();
-    var diff = now - d;
+    var diff = now.getTime() - d.getTime();
     var mins = Math.floor(diff / 60000);
     if (mins < 1) return 'Just now';
     if (mins < 60) return mins + 'm ago';
@@ -430,7 +430,7 @@ window.MComponents = (function () {
       d = new Date(dateStr);
     }
     d.setHours(0, 0, 0, 0);
-    var diff = Math.round((today - d) / 86400000);
+    var diff = Math.round((today.getTime() - d.getTime()) / 86400000);
     if (diff === 0) return 'Today';
     if (diff === 1) return 'Yesterday';
     if (diff < 7) return 'This week';
