@@ -1,14 +1,5 @@
 {
   "lane": "Student page",
   "about": "Student page: one area of plan step 4.",
-  "notYetChecked": [
-    "s/app.js",
-    "s/feedback.js",
-    "s/handouts.js",
-    "s/questionnaire.js",
-    "s/reflect.js",
-    "s/send.js",
-    "s/student-data.js",
-    "s/student.js"
-  ]
+  "notYetChecked": ["s/student-data.js"]
 }
