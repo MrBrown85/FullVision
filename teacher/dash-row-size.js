@@ -194,9 +194,8 @@ window.DashRowSize = (function () {
     if (cards)
       cards.querySelectorAll('.dash-inbox-stack-group, .dash-inbox-return, .dash-coming-card').forEach(function (el) {
         var g = /** @type {HTMLElement} */ (el);
-        g.style.removeProperty('visibility');
-        var cut = g.getBoundingClientRect().bottom > foot + 6;
-        if (cut) g.style.visibility = 'hidden';
+        var cut = g.getBoundingClientRect().bottom > foot + 6; // hidden or not, a card has its place
+        g.style.visibility = cut ? 'hidden' : '';
         if (cut && g.classList.contains('dash-inbox-stack-group')) hidden++;
       });
     var el = /** @type {HTMLElement | null} */ (head.querySelector('.dash-inbox-more'));
@@ -215,7 +214,7 @@ window.DashRowSize = (function () {
       if (title && title.nextSibling) head.insertBefore(el, title.nextSibling);
       else head.appendChild(el);
     }
-    el.textContent = '+ ' + hidden + ' More';
+    if (el.textContent !== '+ ' + hidden + ' More') el.textContent = '+ ' + hidden + ' More'; // unchanged: no redraw
     el.setAttribute('aria-label', hidden + ' more to grade: open To Grade on Assignments');
   }
 

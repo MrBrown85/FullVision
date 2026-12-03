@@ -1,21 +1,23 @@
 /**
- * The student list and the Help panel slide (by transform) when their buttons
- * are pressed, and the page beside them takes its new width at once, as the
- * slide starts. They end fully open or fully closed, even when pressed again
- * mid-slide. The top tabs' lit pill glides from the page left to the page
- * opened, and so does every other slider's, here and on the phone, even one
- * drawn again on the click. With reduced motion there is no slide or glide: the change is
- * complete at once.
+ * The student list and the Help panel slide when their buttons are pressed,
+ * and the page beside them follows their edge frame by frame, in the same
+ * motion: no gap, no overlap, and the page part-way between its widths while
+ * the panel is part-way (Colin, Dec 2 2026: "shouldn't they match so it looks
+ * fluid?"; docs/decisions/2026-12-02-page-follows-panels.md). They end fully
+ * open or fully closed, even when pressed again mid-slide. The top tabs' lit
+ * pill glides from the page left to the page opened, and so does every other
+ * slider's, here and on the phone, even one drawn again on the click. With
+ * reduced motion there is no slide or glide: the change is complete at once.
  */
 import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
-async function openDemo(page) {
+async function openDemo(page, route = '/assignments') {
   await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await page.evaluate(() => window.Router.navigate('/assignments'));
+  if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('#gb-sidebar').waitFor();
 }
 const sidebarWidth = page =>
@@ -27,47 +29,95 @@ const helpWidth = page =>
   });
 const mainWidth = page => page.evaluate(() => document.querySelector('.page-main').getBoundingClientRect().width);
 
+/* Every frame from a press of `action` until the slide has ended and a few
+   frames after (not a fixed time: a slow machine stretches it): the panel's
+   edge that faces the page (null while it is not drawn), the page's edges,
+   whether the toolbar's class picker shows, and the window's sideways
+   scroll. */
+async function slideFrames(page, action) {
+  const frames = page.evaluate(
+    action =>
+      new Promise(resolve => {
+        const out = [];
+        const start = performance.now();
+        let seen = false;
+        let after = 0;
+        const tick = () => {
+          const layout = document.getElementById('page-layout');
+          const sliding = /sidebar-sliding|help-sliding/.test(layout.className);
+          const list = document.getElementById('gb-sidebar');
+          const help = document.getElementById('help-panel');
+          const main = document.querySelector('.page-main').getBoundingClientRect();
+          const picker = document.querySelector('.assess-course-select, .dash-course-select');
+          let edge = null;
+          if (action === 'toggleSidebar' && getComputedStyle(list).display !== 'none')
+            edge = list.getBoundingClientRect().right;
+          if (action === 'toggleHelp' && help) edge = help.getBoundingClientRect().left;
+          out.push({
+            edge,
+            left: main.left,
+            right: main.right,
+            width: main.width,
+            picker: !!picker && getComputedStyle(picker).display !== 'none',
+            scrollX: window.scrollX,
+          });
+          if (sliding) seen = true;
+          else if (seen) after++;
+          if (after < 4 && performance.now() - start < 8000) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        requestAnimationFrame(tick);
+      }),
+    action,
+  );
+  await page.click(`[data-action="${action}"]`);
+  return frames;
+}
+
+/* The page followed the panel, from the page's width `from` to `to`: in
+   every frame the panel is drawn, the page's edge is against the panel's
+   edge; some frames are part-way, and in each of them the panel is there
+   beside the page; before them the page is at `from` and after them at `to`,
+   so neither the page nor the panel moves on without the other (they finish
+   together) and nothing jumps. Returns the part-way frames. */
+function followed(frames, side, from, to) {
+  const pageEdge = f => (side === 'left' ? f.left : f.right);
+  for (const f of frames) if (f.edge !== null) expect(Math.abs(pageEdge(f) - f.edge)).toBeLessThan(0.5);
+  const isMid = f => Math.abs(f.width - from) >= 0.5 && Math.abs(f.width - to) >= 0.5;
+  const first = frames.findIndex(isMid);
+  const last = frames.findLastIndex(isMid);
+  expect(first).toBeGreaterThan(0);
+  const mid = frames.slice(first, last + 1);
+  expect(mid.every(f => isMid(f) && f.edge !== null)).toBe(true);
+  // Part-way: between the two widths, and still moving toward `to`.
+  const lo = Math.min(from, to);
+  const hi = Math.max(from, to);
+  expect(mid.every(f => f.width > lo && f.width < hi)).toBe(true);
+  for (const f of frames.slice(0, first)) expect(f.width).toBeCloseTo(from, 0);
+  for (const f of frames.slice(last + 1)) expect(f.width).toBeCloseTo(to, 0);
+  return mid;
+}
+
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('the student list slides, the page follows, and it ends fully shut and fully open', async ({ page }) => {
+  test('the student list slides, the page follows its edge, and it ends fully shut and fully open', async ({
+    page,
+  }) => {
     await openDemo(page);
     const full = await sidebarWidth(page);
     const mainFull = await mainWidth(page);
     expect(full).toBeGreaterThan(100);
-    // Every frame of the slide, from the press: some frame has the list
-    // part-way out (its transform), with the page already at its new width.
-    // (A fixed wait missed the middle on a busy machine.)
-    const frames = page.evaluate(
-      () =>
-        new Promise(resolve => {
-          const out = [];
-          const start = performance.now();
-          const tick = () => {
-            out.push([
-              document.getElementById('gb-sidebar').getBoundingClientRect().left,
-              document.querySelector('.page-main').getBoundingClientRect().width,
-              getComputedStyle(document.querySelector('.assess-course-select')).display !== 'none',
-            ]);
-            if (performance.now() - start < 600) requestAnimationFrame(tick);
-            else resolve(out);
-          };
-          requestAnimationFrame(tick);
-        }),
-    );
-    await page.click('[data-action="toggleSidebar"]');
-    const mid = (await frames).filter(([left]) => left > -full && left < 0);
-    expect(mid.length).toBeGreaterThan(0);
-    expect(mid.every(([, m]) => m > mainFull)).toBe(true);
-    // The page does not resize frame by frame: one width the whole slide.
-    expect(new Set(mid.map(([, m]) => Math.round(m))).size).toBe(1);
+    const shutting = await slideFrames(page, 'toggleSidebar');
+    const mid = followed(shutting, 'left', mainFull, mainFull + full);
     // The toolbar's own class picker waits until the list is gone.
-    expect(mid.some(([, , picker]) => picker)).toBe(false);
+    expect(mid.some(f => f.picker)).toBe(false);
     await expect.poll(() => sidebarWidth(page)).toBe(0);
     await expect(page.locator('#page-layout')).not.toHaveClass(/sidebar-sliding/);
     await expect(page.locator('.assess-course-select')).toBeVisible();
     await expect(page.locator('#gb-sidebar')).toBeHidden();
-    await page.click('[data-action="toggleSidebar"]');
+    const opening = await slideFrames(page, 'toggleSidebar');
+    followed(opening, 'left', mainFull + full, mainFull);
     await expect.poll(() => sidebarWidth(page)).toBe(full);
     await expect(page.locator('#gb-sidebar')).toBeVisible();
     await expect(page.locator('#sidebar-mount')).not.toHaveAttribute('style', /width/);
@@ -77,35 +127,26 @@ test.describe('with motion', () => {
       await page.waitForTimeout(70);
     }
     await expect.poll(() => sidebarWidth(page)).toBe(0);
-    await expect.poll(() => mainWidth(page)).toBeGreaterThan(mainFull);
+    await expect.poll(() => mainWidth(page)).toBeCloseTo(mainFull + full, 0);
   });
 
-  test('the Help panel slides in and out and ends fully open or gone', async ({ page }) => {
+  test('the Help panel slides in and out, the page follows its edge, and it ends fully open or gone', async ({
+    page,
+  }) => {
     await openDemo(page);
     const mainFull = await mainWidth(page);
-    // Every frame of the slide, from the press: some frame is part-way in.
-    // (A fixed wait missed the middle on a busy machine.)
-    const frames = page.evaluate(
-      () =>
-        new Promise(resolve => {
-          const out = [];
-          const start = performance.now();
-          const tick = () => {
-            const p = document.getElementById('help-panel');
-            out.push(p ? p.getBoundingClientRect().left : -1);
-            if (performance.now() - start < 600) requestAnimationFrame(tick);
-            else resolve(out);
-          };
-          requestAnimationFrame(tick);
-        }),
-    );
-    await page.click('[data-action="toggleHelp"]');
-    const vw = await page.evaluate(() => document.documentElement.clientWidth);
-    expect((await frames).some(l => l > vw - 400 && l < vw)).toBe(true);
+    const left = await page.evaluate(() => document.querySelector('.page-main').getBoundingClientRect().left);
+    const opening = await slideFrames(page, 'toggleHelp');
+    followed(opening, 'right', mainFull, mainFull - 400);
+    // The panel past the window's edge never scrolls the page sideways.
+    expect(opening.every(f => f.scrollX === 0 && Math.abs(f.left - left) < 0.5)).toBe(true);
     await expect.poll(() => helpWidth(page)).toBe(400);
     await expect(page.locator('#help-panel')).not.toHaveClass(/help-sliding/);
+    await expect(page.locator('#page-layout')).not.toHaveClass(/help-sliding/);
     expect(await mainWidth(page)).toBeCloseTo(mainFull - 400, 0);
-    await page.click('[data-action="toggleHelp"]');
+    const closing = await slideFrames(page, 'toggleHelp');
+    followed(closing, 'right', mainFull - 400, mainFull);
+    expect(closing.every(f => f.scrollX === 0 && Math.abs(f.left - left) < 0.5)).toBe(true);
     await expect(page.locator('#help-panel')).toHaveCount(0);
     expect(await mainWidth(page)).toBeCloseTo(mainFull, 0);
     // Quick presses, ending on open then on closed.
@@ -113,9 +154,75 @@ test.describe('with motion', () => {
       await page.click('[data-action="toggleHelp"]');
       await page.waitForTimeout(80);
     }
-    await expect.poll(() => helpWidth(page)).toBe(400);
+    await expect(page.locator('#help-panel')).not.toHaveClass(/help-sliding/);
+    expect(await helpWidth(page)).toBe(400);
+    expect(await mainWidth(page)).toBeCloseTo(mainFull - 400, 0);
     await page.click('[data-action="toggleHelp"]');
     await expect(page.locator('#help-panel')).toHaveCount(0);
+  });
+
+  /* A second press mid-slide turns the panel round from where it is: it
+     never jumps to either end first, and the page stays against it. */
+  test('pressed again mid-slide, each panel turns round from where it is', async ({ page }) => {
+    await openDemo(page);
+    const mainFull = await mainWidth(page);
+    const full = await sidebarWidth(page);
+    // The list shuts (the page widens) and Help opens (the page narrows).
+    for (const [action, total, dir] of [
+      ['toggleSidebar', full, 1],
+      ['toggleHelp', 400, -1],
+    ]) {
+      const frames = page.evaluate(
+        ([action, total]) =>
+          new Promise(resolve => {
+            const out = [];
+            let turned = false;
+            const start = performance.now();
+            const tick = () => {
+              const w = document.querySelector('.page-main').getBoundingClientRect().width;
+              const moved = out.length ? Math.abs(w - out[0]) : 0;
+              out.push(w);
+              if (!turned && moved > 40 && moved < total - 40) {
+                turned = true;
+                out.push('turn');
+                document.querySelector(`[data-action="${action}"]`).click();
+              }
+              const sliding = /sidebar-sliding|help-sliding/.test(document.getElementById('page-layout').className);
+              if ((!turned || sliding) && performance.now() - start < 8000) requestAnimationFrame(tick);
+              else resolve(out);
+            };
+            requestAnimationFrame(tick);
+          }),
+        [action, total],
+      );
+      await page.click(`[data-action="${action}"]`);
+      const seen = await frames;
+      const at = seen.indexOf('turn');
+      expect(at).toBeGreaterThan(0);
+      const before = seen[at - 1];
+      const after = seen.slice(at + 1);
+      // No frame after the turn goes on past where it was turned.
+      expect(Math.max(...after.map(w => dir * (w - before)))).toBeLessThan(2);
+      expect(after[after.length - 1]).toBeCloseTo(mainFull, 0);
+    }
+    expect(await sidebarWidth(page)).toBe(full);
+    await expect(page.locator('#help-panel')).toHaveCount(0);
+  });
+
+  /* The Dashboard is the heaviest page beside the panels: on a slow computer
+     the page still follows each panel's edge in every frame drawn, both ways. */
+  test('on a slow computer the Dashboard still follows both panels', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'slows the CPU through Chrome DevTools');
+    await openDemo(page, '/dashboard');
+    const mainFull = await mainWidth(page);
+    const full = await sidebarWidth(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull, mainFull + full);
+    followed(await slideFrames(page, 'toggleSidebar'), 'left', mainFull + full, mainFull);
+    followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull, mainFull - 400);
+    followed(await slideFrames(page, 'toggleHelp'), 'right', mainFull - 400, mainFull);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 
   test('the lit tab glides from the page left to the page opened', async ({ page }) => {
