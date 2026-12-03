@@ -1128,7 +1128,7 @@ window.StudentView = (function () {
     (page.rubrics || []).forEach(function (r) {
       if (r && r.id) rubrics[r.id] = r;
     });
-    var work = [];
+    var pieces = [];
     (page.assessments || []).forEach(function (row) {
       // A DIBELS benchmark is a reading record, not work a student gets back.
       if (!row || !row.id || row.score_mode === 'dibels') return;
@@ -1230,19 +1230,19 @@ window.StudentView = (function () {
         var seenAt = when(row.seen_at);
         piece.reviseUnseen = rev.state === 'open' && asked != null && !(seenAt != null && seenAt >= asked);
       }
-      work.push(piece);
+      pieces.push(piece);
     });
-    work = inOrder(work);
-    var plan = planFor(feedback, work);
-    work.forEach(function (p) {
+    pieces = inOrder(pieces);
+    var plan = planFor(feedback, pieces);
+    pieces.forEach(function (p) {
       if (plan && p.id === plan.pieceId) p.plan = { text: plan.text, fromTitle: plan.fromTitle };
     });
     var count = function (kind) {
-      return work.filter(function (p) {
+      return pieces.filter(function (p) {
         return p.kind === kind;
       }).length;
     };
-    var changes = work
+    var changes = pieces
       .filter(function (p) {
         return (p.kind === 'back' && p.result.kind !== 'none' && (p.updated || p.unseen)) || p.reviseUnseen;
       })
@@ -1267,7 +1267,7 @@ window.StudentView = (function () {
         back: count('back'),
         missing: count('missing'),
       },
-      work: work,
+      work: pieces,
       // The class's today, YYYY-MM-DD: Outstanding is work due by then, Upcoming after it.
       today: todayIn(cid),
       changes: changes,
