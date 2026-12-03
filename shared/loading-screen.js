@@ -122,5 +122,5 @@
   }
 
   window.FVLoading = { html: html, start: start, LINES: LINES };
-  if (typeof document !== 'undefined' && document.querySelectorAll) mount();
+  if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') mount();
 })();

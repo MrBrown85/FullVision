@@ -40,7 +40,10 @@ function coreSelfRatings(cid, studentIds) {
   var tk = coreSelfTerm(cid);
   var all = typeof getCoreSelf === 'function' ? getCoreSelf(cid) || {} : {};
   var voice =
-    tk.pick && typeof StudentVoice !== 'undefined' && StudentVoice.coreSelf && StudentVoice.loaded(cid)
+    tk.pick &&
+    typeof StudentVoice !== 'undefined' &&
+    typeof StudentVoice.coreSelf === 'function' &&
+    StudentVoice.loaded(cid)
       ? StudentVoice
       : null;
   var byCore = {};
