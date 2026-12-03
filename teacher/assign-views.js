@@ -146,10 +146,14 @@
     return _narrow ? buttonHtml(current()) : switchHtml(current());
   }
 
-  /* + New Assessment's attributes and words: "+ New" beside the button. */
+  /* + New Assessment: "+ New" beside the button, still named New Assessment. */
   // html-safe: fixed words
   function newHtml() {
-    return _narrow ? ' aria-label="New Assessment">+ New' : '>+ New Assessment';
+    return (
+      '<button type="button" class="tb-action-btn atb-new-main" data-action="showNewForm"' +
+      (_narrow ? ' aria-label="New Assessment">+ New' : '>+ New Assessment') +
+      '</button>'
+    );
   }
 
   /* ── Which one fits ──────────────────────────────────────── */
@@ -255,7 +259,7 @@
   /** @param {Element | null} el */
   function _size(el) {
     var r = el ? el.getBoundingClientRect() : null;
-    return r ? Math.round(r.width) + 'x' + Math.round(r.height) : '';
+    return r ? r.width + 'x' + r.height : '';
   }
   function _resized() {
     var w = _col ? _col.getBoundingClientRect().width : -1;

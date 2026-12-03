@@ -301,9 +301,7 @@ test.describe('menus', () => {
     expect(await items()).toEqual(['Collapse All', 'Rubrics']);
   });
 
-  test('⋯ in Bulk Edit holds Rubrics alone; the switch’s Assess goes back, and nothing else does', async ({
-    page,
-  }) => {
+  test('⋯ in Bulk Edit holds Rubrics alone; the switch’s Assess goes back, and nothing else does', async ({ page }) => {
     await openDemo(page);
     await openView(page, 'bulk');
     await expect(page.locator('.alv-page')).toBeVisible();

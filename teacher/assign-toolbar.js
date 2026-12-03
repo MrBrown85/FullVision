@@ -293,9 +293,7 @@
       '<div class="atb-new' +
       (newItems ? ' atb-split' : '') +
       '">' +
-      '<button type="button" class="tb-action-btn atb-new-main" data-action="showNewForm"' +
       G.AssignViews.newHtml() +
-      '</button>' +
       (newItems ? _menu('new', 'More Ways to Add', 'tb-action-btn atb-new-more', CHEVRON_ICON, newItems) : '') +
       '</div>' +
       '</div>' +
