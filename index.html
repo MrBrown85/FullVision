@@ -28,6 +28,7 @@
     <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/shared/fonts.css" />
     <link rel="stylesheet" href="/assets/splash/scroll-clips.css" />
+    <link rel="stylesheet" href="/assets/splash/tiles.css" />
     <style>
       /* The front page, on the look of the FullVision deck: deep navy, slow
          colour in the background, screenshots that glow and drift, and words
@@ -1735,7 +1736,109 @@
             </div>
           </div>
         </section>
-        <section id="reports" class="band band-white sc-band sc-only">
+        <section id="more" class="band band-white">
+          <div class="wrap stack" style="gap: 48px">
+            <div class="stack reveal tiles-head">
+              <h2 class="h2">Everything Else a Term Needs, <em>in the Same Place</em></h2>
+            </div>
+            <div class="tiles">
+              <article class="tile wide t-quiz reveal" style="--c: var(--sky)">
+                <h3 class="tile-name">Quizzes</h3>
+                <p class="tile-say">Students answer on their phones. Nothing counts until you confirm it.</p>
+                <img
+                  class="tile-shot"
+                  loading="lazy"
+                  src="/assets/splash/tile-quiz.jpg"
+                  alt="A quiz’s results: levels suggested from each student’s answers, dashed until confirmed, and Confirm 51 Suggested Levels."
+                />
+              </article>
+              <article class="tile tall t-observe reveal" style="--c: var(--prf); --d: 0.08s">
+                <h3 class="tile-name">Observations</h3>
+                <p class="tile-say">Note what you see in class, right from your phone.</p>
+                <div class="tile-phone">
+                  <img
+                    loading="lazy"
+                    src="/assets/splash/tile-observe.jpg"
+                    alt="The teacher app’s Observe tab: the class’s notes, newest first, each marked Strength, Growth, Concern or Note."
+                  />
+                </div>
+              </article>
+              <article class="tile reveal" style="--c: var(--dev); --d: 0.16s">
+                <h3 class="tile-name">BC Curriculum</h3>
+                <p class="tile-big">226</p>
+                <p class="tile-small">courses, with 5,029 competencies in the Ministry’s words.</p>
+              </article>
+              <article class="tile reveal" style="--c: var(--ext)">
+                <h3 class="tile-name">Grading Style</h3>
+                <p class="tile-say">Proficiency, letter grades, or both.</p>
+                <div class="tile-foot">
+                  <ul class="tile-pills" aria-label="The Proficiency Scale and a letter grade">
+                    <li style="--p: var(--emg)">Emerging</li>
+                    <li style="--p: var(--dev)">Developing</li>
+                    <li style="--p: var(--prf)">Proficient</li>
+                    <li style="--p: var(--ext)">Extending</li>
+                    <li style="--p: #c3ccda">B · 78%</li>
+                  </ul>
+                </div>
+              </article>
+              <article class="tile t-bulletins reveal" style="--c: var(--gold); --d: 0.08s">
+                <h3 class="tile-name">Bulletins</h3>
+                <p class="tile-say">Post reminders and a photo of the board.</p>
+                <div class="tile-phone">
+                  <img
+                    loading="lazy"
+                    src="/assets/splash/student-bulletins.jpg"
+                    alt="The student app’s Bulletins tab: a pinned reminder, a returned lab and a photo of the board."
+                  />
+                </div>
+              </article>
+              <article class="tile reveal" style="--c: var(--sky); --d: 0.16s">
+                <h3 class="tile-name">Offline</h3>
+                <p class="tile-say">Lost the Wi-Fi? Keep going. It saves when you’re back.</p>
+                <div class="tile-icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8"></path>
+                    <path d="M5 12.6a10 10 0 0 1 3.4-2.1M14.6 10.4A10 10 0 0 1 19 12.6"></path>
+                    <path d="M8.5 16.4a5 5 0 0 1 7 0"></path>
+                    <path d="M12 20h.01"></path>
+                    <path d="M3 3l18 18"></path>
+                  </svg>
+                </div>
+              </article>
+              <article class="tile wide reveal" style="--c: var(--prf)">
+                <h3 class="tile-name">Group Work</h3>
+                <p class="tile-say">Grade each row for the group, or for each student in it.</p>
+                <div class="tile-foot" aria-hidden="true">
+                  <div class="tile-seg"><span>The Group</span><span class="on">Each Student</span></div>
+                  <div class="tile-faces">
+                    <span style="--f: #0066cc; --l: var(--prf)"><i>PK</i><b>Proficient</b></span>
+                    <span style="--f: #7c4dcc; --l: var(--ext)"><i>JK</i><b>Extending</b></span>
+                    <span style="--f: #00838f; --l: var(--dev)"><i>SB</i><b>Developing</b></span>
+                  </div>
+                </div>
+              </article>
+              <article class="tile wide reveal" style="--c: var(--emg); --d: 0.08s">
+                <h3 class="tile-name">Late Work</h3>
+                <p class="tile-say">Decide how late is too late, one assignment at a time.</p>
+                <div class="tile-foot" aria-hidden="true">
+                  <p class="tile-q">Can Students Send After Nov 28?</p>
+                  <div class="tile-seg">
+                    <span>Yes, Marked Late</span><span class="on">Until End of Term</span><span>Until Dec 5</span
+                    ><span>No</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section id="reports" class="band sc-band sc-only">
           <div
             class="sc"
             data-sc
@@ -1785,7 +1888,7 @@
             </div>
           </div>
         </section>
-        <section id="curriculum" class="band sc-band sc-only">
+        <section id="curriculum" class="band band-white sc-band sc-only">
           <div
             class="sc"
             data-sc
@@ -1843,7 +1946,7 @@
             </div>
           </div>
         </section>
-        <section id="apps" class="band band-white sc-band">
+        <section id="apps" class="band sc-band">
           <div class="sc sc-phone" data-sc data-src="/assets/splash/video/phone.mp4" style="--sc-len: 320vh">
             <div class="sc-pin">
               <div class="sc-head">

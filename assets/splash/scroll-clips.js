@@ -372,6 +372,10 @@
   window.addEventListener('resize', layout);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
   layout();
+  // Held, the moments are taller than the page the browser first laid out, so a link to a section
+  // (fullvision.ca/#reports) would land short of it: it goes there again.
+  var to = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (to) window.scrollTo({ top: to.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
 
   var watch = new IntersectionObserver(
     function (es) {

@@ -63,3 +63,32 @@ test.describe('with less motion', () => {
     await expect(page.locator('#student-work .wv-play')).toHaveText('18:20 / 18:20');
   });
 });
+
+test('a link to a section lands on it, though the moments grow taller once held', async ({ page }) => {
+  await page.goto('/index.html#reports');
+  await expect(page.locator('html')).toHaveClass(/fv-sc/);
+  await expect
+    .poll(() => page.locator('#reports').evaluate(el => Math.abs(el.getBoundingClientRect().top)), { timeout: 5000 })
+    .toBeLessThan(2);
+});
+
+test('the tile grid shows its eight features with their pictures', async ({ page }) => {
+  await page.goto('/index.html');
+  const tiles = page.locator('#more .tile');
+  await expect(tiles).toHaveCount(8);
+  await tiles.first().scrollIntoViewIfNeeded();
+  for (const img of await page.locator('#more img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth > 0)).toBe(true);
+  }
+  await expect(page.locator('#more .tile-name')).toHaveText([
+    'Quizzes',
+    'Observations',
+    'BC Curriculum',
+    'Grading Style',
+    'Bulletins',
+    'Offline',
+    'Group Work',
+    'Late Work',
+  ]);
+});
