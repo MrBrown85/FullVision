@@ -1,3 +1,4 @@
+// @ts-check
 /* Print Grades: the class grade sheet.
 
    A portrait class list with a grid, laid out like MyEd BC's "Class List

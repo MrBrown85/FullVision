@@ -1,3 +1,4 @@
+// @ts-check
 /* ── class-results.js — the Class Results panel and the Class Average card ──
    How the class did on one assessment, and who needs follow-up
    (docs/plans/class-results-plan.md; Colin, 2026-11-05). The panel opens

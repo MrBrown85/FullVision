@@ -1,10 +1,5 @@
 {
   "lane": "Gradebook",
   "about": "Gradebook: one area of plan step 4.",
-  "notYetChecked": [
-    "teacher/class-results.js",
-    "teacher/gradebook-chrome.js",
-    "teacher/grades-print.js",
-    "teacher/page-gradebook.js"
-  ]
+  "notYetChecked": []
 }
