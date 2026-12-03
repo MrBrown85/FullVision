@@ -48,6 +48,7 @@ const FILES = [
   'shared/data-report-notes.js',
   'shared/data-scoring.js',
   'shared/data-shape-upgrades.js',
+  'shared/data-draft-returned.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',
