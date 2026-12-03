@@ -60,6 +60,7 @@ const WRITERS = [
 // builds the Demo class by saving whole lists, before any screen is open.
 const EXEMPT = new Set([
   'shared/data.js',
+  'shared/data-shape-upgrades.js',
   'shared/data-scoring.js',
   'shared/data-report-notes.js',
   'shared/data-learning-map.js',
@@ -107,6 +108,7 @@ describe('grades are written only through shared/grader.js', () => {
   it('every writer in the list is a function in shared/data.js', () => {
     const data = [
       'shared/data.js',
+      'shared/data-shape-upgrades.js',
       'shared/data-scoring.js',
       'shared/data-report-notes.js',
       'shared/data-learning-map.js',
