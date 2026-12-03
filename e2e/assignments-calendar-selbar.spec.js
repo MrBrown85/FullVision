@@ -21,7 +21,7 @@
  *   fields' line and the bar is not covered; let go, it moves back (CPU slowed six times).
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
@@ -63,7 +63,7 @@ async function demo(page) {
     });
   });
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
 }
 

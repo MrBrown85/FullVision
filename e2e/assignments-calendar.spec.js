@@ -1,14 +1,14 @@
 /**
  * The Assignments calendar, slice B1 (teacher/assign-calendar*.js;
  * docs/plans/assignments-calendar-plan.md, section B). Demo Mode, the build
- * flag assignCalendar on: ⋯ → Calendar and Back to List, the top bar as it
- * was, the student list hidden and back where it was, the month's bar, the
+ * flag assignCalendar on: the views' Calendar and Assess, the top bar as it
+ * was but for Show (Assess's alone), the student list hidden and back where it was, the month's bar, the
  * six weeks and their bars, "+ N More", the foot's modules remembered, and
  * the fit at 1366 × 640, 1536 × 740 and 1920 × 950 in the page's font and a
  * wide one. The rules themselves are unit tested (tests/assign-calendar.test.js).
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
@@ -37,19 +37,19 @@ async function demo(page, flag = true) {
 
 async function openCalendar(page) {
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
 }
 
-/* The top bar's controls by their words (the way out of a view left aside).
-   Show's To Return is left out: assign-returns.js counts it from the cards on
-   the page, so it leaves in Bulk Edit too, as it did before the calendar. */
+/* The top bar's controls by their words, Show's options left aside: Show is
+   Assess's alone (docs/decisions/2026-12-02-assignments-views-switch.md). */
 const barWords = page =>
   page.locator('.assess-toolbar').evaluate(bar =>
     Array.from(bar.querySelectorAll('button, input, select'))
-      .filter(el => el.offsetParent !== null && !el.matches('[data-acal], [data-alv-view], [data-show="toreturn"]'))
+      .filter(el => el.offsetParent !== null && !el.matches('[data-show]'))
       .map(el => (el.getAttribute('aria-label') || el.textContent || el.placeholder || '').trim()),
   );
+const showOptions = page => page.locator('.assess-toolbar .atb-show [data-show]');
 
 test.use({ viewport: { width: 1366, height: 640 } });
 
@@ -74,31 +74,33 @@ test('in and out: the top bar stays, the student list hides and comes back where
   });
   expect(scroller).not.toBeNull();
 
+  // ⋯ leads to no view: the switch does.
   await page.locator('.atb-more-wrap [data-atb="more"]').click();
-  await expect(page.locator('.atb-more-wrap .assess-menu-item')).toHaveText([
-    'Expand All',
-    'Bulk Edit',
-    'Calendar',
-    'Rubrics',
-  ]);
-  await page.locator('.atb-more-wrap [data-acal="open"]').click();
+  await expect(page.locator('.atb-more-wrap .assess-menu-item')).toHaveText(['Expand All', 'Rubrics']);
+  await page.keyboard.press('Escape');
+  const shows = await showOptions(page).count();
+  expect(shows).toBeGreaterThan(1);
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
   await expect(roster).toBeHidden();
-  const back = page.locator('.atb-end > [data-acal="close"]');
-  await expect(back).toHaveText('Back to List');
-  await expect(back.locator('svg')).toHaveCount(1);
-  await expect(back).toBeFocused();
-  // The class picker shows here, the list (which has its own) being hidden; the rest as it was.
+  const tab = page.locator('.assess-toolbar .atb-views [data-aview="calendar"]');
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(tab).toBeFocused();
+  await expect(page.locator('.assess-toolbar [data-acal], .assess-toolbar [data-alv-view]')).toHaveCount(0);
+  await expect(page.locator('.assess-toolbar')).not.toContainText('Back to List');
+  // The class picker shows here, the list (which has its own) being hidden; Show does not; the rest as it was.
   expect(before).not.toContain('Select course');
   expect(await barWords(page)).toEqual(['Select course', ...before]);
+  await expect(showOptions(page)).toHaveCount(0);
   await shot(page, 'calendar-1366');
 
-  await back.click();
+  await openView(page, 'assess');
   await expect(page.locator('#main .acal-page')).toHaveCount(0);
   await expect(page.locator('#main .assess-card').first()).toBeVisible();
   await expect(roster).toBeVisible();
   expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(80);
   expect(await barWords(page)).toEqual(before);
+  await expect(showOptions(page)).toHaveCount(shows);
   expect(errors).toEqual([]);
 });
 
@@ -262,7 +264,7 @@ for (const [w, h] of [
       await demo(page);
       await page.goto('/assignments');
       if (wide) await page.addStyleTag({ content: WIDE });
-      await clickToolbarItem(page, 'more', '[data-acal="open"]');
+      await openView(page, 'calendar');
       await expect(page.locator('#main .acal-page')).toBeVisible();
       if (wide)
         expect(
@@ -334,7 +336,7 @@ test('under a CPU slowed five times: in, a month on, + N More, a module, and bac
   await expect(page.locator('.acal-more').first()).toHaveText('Show Less');
   await page.locator('.acal-mod').first().click();
   await expect(page.locator('.acal-mod').first()).toHaveAttribute('aria-pressed', 'false');
-  await page.locator('.atb-end > [data-acal="close"]').click();
+  await openView(page, 'assess');
   await expect(page.locator('#main .acal-page')).toHaveCount(0);
   await expect(page.locator('#sidebar-mount')).toBeVisible();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

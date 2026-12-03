@@ -10,7 +10,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
-import { openToolbarMenu, chipsWhole } from './helpers.js';
+import { openToolbarMenu, chipsWhole, openView } from './helpers.js';
 
 // The wide stand-in is a style the page's own CSP would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -279,9 +279,7 @@ test.describe('Show', () => {
 });
 
 test.describe('menus', () => {
-  test('⋯ in the Grade view: Expand All, Bulk Edit, Calendar, Rubrics; Collapse All once a card is open', async ({
-    page,
-  }) => {
+  test('⋯ in Assess: Expand All, Rubrics; Collapse All once a card is open; no view in it', async ({ page }) => {
     // Expand All opens every card in the sample class (40). On GitHub's runner that alone takes about 14 s,
     // and the test ran at 30.1 s of its 30 s (main, Nov 29 2026).
     test.setTimeout(60_000);
@@ -291,31 +289,31 @@ test.describe('menus', () => {
     expect((await more.boundingBox()).width).toBe(32);
     const items = async () =>
       (await (await openToolbarMenu(page, 'more')).getByRole('menuitem').allTextContents()).map(t => t.trim());
-    expect(await items()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(await items()).toEqual(['Expand All', 'Rubrics']);
     // The separator sits before Rubrics.
     await expect(page.locator('.atb-more-wrap .assess-menu-sep')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await page.locator('.assess-card .assess-header').first().click();
-    expect(await items()).toEqual(['Expand All', 'Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(await items()).toEqual(['Expand All', 'Collapse All', 'Rubrics']);
     await page.getByRole('menuitem', { name: 'Expand All' }).click();
     // Choosing an item closes the menu.
     await expect(page.locator('.atb-more-wrap .assess-menu')).toBeHidden();
-    expect(await items()).toEqual(['Collapse All', 'Bulk Edit', 'Calendar', 'Rubrics']);
+    expect(await items()).toEqual(['Collapse All', 'Rubrics']);
   });
 
-  test('⋯ in Bulk Edit holds Rubrics alone; Done Editing goes back to Grade', async ({ page }) => {
+  test('⋯ in Bulk Edit holds Rubrics alone; the switch’s Assess goes back, and nothing else does', async ({
+    page,
+  }) => {
     await openDemo(page);
-    await (await openToolbarMenu(page, 'more')).getByRole('menuitem', { name: 'Bulk Edit' }).click();
+    await openView(page, 'bulk');
     await expect(page.locator('.alv-page')).toBeVisible();
-    const done = page.locator('.atb-end > .tb-action-btn.tb-action-secondary');
-    await expect(done).toHaveText('Done Editing');
-    expect(await done.evaluate(el => el.getBoundingClientRect().height)).toBe(32);
+    await expect(page.locator('.atb-end > .tb-action-btn.tb-action-secondary')).toHaveCount(0);
+    await expect(page.locator('.assess-toolbar')).not.toContainText('Done Editing');
     const menu = await openToolbarMenu(page, 'more');
     await expect(menu.getByRole('menuitem')).toHaveText(['Rubrics']);
     await page.keyboard.press('Escape');
-    await done.click();
+    await openView(page, 'assess');
     await expect(page.locator('.assess-card').first()).toBeVisible();
-    await expect(page.locator('.atb-end > [data-alv-view="cards"]')).toHaveCount(0);
   });
 
   test('Escape closes a menu and returns the focus to its button; a click outside closes it', async ({ page }) => {

@@ -1,12 +1,12 @@
 /**
  * The Assignments page's List view (teacher/assign-list.js; Colin, Nov 16).
- * Demo Mode, Science 8, at 1366 x 900: Grade | Bulk Edit on the toolbar, one row
+ * Demo Mode, Science 8, at 1366 x 900: Bulk Edit from the toolbar's views, one row
  * per assessment that fits the window, ticked rows changed together with
  * Undo, Keep This Order after a sort, a row dragged by its handle, and Open.
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
-import { clickToolbarItem } from './helpers.js';
+import { openView, chosenView } from './helpers.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -37,10 +37,10 @@ test('List: change many rows at once, sort and keep the order, drag a row, open 
   const total = await page.evaluate(() => getAssessments(getActiveCourse()).length);
 
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
+  await openView(page, 'bulk');
   await expect(page.locator('tr[data-alv-row]')).toHaveCount(total);
-  // In Bulk Edit the ⋯ menu holds Rubrics alone, and Done Editing goes back.
-  await expect(page.locator('.atb-end > [data-alv-view="cards"]')).toHaveText('Done Editing');
+  // In Bulk Edit the ⋯ menu holds Rubrics alone; the switch shows it chosen.
+  expect(await chosenView(page)).toBe('bulk');
   await expect(page.locator('.atb-more-wrap .assess-menu-item')).toHaveText(['Rubrics']);
   await expect(page.locator('.alv-count')).toHaveText(total + ' of ' + total);
   // The rows fit the page beside the class list: no sideways scroll.

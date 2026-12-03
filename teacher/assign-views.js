@@ -47,6 +47,13 @@
   var _last = null;
   /** @type {ResizeObserver | null} */
   var _watch = null;
+  // What it watches: the toolbar's column and the toolbar, with the sizes last seen.
+  /** @type {Element | null} */
+  var _col = null;
+  /** @type {Element | null} */
+  var _tb = null;
+  var _colW = -1;
+  var _tbSize = '';
 
   function current() {
     if (G.AssignCalendar && G.AssignCalendar.on()) return 'calendar';
@@ -223,22 +230,45 @@
     if (had) focusControl();
   }
 
-  /* The column the toolbar sits in changes width with the window and the
-     student list; its height never follows the toolbar's rows, so drawing
-     the other control here starts no second round. */
+  /* Watched: the column the toolbar sits in, whose width follows the window
+     and the student list (its height never follows the toolbar's rows), and
+     the toolbar, whose rows follow its words (another font). A new width is
+     fitted at once, before it is painted; the toolbar's own change on the
+     next frame, so drawing the other control never starts a second round in
+     the same one. */
   /** @param {HTMLElement} tb */
   function _watchPage(tb) {
-    var parent = tb.parentElement && tb.parentElement.parentElement;
-    if (_watch || !parent || typeof ResizeObserver !== 'function') return;
-    var col = parent;
-    var was = -1;
-    _watch = new ResizeObserver(function () {
-      var w = col.getBoundingClientRect().width;
-      if (Math.abs(w - was) < 0.5) return;
-      was = w;
+    if (typeof ResizeObserver !== 'function') return;
+    if (!_watch) _watch = new ResizeObserver(_resized);
+    var col = tb.parentElement && tb.parentElement.parentElement;
+    if (col && col !== _col) {
+      if (_col) _watch.unobserve(_col);
+      _col = col;
+      _watch.observe(col);
+    }
+    if (tb !== _tb) {
+      if (_tb) _watch.unobserve(_tb);
+      _tb = tb;
+      _watch.observe(tb);
+    }
+  }
+  /** @param {Element | null} el */
+  function _size(el) {
+    var r = el ? el.getBoundingClientRect() : null;
+    return r ? Math.round(r.width) + 'x' + Math.round(r.height) : '';
+  }
+  function _resized() {
+    var w = _col ? _col.getBoundingClientRect().width : -1;
+    if (Math.abs(w - _colW) >= 0.5) {
+      _colW = w;
       fit();
-    });
-    _watch.observe(col);
+      _tbSize = _size(_tb);
+      return;
+    }
+    var now = _size(_tb);
+    if (now === _tbSize) return;
+    _tbSize = now;
+    requestAnimationFrame(fit);
   }
 
   /** PageAssignments' toolbar draw: KeepDom's patch, then the control that fits. @param {Element} mount @param {string} markup */
