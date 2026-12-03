@@ -1041,7 +1041,7 @@ window.MGrade = (function () {
 
     // Is this the last card: in one student's work, the last piece.
     function _lastCard(units, idx) {
-      if (_student) return _student.aids.indexOf(_swiperAid) >= _student.aids.length - 1;
+      if (_student) return (_swiperAid == null ? -1 : _student.aids.indexOf(_swiperAid)) >= _student.aids.length - 1;
       return idx >= units.length - 1;
     }
 
@@ -1684,7 +1684,7 @@ window.MGrade = (function () {
        All Caught Up. */
     function returnAndNext() {
       var cid = _swiperCid;
-      if (!_holdsGrades(cid)) return;
+      if (!cid || !_holdsGrades(cid)) return;
       // A second tap while the next card slides in returns nothing: a grade
       // is returned only once its card is on screen.
       if (_returnSliding) return;

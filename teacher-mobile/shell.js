@@ -1643,7 +1643,7 @@
         MStudents.filterList(/** @type {HTMLInputElement} */ (e.target).value);
       }
       if (/** @type {HTMLInputElement} */ (e.target).matches('[data-action="m-obs-student-search"]')) {
-        clearTimeout(_searchTimer);
+        if (_searchTimer) clearTimeout(_searchTimer);
         var val = /** @type {HTMLInputElement} */ (e.target).value;
         _searchTimer = setTimeout(function () {
           MObserve.filterStudentPicker(val);
