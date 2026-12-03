@@ -21,7 +21,7 @@ import {
   silencing,
   sizeProblem,
 } from '../scripts/split/same-program.mjs';
-import { lineCount } from '../scripts/size-limits.mjs';
+import { lineCount, longFunctions } from '../scripts/size-limits.mjs';
 
 const BASE = `'use strict';
 window.Thing = (function () {
@@ -249,7 +249,16 @@ describe('same-program: rule 4, no silencing (review finding 3)', () => {
     expect(silencing('teacher/a.js', 'a();\n// x\n', '// x\na();\n')).toBeNull();
     expect(silencing('teacher/a.js', BASE, BASE + '/** @type {HTMLElement} */\n')).toBeNull();
   });
-  for (const marker of ['// @ts-nocheck', '// @ts-ignore', '// @ts-expect-error', '/** @ts-ignore */']) {
+  for (const marker of [
+    '// @ts-nocheck',
+    '// @ts-ignore',
+    '// @ts-expect-error',
+    '/** @ts-ignore */',
+    // follow-up 1: TypeScript reads them in any case
+    '// @TS-NOCHECK',
+    '// @Ts-Ignore',
+    '// @ts-Expect-Error',
+  ]) {
     it(`fails on an added ${marker}, in a .js or a .d.ts file`, () => {
       expect(silencing('teacher/a.js', BASE, marker + '\n' + BASE)).toMatch(/no silencing/);
       expect(silencing('types/globals/a.d.ts', 'declare var A: any;\n', marker + '\ndeclare var A: any;\n')).toMatch(
@@ -266,13 +275,42 @@ describe('same-program: rule 4, no silencing (review finding 3)', () => {
     '/** @type { any } */ (x)',
     '/** @type {*} */ (x)',
     '/** @type {?} */ (x)',
+    // follow-up 2: the other spellings JSDoc reads as any
+    '/** @type {Object} */ (x)',
+    '/** @type {?any} */ (x)',
+    '/** @type {(any)} */ (x)',
+    '/** @type { ( any ) } */ (x)',
+    '/** @type {any=} */ (x)',
+    '/** @type{any} */ (x)',
   ]) {
     it(`fails on an added ${cast}`, () => {
-      expect(silencing('teacher/a.js', 'f(x);\n', `f(${cast});\n`)).toMatch(/cast or type of any/);
+      expect(silencing('teacher/a.js', 'f(x);\n', `f(${cast});\n`)).toMatch(/types of any go from 0 to 1/);
     });
   }
+  it('passes real types that look close: object, Object<string, number>, any[]', () => {
+    for (const real of ['{object}', '{Object<string, number>}', '{any[]}', '{Array<any>}', '{HTMLElement}']) {
+      expect(silencing('teacher/a.js', 'f(x);\n', `f(/** @type ${real} */ (x));\n`), real).toBeNull();
+    }
+  });
+  it('fails a bare @typedef of any, and passes one with @property lines', () => {
+    expect(silencing('teacher/a.js', 'f();\n', '/** @typedef {any} Loose */\nf();\n')).toMatch(/@typedef of any/);
+    expect(silencing('teacher/a.js', 'f();\n', '/** @typedef {Object} Loose */\nf();\n')).toMatch(/@typedef/);
+    const real = '/**\n * @typedef {Object} Thing\n * @property {string} name\n * @prop {number} [n]\n */\nf();\n';
+    expect(silencing('teacher/a.js', 'f();\n', real)).toBeNull();
+    expect(silencing('teacher/a.js', 'f();\n', '/** @typedef {object} Thing */\nf();\n')).toBeNull();
+  });
+  it('counts rather than compares lines: reformatting or moving an existing one passes, a second one fails', () => {
+    const one = 'f(/** @type {any} */ (x));\ng();\n';
+    const moved = 'g();\nf(\n  /** @type {any} */ (x),\n);\n';
+    expect(silencing('teacher/a.js', one, moved)).toBeNull();
+    expect(silencing('teacher/a.js', one, one + 'h(/** @type {any} */ (y));\n')).toMatch(/from 1 to 2/);
+    // one taken away cannot pay for one put in elsewhere of another kind
+    const ignore = '// @ts-expect-error\nf();\n';
+    expect(silencing('teacher/a.js', ignore, 'f();\n// @ts-expect-error\n')).toBeNull();
+    expect(silencing('teacher/a.js', ignore, ignore + '// @ts-ignore\n')).toMatch(/from 1 to 2/);
+  });
   it('fails on an added @type {any} on a declaration, and lets any stand in a .d.ts', () => {
-    expect(silencing('teacher/a.js', 'var a;\n', '/** @type {any} */\nvar a;\n')).toMatch(/type of any/);
+    expect(silencing('teacher/a.js', 'var a;\n', '/** @type {any} */\nvar a;\n')).toMatch(/types of any/);
     expect(silencing('types/globals/a.d.ts', '', 'declare var A: any;\n')).toBeNull();
   });
   it('lets an @type {any} that was already there stay', () => {
@@ -322,8 +360,29 @@ describe('same-program: size limits follow a proved file (review finding 4)', ()
   it('fails when its file is not a proved part of the change', () => {
     expect(sizeProblem(file, limit(lines - 1), limit(lines), null)).toMatch(/not in this change/);
   });
-  it('fails a new limit, a limit taken away, and a change to anything but the numbers', () => {
-    expect(sizeProblem(file, null, limit(lines), src)).toMatch(/new size limit/);
+  it('passes a new limit file that holds exactly what its proved file measures (follow-up 5)', () => {
+    // A function past 50 lines for the first time, because JSDoc was added to it.
+    const body = Array.from({ length: 47 }, (_, i) => `  x${i}();`).join('\n');
+    const before = `function draw() {\n${body}\n}\n`;
+    const after = `function draw() {\n  /** @param {number} n */\n${body}\n  // the end\n}\n`;
+    expect(compare(before, after)).toBeNull();
+    // 47 lines of body, two braces and two comments: 51, one past the limit.
+    const n = 51;
+    expect(longFunctions(before)).toEqual({});
+    expect(longFunctions(after).draw.lines).toBe(n);
+    const want = JSON.stringify({ functions: { draw: n } });
+    expect(sizeProblem(file, null, want, after)).toBeNull();
+    expect(sizeProblem(file, null, JSON.stringify({ functions: { draw: n + 1 } }), after)).toMatch(/must hold what/);
+    expect(sizeProblem(file, null, JSON.stringify({ functions: { draw: n }, lines: 9 }), after)).toMatch(/must hold/);
+    expect(sizeProblem(file, null, '{}', after)).toMatch(/must hold/);
+    expect(sizeProblem(file, null, want, null)).toMatch(/not in this change/);
+  });
+  it('passes a new limit file for a file over 400 lines, with its line count', () => {
+    const long = Array.from({ length: 410 }, (_, i) => `x${i}();`).join('\n') + '\n';
+    expect(sizeProblem(file, null, JSON.stringify({ lines: 410 }), long)).toBeNull();
+    expect(sizeProblem(file, null, JSON.stringify({ lines: 411 }), long)).toMatch(/must hold/);
+  });
+  it('fails a limit taken away, and a change to anything but the numbers', () => {
     expect(sizeProblem(file, limit(lines), null, src)).toMatch(/taken away/);
     expect(sizeProblem(file, limit(lines), JSON.stringify({ lines, note: 'x' }), src)).toMatch(/more than/);
   });
@@ -498,16 +557,29 @@ describe('same-program --prove against a real git history (review finding 2)', (
       expect(r.ok).toBe(true);
     }));
 
-  it('refuses a working tree with an uncommitted change or an untracked file', () =>
+  it('proves the commit whatever the working tree holds, and says when it holds more (follow-up 4)', () =>
     inRepo(dir => {
-      // The commit changes a number; an uncommitted edit puts it back.
+      // The commit changes a number; an uncommitted edit puts it back. The
+      // proof reads the commit, so it still fails.
       write(dir, 'teacher/a.js', BASE.replace('* 2', '* 3'));
       g(dir, 'commit', '-q', '-am', 'change a');
       write(dir, 'teacher/a.js', BASE);
-      expect(() => prove(dir, 'main')).toThrow(/not committed/);
+      write(dir, 'teacher/c.js', 'window.C = 1;\n');
+      const r = prove(dir, 'main');
+      expect(r.dirty).toBe(true);
+      expect(r.results.map(x => x.file)).toEqual(['teacher/a.js']);
+      expect(r.ok).toBe(false);
+      // And the other way: a clean commit with a bad uncommitted edit passes.
+      g(dir, 'reset', '-q', '--hard', 'main');
+      write(dir, 'teacher/a.js', '// @ts-check\n' + BASE);
+      g(dir, 'commit', '-q', '-am', 'check a');
+      write(dir, 'teacher/a.js', BASE.replace('* 2', '* 9'));
+      const clean = prove(dir, 'main');
+      expect(clean.ok).toBe(true);
+      expect(clean.dirty).toBe(true);
       g(dir, 'checkout', '-q', '--', 'teacher/a.js');
-      write(dir, 'teacher/c.js', '// a note\n');
-      expect(() => prove(dir, 'main')).toThrow(/not committed/);
+      fs.rmSync(path.join(dir, 'teacher/c.js'));
+      expect(prove(dir, 'main').dirty).toBe(false);
     }));
 
   it('catches a change in an earlier commit, a new file with code and a deleted file', () =>

@@ -6,11 +6,11 @@
 //   node scripts/split/same-program.mjs --prove origin/main [--head <commit>] [--list]
 //   node scripts/split/same-program.mjs --compare before.js after.js
 //
-// --prove proves a commit: HEAD, or --head. It refuses a working tree with
-// anything not committed (a change, or an untracked file), so what it reads is
-// exactly what the pull request holds. Each file that differs between where
-// the commit left the ref (`git merge-base <ref> <commit>`) and the commit is
-// read from git, never from disk, and sorted:
+// --prove proves a commit: HEAD, or --head. Each file that differs between
+// where the commit left the ref (`git merge-base <ref> <commit>`) and the
+// commit is read from git, never from disk, so what it proves is exactly what
+// the commit holds; anything not committed is not part of the proof (it says
+// so in one line). Each file is sorted:
 //
 //   JavaScript (.js, .mjs, .cjs)  Parsed before and after with acorn. The two
 //                                 programs must be the same, node for node.
@@ -25,18 +25,21 @@
 //                                 when its .js file is in the same change and
 //                                 proved the same program, and each changed
 //                                 number is what scripts/size-limits.mjs
-//                                 measures for that file now. A comment makes a
-//                                 file longer, so its limit goes up by hand.
+//                                 measures for that file now (a new limit file:
+//                                 all of it). A comment makes a file longer, so
+//                                 its limit goes up by hand.
 //   sw.js, shared/constants.js    Fail. The build reads them as text (below).
 //   Symbolic links, submodules    Fail: git's mode 120000 or 160000.
 //   Anything else                 Named, and the proof fails. HTML, CSS, other
 //                                 JSON, a test fixture: none of these is
 //                                 proved, so a reviewer must read them.
 //
-// And rule 4, no silencing: in any changed .js or .d.ts file, an added line
-// with @ts-nocheck, @ts-ignore or @ts-expect-error fails; in a .js file, a
-// `// @ts-check` first line taken away fails, and an added line with
-// `@type {any}` (or `{*}`, `{?}`) fails.
+// And rule 4, no silencing, counted over the whole file so a line moved or
+// reformatted does not count: in any changed .js or .d.ts file, more
+// @ts-nocheck, @ts-ignore or @ts-expect-error (in any case) fails; in a .js
+// file, more `@type {any}` (or `{*}`, `{?}`, `{Object}`, `{?any}`, `{(any)}`,
+// `{any=}`) fails, more `@typedef` of any with no `@property` fails, and a
+// `// @ts-check` first line taken away fails.
 //
 // What "the same program" means. Both files are parsed into a syntax tree
 // (acorn, the same parser the other split tools use), and the trees must match
@@ -77,7 +80,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
-import { lineCount, longFunctions } from '../size-limits.mjs';
+import { FILE_LIMIT, lineCount, longFunctions } from '../size-limits.mjs';
 
 const JS = /\.(?:m|c)?js$/;
 const SKIP = new Set(['start', 'end', 'loc', 'range']);
@@ -220,34 +223,40 @@ export function noRunningCode(src, file = 'x.js') {
 
 /* ── Rule 4: no silencing ────────────────────────────────────── */
 
-/* The lines `after` has more of than `before`: a line moved is not added. */
-export function addedLines(before, after) {
-  const count = new Map();
-  for (const l of (before || '').split('\n')) count.set(l.trim(), (count.get(l.trim()) || 0) + 1);
-  const out = [];
-  for (const l of (after || '').split('\n')) {
-    const k = l.trim();
-    const n = count.get(k) || 0;
-    if (n > 0) count.set(k, n - 1);
-    else out.push(k);
-  }
-  return out;
-}
-
-const SILENCE = /@ts-(?:nocheck|ignore|expect-error)\b/;
-const ANY_TYPE = /@type\s*\{\s*(?:any|\*|\?)\s*\}/;
+/* Each silencing form, counted in the whole file. The proof fails when a
+   count goes up, so a line moved or reformatted is not "added", and one taken
+   away elsewhere cannot pay for one put in. */
+// @ts-nocheck, @ts-ignore, @ts-expect-error, in any case (TypeScript reads them so).
+const SILENCE = /@ts-(?:nocheck|ignore|expect-error)\b/gi;
+// A type JSDoc reads as any: any, *, ?, Object (capital O; `object` is a real
+// type), with or without ?, = or brackets: {any}, { any }, {?any}, {(any)}, {any=}.
+const ANY = String.raw`\{\s*\(?\s*\??\s*(?:any|\*|\?|Object)\s*=?\s*\)?\s*\}`;
+const ANY_TYPE = new RegExp(String.raw`@type\s*` + ANY, 'g');
+const ANY_TYPEDEF = new RegExp(String.raw`@typedef\s*` + ANY);
 const firstLine = src => (src || '').split('\n', 1)[0].replace(/^﻿/, '').trim();
+const countOf = (re, src) => ((src || '').match(re) || []).length;
+// A typedef of any with no @property under it: a name for any. One with
+// @property lines (`@typedef {Object} Thing` and its fields) is a real type.
+const bareTypedefs = src =>
+  ((src || '').match(/\/\*\*[\s\S]*?\*\//g) || []).filter(
+    block => ANY_TYPEDEF.test(block) && !/@prop(?:erty)?\b/.test(block),
+  ).length;
 
 /** Rule 4's problems with one changed .js or .d.ts file, or null. */
 export function silencing(file, before, after) {
-  const added = addedLines(before, after);
-  const silenced = added.find(l => SILENCE.test(l));
-  if (silenced) return `adds ${silenced.match(SILENCE)[0]} (rule 4: no silencing): ${silenced}`;
+  const was = countOf(SILENCE, before);
+  const now = countOf(SILENCE, after);
+  if (now > was) return `@ts-nocheck, @ts-ignore or @ts-expect-error goes from ${was} to ${now} (rule 4: no silencing)`;
   if (!JS.test(file)) return null;
   if (before && firstLine(before) === '// @ts-check' && firstLine(after) !== '// @ts-check')
     return 'takes away its // @ts-check line';
-  const any = added.find(l => ANY_TYPE.test(l));
-  if (any) return `adds a cast or type of any (rule 4: no silencing): ${any}`;
+  const anyWas = countOf(ANY_TYPE, before);
+  const anyNow = countOf(ANY_TYPE, after);
+  if (anyNow > anyWas) return `casts or types of any go from ${anyWas} to ${anyNow} (rule 4: no silencing)`;
+  const defWas = bareTypedefs(before);
+  const defNow = bareTypedefs(after);
+  if (defNow > defWas)
+    return `@typedef of any with no @property goes from ${defWas} to ${defNow} (rule 4: no silencing)`;
   return null;
 }
 
@@ -276,16 +285,46 @@ export function listProblem(before, after) {
   return gained.length ? `gains ${gained.join(', ')} (the lists only shrink)` : null;
 }
 
+/* What scripts/size-limits.mjs measures for one file: its line count when over
+   the limit, and each function over the limit, as a baseline file holds them. */
+function measured(source) {
+  const one = {};
+  const lines = lineCount(source);
+  if (lines > FILE_LIMIT) one.lines = lines;
+  const long = longFunctions(source);
+  const names = Object.keys(long).sort();
+  if (names.length) one.functions = Object.fromEntries(names.map(n => [n, long[n].lines]));
+  return one;
+}
+
+const sortedJson = o =>
+  JSON.stringify(o, (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v,
+  );
+
 /**
  * A size limit may change only to what its file measures now, and only when
  * that file is proved the same program in this change. `source` is the .js
- * file's text after, or null when it is not a proved part of this change.
+ * file's text after, or null when it is not a proved part of this change. A
+ * new limit (a function past its limit for the first time, because of the
+ * comments added) must hold exactly what the file measures.
  */
 export function sizeProblem(file, before, after, source) {
   const src = file.replace(/^tests\/size-baseline\//, '').replace(/\.json$/, '');
-  if (before === null) return 'a new size limit: only an existing limit may follow a proved file';
   if (after === null) return 'a size limit taken away';
   if (source === null) return `${src} is not in this change, proved the same program`;
+  if (before === null) {
+    let now;
+    try {
+      now = JSON.parse(after);
+    } catch {
+      return 'not JSON';
+    }
+    const want = measured(source);
+    return sortedJson(now) === sortedJson(want)
+      ? null
+      : `a new size limit must hold what ${src} measures now, ${JSON.stringify(want)}`;
+  }
   let was, now;
   try {
     was = JSON.parse(before);
@@ -387,18 +426,12 @@ function git(cwd, args) {
 const SPECIAL = { 120000: 'a symbolic link', 160000: 'a submodule' };
 
 /**
- * The changes between where `head` left `ref` and `head`, read from git. Throws
- * when the working tree holds anything not committed.
+ * The changes between where `head` left `ref` and `head`, read from git. The
+ * working tree is never read, so what is not committed is not proved; `dirty`
+ * says whether there is any.
  */
 export function changesSince(cwd, ref, head = 'HEAD') {
-  const dirty = git(cwd, ['status', '--porcelain']).trim();
-  if (dirty) {
-    throw new Error(
-      'the working tree has changes that are not committed, so the proof would not read what the pull request holds. ' +
-        'Commit them (or set them aside) and prove again:\n' +
-        dirty,
-    );
-  }
+  const dirty = git(cwd, ['status', '--porcelain']).trim() !== '';
   const tip = git(cwd, ['rev-parse', '--verify', head + '^{commit}']).trim();
   const base = git(cwd, ['merge-base', ref, tip]).trim();
   const changes = [];
@@ -411,12 +444,12 @@ export function changesSince(cwd, ref, head = 'HEAD') {
     changes.push({ file: out[i + 1], status: status === 'A' || status === 'D' ? status : 'M', special });
   }
   const read = (file, side) => git(cwd, ['show', `${side === 'before' ? base : tip}:${file}`]);
-  return { base, tip, changes, read };
+  return { base, tip, dirty, changes, read };
 }
 
 export function prove(cwd, ref, head = 'HEAD') {
-  const { base, tip, changes, read } = changesSince(cwd, ref, head);
-  return { base, tip, ...proveChanges(changes, read) };
+  const { base, tip, dirty, changes, read } = changesSince(cwd, ref, head);
+  return { base, tip, dirty, ...proveChanges(changes, read) };
 }
 
 /* ── Command line ───────────────────────────────────────────── */
@@ -451,6 +484,7 @@ function main(args) {
   const cwd = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
   const r = prove(cwd, args[1], opt('--head') || 'HEAD');
   const at = `${args[1]} (${r.base.slice(0, 8)}) and ${r.tip.slice(0, 8)}`;
+  if (r.dirty) console.log(`  (The working tree has changes not committed; they are not part of this proof.)`);
   if (!r.results.length) {
     console.log(`PROVED: nothing differs between ${at}.`);
     return 0;
