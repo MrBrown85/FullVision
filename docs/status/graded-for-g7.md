@@ -1,0 +1,11 @@
+# Group Work Graded Two Ways: the Help Article (G7)
+
+G7 of `docs/plans/graded-for-plan.md`: the help article for what G2 to G5 built (released in #2245). Not released.
+
+- **The article.** `help/articles/grade-group-work-two-ways.md`, "Grade Group Work Two Ways", Assignments, order 6. It opens on the use case (a jigsaw: each student's notes graded individually, the group's simulation once for the group), then: the form's Grade Individually tick and what Save does when a criterion goes back to the group; grading in the grader (the group's row once, a line per member on a criterion graded individually, a comment box per member, Students in This Group, the Overall Comment is the group's); taking one member apart on one criterion and Back to Group Grade (asks first, offers Undo); how Grade Separately (the whole assessment) differs; Missing and Excused stay whole-assessment; any member can send group work, not a setting; what students see on returned work ("You" or "Your Group"); the phone's The Group card. Each step was followed in local Demo Mode on Dec 2 2026.
+- **The picture.** `help/img/grade-group-work-two-ways.jpg`, taken by `node scripts/help-shots.mjs grade-group-work-two-ways` from Demo Mode's Light Refraction Lab (already group work, Lab Investigation Rubric) with clicks only: Hide Checklists, Edit Assessment, Grade Individually on Data & Analysis, Save Changes, then Aiden Singh's cell in the Gradebook; Scientific Inquiry Proficient for the group, Data & Analysis Proficient for Aiden and Developing for Olivia, Communication Extending for the group with Olivia taken apart at Developing and her ⋯ menu open on Back to Group Grade on Communication. No change to `shared/seed-data.js`.
+- **Links.** Build and Grade With a Rubric (its pair and group note) points to it; What's New has a Dec 2 entry.
+
+Not covered:
+
+- The Assignments page's own grading list (an assessment opened on the page, `teacher/assign-rubric-grading.js`) does not know about criteria graded individually: it draws such a criterion as one row for the group, and a level chosen there is saved for one member only (the member the group's grade comes from), with nothing on screen saying so. Checked in Demo Mode on Dec 2 2026. The article sends teachers to the grader (Grade Submissions, or a Gradebook cell) and does not describe the list; the list needs its own fix.

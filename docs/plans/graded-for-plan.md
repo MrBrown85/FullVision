@@ -82,7 +82,7 @@ Each is a test in G1.
 | G4    | The phone grader, the same.                                                                                                                                                                                                      | The board, approved.                      |
 | G5    | The student page says whose each row is ("Your Group" / "You"; wording waits on the board). A student never sees a group-mate's own rows (already true: each reads their own rows).                                              | The board, approved.                      |
 | G6    | A rubric keeps its rows' settings as a default. A piece takes a copy when the rubric is attached; editing the rubric later never changes a piece. May need a column on the rubric's criteria: a migration, shown to Colin first. | G2.                                       |
-| G7    | Help article and pictures.                                                                                                                                                                                                       | G2 to G5 released.                        |
+| G7    | Help article and pictures. Built: `help/articles/grade-group-work-two-ways.md` (Assignments), its picture, links from the rubric article and What's New (`docs/status/graded-for-g7.md`).                                        | G2 to G5 released.                        |
 
 ## Release order
 
