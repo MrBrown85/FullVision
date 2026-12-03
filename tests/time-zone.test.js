@@ -46,9 +46,15 @@ describe('tests run in BC time', () => {
       .flatMap(p =>
         readFileSync(p, 'utf8')
           .split('\n')
-          .map((line, i) => ({ line, at: relative(ROOT, p) + ':' + (i + 1) }))
+          .map((line, i, lines) => ({
+            line,
+            near: lines.slice(Math.max(0, i - 2), i + 1).join('\n'),
+            at: relative(ROOT, p) + ':' + (i + 1),
+          }))
+          // The names may sit on a line above when a long line is wrapped.
           .filter(
-            ({ line }) => utcToday.test(line) && !/^\s*(\*|\/\/)/.test(line) && !/courseToday|getTodayStr/.test(line),
+            ({ line, near }) =>
+              utcToday.test(line) && !/^\s*(\*|\/\/)/.test(line) && !/courseToday|getTodayStr/.test(near),
           )
           .map(({ at }) => at),
       );
