@@ -1,3 +1,4 @@
+// @ts-check
 /* ── page-starters.js — My Sentence Starters ─────────────────
    The teacher's one list of sentence starters, used in every class
    (migrations/20261022_teacher_sentence_starters.sql). A starter has text,
@@ -6,12 +7,15 @@
    page's; the "/" menu and the phone list the most-used first. One row is
    edited at a time; the edit lives here until Save. Reached from "Edit My
    Starters…" in any observation box. */
+/** @typedef {{ id: string, text: string, sentiment: string | null, context: string | null, dims: string[] }} PageStartersEdit */
 window.PageStarters = (function () {
   'use strict';
 
   var _listeners = [];
+  /** @type {PageStartersEdit | null} */
   var _edit = null; // { id ('new' or the starter's id), text, sentiment, context, dims }
   var _error = '';
+  /** @type {string | null} */
   var _focus = null; // selector to focus after the next render
 
   function _addDocListener(type, handler, options) {
@@ -51,7 +55,8 @@ window.PageStarters = (function () {
   }
 
   function _editorHtml() {
-    var ed = _edit;
+    // The guard on the next line is the whole check; the cast keeps `ed` non-null inside the callbacks below.
+    var ed = /** @type {PageStartersEdit} */ (_edit);
     if (!ed) return '';
     var isNew = ed.id === 'new';
     var h =
@@ -229,7 +234,7 @@ window.PageStarters = (function () {
     if (_focus) {
       var sel = _focus;
       _focus = null;
-      var el = document.querySelector(sel);
+      var el = /** @type {HTMLButtonElement | null} */ (document.querySelector(sel));
       if (!el || el.disabled) el = document.querySelector('[data-action="msAdd"]');
       if (el && typeof el.focus === 'function') el.focus();
     }
@@ -353,7 +358,7 @@ window.PageStarters = (function () {
     var el = e.target;
     if (el && el.dataset && el.dataset.actionInput === 'msText' && _edit) {
       _edit.text = el.value;
-      var btn = document.getElementById('ms-save');
+      var btn = /** @type {HTMLButtonElement | null} */ (document.getElementById('ms-save'));
       if (btn) btn.disabled = !el.value.trim();
     }
   }
@@ -381,11 +386,11 @@ window.PageStarters = (function () {
   function init() {
     _edit = null;
     _error = '';
-    document.getElementById('page-layout').classList.add('sidebar-hidden');
-    document.getElementById('sidebar-mount').style.display = 'none';
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.add('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = 'none';
     // No class list here, so no button to show it (as on the dashboard). The
     // next page shows it again (teacher/top-bar.js).
-    var sidebarBtn = document.querySelector('.tb-btn');
+    var sidebarBtn = /** @type {HTMLElement | null} */ (document.querySelector('.tb-btn'));
     if (sidebarBtn) sidebarBtn.style.display = 'none';
     _addDocListener('click', _handleClick);
     _addDocListener('input', _handleInput);

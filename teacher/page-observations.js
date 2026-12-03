@@ -1,4 +1,7 @@
+// @ts-check
 /* ── page-observations.js — Observations page module ──────── */
+/** @typedef {{ text: string, sentiment: string | null, context: string | null, dims: string[] }} PageObservationsDraft */
+/** @typedef {{ cid: string, of: object, n: number, obs: any[], ctx: unknown, hay: Record<string, string> }} PageObservationsFeed */
 window.PageObservations = (function () {
   'use strict';
 
@@ -15,9 +18,11 @@ window.PageObservations = (function () {
   var filterTags = [];
   var searchQuery = '';
   /* The shared capture strip (shared/obs-capture.js). */
+  /** @type {{ mount(el: Element | null): void, destroy(): void, pickStudent(sid: string, additive: boolean): void, getStudents(): string[] } | null} */
   var _capture = null;
   var filterSentiment = []; // the types ticked: any of them
   var filterContext = []; // the contexts ticked: any of them
+  /** @type {'week' | 'term' | 'custom' | null} */
   var filterDate = null; // 'week' | 'term' | 'custom'
   var filterDateFrom = '';
   var filterDateTo = '';
@@ -38,15 +43,23 @@ window.PageObservations = (function () {
   var _feedLimit = FEED_STEP;
 
   /* ── Focus card state ───────────────────────────────────── */
+  /** @type {string | null} */
   var _focusObId = null;
+  /** @type {string | null} */
   var _focusSid = null;
+  /** @type {Element | null} */
   var _focusEl = null;
+  /** @type {HTMLDivElement | null} */
   var _focusBackdropEl = null;
+  /** @type {PageObservationsDraft | null} */
   var _focusDraft = null;
+  /** @type {PageObservationsDraft | null} */
   var _focusOriginal = null;
   var _focusTagPopoverOpen = false;
   var _focusCtxOpen = false;
+  /** @type {HTMLElement[] | null} */
   var _focusFocusables = null;
+  /** @type {Element | null} */
   var _focusLastActiveEl = null;
 
   var tagColor = obsTagColor;
@@ -173,7 +186,7 @@ window.PageObservations = (function () {
     h += '<div class="obs-feed" id="obs-feed">' + renderFeedHtml(filtered, data) + '</div>';
 
     // html-safe: ObsToolbar.html escapes the search text and every name; the feed is built by renderFeedHtml.
-    document.getElementById('main').innerHTML = h;
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = h;
     if (_capture) _capture.mount(document.getElementById('obs-capture-host'));
   }
 
@@ -237,7 +250,7 @@ window.PageObservations = (function () {
     var at = _feedLimit;
     _feedLimit += FEED_STEP;
     showFeed();
-    var next = document.querySelectorAll('#obs-feed .obs-card')[at];
+    var next = /** @type {HTMLElement | undefined} */ (document.querySelectorAll('#obs-feed .obs-card')[at]);
     if (next && typeof next.focus === 'function') next.focus();
   }
 
@@ -359,6 +372,7 @@ window.PageObservations = (function () {
   /* The observations (less those waiting on Undo, in the order drawn: by
      observed day), the cards' context and the search text, made once per
      change (feedChanged, a re-key, or a new list or length from a sync). */
+  /** @type {PageObservationsFeed | null} */
   var _feed = null;
   function feedChanged() {
     _feed = null;
@@ -474,15 +488,19 @@ window.PageObservations = (function () {
   /* ── The focus card's tag popover ───────────────────────── */
   function filterPopoverItems(popoverId, q) {
     var lower = q.toLowerCase();
-    document.querySelectorAll('#' + popoverId + ' .obs-popover-item').forEach(function (el) {
-      el.style.display = !lower || el.textContent.toLowerCase().includes(lower) ? '' : 'none';
-    });
-    document.querySelectorAll('#' + popoverId + ' .obs-popover-section').forEach(function (sec) {
-      var next = sec.nextElementSibling;
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#' + popoverId + ' .obs-popover-item')).forEach(
+      function (el) {
+        el.style.display = !lower || el.textContent.toLowerCase().includes(lower) ? '' : 'none';
+      },
+    );
+    /** @type {NodeListOf<HTMLElement>} */ (
+      document.querySelectorAll('#' + popoverId + ' .obs-popover-section')
+    ).forEach(function (sec) {
+      var next = /** @type {HTMLElement | null} */ (sec.nextElementSibling);
       var anyVisible = false;
       while (next && !next.classList.contains('obs-popover-section')) {
         if (next.classList.contains('obs-popover-item') && next.style.display !== 'none') anyVisible = true;
-        next = next.nextElementSibling;
+        next = /** @type {HTMLElement | null} */ (next.nextElementSibling);
       }
       sec.style.display = !lower || anyVisible ? '' : 'none';
     });
@@ -490,7 +508,7 @@ window.PageObservations = (function () {
 
   // Clear Filters: the panel's filters go; the search and Open Concerns stay.
   function clearAllFilters() {
-    var keep = [searchQuery, filterOpenConcerns];
+    var keep = /** @type {[string, boolean]} */ ([searchQuery, filterOpenConcerns]);
     resetFilters();
     searchQuery = keep[0];
     filterOpenConcerns = keep[1];
@@ -743,7 +761,7 @@ window.PageObservations = (function () {
       done();
     };
     card.addEventListener('transitionend', function (e) {
-      if (e.target === card && e.propertyName === 'opacity') finish();
+      if (e.target === card && /** @type {TransitionEvent} */ (e).propertyName === 'opacity') finish();
     });
     setTimeout(finish, 200);
   }
@@ -752,6 +770,7 @@ window.PageObservations = (function () {
      Observations tab), while this page isn't open. Its listeners sit on the
      window itself, and the host hears about a save or a delete:
        host: { onSaved(), onDelete(obId) } */
+  /** @type {{ onSaved?: () => void, onDelete?: (obId: string | null) => void } | null} */
   var _focusHost = null;
   function openEditor(cid, sid, obId, host) {
     if (_alive || _focusBackdropEl) return false;
@@ -759,7 +778,7 @@ window.PageObservations = (function () {
     openFocus(sid, obId);
     if (!_focusBackdropEl) return false;
     _focusHost = host || {};
-    var bd = _focusBackdropEl;
+    var bd = /** @type {HTMLDivElement} */ (_focusBackdropEl); // openFocus() above filled it
     bd.addEventListener('click', _handleClick);
     bd.addEventListener('mousedown', _handleMousedown);
     bd.addEventListener('input', _handleInput);
@@ -795,7 +814,7 @@ window.PageObservations = (function () {
 
     // Caret at the end now, not a frame later: a late move would collapse a
     // selection made in the meantime, so typing over it appended instead.
-    var ta = document.getElementById('focus-textarea');
+    var ta = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('focus-textarea'));
     if (ta) {
       ta.focus();
       var len = ta.value.length;
@@ -825,7 +844,7 @@ window.PageObservations = (function () {
       _focusFocusables = null;
       if (_focusLastActiveEl && document.body.contains(_focusLastActiveEl)) {
         try {
-          _focusLastActiveEl.focus();
+          /** @type {HTMLElement} */ (_focusLastActiveEl).focus();
         } catch (e) {}
       }
       _focusLastActiveEl = null;
@@ -846,7 +865,7 @@ window.PageObservations = (function () {
     _refreshFocusRow();
     if (_focusCtxOpen) Card.focusContextMenu(_focusEl);
     else {
-      var btn = _focusEl && _focusEl.querySelector('.obs-menu-btn');
+      var btn = /** @type {HTMLElement | null} */ (_focusEl && _focusEl.querySelector('.obs-menu-btn'));
       if (btn) btn.focus();
     }
   }
@@ -856,7 +875,7 @@ window.PageObservations = (function () {
     _focusDraft.context = val || null;
     _focusCtxOpen = false;
     _refreshFocusRow();
-    var btn = _focusEl && _focusEl.querySelector('.obs-menu-btn');
+    var btn = /** @type {HTMLElement | null} */ (_focusEl && _focusEl.querySelector('.obs-menu-btn'));
     if (btn) btn.focus();
   }
 
@@ -877,17 +896,17 @@ window.PageObservations = (function () {
   }
 
   function toggleFocusTagPopover() {
-    var pop = document.getElementById('focus-tag-dropdown');
+    var pop = /** @type {HTMLElement} */ (document.getElementById('focus-tag-dropdown'));
     if (!pop) return;
     _focusTagPopoverOpen = !_focusTagPopoverOpen;
     if (_focusTagPopoverOpen && _focusCtxOpen) {
       _focusCtxOpen = false;
       _refreshFocusRow();
-      pop = document.getElementById('focus-tag-dropdown');
+      pop = /** @type {HTMLElement} */ (document.getElementById('focus-tag-dropdown'));
     }
     pop.classList.toggle('open', _focusTagPopoverOpen);
     if (_focusTagPopoverOpen) {
-      var s = pop.querySelector('.obs-popover-search');
+      var s = /** @type {HTMLInputElement | null} */ (pop.querySelector('.obs-popover-search'));
       if (s) {
         s.value = '';
         s.focus();
@@ -899,7 +918,9 @@ window.PageObservations = (function () {
     if (!_focusEl) return [];
     if (_focusFocusables) return _focusFocusables;
     _focusFocusables = Array.from(
-      _focusEl.querySelectorAll('button, [href], input, textarea, [tabindex]:not([tabindex="-1"])'),
+      /** @type {NodeListOf<HTMLInputElement>} */ (
+        _focusEl.querySelectorAll('button, [href], input, textarea, [tabindex]:not([tabindex="-1"])')
+      ),
     ).filter(function (el) {
       return !el.disabled && el.offsetParent !== null;
     });
@@ -1001,7 +1022,7 @@ window.PageObservations = (function () {
           focusToggleCtxMenu();
         } else if (_focusTagPopoverOpen) {
           toggleFocusTagPopover();
-          var addTag = _focusEl && _focusEl.querySelector('.obs-focus-add-tag');
+          var addTag = /** @type {HTMLElement | null} */ (_focusEl && _focusEl.querySelector('.obs-focus-add-tag'));
           if (addTag) addTag.focus();
         } else {
           closeFocus();
@@ -1043,8 +1064,8 @@ window.PageObservations = (function () {
     } catch (e) {}
     _alive = true;
 
-    document.getElementById('sidebar-mount').style.display = '';
-    document.getElementById('page-layout').classList.remove('sidebar-hidden');
+    /** @type {HTMLElement} */ (document.getElementById('sidebar-mount')).style.display = '';
+    /** @type {HTMLElement} */ (document.getElementById('page-layout')).classList.remove('sidebar-hidden');
     if (typeof setActiveTerm === 'function') setActiveTerm(activeCourse, null);
     SidebarKeep.draw(renderSidebar(activeCourse));
     initSidebarToggle();
@@ -1089,7 +1110,7 @@ window.PageObservations = (function () {
       setLongFormAuthContext({
         kind: 'observation-capture',
         getDraftText: function () {
-          var input = document.getElementById('capture-input');
+          var input = /** @type {HTMLInputElement | null} */ (document.getElementById('capture-input'));
           return input ? input.value || '' : '';
         },
       });
@@ -1097,7 +1118,7 @@ window.PageObservations = (function () {
     overrideSidebarLinks();
 
     requestAnimationFrame(function () {
-      document.getElementById('main').scrollTop = 0;
+      /** @type {HTMLElement} */ (document.getElementById('main')).scrollTop = 0;
     });
   }
 

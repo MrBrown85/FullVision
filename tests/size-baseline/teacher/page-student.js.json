@@ -1,5 +1,5 @@
 {
-  "lines": 3132,
+  "lines": 3176,
   "functions": {
     "_calibrationHtml": 101,
     "_compGoalsHtml": 91,
@@ -11,7 +11,7 @@
     "_coreSelfHtml > forEach callback 4": 55,
     "_grControlsHtml": 56,
     "_grGroupsHtml": 78,
-    "_handleClick": 177,
+    "_handleClick": 183,
     "_ovAllHtml": 59,
     "_ovGradeHtml": 53,
     "_ovItemHtml": 56,

@@ -1,3 +1,4 @@
+// @ts-check
 /* Preview as Student (docs/plans/student-page-build-plan.md S4-F6; board
    "Teacher: Preview as Student").
 
@@ -28,13 +29,19 @@
    data layer redraws the page on screen; Class Settings, redrawn, calls
    refresh(cid) and the preview draws again, but only while it is still
    open on that class and student. */
+/* The page's own state: `ui` is the student page's whole state (s/page-view.js owns its shape) and
+   `quiz` the quiz open on the device (s/quiz-view.js and s/quiz-model.js own theirs). */
+/** @typedef {{ cid: string, sid: string, device: string, trigger: Element | null, returnTo: string | null, ui: any, learning: boolean, bltPictures?: Record<string, string[]>, car?: Record<string, any>, carReleases?: (() => void)[], releases?: (() => void)[], quiz?: any }} PreviewStudentOpen */
 window.PreviewStudent = (function () {
   'use strict';
 
   var OVERLAY_ID = 'preview-student';
   // What is open: { cid, sid, device: 'phone' | 'chromebook', trigger }, or null.
+  /** @type {PreviewStudentOpen | null} */
   var _open = null;
+  /** @type {((e: KeyboardEvent) => void) | null} */
   var _onKey = null;
+  /** @type {(() => void) | null} */
   var _onLeave = null;
 
   // What a student reads when their card does not open their page (s/student.js, card_closed).
@@ -66,7 +73,10 @@ window.PreviewStudent = (function () {
         return b && b.visible && b.posted_at && !isNaN(Date.parse(b.posted_at));
       })
       .sort(function (a, b) {
-        return Date.parse(a.posted_at) - Date.parse(b.posted_at) || (a.id < b.id ? -1 : 1);
+        return (
+          Date.parse(/** @type {string} */ (a.posted_at)) - Date.parse(/** @type {string} */ (b.posted_at)) ||
+          (a.id < b.id ? -1 : 1)
+        );
       })
       .map(function (b) {
         return {
@@ -98,6 +108,7 @@ window.PreviewStudent = (function () {
 
   // A bulletin's file as the class's store holds it, for its pictures.
   function _bulletinFile(cid, fid) {
+    /** @type {BulletinFile | null} */
     var out = null;
     (typeof getBulletins === 'function' ? getBulletins(cid) : []).forEach(function (b) {
       (b.files || []).forEach(function (f) {
@@ -347,15 +358,15 @@ window.PreviewStudent = (function () {
   function _pressQuiz(act, el, built) {
     if (!_open) return;
     var quiz = _open.quiz;
-    var screen = _overlay() && _overlay().querySelector('.ps-screen');
+    var screen = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-screen');
     if (act === 'quiz-back') {
       var aid = quiz.aid;
       _open.quiz = null;
       return _drawScreen('[data-act="quiz-open"][data-piece="' + String(aid).replace(/["\\]/g, '') + '"]');
     }
     if (act === 'quiz-look' && screen) {
-      var row = screen.querySelector(
-        '.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]',
+      var row = /** @type {HTMLElement | null} */ (
+        screen.querySelector('.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]')
       );
       if (row) {
         if (row.scrollIntoView) row.scrollIntoView({ block: 'start' });
@@ -387,7 +398,7 @@ window.PreviewStudent = (function () {
     if (!_open) return;
     var quiz = _open && _open.quiz;
     var built = quiz ? _fromCache(_open.cid, _open.sid) : null;
-    var screen = _overlay() && _overlay().querySelector('.ps-screen');
+    var screen = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-screen');
     var hit = quiz && built && built.ready && screen ? StudentQuizView.typed(quiz.m, el) : null;
     if (!hit || !screen) return;
     if (hit.value == null) delete quiz.answers[hit.q.id];
@@ -468,7 +479,9 @@ window.PreviewStudent = (function () {
   function _draw() {
     var el = _overlay();
     if (!el || !_open) return;
-    var had = document.activeElement && el.contains(document.activeElement) ? document.activeElement : null;
+    var had = /** @type {HTMLElement | null} */ (
+      document.activeElement && el.contains(document.activeElement) ? document.activeElement : null
+    );
     var focusKey = had
       ? had.hasAttribute('data-ps-close')
         ? '[data-ps-close]'
@@ -481,7 +494,7 @@ window.PreviewStudent = (function () {
     el.innerHTML = _previewHtml();
     _settle(el.querySelector('.ps-screen'));
     if (focusKey) {
-      var again = el.querySelector(focusKey);
+      var again = /** @type {HTMLElement | null} */ (el.querySelector(focusKey));
       if (again) again.focus();
     }
   }
@@ -510,16 +523,22 @@ window.PreviewStudent = (function () {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'ps-title');
     el.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target : null;
+      var t = /** @type {HTMLElement | null} */ (
+        e.target && /** @type {Element} */ (e.target).closest ? e.target : null
+      );
       if (!t) return;
       if (t === el || t.closest('[data-ps-close]')) return close();
-      var d = t.closest('[data-ps-device]');
+      var d = /** @type {HTMLElement | null} */ (t.closest('[data-ps-device]'));
       if (d) return setDevice(d.dataset.psDevice);
       var a = t.closest('.ps-screen [data-act]');
       if (a) _press(a.getAttribute('data-act'), a);
     });
     el.addEventListener('input', function (e) {
-      var t = e.target && e.target.closest ? e.target.closest('.ps-screen [data-q]') : null;
+      var t = /** @type {HTMLElement | null} */ (
+        e.target && /** @type {Element} */ (e.target).closest
+          ? /** @type {Element} */ (e.target).closest('.ps-screen [data-q]')
+          : null
+      );
       if (t) _typedQuiz(t);
     });
     PreviewSend.listen(el, sid, _drawScreen);
@@ -573,7 +592,7 @@ window.PreviewStudent = (function () {
       });
     }
     _readQuizzes(cid);
-    var start = el.querySelector('[data-ps-close]');
+    var start = /** @type {HTMLElement | null} */ (el.querySelector('[data-ps-close]'));
     if (start) start.focus();
     return true;
   }
@@ -646,7 +665,9 @@ window.PreviewStudent = (function () {
     _onKey = _onLeave = null;
     if (el) el.remove();
     if (!was) return;
-    var back = (was.returnTo && document.getElementById(was.returnTo)) || was.trigger;
+    var back = /** @type {HTMLElement | null} */ (
+      (was.returnTo && document.getElementById(was.returnTo)) || was.trigger
+    );
     if (back && back.isConnected && typeof back.focus === 'function') back.focus();
   }
 
@@ -748,7 +769,7 @@ window.PreviewStudent = (function () {
     ).filter(function (r) {
       return r.id === rid;
     })[0];
-    var device = _overlay() && _overlay().querySelector('.ps-device');
+    var device = _overlay() && /** @type {HTMLElement} */ (_overlay()).querySelector('.ps-device');
     if (!row || !device) return;
     HandoutViewer.open({
       host: device,
