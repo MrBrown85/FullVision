@@ -1,6 +1,6 @@
 // @ts-check
-/* ── assign-list.js — the Assignments page's List view ─────────────────
-   Cards | List on the toolbar (Colin, Nov 16: "Bulk edit assignments, like
+/* ── assign-list.js — the Assignments page's Bulk Edit (the List) ──────
+   One of Assess | Calendar | Bulk Edit (Colin, Nov 16: "Bulk edit assignments, like
    schoology. Assignments listed, can filter, change order, but along the
    row there are options to change the settings"). Mockup approved Nov 16:
    https://claude.ai/artifact/QewmqUbXPfuuQcfAzSsRqJ
@@ -17,16 +17,16 @@
    (set_assessment_student_work). A change to one piece changes only this
    class's piece, not its linked copies in other classes.
 
-   The page's own filters (Filter, Search, Show) choose the rows; the List
+   The page's own filters (Filter, Search) choose the rows; the List
    adds Module, Term, Scoring and No Due Date. Order: drag a row by its
    handle (or press ↑ ↓ on the handle), or sort by a column and press Keep
    This Order. Sorting alone changes nothing.
 
    PageAssignments asks on() while it draws, puts html() in #main, then calls
-   afterDraw(); its init adds listen()'s listeners. The way in and out is on
-   the toolbar (assign-toolbar.js): Bulk Edit in the ⋯ menu, Done Editing
-   beside it; both carry data-alv-view, which _onClick answers. Changes here draw the page again through
-   PageAssignments.render(). */
+   afterDraw(); its init adds listen()'s listeners, the views' switch's
+   among them. The way in and out is that switch on the toolbar,
+   Assess | Calendar | Bulk Edit (assign-views.js). Changes here draw the
+   page again through PageAssignments.render(). */
 /** @type {any} */ (window).AssignList = (function () {
   'use strict';
 
@@ -934,10 +934,7 @@
   /** @param {MouseEvent} e */
   function _onClick(e) {
     var t = /** @type {HTMLElement} */ (e.target);
-    if (!t.closest) return;
-    var view = /** @type {HTMLElement | null} */ (t.closest('[data-alv-view]'));
-    if (view) return G.AssignListBulk.switchView(view.dataset.alvView === 'list');
-    if (!t.closest('.alv-page') || !_cid) return;
+    if (!t.closest || !t.closest('.alv-page') || !_cid) return;
     var cid = _cid;
     var sortBtn = /** @type {HTMLElement | null} */ (t.closest('[data-alv-sort]'));
     if (sortBtn) {
@@ -1102,6 +1099,7 @@
      its own. Each acts only inside the List or on the switch. */
   /** @param {(type: string, handler: (e: any) => void, options?: boolean) => void} add */
   function listen(add) {
+    G.AssignViews.listen(add);
     G.AssignListWork.listen(add);
     G.AssignListBulk.listen(add);
     add('change', _onChange);

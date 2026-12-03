@@ -7,6 +7,11 @@ keywords:
   - Class Management
 checked: 2026-12-02
 labels:
+  - Assess
+  - + New Assessment
+  - + New
+  - Grade Individually
+  - Back to Group Grade
   - Calendar
   - Bulk Edit
   - Late Work
@@ -69,6 +74,14 @@ next:
   - create-a-class
   - add-your-students
 ---
+
+## Dec 2, 2026: Assess, Calendar and Bulk Edit
+
+The Assignments page has three views, chosen at the top: **Assess** (the assessment cards), **Calendar** and **Bulk Edit**. In a narrower window they are one button for the view shown, with the three in its menu, and **+ New Assessment** reads **+ New**. The filter over the cards (All, Submitted, To Grade, To Return, Not In) is in Assess only. See [Use the Assignments Calendar](use-the-assignments-calendar) and [Edit Many Assessments at Once](edit-many-assessments-at-once).
+
+## Dec 2, 2026: Group Work Graded Two Ways
+
+On pair and group work scored with a rubric or competencies, each criterion has a **Grade Individually** tick on the assessment form. A ticked criterion is graded for each member on their own; the others are graded once for the group. In the grader, one member can be graded on their own on a single criterion and brought **Back to Group Grade**. Returned work tells each student which criteria were graded for them alone. See [Grade Group Work Two Ways](grade-group-work-two-ways).
 
 ## Dec 2, 2026: The Assignments Calendar
 

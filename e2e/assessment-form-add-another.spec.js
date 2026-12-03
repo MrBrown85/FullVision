@@ -17,7 +17,10 @@ async function openForm(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 
@@ -87,7 +90,10 @@ test('the reopened form keeps what was typed when the other class’s copy lands
     saveCourses(COURSES);
     window.Router.navigate('/assignments?course=sci8');
   });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.fill('#af-title', 'Lab 1');
   await page.selectOption('#af-category', 'sci8-cat-labs');
   const b = page.locator('.af-copy-chip[data-cid="sci8b"]');

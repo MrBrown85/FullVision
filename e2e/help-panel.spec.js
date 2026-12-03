@@ -80,7 +80,9 @@ const firstControl = (page, bar) =>
     const el = Array.from(document.querySelectorAll(sel + ' button, ' + sel + ' select, ' + sel + ' input')).find(
       e => e.getBoundingClientRect().width > 0,
     );
-    const r = el.getBoundingClientRect();
+    // A segmented control is measured by its track: the Assignments views are a switch or, narrower, one
+    // button in the same place, and the switch's first tab sits inside the track's padding.
+    const r = (el.closest('.seg') || el).getBoundingClientRect();
     return { x: r.x, y: r.y };
   }, bar);
 

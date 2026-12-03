@@ -2,8 +2,8 @@
  * No School This Day and School Is On This Day (teacher/assign-calendar-days.js; plan section B), in Demo
  * Mode: an Until day on the day, Until End of Term, a class without student work (and Undo putting its
  * stored Until day back), two and three No School days in a row taken off in every order, and a corrupted
- * stored entry. Also the B2 rules the review asked tests for: Undo cleared on Back to List and on opening
- * again, and Cmd/Ctrl+Z waiting under a dialog.
+ * stored entry. Also the B2 rules the review asked tests for: Undo cleared on going back to Assess, on going
+ * to Bulk Edit and on opening again, and Cmd/Ctrl+Z waiting under a dialog.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,7 +61,7 @@ const draw = () => AssignCalendarEvents.redraw();
 async function open() {
   openAssignments(seed, CID);
   await settled();
-  click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+  click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
 }
 beforeEach(() => {
   wasDemo = window.isDemoMode;
@@ -154,14 +154,23 @@ describe('days in a row', () => {
 });
 
 describe('Undo for this visit only', () => {
-  it('Back to List and opening again clear it', async () => {
+  it('going back to Assess and opening again clear it', async () => {
     await open();
     off(mon);
     draw();
     expect(AssignCalendarEdit.history()).toBe(1);
-    click(document.querySelector('[data-acal="close"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="assess"]'));
     expect(AssignCalendarEdit.history()).toBe(0);
-    click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+    click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
+    expect(AssignCalendarEdit.history()).toBe(0);
+  });
+
+  it('going to Bulk Edit clears it too', async () => {
+    await open();
+    off(mon);
+    draw();
+    expect(AssignCalendarEdit.history()).toBe(1);
+    click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
     expect(AssignCalendarEdit.history()).toBe(0);
   });
 

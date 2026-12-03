@@ -27,6 +27,10 @@
     show: '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
     noDue:
       '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M6 9l4 3.5M10 9l-4 3.5"/>',
+    // The Assignments views (assign-views.js): Assess, two cards stacked; the menu's tick on the view shown
+    assess:
+      '<rect x="2.5" y="2.5" width="11" height="4.5" rx="1.2"/><rect x="2.5" y="9" width="11" height="4.5" rx="1.2"/>',
+    check: '<path d="M3 8.5l3.2 3.2L13 4.8"/>',
   };
   Object.keys(more).forEach(function (k) {
     if (!icons[k]) icons[k] = _LINE_SVG + more[/** @type {'calendar'} */ (k)] + '</svg>';

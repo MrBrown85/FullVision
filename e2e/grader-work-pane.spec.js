@@ -121,6 +121,29 @@ test('the work beside the scoring, Focus on Work, and To Grade', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('a page still coming is a grey box, never a broken picture', async ({ page }) => {
+  // The sample photos are held back until the test lets them through.
+  let release;
+  const held = new Promise(r => (release = r));
+  await page.route('**/assets/sample-work/**', async route => {
+    await held;
+    await route.continue();
+  });
+  const at = await openDemo(page, { clear: ['st2'] });
+  const dialog = await openGrader(page, at.toGrade[0]);
+  const surface = dialog.locator('.grader-work-surface').first();
+  const img = surface.locator('.grader-work-img');
+  await expect(surface).toBeAttached();
+  await expect(surface).not.toHaveClass(/is-loaded/);
+  await expect(img).toHaveCSS('visibility', 'hidden');
+  expect(await surface.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  await shot(page, 'grader-page-loading-1366');
+  release();
+  await expect(surface).toHaveClass(/is-loaded/);
+  await expect(img).toBeVisible();
+  expect(await surface.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+});
+
 test('Add Work for a student with nothing in, then Unsubmit', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));

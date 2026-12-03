@@ -5,7 +5,7 @@
  * today so the closed pieces stay closed whatever day it runs.
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 import { findLowContrastText } from './contrast-check.js';
 
 // How much the slowed tests slow the CPU: six times by default, as GitHub's runners are slower than a Mac.
@@ -65,7 +65,7 @@ async function openBulkEdit(page, beforeOpen) {
   );
   await page.goto('/assignments');
   if (beforeOpen) await beforeOpen();
-  await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
+  await openView(page, 'bulk');
   await expect(page.locator('tr[data-alv-row]').first()).toBeVisible();
   return dates;
 }
@@ -584,7 +584,7 @@ test('the bar, CPU slowed: All Dates 1 Week Later moves the dates, and Undo puts
   expect(await datesOf(page, OPEN)).toEqual(was);
 });
 
-test('Bulk Edit hides the student list, and Done Editing brings it back as it was', async ({ page }) => {
+test('Bulk Edit hides the student list, and Assess brings it back as it was', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 640 });
   const roster = page.locator('#sidebar-mount');
   let scroller = null;
@@ -604,16 +604,17 @@ test('Bulk Edit hides the student list, and Done Editing brings it back as it wa
   });
   expect(scroller).not.toBeNull();
   await expect(roster).toBeHidden();
-  await page.locator('.atb-end [data-alv-view="cards"]').click();
+  await openView(page, 'assess');
   await expect(roster).toBeVisible();
   expect(await page.locator(scroller).evaluate(el => el.scrollTop)).toBe(80);
   expect(await roster.locator('.student-name, [class*="name"]').allTextContents()).toEqual(names);
-  // Focus goes to the ⋯ menu that opens Bulk Edit again, not to nothing.
-  expect(await page.evaluate(() => document.activeElement.dataset.atb)).toBe('more');
+  // Focus goes to the view button (at 1366 the button shows: "Plan for two digits"), not to nothing.
+  await expect(page.locator('.assess-toolbar .atb-view-btn')).toBeFocused();
+  await expect(page.locator('.assess-toolbar .atb-view-btn')).toHaveAccessibleName('View: Assess');
 
   // Leaving the page with Bulk Edit open finds the list where it was too.
   await page.locator(scroller).evaluate(el => (el.scrollTop = 120));
-  await clickToolbarItem(page, 'more', '[data-alv-view="list"]');
+  await openView(page, 'bulk');
   await expect(roster).toBeHidden();
   await page.locator('.tb-seg-link[data-href="/dashboard"]').click();
   await expect(page).toHaveURL(/\/dashboard/);

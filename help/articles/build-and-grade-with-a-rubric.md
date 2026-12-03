@@ -3,12 +3,13 @@ title: Build and Grade With a Rubric
 section: Assignments
 order: 2
 summary: A rubric describes each level of the work, one row per criterion. A criterion linked to a competency scores that competency.
-checked: 2026-11-25
+checked: 2026-12-02
 pages:
   - /assignments
 demo: /assignments
 labels:
   - + New Assessment
+  - + New
   - Scoring
   - Rubric
   - Blank Rubric
@@ -68,7 +69,7 @@ shots:
 
 ## Build a Rubric in the New Assessment Form
 
-1. On the Assignments page, choose **+ New Assessment**. Enter an **Assignment Title** and choose a **Category**; the assessment cannot be created without one. **Rubric** is selected under **Scoring**, with the **Blank Rubric** editor open.
+1. On the Assignments page, choose **+ New Assessment** (in a narrower window it reads **+ New**). Enter an **Assignment Title** and choose a **Category**; the assessment cannot be created without one. **Rubric** is selected under **Scoring**, with the **Blank Rubric** editor open.
 2. Enter a name in **Name This Rubric**.
 3. Choose a style: **Standard** (one descriptor per level), **Advanced** (checkboxes inside each level) or **Single-Point** (the Proficient standard only).
 4. Choose **+ From Competency** and select a competency. The competency's wording fills a criterion's four levels. Repeat for each criterion.
@@ -90,7 +91,7 @@ To use a saved rubric, select it in the Rubric Bank and choose **Use in New Asse
 
 1. Open the assessment on the Assignments page. Each student has a line for each criterion.
 2. Select a level on each line. On an Advanced rubric, tick the boxes the work shows; the highest level whose boxes are all ticked is suggested, and any level can be chosen instead. On a Single-Point rubric, type notes under **Work On** and **Went Beyond**.
-3. To add a note to one criterion, choose **Comment** under its name and type the note in the box that opens under the levels. It saves as you type. Press Tab or Enter to go on to the next criterion, then to the overall comment; Shift+Enter starts a new line, and Escape closes the box. The note prints under that criterion on the rubric handout. On pair and group work the note is the group's; under **Line for One Student**, choose a member's name to add a line for them alone, which prints only on their sheet and shows only on their page. A note already written on that criterion for another student or group shows under **Same As**; choose it to use it again.
+3. To add a note to one criterion, choose **Comment** under its name and type the note in the box that opens under the levels. It saves as you type. Press Tab or Enter to go on to the next criterion, then to the overall comment; Shift+Enter starts a new line, and Escape closes the box. The note prints under that criterion on the rubric handout. On pair and group work the note is the group's; under **Line for One Student**, choose a member's name to add a line for them alone, which prints only on their sheet and shows only on their page. A note already written on that criterion for another student or group shows under **Same As**; choose it to use it again. To grade some criteria once for the group and others for each member, see [Grade Group Work Two Ways](grade-group-work-two-ways).
 4. To score the whole class, choose a level in the **Set Everyone To** row and confirm. Only criteria not yet scored are set.
 
 ## Keep Comments With a Rubric

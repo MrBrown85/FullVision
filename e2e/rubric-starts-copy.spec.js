@@ -31,7 +31,10 @@ async function openForm(page) {
     }
     window.Router.navigate('/assignments?course=sci8');
   });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.fill('#af-title', 'Density Lab');
   await page.selectOption('#af-category', 'sci8-cat-labs');
 }

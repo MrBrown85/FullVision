@@ -1,6 +1,6 @@
 # Group Work Graded Two Ways on the Assignments List
 
-A fix to group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; G1 to G5 released in #2245). Found Dec 2 in Demo Mode on Light Refraction Lab: the Assignments page's own grading list drew a row ticked Grade Individually as one row for the pair, and a level chosen there was saved for Aiden alone. Colin's call (Dec 2): "Member lines", as the desktop grader draws them (G3). Not released.
+A fix to group work graded two ways (`docs/plans/graded-for-plan.md`, `docs/decisions/2026-12-02-group-rows-and-student-rows.md`; G1 to G5 released in #2245). Found Dec 2 in Demo Mode on Light Refraction Lab: the Assignments page's own grading list drew a row ticked Grade Individually as one row for the pair, and a level chosen there was saved for Aiden alone. Colin's call (Dec 2): "Member lines", as the desktop grader draws them (G3). Released in #2253 (Dec 2).
 
 On a pair or group piece whose rows split (a row Graded Individually, or a member apart on a row), each row of a group's block in the list is drawn by `teacher/assign-group-lines.js` (styled by `assign-group-lines.css`):
 

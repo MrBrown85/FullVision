@@ -83,6 +83,12 @@ test('the Filter menu filters by category and clears', async ({ page }) => {
   await expect(toolbar.locator('.atb-chip')).toHaveCount(0);
   await expect(page.locator('.assess-card')).toHaveCount(2);
 
-  await page.locator('.assess-card').first().locator('.assess-header').click();
+  // A click away closes it: on the card's header, at its left end, clear of the menu under Search
+  // (beside the views' switch, Search and its menu sit over the header's middle).
+  await page
+    .locator('.assess-card')
+    .first()
+    .locator('.assess-header')
+    .click({ position: { x: 10, y: 10 } });
   await expect(menu).toBeHidden();
 });

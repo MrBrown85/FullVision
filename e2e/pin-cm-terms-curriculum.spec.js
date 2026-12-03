@@ -247,7 +247,10 @@ async function openCompetencies(page) {
 /* The assessment form's Choose Competencies window, in its List view. */
 async function openPicker(page) {
   await gotoApp(page, '/assignments?course=sci8');
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
   return openCompPicker(page);
 }

@@ -3,13 +3,14 @@ title: Create Your First Assessment
 section: Getting Started
 order: 5
 summary: An assessment is one piece of student work, scored against the competencies it shows. Its scores appear in the gradebook and on reports.
-checked: 2026-11-05
+checked: 2026-12-02
 pages:
   - /assignments
 demo: /assignments
 labels:
   - Assignments
   - + New Assessment
+  - + New
   - Assignment Title
   - Category
   - Date Assigned
@@ -86,7 +87,7 @@ shots:
 
 ## Steps
 
-1. Open **Assignments** and choose **+ New Assessment**.
+1. Open **Assignments** and choose **+ New Assessment** (in a narrower window it reads **+ New**).
 2. Enter an **Assignment Title**. If the class has categories, choose a **Category**; without one, the assessment does not count toward the grade. **Date Assigned** starts as today and **Due Date (optional)** a week later. Change either if needed.
 3. Under **Competencies**, open **+ Choose Competencies**, tick the competencies the work shows, then choose **Done**.
 4. Under **Scoring**, choose **Rubric**, **Points**, **Complete/Incomplete** or **Competencies**. With **Rubric**, a rubric is drafted from the chosen competencies. Choose **Use This Rubric** to save it as a named rubric. Without it, the assessment is scored by competency.

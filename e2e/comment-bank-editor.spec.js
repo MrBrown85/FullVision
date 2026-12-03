@@ -135,7 +135,10 @@ test('overall comments: + Overall Comments in the foot opens the last row', asyn
 
 test('the assessment form’s editor has the same comments', async ({ page }) => {
   await demo(page);
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   const ed = page.locator('#af-rubric-view .af-ge-card');
   await expect(ed).toBeVisible();
   await ed.locator('.af-ge-tools .af-cm-link').first().click();

@@ -7,6 +7,8 @@
  * - Mark Up's tools start with the Hand; chosen (or H), a drag moves the work and leaves no mark;
  *   holding Space does the same with the Pen chosen, and letting go gives the Pen back.
  * - Over, past Fit Width, the page can be pulled out from under the rubric.
+ * - Zoomed in, the work moves every way, as a page on a table does (Colin, Dec 2 2026): part of it
+ *   always stays in view, a fit puts it back, and each student's work opens centred.
  * - On an iPad with Over on, a finger with the Hand moves the work and draws nothing.
  * Demo Mode, Science 8's Cell Microscope Lab, which has sample work.
  */
@@ -101,6 +103,116 @@ for (const rate of [1, 4]) {
     await page.waitForTimeout(300);
     expect(await at(dialog)).toEqual(after);
     expect(await marks(dialog)).toBe(0);
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  });
+}
+
+// Where the first page sits in the pane: its box, the pane's, and how much of its width is in view.
+const placed = dialog =>
+  dialog.evaluate(el => {
+    const s = el.querySelector('.grader-work-scroll');
+    const b = el.querySelector('.grader-work-sheet').getBoundingClientRect();
+    const r = s.getBoundingClientRect();
+    const seen = Math.min(b.right, r.right) - Math.max(b.left, r.left);
+    return {
+      left: b.left,
+      top: b.top,
+      width: b.width,
+      mid: b.left + b.width / 2,
+      paneMid: r.left + s.clientLeft + s.clientWidth / 2,
+      paneWidth: r.width,
+      paneTop: r.top + parseFloat(getComputedStyle(s).paddingTop),
+      seen,
+      room: s.scrollWidth - s.clientWidth,
+      x: s.scrollLeft,
+      y: s.scrollTop,
+    };
+  });
+
+async function settle(dialog) {
+  await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
+  await dialog.page().waitForTimeout(400);
+}
+
+for (const rate of [1, 4]) {
+  test(`zoomed in, the work moves every way; part stays in view, a fit puts it back, the next opens centred (CPU ${rate}x)`, async ({
+    page,
+    browserName,
+  }) => {
+    // The slowed CPU is Chromium's (CDP); WebKit runs the drags at its own speed.
+    const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    if (!cdp && rate > 1) return;
+    const SHOTS = process.env.FV_SHOTS || '';
+    await page.setViewportSize({ width: 1440, height: 860 });
+    const ids = await demo(page);
+    const dialog = await openGrader(page, ids.sid);
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    const fit = dialog.locator('[data-grader="work-fit"][data-fit="page"]');
+    await fit.click();
+    await settle(dialog);
+    // Whole Page at 100%: the page is narrower than the pane and there is no room to move sideways.
+    let was = await placed(dialog);
+    expect(was.width).toBeLessThan(was.paneWidth - 60);
+    expect(was.room).toBeLessThanOrEqual(1);
+    expect(Math.abs(was.mid - was.paneMid)).toBeLessThan(14);
+
+    // One step in: still narrower than the pane, and now it moves sideways, one to one, and stays.
+    await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+    await settle(dialog);
+    was = await placed(dialog);
+    expect(was.width).toBeLessThan(was.paneWidth);
+    expect(was.room).toBeGreaterThan(was.paneWidth / 2);
+    expect(Math.abs(was.mid - was.paneMid)).toBeLessThan(14);
+    let p = await pageMid(dialog);
+    await mouseDrag(page, p, 150, 40);
+    let now = await placed(dialog);
+    expect(Math.abs(now.left - was.left - 150)).toBeLessThan(2);
+    expect(Math.abs(now.top - was.top - 40)).toBeLessThan(2);
+    await page.waitForTimeout(300);
+    expect((await placed(dialog)).left).toBe(now.left);
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/grader-free-pan-1440.png' });
+
+    // A drag on the empty room beside the page moves it too.
+    const pane = await scrollOf(dialog).boundingBox();
+    was = now;
+    await mouseDrag(page, { x: pane.x + 40, y: pane.y + pane.height / 2 }, -60, 0);
+    now = await placed(dialog);
+    expect(Math.abs(now.left - was.left + 60)).toBeLessThan(2);
+
+    // Pulled as far as it goes, either way: half of it, at least, is still in view.
+    for (const dx of [900, -900]) {
+      for (let i = 0; i < 3; i++) await mouseDrag(page, { x: pane.x + pane.width / 2, y: pane.y + 300 }, dx / 3, 0);
+      now = await placed(dialog);
+      expect(now.seen).toBeGreaterThan(Math.min(now.width, now.paneWidth) / 2 - 30);
+    }
+
+    // The keyboard moves it too: ↑ and ↓, and Shift with ← and → (alone they change student).
+    await scrollOf(dialog).focus();
+    was = await placed(dialog);
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(async () => (await placed(dialog)).x).toBeLessThan(was.x);
+    await expect.poll(async () => (await placed(dialog)).y).toBeLessThan(was.y);
+
+    // Whole Page puts it back: centred, with nowhere to go.
+    await fit.click();
+    await settle(dialog);
+    now = await placed(dialog);
+    expect(now.room).toBeLessThanOrEqual(1);
+    expect(Math.abs(now.mid - now.paneMid)).toBeLessThan(14);
+
+    // Zoomed in and pulled aside for this student, the next student's work opens at the top, centred.
+    await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
+    await settle(dialog);
+    await mouseDrag(page, await pageMid(dialog), 200, 120);
+    const name = await dialog.locator('.grader-student').textContent();
+    await dialog.locator('[data-grader="next"]').click();
+    await expect(dialog.locator('.grader-student')).not.toHaveText(name);
+    await expect(dialog.locator('.grader-work-sheet').first()).toBeVisible();
+    await settle(dialog);
+    now = await placed(dialog);
+    expect(Math.abs(now.mid - now.paneMid)).toBeLessThan(14);
+    expect(Math.abs(now.top - now.paneTop)).toBeLessThan(3);
     if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 }

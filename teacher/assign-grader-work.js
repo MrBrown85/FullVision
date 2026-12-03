@@ -427,8 +427,8 @@
     var markUp = _drawWorkTools(dialog, cid, sub, versions, rec, a, st);
     var html = _workPaneHtml(cid, a, st, view, sub, versions);
     var same = pane.dataset.sid === st.id;
-    var top = same ? pane.scrollTop : 0;
-    var left = same ? pane.scrollLeft : 0;
+    // Another student's work opens at its home: the top, centred (GraderView.putPane).
+    var at = same ? { top: pane.scrollTop, left: pane.scrollLeft } : null;
     if (g.workHtml !== html) {
       g.workHtml = html;
       // html-safe: built by _workPaneHtml
@@ -438,8 +438,7 @@
     GraderView.bind(dialog, g);
     GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
-    pane.scrollTop = top;
-    pane.scrollLeft = left;
+    GraderView.putPane(pane, at);
     MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
     _fetchPages(pane, cid, a, st, sub);
   }
@@ -466,7 +465,7 @@
       var pic = w.pics[key];
       if (pic) {
         // The pane was drawn again: a picture already fetched goes back in.
-        if (pic.url && img.getAttribute('src') !== pic.url) img.src = pic.url;
+        if (pic.url) GraderView.showPage(surface, img, pic.url, pic.loaded, pic);
         return;
       }
       pic = w.pics[key] = { url: null, release: null };
@@ -481,7 +480,7 @@
         pic.release = res.release;
         Array.prototype.forEach.call(g.overlay.querySelectorAll('.grader-work-surface'), function (el) {
           var shown = el.dataset.fileId === String(file.id) && el.querySelector('.grader-work-img');
-          if (shown) shown.src = res.url;
+          if (shown) GraderView.showPage(el, shown, res.url, false, pic);
         });
       });
     });

@@ -2,10 +2,10 @@
 /* ── assign-calendar-events.js — the calendar's clicks and keys ────────
    On the page's document while the Assignments page is open
    (PageAssignments adds and removes them with its own; AssignCalendar.listen
-   passes them here). Each acts only inside the calendar, or on the
-   toolbar's Calendar and Back to List.
+   passes them here). Each acts only inside the calendar; the way in and
+   out is the toolbar's Assess | Calendar | Bulk Edit (assign-views.js).
 
-   Clicks: Calendar / Back to List, the month's buttons, + N More, a module
+   Clicks: the month's buttons, + N More, a module
    in the foot, a bar (selects it), Undo, a Late Work choice, an empty day
    (lets go). Typed days in the selection bar. Keys: Escape lets go; Left
    and Right move a focused handle a day; Cmd/Ctrl+Z undoes. Presses on a
@@ -46,22 +46,6 @@
   function _act(el) {
     var act = el.dataset.acal;
     var key = el.dataset.acalF || null;
-    if (act === 'open') {
-      _E().reset();
-      // The student list's room is taken (StudentListKeep): focus in it moves to Back to List.
-      var after = G.StudentListKeep.hide('[data-acal-f="close"]');
-      _C().setOn(true);
-      redraw('close');
-      return after();
-    }
-    if (act === 'close') {
-      // Undo is for this visit: changes made elsewhere next are not undone from here.
-      _E().reset();
-      _C().setOn(false);
-      if (G.PageAssignments) G.PageAssignments.render();
-      var more = /** @type {HTMLElement | null} */ (document.querySelector('.atb-more-wrap [data-atb="more"]'));
-      return more && more.focus({ preventScroll: true });
-    }
     if (!_C().state().cid || !el.closest('.acal-page')) return;
     if (act === 'prev' || act === 'next' || act === 'today') _C().nav(act);
     else if (act === 'more') _C().toggleWeek(Number(el.dataset.acalWeek));

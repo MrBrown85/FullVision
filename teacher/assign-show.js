@@ -6,6 +6,13 @@
    while it is pressed). Every number is GraderWork's. Only To Grade and
    To Return carry one (Colin, Nov 25: "Three Things").
 
+   The bar is Assess's alone (the cards; assign-views.js). Bulk Edit and
+   the Calendar draw no bar and
+   nothing it filters applies there (Colin, Dec 2 2026: "it doesn't really
+   serve a purpose on those two views. keep it on only for list view"); what
+   was pressed is still pressed when Assess comes back
+   (docs/decisions/2026-12-02-assignments-views-switch.md).
+
    Each of the three lists only the assessments it counts, and inside each
    card only the students it counts (Colin, Nov 16):
    - Submitted: work is in, graded or not (GraderWork.workInIds);
@@ -49,8 +56,14 @@
   /** @type {number | null} */
   var _scrollTo = null;
 
+  // True in Assess: Bulk Edit and the Calendar have no Show bar.
+  function here() {
+    return !((G.AssignList && G.AssignList.on()) || (G.AssignCalendar && G.AssignCalendar.on()));
+  }
+
   /* A fresh page or another class: All, or the mode `show` names (the
-     dashboard's To Grade cell opens the page with ?show=tograde). */
+     dashboard's To Grade cell opens the page with ?show=tograde). A named
+     mode opens Assess, whichever view the page was left in. */
   /** @param {string} [show] */
   function reset(show) {
     _mode = 'all';
@@ -58,6 +71,8 @@
     _kept = {};
     _scrollTo = null;
     if (show && MODES.indexOf(show) >= 0) {
+      if (G.AssignList && G.AssignList.on()) G.AssignList.setView(false);
+      if (G.AssignCalendar && G.AssignCalendar.on()) G.AssignCalendar.setOn(false);
       _enter(show);
       _scrollTo = null;
     }
@@ -123,6 +138,7 @@
    * @param {Record<string, any>} nums @param {string[]} shownIds
    */
   function listed(cid, assessments, nums, shownIds) {
+    if (!here()) return assessments;
     _totals = { submitted: 0, tograde: 0, notin: 0 };
     if (!G.GraderWork.workOnInClass(cid)) {
       if (_mode !== 'all') _leave(false);
@@ -192,7 +208,7 @@
     if (!slot) return;
     var bar = slot.querySelector('.atb-show');
     var btn = slot.querySelector('[data-show="toreturn"]');
-    var want = ret.holds && (ret.total > 0 || ret.pressed);
+    var want = here() && ret.holds && (ret.total > 0 || ret.pressed);
     if (!bar) {
       // html-safe: built by barHtml
       if (want) slot.innerHTML = barHtml(cid, ret);
@@ -207,6 +223,8 @@
       var n = btn.querySelector('.assess-toreturn-n');
       if (n) n.textContent = String(ret.total);
     }
+    // An option come or gone can change which view control fits (assign-views.js).
+    if (G.AssignViews) G.AssignViews.returned(cid, ret);
   }
 
   /** @type {Record<string, string>} */
@@ -253,10 +271,17 @@
   }
 
   /* The bar: All and what the class has. Nothing is drawn when there is no
-     option besides All. */
-  // html-safe: fixed words and numbers
+     option besides All, and nothing outside Assess. */
+  // html-safe: built by assessBarHtml
   /** @param {string} cid @param {{ holds: boolean, total: number, pressed: boolean }} [ret] */
   function barHtml(cid, ret) {
+    return here() ? assessBarHtml(cid, ret) : '';
+  }
+  /* The bar as Assess draws it, whichever view is shown (assign-views.js
+     measures Assess's toolbar with it). */
+  // html-safe: fixed words and numbers
+  /** @param {string} cid @param {{ holds: boolean, total: number, pressed: boolean }} [ret] */
+  function assessBarHtml(cid, ret) {
     var work = G.GraderWork.workOnInClass(cid);
     var back = !!ret && ret.holds && (ret.total > 0 || ret.pressed);
     if (!work && !back) return '';
@@ -282,6 +307,7 @@
 
   return {
     reset: reset,
+    here: here,
     on: on,
     mode: mode,
     choose: choose,
@@ -291,6 +317,7 @@
     toGradeTotal: toGradeTotal,
     syncReturn: syncReturn,
     barHtml: barHtml,
+    assessBarHtml: assessBarHtml,
     toGradeChipHtml: toGradeChipHtml,
   };
 })();
