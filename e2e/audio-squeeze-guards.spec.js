@@ -6,12 +6,15 @@ import { runInNewContext } from 'vm';
 /* What keeps AudioSqueeze (slice A12) from losing or stalling a student's work on a phone, in Chromium and WebKit,
    against the built site with the live pages' policy: one squeeze at a time across the page; a worker that goes
    quiet is given up; a part too long for a small device to decode for playing is refused with a sentence and never
-   decoded whole; and the worker's own policy (from _headers) is what lets it compile libopus. */
+   decoded whole; and the worker's own policy (from netlify.toml) is what lets it compile libopus. */
 
-/** The worker's policy as _headers sets it. */
+/** The worker's policy as netlify.toml sets it. */
 const WORKER_CSP = (() => {
-  const text = readFileSync(resolve(__dirname, '../_headers'), 'utf-8');
-  const m = /\/shared\/audio-squeeze-worker\.js\n\s+Content-Security-Policy: (.+)/.exec(text);
+  const text = readFileSync(resolve(__dirname, '../netlify.toml'), 'utf-8');
+  const m =
+    /for = "\/shared\/audio-squeeze-worker\.js"\n\s+\[headers\.values\]\n\s+Content-Security-Policy = "(.+)"/.exec(
+      text,
+    );
   return m[1].trim();
 })();
 
@@ -187,7 +190,7 @@ test('a phone or tablet will not decode a part longer than 30 minutes to play it
   expect(r.shortWav).toBeGreaterThan(4 * 32000); // a short part still plays through the fallback
 });
 
-test('the worker’s own policy from _headers lets libopus compile; without wasm-unsafe-eval it cannot', async ({
+test('the worker’s own policy from netlify.toml lets libopus compile; without wasm-unsafe-eval it cannot', async ({
   page,
 }) => {
   await open(page, { memory: 8, worker: withPolicy(WORKER_CSP) });

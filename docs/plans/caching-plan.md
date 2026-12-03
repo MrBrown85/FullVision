@@ -36,7 +36,7 @@ So a repeat visit re-downloads 1.65 MB, and the service worker does not help: it
 
 **(c) A short cache with stale-while-revalidate.** For example `max-age=60, stale-while-revalidate=86400` on scripts. _Can go wrong:_ after a release, a page gets new HTML with an old `shared/constants.js`, one file at a time. That mixing is exactly why `netlify.toml` uses `max-age=0`. Colin's first reload after a release would often run a mix. Not recommended.
 
-**The security headers.** Two reviewers refuted moving them as written (S19-A9, in the review of the night of Nov 11). Only `_headers` sends X-Frame-Options, nosniff, Referrer-Policy and HSTS. Nobody can tell offline which file wins when both set a header, or whether Netlify reads the `/**/` pattern. The move also silently dropped the one-day rule for `curriculum_data.js`. A safe version: `tests/headers.test.js` stays as it is. Take a `curl -sI` capture of `/login.html`, `/dashboard`, `/s/`, `/shared/data.js`, `/manifest.json` and `/curriculum_data.js`. Then one PR moves the four headers and the `curriculum_data.js` rule in a single step, deleting them from `_headers` so no header is ever sent twice ("DENY, DENY" is an invalid X-Frame-Options). Release it alone, compare `curl` with the capture, and use Netlify's "Publish deploy" on the previous deploy at once if any header is missing. None of (a), (d) or (e) needs the move; only (b) does.
+**The security headers.** Two reviewers refuted moving them as written (S19-A9, in the review of the night of Nov 11). Only `_headers` sends X-Frame-Options, nosniff, Referrer-Policy and HSTS. Nobody can tell offline which file wins when both set a header, or whether Netlify reads the `/**/` pattern. The move also silently dropped the one-day rule for `curriculum_data.js`. A safe version: `tests/headers.test.js` stays as it is. Take a `curl -sI` capture of `/login.html`, `/dashboard`, `/s/`, `/shared/data.js`, `/manifest.json` and `/curriculum_data.js`. Then one PR moves the four headers and the `curriculum_data.js` rule in a single step, deleting them from `_headers` so no header is ever sent twice ("DENY, DENY" is an invalid X-Frame-Options). Release it alone, compare `curl` with the capture, and use Netlify's "Publish deploy" on the previous deploy at once if any header is missing. None of (a), (d) or (e) needs the move; only (b) does. **Dec 3 2026:** built this way in one PR (branch `claude/one-header-file`), with the capture in its description. The live capture answered the pattern question: `/**/` needs at least one folder, so `/manifest.json` gets Netlify's default and `/help/index.json` a day; the root `curriculum_*` files had only `_headers`' rules, which now sit in `netlify.toml` unchanged.
 
 ## 3. How a release reaches a teacher, a student and Colin
 
@@ -92,7 +92,7 @@ Expected result: a repeat visit on slow Wi-Fi drops from about 8 s to under 1 s,
 - Whether managed Chromebooks keep the browser's copy of files between sign-ins. If they wipe it, (e) does less for students.
 - The phone app's and the student page's time to usable. The student page needs a card code.
 - How Safari on an iPad treats the worker's copy over days of disuse.
-- Which of `_headers` and `netlify.toml` wins when both set the same header.
+- Which of `_headers` and `netlify.toml` wins when both set the same header. Moot once `_headers` is gone (Dec 3 2026).
 
 ## 7. The live check (step 1)
 

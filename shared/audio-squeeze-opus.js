@@ -13,7 +13,7 @@
    application rather than VOIP because a recording can be a song made in GarageBand as well as a voice; libopus
    still finds speech and codes it as speech (its own signal analysis).
 
-   The pages' policy has no 'wasm-unsafe-eval'. The worker has a policy of its own (_headers): this site's files,
+   The pages' policy has no 'wasm-unsafe-eval'. The worker has a policy of its own (netlify.toml): this site's files,
    and 'wasm-unsafe-eval' so the module compiles here and nowhere else. e2e/audio-squeeze-guards.spec.js serves
    the worker with that header in Chromium and WebKit, and shows the module will not compile without it. */
 (function (root) {
