@@ -1,3 +1,4 @@
+// @ts-check
 /* m-components.js — Shared iOS-style mobile UI components */
 
 window.MComponents = (function () {
@@ -133,7 +134,7 @@ window.MComponents = (function () {
   /* The sync dot's words under it for four seconds, as the desktop's
      hover title shows them; a red dot also tries again (data.js). Plain
      text, and only on the dot: sync problems show nowhere else. */
-  var _syncTipTimer = null;
+  var _syncTipTimer = /** @type {number} */ (/** @type {unknown} */ (null));
   function showSyncTip(btn) {
     var dot = btn.querySelector('.tb-sync-dot');
     if (!dot) return;
@@ -152,12 +153,13 @@ window.MComponents = (function () {
   }
 
   /* ── Sheet (present / dismiss) ─────────────────────────────── */
+  /** @type {(() => void) | null} */
   var _sheetCloseCallback = null;
 
   function presentSheet(html, opts) {
     opts = opts || {};
-    var backdrop = document.getElementById('m-sheet-backdrop');
-    var container = document.getElementById('m-sheet-container');
+    var backdrop = /** @type {HTMLElement} */ (document.getElementById('m-sheet-backdrop'));
+    var container = /** @type {HTMLElement} */ (document.getElementById('m-sheet-container'));
     // opts.action: an action sheet, its cards floating over the screen (the
     // board "Grade Tab, Row Menu"); the content draws its own cards.
     var halfClass = (opts.half ? ' m-sheet-half' : '') + (opts.action ? ' m-sheet-action' : '');
@@ -174,10 +176,10 @@ window.MComponents = (function () {
     _sheetCloseCallback = opts.onClose || null;
     requestAnimationFrame(function () {
       backdrop.classList.add('m-sheet-visible');
-      container.querySelector('.m-sheet').classList.add('m-sheet-visible');
+      /** @type {HTMLElement} */ (container.querySelector('.m-sheet')).classList.add('m-sheet-visible');
     });
     backdrop.onclick = dismissSheet;
-    var handle = container.querySelector('.m-sheet-handle');
+    var handle = /** @type {HTMLElement | null} */ (container.querySelector('.m-sheet-handle'));
     if (handle) {
       handle.onclick = dismissSheet;
       handle.onkeydown = function (e) {
@@ -266,8 +268,8 @@ window.MComponents = (function () {
   }
 
   function dismissSheet() {
-    var backdrop = document.getElementById('m-sheet-backdrop');
-    var container = document.getElementById('m-sheet-container');
+    var backdrop = /** @type {HTMLElement} */ (document.getElementById('m-sheet-backdrop'));
+    var container = /** @type {HTMLElement} */ (document.getElementById('m-sheet-container'));
     var sheet = container.querySelector('.m-sheet');
     if (sheet) sheet.classList.remove('m-sheet-visible');
     backdrop.classList.remove('m-sheet-visible');
@@ -315,10 +317,10 @@ window.MComponents = (function () {
         },
       },
     );
-    var box = document.querySelector('#m-sheet-container .m-confirm-sheet');
+    var box = /** @type {HTMLElement | null} */ (document.querySelector('#m-sheet-container .m-confirm-sheet'));
     if (!box) return;
-    var ok = box.querySelector('.m-confirm-ok');
-    var cancel = box.querySelector('.m-group-sheet-cancel');
+    var ok = /** @type {HTMLElement} */ (box.querySelector('.m-confirm-ok'));
+    var cancel = /** @type {HTMLElement} */ (box.querySelector('.m-group-sheet-cancel'));
     ok.onclick = function () {
       if (done) return;
       done = true;
@@ -335,11 +337,11 @@ window.MComponents = (function () {
   }
 
   /* ── Toast ──────────────────────────────────────────────────── */
-  var _toastTimer = null;
+  var _toastTimer = /** @type {number} */ (/** @type {unknown} */ (null));
 
   function showToast(message, opts) {
     opts = opts || {};
-    var el = document.getElementById('m-toast');
+    var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
     var undoBtn = opts.onUndo ? '<button class="m-toast-undo" data-action="m-toast-undo">Undo</button>' : '';
     clearTimeout(_toastOutTimer);
     el.innerHTML = '<div class="m-toast-item"><span>' + _esc(message) + '</span>' + undoBtn + '</div>';
@@ -347,7 +349,7 @@ window.MComponents = (function () {
     // `low`: over the tab bar, so it covers nothing on the screen above it (grade.css).
     el.classList.toggle('m-toast-low', !!opts.low);
     if (opts.onUndo) {
-      el.querySelector('[data-action="m-toast-undo"]').onclick = function () {
+      /** @type {HTMLElement} */ (el.querySelector('[data-action="m-toast-undo"]')).onclick = function () {
         opts.onUndo();
         hideToast();
       };
@@ -366,11 +368,11 @@ window.MComponents = (function () {
     el.style.bottom = fab ? window.innerHeight - fab.getBoundingClientRect().top + 12 + 'px' : '';
   }
 
-  var _toastOutTimer = null;
+  var _toastOutTimer = /** @type {number} */ (/** @type {unknown} */ (null));
   function hideToast() {
     clearTimeout(_toastTimer);
-    var el = document.getElementById('m-toast');
-    var item = el.querySelector('.m-toast-item');
+    var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
+    var item = /** @type {HTMLElement} */ (el.querySelector('.m-toast-item'));
     if (!item) return;
     item.classList.add('m-toast-out');
     clearTimeout(_toastOutTimer);
@@ -382,7 +384,7 @@ window.MComponents = (function () {
   /* ── Scroll → large title collapse ─────────────────────────── */
   function setupScrollTitle(screenEl, navBarId) {
     var content = screenEl.querySelector('.m-screen-content');
-    var navBar = document.getElementById(navBarId);
+    var navBar = /** @type {HTMLElement} */ (document.getElementById(navBarId));
     if (!content || !navBar) return;
     content.addEventListener(
       'scroll',

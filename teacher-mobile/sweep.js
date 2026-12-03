@@ -1,3 +1,4 @@
+// @ts-check
 /* sweep.js — Class sweep: work down the roster with one or two taps per
    student (docs/DECISIONS.md, "Observations (2026-10-18)", Mockup B).
 
@@ -169,7 +170,23 @@ window.MSweep = (function () {
   }
 
   /* ── Screen state ─────────────────────────────────────────── */
-  var _s = null;
+  /**
+   * @typedef {object} SweepState
+   * @property {string} cid
+   * @property {string} day
+   * @property {string} order
+   * @property {Record<string, boolean>} skipped
+   * @property {string[]} ids
+   * @property {string | null} sid
+   * @property {string | null} type
+   * @property {string | null} listType
+   * @property {string | null} starterKey
+   * @property {boolean} writing
+   * @property {string} text
+   * @property {boolean} finished
+   */
+  /** The open sweep; null until _open runs, and every other function runs after it. */
+  var _s = /** @type {SweepState} */ (/** @type {unknown} */ (null));
 
   function _today() {
     return typeof getTodayStr === 'function' ? getTodayStr() : localDay(new Date().toISOString());
@@ -444,7 +461,7 @@ window.MSweep = (function () {
   }
 
   function _el(id) {
-    return document.getElementById(id);
+    return /** @type {HTMLElement} */ (document.getElementById(id));
   }
 
   /* Redraws the count, grid and panel from the data. */
@@ -477,13 +494,13 @@ window.MSweep = (function () {
   }
 
   function _updateSave() {
-    var btn = _el('m-sweep-save');
+    var btn = /** @type {HTMLButtonElement} */ (_el('m-sweep-save'));
     if (btn) btn.disabled = !_draft().text;
   }
 
   /* Enter saves, Shift+Enter adds a line. */
   function _bindText() {
-    var ta = _el('m-sweep-text');
+    var ta = /** @type {HTMLTextAreaElement & { _sweepBound?: boolean }} */ (_el('m-sweep-text'));
     if (!ta || ta._sweepBound) return;
     ta._sweepBound = true;
     ta.addEventListener('input', function () {
@@ -646,7 +663,7 @@ window.MSweep = (function () {
   /* The screen closed: the feed below picks up what was saved. */
   function close() {
     var cid = _s ? _s.cid : null;
-    _s = null;
+    _s = /** @type {SweepState} */ (/** @type {unknown} */ (null));
     if (cid) MObserve.refreshFeed(cid);
   }
 

@@ -1,3 +1,4 @@
+// @ts-check
 /* add-work.js — Add Work on the phone (S7-F3).
 
    The teacher photographs a student's paper work and it is filed as that
@@ -24,9 +25,27 @@ window.MAddWork = (function () {
 
   var MC = window.MComponents;
   var MAX_PAGES = 30;
-  var _s = null; // the open screen's state
+  /** @typedef {{ files?: unknown[], on_paper?: boolean, sent_at?: string, created_at?: string }} AddWorkConflict */
+  /**
+   * @typedef {object} AddWorkState
+   * @property {string} cid
+   * @property {string} aid
+   * @property {string} then
+   * @property {string[]} pile
+   * @property {number} idx
+   * @property {unknown[]} pages
+   * @property {string[]} thumbs
+   * @property {string} msg
+   * @property {boolean} busy
+   * @property {AddWorkConflict | null} conflict
+   * @property {{ release: () => void, url: string }[]} shown
+   */
+  /** The open screen's state; null while it is closed. */
+  var _s = /** @type {AddWorkState} */ (/** @type {unknown} */ (null));
   var _seq = 0; // goes up whenever the screen closes or moves to another student
+  /** @type {Function | null} */
   var _prepare = null; // tests pass their own PhotoShrink.prepare
+  /** @type {((cid: string, aid: string, sid: string) => void) | null} */
   var _onGrade = null; // (aid, sid): open the grader on that work
 
   var SHUTTER_SVG =
@@ -118,7 +137,7 @@ window.MAddWork = (function () {
     root.addEventListener('change', _onChange);
     document.addEventListener('keydown', _onKey);
     _draw();
-    var shutter = root.querySelector('.m-addwork-shutter');
+    var shutter = /** @type {HTMLElement | null} */ (root.querySelector('.m-addwork-shutter'));
     if (shutter) shutter.focus();
     return true;
   }
@@ -148,7 +167,7 @@ window.MAddWork = (function () {
     var root = document.getElementById('m-addwork');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
-    _s = null;
+    _s = /** @type {AddWorkState} */ (/** @type {unknown} */ (null));
   }
 
   function isOpen() {
@@ -283,7 +302,7 @@ window.MAddWork = (function () {
 
   // html-safe: names go through MC.esc; the pictures are filled in by _hydrateConflict
   function _conflictHtml(st) {
-    var sub = _s.conflict;
+    var sub = /** @type {AddWorkConflict} */ (_s.conflict);
     var first = _first(st);
     var files = sub.files || [];
     var line = sub.on_paper
@@ -345,7 +364,7 @@ window.MAddWork = (function () {
   function _hydrateConflict(root) {
     if (typeof openStudentWorkPage !== 'function') return;
     var seq = _seq;
-    var sub = _s.conflict;
+    var sub = /** @type {AddWorkConflict} */ (_s.conflict);
     root.querySelectorAll('img[data-aw-page]').forEach(function (img) {
       var file = (sub.files || [])[Number(img.getAttribute('data-aw-page'))];
       openStudentWorkPage(_s.cid, file, 'thumb').then(function (page) {

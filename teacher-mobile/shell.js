@@ -1,3 +1,4 @@
+// @ts-check
 /* page-mobile.js — Mobile companion app shell
    Manages tab bar, navigation stacks, and event delegation */
 
@@ -9,9 +10,10 @@
   var _activeTab = 'students';
   var _navStacks = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
+  /** @type {Record<string, unknown>} */
   var _tabState = { students: null, observe: null, grade: null, bulletins: null };
   var _cid = null;
-  var _searchTimer = null;
+  var _searchTimer = /** @type {number} */ (/** @type {unknown} */ (null));
   // The student whose page opened the current grading screen (Grade button).
   var _gradeReturnSid = null;
   var _userEmail = '';
@@ -33,7 +35,10 @@
         hasSession = true;
         _userName = 'Demo Teacher';
       } else if (sb) {
-        var result = await sb.auth.getSession();
+        var result =
+          /** @type {{ data: { session: { user: { email?: string, user_metadata?: { display_name?: string } } } } }} */ (
+            /** @type {unknown} */ (await sb.auth.getSession())
+          );
         hasSession = !!(result && result.data && result.data.session);
         if (hasSession && result.data.session.user) {
           _userEmail = result.data.session.user.email || '';
@@ -149,7 +154,7 @@
 
   /* ── Auth screen ──────────────────────────────────────────── */
   function _hideLoader() {
-    var el = document.getElementById('m-loading');
+    var el = /** @type {HTMLElement} */ (document.getElementById('m-loading'));
     if (!el || el.style.display === 'none') return;
     el.classList.add('is-done');
     setTimeout(function () {
@@ -167,7 +172,7 @@
   }
 
   function _hideAuth() {
-    var auth = document.getElementById('m-auth');
+    var auth = /** @type {HTMLElement} */ (document.getElementById('m-auth'));
     var app = document.getElementById('m-app');
     if (auth) {
       auth.classList.add('m-auth-exit');
@@ -208,9 +213,11 @@
   function _bindAuthEvents() {
     // Tab switching
     document.addEventListener('click', function _authClick(e) {
-      var target = e.target.closest('[data-action]');
+      var target = /** @type {HTMLInputElement | null} */ (
+        /** @type {HTMLElement} */ (e.target).closest('[data-action]')
+      );
       if (!target) return;
-      var action = target.getAttribute('data-action');
+      var action = /** @type {string} */ (target.getAttribute('data-action'));
 
       if (action === 'm-auth-tab') {
         _authShowTab(target.getAttribute('data-tab'));
@@ -227,13 +234,13 @@
 
       if (action === 'm-inbox-change-email') {
         _leaveInbox('signup');
-        document.getElementById('m-su-email').select();
+        /** @type {HTMLInputElement} */ (document.getElementById('m-su-email')).select();
       }
 
       if (action === 'm-inbox-signin') {
         _leaveInbox('signin');
-        document.getElementById('m-si-email').value = _inboxEmail;
-        document.getElementById('m-si-password').focus();
+        /** @type {HTMLInputElement} */ (document.getElementById('m-si-email')).value = _inboxEmail;
+        /** @type {HTMLElement} */ (document.getElementById('m-si-password')).focus();
       }
 
       if (action === 'm-enter-demo-mode') {
@@ -264,8 +271,8 @@
 
   function _authShowTab(tab) {
     var isSignIn = tab === 'signin';
-    document.getElementById('m-form-signin').hidden = !isSignIn;
-    document.getElementById('m-form-signup').hidden = isSignIn;
+    /** @type {HTMLElement} */ (document.getElementById('m-form-signin')).hidden = !isSignIn;
+    /** @type {HTMLElement} */ (document.getElementById('m-form-signup')).hidden = isSignIn;
     document.querySelectorAll('.m-auth-tabs .m-seg-btn').forEach(function (btn) {
       var active = btn.getAttribute('data-tab') === tab;
       btn.classList.toggle('m-seg-active', active);
@@ -276,23 +283,24 @@
 
   /* Check Your Inbox, after Create Account or a sign-in refused because the
    * address isn't confirmed yet. The steps live in shared/sign-in.js. */
+  /** @type {(() => void) | null} */
   var _stopInbox = null;
   var _inboxEmail = '';
 
   function _setAuthFormsHidden(hidden) {
-    document.querySelector('.m-auth-tabs').hidden = hidden;
-    document.querySelector('.m-auth-google').hidden = hidden;
-    document.querySelector('.m-auth-demo').hidden = hidden;
+    /** @type {HTMLElement} */ (document.querySelector('.m-auth-tabs')).hidden = hidden;
+    /** @type {HTMLElement} */ (document.querySelector('.m-auth-google')).hidden = hidden;
+    /** @type {HTMLElement} */ (document.querySelector('.m-auth-demo')).hidden = hidden;
     if (hidden) {
-      document.getElementById('m-form-signin').hidden = true;
-      document.getElementById('m-form-signup').hidden = true;
+      /** @type {HTMLElement} */ (document.getElementById('m-form-signin')).hidden = true;
+      /** @type {HTMLElement} */ (document.getElementById('m-form-signup')).hidden = true;
     }
   }
 
   function _showInbox(email, justSent) {
     _inboxEmail = email;
     _setAuthFormsHidden(true);
-    document.getElementById('m-panel-inbox').hidden = false;
+    /** @type {HTMLElement} */ (document.getElementById('m-panel-inbox')).hidden = false;
     if (_stopInbox) _stopInbox();
     _stopInbox = startCheckInbox({
       email: email,
@@ -304,13 +312,13 @@
       clearMessages: _authClearMessages,
       onSignedIn: _enterApp,
     });
-    document.getElementById('m-inbox-title').focus();
+    /** @type {HTMLElement} */ (document.getElementById('m-inbox-title')).focus();
   }
 
   function _leaveInbox(tab) {
     if (_stopInbox) _stopInbox();
     _stopInbox = null;
-    document.getElementById('m-panel-inbox').hidden = true;
+    /** @type {HTMLElement} */ (document.getElementById('m-panel-inbox')).hidden = true;
     _setAuthFormsHidden(false);
     _authShowTab(tab);
   }
@@ -347,9 +355,9 @@
 
   async function _handleSignIn() {
     _authClearMessages();
-    var btn = document.getElementById('m-si-submit');
-    var email = (document.getElementById('m-si-email') || {}).value || '';
-    var password = (document.getElementById('m-si-password') || {}).value || '';
+    var btn = /** @type {HTMLInputElement} */ (document.getElementById('m-si-submit'));
+    var email = /** @type {{ value?: string }} */ (document.getElementById('m-si-email') || {}).value || '';
+    var password = /** @type {{ value?: string }} */ (document.getElementById('m-si-password') || {}).value || '';
     if (!email.trim() || !password) {
       _authError('Please enter email and password.');
       return;
@@ -376,18 +384,18 @@
 
   async function _handleSignUp() {
     _authClearMessages();
-    var password = (document.getElementById('m-su-password') || {}).value || '';
-    var confirm = (document.getElementById('m-su-confirm') || {}).value || '';
+    var password = /** @type {{ value?: string }} */ (document.getElementById('m-su-password') || {}).value || '';
+    var confirm = /** @type {{ value?: string }} */ (document.getElementById('m-su-confirm') || {}).value || '';
     if (password !== confirm) {
       _authError('Passwords do not match.');
       return;
     }
-    var btn = document.getElementById('m-su-submit');
+    var btn = /** @type {HTMLInputElement} */ (document.getElementById('m-su-submit'));
     btn.disabled = true;
     btn.textContent = 'Creating account...';
     try {
-      var name = (document.getElementById('m-su-name') || {}).value || '';
-      var email = (document.getElementById('m-su-email') || {}).value || '';
+      var name = /** @type {{ value?: string }} */ (document.getElementById('m-su-name') || {}).value || '';
+      var email = /** @type {{ value?: string }} */ (document.getElementById('m-su-email') || {}).value || '';
       email = email.trim();
       var data = await signUp(email, password, name.trim());
       var outcome = signUpOutcome(data);
@@ -399,13 +407,13 @@
       }
       if (outcome === 'exists') {
         _authShowTab('signin');
-        document.getElementById('m-si-email').value = email;
-        document.getElementById('m-si-password').focus();
+        /** @type {HTMLInputElement} */ (document.getElementById('m-si-email')).value = email;
+        /** @type {HTMLElement} */ (document.getElementById('m-si-password')).focus();
         _authError('You already have an account with this email. Sign in below.');
         return;
       }
-      document.getElementById('m-su-password').value = '';
-      document.getElementById('m-su-confirm').value = '';
+      /** @type {HTMLInputElement} */ (document.getElementById('m-su-password')).value = '';
+      /** @type {HTMLInputElement} */ (document.getElementById('m-su-confirm')).value = '';
       _showInbox(email, true);
     } catch (err) {
       _authError(err.message || 'Sign up failed. Please try again.');
@@ -416,13 +424,16 @@
 
   async function _handleForgot() {
     _authClearMessages();
-    var email = (document.getElementById('m-si-email') || {}).value || '';
+    var email = /** @type {{ value?: string }} */ (document.getElementById('m-si-email') || {}).value || '';
     if (!email.trim()) {
       _authError('Enter your email address first, then tap "Forgot password?"');
       return;
     }
     try {
-      var sb = getSupabase();
+      var sb =
+        /** @type {{ auth: { resetPasswordForEmail(email: string, opts: unknown): Promise<{ error?: unknown }> } }} */ (
+          /** @type {unknown} */ (getSupabase())
+        );
       var result = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetPasswordRedirect() });
       if (result.error) throw result.error;
       _authSuccess('Password reset email sent. Check your inbox.');
@@ -445,7 +456,7 @@
     _tabState[tab] = null;
 
     // The tab fades in rather than cutting.
-    var root = document.querySelector('#m-nav-stack .m-screen');
+    var root = /** @type {HTMLElement} */ (document.querySelector('#m-nav-stack .m-screen'));
     if (root) {
       root.classList.add('m-tab-enter');
       requestAnimationFrame(function () {
@@ -467,14 +478,14 @@
 
   /* ── Tab state: each tab stays where it was left ──────────── */
   function _captureTabState() {
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var screens = stack ? stack.querySelectorAll('.m-screen') : [];
     if (!screens.length) return null;
     var state = {
       keep: MScreenKeep.capture(screens[0]),
       cardIndex: _activeTab === 'students' && MStudents.getCardIndex ? MStudents.getCardIndex() : 0,
       gradeReturnSid: _gradeReturnSid,
-      pushed: [],
+      pushed: /** @type {{ desc: unknown, keep: unknown }[]} */ ([]),
     };
     for (var i = 1; i < screens.length; i++) {
       var raw = screens[i].getAttribute('data-restore');
@@ -486,7 +497,7 @@
 
   function _restoreTabState(state) {
     if (!state) return;
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var root = stack.querySelector('.m-screen');
     if (!root) return;
     if (state.cardIndex && MStudents.goToCard) MStudents.goToCard(state.cardIndex);
@@ -511,12 +522,12 @@
       });
     else if (desc.kind === 'sweep') html = MSweep.render(_cid, { keep: true });
     if (!html) return;
-    var stack = document.getElementById('m-nav-stack');
-    var below = stack.querySelector('.m-screen:last-child');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
+    var below = /** @type {HTMLElement | null} */ (stack.querySelector('.m-screen:last-child'));
     var tmp = document.createElement('div');
     // html-safe: html is MStudents.renderDetail, MGrade.renderSwiper or MSweep.render, each checked to escape its text.
     tmp.innerHTML = html;
-    var screen = tmp.firstElementChild;
+    var screen = /** @type {HTMLElement} */ (tmp.firstElementChild);
     screen.classList.remove('m-screen-hidden');
     screen.setAttribute('data-restore', JSON.stringify(desc));
     stack.appendChild(screen);
@@ -585,7 +596,7 @@
     // The Grade tab's red count follows the class's work waiting (S7-F4).
     if (window.MGradePhotos) MGradePhotos.syncTabBadge(_cid);
 
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     stack.innerHTML = '';
     _navStacks[tab] = [];
 
@@ -608,7 +619,9 @@
     // Setup scroll → large title collapse
     var screen = stack.querySelector('.m-screen');
     if (screen) {
-      var navBarId = screen.querySelector('.m-nav-bar') ? screen.querySelector('.m-nav-bar').id : null;
+      var navBarId = screen.querySelector('.m-nav-bar')
+        ? /** @type {HTMLElement} */ (screen.querySelector('.m-nav-bar')).id
+        : null;
       if (navBarId) MC.setupScrollTitle(screen, navBarId);
     }
 
@@ -647,14 +660,14 @@
   /* ── Push/pop screens ───────────────────────────────────────── */
   // `restore` says how to draw the screen again when its tab is reopened.
   function _pushScreen(html, restore) {
-    var stack = document.getElementById('m-nav-stack');
-    var current = stack.querySelector('.m-screen:last-child');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
+    var current = /** @type {HTMLElement} */ (stack.querySelector('.m-screen:last-child'));
 
     // Insert new screen
     var tmp = document.createElement('div');
     // html-safe: every caller passes MGrade.renderSwiper, MStudents.renderDetail or MSweep.render, each checked to escape its text.
     tmp.innerHTML = html;
-    var newScreen = tmp.firstElementChild;
+    var newScreen = /** @type {HTMLElement} */ (tmp.firstElementChild);
     if (restore) newScreen.setAttribute('data-restore', JSON.stringify(restore));
     newScreen.classList.add('m-push-enter');
     stack.appendChild(newScreen);
@@ -689,12 +702,12 @@
 
   // `fromHistory`: the browser's own back already removed the entry.
   function _popScreen(fromHistory) {
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var screens = stack.querySelectorAll('.m-screen');
     if (screens.length < 2) return;
 
     var top = screens[screens.length - 1];
-    var below = screens[screens.length - 2];
+    var below = /** @type {HTMLElement} */ (screens[screens.length - 2]);
     if (top.id === 'm-screen-grade-swiper') MGradeLook.flush(); // a return held for Undo goes now
     if (_gradeReturnSid && top.id === 'm-screen-grade-swiper') {
       _returnToStudent(_gradeReturnSid, top);
@@ -741,9 +754,9 @@
     top.removeAttribute('data-restore');
     top.parentNode.removeChild(top);
     _switchTab('students');
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     // The tab switch usually puts the student's page back itself.
-    var screen = stack.querySelector('.m-screen:last-child');
+    var screen = /** @type {HTMLElement} */ (stack.querySelector('.m-screen:last-child'));
     if (!(
       screen &&
       screen.id === 'm-screen-student-detail' &&
@@ -752,7 +765,7 @@
       var list = screen;
       var tmp = document.createElement('div');
       tmp.innerHTML = MStudents.renderDetail(_cid, sid);
-      screen = tmp.firstElementChild;
+      screen = /** @type {HTMLElement} */ (tmp.firstElementChild);
       screen.classList.remove('m-screen-hidden');
       screen.setAttribute('data-restore', JSON.stringify({ kind: 'detail', sid: sid }));
       stack.appendChild(screen);
@@ -780,9 +793,11 @@
      A drag from the left edge pulls the top screen aside, the screen under
      it following; past a third of the width, or a quick flick, it goes back. */
   function _bindEdgeSwipe() {
-    var stack = document.getElementById('m-nav-stack');
+    var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var EDGE = 28;
+    /** @type {HTMLElement | null} */
     var top = null;
+    /** @type {HTMLElement | null} */
     var below = null;
     var startX = 0;
     var startY = 0;
@@ -798,14 +813,15 @@
         off();
         var screens = stack.querySelectorAll('.m-screen');
         if (screens.length < 2) return;
-        if (!document.getElementById('m-sheet-backdrop').classList.contains('u-hidden')) return;
+        if (!(/** @type {HTMLElement} */ (document.getElementById('m-sheet-backdrop')).classList.contains('u-hidden')))
+          return;
         var t = e.touches[0];
         if (t.clientX > EDGE) return;
         var candidate = screens[screens.length - 1];
         // Back from this screen goes somewhere else; the plain pop handles it.
         if (_gradeReturnSid && candidate.id === 'm-screen-grade-swiper') return;
-        top = candidate;
-        below = screens[screens.length - 2];
+        top = /** @type {HTMLElement} */ (candidate);
+        below = /** @type {HTMLElement} */ (screens[screens.length - 2]);
         startX = t.clientX;
         startY = t.clientY;
         startT = Date.now();
@@ -838,15 +854,15 @@
         active = true;
         _swipeActive = true;
         _refreshUnder(below);
-        below.style.display = '';
-        top.classList.add('m-swipe-back');
-        below.classList.add('m-swipe-back');
+        /** @type {HTMLElement} */ (below).style.display = '';
+        /** @type {HTMLElement} */ (top).classList.add('m-swipe-back');
+        /** @type {HTMLElement} */ (below).classList.add('m-swipe-back');
       }
       e.preventDefault();
       var x = Math.max(0, dx);
-      top.style.transform = 'translateX(' + x + 'px)';
-      below.style.transform = 'translateX(' + -0.3 * (width - x) + 'px)';
-      below.style.setProperty('--m-dim', String(0.12 * (1 - x / width)));
+      /** @type {HTMLElement} */ (top).style.transform = 'translateX(' + x + 'px)';
+      /** @type {HTMLElement} */ (below).style.transform = 'translateX(' + -0.3 * (width - x) + 'px)';
+      /** @type {HTMLElement} */ (below).style.setProperty('--m-dim', String(0.12 * (1 - x / width)));
     }
     stack.addEventListener(
       'touchend',
@@ -857,7 +873,7 @@
           return;
         }
         var t = top;
-        var b = below;
+        var b = /** @type {HTMLElement} */ (below);
         top = null;
         _swipeActive = false;
         var velocity = dx / Math.max(Date.now() - startT, 1);
@@ -947,9 +963,11 @@
   /* ── Event delegation ───────────────────────────────────────── */
   function _bindEvents() {
     document.addEventListener('click', function (e) {
-      var target = e.target.closest('[data-action]');
+      var target = /** @type {HTMLInputElement | null} */ (
+        /** @type {HTMLElement} */ (e.target).closest('[data-action]')
+      );
       if (!target) return;
-      var action = target.getAttribute('data-action');
+      var action = /** @type {string} */ (target.getAttribute('data-action'));
 
       // Tab bar
       if (action === 'm-tab') {
@@ -1063,7 +1081,7 @@
       }
       if (action === 'm-demo-leave-confirm') {
         MC.dismissSheet();
-        window.leaveDemoMode(target.getAttribute('data-href'), { force: true });
+        window.leaveDemoMode(/** @type {string} */ (target.getAttribute('data-href')), { force: true });
         return;
       }
       // Reset Demo Data asks first, inside the sheet, as the desktop's
@@ -1161,7 +1179,10 @@
         var card = target.closest('.m-section-card');
         if (card) {
           card.classList.toggle('m-expanded');
-          card.setAttribute('aria-expanded', card.classList.contains('m-expanded'));
+          card.setAttribute(
+            'aria-expanded',
+            /** @type {string} */ (/** @type {unknown} */ (card.classList.contains('m-expanded'))),
+          );
         }
         return;
       }
@@ -1322,13 +1343,13 @@
       }
 
       if (action === 'm-grade-filter-toggle') {
-        var tBtn = target.closest('[data-kind]');
+        var tBtn = /** @type {HTMLElement} */ (target.closest('[data-kind]'));
         MGrade.onFilterTogglePill(tBtn.getAttribute('data-kind'), tBtn.getAttribute('data-val'));
         return;
       }
 
       if (action === 'm-grade-filter-seg') {
-        var sBtn = target.closest('[data-kind]');
+        var sBtn = /** @type {HTMLElement} */ (target.closest('[data-kind]'));
         MGrade.onFilterSegChange(sBtn.getAttribute('data-kind'), sBtn.getAttribute('data-val'));
         return;
       }
@@ -1368,7 +1389,7 @@
           _cid,
           target.getAttribute('data-aid'),
           target.getAttribute('data-sid'),
-          parseInt(target.getAttribute('data-level'), 10),
+          parseInt(/** @type {string} */ (target.getAttribute('data-level')), 10),
         );
         return;
       }
@@ -1379,7 +1400,7 @@
           _cid,
           target.getAttribute('data-aid'),
           target.getAttribute('data-sid'),
-          parseInt(target.getAttribute('data-page'), 10) || 0,
+          parseInt(/** @type {string} */ (target.getAttribute('data-page')), 10) || 0,
         );
         return;
       }
@@ -1394,7 +1415,7 @@
       }
 
       if (action === 'm-grade-assess') {
-        var aid = target.closest('[data-aid]').getAttribute('data-aid');
+        var aid = /** @type {HTMLElement} */ (target.closest('[data-aid]')).getAttribute('data-aid');
         // A To Grade row, or the row menu's Grade the N Waiting: only the
         // work waiting (S7-F2). The menu's sheet goes first.
         var waitingOnly = target.getAttribute('data-only') || null;
@@ -1459,8 +1480,8 @@
       }
 
       if (action === 'm-grade-score') {
-        var scoreBtn = target.closest('[data-score]');
-        var score = parseInt(scoreBtn.getAttribute('data-score'));
+        var scoreBtn = /** @type {HTMLElement} */ (target.closest('[data-score]'));
+        var score = parseInt(/** @type {string} */ (scoreBtn.getAttribute('data-score')));
         var sSid = scoreBtn.getAttribute('data-sid');
         var sAid = scoreBtn.getAttribute('data-aid');
         var sTid = scoreBtn.getAttribute('data-tid');
@@ -1474,7 +1495,7 @@
           target.getAttribute('data-sid'),
           target.getAttribute('data-aid'),
           target.getAttribute('data-critid'),
-          parseInt(target.getAttribute('data-score'), 10),
+          parseInt(/** @type {string} */ (target.getAttribute('data-score')), 10),
         );
         return;
       }
@@ -1500,7 +1521,7 @@
           _cid,
           target.getAttribute('data-sid'),
           target.getAttribute('data-aid'),
-          parseInt(target.getAttribute('data-idx'), 10),
+          parseInt(/** @type {string} */ (target.getAttribute('data-idx')), 10),
         );
         return;
       }
@@ -1528,14 +1549,19 @@
       }
 
       if (action === 'm-grade-mod') {
-        var modBox = target.closest('.m-score-mods');
+        var modBox = /** @type {HTMLElement} */ (target.closest('.m-score-mods'));
         if (modBox.getAttribute('data-critid')) {
           MGrade.setCriterionMod(
             _cid,
             modBox.getAttribute('data-sid'),
             modBox.getAttribute('data-aid'),
             modBox.getAttribute('data-critid'),
-            parseInt(target.closest('[data-mod]').getAttribute('data-mod'), 10),
+            parseInt(
+              /** @type {string} */ (
+                /** @type {HTMLElement} */ (target.closest('[data-mod]')).getAttribute('data-mod')
+              ),
+              10,
+            ),
           );
           return;
         }
@@ -1544,37 +1570,40 @@
           modBox.getAttribute('data-sid'),
           modBox.getAttribute('data-aid'),
           modBox.getAttribute('data-tid'),
-          parseInt(target.closest('[data-mod]').getAttribute('data-mod'), 10),
+          parseInt(
+            /** @type {string} */ (/** @type {HTMLElement} */ (target.closest('[data-mod]')).getAttribute('data-mod')),
+            10,
+          ),
         );
         return;
       }
 
       if (action === 'm-grade-completion') {
-        var cmpGroup = target.closest('.m-cmp-group');
+        var cmpGroup = /** @type {HTMLElement} */ (target.closest('.m-cmp-group'));
         MGrade.setCompletion(
           _cid,
           cmpGroup.getAttribute('data-sid'),
           cmpGroup.getAttribute('data-aid'),
-          target.closest('[data-mark]').getAttribute('data-mark'),
+          /** @type {HTMLElement} */ (target.closest('[data-mark]')).getAttribute('data-mark'),
         );
         return;
       }
 
       if (action === 'm-grade-points-inc' || action === 'm-grade-points-dec') {
-        var pBtn = target.closest('[data-sid]');
+        var pBtn = /** @type {HTMLElement} */ (target.closest('[data-sid]'));
         var delta = action === 'm-grade-points-inc' ? 1 : -1;
         MGrade.adjustPointsScore(
           _cid,
           pBtn.getAttribute('data-sid'),
           pBtn.getAttribute('data-aid'),
           delta,
-          parseFloat(pBtn.getAttribute('data-max')) || 100,
+          parseFloat(/** @type {string} */ (pBtn.getAttribute('data-max'))) || 100,
         );
         return;
       }
 
       if (action === 'm-grade-status') {
-        var stBtn = target.closest('[data-val]');
+        var stBtn = /** @type {HTMLElement} */ (target.closest('[data-val]'));
         MGrade.setStatus(
           _cid,
           stBtn.getAttribute('data-sid'),
@@ -1595,36 +1624,36 @@
       }
 
       if (action === 'm-grade-jump') {
-        var idx = parseInt(target.getAttribute('data-idx'));
+        var idx = parseInt(/** @type {string} */ (target.getAttribute('data-idx')));
         MGrade.jumpToStudent(idx);
         return;
       }
     });
 
     // Tab bar clicks
-    document.getElementById('m-tab-bar').addEventListener('click', function (e) {
-      var tab = e.target.closest('.m-tab-item');
+    /** @type {HTMLElement} */ (document.getElementById('m-tab-bar')).addEventListener('click', function (e) {
+      var tab = /** @type {HTMLInputElement} */ (e.target).closest('.m-tab-item');
       if (!tab) return;
       _switchTab(tab.getAttribute('data-tab'));
     });
 
     // Search input
     document.addEventListener('input', function (e) {
-      if (e.target.matches('[data-action="m-student-search"]')) {
-        MStudents.filterList(e.target.value);
+      if (/** @type {HTMLInputElement} */ (e.target).matches('[data-action="m-student-search"]')) {
+        MStudents.filterList(/** @type {HTMLInputElement} */ (e.target).value);
       }
-      if (e.target.matches('[data-action="m-obs-student-search"]')) {
+      if (/** @type {HTMLInputElement} */ (e.target).matches('[data-action="m-obs-student-search"]')) {
         clearTimeout(_searchTimer);
-        var val = e.target.value;
+        var val = /** @type {HTMLInputElement} */ (e.target).value;
         _searchTimer = setTimeout(function () {
           MObserve.filterStudentPicker(val);
         }, 150);
       }
-      if (e.target.matches('#m-obs-text')) {
+      if (/** @type {HTMLInputElement} */ (e.target).matches('#m-obs-text')) {
         MObserve.updateSubmitState();
       }
-      if (e.target.matches('[data-pick-search]')) {
-        MObserve.filterPicker(e.target.value);
+      if (/** @type {HTMLInputElement} */ (e.target).matches('[data-pick-search]')) {
+        MObserve.filterPicker(/** @type {HTMLInputElement} */ (e.target).value);
       }
     });
 
@@ -1634,8 +1663,12 @@
         MC.dismissSheet();
       }
       // A row that acts as a button (role="button") answers Enter and Space as a real button does.
-      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute) {
-        var t = e.target;
+      if (
+        (e.key === 'Enter' || e.key === ' ') &&
+        /** @type {HTMLInputElement} */ (e.target) &&
+        /** @type {HTMLInputElement} */ (e.target).getAttribute
+      ) {
+        var t = /** @type {HTMLElement} */ (e.target);
         if (t.getAttribute('role') === 'button' && t.tagName !== 'BUTTON' && t.hasAttribute('data-action')) {
           e.preventDefault();
           t.click();
