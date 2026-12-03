@@ -19,9 +19,14 @@
 // (second), next to each other on every page. It reads everything from git:
 // S from `git merge-base <base> HEAD`, the two files and every page and
 // script it looks at from HEAD, and it refuses when the working tree differs
-// from HEAD in any file it reads (rule 8). PROVED means: each page at HEAD
-// behaves as it would with S in the two files' place. Other changes in the
-// commit are not covered, and it lists the ones the pages load.
+// from HEAD in any file it reads (rule 8). The base must be an ancestor of
+// HEAD, and base..HEAD is proved as a whole: the report says how many commits
+// that is. PROVED means: each page at HEAD behaves as it would with S in the
+// two files' place. The only changes allowed between the base and HEAD are
+// the main file, the new file, each page's one tag and the tests; any other
+// changed file a page loads or the proof reads is refused, and the rest are
+// listed as not covered. CI re-runs it (scripts/split/ci-proof.mjs) when the
+// head commit says `Split-proof: <main file> -> <new file>`.
 //
 // Statements are sorted into three kinds:
 //   D  a function declaration, a `var` with no value, an empty statement.
@@ -32,7 +37,8 @@
 //      WeakMap, WeakSet) with no arguments, or the name of a function declared
 //      in the same file that nothing assigns. It reads nothing, cannot throw,
 //      and writes one name. `window.X` is P only when X is not one of the
-//      window's own properties (WINDOW_OWN below, or on…).
+//      window's own properties (WINDOW_OWN below, or on…). A BigInt literal
+//      is not plain (1n + 1 throws).
 //   L  everything else: it runs code, may read anything and may throw.
 //
 // The rules, each checked or refused:
@@ -81,16 +87,27 @@
 //     file without the main one. sw.js, netlify.toml and the edge functions
 //     must name the new file wherever they name the main one (outside
 //     comments); sw.js's precache list itself is built from the pages' tags.
+//     Loaders in JavaScript: a file outside the tests that builds a script
+//     element or calls importScripts and names the main file is refused (it
+//     may load it where no tag shows); tests/setup*.js must load the new file
+//     on the proven side; other test files that load it by path are listed as
+//     not covered. The tag reader keeps a repeated attribute's first value, as
+//     a browser does, and refuses any repeated attribute; `<!-->` and `<!--->`
+//     are whole comments.
 //     The gap. Between the two files the browser may run other tasks:
 //     promise callbacks, timers and listeners set earlier, an async script.
 //     The earlier code (each page's HTML before the pair, every script it
 //     loads before the pair, every async script) is read for the names of S
-//     it mentions (identifiers, property names, words in strings). The
+//     it mentions (identifiers, property names, words in strings). An earlier
+//     script of declarations only (D and P: an earlier piece of the same file)
+//     sets nothing going, so its declarations are followed instead of its
+//     words counted; that is what lets a second cut prove. The
 //     original page could have run that code before S or after S, never in
 //     the middle, so one of the two must hold for all of it: it reaches no
 //     name of the later file, and the later file has no L (as if after S); or
 //     it reaches no name of the earlier file, and the earlier file has no L
-//     (as if before S). And when both files have an L, refuse: a timer or
+//     (as if before S; then only the earlier file's code is followed, since
+//     the later file's has not run). And when both files have an L, refuse: a timer or
 //     listener the earlier file sets could now run before the later file's
 //     load-time code.
 //  8. The commit, not the working tree (above).
@@ -101,10 +118,16 @@
 //     so is a function declared in a block at the top level (Annex B gives it
 //     a global name this tool does not model), and any use of
 //     document.currentScript in either file (it names a different script now).
+//     A top-level var or function named for one of the window's own properties
+//     (WINDOW_OWN, or on…) is refused: the window's setter runs code.
 //
 // The two files may not use window (or globalThis, self, top, parent, frames,
 // the top-level this) as a value: only window.x, typeof window and
-// comparisons. A string that is a name ('format') counts as a reference.
+// comparisons. Refused anywhere in them: `this` inside a function that is not
+// an arrow (a sloppy function's or a listener's this is the window); a member
+// chain through window, self, top, parent, globalThis, frames, defaultView or
+// opener; eval and Function in any position ((0, eval), window.eval) and
+// x.constructor(…). A string that is a name ('format') counts as a reference.
 //
 // What it cannot see, and assumes: earlier code on the page reaching a name
 // through text it builds at run time (window['get' + x]), an alias of window,
@@ -126,6 +149,8 @@ import { parse, setParents } from './analyze.mjs';
 
 const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent']);
 const GLOBAL_OBJECTS = new Set(['window', 'globalThis', 'self', 'top', 'parent', 'frames']);
+/* Property names that may lead to the global object. */
+const WINDOW_ROUTES = new Set(['window', 'self', 'top', 'parent', 'globalThis', 'frames', 'defaultView', 'opener']);
 const BUILT_IN_EMPTY = new Set(['Set', 'Map', 'WeakMap', 'WeakSet']);
 /* The window's own properties: assigning one can throw or act (location
    navigates, name persists, on… installs a handler). Any of these, and any
@@ -241,13 +266,20 @@ export function study(src, file) {
           text: `${file}:${lineOf(node)} declares function ${node.id.name} inside a block at the top level (Annex B)`,
         });
       if (node.type === 'WithStatement') st.dynamic = st.dynamic || `uses with at line ${lineOf(node)}`;
-      if (
-        (node.type === 'CallExpression' || node.type === 'NewExpression') &&
-        node.callee.type === 'Identifier' &&
-        globalIds.has(node.callee) &&
-        (node.callee.name === 'eval' || node.callee.name === 'Function')
-      )
-        st.dynamic = st.dynamic || `calls ${node.callee.name} at line ${lineOf(node)}`;
+      /* eval and Function in any position: called, passed, (0, eval),
+         window.eval, and x.constructor, which reaches Function. */
+      if (node.type === 'Identifier' && globalIds.has(node) && (node.name === 'eval' || node.name === 'Function'))
+        st.dynamic = st.dynamic || `uses ${node.name} at line ${lineOf(node)}`;
+      if (node.type === 'MemberExpression' && ['eval', 'Function', 'constructor'].includes(memberName(node)))
+        st.dynamic = st.dynamic || `uses .${memberName(node)} at line ${lineOf(node)}`;
+      /* Any chain ending in a name of the global object (window.self,
+         document.defaultView, x.parent) may be the window. */
+      if (node.type === 'MemberExpression' && WINDOW_ROUTES.has(memberName(node)))
+        st.dynamic = st.dynamic || `reaches .${memberName(node)}, which may be the window, at line ${lineOf(node)}`;
+      /* this inside a function: the window in a sloppy call, and the window
+         (or the element) in a listener, strict or not. */
+      if (node.type === 'ThisExpression' && enclosingFunction(node, null, true))
+        st.dynamic = st.dynamic || `uses this inside a function at line ${lineOf(node)}, which may be the window`;
       /* A string that is a name: Object.defineProperty(window, 'x', …),
          Reflect.get(self, 'x'). Counted as a reference (conservative). */
       if (node.type === 'Literal' && typeof node.value === 'string' && /^[A-Za-z_$][\w$]*$/.test(node.value))
@@ -328,7 +360,7 @@ function classify(info, allWritten, allDeclared) {
     if (!e) return true;
     switch (e.type) {
       case 'Literal':
-        return true;
+        return !e.bigint; // a BigInt mixes badly with numbers: an L
       case 'FunctionExpression':
       case 'ArrowFunctionExpression':
         return true;
@@ -363,7 +395,7 @@ function classify(info, allWritten, allDeclared) {
   };
   /* Arithmetic on literal primitives: no object, so no valueOf to call. */
   const arith = e => {
-    if (e.type === 'Literal') return !e.regex && typeof e.value !== 'object';
+    if (e.type === 'Literal') return !e.regex && !e.bigint && typeof e.value !== 'object';
     if (e.type === 'UnaryExpression') return ['-', '+', '!', '~'].includes(e.operator) && arith(e.argument);
     if (e.type === 'BinaryExpression')
       return (
@@ -536,6 +568,14 @@ export function provePlain({ before, main, piece, mainFile, pieceFile, pages, re
   classify(M, allWritten, allDeclared);
   classify(P, allWritten, allDeclared);
 
+  /* Rule 10: a top-level name that is one of the window's own properties
+     (var name, var status, function onload) runs the window's setter. */
+  for (const X of [M, P])
+    for (const st of X.stmts)
+      for (const n of st.declares)
+        if (WINDOW_OWN.has(n) || /^on/i.test(n))
+          fail(10, `${X.file}:${st.line} declares ${n}, a property of the window, whose setter runs code`);
+
   /* Rule 10: no name declared or set by a P in both files. */
   const names = x => new Set(x.stmts.flatMap(namesOf));
   const NM = names(M);
@@ -550,6 +590,7 @@ export function provePlain({ before, main, piece, mainFile, pieceFile, pages, re
   if (!loading.length) fail(7, `no page loads ${mainFile} and ${pieceFile}`);
   if (sidesSeen.size > 1) fail(7, `pages disagree on the order: ${loading.map(r => `${r.file} ${r.side}`).join(', ')}`);
   const gapWords = new Set(loading.flatMap(r => [...r.gapWords]));
+  const earlyDefs = [...new Set(loading.flatMap(r => r.earlyDefs))];
 
   /* Rule 4: a let, const or class in either file must not clash with a
      top-level name of any other script the pages load. */
@@ -569,8 +610,8 @@ export function provePlain({ before, main, piece, mainFile, pieceFile, pages, re
   }
 
   const sides = {
-    after: sideChecks(M, P, order, gapWords),
-    before: sideChecks(P, M, order, gapWords),
+    after: sideChecks(M, P, order, gapWords, earlyDefs),
+    before: sideChecks(P, M, order, gapWords, earlyDefs),
   };
   const side = sidesSeen.size === 1 ? [...sidesSeen][0] : null;
   return result({ common, sides, side, pages: pageReport, moved: P.body.length, kept: M.body.length });
@@ -582,25 +623,30 @@ function result({ common, sides = null, side = null, pages = [], moved = 0, kept
 }
 
 /* Rules 2, 3, 4 (hoisting), 6 and the gap, for one order: E loads first. */
-function sideChecks(E, L, order, gapWords) {
+function sideChecks(E, L, order, gapWords, earlyDefs = []) {
   const out = [];
   const fail = (rule, text) => out.push({ rule, text });
   /* name → the statements that may give it a value: those that declare it or
      set it with a P, and each L that mentions it and has run by then (an L
      can store a function under it, as `window.v2.save = function () { … }`
-     does under v2). While E loads and in the gap, only E's L can have run;
-     while L loads (rule 3), both files' have. */
-  const defsOf = withL => {
+     does under v2). While E loads and in the gap only E exists, with the
+     scripts that only declare that loaded before the pair (earlyDefs): L's
+     statements are not followed, its names stop the search. While L loads
+     (rule 3), both files exist. */
+  const defsOf = files => {
     const m = new Map();
     const def = (n, st) => m.set(n, [...(m.get(n) || []), st]);
-    for (const st of [...E.stmts, ...L.stmts]) {
-      for (const n of namesOf(st)) def(n, st);
-      if (st.kind === 'L' && withL.includes(st.file)) for (const n of st.refs) if (!st.declares.has(n)) def(n, st);
+    for (const st of earlyDefs) for (const n of namesOf(st)) def(n, st);
+    for (const X of files) {
+      for (const st of X.stmts) {
+        for (const n of namesOf(st)) def(n, st);
+        if (st.kind === 'L') for (const n of st.refs) if (!st.declares.has(n)) def(n, st);
+      }
     }
     return m;
   };
-  const defsEarly = defsOf([E.file]);
-  const defsLate = defsOf([E.file, L.file]);
+  const defsEarly = defsOf([E]);
+  const defsLate = defsOf([E, L]);
   let defs = defsEarly;
   const NL = new Map();
   for (const st of L.stmts) for (const n of namesOf(st)) NL.set(n, st);
@@ -688,8 +734,13 @@ function sideChecks(E, L, order, gapWords) {
      files. The original page could have run it before S or after S, not in
      the middle. So either all of it reaches no name of L, and L only declares
      and sets plain values (it runs as if after S), or all of it reaches no
-     name of E, and E only declares and sets plain values (as if before S). */
+     name of E, and E only declares and sets plain values (as if before S).
+     The search goes through E and the declaration-only scripts before the
+     pair, never through L, which does not exist yet: when E is the new file,
+     that leaves direct mentions of its names and calls through earlier
+     declarations. */
   const allS = new Set([
+    ...earlyDefs.flatMap(namesOf),
     ...NE,
     ...NL.keys(),
     ...E.stmts.flatMap(st => [...st.writes]),
@@ -783,7 +834,20 @@ function sideChecks(E, L, order, gapWords) {
 
 /* ── Pages ──────────────────────────────────────────────────── */
 
-/** Every <script> tag outside HTML comments: { start, end, attrs, content }. */
+/* Where an HTML comment that starts at c ends, as a browser reads it:
+   `<!-->` and `<!--->` close at once; otherwise the first `-->` or `--!>`. */
+export function commentEnd(html, c) {
+  const k = c + 4;
+  if (html.startsWith('>', k)) return k + 1;
+  if (html.startsWith('->', k)) return k + 2;
+  const a = html.indexOf('-->', k);
+  const b = html.indexOf('--!>', k);
+  const end = Math.min(a < 0 ? Infinity : a + 3, b < 0 ? Infinity : b + 4);
+  return end === Infinity ? html.length : end;
+}
+
+/** Every <script> tag outside HTML comments: { start, end, attrs, repeated, content }.
+    A repeated attribute keeps its first value, as a browser does, and is named in `repeated`. */
 export function scriptTags(html) {
   const lower = html.toLowerCase();
   const tags = [];
@@ -793,8 +857,7 @@ export function scriptTags(html) {
     if (s < 0) break;
     const c = lower.indexOf('<!--', i);
     if (c >= 0 && c < s) {
-      const e = lower.indexOf('-->', c + 4);
-      i = e < 0 ? html.length : e + 3;
+      i = commentEnd(html, c);
       continue;
     }
     if (!/[\s>/]/.test(html[s + 7] || '')) {
@@ -811,14 +874,19 @@ export function scriptTags(html) {
       else if (ch === '>') break;
     }
     const attrs = {};
+    const repeated = [];
     const re = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
     let a;
     const text = html.slice(s + 7, j);
-    while ((a = re.exec(text))) attrs[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? '';
+    while ((a = re.exec(text))) {
+      const name = a[1].toLowerCase();
+      if (name in attrs) repeated.push(name);
+      else attrs[name] = a[2] ?? a[3] ?? a[4] ?? '';
+    }
     const close = lower.indexOf('</script', j + 1);
     const contentEnd = close < 0 ? html.length : close;
     const end = close < 0 ? html.length : lower.indexOf('>', close) + 1 || html.length;
-    tags.push({ start: s, end, attrs, content: html.slice(j + 1, contentEnd) });
+    tags.push({ start: s, end, attrs, repeated, content: html.slice(j + 1, contentEnd) });
     i = end;
   }
   return tags;
@@ -840,7 +908,15 @@ const JS_TYPES = new Set([
   'text/ecmascript',
   'application/ecmascript',
 ]);
-const stripComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
+const stripComments = html => {
+  let out = '';
+  let i = 0;
+  for (let c = html.indexOf('<!--'); c >= 0; c = html.indexOf('<!--', i)) {
+    out += html.slice(i, c);
+    i = commentEnd(html, c);
+  }
+  return out + html.slice(i);
+};
 
 /* The words a piece of code mentions: identifiers, property names, and the
    words inside strings and templates. Comments are left out. */
@@ -891,7 +967,7 @@ function patternNames(p) {
    what is wrong. */
 function readPage(pg, mainFile, pieceFile, read) {
   const problems = [];
-  const r = { file: pg.file, side: null, problems, gapWords: new Set(), otherNames: new Map() };
+  const r = { file: pg.file, side: null, problems, gapWords: new Set(), earlyDefs: [], otherNames: new Map() };
   const tags = scriptTags(pg.after).map(t => ({ ...t, path: srcPath(pg.file, t.attrs.src) }));
   /* A src that ends in the main or new file's name but resolves, by the
      page's own path, to a file the commit does not hold: the page may be
@@ -907,8 +983,9 @@ function readPage(pg, mainFile, pieceFile, read) {
     if (ours && t.path !== ours && t.path !== 'external' && read(t.path) === null)
       problems.push(`loads ${t.attrs.src}, which may be ${ours} served from another address`);
   }
-  if (/<base[\s>]/i.test(stripComments(pg.after)))
-    problems.push('has a <base> tag, which changes where its scripts load from');
+  if (/<base[\s>]/i.test(pg.after)) problems.push('has a <base> tag, which changes where its scripts load from');
+  for (const t of tags)
+    if (t.repeated.length) problems.push(`a <script> tag repeats ${t.repeated.join(', ')} (a browser keeps the first)`);
   const mains = tags.filter(t => t.path === mainFile);
   const pieces = tags.filter(t => t.path === pieceFile);
   const baseTags = pg.before === null ? [] : scriptTags(pg.before).map(t => srcPath(pg.file, t.attrs.src));
@@ -953,7 +1030,7 @@ function readPage(pg, mainFile, pieceFile, read) {
 
   /* The earlier code: the page before the pair, and every script it loads
      before the pair or with async. */
-  for (const w of stripComments(pg.after.slice(0, first.start)).match(/[A-Za-z_$][\w$]*/g) || []) r.gapWords.add(w);
+  for (const w of pg.after.slice(0, first.start).match(/[A-Za-z_$][\w$]*/g) || []) r.gapWords.add(w);
   tags.forEach(t => {
     const early = t.start < first.start;
     const js = !('type' in t.attrs) || JS_TYPES.has(t.attrs.type.trim().toLowerCase());
@@ -971,12 +1048,32 @@ function readPage(pg, mainFile, pieceFile, read) {
         return;
       }
     } else src = t.content;
-    if (early || 'async' in t.attrs) for (const w of mentions(src)) r.gapWords.add(w);
+    /* An earlier script that only declares (D and P: functions, plain
+       values, an earlier piece of the same file) sets nothing going: its
+       code runs only when something calls it, so the proof follows its
+       declarations rather than counting its words. */
+    const only = early && t.path && !('async' in t.attrs) && js ? declarationsOnly(src, t.path) : null;
+    if (only) r.earlyDefs.push(...only);
+    else if (early || 'async' in t.attrs) for (const w of mentions(src)) r.gapWords.add(w);
     if (js)
       for (const [n, w] of topNames(src, t.path || `${pg.file} (inline)`))
         if (!r.otherNames.has(n)) r.otherNames.set(n, w);
   });
   return r;
+}
+
+/* The statements of a script that only declares, or null. */
+function declarationsOnly(src, file) {
+  let info;
+  try {
+    info = study(src, file);
+  } catch {
+    return null;
+  }
+  if (info.problems.length || info.prologue.length) return null;
+  const declared = new Set(info.stmts.flatMap(st => [...st.declares]));
+  classify(info, info.writtenNames, declared);
+  return info.stmts.every(st => st.kind === 'D' || st.kind === 'P') ? info.stmts : null;
 }
 
 /* Files that must name the new file wherever they name the main one. */
@@ -1001,13 +1098,49 @@ function git(cwd, args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+const TEST_FILE = /^(?:tests|e2e|e2e-real)\//;
+const LOADER = /createElement\(\s*['"`]script['"`]\s*\)|importScripts\s*\(/;
+
 /**
- * The proof from git: the base file at `git merge-base <ref> HEAD`, the rest
- * at HEAD. Refuses when the working tree differs from HEAD in a file it reads.
+ * The proof from git: `ref` must be an ancestor of HEAD, and the proof covers
+ * ref..HEAD as a whole. The main file at ref; the rest at HEAD. Refuses when
+ * the working tree differs from HEAD in a file it reads, and when any file a
+ * page loads changed between ref and HEAD other than the two files and each
+ * page's one new tag. Test files may change; other files are listed as not
+ * covered.
  */
 export function proveFromGit(cwd, ref, mainFile, pieceFile) {
   const head = git(cwd, ['rev-parse', '--verify', 'HEAD^{commit}']).trim();
-  const base = git(cwd, ['merge-base', ref, head]).trim();
+  const base = git(cwd, ['rev-parse', '--verify', `${ref}^{commit}`]).trim();
+  let ancestor = true;
+  try {
+    git(cwd, ['merge-base', '--is-ancestor', base, head]);
+  } catch {
+    ancestor = false;
+  }
+  if (!ancestor) {
+    return {
+      ok: false,
+      common: [
+        {
+          rule: 8,
+          text: `${ref} is not an ancestor of HEAD: merge it into the branch first, or prove against git merge-base ${ref} HEAD`,
+        },
+      ],
+      sides: null,
+      side: null,
+      pages: [],
+      moved: 0,
+      kept: 0,
+      base,
+      head,
+      commits: 0,
+      notCovered: [],
+      testLoaders: [],
+      checkedLists: [],
+    };
+  }
+  const commits = Number(git(cwd, ['rev-list', '--count', `${base}..${head}`]).trim());
   const show = (rev, file) => {
     try {
       return git(cwd, ['show', `${rev}:${file}`]);
@@ -1031,9 +1164,20 @@ export function proveFromGit(cwd, ref, mainFile, pieceFile) {
   const list = rev => git(cwd, ['ls-tree', '-r', '--name-only', '-z', rev]).split('\0').filter(Boolean);
   const headFiles = list(head);
   const pages = [];
+  const pageLoads = new Set(); // every local file any page loads by a tag
   for (const file of headFiles.filter(f => /\.html?$/i.test(f))) {
     const after = atHead(file);
     const b = show(base, file);
+    if (after !== null) {
+      for (const t of scriptTags(after)) {
+        const p = srcPath(file, t.attrs.src);
+        if (p && p !== 'external') pageLoads.add(p);
+      }
+      for (const m of after.matchAll(/<link\b[^>]*\bhref\s*=\s*["']?([^"'\s>]+)/gi)) {
+        const p = srcPath(file, m[1]);
+        if (p && p !== 'external') pageLoads.add(p);
+      }
+    }
     const loads = text =>
       text !== null && scriptTags(text).some(t => [mainFile, pieceFile].includes(srcPath(file, t.attrs.src)));
     if (loads(after) || loads(b)) pages.push({ file, before: b, after });
@@ -1047,34 +1191,126 @@ export function proveFromGit(cwd, ref, mainFile, pieceFile) {
     early.length || before === null || main === null || piece === null
       ? { ok: false, common: early, sides: null, side: null, pages: [], moved: 0, kept: 0 }
       : provePlain({ before, main, piece, mainFile, pieceFile, pages, read: atHead });
+  const fail = (rule, text) => {
+    r.common.push({ rule, text });
+    r.ok = false;
+  };
 
   /* sw.js and the Netlify files name the new file wherever they name the main one. */
   const listed = [];
   for (const file of headFiles.filter(f => ALSO_NAMES.test(f))) {
     const text = atHead(file);
     if (text === null) continue;
-    if (namesFile(file, text, mainFile) && !namesFile(file, text, pieceFile)) {
-      r.common.push({ rule: 7, text: `${file} names ${mainFile} but not ${pieceFile}` });
-      r.ok = false;
-    }
+    if (namesFile(file, text, mainFile) && !namesFile(file, text, pieceFile))
+      fail(7, `${file} names ${mainFile} but not ${pieceFile}`);
     listed.push(file);
+  }
+
+  /* Loaders in JavaScript: a file outside the tests that builds a script
+     element or calls importScripts, and names the main file, may load it
+     where no tag shows. Test loaders are listed, and tests/setup*.js must
+     load the new file on the proven side. */
+  const testLoaders = [];
+  for (const file of headFiles.filter(f => /\.(?:m|c)?js$|\.html?$/.test(f))) {
+    if (file === mainFile || file === pieceFile) continue;
+    const text = show(head, file);
+    if (text === null) continue;
+    if (/\.html?$/.test(file)) {
+      const name = mainFile.split('/').pop().replace(/[.]/g, '\\.');
+      if (LOADER.test(text) && new RegExp(`["'\`]([^"'\`]*/)?${name}["'\`]`).test(text))
+        fail(
+          7,
+          `${file} builds a script element or calls importScripts and names ${mainFile}: it may load it where no tag shows`,
+        );
+      continue;
+    }
+    if (!listsFile(file, text, mainFile)) continue;
+    if (TEST_FILE.test(file)) {
+      if (/^tests\/setup[^/]*\.js$/.test(file)) {
+        readFiles.add(file);
+        const at = needle => stringPositions(text, needle);
+        const m = at(mainFile);
+        const p = at(pieceFile);
+        if (!p.length) fail(7, `${file} loads ${mainFile} and not ${pieceFile}`);
+        else if (r.side && m.length) {
+          const ok = r.side === 'after' ? p[0] > m[0] : p[0] < m[0];
+          if (!ok) fail(7, `${file} loads ${pieceFile} on the wrong side of ${mainFile} (the pages load it ${r.side})`);
+        }
+      } else testLoaders.push(file);
+    } else if (LOADER.test(text)) {
+      fail(
+        7,
+        `${file} builds a script element or calls importScripts and names ${mainFile}: it may load it where no tag shows`,
+      );
+    } else testLoaders.push(file);
   }
 
   /* Rule 8: nothing it read differs in the working tree. */
   const dirty = git(cwd, ['status', '--porcelain', '-z', '--', ...readFiles])
     .split('\0')
     .filter(Boolean);
-  if (dirty.length) {
-    r.common.push({
-      rule: 8,
-      text: `the working tree differs from HEAD in ${dirty.map(d => d.slice(3)).join(', ')}; commit first`,
-    });
-    r.ok = false;
+  if (dirty.length)
+    fail(8, `the working tree differs from HEAD in ${dirty.map(d => d.slice(3)).join(', ')}; commit first`);
+
+  /* Every other changed file: a page's file, or one the proof read, fails;
+     a test file is allowed; the rest is listed as not covered. */
+  const pageFiles = new Set(pages.map(pg => pg.file));
+  const notCovered = [];
+  for (const f of git(cwd, ['diff', '--name-only', '--no-renames', '-z', base, head]).split('\0').filter(Boolean)) {
+    if (f === mainFile || f === pieceFile || pageFiles.has(f)) continue;
+    if (TEST_FILE.test(f)) notCovered.push(f);
+    else if (pageLoads.has(f) || readFiles.has(f))
+      fail(7, `${f} changed between the base and HEAD, and a page loads it or the proof reads it`);
+    else notCovered.push(f);
   }
-  const changed = git(cwd, ['diff', '--name-only', '-z', base, head])
-    .split('\0')
-    .filter(f => f && !readFiles.has(f) && /\.(?:m|c)?js$|\.html?$|\.css$/.test(f));
-  return { ...r, base, head, notCovered: changed, checkedLists: listed };
+  return { ...r, base, head, commits, notCovered, testLoaders, checkedLists: listed };
+}
+
+/* Where strings naming `file` (or ending in /its name) start in a script. */
+function stringPositions(text, file) {
+  const base = file.split('/').pop();
+  const out = [];
+  try {
+    for (const t of acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })) {
+      if (t.type.label !== 'string' && t.type.label !== 'template') continue;
+      const v = String(t.value);
+      if (v === file || v.endsWith('/' + file) || v === base || v.endsWith('/' + base)) out.push(t.start);
+    }
+  } catch {
+    // Not a script it can read: no positions, so the check above fails it.
+  }
+  return out;
+}
+
+/** The proof's result as lines for a person: { ok, text }. */
+export function proofReport(r, file, piece) {
+  const problems = [...r.common, ...(r.sides && r.side ? r.sides[r.side] : [])];
+  const tail = [];
+  if (r.notCovered && r.notCovered.length)
+    tail.push(`Not covered by this proof (changed, and no page loads them): ${r.notCovered.join(', ')}`);
+  if (r.testLoaders && r.testLoaders.length)
+    tail.push(`Not covered (they read ${file} by path; their own tests run them): ${r.testLoaders.join(', ')}`);
+  if (r.ok) {
+    return {
+      ok: true,
+      text: [
+        `PROVED: ${r.moved} statements moved from ${file} to ${piece} unchanged; ${r.kept} stayed, unchanged and in order.`,
+        `${piece} loads right ${r.side} ${file} on ${r.pages
+          .filter(p => p.side)
+          .map(p => p.file)
+          .join(', ')}.`,
+        `Proves ${r.base.slice(0, 8)}..${r.head.slice(0, 8)} as a whole (${r.commits} commit${r.commits === 1 ? '' : 's'}), read from git.`,
+        ...tail,
+      ].join('\n'),
+    };
+  }
+  const lines = ['NOT PROVED:', ...explain(problems).map(x => '  ' + x)];
+  if (r.sides && !r.side)
+    for (const side of ['after', 'before'])
+      lines.push(
+        `  (loaded ${side}: ${r.sides[side].length ? explain(r.sides[side]).join('; ') : 'no further problem'})`,
+      );
+  return { ok: false, text: [...lines, ...tail].join('\n') };
 }
 
 /* ── The cut ────────────────────────────────────────────────── */

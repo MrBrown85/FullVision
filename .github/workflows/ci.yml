@@ -70,6 +70,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # A pull request that cuts a plain script out of another (shared/data.js)
+      # puts a line `Split-proof: <main file> -> <new file>` in its head
+      # commit's message. This re-runs that proof on the commit checked out
+      # here, against its first parent: on a pull request, GitHub's merge into
+      # main; on main, the merge itself. Any other pull request skips it with a
+      # notice. Runs before the steps below so the tree is still clean.
+      - name: Re-run a split's proof
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$HEAD_SHA" ]; then
+            set -- "$HEAD_SHA"
+          elif second=$(git rev-parse -q --verify 'HEAD^2'); then
+            set -- HEAD "$second"
+          else
+            set -- HEAD
+          fi
+          node scripts/split/ci-proof.mjs "$@"
+
       # Fails on a new innerHTML site the audit can't prove safe (not in
       # docs/xss-baseline.json). See scripts/audit-innerhtml.mjs.
       - name: Check innerHTML sites

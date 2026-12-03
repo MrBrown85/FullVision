@@ -9,7 +9,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { cutPlain, proveFromGit, provePlain, scriptTags, srcPath } from '../scripts/split/plain.mjs';
+import {
+  commentEnd,
+  cutPlain,
+  explain,
+  proofReport,
+  proveFromGit,
+  provePlain,
+  scriptTags,
+  srcPath,
+} from '../scripts/split/plain.mjs';
+import { ciProof, splitLines } from '../scripts/split/ci-proof.mjs';
 import { cut } from '../scripts/split/cut.mjs';
 
 const MAIN = 'shared/main.js';
@@ -557,4 +567,201 @@ describe('the proof from git: the commit, not the working tree (rule 8), and a r
       },
       { sw: "var FILES = ['/shared/main.js'];\n" },
     ));
+
+  /* Another commit on the branch, on top of the cut. */
+  const more = (dir, files, msg = 'more') => {
+    for (const [f, t] of Object.entries(files)) write(dir, f, t);
+    g(dir, 'add', '-A');
+    g(dir, 'commit', '-q', '-m', msg);
+  };
+
+  it('refuses a base that is not an ancestor of HEAD', () =>
+    inRepo(dir => {
+      g(dir, 'checkout', '-q', 'main');
+      more(dir, { 'shared/early.js': 'var early = 3;\n' });
+      g(dir, 'checkout', '-q', 'work');
+      const r = proveFromGit(dir, 'main', MAIN, PIECE);
+      expect(r.ok).toBe(false);
+      expect(textOf(r)).toMatch(/rule 8: main is not an ancestor of HEAD/);
+    }));
+
+  it('fails on another file a page loads that changed, and lists the rest as not covered', () =>
+    inRepo(dir => {
+      more(dir, { 'shared/early.js': 'var early = 3;\n', 'docs/notes.md': 'x\n', 'tests/x.test.js': '// t\n' });
+      const r = proveFromGit(dir, 'main', MAIN, PIECE);
+      expect(textOf(r)).toMatch(/rule 7: shared\/early\.js changed between the base and HEAD, and a page loads it/);
+      expect(r.notCovered).toEqual(['docs/notes.md', 'tests/x.test.js']);
+    }));
+
+  it('says when it proves several commits as a whole', () =>
+    inRepo(dir => {
+      more(dir, { 'docs/notes.md': 'x\n' });
+      const r = proveFromGit(dir, 'main', MAIN, PIECE);
+      expect(r.ok).toBe(true);
+      expect(proofReport(r, MAIN, PIECE).text).toMatch(/as a whole \(2 commits\)/);
+    }));
+
+  it('fails on a file outside the tests that builds a script element and names the main file', () =>
+    inRepo(dir => {
+      more(dir, { 'shared/boot.js': "var s = document.createElement('script');\ns.src = '/shared/main.js';\n" });
+      expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+        /rule 7: shared\/boot\.js builds a script element or calls importScripts and names shared\/main\.js/,
+      );
+    }));
+
+  it('checks that tests/setup.js loads the new file on the proven side, and lists other test loaders', () =>
+    inRepo(dir => {
+      more(dir, {
+        'tests/setup.js': "const FILES = ['shared/main-piece.js', 'shared/main.js'];\n",
+        'tests/other.test.js': "load('shared/main.js');\n",
+      });
+      const r = proveFromGit(dir, 'main', MAIN, PIECE);
+      expect(textOf(r)).toMatch(
+        /rule 7: tests\/setup\.js loads shared\/main-piece\.js on the wrong side of shared\/main\.js/,
+      );
+      expect(r.testLoaders).toEqual(['tests/other.test.js']);
+      more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js', 'shared/main-piece.js'];\n" });
+      expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toBe('');
+      more(dir, { 'tests/setup.js': "const FILES = ['shared/main.js'];\n" });
+      expect(textOf(proveFromGit(dir, 'main', MAIN, PIECE))).toMatch(
+        /rule 7: tests\/setup\.js loads shared\/main\.js and not shared\/main-piece\.js/,
+      );
+    }));
+
+  it('CI: skips a commit with no Split-proof line, and proves one that has it, against HEAD^1', () =>
+    inRepo(dir => {
+      expect(ciProof(dir, ['HEAD'])).toEqual({
+        ok: true,
+        text: 'No Split-proof line in the commit message: not a split, nothing to prove.',
+      });
+      g(dir, 'checkout', '-q', 'main');
+      g(
+        dir,
+        'merge',
+        '-q',
+        '--no-ff',
+        '-m',
+        'Merge work\n\nSplit-proof: shared/main.js -> shared/main-piece.js',
+        'work',
+      );
+      const out = ciProof(dir, ['HEAD']);
+      expect(out.ok).toBe(true);
+      expect(out.text).toMatch(/^PROVED/);
+    }));
+
+  it('CI: a Split-proof line on a broken cut fails', () =>
+    inRepo(dir => {
+      more(dir, { [PIECE]: fs.readFileSync(path.join(dir, PIECE), 'utf8').replace("'n='", "'n: '") });
+      g(dir, 'checkout', '-q', 'main');
+      g(dir, 'merge', '-q', '--no-ff', '-m', 'Merge\n\nSplit-proof: shared/main.js -> shared/main-piece.js', 'work');
+      const out = ciProof(dir, ['HEAD']);
+      expect(out.ok).toBe(false);
+      expect(out.text).toMatch(/^NOT PROVED/);
+    }));
+});
+
+/* The review's fixtures (tests/fixtures/split-plain/): each a base commit and a
+   cut a browser showed to behave differently, or (f25) a control. Each must be
+   refused, for the reason given. */
+describe('the review fixtures: each cut changes what a browser does, and the proof refuses it', () => {
+  const g = (cwd, ...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  const put = (dir, files) => {
+    for (const [f, t] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), t);
+    }
+  };
+  async function run(name) {
+    const fx = (await import(`./fixtures/split-plain/${name}.mjs`)).default;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-fx-'));
+    try {
+      g(dir, 'init', '-q', '-b', 'main');
+      put(dir, fx.base);
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-qm', 'base');
+      g(dir, 'branch', 'base');
+      put(dir, fx.head);
+      g(dir, 'add', '-A');
+      g(dir, 'commit', '-qm', 'cut');
+      const main = fx.main || 'main.js';
+      const piece = fx.piece || 'piece.js';
+      return proofReport(proveFromGit(dir, 'base', main, piece), main, piece);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  const cases = [
+    ['f1_other_script_changed', /rule 7: lib\.js changed between the base and HEAD, and a page loads it/],
+    ['f2_sloppy_this', /this/],
+    ['f3_window_window', /self|defaultView/],
+    ['f4_indirect_eval', /eval|constructor/],
+    ['f5_bigint_p', /rule 6/],
+    ['f6_var_name_setter', /rule 10: .*declares name, a property of the window/],
+    ['f8_two_src', /src/],
+    ['f11_js_loader', /loader\.js/],
+    ['f18_empty_comment', /rule 4: .*early\.js/],
+    ['f25_earlier_calls_back', /rule 2: .*runHook/],
+    ['f26_listener_this', /this/],
+  ];
+  for (const [name, why] of cases) {
+    it(`${name}: NOT PROVED`, async () => {
+      const out = await run(name);
+      expect(out.ok).toBe(false);
+      expect(out.text).toMatch(/^NOT PROVED/m);
+      expect(out.text).toMatch(why);
+    });
+  }
+});
+
+describe('the tag reader and the CI line', () => {
+  it('ends <!--> and <!---> at once, as a browser does', () => {
+    expect(commentEnd('<!-->x', 0)).toBe(5);
+    expect(commentEnd('<!--->x', 0)).toBe(6);
+    expect(
+      scriptTags('<!--><script src="a.js"></script><!-- <script src="b.js"></script> -->').map(t => t.attrs.src),
+    ).toEqual(['a.js']);
+  });
+  it('reads Split-proof lines', () => {
+    expect(splitLines('Cut\n\nSplit-proof: shared/data.js -> shared/data-x.js\nCo-Authored-By: x')).toEqual([
+      ['shared/data.js', 'shared/data-x.js'],
+    ]);
+    expect(splitLines('Split-proof shared/data.js')).toEqual([]);
+  });
+});
+
+describe('a second cut: an earlier declaration-only piece does not block the gap check', () => {
+  const A = 'function a() {\n  return b() + c();\n}';
+  const C = 'function c() {\n  return b();\n}';
+  const B = 'function b() {\n  return a() + 1;\n}';
+  const RUN = 'window.v = b();';
+  it('proves the second piece loaded before the main file, after the first piece', () => {
+    const first = 'shared/main-first.js';
+    const base = PAGE.replace(
+      '    <script src="/shared/main.js">',
+      '    <script src="/shared/main-first.js"></script>\n    <script src="/shared/main.js">',
+    );
+    const r = provePlain({
+      before: join([C, B, RUN]),
+      main: join([C, RUN]),
+      piece: join([B]),
+      mainFile: MAIN,
+      pieceFile: PIECE,
+      pages: [{ file: 'teacher/app.html', before: base, after: withTag(base, 'before') }],
+      read: f =>
+        f === first
+          ? join([A])
+          : f === 'shared/early.js'
+            ? 'var early = 1;\n'
+            : f === 'shared/late.js'
+              ? 'var late = 2;\n'
+              : null,
+    });
+    expect(explain(r.common.concat(r.side ? r.sides[r.side] : r.sides.before))).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
 });

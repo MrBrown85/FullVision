@@ -32,7 +32,7 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { analyze as scopes } from 'eslint-scope';
 import { analyzeSource, pieceReport, parse, closureOf, setParents } from './analyze.mjs';
-import { cutPlain, dryProof, explain, proveFromGit } from './plain.mjs';
+import { cutPlain, dryProof, explain, proofReport, proveFromGit } from './plain.mjs';
 
 const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent', 'raw']);
 
@@ -436,28 +436,9 @@ export function proveMove(before, mainNow, pieceNow) {
 
 function runPlainProve(file, ref, piece) {
   const cwd = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  const r = proveFromGit(cwd, ref, file, piece);
-  const problems = [...r.common, ...(r.sides && r.side ? r.sides[r.side] : [])];
-  if (r.ok) {
-    console.log(
-      `PROVED: ${r.moved} statements moved from ${file} to ${piece} unchanged; ${r.kept} stayed, unchanged and in order.\n` +
-        `${piece} loads right ${r.side} ${file} on ${r.pages
-          .filter(p => p.side)
-          .map(p => p.file)
-          .join(', ')}.\n` +
-        `Read from git: the base ${r.base.slice(0, 8)} and HEAD ${r.head.slice(0, 8)}.` +
-        (r.notCovered.length ? `\nNot covered by this proof (other changed code): ${r.notCovered.join(', ')}` : ''),
-    );
-    return 0;
-  }
-  console.error(`NOT PROVED:\n  ${explain(problems).join('\n  ')}`);
-  if (r.sides && !r.side) {
-    for (const side of ['after', 'before'])
-      console.error(
-        `  (loaded ${side}: ${r.sides[side].length ? explain(r.sides[side]).join('; ') : 'no further problem'})`,
-      );
-  }
-  return 1;
+  const out = proofReport(proveFromGit(cwd, ref, file, piece), file, piece);
+  (out.ok ? console.log : console.error)(out.text);
+  return out.ok ? 0 : 1;
 }
 
 function runPlainCut(file, args, opt) {
@@ -505,7 +486,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     if (args.includes('--prove')) {
       const ref = opt('--prove');
       const cwd = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-      const mb = execFileSync('git', ['merge-base', ref, 'HEAD'], { cwd, encoding: 'utf8' }).trim();
+      const mb = ref;
       let old = null;
       try {
         old = execFileSync('git', ['show', `${mb}:${file}`], {
