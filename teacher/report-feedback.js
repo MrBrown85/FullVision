@@ -1,3 +1,4 @@
+// @ts-check
 /* report-feedback.js — the data behind the Feedback Pages.
 
    After the report, One Report can print every assessment that has a
@@ -153,10 +154,10 @@ window.ReportFeedback = (function () {
       dateIso: dateIso,
       category: cats[a.categoryId || a.category_id] || '',
       kind: '',
-      grade: null,
+      grade: /** @type {ReturnType<typeof _grade>} */ (null),
       status: _statusLabel(status),
       feedback: feedback,
-      rubric: null,
+      rubric: /** @type {ReturnType<typeof _rubric> | null} */ (null),
     };
     var off = status === 'NS' || status === 'EXC';
     if (isPointsScored(a)) {

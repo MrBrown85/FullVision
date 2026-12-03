@@ -1,12 +1,5 @@
 {
   "lane": "The small files",
   "about": "Files with 20 or fewer errors after the declarations (plan step 2), from every folder.",
-  "notYetChecked": [
-    "s/page-view.js",
-    "teacher/export-all.js",
-    "teacher/grading-setup-copy.js",
-    "teacher/page-dashboard.js",
-    "teacher/report-feedback.js",
-    "teacher/report-one.js"
-  ]
+  "notYetChecked": ["s/page-view.js", "teacher/grading-setup-copy.js", "teacher/page-dashboard.js"]
 }

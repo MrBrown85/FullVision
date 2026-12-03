@@ -1,3 +1,4 @@
+// @ts-check
 /* report-one.js — One Report: a class's progress report as one list of parts.
    The teacher switches parts on and off and puts them in order; the parts
    flow down the page and on to the next, a table carrying on between its
@@ -1248,7 +1249,8 @@ window.ReportOne = (function () {
       });
     });
     // Feedback Pages, after the report.
-    var fb = null;
+    /** @type {{ body(from: number, to: number): string[], count: number, over: boolean, cards: number } | null} */ var fb =
+      null;
     if (m.feedback.rubrics || m.feedback.comments || m.feedback.observations) {
       var lo = _listOpts(m, sid);
       // A card carries its row's number when the Assessments list prints
