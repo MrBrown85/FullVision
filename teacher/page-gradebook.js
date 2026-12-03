@@ -1,3 +1,4 @@
+// @ts-check
 /* ── page-gradebook.js — Gradebook (spreadsheet) page module ── */
 window.PageGradebook = (function () {
   'use strict';

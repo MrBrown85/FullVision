@@ -1,3 +1,4 @@
+// @ts-check
 /* gradebook-chrome.js — the Gradebook grid's chrome: row and column hover, scroll sync,
    header height, slanted headers. Moved from teacher/page-gradebook.js on 2026-11-12. */
 window.GradebookChrome = (function () {
