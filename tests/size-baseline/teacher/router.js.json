@@ -1,7 +1,7 @@
 {
-  "lines": 555,
+  "lines": 560,
   "functions": {
     "_onRoute": 107,
-    "boot": 74
+    "boot": 76
   }
 }

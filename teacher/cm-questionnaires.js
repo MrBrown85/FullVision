@@ -1,3 +1,4 @@
+// @ts-check
 /* Class Settings → Reflect tab (docs/STUDENT-VOICE-PLAN.md, PR 5;
    docs/plans/reflect-plan.md, board 1). Code names keep "questionnaire".
 
@@ -496,7 +497,7 @@ var CmQuestionnaires = (function () {
       opts.descHtml +
       (on ? '' : '<span class="sq-offnote"> · Students do not see this while it is off</span>') +
       '</div>' +
-      (closed ? '<div class="sq-closed">' + esc(st.text) + '</div>' : '') +
+      (closed ? '<div class="sq-closed">' + esc(/** @type {{ text: string }} */ (st).text) + '</div>' : '') +
       '</div>' +
       _seg(opts.title, on, 'sqTurn', opts.segAttrs) +
       '</div>';
@@ -886,7 +887,8 @@ var CmQuestionnaires = (function () {
         return true;
       case 'sqSaveDates': {
         if (!q) return true;
-        var closes = (document.getElementById('sq-closes-' + qid) || {}).value || null;
+        var closes =
+          /** @type {{ value?: string }} */ (document.getElementById('sq-closes-' + qid) || {}).value || null;
         // Kept as typed, so a refusal doesn't wipe it.
         _dates[qid] = { closes: closes || '' };
         if (closes && closes < _today()) {
@@ -1049,7 +1051,7 @@ var CmQuestionnaires = (function () {
     _draft = {};
     _turning = {};
     _answers = {};
-    if (_builder()) _builder()._reset();
+    if (_builder()) /** @type {{ _reset(): void }} */ (_builder())._reset();
   }
 
   return {

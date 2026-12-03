@@ -1,3 +1,4 @@
+// @ts-check
 /* student-view.js — what one student sees on their page
    (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
 
@@ -520,7 +521,7 @@ window.StudentView = (function () {
           return { id: k.id, level: num(k.level), label: str(k.label), ticked: !!ticked[k.id] };
         });
         if (six) return sixRow(rubric, row, c, part);
-        var given = row.level >= 1 && row.level <= 4 ? row.level : 0;
+        var given = /** @type {number} */ (row.level) >= 1 && /** @type {number} */ (row.level) <= 4 ? row.level : 0;
         var at = function (l) {
           return row.checks.filter(function (k) {
             return k.level === l;
@@ -564,13 +565,18 @@ window.StudentView = (function () {
     var rows = piece.rubric ? piece.rubric.rows : piece.competencies;
     var before = (piece.rubric ? previous.criteria : previous.tags) || {};
     // An Overall level alone stands under the first competency, as the page shows it.
-    if (!piece.rubric && !Object.keys(before).length && num(previous.value) > 0 && tagIds.length) {
+    if (
+      !piece.rubric &&
+      !Object.keys(before).length &&
+      /** @type {number} */ (num(previous.value)) > 0 &&
+      tagIds.length
+    ) {
       before = {};
       before[tagIds[0]] = { value: previous.value, modifier: previous.modifier };
     }
     rows.forEach(function (r) {
       var p = before[r.id];
-      var was = p && num(p.value) > 0 ? scoreLevelText(num(p.value), num(p.modifier) || 0) : '';
+      var was = p && /** @type {number} */ (num(p.value)) > 0 ? scoreLevelText(num(p.value), num(p.modifier) || 0) : '';
       if (was && was !== r.text) r.was = was;
     });
     /* A piece with a result only (points, or Complete/Incomplete) has no
@@ -938,7 +944,7 @@ window.StudentView = (function () {
     if (row.score_mode === 'points' || row.score_mode === 'complete') return [];
     var parts = grade.tags || {};
     var ids = row.tag_ids || [];
-    if (!Object.keys(parts).length && num(grade.value) > 0 && ids.length) {
+    if (!Object.keys(parts).length && /** @type {number} */ (num(grade.value)) > 0 && ids.length) {
       parts = {};
       parts[ids[0]] = { value: grade.value, modifier: grade.modifier, comment: null };
     }
@@ -978,7 +984,7 @@ window.StudentView = (function () {
       askedAt: rev.askedAt,
       firstThumbs: rev.firstThumbs,
       thumbs: rev.thumbs,
-      before: null,
+      before: /** @type {object | null} */ (null),
     };
     if (rev.state !== 'returned' || !rev.firstGrade || piece.result.kind === 'none') return out;
     var first = resultOf(cid, row, typeof cellOf === 'function' ? cellOf(piece.id, rev.firstGrade) : null);
@@ -1016,7 +1022,7 @@ window.StudentView = (function () {
     if (!lp || typeof lp !== 'object' || !text(lp.plan).trim() || !text(lp.sent_at)) return null;
     var from = text(lp.assessment_id);
     var made = text(lp.sent_at).slice(0, 10);
-    var next = null;
+    /** @type {{ dueDate: string, date: string, id: string } | null} */ var next = null;
     work.forEach(function (p) {
       if (p.kind !== 'due' || p.id === from) return;
       var due = p.dueDate || p.date || '';
@@ -1027,7 +1033,11 @@ window.StudentView = (function () {
     var source = work.filter(function (p) {
       return p.id === from;
     })[0];
-    return { pieceId: next.id, text: text(lp.plan).trim(), fromTitle: source ? source.title : '' };
+    return {
+      pieceId: /** @type {{ id: string }} */ (next).id,
+      text: text(lp.plan).trim(),
+      fromTitle: source ? source.title : '',
+    };
   }
 
   /* The `feedback` reply for one student from the teacher's cache, in the
@@ -1148,7 +1158,7 @@ window.StudentView = (function () {
         result: { kind: 'none', text: '', word: '' },
         comment: '',
         competencies: [],
-        rubric: null,
+        rubric: /** @type {object | null} */ (null),
         gradedOn: gradedOn(row, tags, row.rubric_id ? rubrics[row.rubric_id] : null),
         created_at: str(row.created_at),
         // The teacher's Mark Up on the student's pages (S9-F3): only on work that came back with a grade.
@@ -1159,9 +1169,9 @@ window.StudentView = (function () {
         // Your Plan From Last Time, on the next piece to do (S10-F2): { text, fromTitle }.
         plan: null,
         // One per Group (S12-F1): { members, sent, pages, youSent, sentAt }, counts only.
-        group: null,
+        group: /** @type {{ sent: boolean, pages: number } | null} */ (null),
         // A revision asked for (S11-F2): revisionView's, or null.
-        revision: null,
+        revision: /** @type {object | null} */ (null),
         reviseUnseen: false,
       };
       Object.assign(piece, aboutOf(row));
@@ -1196,7 +1206,7 @@ window.StudentView = (function () {
           var parts = grade.tags || {};
           var ids = row.tag_ids || [];
           // An Overall level alone shows under the first competency, as the app shows it.
-          if (!Object.keys(parts).length && num(grade.value) > 0 && ids.length) {
+          if (!Object.keys(parts).length && /** @type {number} */ (num(grade.value)) > 0 && ids.length) {
             parts = {};
             parts[ids[0]] = { value: grade.value, modifier: grade.modifier, comment: null };
           }
@@ -1592,7 +1602,7 @@ window.StudentView = (function () {
         }
       });
       var groups = skillGroups(cid, sid, back);
-      var strongest = null;
+      /** @type {{ value: number } | null} */ var strongest = null;
       groups.forEach(function (g) {
         g.skills.forEach(function (s) {
           if (s.value > 0 && (!strongest || s.value > strongest.value)) strongest = s;

@@ -1,3 +1,4 @@
+// @ts-check
 /* student-overrides.js — Student page override helpers */
 window.StudentOverrides = (function () {
   'use strict';
@@ -10,7 +11,7 @@ window.StudentOverrides = (function () {
     var getSelectedLevel = opts.getSelectedLevel;
     var panel = document.getElementById('override-panel-' + secId);
     if (!panel) return;
-    document.querySelectorAll('.override-panel').forEach(function (p) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.override-panel')).forEach(function (p) {
       if (p.id !== 'override-panel-' + secId) p.style.display = 'none';
     });
     if (panel.style.display !== 'none') {
@@ -97,8 +98,8 @@ window.StudentOverrides = (function () {
     if (first && !first.ready && window.RubricPrint && RubricPrint.loadBankLevels)
       RubricPrint.loadBankLevels().then(function (ok) {
         if (!ok) return;
-        panel.querySelectorAll('.override-level-desc').forEach(function (d) {
-          var l = parseInt(d.dataset.level, 10);
+        /** @type {HTMLElement} */ (panel).querySelectorAll('.override-level-desc').forEach(function (d) {
+          var l = parseInt(/** @type {string} */ (/** @type {HTMLElement} */ (d).dataset.level), 10);
           var calc = d.querySelector('.override-level-calc');
           d.textContent = wording(l);
           if (calc) d.appendChild(calc);
@@ -108,13 +109,13 @@ window.StudentOverrides = (function () {
 
   function selectOverrideLevel(level, currentLevel, setSelectedLevel, getSelectedLevel) {
     setSelectedLevel(currentLevel === level ? 0 : level);
-    document.querySelectorAll('.override-level-btn').forEach(function (btn) {
-      btn.classList.toggle('selected', parseInt(btn.dataset.level, 10) === getSelectedLevel());
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.override-level-btn')).forEach(function (btn) {
+      btn.classList.toggle('selected', parseInt(/** @type {string} */ (btn.dataset.level), 10) === getSelectedLevel());
     });
   }
 
   function saveOverride(activeCourse, studentId, secId, selectedLevel, onSaved) {
-    var reasonEl = document.getElementById('override-reason-' + secId);
+    var reasonEl = /** @type {HTMLInputElement | null} */ (document.getElementById('override-reason-' + secId));
     var reason = (reasonEl ? reasonEl.value : '').trim();
     if (selectedLevel === 0) {
       alert('Select a proficiency level.');

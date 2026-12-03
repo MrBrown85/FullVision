@@ -1,3 +1,4 @@
+// @ts-check
 /* ── shared/sentry-init.js — error reporting bootstrap ─────────
  *
  * Loads Sentry's CDN loader script asynchronously and initializes
@@ -40,7 +41,10 @@
   window.sentryOnLoad = function () {
     var releaseMeta = document.querySelector('meta[name="sentry-release"]');
     Sentry.init({
-      release: releaseMeta && releaseMeta.content ? releaseMeta.content : undefined,
+      release:
+        releaseMeta && /** @type {HTMLMetaElement} */ (releaseMeta).content
+          ? /** @type {HTMLMetaElement} */ (releaseMeta).content
+          : undefined,
       environment:
         location.hostname === 'fullvision.ca' || location.hostname === 'www.fullvision.ca'
           ? 'production'

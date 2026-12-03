@@ -1,3 +1,4 @@
+// @ts-check
 /* Class Settings → Student Page tab (docs/plans/student-page-build-plan.md,
    S1; board "Teacher: Class Settings, Student Page").
 
@@ -161,7 +162,7 @@ var CmStudentPage = (function () {
   // question was up or the server was answering.
   function _mayChange(cid, row) {
     if (!isShown(cid)) return false;
-    return row === 'switch' ? true : _settings(cid).student_page === true;
+    return row === 'switch' ? true : /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true;
   }
 
   /* The tab's one writer. `change` is what saveReturnSettings takes: the
@@ -177,7 +178,7 @@ var CmStudentPage = (function () {
       _rerender();
       if (_stillHere(cid)) _focus(focusId);
     };
-    var asked = saveReturnSettings(cid, change);
+    var asked = /** @type {Promise<any> & { now?: object }} */ (saveReturnSettings(cid, change));
     if (asked.now) {
       done(asked.now);
       return;
@@ -245,7 +246,7 @@ var CmStudentPage = (function () {
         _make(cid, row, change, focusId);
       });
     };
-    var asked = draftsWaitingToReturn(cid);
+    var asked = /** @type {Promise<any> & { now?: object }} */ (draftsWaitingToReturn(cid));
     if (asked.now) {
       counted(asked.now);
       return;
@@ -262,7 +263,7 @@ var CmStudentPage = (function () {
   /* ── Return Grades ─────────────────────────────────────────── */
 
   function _returnGradesRow(cid) {
-    var chosen = _settings(cid).return_grades;
+    var chosen = /** @type {CmStudentPageSettings} */ (_settings(cid)).return_grades;
     return (
       '<div class="sp-row">' +
       '<div class="sp-row-head">' +
@@ -307,7 +308,7 @@ var CmStudentPage = (function () {
     var known = RETURN_CHOICES.some(function (c) {
       return c.value === value;
     });
-    if (!known || _settings(cid).return_grades === value) return;
+    if (!known || /** @type {CmStudentPageSettings} */ (_settings(cid)).return_grades === value) return;
     var change = { return_grades: value };
     // The redraw makes the chosen button a new element: the focus goes back to it.
     if (value === 'on_return') _make(cid, 'return', change, 'sp-return-' + value);
@@ -584,7 +585,7 @@ var CmStudentPage = (function () {
   // The switch's card, on every class's tab. The row is Class Settings'
   // own switch row (Folders Count as One).
   function _buildSwitchCard(cid) {
-    var on = _settings(cid).student_page;
+    var on = /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page;
     var busy = _st(cid).busy;
     var waiting = !!busy && busy.row === 'switch';
     // While the server is asked to turn it on, the switch shows what was asked.
@@ -620,7 +621,7 @@ var CmStudentPage = (function () {
       if (el) el.checked = !on;
       return;
     }
-    if (on === _settings(cid).student_page) return;
+    if (on === /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page) return;
     if (on) {
       _make(cid, 'switch', { student_page_enabled: true }, 'sp-build-switch');
       return;
@@ -672,7 +673,12 @@ var CmStudentPage = (function () {
   }
 
   function _openPreview(cid, el) {
-    if (!cid || _settings(cid).student_page !== true || typeof PreviewStudent === 'undefined') return;
+    if (
+      !cid ||
+      /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true ||
+      typeof PreviewStudent === 'undefined'
+    )
+      return;
     var box = el && el.closest ? el.closest('.sp-preview') : null;
     var select = box ? box.querySelector('#sp-preview-student') : null;
     var sid = (select && select.value) || _previewFor[cid];
@@ -707,7 +713,8 @@ var CmStudentPage = (function () {
   // Settings asks this on every draw, on this tab or another.
   function followPreview(cid) {
     if (typeof PreviewStudent !== 'undefined' && PreviewStudent.isOpen()) {
-      if (isShown(cid) && _settings(cid).student_page === true) PreviewStudent.refresh(cid);
+      if (isShown(cid) && /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true)
+        PreviewStudent.refresh(cid);
       else PreviewStudent.close();
     }
   }
@@ -715,7 +722,7 @@ var CmStudentPage = (function () {
   function render(cid) {
     followPreview(cid);
     if (!isShown(cid)) return '';
-    var on = _settings(cid).student_page;
+    var on = /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page;
     return (
       _buildSwitchCard(cid) +
       (on
@@ -772,12 +779,22 @@ var CmStudentPage = (function () {
     // The Students list's ticks, bar and side panel (teacher/student-page-students.js).
     if (/^spStudent/.test(action)) {
       var at2 = _cid(el);
-      if (typeof StudentPageStudents === 'undefined' || !at2 || _settings(at2).student_page !== true) return false;
+      if (
+        typeof StudentPageStudents === 'undefined' ||
+        !at2 ||
+        /** @type {CmStudentPageSettings} */ (_settings(at2)).student_page !== true
+      )
+        return false;
       return StudentPageStudents.handleAction(action, el);
     }
     if (/^spCards/.test(action)) {
       var cid = _cid(el);
-      if (typeof StudentCards === 'undefined' || !cid || _settings(cid).student_page !== true) return false;
+      if (
+        typeof StudentCards === 'undefined' ||
+        !cid ||
+        /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true
+      )
+        return false;
       return StudentCards.handleAction(action, el);
     }
     if (action === 'spPreview') {
@@ -796,12 +813,22 @@ var CmStudentPage = (function () {
   function handleChange(el) {
     if (el && el.dataset && /^spStudent/.test(el.dataset.actionChange || '')) {
       var at = _cid(el);
-      if (typeof StudentPageStudents === 'undefined' || !at || _settings(at).student_page !== true) return false;
+      if (
+        typeof StudentPageStudents === 'undefined' ||
+        !at ||
+        /** @type {CmStudentPageSettings} */ (_settings(at)).student_page !== true
+      )
+        return false;
       return StudentPageStudents.handleChange(el);
     }
     if (el && el.dataset && /^spCards/.test(el.dataset.actionChange || '')) {
       var cid = _cid(el);
-      if (typeof StudentCards === 'undefined' || !cid || _settings(cid).student_page !== true) return false;
+      if (
+        typeof StudentCards === 'undefined' ||
+        !cid ||
+        /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true
+      )
+        return false;
       return StudentCards.handleChange(el);
     }
     if (el && el.dataset && el.dataset.actionChange === 'spPreviewStudent') {
@@ -853,3 +880,8 @@ var CmStudentPage = (function () {
   };
 })();
 if (typeof window !== 'undefined') window.CmStudentPage = CmStudentPage;
+
+/**
+ * A class's Return Grades settings, as this file reads them.
+ * @typedef {{ student_page?: boolean, return_grades?: unknown }} CmStudentPageSettings
+ */

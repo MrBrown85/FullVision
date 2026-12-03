@@ -1,3 +1,4 @@
+// @ts-check
 /* Core Competency self-assessments: which reporting term they are read for,
    and each student's step this term. The student page (teacher/page-student.js)
    and the dashboard's Core Competencies card (teacher/dash-overview.js) both

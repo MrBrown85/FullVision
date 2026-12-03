@@ -7,3 +7,4 @@ interface Window {
 }
 // Set on window by shared/sentry-init.js; read by name in files not type-checked yet.
 declare var sentryOnLoad: any;
+declare var Sentry: any;

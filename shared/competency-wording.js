@@ -1,3 +1,4 @@
+// @ts-check
 /* What a competency's level means, in three lines, for the hovers and taps
    that show it (Nov 2 mockup, approved): the level with its descriptor, what
    Proficient means as the competency's I Can statements, and the next step
@@ -53,7 +54,7 @@ window.CompetencyWording = (function () {
 
   /* Loads the bank's descriptors and comment phrases the first time a page
      needs them. Resolves true when both are here. */
-  var _loading = null;
+  /** @type {Promise<boolean> | null} */ var _loading = null;
   function _script(src, ready) {
     return new Promise(function (resolve) {
       if (ready()) return resolve(true);

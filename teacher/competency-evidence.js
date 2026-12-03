@@ -1,3 +1,4 @@
+// @ts-check
 /* competency-evidence.js — The evidence drawer on a student page competency
    card (docs/DECISIONS.md, "Observations (2026-10-18)", Mockup G).
 
@@ -277,9 +278,9 @@ window.CompetencyEvidence = (function () {
 
   var _cid = null;
   var _sid = null;
-  var _root = null;
-  var _onAdd = null;
-  var _capture = null;
+  /** @type {HTMLElement | null} */ var _root = null;
+  /** @type {(() => void) | null} */ var _onAdd = null;
+  /** @type {{ destroy(): void, mount(el: Element | null): void, focus(): void } | null} */ var _capture = null;
   var _captureTag = null;
 
   function drawers() {
@@ -364,9 +365,9 @@ window.CompetencyEvidence = (function () {
       });
       _captureTag = tagId;
     }
-    _capture.mount(drawer.querySelector('[data-ced-slot]'));
+    /** @type {NonNullable<typeof _capture>} */ (_capture).mount(drawer.querySelector('[data-ced-slot]'));
     setCaptureOpen(drawer, true);
-    _capture.focus();
+    /** @type {NonNullable<typeof _capture>} */ (_capture).focus();
   }
 
   function onClick(e) {

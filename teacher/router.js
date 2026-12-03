@@ -1,3 +1,4 @@
+// @ts-check
 /* ── gb-router.js — SPA router on real paths (/dashboard, /gradebook?course=…) ── */
 window.Router = (function () {
   'use strict';
@@ -83,8 +84,8 @@ window.Router = (function () {
   var _pageLoads = {}; // path or feature → the load in progress
   var _pressed = {}; // feature → the press to run once its scripts have
 
-  var _currentPage = null;
-  var _currentUrl = null;
+  /** @type {{ destroy?: Function } | null} */ var _currentPage = null;
+  /** @type {string | null} */ var _currentUrl = null;
   var _routeSeq = 0;
   var _booted = false;
 
@@ -96,7 +97,7 @@ window.Router = (function () {
   }
 
   function _flushPendingEdits() {
-    var active = document.activeElement;
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!active || typeof active.blur !== 'function') return;
     var tag = active.tagName || '';
     var isEditable = active.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -178,19 +179,21 @@ window.Router = (function () {
   }
 
   function _runScript(src) {
-    return new Promise(function (resolve, reject) {
-      var el = document.createElement('script');
-      el.src = src;
-      el.onload = function () {
-        _ran[src] = true;
-        resolve();
-      };
-      el.onerror = function () {
-        if (el.parentNode) el.parentNode.removeChild(el);
-        reject(new Error('Could not load ' + src));
-      };
-      document.head.appendChild(el);
-    });
+    return /** @type {Promise<void>} */ (
+      new Promise(function (resolve, reject) {
+        var el = document.createElement('script');
+        el.src = src;
+        el.onload = function () {
+          _ran[src] = true;
+          resolve();
+        };
+        el.onerror = function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+          reject(new Error('Could not load ' + src));
+        };
+        document.head.appendChild(el);
+      })
+    );
   }
 
   /* Fetches every script a page or feature still needs side by side
@@ -233,7 +236,7 @@ window.Router = (function () {
 
   // While a page's scripts load: the app's loading screen, in the page.
   function _showPageLoading(title) {
-    var main = document.getElementById('main');
+    var main = /** @type {HTMLElement} */ (document.getElementById('main'));
     // html-safe: FVLoading.html is fixed markup; the label goes through esc.
     main.innerHTML = FVLoading.html('teacher', 'Opening ' + title, true);
     FVLoading.start(main, 'teacher');
@@ -242,7 +245,7 @@ window.Router = (function () {
   // A page's scripts could not be fetched (offline before the app was
   // ever cached, or the connection dropped): say so, with Try Again.
   function _showPageLoadFailed(title) {
-    var main = document.getElementById('main');
+    var main = /** @type {HTMLElement} */ (document.getElementById('main'));
     main.innerHTML = '';
     var box = document.createElement('div');
     box.className = 'empty-state';
@@ -356,8 +359,8 @@ window.Router = (function () {
     _currentPage = null;
 
     // Clear DOM mounts
-    document.getElementById('main').innerHTML = '';
-    document.getElementById('page-toolbar-mount').innerHTML = '';
+    /** @type {HTMLElement} */ (document.getElementById('main')).innerHTML = '';
+    /** @type {HTMLElement} */ (document.getElementById('page-toolbar-mount')).innerHTML = '';
     SidebarKeep.release(); // the student list stays for the page to patch
 
     // Re-render dock on every route change
@@ -475,10 +478,12 @@ window.Router = (function () {
     // In-page links (#main, the skip link) are the browser's to follow.
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      var link = e.target.closest && e.target.closest('a[href]');
+      var link = /** @type {HTMLAnchorElement | null} */ (
+        /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('a[href]')
+      );
       if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-      if (link.getAttribute('href').charAt(0) === '#') return;
-      var url = new URL(link.getAttribute('href'), location.href);
+      if (/** @type {string} */ (link.getAttribute('href')).charAt(0) === '#') return;
+      var url = new URL(/** @type {string} */ (link.getAttribute('href')), location.href);
       if (url.origin !== location.origin || !_isRoute(_parseUrl(url.pathname).path)) return;
       e.preventDefault();
       navigate(url.pathname + url.search);
@@ -502,7 +507,7 @@ window.Router = (function () {
     if (!el || !el.classList) return;
     el.classList.add('is-done');
     setTimeout(function () {
-      if (typeof el.remove === 'function') el.remove();
+      if (typeof (/** @type {Element} */ (el).remove) === 'function') /** @type {Element} */ (el).remove();
     }, 200);
   }
 

@@ -13,4 +13,9 @@ declare var GradeState: {
   draftsSentence(...args: any[]): any;
   returnQuestion(...args: any[]): any;
   returnTogether(...args: any[]): any;
+  afterSave(...args: any[]): any;
+  draftsIn(...args: any[]): any;
+  draftsReturned(...args: any[]): any;
+  studentPrevious(...args: any[]): any;
+  heldNote(...args: any[]): any;
 };

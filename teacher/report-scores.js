@@ -1,3 +1,4 @@
+// @ts-check
 /* report-scores.js — the one entry every report reads grades through
    (docs/plans/student-page-build-plan.md 1.3 and S2; S2-T1).
 
@@ -60,7 +61,7 @@ window.ReportScores = (function () {
   };
 
   // The surface whose function is running now, or null. The outermost one decides.
-  var _running = null;
+  /** @type {string | null} */ var _running = null;
 
   function _row(surface) {
     if (!Object.prototype.hasOwnProperty.call(SURFACES, surface)) {
@@ -141,8 +142,8 @@ window.ReportScores = (function () {
     if (
       !plain ||
       (proto !== Object.prototype && proto !== null) ||
-      !Object.keys(set).every(function (sid) {
-        return Array.isArray(set[sid]);
+      !Object.keys(/** @type {object} */ (set)).every(function (sid) {
+        return Array.isArray(/** @type {Record<string, unknown>} */ (set)[sid]);
       })
     ) {
       throw new Error(

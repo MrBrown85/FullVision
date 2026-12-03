@@ -7,6 +7,7 @@ declare var ObsCard: {
   html(ob: unknown, ctx: unknown, opts?: unknown): string;
   cardWhen(ob: unknown, dayOnly?: boolean): string;
   TRASH_SVG: string;
+  typePillHtml(...args: any[]): any;
   typeBlockHtml(sentiment: unknown, asFilter?: boolean): string;
   contextMenuHtml(opts: unknown): string;
   focusContextMenu(root: Element): void;

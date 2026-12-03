@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-lint.js — the vocabulary lint (plan PR 9), as the app runs it.
    tests/comment-bank-lint.test.js runs it over every word Generate can
    write (the bank, the skill table, the support checklist, the engine's
@@ -408,7 +409,7 @@ window.CommentLint = (function () {
   }
   // Compounds whose word is no judgement: "high school" is a place, not a
   // mark ("high" alone is evaluative).
-  var COMPOUNDS = [[/\bhigh school\b/gi, 'highschool']];
+  /** @type {[RegExp, string][]} */ var COMPOUNDS = [[/\bhigh school\b/gi, 'highschool']];
   function words(text) {
     var t = plain(text);
     COMPOUNDS.forEach(function (c) {

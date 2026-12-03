@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Guards for editing a rubric that already carries scores.
  *
@@ -66,7 +67,7 @@
      Returns { removed: [{ id, name, students }], topChanged: [{ id, name,
      from, to, students }] }, listing only criteria that have scores. */
   function reviewEdit(before, after, counts) {
-    var out = { removed: [], topChanged: [] };
+    var out = { removed: /** @type {object[]} */ ([]), topChanged: /** @type {object[]} */ ([]) };
     if (!before || !before.criteria) return out;
     var afterById = {};
     ((after && after.criteria) || []).forEach(function (c) {
