@@ -22,6 +22,36 @@ async function openDemo(page, route = '/assignments') {
   await page.locator('#gb-sidebar').waitFor();
   // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
   if (route === '/assignments') await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
+  // Called once a frame by the frame watchers below: the first time a panel's
+  // slide is running, it is held at its middle for two frames, then runs on.
+  // So every slide shows at least one frame part-way, however slow the
+  // machine: on GitHub's runners a whole slide could pass between two frames
+  // and no frame landed part-way (run 47045779075). Every running transition
+  // on the list's column, the list and the Help panel is held together.
+  await page.evaluate(() => {
+    const ids = ['sidebar-mount', 'gb-sidebar', 'help-panel'];
+    window.__holdMid = state => {
+      if (state.done) return false;
+      if (state.held) {
+        if (++state.ticks >= 2) {
+          state.held.forEach(a => a.play());
+          state.done = true;
+        }
+        return false;
+      }
+      const run = document
+        .getAnimations()
+        .filter(a => a.playState === 'running' && a.effect && a.effect.target && ids.includes(a.effect.target.id));
+      if (!run.length) return false;
+      run.forEach(a => {
+        a.pause();
+        a.currentTime = a.effect.getComputedTiming().duration / 2;
+      });
+      state.held = run;
+      state.ticks = 0;
+      return true;
+    };
+  });
 }
 const sidebarWidth = page =>
   page.evaluate(() => document.getElementById('sidebar-mount').getBoundingClientRect().width);
@@ -45,7 +75,9 @@ async function slideFrames(page, action) {
         const start = performance.now();
         let seen = false;
         let after = 0;
+        const hold = {};
         const tick = () => {
+          window.__holdMid(hold);
           const layout = document.getElementById('page-layout');
           const sliding = /sidebar-sliding|help-sliding/.test(layout.className);
           const list = document.getElementById('gb-sidebar');
@@ -176,17 +208,20 @@ test.describe('with motion', () => {
       ['toggleHelp', 400, -1],
     ]) {
       const frames = page.evaluate(
-        ([action, total]) =>
+        ([action]) =>
           new Promise(resolve => {
             const out = [];
             let turned = false;
             const start = performance.now();
+            const hold = {};
             const tick = () => {
+              // Turned at the slide's middle, held there for the press.
+              const middle = !turned && window.__holdMid(hold);
               const w = document.querySelector('.page-main').getBoundingClientRect().width;
-              const moved = out.length ? Math.abs(w - out[0]) : 0;
               out.push(w);
-              if (!turned && moved > 40 && moved < total - 40) {
+              if (middle) {
                 turned = true;
+                hold.done = true; // the press replaces the held slide; it is not run on
                 out.push('turn');
                 document.querySelector(`[data-action="${action}"]`).click();
               }
@@ -203,6 +238,9 @@ test.describe('with motion', () => {
       const at = seen.indexOf('turn');
       expect(at).toBeGreaterThan(0);
       const before = seen[at - 1];
+      // Turned part-way: well clear of both ends.
+      expect(Math.abs(before - seen[0])).toBeGreaterThan(20);
+      expect(Math.abs(before - seen[0])).toBeLessThan(total - 20);
       const after = seen.slice(at + 1);
       // No frame after the turn goes on past where it was turned.
       expect(Math.max(...after.map(w => dir * (w - before)))).toBeLessThan(2);
