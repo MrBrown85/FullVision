@@ -41,7 +41,7 @@ window.MAddWork = (function () {
    * @property {{ release: () => void, url: string }[]} shown
    */
   /** The open screen's state; null while it is closed. */
-  var _s = /** @type {AddWorkState} */ (/** @type {unknown} */ (null));
+  var _s = /** @type {AddWorkState | null} */ (null);
   var _seq = 0; // goes up whenever the screen closes or moves to another student
   /** @type {Function | null} */
   var _prepare = null; // tests pass their own PhotoShrink.prepare
@@ -167,7 +167,7 @@ window.MAddWork = (function () {
     var root = document.getElementById('m-addwork');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
-    _s = /** @type {AddWorkState} */ (/** @type {unknown} */ (null));
+    _s = /** @type {AddWorkState | null} */ (null);
   }
 
   function isOpen() {

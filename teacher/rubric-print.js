@@ -182,7 +182,7 @@
    * @property {unknown[]} [whoItems]
    */
   // Null while the dialog is closed; the functions that draw it run only while it is open.
-  var _state = /** @type {RubricPrintState} */ (/** @type {unknown} */ (null));
+  var _state = /** @type {RubricPrintState | null} */ (null);
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -1911,7 +1911,7 @@
     if (overlay && overlay.remove) overlay.remove();
     if (_state) {
       var trigger = _state.trigger;
-      _state = /** @type {RubricPrintState} */ (/** @type {unknown} */ (null));
+      _state = /** @type {RubricPrintState | null} */ (null);
       try {
         if (trigger && typeof trigger.focus === 'function') trigger.focus();
       } catch (e) {

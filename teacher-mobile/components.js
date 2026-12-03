@@ -134,7 +134,7 @@ window.MComponents = (function () {
   /* The sync dot's words under it for four seconds, as the desktop's
      hover title shows them; a red dot also tries again (data.js). Plain
      text, and only on the dot: sync problems show nowhere else. */
-  var _syncTipTimer = /** @type {number} */ (/** @type {unknown} */ (null));
+  var _syncTipTimer = /** @type {number | null} */ (null);
   function showSyncTip(btn) {
     var dot = btn.querySelector('.tb-sync-dot');
     if (!dot) return;
@@ -337,7 +337,7 @@ window.MComponents = (function () {
   }
 
   /* ── Toast ──────────────────────────────────────────────────── */
-  var _toastTimer = /** @type {number} */ (/** @type {unknown} */ (null));
+  var _toastTimer = /** @type {number | null} */ (null);
 
   function showToast(message, opts) {
     opts = opts || {};
@@ -368,7 +368,7 @@ window.MComponents = (function () {
     el.style.bottom = fab ? window.innerHeight - fab.getBoundingClientRect().top + 12 + 'px' : '';
   }
 
-  var _toastOutTimer = /** @type {number} */ (/** @type {unknown} */ (null));
+  var _toastOutTimer = /** @type {number | null} */ (null);
   function hideToast() {
     if (_toastTimer) clearTimeout(_toastTimer);
     var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
