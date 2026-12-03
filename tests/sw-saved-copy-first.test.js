@@ -550,12 +550,15 @@ describe('the release name in the pages', () => {
   });
 
   it('the content policy file is not part of this: the edge function still sets it alone', () => {
-    // The one policy _headers sets is the squeeze worker's own (slice A12): a worker script, not a page, which the
-    // edge function never sees (netlify.toml leaves .js files out of it). Every page's policy is still the edge
+    // The one policy netlify.toml sets is the squeeze worker's own (slice A12): a worker script, not a page, which
+    // the edge function never sees (netlify.toml leaves .js files out of it). Every page's policy is still the edge
     // function's alone.
-    const blocks = read('_headers').split(/\n(?=\S)/);
-    const withPolicy = blocks.filter(b => /Content-Security-Policy:/.test(b)).map(b => b.split('\n')[0].trim());
+    const blocks = read('netlify.toml')
+      .split('[[')
+      .filter(b => b.startsWith('headers]]'));
+    const withPolicy = blocks
+      .filter(b => /Content-Security-Policy =/.test(b))
+      .map(b => (/for = "([^"]+)"/.exec(b) || [])[1]);
     expect(withPolicy).toEqual(['/shared/audio-squeeze-worker.js']);
-    expect(read('netlify.toml')).not.toMatch(/Content-Security-Policy/);
   });
 });

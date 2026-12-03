@@ -185,8 +185,8 @@ window.MSweep = (function () {
    * @property {string} text
    * @property {boolean} finished
    */
-  /** The open sweep; null until _open runs, and every other function runs after it. */
-  var _s = /** @type {SweepState} */ (/** @type {unknown} */ (null));
+  /** The open sweep; null while it is closed. */
+  var _s = /** @type {SweepState | null} */ (null);
 
   function _today() {
     return typeof getTodayStr === 'function' ? getTodayStr() : localDay(new Date().toISOString());
@@ -677,7 +677,7 @@ window.MSweep = (function () {
   /* The screen closed: the feed below picks up what was saved. */
   function close() {
     var cid = _s ? _s.cid : null;
-    _s = /** @type {SweepState} */ (/** @type {unknown} */ (null));
+    _s = /** @type {SweepState | null} */ (null);
     if (cid) MObserve.refreshFeed(cid);
   }
 

@@ -77,7 +77,7 @@ window.MMarkUp = (function () {
    * @property {number} [frame]
    */
   /** The open screen; null while it is closed. */
-  var _s = /** @type {MarkupState} */ (/** @type {unknown} */ (null));
+  var _s = /** @type {MarkupState | null} */ (null);
   var _seq = 0; // goes up whenever the page shown changes or the screen closes
   var _ids = 0;
 
@@ -222,7 +222,7 @@ window.MMarkUp = (function () {
     var root = document.getElementById('m-markup');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
-    _s = /** @type {MarkupState} */ (/** @type {unknown} */ (null));
+    _s = /** @type {MarkupState | null} */ (null);
   }
 
   function isOpen() {

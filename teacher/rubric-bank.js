@@ -48,7 +48,7 @@ window.RubricBank = (function () {
    * @property {(e: KeyboardEvent) => void} [keyHandler]
    */
   // Null while the window is closed; the functions that draw it run only while it is open.
-  var _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
+  var _s = /** @type {RubricBankState | null} */ (null);
 
   /* ── Data ───────────────────────────────────────────────── */
 
@@ -1585,7 +1585,7 @@ window.RubricBank = (function () {
     if (!_s) return;
     document.removeEventListener('keydown', /** @type {(e: KeyboardEvent) => void} */ (_s.keyHandler));
     var trigger = _s.trigger;
-    _s = /** @type {RubricBankState} */ (/** @type {unknown} */ (null));
+    _s = /** @type {RubricBankState | null} */ (null);
     try {
       if (trigger && document.body.contains(trigger) && trigger.focus) trigger.focus();
     } catch (e) {

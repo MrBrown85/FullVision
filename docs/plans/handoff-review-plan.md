@@ -186,7 +186,7 @@ The app loads `curriculum_by_course.json`. `curriculum_data.js` (1.96 MB) is fet
 
 Only `_headers` sends X-Frame-Options, nosniff, HSTS and Referrer-Policy. Both files set cache rules, and they disagree on `curriculum_data.js`.
 **Needs Colin.** Refuted as a night job: only a production check proves Netlify applies the moved headers (`curl -sI` before and after a release). S19-D4 freezes the four headers in a test first.
-**Status.** Waits for Colin (after S19-D4 and a release he chooses).
+**Status.** Built Dec 3 2026 on Colin's word (branch `claude/one-header-file`), following `docs/plans/caching-plan.md`: one PR, released alone, live headers compared with the capture in its description.
 
 #### S19-A10. Retire `schema.sql`
 
