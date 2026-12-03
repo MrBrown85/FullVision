@@ -775,6 +775,19 @@ button.grader-chip {
   flex-direction: column;
   align-items: safe center;
   gap: var(--space-3);
+  /* Zoomed in, the work moves every way, as a page on a table does: half a
+     pane of empty room on every side (--pan-x and --pan-y, GraderView;
+     0 at 100% or less). Under the last thing in the pane, ::after is the
+     room below. */
+  box-sizing: content-box;
+  width: 100%;
+  min-width: min-content;
+  padding: var(--pan-y, 0px) var(--pan-x, 0px) 0;
+}
+.grader-work-scroll::after {
+  content: '';
+  display: block;
+  height: var(--pan-y, 0px);
 }
 .grader-work-pages.fit-all {
   flex-direction: row;
@@ -866,10 +879,25 @@ button.grader-chip {
       height 180ms var(--ease-out),
       transform 180ms var(--ease-out);
   }
+  /* The room to move comes and goes with the zoom, so the work glides to its place. */
+  .grader-work-scroll.zoom-glide .grader-work-pages {
+    transition: padding 180ms var(--ease-out);
+  }
+  .grader-work-scroll.zoom-glide::after {
+    transition: height 180ms var(--ease-out);
+  }
+  .grader-work-scroll.zoom-glide > .grader-work-note,
+  .grader-work-scroll.zoom-glide > .grader-work-links {
+    transition: left 180ms var(--ease-out);
+  }
 }
 /* Sized at once (not gliding): nothing transitions, so the new size is read back as it lands. */
 .grader-work-scroll.is-sizing .grader-work-sheet,
-.grader-work-scroll.is-sizing .grader-work-surface {
+.grader-work-scroll.is-sizing .grader-work-surface,
+.grader-work-scroll.is-sizing .grader-work-pages,
+.grader-work-scroll.is-sizing::after,
+.grader-work-scroll.is-sizing > .grader-work-note,
+.grader-work-scroll.is-sizing > .grader-work-links {
   transition: none !important;
 }
 @media print {
@@ -914,10 +942,14 @@ button.grader-chip {
    (what it covers, --work-covered, GraderTools.fitBars). */
 @media (min-width: 901px) {
   .grader-dialog.has-work.is-over .grader-work-pages:not(.fit-page):not(.fit-all) {
-    box-sizing: content-box;
-    width: 100%;
-    padding-right: var(--work-covered, 0px);
+    padding-right: max(var(--pan-x, 0px), var(--work-covered, 0px));
   }
+}
+/* The note and the links stay under the work's home as its room to move comes. */
+.grader-work-scroll > .grader-work-note,
+.grader-work-scroll > .grader-work-links {
+  position: relative;
+  left: var(--pan-x, 0px);
 }
 
 /* Under the pages: the student's note and links; with nothing in, Add Work. */

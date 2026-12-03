@@ -150,6 +150,10 @@
     var z = (w.zoom || 100) / 100;
     var pages = scroll.querySelector('.grader-work-pages');
     if (pages) pages.className = 'grader-work-pages fit-' + fit + (z > 1 ? ' is-zoomed' : '');
+    // Zoomed in, the pages have half a pane of room to move every way (GraderPan; teacher/grader.css).
+    var pan = !!pages && z > 1;
+    scroll.style.setProperty('--pan-x', (pan ? Math.round(scroll.offsetWidth / 2) : 0) + 'px');
+    scroll.style.setProperty('--pan-y', (pan ? Math.round(scroll.offsetHeight / 2) : 0) + 'px');
     // Laid out (not in a test's document): the room the pages have.
     var room = scroll.clientWidth
       ? {
@@ -322,6 +326,20 @@
     }).observe(scroll);
   }
 
+  /* The pane put where it was (`at`, the same student drawn again), or at the work's home: the
+     top of the first page at the top of the pane, centred across it. */
+  function putPane(scroll, at) {
+    var pages = scroll.querySelector('.grader-work-pages');
+    var to = at || { left: 0, top: 0 };
+    if (!at && pages && scroll.clientWidth) {
+      var wide = pages.clientWidth - _pad(pages, 'Left') - _pad(pages, 'Right');
+      var pane = scroll.clientWidth - _pad(scroll, 'Left') - _pad(scroll, 'Right');
+      to = { left: Math.round(_pad(pages, 'Left') + Math.max(0, (wide - pane) / 2)), top: _pad(pages, 'Top') };
+    }
+    scroll.scrollTop = to.top;
+    scroll.scrollLeft = to.left;
+  }
+
   /* The page nearest the pane's centre, counted from 0 (what Rotate turns). */
   function pageAtCentre(dialog) {
     var scroll = dialog && dialog.querySelector('.grader-work-scroll');
@@ -356,6 +374,7 @@
   return {
     fresh: fresh,
     showPage: showPage,
+    putPane: putPane,
     fitSaved: fitSaved,
     fitOf: fitOf,
     grid: grid,

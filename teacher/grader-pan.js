@@ -24,6 +24,15 @@
      nothing glides on after (no bounce). A pinch's step glides as − and + do.
    - Over, the pages have room to move out from under the rubric
      (--work-covered, GraderTools.fitBars; teacher/grader.css).
+   - Zoomed in past 100%, the work moves every way, "as if it's on a table and
+     you're over top of it" (Colin, Dec 2 2026): half a pane of empty room on
+     every side (--pan-x, --pan-y, GraderView), so any corner comes to the middle of the
+     pane and no further, and part of the work is always in view. A drag on
+     the empty room moves it too. At 100% or less there is no room: choosing
+     Fit Width, Whole Page or Side by Side puts the work back in its place.
+     ↑ and ↓, Shift with ← and → (alone they change student), the wheel and
+     the scroll bars move it as a drag does.
+     Each student's work opens at its home: the top, centred (GraderView.putPane).
 
    It listens on the document before Mark Up does, so a press it takes never
    reaches the pen. window.GraderPan: held(), pencil(). */
@@ -54,7 +63,9 @@
   function _onDown(e) {
     var t = e.target;
     var scroll = _scrollOf(t);
-    if (!scroll || (e.button != null && e.button !== 0) || !t.closest('.grader-work-pages')) return;
+    if (!scroll || (e.button != null && e.button !== 0)) return;
+    // On the pages, or on the empty room around them while they are zoomed in.
+    if (!t.closest('.grader-work-pages') && !(t === scroll && scroll.querySelector('.is-zoomed'))) return;
     if (t.closest('button, a, input, textarea, select, .markup-note-edit')) return;
     if (e.pointerType === 'pen' && scroll.dataset.tool) _pencil = true;
     if (e.pointerType === 'touch' && scroll.dataset.tool && _finger(scroll, e)) return;
@@ -275,6 +286,13 @@
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
       if (!_space) _setSpace(true);
+      return;
+    }
+    // ← and → are the previous and next student, so Shift with them moves the work sideways
+    // (↑ and ↓ move it up and down by themselves), while the pane has the keyboard.
+    if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && scroll.contains(document.activeElement)) {
+      e.preventDefault();
+      scroll.scrollLeft += e.key === 'ArrowRight' ? 40 : -40;
       return;
     }
     // H chooses the Hand while Mark Up's tools are down.
