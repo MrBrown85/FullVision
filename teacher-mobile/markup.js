@@ -1,3 +1,4 @@
+// @ts-check
 /* markup.js — Mark Up a photo on the phone (S9-F2; board "Phone: Mark Up a
    Photo").
 
@@ -48,7 +49,35 @@ window.MMarkUp = (function () {
   var MIN_SCALE = 1;
   var MAX_SCALE = 5;
 
-  var _s = null; // the open screen
+  /**
+   * @typedef {object} MarkupState
+   * @property {string} cid
+   * @property {string} aid
+   * @property {string} sid
+   * @property {number} page
+   * @property {string} tool
+   * @property {string} color
+   * @property {any[]} marks
+   * @property {number} rev
+   * @property {any[]} undo
+   * @property {any[]} redo
+   * @property {boolean} dirty
+   * @property {boolean} busy
+   * @property {string} msg
+   * @property {{ id?: string, x?: number, y?: number } | null} editing a note being written: { id } of an existing one, or { x, y } for a new one
+   * @property {{ x: number, y: number, s: number }} view
+   * @property {{ w: number, h: number }} size the page's own shape; the picture's, once it has loaded
+   * @property {{ url: string, release: () => void, key: string } | null} img
+   * @property {Record<string, any>} ptrs
+   * @property {any} gesture
+   * @property {{ type: string, points: number[][], color?: string, width?: number } | null} [stroke]
+   * @property {Record<string, boolean> | null} [erasing]
+   * @property {any} [held]
+   * @property {{ w: number, h: number, ox: number, oy: number } | null} [laid]
+   * @property {number} [frame]
+   */
+  /** The open screen; null while it is closed. */
+  var _s = /** @type {MarkupState} */ (/** @type {unknown} */ (null));
   var _seq = 0; // goes up whenever the page shown changes or the screen closes
   var _ids = 0;
 
@@ -151,7 +180,7 @@ window.MMarkUp = (function () {
     document.addEventListener('keydown', _onKey);
     _loadPage();
     _readPiece(_s);
-    var done = root.querySelector('.m-markup-done');
+    var done = /** @type {HTMLElement | null} */ (root.querySelector('.m-markup-done'));
     if (done) done.focus();
     return true;
   }
@@ -193,7 +222,7 @@ window.MMarkUp = (function () {
     var root = document.getElementById('m-markup');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
-    _s = null;
+    _s = /** @type {MarkupState} */ (/** @type {unknown} */ (null));
   }
 
   function isOpen() {
@@ -230,7 +259,7 @@ window.MMarkUp = (function () {
       }
       if (!res) return;
       _s.img = { url: res.url, release: res.release, key: key };
-      var img = document.querySelector('#m-markup .m-markup-img');
+      var img = /** @type {HTMLImageElement} */ (document.querySelector('#m-markup .m-markup-img'));
       if (img) {
         img.onload = function () {
           if (!_s || _seq !== seq || !img.naturalWidth || !img.naturalHeight) return;
@@ -561,7 +590,8 @@ window.MMarkUp = (function () {
     var hit = hitTest(_s.marks, _toPage(cx, cy), HIT / _pxPerWidth(), _s.size.h / _s.size.w);
     var more = false;
     hit.forEach(function (id) {
-      if (!_s.erasing[id]) more = _s.erasing[id] = true;
+      var erasing = /** @type {Record<string, boolean>} */ (_s.erasing);
+      if (!erasing[id]) more = erasing[id] = true;
     });
     if (more) _drawPage();
   }
@@ -598,7 +628,7 @@ window.MMarkUp = (function () {
       var on = hitTest(_notes(), p, HIT / _pxPerWidth(), _s.size.h / _s.size.w)[0];
       _s.editing = on ? { id: on } : { x: p[0], y: p[1] };
       _drawChrome();
-      var box = document.querySelector('#m-markup .m-markup-note-text');
+      var box = /** @type {HTMLElement | null} */ (document.querySelector('#m-markup .m-markup-note-text'));
       if (box) box.focus();
     }
   }
@@ -606,7 +636,7 @@ window.MMarkUp = (function () {
   /* ── Drawing the screen ─────────────────────────────────────── */
 
   function _applyView() {
-    var layer = document.querySelector('#m-markup .m-markup-layer');
+    var layer = /** @type {HTMLElement | null} */ (document.querySelector('#m-markup .m-markup-layer'));
     if (!layer) return;
     var v = _s.view;
     layer.style.transform = 'translate(' + v.x + 'px, ' + v.y + 'px) scale(' + v.s + ')';
@@ -640,7 +670,7 @@ window.MMarkUp = (function () {
       '">' +
       '<div class="m-markup-marks"></div></div></div>' +
       '<div class="m-markup-chrome"></div>';
-    if (_s.img) root.querySelector('.m-markup-img').setAttribute('src', _s.img.url);
+    if (_s.img) /** @type {HTMLElement} */ (root.querySelector('.m-markup-img')).setAttribute('src', _s.img.url);
     // The bars first: the page is fitted to the room they leave.
     _drawChrome();
     _drawPage();
@@ -648,6 +678,7 @@ window.MMarkUp = (function () {
   }
 
   // The page is laid out again whenever the stage changes size.
+  /** @type {ResizeObserver | null} */
   var _ro = null;
   function _watchStage(stage) {
     if (_ro) _ro.disconnect();
@@ -728,7 +759,7 @@ window.MMarkUp = (function () {
 
   function _drawPage() {
     var box = document.querySelector('#m-markup .m-markup-marks');
-    var layer = document.querySelector('#m-markup .m-markup-layer');
+    var layer = /** @type {HTMLElement | null} */ (document.querySelector('#m-markup .m-markup-layer'));
     if (!box || !layer) return;
     var b = _base();
     _s.laid = { w: b.w, h: b.h, ox: b.ox, oy: b.oy };
@@ -752,7 +783,7 @@ window.MMarkUp = (function () {
       var was = _s.editing.id
         ? (
             _s.marks.find(function (m) {
-              return m.id === _s.editing.id;
+              return m.id === /** @type {{ id?: string }} */ (_s.editing).id;
             }) || {}
           ).text || ''
         : '';
@@ -819,8 +850,8 @@ window.MMarkUp = (function () {
     }
     // html-safe: built above from escaped parts
     box.innerHTML = html;
-    var u = document.querySelector('#m-markup [data-mk="undo"]');
-    var r = document.querySelector('#m-markup [data-mk="redo"]');
+    var u = /** @type {HTMLButtonElement | null} */ (document.querySelector('#m-markup [data-mk="undo"]'));
+    var r = /** @type {HTMLButtonElement | null} */ (document.querySelector('#m-markup [data-mk="redo"]'));
     if (u) u.disabled = !_s.undo.length;
     if (r) r.disabled = !_s.redo.length;
   }
@@ -842,7 +873,7 @@ window.MMarkUp = (function () {
       _s.editing = null;
       _drawChrome();
     } else if (what === 'note-save') {
-      var box = document.querySelector('#m-markup .m-markup-note-text');
+      var box = /** @type {HTMLTextAreaElement | null} */ (document.querySelector('#m-markup .m-markup-note-text'));
       saveNote(box ? box.value : '');
     }
   }

@@ -5,7 +5,10 @@ declare function getSupabase(): FvSupabase | null;
 declare function refreshSupabaseSession(): Promise<{ session?: { access_token?: string } | null }>;
 declare function showSessionExpiredToast(): void;
 declare function isDemoMode(): boolean;
-declare function signOut(opts?: { force?: boolean; redirect?: string }): Promise<unknown>;
+declare function signOut(opts?: {
+  force?: boolean;
+  redirect?: string;
+}): Promise<{ unsent?: number } | null | undefined>;
 // Set on window by shared/supabase.js; read by name in files not type-checked yet.
 declare var __fvClientId: any;
 declare var _supabase: any;

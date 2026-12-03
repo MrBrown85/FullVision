@@ -6,6 +6,9 @@ declare var ObsCard: {
   context(cid: string, opts?: unknown): unknown;
   html(ob: unknown, ctx: unknown, opts?: unknown): string;
   cardWhen(ob: unknown, dayOnly?: boolean): string;
+  parts(ob: unknown, ctx: unknown): any;
+  typeBandHtml(opts: unknown): string;
+  syncTypeBand(root: Element, value: unknown): void;
   TRASH_SVG: string;
   typePillHtml(...args: any[]): any;
   typeBlockHtml(sentiment: unknown, asFilter?: boolean): string;
