@@ -776,12 +776,7 @@ window.Grader = (function () {
       : sortStudents(getStudents(cid) || [], 'lastName').map(function (s) {
           return s.id;
         });
-    var lists = {
-      tograde: /** @type {string[]} */ ([]),
-      toreturn: /** @type {string[]} */ ([]),
-      returned: /** @type {string[]} */ ([]),
-      notin: /** @type {string[]} */ ([]),
-    };
+    /** @type {Record<string, string[]>} */ var lists = { tograde: [], toreturn: [], returned: [], notin: [] };
     ids.forEach(function (sid) {
       var k = workStateOf(cid, aid, sid);
       if (k) lists[k].push(sid);
