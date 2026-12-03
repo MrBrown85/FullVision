@@ -1,3 +1,4 @@
+// @ts-check
 /* report-blocks.js — Report block renderers (extracted from page-reports.js) */
 window.ReportBlocks = (function () {
   'use strict';
@@ -50,7 +51,9 @@ window.ReportBlocks = (function () {
 
   /** { termId: 'term-2', termLabel: 'Nov Report Card' } from the term picker. */
   function reportContext() {
-    const sel = typeof document !== 'undefined' ? document.getElementById('report-period') : null;
+    const sel = /** @type {HTMLSelectElement | null} */ (
+      typeof document !== 'undefined' ? document.getElementById('report-period') : null
+    );
     const opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
     return { termId: termIdFromPeriod(sel && sel.value), termLabel: opt ? opt.text : '' };
   }
@@ -222,8 +225,8 @@ window.ReportBlocks = (function () {
     if (!a || !b) return '';
     const da = parseLocalDate(a);
     const db = parseLocalDate(b);
-    const short = { month: 'short', day: 'numeric' };
-    const long = { month: 'short', day: 'numeric', year: 'numeric' };
+    const short = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric' });
+    const long = /** @type {Intl.DateTimeFormatOptions} */ ({ month: 'short', day: 'numeric', year: 'numeric' });
     const first = da.toLocaleDateString('en-CA', da.getFullYear() === db.getFullYear() ? short : long);
     return first + ' \u2013 ' + db.toLocaleDateString('en-CA', long);
   }
@@ -247,12 +250,13 @@ window.ReportBlocks = (function () {
     const titleParts = [school, course.name, block, period].filter(Boolean);
     let dates = term && options.dates !== false ? _formatDateRange(term.starts_on, term.ends_on) : '';
     if (dates && term.label && term.label !== period) dates = esc(term.label) + ' \u00B7 ' + dates;
-    const meta = [
-      dates ? ['Term', dates] : null,
-      teacher && options.teacher !== false ? ['Teacher', esc(teacher)] : null,
-      student.studentNumber && options.studentNumber !== false ? ['Student No.', esc(student.studentNumber)] : null,
-    ]
-      .filter(Boolean)
+    const meta = /** @type {string[][]} */ (
+      [
+        dates ? ['Term', dates] : null,
+        teacher && options.teacher !== false ? ['Teacher', esc(teacher)] : null,
+        student.studentNumber && options.studentNumber !== false ? ['Student No.', esc(student.studentNumber)] : null,
+      ].filter(Boolean)
+    )
       .map(([k, v]) => `<span class="report-header-k">${k}</span><span>${v}</span>`)
       .join('');
 
@@ -634,15 +638,17 @@ window.ReportBlocks = (function () {
           }
           evidenceMap[s.assessmentId].push(s.score);
         });
-        const evidence = pieceOrder
-          .map(aId => {
-            const a = assessments.find(x => x.id === aId);
-            if (!a) return null;
-            const avg = evidenceMap[aId].reduce((s, x) => s + x, 0) / evidenceMap[aId].length;
-            const ar = roundLevel(avg);
-            return { title: a.title, r: ar, label: PROF_LABELS[ar] || '?' };
-          })
-          .filter(Boolean);
+        const evidence = /** @type {{ title: string, r: number, label: string }[]} */ (
+          pieceOrder
+            .map(aId => {
+              const a = assessments.find(x => x.id === aId);
+              if (!a) return null;
+              const avg = evidenceMap[aId].reduce((s, x) => s + x, 0) / evidenceMap[aId].length;
+              const ar = roundLevel(avg);
+              return { title: a.title, r: ar, label: PROF_LABELS[ar] || '?' };
+            })
+            .filter(Boolean)
+        );
         html += `<div class="report-outcome-row">
         <div class="report-outcome-info">
           <div class="report-outcome-label">${esc(tag.label || tag.text)}</div>`;
@@ -1058,6 +1064,7 @@ window.ReportBlocks = (function () {
      render; they are kept until the current task ends (scores can't change
      inside it). The key holds the set of scores in use, so a level read
      from returned grades is never given to a report on all work. */
+  /** @type {Object<string, any> | null} */
   let _passCache = null;
   function _pass(key, make) {
     key = ReportScores.setInUse() + '#' + key;
@@ -1416,10 +1423,11 @@ window.ReportBlocks = (function () {
      teacher's name. A teacher's text is escaped; today's own text prints
      as it always has (it is the file's own, and escaping it would change
      an & or an apostrophe in today's output). */
-  const _LEARNING_GROUPS = () => [
-    ['Learning Dispositions', LEARNING_DIMS],
-    ['Relational & Identity', RELATIONAL_DIMS],
-  ];
+  const _LEARNING_GROUPS = () =>
+    /** @type {[string, string[]][]} */ ([
+      ['Learning Dispositions', LEARNING_DIMS],
+      ['Relational & Identity', RELATIONAL_DIMS],
+    ]);
   const WORDING = {
     'student-reflection-learning': () => ({
       title: 'How I See Myself as a Learner',
@@ -1472,12 +1480,13 @@ window.ReportBlocks = (function () {
     return WORDING[blockId] ? WORDING[blockId]() : null;
   }
   // Every string of today's wording: these print as they always have.
+  /** @type {Set<string> | null} */
   let _ownText = null;
   function _say(s) {
     if (!_ownText) {
       _ownText = new Set();
       const add = v => {
-        if (typeof v === 'string') _ownText.add(v);
+        if (typeof v === 'string') /** @type {Set<string>} */ (_ownText).add(v);
         else if (Array.isArray(v)) v.forEach(add);
         else if (v && typeof v === 'object') Object.keys(v).forEach(k => add(v[k]));
       };
@@ -1562,6 +1571,7 @@ window.ReportBlocks = (function () {
      with no statement under it yet (a blank statement) prints alone. */
   function _ratedRows(items, scale) {
     let rows = '';
+    /** @type {string | null} */
     let group = null;
     items.forEach((it, i) => {
       const item = typeof it === 'string' ? { label: it } : it || {};
@@ -2219,8 +2229,15 @@ window.ReportBlocks = (function () {
     const item = (k, v, strong) =>
       `<div class="report-self-item"><div class="report-self-k">${k}</div><div${strong ? ' class="report-self-goal"' : ''}>${esc(v)}</div></div>`;
     const quote = t => '“' + t.replace(/^[“"]|[”"]$/g, '') + '”';
-    if (options.strength !== false && profile.about && profile.about.goodAt && profile.about.goodAt.v) {
-      left.push(item("What I'm good at as a learner", quote(_voiceText(profile.about.goodAt.v))));
+    if (
+      options.strength !== false &&
+      profile.about &&
+      profile.about.goodAt &&
+      /** @type {{ v?: any }} */ (profile.about.goodAt).v
+    ) {
+      left.push(
+        item("What I'm good at as a learner", quote(_voiceText(/** @type {{ v?: any }} */ (profile.about.goodAt).v))),
+      );
       sources.push('About Me');
     }
     if (options.core !== false) {
