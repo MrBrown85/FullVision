@@ -88,3 +88,71 @@ test('groups are made only from the students chosen, and a drag says where they 
   await expect(page.locator('.collab-moved')).toHaveCount(0);
   await expect(page.locator('[data-collab-drop="0"]')).toContainText(name.slice(2));
 });
+
+/* Switching class from the sidebar: Choose Students, pairs and groups list
+   the new class's students, not the class the page opened with (a
+   teacher's report, Dec 3). */
+async function addHistory12(page) {
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await page.waitForFunction(() => getAssessments('sci8').length > 0);
+  return page.evaluate(() => {
+    const c = createCourse({ name: 'History 12', block: 'B' });
+    saveStudents(
+      c.id,
+      ['Zed Alpha', 'Yara Beta', 'Xavi Gamma', 'Wren Delta'].map((n, i) => ({
+        id: 'h12-' + i,
+        firstName: n.split(' ')[0],
+        lastName: n.split(' ')[1],
+        enrollmentStatus: 'active',
+      })),
+    );
+    return c.id;
+  });
+}
+
+test('after a class switch the form lists the new class, in Choose Students and in groups', async ({ page }) => {
+  const cid = await addHistory12(page);
+  await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
+  await page.locator('#gb-course-select').selectOption(cid);
+  await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
+  await expect(page.locator('#af-students-summary')).toHaveText('All 4 Students');
+  await page.locator('#af-choose-students').click();
+  await expect(page.locator('.collab-choose-name')).toHaveText(['Zed Alpha', 'Yara Beta', 'Wren Delta', 'Xavi Gamma']);
+  await page.locator('.collab-panel [data-action="toggleChooseStudents"]').click();
+  await page.locator('.af-collab-btn[data-collab="group"]').click();
+  await page.locator('[data-action="collabRandomGroups"]').click();
+  await expect(page.locator('.collab-group-member')).toHaveCount(4);
+  await expect(page.locator('.collab-stepper-info')).toContainText('4 students');
+});
+
+test('a New form open through a class switch starts again for the new class', async ({ page }) => {
+  const cid = await addHistory12(page);
+  await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
+  await page.locator('.af-collab-btn[data-collab="group"]').click();
+  await page.locator('[data-action="collabRandomGroups"]').click();
+  await expect(page.locator('.collab-group-member')).toHaveCount(27);
+  await page.locator('#gb-course-select').selectOption(cid);
+  await expect(page.locator('#af-title')).toBeVisible();
+  await expect(page.locator('#af-students-summary')).toHaveText('All 4 Students');
+  await expect(page.locator('.collab-group-member')).toHaveCount(0);
+  await expect(page.locator('.af-collab-btn[data-collab="individual"]')).toHaveClass(/active/);
+});
+
+test('an Edit form closes on a class switch: its assessment is in the last class', async ({ page }) => {
+  const cid = await addHistory12(page);
+  const aid = await page.evaluate(() => getAssessments('sci8')[0].id);
+  await page.evaluate(id => window.Router.navigate('/assignments?course=sci8&edit=' + id), aid);
+  await expect(page.locator('#af-title')).toBeVisible();
+  await page.locator('#gb-course-select').selectOption(cid);
+  await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);
+  await expect(page.locator('#af-title')).toHaveCount(0);
+});

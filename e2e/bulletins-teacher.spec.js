@@ -461,3 +461,23 @@ test('a bulletin that was not posted comes back: into an empty box, or offered u
   await expect(page.locator('#bulletin-words')).toHaveValue('Words that were refused.');
   await expect(line).toHaveCount(0);
 });
+
+/* A half-written bulletin stays with its class through a class switch: the
+   next class's composer does not open with it (Dec 3). */
+test('a draft stays with its class: switching class does not carry it over', async ({ page }) => {
+  await open(page);
+  const cid = await page.evaluate(() => {
+    const c = createCourse({ name: 'History 12', block: 'B' });
+    setStudentPageSwitch(c.id, true);
+    return c.id;
+  });
+  await page.goto('/bulletins');
+  await write(page, 'Science 8 only: bring goggles.');
+  await page.locator('#gb-course-select').selectOption(cid);
+  await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);
+  await page.locator('.bulletin-bar-open').click();
+  await expect(page.locator('#bulletin-words')).toHaveValue('');
+  await page.locator('#gb-course-select').selectOption('sci8');
+  await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe('sci8');
+  await expect(page.locator('#bulletin-words')).toHaveValue('Science 8 only: bring goggles.');
+});

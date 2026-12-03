@@ -1,7 +1,7 @@
 // @ts-check
 /* bulletins-format.js — the words and the focus keepers of Bulletins that
    have no page of their own: day headings, times, the kind label, the header's
-   notes, and putting keyboard focus back after a redraw. Moved out of
+   notes, a file's title, and putting keyboard focus back after a redraw. Moved out of
    page-bulletins.js unchanged; the Bulletins page and the Dashboard's tile
    (dash-bulletins.js) both read it. */
 /** @type {any} */ (window).BulletinsFormat = (function () {
@@ -106,6 +106,16 @@
       else text = paused + ' Not Counted (Page Paused)';
     }
     return { noCard: meta.no_card > 0 ? meta.no_card + ' Have No Card Yet' : '', paused: text };
+  }
+
+  /** A file's name as students see it: without its ending, cleaned up. @param {string} name @param {boolean} isPdf */
+  function fileTitle(name, isPdf) {
+    var t = String(name || '')
+      .replace(/\.[A-Za-z0-9]{1,5}$/, '')
+      .replace(/[_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return (t || (isPdf ? 'PDF' : 'Photo')).slice(0, BULLETIN_NAME_MAX);
   }
 
   /* ── Keeping focus across a redraw ───────────────────────────── */
@@ -230,6 +240,7 @@
     timeLabel: timeLabel,
     kindLabel: kindLabel,
     headerNotes: headerNotes,
+    fileTitle: fileTitle,
     focusSpec: _focusSpec,
     controlOf: _controlOf,
     applyFocus: _applyFocus,
