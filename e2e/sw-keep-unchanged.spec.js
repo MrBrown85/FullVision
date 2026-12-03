@@ -85,11 +85,18 @@ async function update(page, name, changed, options) {
   await page.goto(server.origin + '/favicon.svg');
   // Listen before the release: the browser's own look for sw.js after the
   // page load may find it, and start the install, before the test asks.
+  // When a release is tried again after its install failed, the server is
+  // still serving it, so that look can start the install before the page is
+  // listening (on GitHub's slower runners it did, and the test saw no
+  // update): an install already under way is the one to watch.
   await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
-    window.__fvFound = new Promise(r =>
-      reg.addEventListener('updatefound', () => r((window.__fvInstalling = reg.installing)), { once: true }),
-    );
+    window.__fvInstalling = reg.installing;
+    window.__fvFound = reg.installing
+      ? Promise.resolve(reg.installing)
+      : new Promise(r =>
+          reg.addEventListener('updatefound', () => r((window.__fvInstalling = reg.installing)), { once: true }),
+        );
   });
   // The log is emptied before the release and not after it: an install may
   // be writing to it from the moment the release is there. The left page's
