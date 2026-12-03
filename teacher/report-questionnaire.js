@@ -1,3 +1,4 @@
+// @ts-check
 /* report-questionnaire.js — the Term Questionnaire's review screen
    (fullvision-generate-plan, PR 11a; the "Review screen" mockup). One
    student at a time: the header with the grade, Work Habits as a radio
@@ -13,7 +14,42 @@ window.ReportQuestionnaire = (function () {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {};
+  /**
+   * @typedef {object} ReportQuestionnaireState
+   * @property {string} _activeCourse
+   * @property {(() => void) | null} _renderReports
+   * @property {(() => void) | null} _onLastStudent
+   * @property {((cid: string, sid: string) => void) | null} _openEditStudent
+   * @property {number} tqStudentIndex
+   * @property {boolean} tqNarrativeDirty
+   * @property {boolean} _notReadyOnly
+   * @property {string} _commentTab
+   * @property {number | null} _saveTimer
+   * @property {{ key: string, f: any } | null} _factsCache
+   * @property {string | null} _tqSid
+   * @property {Object<string, any>} _staleCache
+   * @property {boolean} _hsWired
+   * @property {number | null} _warnTimer
+   * @property {string | null} _iePending
+   * @property {Object<string, any>} _claimCache
+   * @property {{ month: string } | null} _cal
+   * @property {string | null} _calDay
+   * @property {number | null} _alignTimer
+   * @property {boolean} _strictAlign
+   * @property {{ row: any, at: number } | null} _added
+   * @property {number | null} _addedTimer
+   * @property {any} _browse
+   * @property {any} _own
+   * @property {string | null} _lineEdit
+   * @property {boolean} _supportMenu
+   * @property {boolean} _langMenu
+   * @property {any} _shared
+   * @property {any} _drawer
+   * @property {Element | null} _drawerFrom
+   * @property {any} _obsIndex
+   * @property {any} _screen
+   */
+  var pageState = /** @type {ReportQuestionnaireState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
 
   /* The Term Questionnaire's set of scores (teacher/report-scores.js). The
      facts come from CommentBank.facts, which runs in it. The five functions
@@ -34,7 +70,7 @@ window.ReportQuestionnaire = (function () {
   }
 
   /* ── Parent state injection ──────────────────────────────── */
-  pageState._activeCourse = null;
+  pageState._activeCourse = /** @type {string} */ (/** @type {unknown} */ (null)); // set by configure(), called by page-reports.js before any use
   pageState._renderReports = null;
   pageState._onLastStudent = null;
   pageState._openEditStudent = null;
@@ -143,8 +179,9 @@ window.ReportQuestionnaire = (function () {
       .trim();
   }
 
+  /** @returns {HTMLTextAreaElement | null} */
   function _box() {
-    return document.getElementById('tq-narrative');
+    return /** @type {HTMLTextAreaElement | null} */ (document.getElementById('tq-narrative'));
   }
 
   /* Saves the box's text for the class, student and report the box was
@@ -154,7 +191,7 @@ window.ReportQuestionnaire = (function () {
      does). */
   function tqSaveNarrative() {
     var el = _box();
-    clearTimeout(pageState._saveTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._saveTimer));
     if (!el || !el.dataset.sid) return;
     var cid = el.dataset.cid || pageState._activeCourse;
     var sid = el.dataset.sid;
@@ -239,7 +276,7 @@ window.ReportQuestionnaire = (function () {
     pageState.tqNarrativeDirty = true;
     _syncNote();
     _alignSoon();
-    clearTimeout(pageState._saveTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._saveTimer));
     pageState._saveTimer = setTimeout(tqSaveNarrative, 600);
   }
 
@@ -276,11 +313,11 @@ window.ReportQuestionnaire = (function () {
   function tqCopyNarrative() {
     var el = _box();
     var text = el ? el.value : '';
-    var btn = document.getElementById('tq-copy-btn');
+    var btn = /** @type {HTMLElement} */ (document.getElementById('tq-copy-btn'));
     if (!text.trim() || !navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(function () {
       if (!btn) return;
-      var label = btn.querySelector('.qn-copy-label');
+      var label = /** @type {HTMLElement} */ (btn.querySelector('.qn-copy-label'));
       if (!label) return;
       // A green "✓ Copied" pill for a moment (the States mockup).
       label.textContent = 'Copied';
@@ -315,7 +352,7 @@ window.ReportQuestionnaire = (function () {
     // The rows follow the box first, so the bank's suggestions read the
     // comment as approved (plan PR 10), and the claims are checked against
     // today's marks.
-    clearTimeout(pageState._alignTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._alignTimer));
     _alignNow();
     _facts(st, true);
     var blocked = approveBlockers(st);
@@ -338,7 +375,7 @@ window.ReportQuestionnaire = (function () {
       'narrative' in data ? data.narrative : plainComment(rating.narrative || ''),
       data.approvedAt,
     );
-    clearTimeout(pageState._saveTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._saveTimer));
     upsertTermRating(pageState._activeCourse, st.id, termId, data);
     pageState.tqNarrativeDirty = false;
     _noteForBank(st, true);
@@ -588,7 +625,7 @@ window.ReportQuestionnaire = (function () {
   function lastTermIds(cid, sid, termId) {
     var n = Number(String(termId).replace(/\D/g, ''));
     var mine = (getTermRatings(cid) || {})[sid] || {};
-    var best = null;
+    var best = /** @type {{ draftMeta?: any } | null} */ (null);
     var bestN = 0;
     Object.keys(mine).forEach(function (k) {
       if (!/^term-\d+$/.test(k)) return;
@@ -604,7 +641,9 @@ window.ReportQuestionnaire = (function () {
   /* "Oct 28" */
   function _shortDay(iso) {
     var d = new Date(iso);
-    return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (d)))
+      ? ''
+      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
   function _cap(t) {
@@ -712,7 +751,7 @@ window.ReportQuestionnaire = (function () {
       _syncLast(key, _rows[key], next);
     } else return;
     rerender();
-    var b = document.querySelector('#tq-stale button') || _box();
+    var b = /** @type {HTMLElement | null} */ (document.querySelector('#tq-stale button') || _box());
     if (b) b.focus();
   }
 
@@ -872,7 +911,9 @@ window.ReportQuestionnaire = (function () {
     if (pageState._hsWired || typeof document === 'undefined' || !document.addEventListener) return;
     pageState._hsWired = true;
     document.addEventListener('pointerdown', function (e) {
-      var el = e.target && e.target.closest && e.target.closest('.qn-hs');
+      var el = /** @type {HTMLElement | null} */ (
+        e.target && /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('.qn-hs')
+      );
       if (!el || e.button !== 0) return;
       e.preventDefault();
       el.focus();
@@ -912,7 +953,7 @@ window.ReportQuestionnaire = (function () {
   function _sliderKey(el, e) {
     var key = el.dataset.habit;
     var v = Number(el.dataset.value) || 0;
-    var next = null;
+    var next = /** @type {number | null} */ (null);
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(1, v - 1);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = v ? Math.min(HS_STOPS, v + 1) : 1;
     else if (e.key === 'Home') next = 1;
@@ -1152,9 +1193,12 @@ window.ReportQuestionnaire = (function () {
 
   /* The report a term id names, as the report picker shows it. */
   function _reportLabel(termId) {
-    var sel = document.getElementById('report-period');
+    var sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-period'));
     var n = String(termId || '').match(/(\d+)$/);
-    var opt = sel && n ? Array.prototype.find.call(sel.options, o => o.value === 'Report ' + n[1]) : null;
+    var opt =
+      sel && n
+        ? Array.prototype.find.call(sel.options, o => o.value === 'Report ' + /** @type {RegExpMatchArray} */ (n)[1])
+        : null;
     return opt ? opt.text : n ? 'Report ' + n[1] : '';
   }
 
@@ -1363,7 +1407,7 @@ window.ReportQuestionnaire = (function () {
       if (e.target === overlay) tqCloseInfo();
     });
     document.body.appendChild(overlay);
-    var done = overlay.querySelector('[data-action="tqCloseInfo"]');
+    var done = /** @type {HTMLElement | null} */ (overlay.querySelector('[data-action="tqCloseInfo"]'));
     if (done) done.focus();
   }
   /* Tab from the sheet's last control goes to its first, Shift-Tab from
@@ -1469,7 +1513,7 @@ window.ReportQuestionnaire = (function () {
   }
   pageState._warnTimer = null;
   function _syncWarnSoon() {
-    clearTimeout(pageState._warnTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._warnTimer));
     pageState._warnTimer = setTimeout(_syncWarn, 300);
   }
   function _syncWarn() {
@@ -1535,14 +1579,14 @@ window.ReportQuestionnaire = (function () {
       if (e.target === overlay) tqCloseBoth();
     });
     document.body.appendChild(overlay);
-    var done = overlay.querySelector('[data-action="tqCloseBoth"]');
+    var done = /** @type {HTMLElement | null} */ (overlay.querySelector('[data-action="tqCloseBoth"]'));
     if (done) done.focus();
   }
   function tqCloseBoth() {
     var o = document.getElementById(BOTH_ID);
     if (!o) return;
     o.remove();
-    var link = document.querySelector('[data-action="tqShowBoth"]');
+    var link = /** @type {HTMLElement | null} */ (document.querySelector('[data-action="tqShowBoth"]'));
     if (link) link.focus();
   }
 
@@ -1585,7 +1629,7 @@ window.ReportQuestionnaire = (function () {
     if (noMarkedWork(f)) {
       _noDraft[key] = true;
       var line = document.getElementById('tq-nodraft');
-      var hint = document.querySelector('#tq-empty .qn-empty-hint');
+      var hint = /** @type {HTMLElement | null} */ (document.querySelector('#tq-empty .qn-empty-hint'));
       if (line) line.hidden = false;
       if (hint) hint.hidden = true;
       if (!line) rerender();
@@ -1602,7 +1646,7 @@ window.ReportQuestionnaire = (function () {
     // with Undo (Nov 3: such sentences stuck through every Generate).
     // The rows follow the box first, so a sentence just deleted (⌘A,
     // Delete, Generate at once) never comes back.
-    clearTimeout(pageState._alignTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._alignTimer));
     _alignNow();
     var rows = _rowsFor(st, f);
     // The comment being replaced, for the Undo toast.
@@ -2127,13 +2171,15 @@ window.ReportQuestionnaire = (function () {
     var sels = date
       ? ['#tq-deadline-btn']
       : ['#tq-sentences [data-claim-row] .qn-stale-use', '#tq-stale .qn-stale-keep', '#tq-stale .qn-stale-use'];
-    var ctrl = null;
+    var ctrl = /** @type {HTMLElement | null} */ (null);
     sels.some(function (sel) {
-      ctrl = document.querySelector(sel);
+      ctrl = /** @type {HTMLElement | null} */ (document.querySelector(sel));
       return !!ctrl;
     });
     if (!ctrl) return;
-    var box = ctrl.closest('.qn-box') || ctrl.closest('[data-claim-row], #tq-stale, .qn-req-row') || ctrl;
+    var box = /** @type {HTMLElement} */ (
+      ctrl.closest('.qn-box') || ctrl.closest('[data-claim-row], #tq-stale, .qn-req-row') || ctrl
+    );
     var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (box.scrollIntoView) box.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     if (ctrl.focus) ctrl.focus({ preventScroll: true });
@@ -2175,7 +2221,9 @@ window.ReportQuestionnaire = (function () {
   /* "January 26" for a YYYY-MM-DD. */
   function _longDay(iso) {
     var d = parseLocalDate(iso);
-    return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (d)))
+      ? ''
+      : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   }
 
   pageState._cal = null; // { month: 'YYYY-MM' } while the calendar is open
@@ -2244,10 +2292,11 @@ window.ReportQuestionnaire = (function () {
     _syncRequired();
     // The focus stays in the calendar: the picked day, else the first that
     // can be picked, else the calendar itself.
-    var on =
+    var on = /** @type {HTMLElement | null} */ (
       document.querySelector('#tq-cal .qn-cal-day.on') ||
-      document.querySelector('#tq-cal .qn-cal-day:not([disabled])') ||
-      document.getElementById('tq-cal');
+        document.querySelector('#tq-cal .qn-cal-day:not([disabled])') ||
+        document.getElementById('tq-cal')
+    );
     pageState._calDay = (on && on.dataset && on.dataset.date) || picked || range.min;
     if (on) on.focus();
   }
@@ -3100,7 +3149,7 @@ window.ReportQuestionnaire = (function () {
       // One that fits the student today first, then one on the comment's
       // own path (IE or not), then the first in the bank.
       var read = null;
-      var b = null;
+      var b = /** @type {{ id: string } | null} */ (null);
       var rank = -1;
       var ie = ctx._path === 'ie';
       COMMENT_BANK.sentences.forEach(function (x) {
@@ -3186,7 +3235,9 @@ window.ReportQuestionnaire = (function () {
       String(el.dataset.sid) === String(student.id) &&
       (!el.dataset.cid || el.dataset.cid === String(pageState._activeCourse)) &&
       (!el.dataset.term || el.dataset.term === getTermId());
-    return !!shown && (pageState.tqNarrativeDirty || _sameSentences(el.value, text));
+    return (
+      !!shown && (pageState.tqNarrativeDirty || _sameSentences(/** @type {HTMLTextAreaElement} */ (el).value, text))
+    );
   }
   /* Before an action on the rows: rows built from an older comment are
      dropped and the screen is drawn again from the saved one, and the
@@ -3346,7 +3397,7 @@ window.ReportQuestionnaire = (function () {
     if (stored && stored.subj) cands.unshift(stored);
     var best = null;
     var bestN = -1;
-    var cur = null;
+    var cur = /** @type {number | null} */ (null);
     cands.forEach(function (p) {
       if (_samePronouns(p, now) || (best && _samePronouns(p, best))) return;
       var extra = _pronounWords(p).filter(function (w) {
@@ -3355,7 +3406,7 @@ window.ReportQuestionnaire = (function () {
       if (!_holdsWord(plain, extra)) return;
       if (cur == null) cur = _bankRowCount(plain, _bankContext(pageState._activeCourse, student, f));
       var n = _bankRowCount(plain, _pronounContext(student, f, p));
-      if (n > cur && n > bestN) {
+      if (n > /** @type {number} */ (cur) && n > bestN) {
         best = p;
         bestN = n;
       }
@@ -3724,7 +3775,7 @@ window.ReportQuestionnaire = (function () {
      a row changed. */
   pageState._alignTimer = null;
   function _alignSoon() {
-    clearTimeout(pageState._alignTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._alignTimer));
     pageState._alignTimer = setTimeout(_alignNow, 300);
   }
   pageState._strictAlign = false;
@@ -3849,7 +3900,7 @@ window.ReportQuestionnaire = (function () {
     box.value = box.value.slice(0, at) + next + box.value.slice(at + orig.length);
     box.dispatchEvent(new Event('input', { bubbles: true }));
     _fitBox();
-    clearTimeout(pageState._alignTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._alignTimer));
     _alignNow();
   }
 
@@ -3916,9 +3967,11 @@ window.ReportQuestionnaire = (function () {
   // html-safe: the query, part labels and counts esc()'d or numbers
   function _searchElsewhereHtml(b, ctx, used, cid, student) {
     var opts = { fits: false, q: b.q, usage: _usage(cid, student), inUse: used };
-    var here = PARTS.find(function (p) {
-      return p.id === b.part;
-    });
+    var here = /** @type {(typeof PARTS)[number]} */ (
+      PARTS.find(function (p) {
+        return p.id === b.part;
+      })
+    );
     var btn = function (part, label, n) {
       return `<button type="button" class="qn-card-link qn-browse-elsewhere-btn" data-action="tqSentences" data-do="searchIn" data-part="${esc(part)}" title="Shows every ${esc(label)} sentence that matches.">${esc(label)} (${n})</button>`;
     };
@@ -4148,13 +4201,13 @@ window.ReportQuestionnaire = (function () {
      stays). */
   function _markAdded(st, row) {
     pageState._added = { row: row, at: Date.now() };
-    clearTimeout(pageState._addedTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._addedTimer));
     pageState._addedTimer = setTimeout(function () {
       pageState._added = null;
       if (typeof document === 'undefined' || !document.querySelectorAll) return;
       document.querySelectorAll('#tq-sentences .qn-srow.added').forEach(function (el) {
         el.classList.remove('added');
-        var tip = el.querySelector('.qn-req-text');
+        var tip = /** @type {HTMLElement | null} */ (el.querySelector('.qn-req-text'));
         if (tip) tip.title = tip.title.replace(/ · added just now$/, '');
       });
       _syncMarks();
@@ -4354,7 +4407,7 @@ window.ReportQuestionnaire = (function () {
     });
     var out = [];
     for (var i = 0; i < rows.length; i++) {
-      var hit = null;
+      var hit = /** @type {{ end: number, w: any } | null} */ (null);
       var text = '';
       for (var j = i; j < rows.length && j < i + 6 && !hit && !rows[i].words; j++) {
         if (rows[j].words || rows[j].classLine || (rows[j].edited && !isTyped(rows[j]))) break;
@@ -4508,21 +4561,23 @@ window.ReportQuestionnaire = (function () {
     var box = pane && pane.getBoundingClientRect ? pane.getBoundingClientRect() : null;
     var top = (box ? Math.max(0, box.top) : 0) + 12;
     var bottom = (box ? Math.min(window.innerHeight, box.bottom) : window.innerHeight) - 12;
-    document.querySelectorAll('.wc .qn-menu, .wc .qn-cal').forEach(function (m) {
-      if (!m.getBoundingClientRect || !m.parentElement) return;
-      m.classList.remove('up');
-      m.style.maxHeight = '';
-      m.style.overflowY = '';
-      var r = m.getBoundingClientRect();
-      if (r.bottom <= bottom) return;
-      var row = m.parentElement.getBoundingClientRect();
-      if (r.height <= row.top - top) {
-        m.classList.add('up');
-        return;
-      }
-      m.style.maxHeight = Math.max(160, bottom - r.top) + 'px';
-      m.style.overflowY = 'auto';
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.wc .qn-menu, .wc .qn-cal')).forEach(
+      function (m) {
+        if (!m.getBoundingClientRect || !m.parentElement) return;
+        m.classList.remove('up');
+        m.style.maxHeight = '';
+        m.style.overflowY = '';
+        var r = m.getBoundingClientRect();
+        if (r.bottom <= bottom) return;
+        var row = m.parentElement.getBoundingClientRect();
+        if (r.height <= row.top - top) {
+          m.classList.add('up');
+          return;
+        }
+        m.style.maxHeight = Math.max(160, bottom - r.top) + 'px';
+        m.style.overflowY = 'auto';
+      },
+    );
   }
 
   /* ── Browse Sentences ────────────────────────────────────── */
@@ -4862,7 +4917,7 @@ window.ReportQuestionnaire = (function () {
           : CommentBank.classSettings(pageState._activeCourse).closing
             ? 1
             : 0;
-      list = { fit: n, total: n };
+      list = /** @type {typeof list} */ ({ fit: n, total: n });
     }
     var opt = function (fits, label, n) {
       return `<button type="button" class="seg-btn" id="${fits ? 'tq-browse-fits' : 'tq-browse-all'}" aria-pressed="${b.fits === fits}" data-action="tqSentences" data-do="fits" data-fits="${fits ? '1' : '0'}" title="${fits ? 'Shows only sentences that fit ' + esc(first) + '.' : 'Shows every sentence for this part.'}">${label} · ${n}</button>`;
@@ -4930,7 +4985,10 @@ window.ReportQuestionnaire = (function () {
     });
     // The bottom edge drags the list taller or shorter.
     overlay.addEventListener('pointerdown', function (e) {
-      var h = e.target && e.target.closest && e.target.closest('#tq-browse-handle');
+      var h =
+        e.target &&
+        /** @type {Element} */ (e.target).closest &&
+        /** @type {Element} */ (e.target).closest('#tq-browse-handle');
       var list = document.getElementById('tq-browse-list');
       if (!h || !list) return;
       e.preventDefault();
@@ -5341,9 +5399,11 @@ window.ReportQuestionnaire = (function () {
      `when`, the facts it needs, its group and step); a case with no
      sentence yet, or one with no condition, binds to the part alone. */
   function _ownCaseBind(part, id, ctx) {
-    var p = PARTS.find(function (x) {
-      return x.id === part;
-    });
+    var p = /** @type {(typeof PARTS)[number]} */ (
+      PARTS.find(function (x) {
+        return x.id === part;
+      })
+    );
     var step = _ownStep(part);
     if (!p || !step) return null;
     var m = /^cell:(\w+):([1-4])$/.exec(id || '');
@@ -5362,7 +5422,10 @@ window.ReportQuestionnaire = (function () {
     var ok = COMMENT_BANK.sentences.filter(function (x) {
       var st = CommentBank.stepOf(x);
       return (
-        !x.mine && p.steps.indexOf(st) >= 0 && PersonalBank.stepAllowed(st) && browseCase(part, x).indexOf(id) >= 0
+        !x.mine &&
+        p.steps.indexOf(/** @type {string} */ (st)) >= 0 &&
+        PersonalBank.stepAllowed(st) &&
+        browseCase(part, x).indexOf(/** @type {string} */ (id)) >= 0
       );
     });
     var one = ok.filter(function (x) {
@@ -5439,7 +5502,7 @@ window.ReportQuestionnaire = (function () {
     var f = _facts(st);
     var ctx = _bankContext(pageState._activeCourse, st, f);
     var bind = _ownBind(st, ctx);
-    if (!bind.row && !bind.step) return null;
+    if (!(/** @type {{ row?: any, step?: string }} */ (bind).row) && !bind.step) return null;
     return PersonalBank.compose(pageState._own.text, bind, ctx, f, st, { others: _othersOf(st) });
   }
   /* What the box shows under the line: the sentence as it will be saved,
@@ -5535,7 +5598,7 @@ window.ReportQuestionnaire = (function () {
      cursor. */
   function _ownSync(st) {
     var out = document.getElementById('tq-own-out');
-    var save = document.getElementById('tq-own-save');
+    var save = /** @type {HTMLButtonElement | null} */ (document.getElementById('tq-own-save'));
     if (pageState._own && pageState._own.where === 'gap') {
       if (save) save.disabled = !pageState._own.text.trim();
       return;
@@ -5554,7 +5617,7 @@ window.ReportQuestionnaire = (function () {
     if (el) el.focus();
   }
   function _ownFocus() {
-    var input = document.getElementById('tq-own-input');
+    var input = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('tq-own-input'));
     if (!input) return;
     input.focus();
     var n = input.value.length;
@@ -5754,11 +5817,11 @@ window.ReportQuestionnaire = (function () {
     btn.dataset.row = String(r);
   }
   function _wireSelAdd() {
-    var el = _box();
+    var el = /** @type {(HTMLTextAreaElement & { _selAdd?: boolean }) | null} */ (_box());
     if (!el || el._selAdd) return;
     el._selAdd = true;
     ['select', 'keyup', 'mouseup'].forEach(function (ev) {
-      el.addEventListener(ev, _syncSelAdd);
+      /** @type {HTMLTextAreaElement} */ (el).addEventListener(ev, _syncSelAdd);
     });
     var btn = document.getElementById('tq-sel-add');
     // The button keeps the box's selection: no blur on its mousedown.
@@ -6025,7 +6088,7 @@ window.ReportQuestionnaire = (function () {
 
   /* The text in a line's box. */
   function _lineValue(which) {
-    var el = document.getElementById('tq-line-' + which);
+    var el = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('tq-line-' + which));
     return el ? String(el.value || '').trim() : '';
   }
 
@@ -6545,14 +6608,14 @@ window.ReportQuestionnaire = (function () {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    var cp = root.querySelector('.qno-checkpoint');
-    root.querySelectorAll('.qno-item').forEach(function (item) {
+    var cp = /** @type {HTMLElement | null} */ (root.querySelector('.qno-checkpoint'));
+    /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.qno-item')).forEach(function (item) {
       var id = item.getAttribute('data-obid');
       item.hidden = !v.shown[id];
       if (cp && v.cp === id) item.insertBefore(cp, item.firstChild);
     });
     if (cp) cp.hidden = !v.cp;
-    root.querySelectorAll('.qno-group').forEach(function (g) {
+    /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('.qno-group')).forEach(function (g) {
       var n = v.months[g.getAttribute('data-month')] || 0;
       g.hidden = !n;
       var c = g.querySelector('.obs-feed-date-count');
@@ -6560,7 +6623,7 @@ window.ReportQuestionnaire = (function () {
     });
     var showing = document.getElementById('tq-obs-showing');
     if (showing) showing.textContent = _showingText(v);
-    var none = root.querySelector('.qno-nomatch');
+    var none = /** @type {HTMLElement | null} */ (root.querySelector('.qno-nomatch'));
     if (none) none.hidden = v.n > 0;
     _measureObs();
   }
@@ -6578,7 +6641,7 @@ window.ReportQuestionnaire = (function () {
       if (open) card.classList.add('qno-clamp');
       var long = text.scrollHeight > text.clientHeight + 1;
       if (open) card.classList.remove('qno-clamp');
-      var btn = card.querySelector('.qno-more');
+      var btn = /** @type {HTMLButtonElement | null} */ (card.querySelector('.qno-more'));
       if (!long) {
         if (btn) btn.remove();
         return;
@@ -6588,7 +6651,7 @@ window.ReportQuestionnaire = (function () {
         btn.type = 'button';
         btn.className = 'qn-card-link qno-more';
         btn.setAttribute('data-action', 'tqObsMore');
-        btn.setAttribute('data-obid', card.getAttribute('data-obid'));
+        btn.setAttribute('data-obid', /** @type {string} */ (card.getAttribute('data-obid')));
         text.insertAdjacentElement('afterend', btn);
       }
       btn.textContent = open ? 'Show Less' : 'Show More';
@@ -6604,7 +6667,7 @@ window.ReportQuestionnaire = (function () {
   }
   /* Brings a row into view under its month heading. */
   function _scrollToOb(obid) {
-    var list = document.getElementById('tq-obs-list');
+    var list = /** @type {HTMLElement} */ (document.getElementById('tq-obs-list'));
     var el = _obRow(obid);
     if (!el || !el.getBoundingClientRect) return;
     list.scrollTop += el.getBoundingClientRect().top - list.getBoundingClientRect().top - 90;
@@ -6633,7 +6696,9 @@ window.ReportQuestionnaire = (function () {
     el.outerHTML = _drawerHtml(pageState._activeCourse, st, _facts(st));
     _fitDrawer();
     _measureObs();
-    var target = focusSel ? document.querySelector('#' + DRAWER_ID + ' ' + focusSel) : null;
+    var target = /** @type {HTMLElement | null} */ (
+      focusSel ? document.querySelector('#' + DRAWER_ID + ' ' + focusSel) : null
+    );
     if (target && target.focus) target.focus();
   }
 
@@ -6675,7 +6740,7 @@ window.ReportQuestionnaire = (function () {
     _redrawDrawer();
     _scrollToOb(obid);
     var row = _obRow(obid);
-    var card = row && row.querySelector('.obs-card');
+    var card = /** @type {HTMLElement | null} */ (row && row.querySelector('.obs-card'));
     if (card && card.focus) card.focus({ preventScroll: true });
   }
   /* The drawer's strip: one type, or All. */
@@ -6695,7 +6760,7 @@ window.ReportQuestionnaire = (function () {
     if (!pageState._drawer || pageState._drawer.kind !== 'obs') return;
     pageState._drawer.filter = 'all';
     pageState._drawer.q = '';
-    var box = document.getElementById('tq-obs-search');
+    var box = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('tq-obs-search'));
     if (box) box.value = '';
     _syncObsList();
   }
@@ -6706,7 +6771,7 @@ window.ReportQuestionnaire = (function () {
     if (open) pageState._drawer.expanded[obid] = true;
     else delete pageState._drawer.expanded[obid];
     var row = _obRow(obid);
-    var card = row && row.querySelector('.obs-card');
+    var card = /** @type {HTMLElement | null} */ (row && row.querySelector('.obs-card'));
     if (!card) return;
     card.classList.toggle('qno-open', open);
     card.classList.toggle('qno-clamp', !open);
@@ -6720,7 +6785,7 @@ window.ReportQuestionnaire = (function () {
     if (!pageState._drawer) return;
     pageState._drawer = null;
     _redrawDrawer();
-    var from = pageState._drawerFrom;
+    var from = /** @type {HTMLElement | null} */ (pageState._drawerFrom);
     pageState._drawerFrom = null;
     if (from && from.isConnected && from.focus) from.focus();
   }
@@ -6989,7 +7054,7 @@ window.ReportQuestionnaire = (function () {
     bankById: _bankById,
     applyEdit: _applyEdit,
     alignNow: function (strict) {
-      clearTimeout(pageState._alignTimer);
+      clearTimeout(/** @type {number | undefined} */ (pageState._alignTimer));
       pageState._strictAlign = !!strict;
       _alignNow();
       pageState._strictAlign = false;

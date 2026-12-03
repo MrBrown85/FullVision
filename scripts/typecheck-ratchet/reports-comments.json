@@ -8,7 +8,6 @@
     "teacher/report-one-comment.js",
     "teacher/report-one-page.js",
     "teacher/report-one-panel.js",
-    "teacher/report-questionnaire.js",
     "teacher/report-sheets.js"
   ]
 }
