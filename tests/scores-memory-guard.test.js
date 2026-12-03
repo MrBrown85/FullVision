@@ -69,8 +69,11 @@ const ALLOWED = {
     how: 'saves',
     why: 'the Note for the Report, saved with _safeLSSet',
   },
-  'shared/data.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
-  'shared/data.js: _setCompletionMarkOne': { how: 'saves', why: 'Complete/Incomplete cleared: saved with saveScores' },
+  'shared/data-scoring.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
+  'shared/data-scoring.js: _setCompletionMarkOne': {
+    how: 'saves',
+    why: 'Complete/Incomplete cleared: saved with saveScores',
+  },
   'shared/data.js: _applyIdRekeysToScores': {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
