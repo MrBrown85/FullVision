@@ -1,3 +1,4 @@
+// @ts-check
 /* Student questionnaires: a class's forms, from the server or, in Demo
    Mode, this device (docs/STUDENT-VOICE-PLAN.md, PR 5).
 
@@ -386,7 +387,9 @@ var Questionnaires = (function () {
     var d = today || _todayIso();
     var fmt = function (iso) {
       var t = new Date(iso + 'T12:00:00');
-      return isNaN(/** @type {number} */ (/** @type {unknown} */ (t))) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
+        ? iso
+        : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
     };
     if (!q || !q.is_on) return { state: 'off', text: 'Off' };
     if (q.closes_on && q.closes_on < d) return { state: 'closed', text: 'Closed ' + fmt(q.closes_on) };

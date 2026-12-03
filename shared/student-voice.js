@@ -1,3 +1,4 @@
+// @ts-check
 /* What a student has told their teacher through questionnaires
    (docs/STUDENT-VOICE-PLAN.md, PR 8): About Me, the reporting-period
    reflections and the Goal Check-Ins, read for the Learner Profile.
@@ -221,7 +222,14 @@ var StudentVoice = (function () {
   function _checkin(entry) {
     if (!entry) return null;
     var items = entry.items;
-    var out = { at: entry.at, status: /** @type {StudentVoiceItem | null} */ (null), next: /** @type {StudentVoiceItem | null} */ (null), core: /** @type {StudentVoiceItem | null} */ (null), coreGoal: /** @type {StudentVoiceItem | null} */ (null), coreStep: /** @type {StudentVoiceItem | null} */ (null) };
+    var out = {
+      at: entry.at,
+      status: /** @type {StudentVoiceItem | null} */ (null),
+      next: /** @type {StudentVoiceItem | null} */ (null),
+      core: /** @type {StudentVoiceItem | null} */ (null),
+      coreGoal: /** @type {StudentVoiceItem | null} */ (null),
+      coreStep: /** @type {StudentVoiceItem | null} */ (null),
+    };
     for (var i = 0; i < items.length; i++) {
       var k = items[i].q.kind;
       if (k === 'goal_status') {
@@ -310,7 +318,9 @@ var StudentVoice = (function () {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
     if (!m) return String(iso || '');
     var t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t))) ? String(iso) : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
+      ? String(iso)
+      : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   function _str(x) {

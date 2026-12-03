@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-overview.js — Dashboard overview rendering helpers */
 window.DashOverview = (function () {
   'use strict';

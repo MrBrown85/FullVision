@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/sign-in.js — what the two sign-in screens share.
  *
  * login.html (desktop) and teacher-mobile/index.html (phone) each draw their own

@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-realiser.js — the realiser (plan PR 9, "Sentence grammar"). Every
    Generate draft passes through it after selection and before verify
    (teacher/comment-bank.js); it fills a bank template's slots by the

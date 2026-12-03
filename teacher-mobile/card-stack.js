@@ -1,3 +1,4 @@
+// @ts-check
 /* card-stack.js — Swipeable card deck with touch gestures
    Renders a stack of 3 visible cards with depth. Swipe left/right to advance.
    Used by Students tab (browse) and reusable elsewhere. */

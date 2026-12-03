@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/reporting-term-presets.js — Surrey secondary schools' reporting
    periods, offered as one-click presets in Class Settings
    (docs/DECISIONS.md, "Reporting periods"). Grandview Heights is the default.
@@ -207,7 +208,10 @@ function reportingTermReportNames(terms) {
   var match = reportingTermsSchoolMatch(terms);
   if (!match) return null;
   return terms.map(function (t) {
-    return /** @type {{ school: { terms: { report?: string }[] } }} */ (match).school.terms[Number(t.ordinal) - 1].report || '';
+    return (
+      /** @type {{ school: { terms: { report?: string }[] } }} */ (match).school.terms[Number(t.ordinal) - 1].report ||
+      ''
+    );
   });
 }
 

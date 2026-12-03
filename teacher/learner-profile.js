@@ -1,3 +1,4 @@
+// @ts-check
 /* The student-voice parts of the Learner Profile (docs/STUDENT-VOICE-PLAN.md,
    PR 8; canvas screen 9d): the ID card and private note, About Me, the
    student's own goals, and Reflections. Pure: a StudentVoice.profile()
@@ -34,7 +35,9 @@ var LearnerProfile = (function () {
   function day(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t))) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(/** @type {number} */ (/** @type {unknown} */ (t)))
+      ? ''
+      : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   function text(v) {

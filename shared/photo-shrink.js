@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/photo-shrink.js — every photo is made smaller before it uploads
  *
  * One path for every upload: a student's phone camera, a file chosen on a

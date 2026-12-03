@@ -1,3 +1,4 @@
+// @ts-check
 /* student-view.js — what one student sees on their page
    (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
 
@@ -564,7 +565,12 @@ window.StudentView = (function () {
     var rows = piece.rubric ? piece.rubric.rows : piece.competencies;
     var before = (piece.rubric ? previous.criteria : previous.tags) || {};
     // An Overall level alone stands under the first competency, as the page shows it.
-    if (!piece.rubric && !Object.keys(before).length && /** @type {number} */ (num(previous.value)) > 0 && tagIds.length) {
+    if (
+      !piece.rubric &&
+      !Object.keys(before).length &&
+      /** @type {number} */ (num(previous.value)) > 0 &&
+      tagIds.length
+    ) {
       before = {};
       before[tagIds[0]] = { value: previous.value, modifier: previous.modifier };
     }
@@ -1027,7 +1033,11 @@ window.StudentView = (function () {
     var source = work.filter(function (p) {
       return p.id === from;
     })[0];
-    return { pieceId: /** @type {{ id: string }} */ (next).id, text: text(lp.plan).trim(), fromTitle: source ? source.title : '' };
+    return {
+      pieceId: /** @type {{ id: string }} */ (next).id,
+      text: text(lp.plan).trim(),
+      fromTitle: source ? source.title : '',
+    };
   }
 
   /* The `feedback` reply for one student from the teacher's cache, in the

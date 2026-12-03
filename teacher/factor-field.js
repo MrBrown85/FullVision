@@ -1,3 +1,4 @@
+// @ts-check
 /* The assessment form's Factor (2026-11-06): a stepper, [−][ 2.3 ][+], and
    the share bar under the scoring that shows what the Factor means.
 

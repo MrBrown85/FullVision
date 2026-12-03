@@ -1,3 +1,4 @@
+// @ts-check
 /* students-list.js — Mobile students list rendering helpers */
 window.MStudentsList = (function () {
   'use strict';

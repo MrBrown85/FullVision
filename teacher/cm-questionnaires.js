@@ -1,3 +1,4 @@
+// @ts-check
 /* Class Settings → Reflect tab (docs/STUDENT-VOICE-PLAN.md, PR 5;
    docs/plans/reflect-plan.md, board 1). Code names keep "questionnaire".
 
@@ -886,7 +887,8 @@ var CmQuestionnaires = (function () {
         return true;
       case 'sqSaveDates': {
         if (!q) return true;
-        var closes = /** @type {{ value?: string }} */ (document.getElementById('sq-closes-' + qid) || {}).value || null;
+        var closes =
+          /** @type {{ value?: string }} */ (document.getElementById('sq-closes-' + qid) || {}).value || null;
         // Kept as typed, so a refusal doesn't wipe it.
         _dates[qid] = { closes: closes || '' };
         if (closes && closes < _today()) {

@@ -1,3 +1,4 @@
+// @ts-check
 /* What a competency's level means, in three lines, for the hovers and taps
    that show it (Nov 2 mockup, approved): the level with its descriptor, what
    Proficient means as the competency's I Can statements, and the next step

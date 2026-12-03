@@ -1,3 +1,4 @@
+// @ts-check
 /* competency-evidence.js — The evidence drawer on a student page competency
    card (docs/DECISIONS.md, "Observations (2026-10-18)", Mockup G).
 

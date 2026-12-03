@@ -1,3 +1,4 @@
+// @ts-check
 /* obs-card.js — One observation card, as the Observations page and the
    student page's Evidence panel show it.
 

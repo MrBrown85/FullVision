@@ -1,3 +1,4 @@
+// @ts-check
 /* Class Settings → Student Page tab (docs/plans/student-page-build-plan.md,
    S1; board "Teacher: Class Settings, Student Page").
 
@@ -672,7 +673,12 @@ var CmStudentPage = (function () {
   }
 
   function _openPreview(cid, el) {
-    if (!cid || /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true || typeof PreviewStudent === 'undefined') return;
+    if (
+      !cid ||
+      /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true ||
+      typeof PreviewStudent === 'undefined'
+    )
+      return;
     var box = el && el.closest ? el.closest('.sp-preview') : null;
     var select = box ? box.querySelector('#sp-preview-student') : null;
     var sid = (select && select.value) || _previewFor[cid];
@@ -707,7 +713,8 @@ var CmStudentPage = (function () {
   // Settings asks this on every draw, on this tab or another.
   function followPreview(cid) {
     if (typeof PreviewStudent !== 'undefined' && PreviewStudent.isOpen()) {
-      if (isShown(cid) && /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true) PreviewStudent.refresh(cid);
+      if (isShown(cid) && /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true)
+        PreviewStudent.refresh(cid);
       else PreviewStudent.close();
     }
   }
@@ -772,12 +779,22 @@ var CmStudentPage = (function () {
     // The Students list's ticks, bar and side panel (teacher/student-page-students.js).
     if (/^spStudent/.test(action)) {
       var at2 = _cid(el);
-      if (typeof StudentPageStudents === 'undefined' || !at2 || /** @type {CmStudentPageSettings} */ (_settings(at2)).student_page !== true) return false;
+      if (
+        typeof StudentPageStudents === 'undefined' ||
+        !at2 ||
+        /** @type {CmStudentPageSettings} */ (_settings(at2)).student_page !== true
+      )
+        return false;
       return StudentPageStudents.handleAction(action, el);
     }
     if (/^spCards/.test(action)) {
       var cid = _cid(el);
-      if (typeof StudentCards === 'undefined' || !cid || /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true) return false;
+      if (
+        typeof StudentCards === 'undefined' ||
+        !cid ||
+        /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true
+      )
+        return false;
       return StudentCards.handleAction(action, el);
     }
     if (action === 'spPreview') {
@@ -796,12 +813,22 @@ var CmStudentPage = (function () {
   function handleChange(el) {
     if (el && el.dataset && /^spStudent/.test(el.dataset.actionChange || '')) {
       var at = _cid(el);
-      if (typeof StudentPageStudents === 'undefined' || !at || /** @type {CmStudentPageSettings} */ (_settings(at)).student_page !== true) return false;
+      if (
+        typeof StudentPageStudents === 'undefined' ||
+        !at ||
+        /** @type {CmStudentPageSettings} */ (_settings(at)).student_page !== true
+      )
+        return false;
       return StudentPageStudents.handleChange(el);
     }
     if (el && el.dataset && /^spCards/.test(el.dataset.actionChange || '')) {
       var cid = _cid(el);
-      if (typeof StudentCards === 'undefined' || !cid || /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true) return false;
+      if (
+        typeof StudentCards === 'undefined' ||
+        !cid ||
+        /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page !== true
+      )
+        return false;
       return StudentCards.handleChange(el);
     }
     if (el && el.dataset && el.dataset.actionChange === 'spPreviewStudent') {

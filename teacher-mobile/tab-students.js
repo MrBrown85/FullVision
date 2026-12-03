@@ -1,3 +1,4 @@
+// @ts-check
 /* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
 
 window.MStudents = (function () {
@@ -34,7 +35,8 @@ window.MStudents = (function () {
   }
 
   /* ── Init card stack after DOM render ─────────────────────── */
-  /** @type {{ goTo: Function, destroy: Function, refresh: Function, getCurrentIndex: Function } | null} */ var _stackInstance = null;
+  /** @type {{ goTo: Function, destroy: Function, refresh: Function, getCurrentIndex: Function } | null} */ var _stackInstance =
+    null;
 
   function initCardStack(cid) {
     destroyCardStack();
@@ -182,14 +184,16 @@ window.MStudents = (function () {
   function filterList(query) {
     var q = (query || '').toLowerCase().trim();
     var matches = 0;
-    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#m-student-list .m-cell')).forEach(function (cell) {
-      // The shown name, then every name the student goes by (data-search).
-      var name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
-      var names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
-      var match = names.indexOf(q) >= 0;
-      if (match) matches++;
-      cell.style.display = match ? '' : 'none';
-    });
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#m-student-list .m-cell')).forEach(
+      function (cell) {
+        // The shown name, then every name the student goes by (data-search).
+        var name = (cell.querySelector('.m-cell-title') || {}).textContent || '';
+        var names = (name + ' ' + (cell.getAttribute('data-search') || '')).toLowerCase();
+        var match = names.indexOf(q) >= 0;
+        if (match) matches++;
+        cell.style.display = match ? '' : 'none';
+      },
+    );
     _showNoMatch(q && !matches ? (query || '').trim() : '');
   }
 

@@ -1,3 +1,4 @@
+// @ts-check
 /* The student's page for one class on the student page (S4-F1): the view
    from shared/student-view.js, drawn by s/page-view.js.
 

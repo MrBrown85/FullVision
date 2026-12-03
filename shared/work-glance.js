@@ -1,3 +1,4 @@
+// @ts-check
 /* work-glance.js — See the Work's glance: the student's first pages by the button. Moved from shared/work-wall.js
    on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. WorkWall hands
    over what this file uses through configure(). It loads before work-wall.js. */
@@ -134,7 +135,10 @@
       function (e) {
         var btn = _glanceBtn(e);
         if (!btn) {
-          var card = /** @type {Element} */ (e.target) && /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('.assess-card.open') : null;
+          var card =
+            /** @type {Element} */ (e.target) && /** @type {Element} */ (e.target).closest
+              ? /** @type {Element} */ (e.target).closest('.assess-card.open')
+              : null;
           if (card) _glanceWarm(card);
           return _glance && _glanceHide();
         }

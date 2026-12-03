@@ -1,3 +1,4 @@
+// @ts-check
 /* drafts-before-print.js — asked before a family or a student is handed
    paper with grades on it (student page build plan, S2-F1).
 
@@ -195,7 +196,9 @@ window.DraftsBeforePrint = (function () {
     };
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay) return finish('cancel');
-      var b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('[data-choice]') : null);
+      var b = /** @type {HTMLElement | null} */ (
+        /** @type {Element} */ (e.target).closest ? /** @type {Element} */ (e.target).closest('[data-choice]') : null
+      );
       if (b) finish(b.dataset.choice);
     });
     document.addEventListener('keydown', onKey, true);

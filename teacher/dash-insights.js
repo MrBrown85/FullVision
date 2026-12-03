@@ -1,3 +1,4 @@
+// @ts-check
 /* dash-insights.js — the dashboard's class insights: the students at one
    proficiency on a competency (the pop-up), Missing and Late, and the
    student grid. */

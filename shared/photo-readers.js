@@ -1,3 +1,4 @@
+// @ts-check
 /* shared/photo-readers.js — what reads a file the browser cannot draw itself
  *
  * shared/photo-shrink.js takes its PDF reader as a seam (openPdf). This file

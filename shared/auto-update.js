@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Quiet updates for a tab left open for days.
  *

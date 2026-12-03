@@ -1,3 +1,4 @@
+// @ts-check
 /* comment-lint.js — the vocabulary lint (plan PR 9), as the app runs it.
    tests/comment-bank-lint.test.js runs it over every word Generate can
    write (the bank, the skill table, the support checklist, the engine's

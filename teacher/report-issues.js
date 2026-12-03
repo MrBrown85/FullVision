@@ -1,3 +1,4 @@
+// @ts-check
 /* report-issues.js — Issued reports: a fixed copy of every report at the
    moment it went home. Reprints use the copy, not later scores, and
    "changed since the last issue" compares each student's sheets with it.
@@ -360,7 +361,12 @@ window.ReportIssues = (function () {
     if (!entry || !entry.issuedAt) return '';
     var d = new Date(entry.issuedAt);
     var ref = now ? new Date(now) : new Date();
-    /** @type {Intl.DateTimeFormatOptions} */ var opts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+    /** @type {Intl.DateTimeFormatOptions} */ var opts = {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    };
     if (d.getFullYear() !== ref.getFullYear()) opts.year = 'numeric';
     return 'Printed ' + d.toLocaleString('en-CA', opts);
   }

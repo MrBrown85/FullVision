@@ -1,3 +1,4 @@
+// @ts-check
 /* grade-photos.js — the student's work on the phone's grading card.
 
    The speed grader (teacher-mobile/tab-grade.js) asks this file what to draw

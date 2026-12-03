@@ -1,3 +1,4 @@
+// @ts-check
 /* The loading screen: the hopping FullVision logo with a new line under it
    every couple of seconds. One copy for the desktop (teacher/app.html), the
    phone (teacher-mobile/index.html) and the student page (s/student.js).

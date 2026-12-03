@@ -1,3 +1,4 @@
+// @ts-check
 /* grade-state.js — the Draft and Returned rule.
  *
  * Every grade is Draft or Returned
@@ -552,13 +553,15 @@ window.GradeState = (function () {
       (getAssessments(cid) || []).find(function (a) {
         return a && a.id === aid;
       }) || null;
-    var units = /** @type {{ linked: string[] }[]} */ (groupGradingUnits(
-      cid,
-      piece,
-      sortStudents(getStudents(cid), 'lastName').map(function (s) {
-        return s.id;
-      }),
-    ));
+    var units = /** @type {{ linked: string[] }[]} */ (
+      groupGradingUnits(
+        cid,
+        piece,
+        sortStudents(getStudents(cid), 'lastName').map(function (s) {
+          return s.id;
+        }),
+      )
+    );
     if (!units) return sids;
     var out = sids.slice();
     sids.forEach(function (sid) {
