@@ -466,7 +466,7 @@
       var pic = w.pics[key];
       if (pic) {
         // The pane was drawn again: a picture already fetched goes back in.
-        if (pic.url && img.getAttribute('src') !== pic.url) img.src = pic.url;
+        if (pic.url) GraderView.showPage(surface, img, pic.url, pic.loaded, pic);
         return;
       }
       pic = w.pics[key] = { url: null, release: null };
@@ -481,7 +481,7 @@
         pic.release = res.release;
         Array.prototype.forEach.call(g.overlay.querySelectorAll('.grader-work-surface'), function (el) {
           var shown = el.dataset.fileId === String(file.id) && el.querySelector('.grader-work-img');
-          if (shown) shown.src = res.url;
+          if (shown) GraderView.showPage(el, shown, res.url, false, pic);
         });
       });
     });

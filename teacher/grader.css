@@ -844,6 +844,14 @@ button.grader-chip {
   height: 100%;
   -webkit-user-drag: none;
 }
+/* Until the picture has loaded the page is a plain grey box: the <img> is
+   hidden so no broken-picture icon or alt text shows (_showPage). */
+.grader-work-surface:not(.is-loaded) {
+  background: var(--surface-2);
+}
+.grader-work-surface:not(.is-loaded) .grader-work-img {
+  visibility: hidden;
+}
 /* A zoom, a fit or a turn glides, as One Report's zoom does; a resize or a
    new student does not (GraderView puts the class on for the change only). */
 @media (prefers-reduced-motion: no-preference) {
