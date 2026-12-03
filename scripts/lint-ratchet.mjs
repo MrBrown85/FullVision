@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 // To add a file: `npm run lint:ratchet` after adding it here must pass.
 export const NO_UNDEF_FILES = [
   'shared/data-report-notes.js',
+  'shared/data-scoring.js',
   'shared/data.js',
   'shared/data-assessments.js',
   'shared/data-categories.js',

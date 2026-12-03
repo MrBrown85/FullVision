@@ -1,5 +1,5 @@
 {
-  "lines": 9374,
+  "lines": 8751,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -26,7 +26,6 @@
     "_persistScoreToCanonical": 98,
     "_rekey": 179,
     "_subscribeCourseSyncCursor": 78,
-    "_syncGroupFrom": 62,
     "_upsertScoreOne": 51,
     "_v2GradebookToCache": 116,
     "getReturnedScores": 92,
