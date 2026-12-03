@@ -10,13 +10,12 @@
    This slice (B1) only shows: nothing is changed here yet. A click on a bar
    opens the assessment's form, as Open does in Bulk Edit.
 
-   The way in and out is the toolbar's (assign-toolbar.js), as Bulk Edit's
-   is: Calendar in the ⋯ menu, Back to List where Done Editing sits; both
-   carry data-acal, which _onClick answers. PageAssignments asks on() while
+   The way in and out is the toolbar's Assess | Calendar | Bulk Edit
+   (assign-views.js), as Bulk Edit's is. PageAssignments asks on() while
    it draws and puts html() in #main (assign-form-tips.js); init adds
    listen()'s listeners. Open, the calendar takes the student list's room
    (data-hides-student-list, teacher/student-list-keep.css, as Bulk Edit
-   does) and Back to List gives it back as it was.
+   does), and Assess gives it back as it was.
 
    Kept on the device: whether the calendar is open (fv-assign-calendar, as
    Bulk Edit keeps fv-assign-view) and the modules hidden in each class
@@ -38,11 +37,6 @@
         return /** @type {any} */ (LINE_ICONS)[k] || '';
       },
     });
-  });
-  Object.defineProperty(ICONS, 'back', {
-    get: function () {
-      return /** @type {any} */ (LINE_ICONS).earlier || '';
-    },
   });
 
   var _on = _read(VIEW_KEY) === '1';

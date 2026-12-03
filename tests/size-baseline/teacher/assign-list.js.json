@@ -1,9 +1,9 @@
 {
-  "lines": 1136,
+  "lines": 1134,
   "functions": {
     "_bulkHtml": 81,
     "_filtersHtml": 70,
-    "_onClick": 68,
+    "_onClick": 65,
     "html": 206,
     "html > forEach callback 5": 130
   }

@@ -149,7 +149,11 @@ const SCREENS = [
     'New Assessment',
     async page => {
       await page.goto('/assignments');
-      await page.getByRole('button', { name: '+ New Assessment' }).first().click();
+      // "+ New", named New Assessment, beside the view button (assign-views.js); "+ New Assessment" beside the switch.
+      await page
+        .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+        .first()
+        .click();
     },
   ],
   [

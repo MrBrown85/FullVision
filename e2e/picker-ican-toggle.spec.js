@@ -13,7 +13,10 @@ test('the I Can toggle shows the statements without ticking the competency', asy
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   // The I Can toggles are on the List view's rows, in Choose Competencies.
   await openCompPicker(page);
   await page.locator('.af-comp-view [data-view="list"]').click();

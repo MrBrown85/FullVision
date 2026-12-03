@@ -121,7 +121,11 @@ const surfaces = {
     },
     cases: {
       'a dialog (New Assessment)': {
-        open: page => page.locator('button', { hasText: 'New Assessment' }).first().click(),
+        open: page =>
+          page
+            .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+            .first()
+            .click(),
         shown: '#af-title',
         usable: async page => {
           await page.fill('#af-title', 'Lab Quiz');

@@ -1534,12 +1534,31 @@ export async function openToolbarMenu(page, which) {
 }
 export async function toolbarItem(page, which, action) {
   const menu = await openToolbarMenu(page, which);
-  // An action's name, or a selector of its own (Bulk Edit is [data-alv-view="list"]).
+  // An action's name, or a selector of its own.
   return menu.locator(action.startsWith('[') ? action : '[data-action="' + action + '"]');
 }
 /** Opens a menu and clicks one of its items by its action. */
 export async function clickToolbarItem(page, which, action) {
   await (await toolbarItem(page, which, action)).click();
+}
+
+/* The Assignments page's views (teacher/assign-views.js): 'assess', 'calendar' or 'bulk', from the switch, or from
+   the view button's menu where the switch does not fit. */
+export async function openView(page, view) {
+  await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').first().waitFor();
+  const tab = page.locator('.assess-toolbar .atb-views [data-aview="' + view + '"]');
+  if (await tab.count()) return tab.click();
+  await page.locator('.assess-toolbar .atb-view-btn').click();
+  await page.locator('.atb-view-wrap .assess-menu [data-aview="' + view + '"]').click();
+}
+/** The view the switch, or the view button's menu, marks as shown: 'assess', 'calendar' or 'bulk'. */
+export function chosenView(page) {
+  return page.evaluate(() => {
+    const on = document.querySelector(
+      '.assess-toolbar .atb-views [aria-selected="true"], .assess-toolbar .atb-view-wrap [aria-checked="true"]',
+    );
+    return on ? on.dataset.aview : null;
+  });
 }
 
 /* Signed in, saveRubrics re-keys the rubrics it was given in place: a new

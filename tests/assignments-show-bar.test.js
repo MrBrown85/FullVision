@@ -318,3 +318,96 @@ describe('Show: To Return', () => {
     expect(pressed()).toEqual(['all']);
   });
 });
+
+/* Show is Assess's alone (Colin, Dec 2 2026: "it doesn't really serve a purpose on those two views. keep it on
+   only for list view"; docs/decisions/2026-12-02-assignments-views-switch.md). */
+describe('Show in Calendar and Bulk Edit', () => {
+  const rows = () => Array.from(document.querySelectorAll('#main tr[data-alv-row]')).map(tr => tr.dataset.alvRow);
+  const go = view => click(document.querySelector('.assess-toolbar [data-aview="' + view + '"]'));
+  const assessView = () => {
+    AssignList.setView(false);
+    AssignCalendar.setOn(false);
+  };
+  beforeEach(assessView);
+  afterEach(assessView);
+
+  for (const [name, view, root] of [
+    ['Bulk Edit', 'bulk', '.alv-page'],
+    ['the Calendar', 'calendar', '.acal-page'],
+  ]) {
+    it(`${name} draws no bar and filters nothing; what was pressed is pressed again in Assess`, () => {
+      openAssignments(() => seed(), CID, {});
+      click(bar('tograde'));
+      expect(cards().sort()).toEqual([LAB, TALK].sort());
+      go(view);
+      expect(document.querySelector(root)).not.toBeNull();
+      expect(document.querySelector('.atb-show, .atb-show-slot *')).toBeNull();
+      expect(AssignShow.here()).toBe(false);
+      if (view === 'bulk') expect(rows().sort()).toEqual([LAB, TALK, QUIZ].sort());
+      go('assess');
+      expect(AssignShow.here()).toBe(true);
+      expect(pressed()).toEqual(['tograde']);
+      expect(cards().sort()).toEqual([LAB, TALK].sort());
+    });
+  }
+
+  it('To Return pressed lists every row in Bulk Edit, and is pressed again in Assess', () => {
+    openAssignments(() => seed(), CID, {});
+    click(bar('toreturn'));
+    expect(cards()).toEqual([LAB]);
+    go('bulk');
+    expect(rows().sort()).toEqual([LAB, TALK, QUIZ].sort());
+    go('assess');
+    expect(pressed()).toEqual(['toreturn']);
+    expect(cards()).toEqual([LAB]);
+  });
+
+  it('a draft returned elsewhere while in Bulk Edit draws no bar there', () => {
+    openAssignments(() => seed(), CID, {});
+    go('bulk');
+    AssignShow.syncReturn(CID, { holds: true, total: 3, pressed: false });
+    expect(document.querySelector('.atb-show')).toBeNull();
+    // Its list is Assess's own: as Assess draws it, whatever view shows.
+    expect(AssignShow.barHtml(CID, { holds: true, total: 1, pressed: false })).toBe('');
+    expect(AssignShow.assessBarHtml(CID, { holds: true, total: 1, pressed: false })).toContain('data-show="toreturn"');
+  });
+
+  for (const [name, keep] of [
+    ['Bulk Edit', () => AssignList.setView(true)],
+    ['the Calendar', () => AssignCalendar.setOn(true)],
+  ]) {
+    it(`the dashboard's To Grade link opens Assess with To Grade on, though ${name} was left open`, () => {
+      openAssignments(
+        () => {
+          seed();
+          keep();
+        },
+        CID,
+        { show: 'tograde' },
+      );
+      expect(AssignList.on()).toBe(false);
+      expect(AssignCalendar.on()).toBe(false);
+      expect(localStorage.getItem('fv-assign-view')).toBeNull();
+      expect(localStorage.getItem('fv-assign-calendar')).toBeNull();
+      expect(pressed()).toEqual(['tograde']);
+      expect(cards().sort()).toEqual([LAB, TALK].sort());
+      expect(document.querySelector('.assess-toolbar [data-aview="assess"]').getAttribute('aria-selected')).toBe(
+        'true',
+      );
+    });
+  }
+
+  it('without a named mode the page opens in the view it was left in', () => {
+    openAssignments(
+      () => {
+        seed();
+        AssignList.setView(true);
+      },
+      CID,
+      {},
+    );
+    expect(AssignList.on()).toBe(true);
+    expect(document.querySelector('#main .alv-page')).not.toBeNull();
+    AssignList.setView(false);
+  });
+});

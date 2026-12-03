@@ -13,11 +13,14 @@ async function openList(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await expect(page.locator('button', { hasText: 'New Assessment' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(\+ )?New Assessment$/ }).first()).toBeVisible();
 }
 async function openNew(page) {
   await openList(page);
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 const RED = 'rgb(211, 47, 47)';

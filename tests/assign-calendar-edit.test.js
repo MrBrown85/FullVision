@@ -134,7 +134,7 @@ beforeEach(async () => {
   AssignCalendar.setOn(false);
   openAssignments(seed, CID);
   await settled();
-  click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+  click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
 });
 afterEach(() => {
   closePages();

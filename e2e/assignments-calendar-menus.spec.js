@@ -7,7 +7,7 @@
  * (tests/assign-calendar-menus.test.js).
  */
 import { test, expect } from '@playwright/test';
-import { clickToolbarItem } from './helpers.js';
+import { openView } from './helpers.js';
 
 test.use({ viewport: { width: 1366, height: 640 } });
 
@@ -23,7 +23,7 @@ async function demo(page) {
     return !!cid && getAssessments(cid).length > 0;
   });
   await page.goto('/assignments');
-  await clickToolbarItem(page, 'more', '[data-acal="open"]');
+  await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
 }
 const inside = loc =>

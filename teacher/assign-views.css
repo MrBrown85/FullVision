@@ -1,0 +1,47 @@
+/* ── The Assignments views where the switch does not fit (assign-views.js) ──
+   One grey button naming the view: its icon, its name, ▾. The three names
+   share one place, two out of sight, so the button keeps one width as the
+   view changes. Its menu opens from the button's left edge. The switch
+   itself is a plain .seg (teacher/styles.css, beside Show). */
+.assess-toolbar .atb-view-btn {
+  gap: var(--space-2);
+}
+.atb-view-lab {
+  display: inline-grid;
+}
+/* Narrower still, where the name takes Assess to two rows: the icon and ▾
+   alone; the name stays the button's accessible name and its title. */
+.atb-view-icon .atb-view-lab {
+  display: none;
+}
+.atb-view-lab > span {
+  grid-area: 1 / 1;
+}
+.atb-view-lab > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.atb-view-wrap {
+  display: flex;
+  flex-shrink: 0;
+}
+.atb-view-wrap .assess-menu,
+.atb-view-wrap .assess-menu.is-left {
+  right: auto;
+  left: 0;
+}
+.atb-view-item[aria-checked='true'] {
+  font-weight: 600;
+}
+.atb-view-tick {
+  display: flex;
+  margin-left: auto;
+  padding-left: var(--space-3);
+}
+
+/* Beside the switch, Search can be squeezed below its 300 px. The chip row's
+   -8 px margins (styles.css) then left it narrower than its own gaps, so a
+   first chip gave Search 8 px and moved Show. Kept at its leading item's
+   8 px, a chip row costs the bar what no chip row does. */
+.assess-toolbar .atb-chips {
+  min-width: 8px;
+}

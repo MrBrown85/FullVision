@@ -16,7 +16,10 @@ async function openForm(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 
@@ -53,7 +56,10 @@ test('DIBELS counts toward no grade', async ({ page }) => {
     saveCourses(COURSES);
     window.Router.navigate('/assignments?course=sci8');
   });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.locator('.af-scoremode-btn[data-mode="dibels"]').click();
   await expect(page.locator('#af-counts-toward')).toHaveText('Counts toward no grade.');
 });

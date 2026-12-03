@@ -463,7 +463,7 @@ const moreItems = () =>
   Array.from(document.querySelectorAll('.atb-more-wrap .assess-menu-item')).map(b => b.textContent.trim());
 // The page is drawn: its toolbar's ⋯ menu is there.
 const settled = () => vi.waitFor(() => expect(document.querySelector('.atb-more-wrap')).not.toBeNull());
-const openCalendar = () => click(document.querySelector('.atb-more-wrap [data-acal="open"]'));
+const openCalendar = () => click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
 
 beforeEach(() => {
   wasDemo = window.isDemoMode;
@@ -492,28 +492,60 @@ describe('the way in and out', () => {
     expect(document.querySelector('#main .acal-page')).not.toBeNull();
   });
 
-  it('Calendar with its icon beside Bulk Edit; Back to List where Done Editing sits; back to the cards', async () => {
+  it('Calendar in the views beside Assess and Bulk Edit; Assess goes back to the cards; nothing in ⋯', async () => {
     openAssignments(seedWith(FLAG), CID);
     await settled();
-    expect(moreItems()).toEqual(['Expand All', 'Bulk Edit', 'Calendar', 'Rubrics']);
-    const item = document.querySelector('.atb-more-wrap [data-acal="open"]');
-    expect(item.firstElementChild.tagName.toLowerCase()).toBe('svg');
+    const tabs = () =>
+      Array.from(document.querySelectorAll('.assess-toolbar .atb-views [role="tab"]')).map(b => [
+        b.textContent,
+        b.getAttribute('aria-selected'),
+      ]);
+    expect(tabs()).toEqual([
+      ['Assess', 'true'],
+      ['Calendar', 'false'],
+      ['Bulk Edit', 'false'],
+    ]);
+    // ⋯ holds no way to another view.
+    expect(moreItems()).toEqual(['Expand All', 'Rubrics']);
     openCalendar();
     expect(AssignCalendar.on()).toBe(true);
     expect(document.querySelector('#main .acal-page')).not.toBeNull();
     expect(document.querySelector('#main .assess-card')).toBeNull();
-    const back = document.querySelector('.atb-end > [data-acal="close"]');
-    expect(back.textContent).toBe('Back to List');
-    expect(back.firstElementChild.tagName.toLowerCase()).toBe('svg');
+    expect(tabs()).toEqual([
+      ['Assess', 'false'],
+      ['Calendar', 'true'],
+      ['Bulk Edit', 'false'],
+    ]);
+    // No Back to List, no Done Editing: the switch is the way out.
+    expect(document.querySelector('.assess-toolbar [data-acal], .assess-toolbar [data-alv-view]')).toBeNull();
     expect(moreItems()).toEqual(['Rubrics']);
     // The rest of the top bar is as it was.
     expect(document.querySelector('.atb-new [data-action="showNewForm"]').textContent).toBe('+ New Assessment');
     expect(document.querySelector('.atb-search')).not.toBeNull();
-    click(back);
+    click(document.querySelector('.assess-toolbar [data-aview="assess"]'));
     expect(AssignCalendar.on()).toBe(false);
+    expect(localStorage.getItem('fv-assign-calendar')).toBeNull();
     expect(document.querySelector('#main .acal-page')).toBeNull();
     expect(document.querySelectorAll('#main .assess-card').length).toBe(4);
-    expect(document.querySelector('.atb-end > [data-acal="close"]')).toBeNull();
+    expect(tabs()[0]).toEqual(['Assess', 'true']);
+  });
+
+  it('from the calendar straight to Bulk Edit, and back: one view at a time, each kept on the device', async () => {
+    openAssignments(seedWith(FLAG), CID);
+    await settled();
+    openCalendar();
+    click(document.querySelector('.assess-toolbar [data-aview="bulk"]'));
+    expect(AssignCalendar.on()).toBe(false);
+    expect(AssignList.on()).toBe(true);
+    expect(localStorage.getItem('fv-assign-calendar')).toBeNull();
+    expect(localStorage.getItem('fv-assign-view')).toBe('list');
+    expect(document.querySelector('#main .alv-page')).not.toBeNull();
+    openCalendar();
+    expect(AssignList.on()).toBe(false);
+    expect(AssignCalendar.on()).toBe(true);
+    expect(localStorage.getItem('fv-assign-view')).toBeNull();
+    expect(localStorage.getItem('fv-assign-calendar')).toBe('1');
+    expect(document.querySelector('#main .acal-page')).not.toBeNull();
   });
 });
 
