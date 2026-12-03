@@ -344,7 +344,7 @@ var StudentData = (function () {
 
   /* One returned grade as the score entries calc.js reads. Called only by
      calc.js's readers, so constants.js is in by then. */
-  function entriesFrom(a, grade) {
+  function entriesFrom(a, grade, p) {
     function entry(tagId, value, modifier) {
       // Dated as shared/data.js dates a loaded score (_scoreEntryFromCanonical): the piece's
       // date, or today in the class's time zone for a piece with none. calc.js weighs a
@@ -354,7 +354,7 @@ var StudentData = (function () {
         assessmentId: a.id,
         tagId: tagId,
         score: value,
-        date: a.date || LEARNING_READERS.courseToday(page.course.id),
+        date: a.date || LEARNING_READERS.courseToday(p.course.id),
         note: grade.comment,
       };
       var mod = normalizeScoreMod(value, modifier);
@@ -363,7 +363,7 @@ var StudentData = (function () {
     }
     if (isPointsScored(a)) return grade.value == null ? [] : [entry(scoreTagIds(a)[0], grade.value)];
     var rubric = a.rubricId
-      ? page.rubrics.filter(function (r) {
+      ? p.rubrics.filter(function (r) {
           return r.id === a.rubricId;
         })[0]
       : null;
@@ -377,13 +377,15 @@ var StudentData = (function () {
 
   function entries() {
     if (byStudent) return byStudent;
+    var p = page;
+    if (!p) return {};
     var list = [];
-    page.assessments.forEach(function (a) {
-      var grade = page.grades[a.id];
-      if (grade) Array.prototype.push.apply(list, entriesFrom(a, grade));
+    p.assessments.forEach(function (a) {
+      var grade = p.grades[a.id];
+      if (grade) Array.prototype.push.apply(list, entriesFrom(a, grade, p));
     });
     byStudent = {};
-    byStudent[page.student.id] = list;
+    byStudent[p.student.id] = list;
     return byStudent;
   }
 
@@ -483,22 +485,23 @@ var StudentData = (function () {
       var own = Object.getOwnPropertyDescriptor(G, name);
       if (own && own.value === LEARNING_READERS[name]) delete G[name];
     });
-    if (!page) return;
-    page.assessments.forEach(function (a) {
-      if (a.status) statuses[page.student.id + ':' + a.id] = a.status;
+    var cur = page;
+    if (!cur) return;
+    cur.assessments.forEach(function (a) {
+      if (a.status) statuses[cur.student.id + ':' + a.id] = a.status;
     });
-    G.COURSES[page.course.id] = {
-      id: page.course.id,
-      name: page.course.name,
-      block: page.course.block,
-      gradingSystem: page.course.gradingSystem,
+    G.COURSES[cur.course.id] = {
+      id: cur.course.id,
+      name: cur.course.name,
+      block: cur.course.block,
+      gradingSystem: cur.course.gradingSystem,
     };
-    if (page.learning) {
-      G.COURSES[page.course.id].calcMethod = page.learning.calcMethod;
-      if (page.learning.decayWeight != null) G.COURSES[page.course.id].decayWeight = page.learning.decayWeight;
-      G.COURSES[page.course.id].timezone = page.learning.timezone;
+    if (cur.learning) {
+      G.COURSES[cur.course.id].calcMethod = cur.learning.calcMethod;
+      if (cur.learning.decayWeight != null) G.COURSES[cur.course.id].decayWeight = cur.learning.decayWeight;
+      G.COURSES[cur.course.id].timezone = cur.learning.timezone;
       // The grade level: unset, calc.js shows a whole % in grades 10 to 12 (getRoundWholePercent).
-      if (page.learning.gradeLevel) G.COURSES[page.course.id].gradeLevel = page.learning.gradeLevel;
+      if (cur.learning.gradeLevel) G.COURSES[cur.course.id].gradeLevel = cur.learning.gradeLevel;
     }
   }
 
@@ -533,14 +536,16 @@ var StudentData = (function () {
       return isThis(cid) ? statuses : {};
     },
     getRubricById: function (cid, rubricId) {
-      if (!isThis(cid)) return undefined;
-      return page.rubrics.filter(function (r) {
+      var p = page && page.course.id === cid ? page : null;
+      if (!p) return undefined;
+      return p.rubrics.filter(function (r) {
         return r.id === rubricId;
       })[0];
     },
     // The class's own Counts As percents and points bands, or the defaults.
     getGradingScale: function (cid) {
-      return (isThis(cid) && page.course.gradingScale) || DEFAULT_GRADING_SCALE;
+      var p = page && page.course.id === cid ? page : null;
+      return (p && p.course.gradingScale) || DEFAULT_GRADING_SCALE;
     },
   };
   Object.keys(READERS).forEach(function (name) {
@@ -553,6 +558,7 @@ var StudentData = (function () {
   function L() {
     return page && page.learning;
   }
+
   // The folders (competency groups) come only through getGroupedSections: calc.js reads no other way to them.
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
      Learning uses (shared/student-view.js), over the class's own sentences
@@ -586,7 +592,8 @@ var StudentData = (function () {
   }
   var CARD_BANK = {
     bankEntry: function (bankId) {
-      var e = L() && L().nextSteps ? L().nextSteps[bankId] : null;
+      var l = L();
+      var e = l && l.nextSteps ? l.nextSteps[bankId] : null;
       return e
         ? {
             key: 'bank.' + bankId,
@@ -600,7 +607,8 @@ var StudentData = (function () {
       var low = null;
       (comps || []).forEach(function (c) {
         if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
-        var e = c.bankId && L() && L().nextSteps ? L().nextSteps[c.bankId] : null;
+        var l = L();
+        var e = c.bankId && l && l.nextSteps ? l.nextSteps[c.bankId] : null;
         if (e && e.sensitive) return;
         if (!low || c.level < low.level) low = c;
       });
@@ -611,20 +619,25 @@ var StudentData = (function () {
   var LEARNING_READERS = {
     CommentBank: CARD_BANK,
     getCourseConfig: function (cid) {
-      return isThis(cid) && L() ? L().config : {};
+      var l = page && page.course.id === cid ? page.learning : null;
+      return l ? l.config : {};
     },
     getAssessments: function (cid) {
-      return isThis(cid) ? page.assessments : [];
+      var p = page && page.course.id === cid ? page : null;
+      return p ? p.assessments : [];
     },
     getSections: function (cid) {
-      return isThis(cid) && L() ? L().sections : [];
+      var l = page && page.course.id === cid ? page.learning : null;
+      return l ? l.sections : [];
     },
     getSubjects: function (cid) {
-      return isThis(cid) && L() ? L().subjects : [];
+      var l = page && page.course.id === cid ? page.learning : null;
+      return l ? l.subjects : [];
     },
     getGroupedSections: function (cid) {
       var byId = {};
-      var groups = (isThis(cid) && L() ? L().groups : []).map(function (g) {
+      var l = page && page.course.id === cid ? page.learning : null;
+      var groups = (l ? l.groups : []).map(function (g) {
         return (byId[g.id] = { group: g, sections: [] });
       });
       var ungrouped = [];
@@ -649,20 +662,23 @@ var StudentData = (function () {
       })[0];
     },
     getCategories: function (cid) {
-      return isThis(cid) && L() ? L().categories : [];
+      var l = page && page.course.id === cid ? page.learning : null;
+      return l ? l.categories : [];
     },
     /* The class's rubrics, for calc.js to count each criterion's level toward
        its competencies (_criterionIndex), as shared/data.js's getRubrics
        does: the ones `page` sends, which are those of the work listed. */
     getRubrics: function (cid) {
-      return isThis(cid) ? page.rubrics : [];
+      var p = page && page.course.id === cid ? page : null;
+      return p ? p.rubrics : [];
     },
     /* The class's reporting terms, as shared/data.js reads them from the
        class's settings: by ordinal, each { ordinal, label, starts_on,
        ends_on }. calc.js asks whether the last has ended (courseHasEnded:
        F under 50% then, IE before). */
     getReportingTerms: function (cid) {
-      var terms = isThis(cid) && L() && Array.isArray(L().config.reportingTerms) ? L().config.reportingTerms : [];
+      var l = page && page.course.id === cid ? page.learning : null;
+      var terms = l && Array.isArray(l.config.reportingTerms) ? l.config.reportingTerms : [];
       return terms
         .filter(function (t) {
           return t && typeof t === 'object';
@@ -698,7 +714,8 @@ var StudentData = (function () {
     },
     // Today in the class's time zone (America/Vancouver unless the class says otherwise), YYYY-MM-DD.
     courseToday: function (cid) {
-      var tz = (isThis(cid) && L() && L().timezone) || 'America/Vancouver';
+      var l = page && page.course.id === cid ? page.learning : null;
+      var tz = (l && l.timezone) || 'America/Vancouver';
       var at = new Date();
       try {
         var parts = new Intl.DateTimeFormat('en-CA', {
@@ -727,7 +744,9 @@ var StudentData = (function () {
     // A teacher's level set by hand on a competency: this student's own, as `page` sends them with My Learning.
     getOverrides: function (cid) {
       var out = {};
-      if (isThis(cid) && L()) out[page.student.id] = L().overrides || {};
+      var p = page && page.course.id === cid ? page : null;
+      var l = page && page.course.id === cid ? page.learning : null;
+      if (p && l) out[p.student.id] = l.overrides || {};
       return out;
     },
   };
