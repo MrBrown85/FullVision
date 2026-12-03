@@ -734,18 +734,18 @@ function _helpPanelHTML() {
 
 /* ── Panel slide motion ───────────────────────────────────────
    The student list and the Help panel slide when the teacher presses their
-   button. The panel slides with transform; the page beside it takes its new
-   width once, as the slide starts (styles.css, "Panel motion"). Nothing
-   slides on a page draw, under reduced motion, or in print. */
+   button, and the page beside them follows their edge frame by frame, in
+   the same motion (styles.css, "Panel motion"). Nothing slides on a page
+   draw, under reduced motion, or in print. */
 const PANEL_SLIDE_MS = 240;
 function _panelMotionOK() {
   if (!window.matchMedia) return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   return !window.matchMedia('print').matches;
 }
-// Runs done() once el's slide settles (its transform, or prop), or after a
-// fallback so it never sticks.
-function _panelOnSettled(el, done, prop) {
+// Runs done() once el's transition of prop settles, or after a fallback so
+// it never sticks.
+function _panelOnSettled(el, prop, done) {
   if (el._fvCancel) el._fvCancel(); // a turn-round replaces the earlier end
   let finished = false;
   const cancel = () => {
@@ -760,12 +760,26 @@ function _panelOnSettled(el, done, prop) {
     done();
   };
   const onEnd = e => {
-    if (e.target === el && e.propertyName === (prop || 'transform')) finish();
+    if (e.target === el && e.propertyName === prop) finish();
   };
   const timer = setTimeout(finish, PANEL_SLIDE_MS + 120);
   el.addEventListener('transitionend', onEnd);
   el._fvSettle = finish;
   el._fvCancel = cancel;
+}
+
+/* Slides the panel in (open) or out from where it stands now; then() runs
+   once it settles. While it slides the row clips the part past the window. */
+function _helpSlide(layout, panel, open, then) {
+  panel.classList.add('help-sliding');
+  layout.classList.add('help-sliding');
+  void panel.offsetWidth;
+  _panelOnSettled(panel, 'margin-right', function () {
+    panel.classList.remove('help-sliding');
+    layout.classList.remove('help-sliding');
+    if (then) then();
+  });
+  panel.classList.toggle('help-out', !open);
 }
 
 /* Draws or removes the panel to match _helpOpen, and refreshes the list
@@ -782,44 +796,30 @@ function _helpSync(animate) {
       panel.remove();
       return;
     }
-    // Slide shut, then leave the page. The page beside it grows at once.
-    panel.classList.add('help-sliding');
-    void panel.offsetWidth;
-    _panelOnSettled(panel, function () {
+    // Slide shut, the page taking the room as it goes, then leave the page.
+    _helpSlide(layout, panel, false, function () {
       if (!_helpOpen) panel.remove();
     });
-    panel.classList.add('help-closing');
     return;
   }
   var fresh = !panel;
-  if (panel && panel.classList.contains('help-closing')) {
+  if (panel && panel.classList.contains('help-out')) {
     // Opened again mid-slide: turn round from where it is.
-    if (animate) {
-      _panelOnSettled(panel, function () {
-        panel.classList.remove('help-sliding');
-      });
-      panel.classList.remove('help-closing');
-    } else {
+    if (animate) _helpSlide(layout, panel, true, null);
+    else {
       if (panel._fvSettle) panel._fvSettle();
-      panel.classList.remove('help-closing', 'help-sliding');
+      panel.classList.remove('help-out');
     }
   }
   if (!panel) {
     panel = document.createElement('aside');
     panel.id = 'help-panel';
-    panel.className = 'help-panel';
+    panel.className = animate ? 'help-panel help-out' : 'help-panel'; // out: it slides in from the edge
     panel.setAttribute('aria-labelledby', 'help-title');
     // html-safe: _helpPanelHTML is fixed markup.
     panel.innerHTML = _helpPanelHTML();
-    if (animate) panel.classList.add('help-sliding', 'help-entering');
     layout.appendChild(panel);
-    if (animate) {
-      void panel.offsetWidth;
-      _panelOnSettled(panel, function () {
-        panel.classList.remove('help-sliding');
-      });
-      panel.classList.remove('help-entering');
-    }
+    if (animate) _helpSlide(layout, panel, true, null);
     var input = panel.querySelector('#help-search');
     input.value = _helpQuery;
     input.addEventListener('input', function () {
@@ -850,7 +850,7 @@ function setHelpOpen(open, focusButton, animate) {
   _helpSync(animate);
   if (_helpOpen) {
     var input = document.getElementById('help-search');
-    if (input && !_helpSlug) input.focus();
+    if (input && !_helpSlug) input.focus({ preventScroll: true }); // mid-slide it is past the edge: nothing scrolls to it
   } else if (focusButton) {
     var btn = document.querySelector('[data-action="toggleHelp"]');
     if (btn) btn.focus();
@@ -2285,13 +2285,13 @@ function _slideSidebar() {
   const mount = document.getElementById('sidebar-mount');
   const sb = document.getElementById('gb-sidebar');
   if (!layout || !mount || !sb || !_panelMotionOK()) {
-    if (sb && sb._fvSettle) sb._fvSettle();
+    if (mount && mount._fvSettle) mount._fvSettle();
     applySidebarState();
     return;
   }
   layout.classList.add('sidebar-sliding'); // draws the list even while hidden
   void mount.offsetWidth;
-  _panelOnSettled(sb, () => {
+  _panelOnSettled(mount, 'width', () => {
     layout.classList.remove('sidebar-sliding');
     // The toolbar's own class picker takes the list's place: it fades in
     // now, not while the list is still sliding out.
@@ -2300,7 +2300,7 @@ function _slideSidebar() {
       setTimeout(() => layout.classList.remove('sidebar-settled'), 300);
     }
   });
-  applySidebarState(); // the page takes its new width now; the list slides
+  applySidebarState(); // the column, and the page beside it, now slide
 }
 
 function _onSidebarOverlayKey(e) {
