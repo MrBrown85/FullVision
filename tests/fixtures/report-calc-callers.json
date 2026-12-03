@@ -1,6 +1,6 @@
 {
   "teacher/comment-bank.js": ["_inTerm", "_inYtd", "compsOf", "facts", "markedCounts"],
-  "teacher/export-all.js": ["criterionLevelText", "rows"],
+  "teacher/export-all.js": ["criterionLevelText", "rowsBare"],
   "teacher/grade-report.js": ["_entries", "_levelRow", "_termHtml", "categorySummary", "rows"],
   "teacher/grades-print.js": ["buildModel", "cellText", "columnAverageText"],
   "teacher/page-reports.js": ["_draftsInPrint"],
@@ -32,7 +32,7 @@
     "row",
     "shown"
   ],
-  "teacher/report-feedback.js": ["_grade", "forStudent"],
+  "teacher/report-feedback.js": ["_grade", "forStudentBare"],
   "teacher/report-questionnaire.js": ["_basisHtml", "_requiredSource", "headerGrade", "missingAndLate", "notHandedIn"],
   "teacher/rubric-print.js": ["sheetData"]
 }

@@ -31,9 +31,9 @@ window.ReportOne = (function () {
   var _inReportScores = function (fn) {
     return ReportScores.scoped('progress', fn);
   };
-  partHtml = _inReportScores(partHtml);
-  rowsOf = _inReportScores(rowsOf);
-  layoutStudent = _inReportScores(layoutStudent);
+  var partHtml = _inReportScores(partHtmlBare);
+  var rowsOf = _inReportScores(rowsOfBare);
+  var layoutStudent = _inReportScores(layoutStudentBare);
 
   function S() {
     return window.ReportSheets;
@@ -792,7 +792,7 @@ window.ReportOne = (function () {
   /* One part's HTML for one student, '' when it prints nothing. Rows the
      teacher left off are taken out, each row that can be is named
      (data-row), and the heading is the class's. */
-  function partHtml(m, key, cid, student, ctx, stage, size) {
+  function partHtmlBare(m, key, cid, student, ctx, stage, size) {
     var d = _def(key);
     if (!d) return '';
     var sid = student.id;
@@ -935,7 +935,7 @@ window.ReportOne = (function () {
   /* The rows a teacher can leave off a part, for one student, whether or
      not they are off now: [{ key, label, sub?, result?, removed }]. For the
      Assessments part, every assessment the list can show. */
-  function rowsOf(m, key, cid, student, ctx) {
+  function rowsOfBare(m, key, cid, student, ctx) {
     var d = _def(key);
     if (!d) return [];
     var gone = removedOf(m, key, student.id);
@@ -1174,7 +1174,7 @@ window.ReportOne = (function () {
      ReportSheets.renderPreview and classSummary read (the preview, the fit
      line, Everyone, Print Reports and the printed copies read it), plus
      cards and feedbackSides, and parts: the keys that printed something. */
-  function layoutStudent(m, cid, student, ctx, opts) {
+  function layoutStudentBare(m, cid, student, ctx, opts) {
     opts = opts || {};
     var sheetsApi = S();
     var paper = sheetsApi.one.PAPER[opts.paper] ? opts.paper : 'letter';
