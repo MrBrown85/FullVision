@@ -25,9 +25,9 @@ window.CommentBank = (function () {
   var _inReportScores = function (fn) {
     return ReportScores.scoped('questionnaire', fn);
   };
-  facts = _inReportScores(facts);
-  compsOf = _inReportScores(compsOf);
-  markedCounts = _inReportScores(markedCounts);
+  var facts = _inReportScores(factsBare);
+  var compsOf = _inReportScores(compsOfBare);
+  var markedCounts = _inReportScores(markedCountsBare);
 
   /* The habit scale as stored in term_rating.habits. */
   var SCALE = ['Rarely', 'Sometimes', 'Usually', 'Consistently', 'Not Seen'];
@@ -2399,7 +2399,7 @@ window.CommentBank = (function () {
      (strongestOf, nextStepOf) count the year to date's scores; its rises
      read the term's. The printed This Term at a Glance reads the same
      list, so they name the same competencies. Reads no DOM. */
-  function compsOf(cid, student) {
+  function compsOfBare(cid, student) {
     var sid = student.id;
     var byId = {};
     (getAssignedAssessments(cid) || []).forEach(function (a) {
@@ -2502,7 +2502,7 @@ window.CommentBank = (function () {
   /* One student's report, from the data layer: the year to date as of the
      report's end (Colin, 2026-11-03), with the term's own movement for the
      trend. Reads no DOM. */
-  function facts(cid, student, termId) {
+  function factsBare(cid, student, termId) {
     loadSets();
     var sid = student.id;
     var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
@@ -2751,7 +2751,7 @@ window.CommentBank = (function () {
   /* The work the class has marks on this term (any student has a mark),
      and how much of it this student has a mark on: { mine, all }. Work the
      student is excused from is not counted for them. */
-  function markedCounts(cid, sid, list) {
+  function markedCountsBare(cid, sid, list) {
     var students = getStudents(cid) || [];
     var isMark = function (cell) {
       return ['level', 'points', 'complete'].indexOf(cell.kind) >= 0;
@@ -3120,7 +3120,7 @@ window.CommentBank = (function () {
   function _days(a, b) {
     var x = typeof parseLocalDate === 'function' ? parseLocalDate(a) : new Date(a);
     var y = typeof parseLocalDate === 'function' ? parseLocalDate(b) : new Date(b);
-    return (y - x) / 86400000;
+    return (y.getTime() - x.getTime()) / 86400000;
   }
   function _byDate(points) {
     return (points || []).slice().sort(function (a, b) {

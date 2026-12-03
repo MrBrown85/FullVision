@@ -55,8 +55,8 @@ window.ReportSheets = (function () {
       });
     return cell;
   }
-  function _row() {
-    return { cells: Array.prototype.slice.call(arguments) };
+  function _row(...cells) {
+    return { cells: cells };
   }
   /* A new report: the student's name and their Assignment Grades, a
      printout of how they are doing. Teachers add the rest. */

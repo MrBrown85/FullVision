@@ -423,7 +423,7 @@ describe('the comment engine', () => {
 
   it('reads the note from the data layer in facts()', () => {
     const src = readFileSync(resolve(root, 'teacher/comment-bank.js'), 'utf-8');
-    const facts = src.slice(src.indexOf('function facts('), src.indexOf('function focusOptions('));
+    const facts = src.slice(src.indexOf('function factsBare('), src.indexOf('function focusOptions('));
     expect(facts).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');
   });
