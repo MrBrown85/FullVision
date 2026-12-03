@@ -45,6 +45,7 @@ const FILES = [
   'shared/line-icons-more.js',
   'shared/reporting-term-presets.js',
   'shared/data-utilities.js',
+  'shared/data-report-notes.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',
