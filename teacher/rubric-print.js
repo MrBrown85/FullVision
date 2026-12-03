@@ -53,13 +53,13 @@
   var _inReportScores = function (fn) {
     return ReportScores.scoped('handout', fn);
   };
-  renderPages = _inReportScores(renderPages);
-  selectStudents = _inReportScores(selectStudents);
-  _studentsGroupHtml = _inReportScores(_studentsGroupHtml);
-  _printedSummaryText = _inReportScores(_printedSummaryText);
-  _mayPrint = _inReportScores(_mayPrint);
-  markPrinted = _inReportScores(markPrinted);
-  _markState = _inReportScores(_markState);
+  var renderPages = _inReportScores(renderPagesBare);
+  var selectStudents = _inReportScores(selectStudentsBare);
+  var _studentsGroupHtml = _inReportScores(_studentsGroupHtmlBare);
+  var _printedSummaryText = _inReportScores(_printedSummaryTextBare);
+  var _mayPrint = _inReportScores(_mayPrintBare);
+  var markPrinted = _inReportScores(markPrintedBare);
+  var _markState = _inReportScores(_markStateBare);
 
   /* The box's rows that are Print Rubrics' own (rubric-print-controls.js). */
   var C = RubricPrintControls;
@@ -591,7 +591,7 @@
   }
 
   /* The students to print, by last name. */
-  function selectStudents(cid, aid, opts) {
+  function selectStudentsBare(cid, aid, opts) {
     var students = _rosterOrder(cid);
     if (opts.students === 'all') return students;
     if (opts.students === 'unprinted' || opts.students === 'changed') {
@@ -716,7 +716,7 @@
   }
   // Only a printed rubric needs its fingerprint worked out: the marker is
   // drawn for every student row on the page.
-  function _markState(cid, aid, sid) {
+  function _markStateBare(cid, aid, sid) {
     var printed = typeof getRubricPrint === 'function' && getRubricPrint(cid, sid, aid);
     return printed ? printState(cid, aid, sid) : { kind: 'unprinted', at: null };
   }
@@ -791,7 +791,7 @@
 
   /* Record the completed rubrics a print job holds: every scored student in
      it. Returns what Undo puts back: each student's print before this one. */
-  function markPrinted(cid, aid, sids) {
+  function markPrintedBare(cid, aid, sids) {
     var at = new Date().toISOString();
     var marks = [];
     var before = [];
@@ -1057,7 +1057,7 @@
           '</div></div>';
   }
 
-  function renderPages(cid, aid, opts) {
+  function renderPagesBare(cid, aid, opts) {
     var layout = LAYOUTS[opts.layout] || LAYOUTS.full;
     var perPage = layout.cols * layout.rows;
     if (opts.mode === 'blank') return _renderBlankPages(cid, aid, opts, layout, perPage);
@@ -1375,7 +1375,7 @@
 
   /* Which Students, its list under Pick Students, and Name. The choices
      and their counts are kept for the menu (_state.whoItems). */
-  function _studentsGroupHtml(cid, aid, opts, students) {
+  function _studentsGroupHtmlBare(cid, aid, opts, students) {
     // Once any of this work's rubrics are printed, the menu offers what is
     // left to print and what has changed since.
     var printed = hasPrints(cid, aid);
@@ -1425,7 +1425,7 @@
 
   /* The Already Printed box under the status: how many of this work's
      rubrics were printed and when, and who has changed since. */
-  function _printedSummaryText(cid, aid) {
+  function _printedSummaryTextBare(cid, aid) {
     if (!hasPrints(cid, aid)) return null;
     var printed = [];
     var changed = [];
@@ -1761,7 +1761,7 @@
      (a student whose only grade is a draft has nothing printed); with
      Changed Since Printed, everyone printed before. Their drafts on the
      piece are what Print asks about. */
-  function _mayPrint(cid, aid, opts) {
+  function _mayPrintBare(cid, aid, opts) {
     var students = _rosterOrder(cid);
     if (opts.students === 'pick') {
       var picked = opts.picked || [];
