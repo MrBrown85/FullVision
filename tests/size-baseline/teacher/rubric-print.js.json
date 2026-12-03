@@ -1,8 +1,8 @@
 {
-  "lines": 1917,
+  "lines": 1962,
   "functions": {
-    "_openNow": 68,
+    "_openNow": 70,
     "renderSheet": 92,
-    "sheetData": 87
+    "sheetData": 88
   }
 }
