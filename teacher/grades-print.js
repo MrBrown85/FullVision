@@ -38,9 +38,9 @@
   var _inReportScores = function (fn) {
     return ReportScores.scoped('printGrades', fn);
   };
-  buildModel = _inReportScores(buildModel);
-  cellText = _inReportScores(cellText);
-  columnAverageText = _inReportScores(columnAverageText);
+  var buildModel = _inReportScores(buildModelBare);
+  var cellText = _inReportScores(cellTextBare);
+  var columnAverageText = _inReportScores(columnAverageTextBare);
 
   var ROOT_ID = 'grades-print-root';
   var STYLE_ID = 'grades-print-page';
@@ -479,7 +479,7 @@
      every score as a proficiency or a %, or as marked: points as points and
      other work as the gradebook shows it. Complete/Incomplete and the
      status marks print the same under every choice. */
-  function cellText(cid, sid, col, opts) {
+  function cellTextBare(cid, sid, col, opts) {
     if (opts.blank) return { text: '', mark: '' };
     var cell = assessmentCellValue(cid, sid, col.assessment);
     var out = { text: cell.text, mark: '' };
@@ -502,7 +502,7 @@
 
   /* The class average under a column, over every student on the sheet, in
      the Scores choice's terms. */
-  function columnAverageText(cid, students, col, opts) {
+  function columnAverageTextBare(cid, students, col, opts) {
     var a = col.assessment;
     var as = opts.scoresAs || defaultScoresAs(cid);
     if (col.complete || (col.outOf != null && as !== 'proficiency')) {
@@ -712,7 +712,7 @@
 
   /* Everything the sheet prints, as data. Grades are read with the class
      scoped to the period's term and the gradebook's term put back after. */
-  function buildModel(cid, rawOpts) {
+  function buildModelBare(cid, rawOpts) {
     var opts = normalizeOptions(rawOpts);
     if (!opts.scoresAs) opts.scoresAs = defaultScoresAs(cid);
     // An attendance sheet is blank: no scores, averages or final grade.
@@ -1046,7 +1046,7 @@
     html += '</tbody></table>';
 
     // The key, at the foot of the page.
-    var key = keyLines(model, page);
+    var key = keyLines(model);
     html +=
       '<div class="gp-key" style="height:' +
       size.keyH +

@@ -1630,13 +1630,13 @@ window.PageGradebook = (function () {
         : studentScores.find(function (e) {
             return e.assessmentId === col.assessmentId && e.tagId === col.tagId;
           });
-      var score = entry ? entry.score : 0;
+      var levelScore = entry ? entry.score : 0;
       var mixed = !!(entry && entry.mixed);
       var assigned = rubricCol || (assess && scoreTagIds(assess, cid).includes(col.tagId));
       var content = statusMark
         ? statusMark
-        : score > 0
-          ? formatScoreLevel(score, entry.mod) + lateMark
+        : levelScore > 0
+          ? formatScoreLevel(levelScore, entry.mod) + lateMark
           : assigned
             ? '<span class="gb-unscored">\u2014</span>'
             : '\u2014';
@@ -1661,7 +1661,7 @@ window.PageGradebook = (function () {
           assess,
           col,
           cellStatus,
-          score > 0 ? formatScoreLevel(score, entry.mod) + ', ' + scoreLevelText(score, entry.mod) : '',
+          levelScore > 0 ? formatScoreLevel(levelScore, entry.mod) + ', ' + scoreLevelText(levelScore, entry.mod) : '',
           rubricCol ? 'Scored on the rubric. Press Return to open it.' : '',
           draft,
         ) +
@@ -1677,7 +1677,7 @@ window.PageGradebook = (function () {
           ? ' data-action="editScoreCell" title="' + rubricTitle + '"'
           : ' data-action="editScoreCell" data-kb="1"') +
         '><span class="gb-score-val s' +
-        score +
+        levelScore +
         (mixed ? ' gb-mixed' : '') +
         '">' +
         content +
@@ -2271,8 +2271,8 @@ window.PageGradebook = (function () {
           if (col.assessmentId === aid) _put(cells[c], _detailCell(cid, s, col, c, d.t));
         });
       d.rows[i] = null;
-      var head = d.view === 'scores' ? _scoresRowhead : _detailRowhead;
-      head = head(cid, s, i, d.t.sections);
+      var rowheadFn = d.view === 'scores' ? _scoresRowhead : _detailRowhead;
+      var head = rowheadFn(cid, s, i, d.t.sections);
       if (head !== d.rowheads[i]) _put(heads.children[i], (d.rowheads[i] = head));
     });
     var avg = trs[trs.length - 1].children;
@@ -3798,7 +3798,7 @@ window.PageGradebook = (function () {
         // Every key the cell writes, as a click does (a criterion's
         // competencies in Criteria mode).
         var keys = _cellScoreKeys(focused);
-        var undo = _pushUndo(activeCourse, sid, aid, keys);
+        var keyUndo = _pushUndo(activeCourse, sid, aid, keys);
         keys.forEach(function (key) {
           Grader.typeLevel(
             activeCourse,
@@ -3811,7 +3811,7 @@ window.PageGradebook = (function () {
             '',
           );
         });
-        _undoSaved(undo);
+        _undoSaved(keyUndo);
         focused = _redrawCompetencyCell(focused);
         table = document.querySelector('.gb-table');
       }
@@ -3832,14 +3832,14 @@ window.PageGradebook = (function () {
         var assess = getAssessments(activeCourse).find(function (a) {
           return a.id === aid;
         });
-        var undo = null;
+        var clearUndo = null;
         if (focused.dataset.pts === '1') {
-          undo = _pushUndo(activeCourse, sid, aid, assess ? scoreTagIds(assess, activeCourse) : []);
+          clearUndo = _pushUndo(activeCourse, sid, aid, assess ? scoreTagIds(assess, activeCourse) : []);
           Grader.setPoints(activeCourse, sid, aid, null);
-          _undoSaved(undo);
+          _undoSaved(clearUndo);
         } else if (tid) {
           var clearKeys = _cellScoreKeys(focused);
-          undo = _pushUndo(activeCourse, sid, aid, clearKeys);
+          clearUndo = _pushUndo(activeCourse, sid, aid, clearKeys);
           clearKeys.forEach(function (key) {
             Grader.typeLevel(
               activeCourse,
@@ -3852,10 +3852,10 @@ window.PageGradebook = (function () {
               '',
             );
           });
-          _undoSaved(undo);
+          _undoSaved(clearUndo);
         }
         _redrawCompetencyCell(focused);
-        if (undo && _undoHadScore(undo)) _showClearToast(undo);
+        if (clearUndo && _undoHadScore(clearUndo)) _showClearToast(clearUndo);
       }
       return;
     } else return;

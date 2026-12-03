@@ -1,8 +1,8 @@
 {
   "teacher/comment-bank.js": ["_inTerm", "_inYtd", "compsOfBare", "factsBare", "markedCountsBare"],
   "teacher/export-all.js": ["criterionLevelText", "rowsBare"],
-  "teacher/grade-report.js": ["_entries", "_levelRow", "_termHtml", "categorySummary", "rows"],
-  "teacher/grades-print.js": ["buildModel", "cellText", "columnAverageText"],
+  "teacher/grade-report.js": ["_entries", "_levelRow", "_termHtmlBare", "categorySummaryBare", "rowsBare"],
+  "teacher/grades-print.js": ["buildModelBare", "cellTextBare", "columnAverageTextBare"],
   "teacher/page-reports.js": ["_draftsInPrintBare"],
   "teacher/report-blocks.js": [
     "_areaRows",

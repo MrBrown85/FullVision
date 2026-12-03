@@ -29,16 +29,16 @@ window.GradeReport = (function () {
   var _inReportScores = function (fn) {
     return ReportScores.scoped('progress', fn);
   };
-  rows = _inReportScores(rows);
-  categorySummary = _inReportScores(categorySummary);
-  feedbackItems = _inReportScores(feedbackItems);
-  extraCards = _inReportScores(extraCards);
+  var rows = _inReportScores(rowsBare);
+  var categorySummary = _inReportScores(categorySummaryBare);
+  var feedbackItems = _inReportScores(feedbackItemsBare);
+  var extraCards = _inReportScores(extraCardsBare);
   // The pieces One Report (report-one.js) draws its parts with.
-  listPart = _inReportScores(listPart);
-  printedRows = _inReportScores(printedRows);
-  _summaryHtml = _inReportScores(_summaryHtml);
-  _termHtml = _inReportScores(_termHtml);
-  _feedbackPages = _inReportScores(_feedbackPages);
+  var listPart = _inReportScores(listPartBare);
+  var printedRows = _inReportScores(printedRowsBare);
+  var _summaryHtml = _inReportScores(_summaryHtmlBare);
+  var _termHtml = _inReportScores(_termHtmlBare);
+  var _feedbackPages = _inReportScores(_feedbackPagesBare);
 
   var GAP = 12;
   var ROW_W = 720;
@@ -123,7 +123,7 @@ window.GradeReport = (function () {
      to today with no mark yet, its score blank. Work not yet due is left
      off. { n, date, title, category, score, outOf, percent, note }, n the
      row's number, 1, 2, 3 in the order the rows print. */
-  function rows(cid, student, opts) {
+  function rowsBare(cid, student, opts) {
     opts = options(opts);
     var cats = {};
     (getCategories(cid) || []).forEach(function (c) {
@@ -223,7 +223,7 @@ window.GradeReport = (function () {
   /* The categories in the year to date: weight, how many of the rows above are in
      each (rows(), with opts), and the student's grade in each, as the
      gradebook works it out. */
-  function categorySummary(cid, student, opts) {
+  function categorySummaryBare(cid, student, opts) {
     var termWork = getAssignedAssessments(cid).filter(function (a) {
       return a && assessmentInYearToDate(cid, a);
     });
@@ -606,7 +606,7 @@ window.GradeReport = (function () {
   }
 
   /* The course grade's line: Overall Proficiency in a Proficiency class. */
-  function _termHtml(cid, student, ctx) {
+  function _termHtmlBare(cid, student, ctx) {
     var term = studentGradeText(cid, student.id, ctx && ctx.termId).text;
     var show = columnsFor(cid);
     var prof = show.byName && !show.percent;
@@ -620,7 +620,7 @@ window.GradeReport = (function () {
   }
 
   /* The summary by category. */
-  function _summaryHtml(cid, student, opts, stage) {
+  function _summaryHtmlBare(cid, student, opts, stage) {
     var html = '';
     var show = columnsFor(cid);
     var prof = show.byName && !show.percent;
@@ -843,7 +843,7 @@ window.GradeReport = (function () {
 
   /* The rows the Assessments part prints, in order, numbered as they
      print: for the Feedback Pages' card numbers. */
-  function printedRows(cid, student, o) {
+  function printedRowsBare(cid, student, o) {
     return _entries(cid, student, o).map(function (e) {
       return e.r;
     });
@@ -931,7 +931,7 @@ window.GradeReport = (function () {
      by side), word, catGrade, per, range, missingOnly. The rows are
      numbered as they print. One List in one column is the table the
      Assessments list has always been. */
-  function listPart(cid, student, o, stage) {
+  function listPartBare(cid, student, o, stage) {
     var show = columnsFor(cid);
     var org = _organize(o);
     var two = o.columns === 'two';
@@ -1184,7 +1184,7 @@ window.GradeReport = (function () {
   /* The student's cards: ReportFeedback's items with the class's choices.
      Rubrics off drops the rubric tables (a card with nothing left goes);
      Assignment Comments off drops the written feedback. */
-  function feedbackItems(cid, student, o) {
+  function feedbackItemsBare(cid, student, o) {
     if (typeof ReportFeedback === 'undefined' || !ReportFeedback.forStudent) return [];
     return ReportFeedback.forStudent(cid, student, { order: o.order })
       .map(function (it) {
@@ -1206,7 +1206,7 @@ window.GradeReport = (function () {
   /* The cards after the assessments, in order: Observations, then the Term
      Comment, each only when ticked and the student has something. rows:
      the entries the card splits between (an observation, a paragraph). */
-  function extraCards(cid, student, ctx, o) {
+  function extraCardsBare(cid, student, ctx, o) {
     var out = [];
     if (typeof ReportFeedback === 'undefined') return out;
     var termId = ctx && ctx.termId;
@@ -1429,7 +1429,7 @@ window.GradeReport = (function () {
      no cards: { count (sides), over, cards, colPx, body(page, total) },
      body giving each side's HTML, numbered from `page` of `total`. H is a
      side's height. */
-  function _feedbackPages(cid, student, ctx, o, list, stage, H) {
+  function _feedbackPagesBare(cid, student, ctx, o, list, stage, H) {
     var items = feedbackItems(cid, student, o);
     var extras = extraCards(cid, student, ctx, o);
     if (!items.length && !extras.length) return null;

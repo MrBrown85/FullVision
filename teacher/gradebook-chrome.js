@@ -126,7 +126,7 @@ window.GradebookChrome = (function () {
     return parseInt(getViewPref('gb_headerHeight') || '0', 10) || 0;
   }
   var _savedHeaderHeight = _headerHeightPref();
-  var _headMax = () => (window.matchMedia && matchMedia('(max-height: 700px)').matches ? 120 : 170);
+  var _headMax = () => (typeof matchMedia === 'function' && matchMedia('(max-height: 700px)').matches ? 120 : 170);
   var _headerHeight = _savedHeaderHeight || _headMax();
 
   var _measureCtx = null;
