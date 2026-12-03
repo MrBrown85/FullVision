@@ -28,7 +28,10 @@ async function openForm(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
 }
 
@@ -76,7 +79,10 @@ test('DIBELS shows its line and no Factor, in a class that offers it', async ({ 
     saveCourses(COURSES);
     window.Router.navigate('/assignments?course=sci8');
   });
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await page.locator('.af-scoremode-btn[data-mode="dibels"]').click();
   await expect(page.locator('#af-dibels-note')).toBeVisible();
   await expect(page.locator('#af-weight')).toBeHidden();

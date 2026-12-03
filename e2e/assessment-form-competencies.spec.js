@@ -34,7 +34,10 @@ async function openForm(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeVisible();
   // The list is in the Choose Competencies window (Nov 4).
   await openCompPicker(page);
@@ -109,7 +112,10 @@ test('List shows one row each with the whole wording, and the choice is remember
   await closeCompPicker(page);
   await page.locator('[data-action="cancelAssessForm"]').click();
   await page.locator('.af-dialog-card button', { hasText: 'Discard' }).click();
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('.af-card-competencies')).toHaveAttribute('data-view', 'list');
 });
 

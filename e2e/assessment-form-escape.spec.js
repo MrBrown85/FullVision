@@ -49,7 +49,10 @@ test('Escape on a changed form asks first; Escape on the question keeps the form
 
 test('Escape closes an untouched New Assessment form', async ({ page }) => {
   await openAssignments(page);
-  await page.locator('button', { hasText: 'New Assessment' }).first().click();
+  await page
+    .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+    .first()
+    .click();
   await expect(page.locator('#af-title')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#new-assess-form')).toBeHidden();

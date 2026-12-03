@@ -83,14 +83,19 @@ test('in and out: the top bar stays, the student list hides and comes back where
   await openView(page, 'calendar');
   await expect(page.locator('#main .acal-page')).toBeVisible();
   await expect(roster).toBeHidden();
-  const tab = page.locator('.assess-toolbar .atb-views [data-aview="calendar"]');
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await expect(tab).toBeFocused();
+  // At 1366 the view button shows (Colin, Dec 2 2026: "Plan for two digits"), named for Calendar, with the keyboard.
+  const viewBtn = page.locator('.assess-toolbar .atb-view-btn');
+  await expect(viewBtn).toHaveAccessibleName('View: Calendar');
+  await expect(viewBtn).toBeFocused();
   await expect(page.locator('.assess-toolbar [data-acal], .assess-toolbar [data-alv-view]')).toHaveCount(0);
   await expect(page.locator('.assess-toolbar')).not.toContainText('Back to List');
   // The class picker shows here, the list (which has its own) being hidden; Show does not; the rest as it was.
   expect(before).not.toContain('Select course');
-  expect(await barWords(page)).toEqual(['Select course', ...before]);
+  // The view button is named for the view shown.
+  expect(await barWords(page)).toEqual([
+    'Select course',
+    ...before.map(w => (w === 'View: Assess' ? 'View: Calendar' : w)),
+  ]);
   await expect(showOptions(page)).toHaveCount(0);
   await shot(page, 'calendar-1366');
 
