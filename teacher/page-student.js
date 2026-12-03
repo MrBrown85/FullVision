@@ -232,7 +232,7 @@ window.PageStudent = (function () {
   function _shortDay(dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
-    return isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* A level as the class shows it, with its proficiency word unless the
@@ -1327,7 +1327,7 @@ window.PageStudent = (function () {
 
   function _dayNum(date) {
     var d = new Date(String(date || '').slice(0, 10) + 'T00:00:00');
-    return isNaN(d) ? null : Math.round(d.getTime() / 864e5);
+    return isNaN(d.getTime()) ? null : Math.round(d.getTime() / 864e5);
   }
 
   /* ── Grades (redesign R4) ─────────────────────────────────
@@ -1491,7 +1491,8 @@ window.PageStudent = (function () {
         if (!byKey[key]) {
           var d = key ? new Date(key + '-01T00:00:00') : null;
           byKey[key] = {
-            name: d && !isNaN(d) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
+            name:
+              d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : 'No Date',
             list: [],
           };
           months.push(byKey[key]);
@@ -2355,7 +2356,10 @@ window.PageStudent = (function () {
     // What the student gave in that term's questionnaire, where you haven't
     // entered anything yourself.
     var theirs =
-      tk.pick && typeof StudentVoice !== 'undefined' && StudentVoice.coreSelf && StudentVoice.loaded(cid)
+      tk.pick &&
+      typeof StudentVoice !== 'undefined' &&
+      typeof StudentVoice.coreSelf === 'function' &&
+      StudentVoice.loaded(cid)
         ? StudentVoice.coreSelf(StudentVoice.entries(cid, studentId), tk.pick.ordinal)
         : {};
     // Scored work tagged with each Core Competency: evidence to point to.
