@@ -206,7 +206,7 @@ window.MObserve = (function () {
 
     // Sort newest first
     filtered.sort(function (a, b) {
-      return new Date(b.created) - new Date(a.created);
+      return new Date(b.created).getTime() - new Date(a.created).getTime();
     });
     return filtered;
   }
@@ -1054,7 +1054,7 @@ window.MObserve = (function () {
   }
 
   function _findQuickStarter(cid, key) {
-    var items = quickStarters(cid).items;
+    var items = quickStarters().items;
     var want = typeof resolveObservationTemplateId === 'function' ? resolveObservationTemplateId(cid, key) : key;
     return items.find(function (t) {
       return t.key === key || t.key === want;
@@ -1078,7 +1078,7 @@ window.MObserve = (function () {
       '</div><button type="button" class="m-edit-cancel m-quick-cancel" data-action="m-sheet-cancel">Cancel</button></div>' +
       '<div class="m-quick-rows" role="list" aria-labelledby="m-quick-title">';
 
-    var starters = quickStarters(cid);
+    var starters = quickStarters();
     starters.items.forEach(function (tmpl) {
       html +=
         '<button class="m-quick-row" data-action="m-obs-quick-post" data-sid="' +
