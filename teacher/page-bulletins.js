@@ -553,7 +553,7 @@
             d.files.push({
               key: 'f' + d.nextFile++,
               kind: isPdf ? 'pdf' : 'photo',
-              title: _fileTitle(file.name, isPdf),
+              title: F.fileTitle(file.name, isPdf),
               pageCount: pages.length,
               pages: pages,
             });
@@ -564,16 +564,6 @@
     return chain.then(function () {
       if (_alive) _drawComposer();
     });
-  }
-
-  /** A file's name as students see it: without its ending, cleaned up. @param {string} name @param {boolean} isPdf */
-  function _fileTitle(name, isPdf) {
-    var t = String(name || '')
-      .replace(/\.[A-Za-z0-9]{1,5}$/, '')
-      .replace(/[_]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return (t || (isPdf ? 'PDF' : 'Photo')).slice(0, BULLETIN_NAME_MAX);
   }
 
   /** @param {any} out */
@@ -1447,6 +1437,11 @@
 
   /** @param {string} cid */
   async function switchCourse(cid) {
+    // The words in the box stay in this class's draft. The box is emptied so
+    // the next draw cannot read them into the new class's draft (Dec 3).
+    _readInputs();
+    var box = _el('bulletin-composer');
+    if (box) box.innerHTML = '';
     _cid = cid;
     if (!(await switchActiveCourse(cid))) return;
     var side = document.getElementById('sidebar-mount');

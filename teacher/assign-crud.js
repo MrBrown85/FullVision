@@ -84,6 +84,19 @@
     if (form) form.style.display = 'none';
   }
 
+  /* A class switch: draw the page for the new class. The form's students
+     follow it: Choose Students, pairs and groups kept the last class's
+     students (a teacher's report, Dec 3). An open New form starts again for
+     the new class; an Edit form closes, as its assessment is in the last one. */
+  function followClass(cid, draw) {
+    var reopen = pageState._showingNewForm && !pageState._editingAssessId;
+    AssignCollab.configure(cid);
+    _resetCollabState();
+    hideNewForm();
+    draw();
+    if (reopen) showNewForm();
+  }
+
   /* Saves the rubric made for this assessment, if it's the one chosen, then
      calls `then` again; true while that's under way. The teacher's own
      wording in it starts their next drafts, as a saved rubric's does. */
@@ -322,6 +335,7 @@
     _quizOn: _quizOn,
     cancelAssessForm: cancelAssessForm,
     hideNewForm: hideNewForm,
+    followClass: followClass,
     onTagChange: onTagChange,
     showNewForm: showNewForm,
     toggleSectionTags: toggleSectionTags,
