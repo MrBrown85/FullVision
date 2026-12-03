@@ -2058,8 +2058,8 @@ window.PageReports = (function () {
     // page only when they changed and the teacher isn't typing in a box.
     if (typeof loadTermAttendance === 'function') {
       loadTermAttendance(cid).then(function (changed) {
-        var active = /** @type {HTMLElement | null} */ (document.activeElement);
-        var typing = active && active.dataset && active.dataset.tqAtt;
+        // prettier-ignore
+        var typing = document.activeElement && /** @type {HTMLElement} */ (document.activeElement).dataset && /** @type {HTMLElement} */ (document.activeElement).dataset.tqAtt;
         if (changed && pageState._mounted && cid === pageState.activeCourse && !typing) renderReports();
       });
     }
