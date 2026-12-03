@@ -1157,8 +1157,10 @@ window.MObserve = (function () {
   var _swipe = null;
   var _swipeEndedAt = 0;
   function _swipeStart(e) {
-    var t = /** @type {HTMLElement} */ (e.target);
-    var card = /** @type {HTMLElement | null} */ (t.closest && t.closest('#m-obs-cards .m-obs-card[data-action]'));
+    var card = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (e.target).closest &&
+        /** @type {HTMLElement} */ (e.target).closest('#m-obs-cards .m-obs-card[data-action]')
+    );
     if (!card || e.touches.length !== 1) return;
     _swipe = { card: card, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false };
   }
@@ -1210,8 +1212,11 @@ window.MObserve = (function () {
     document.addEventListener('touchcancel', _swipeEnd);
     document.addEventListener('click', _swipeClick, true);
     document.addEventListener('click', function (e) {
-      var tg = /** @type {HTMLElement} */ (e.target);
-      if (tg.closest && tg.closest('#m-obs-cards .m-obs-more')) showMore(getActiveCourse());
+      if (
+        /** @type {HTMLElement} */ (e.target).closest &&
+        /** @type {HTMLElement} */ (e.target).closest('#m-obs-cards .m-obs-more')
+      )
+        showMore(getActiveCourse());
     });
   }
 
