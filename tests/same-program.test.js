@@ -14,7 +14,6 @@ import { describe, expect, it } from 'vitest';
 import {
   compare,
   kindOf,
-  listProblem,
   noRunningCode,
   prove,
   proveChanges,
@@ -326,23 +325,17 @@ describe('same-program: rule 4, no silencing (review finding 3)', () => {
   });
 });
 
-describe('same-program: lane lists only shrink (review finding 3)', () => {
-  const list = (...files) => JSON.stringify({ lane: 'Phone', notYetChecked: files });
-  it('passes a list that loses entries, or is unchanged', () => {
-    expect(listProblem(list('a.js', 'b.js'), list('b.js'))).toBeNull();
-    expect(listProblem(list('a.js'), list())).toBeNull();
-    expect(listProblem(list('a.js'), list('a.js'))).toBeNull();
+describe('same-program: no file loses its // @ts-check line (every file is checked)', () => {
+  const checked = '// @ts-check\n' + BASE;
+  it('refuses a change that takes a file out of the type check', () => {
+    const r = proveChanges([{ file: 'teacher/a.js', status: 'M' }], (f, side) => (side === 'before' ? checked : BASE));
+    expect(r.ok).toBe(false);
+    expect(r.results[0].problem).toMatch(/takes away its \/\/ @ts-check/);
   });
-  it('fails a list that gains an entry, even while losing another', () => {
-    expect(listProblem(list('a.js'), list('a.js', 'c.js'))).toMatch(/gains c\.js/);
-    expect(listProblem(list('a.js'), list('c.js'))).toMatch(/gains c\.js/);
-  });
-  it('fails a new list, a deleted list that named files, and a list that is not one', () => {
-    expect(listProblem(null, list())).toMatch(/new lane list/);
-    expect(listProblem(list('a.js'), null)).toMatch(/still named 1 files/);
-    expect(listProblem(list(), null)).toBeNull();
-    expect(listProblem(list('a.js'), '{"notYetChecked": "a.js"}')).toMatch(/not a list/);
-    expect(listProblem(list('a.js'), 'not json')).toMatch(/not a list/);
+  it('lets a checked file keep its line, and no lane list is read any more', () => {
+    const r = proveChanges([{ file: 'teacher/a.js', status: 'M' }], () => checked);
+    expect(r.ok).toBe(true);
+    expect(kindOf('scripts/typecheck-ratchet/phone.json')).toBe('other');
   });
 });
 
@@ -422,7 +415,6 @@ describe('same-program: which changed files it can prove', () => {
     expect(kindOf('scripts/x.mjs')).toBe('js');
     expect(kindOf('scripts/x.cjs')).toBe('js');
     expect(kindOf('types/globals/teacher/ui.d.ts')).toBe('declarations');
-    expect(kindOf('scripts/typecheck-ratchet/phone.json')).toBe('list');
     expect(kindOf('docs/status/type-check-the-rest.md')).toBe('document');
     expect(kindOf('tests/size-baseline/teacher/ui.js.json')).toBe('size limit');
     expect(kindOf('sw.js')).toBe('protected');
@@ -447,7 +439,6 @@ describe('same-program: which changed files it can prove', () => {
       expect(kindOf(other), other).toBe('other');
   });
 
-  const list = (...f) => JSON.stringify({ lane: 'Phone', notYetChecked: f });
   const files = {
     'teacher/a.js': { before: BASE, after: '// @ts-check\n' + BASE },
     'teacher/b.js': { before: BASE, after: BASE.replace('* 2', '* 3') },
@@ -455,7 +446,6 @@ describe('same-program: which changed files it can prove', () => {
     'teacher/new-code.js': { before: null, after: 'window.X = 1;\n' },
     'teacher/gone-code.js': { before: 'window.X = 1;\n', after: null },
     'types/globals/teacher/a.d.ts': { before: null, after: 'declare var A: any;\n' },
-    'scripts/typecheck-ratchet/phone.json': { before: list('teacher/a.js'), after: list() },
     'docs/status/x.md': { before: 'a', after: 'b' },
     'teacher/app.html': { before: '<p>', after: '<p>!' },
     'sw.js': { before: 'self.x = 1;\n', after: '// @ts-check\nself.x = 1;\n' },
@@ -469,15 +459,9 @@ describe('same-program: which changed files it can prove', () => {
     special: files[file].special || null,
   });
 
-  it('passes declarations, lane lists, documents, comments and a comment-only new file', () => {
+  it('passes declarations, documents, comments and a comment-only new file', () => {
     const r = proveChanges(
-      [
-        'teacher/a.js',
-        'teacher/new-types.js',
-        'types/globals/teacher/a.d.ts',
-        'scripts/typecheck-ratchet/phone.json',
-        'docs/status/x.md',
-      ].map(change),
+      ['teacher/a.js', 'teacher/new-types.js', 'types/globals/teacher/a.d.ts', 'docs/status/x.md'].map(change),
       read,
     );
     expect(r.results.filter(x => x.problem)).toEqual([]);
