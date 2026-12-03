@@ -2,3 +2,5 @@
 interface Window {
   ReportQnBrowseCases: unknown;
 }
+// Set on window by teacher/report-qn-browse-cases.js; read by name in files not type-checked yet.
+declare var ReportQnBrowseCases: any;

@@ -6,3 +6,6 @@ interface Window {
   leaveDemoMode(href: string, opts?: { force?: boolean }): Promise<unknown>;
   leaveDemoUnsentText(n: number): string;
 }
+// Set on window by shared/data-demo.js; read by name in files not type-checked yet.
+declare var loadSeedIfNeeded: Window['loadSeedIfNeeded'];
+declare var resetDemoData: Window['resetDemoData'];

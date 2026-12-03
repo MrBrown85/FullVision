@@ -64,3 +64,15 @@ declare var _callRpcWithAuthGuard: <N extends RpcName>(
 declare var _firstVersionScope: { cid: string; sid: string; aid: string; entries: unknown } | null;
 declare var COURSES: Record<string, any>;
 declare function isCourseArchived(cid: string): boolean;
+// Set on window by shared/data.js; read by name in files not type-checked yet.
+declare var GB: any;
+declare var __FV_CACHE_FIRST: any;
+declare var __FV_CLASS_BUNDLE: any;
+declare var clearColumnScores: any;
+declare var clearRowScores: any;
+declare var clearScore: any;
+declare var fillRubric: any;
+declare var getReturnedRubricCheckIds: any;
+declare var setCellStatus: any;
+declare var submitSupportReport: any;
+declare var upsertCellScore: any;

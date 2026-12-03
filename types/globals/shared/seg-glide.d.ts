@@ -8,3 +8,5 @@ interface Window {
     MS: number;
   };
 }
+// Set on window by shared/seg-glide.js; read by name in files not type-checked yet.
+declare var SegGlide: Window['SegGlide'];

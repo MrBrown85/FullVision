@@ -2,3 +2,5 @@
 interface Window {
   CmStdHelp: unknown;
 }
+// Set on window by teacher/cm-std-help.js; read by name in files not type-checked yet.
+declare var CmStdHelp: any;

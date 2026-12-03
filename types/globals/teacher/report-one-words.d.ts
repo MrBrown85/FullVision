@@ -2,3 +2,5 @@
 interface Window {
   ReportOneWords: any;
 }
+// Set on window by teacher/report-one-words.js; read by name in files not type-checked yet.
+declare var ReportOneWords: any;
