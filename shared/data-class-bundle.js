@@ -4,8 +4,8 @@
    loads right before data.js on every page that loads that. */
 
 /* ── One request per class (docs/class-loading-plan.md, Phase 3) ──────────
-   get_class_bundle returns what the separate reads above returned, in one
-   response. Each section keeps the shape of the call it replaces and goes
+   get_class_bundle returns what the separate per-class reads (_doInitData and
+   the _hydrate* functions in shared/data.js) return, in one response. Each section keeps the shape of the call it replaces and goes
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
 var _classBundleMissing = false;

@@ -28,6 +28,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
+import { dataFiles } from './helpers/data-files.js';
 
 // Production loads the outbox next to shared/data.js; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -384,9 +385,12 @@ describe('every caller of saveCourseConfig and update_course', () => {
   });
 
   it('update_course is sent from the places this test knows, and no others', () => {
-    // The class's settings (saveCourseConfig) moved to shared/data-config-settings.js, and
-    // updateCourse to shared/data-courses-terms.js; the other senders are in shared/data.js and shared/data-class-bundle.js.
-    // The files are read, in the order they load.
+    // The senders are in these files: _applyBundleCourseConfig in shared/data-class-bundle.js,
+    // saveReturnSettings and _startHolding in shared/data-draft-returned.js, saveCourseConfig in
+    // shared/data-config-settings.js, updateCourse in shared/data-courses-terms.js and
+    // _sendUpCurriculumTags in shared/data-map-helpers.js. They are read in the order of the
+    // expected list below, not the order the page loads them. The check after it holds that
+    // no other file names update_course.
     const SENDERS = [
       'shared/data-class-bundle.js',
       'shared/data.js',
@@ -1897,16 +1901,7 @@ describe('the page is redrawn only when the server’s rows would look different
 });
 
 describe('what the client names', () => {
-  const src = [
-    'shared/data.js',
-    'shared/data-draft-returned.js',
-    'shared/data-server-rows.js',
-    'shared/data-student-work.js',
-    'shared/data-feedback-live.js',
-    'shared/data-markup.js',
-    'shared/data-reflect.js',
-    'shared/data-revisions.js',
-  ]
+  const src = dataFiles()
     .map(f => readFileSync(resolve(root, f), 'utf-8'))
     .join('\n');
 

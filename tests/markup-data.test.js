@@ -11,6 +11,7 @@ import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { dataFiles } from './helpers/data-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -273,15 +274,7 @@ describe('a class the server keeps no student-page rows for', () => {
   });
 
   it('data.js names the Mark Up functions at call sites the drift check can read (S9-W1)', () => {
-    const src = [
-      'shared/data.js',
-      'shared/data-server-rows.js',
-      'shared/data-student-work.js',
-      'shared/data-feedback-live.js',
-      'shared/data-markup.js',
-      'shared/data-reflect.js',
-      'shared/data-revisions.js',
-    ]
+    const src = dataFiles()
       .map(f => readFileSync(f, 'utf-8'))
       .join('\n');
     expect(src.match(/_writeRpc\(\s*'save_markup'/g).length).toBe(1);
