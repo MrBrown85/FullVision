@@ -14,7 +14,7 @@ e2e-real/
 
 ## Test surfaces
 
-- **Per-entity specs** (`persistence/`) — every entity that the UI writes has its own spec covering create, edit, delete, race-immediate-signOut, and value round-trip. Drives the production write helper, not the RPC directly. Coverage: students, categories, curriculum, assignments, grades, observations, rubrics, modules, notes, goals, reflections, term-ratings, tag-scores, custom-tags, course-config, section-overrides, score-feedback (score comments, report notes, status, Clear Score), rubric-scoring (levels, comments, ticks, Fill, Edit a Copy, Comment Bank), returns (Return, Return for Revision, Handed In on Paper, Delete Work, Student Work settings).
+- **Per-entity specs** (`persistence/`) — every entity that the UI writes has its own spec covering create, edit, delete, race-immediate-signOut, and value round-trip. Drives the production write helper, not the RPC directly. Coverage: students, categories, curriculum, assignments, grades, observations, rubrics, modules, notes, goals, reflections, term-ratings, tag-scores, custom-tags, course-config, section-overrides, score-feedback (score comments, report notes, status, Clear Score), rubric-scoring (levels, comments, ticks, Fill, Edit a Copy, Comment Bank), returns (Return, Return for Revision, Handed In on Paper, Delete Work, Student Work settings), writing (Add Writing, writing comments, Mark Up).
 
 ## Required setup
 
