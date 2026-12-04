@@ -28,7 +28,8 @@
     "lint:ratchet": "node scripts/lint-ratchet.mjs",
     "size": "node scripts/size-limits.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs"
+    "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
+    "debt": "node scripts/debt-counts.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

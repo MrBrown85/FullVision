@@ -107,6 +107,14 @@ jobs:
       - name: Check that checked files stay checked
         run: npm run typecheck:ratchet
 
+      # Fails when a count of the eight code-quality debts on the Board rose
+      # (copied helpers, HTML from text, two spellings, strict type errors,
+      # clearProfCache callers, typeof load checks, !important, var). Compared
+      # with the first parent: main on a pull request, the commit before on
+      # main. Counts are totals, so a split moves nothing. scripts/debt-counts.mjs
+      - name: Check the debt counts did not rise
+        run: node scripts/debt-counts.mjs --compare HEAD^1
+
       # ESLint's no-undef and no-unused-vars, warnings everywhere except the
       # covered files above (eslint.config.mjs). It reports and never fails the job.
       - name: Lint (warnings only)
