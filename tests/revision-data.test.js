@@ -22,6 +22,7 @@ import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { dataFiles } from './helpers/data-files.js';
 
 const CID = U(1);
 const PIECE = U(31); // 2.6 The Conscription Crisis
@@ -889,14 +890,7 @@ describe('signed in: nothing yet', () => {
   });
 
   it('data.js names the teacher’s revision functions at call sites the drift check can read, and none of the student’s (S7-W1)', () => {
-    const src = [
-      'shared/data.js',
-      'shared/data-student-work.js',
-      'shared/data-feedback-live.js',
-      'shared/data-markup.js',
-      'shared/data-reflect.js',
-      'shared/data-revisions.js',
-    ]
+    const src = dataFiles()
       .map(f => readFileSync(f, 'utf-8'))
       .join('\n');
     expect(src.match(/_writeRpc\(\s*'return_for_revision'/g).length).toBe(1);
