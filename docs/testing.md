@@ -23,6 +23,8 @@ npx playwright test e2e/<the spec for your change>.spec.js
 
 The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a checked file did it), so run both.
 
+CI also counts the eight code-quality debts on the Board (`npm run debt`: copied helpers, HTML built from text, fields read in both spellings, strict type errors, `clearProfCache()` callers, `typeof` load checks, CSS `!important`, `var`) and fails a pull request that raises any of them over main's. There is no baseline file: a count that falls stays down because the next change is compared with it. Moving code between files changes no count. If a count must rise, say why in the pull request and ask Colin.
+
 ### A pull request the proof passes on skips the browser run on the Mac
 
 A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it (it proves the commit, read from git, so commit first; what is not committed is not proved), the program is the same and nothing is silenced, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs, and GitHub still runs `browser-tests` before the merge. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
