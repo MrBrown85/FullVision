@@ -53,17 +53,23 @@ async function settled(page) {
     )
     .toBe(false);
 }
-// The parts of the page moving now, by what they are.
+// The parts of the page moving now, by what they are, and 'ghost' while the copy of the screen leaving shows.
 const moving = page =>
-  page.evaluate(() =>
-    document
+  page.evaluate(() => {
+    const parts = document
       .getAnimations()
       .filter(a => a.playState === 'running' && a.effect && a.effect.target)
-      .map(a => {
-        const t = a.effect.target;
-        return t.closest('#app') ? t.tagName.toLowerCase() + '.' + [...t.classList].join('.') : 'ghost';
-      }),
-  );
+      .map(a => a.effect.target)
+      .filter(t => t.closest('#app'))
+      .map(t => t.tagName.toLowerCase() + '.' + [...t.classList].join('.'));
+    const host = document.querySelector('.sp-motion-host');
+    return host && getComputedStyle(host).display !== 'none' ? parts.concat('ghost') : parts;
+  });
+const hostZ = page =>
+  page.evaluate(() => {
+    const host = document.querySelector('.sp-motion-host');
+    return host ? getComputedStyle(host).display + ' ' + getComputedStyle(host).zIndex : 'none';
+  });
 
 test.describe('the student page moves (phone)', () => {
   test.use({ viewport: PHONE });
@@ -82,7 +88,7 @@ test.describe('the student page moves (phone)', () => {
     // The bar along the bottom has no pill to glide.
     await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(0);
     await settled(page);
-    await expect(page.locator('.sp-view > main')).toHaveAttribute('style', /^$|^(?!.*transform)/);
+    expect(await page.locator('.sp-view > main').evaluate(el => el.style.transform)).toBe('');
     // A row on the new page takes a tap.
     await page.locator('[data-act="feedback"]').locator('visible=true').first().click();
     await expect(page.locator('#sp-fb-title')).toBeVisible();
@@ -112,7 +118,7 @@ test.describe('the student page moves (phone)', () => {
     // Back: the screen leaving is a copy over the page, which is already drawn and working.
     await page.locator('[data-act="send-back"]').click();
     await expect(page.locator('.sp-deck')).toBeVisible();
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sp-motion-host')).zIndex)).toBe('50');
+    expect(await hostZ(page)).toBe('block 50');
     await settled(page);
     await expect(page.locator('.sp-send-head')).toHaveCount(0);
   });
@@ -125,6 +131,8 @@ test.describe('the student page moves (phone)', () => {
     const parts = await moving(page);
     expect(parts).toEqual(expect.arrayContaining(['div.sp-sheet.sp-logout', 'button.sp-sheet-back.sp-set-back']));
     await settled(page);
+    // Log Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
+    await page.waitForTimeout(450);
     await page.locator('.sp-logout [data-act="logout-cancel"]').click();
     await expect(page.locator('.sp-logout')).toHaveCount(0);
   });
@@ -159,7 +167,7 @@ test.describe('the student page moves (phone)', () => {
     await page.locator('[data-act="feedback"]').locator('visible=true').first().click();
     await expect(page.locator('#sp-fb-title')).toBeVisible();
     expect(await moving(page)).toEqual([]);
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sp-motion-host')).display)).toBe('none');
+    expect(await hostZ(page)).toMatch(/^none/);
   });
 
   test('a stalled animation clock never leaves the copy on screen', async ({ page, browserName }) => {
@@ -172,8 +180,10 @@ test.describe('the student page moves (phone)', () => {
     await expect(page.locator('.sp-ml-work')).toBeVisible();
     // shared/motion-safety.js finishes the moves; the copy goes and the page is where it belongs.
     await settled(page);
-    const box = await page.locator('.sp-view > main').boundingBox();
-    expect(Math.round(box.x)).toBe(0);
+    const off = await page
+      .locator('.sp-view > main')
+      .evaluate(el => el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left - el.offsetLeft);
+    expect(Math.round(off)).toBe(0);
     expect(await page.evaluate(() => MotionSafety.finished)).toBeGreaterThan(0);
   });
 });
@@ -209,7 +219,7 @@ test.describe('a sideways swipe moves between tabs (phone)', () => {
     // Slow and short: back where it was.
     await swipe(300, y, steps(-60, 12), 40);
     expect(await lit(page)).toBe('assignments');
-    await expect(page.locator('.sp-view > main')).not.toHaveAttribute('style', /translate/);
+    expect(await page.locator('.sp-view > main').evaluate(el => el.style.transform)).toBe('');
     // Past the line: My Learning.
     await swipe(300, y, steps(-160, 10));
     expect(await lit(page)).toBe('learning');
@@ -259,6 +269,49 @@ test.describe('a sideways swipe moves between tabs (phone)', () => {
   });
 });
 
+/* The same swipe in any engine (WebKit too), as the pointer events a finger sends. */
+test.describe('a swipe, as pointer events', () => {
+  test.use({ viewport: PHONE });
+
+  test('past the line it goes on to the next tab; short of it, it stays', async ({ page }) => {
+    await demo(page);
+    const send = (dxs, gap) =>
+      page.evaluate(
+        async ({ dxs, gap }) => {
+          const el = document.querySelector('.sp-piece-missing .sp-piece-title');
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width - 30;
+          const y = r.top + r.height / 2;
+          const ev = (type, dx) =>
+            el.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                pointerId: 7,
+                pointerType: 'touch',
+                isPrimary: true,
+                clientX: x + dx,
+                clientY: y,
+              }),
+            );
+          ev('pointerdown', 0);
+          for (const dx of dxs) {
+            await new Promise(res => setTimeout(res, gap));
+            ev('pointermove', dx);
+          }
+          ev('pointerup', dxs[dxs.length - 1]);
+        },
+        { dxs, gap },
+      );
+    await send([-4, -12, -24, -36, -48, -60], 60);
+    await settled(page);
+    expect(await lit(page)).toBe('assignments');
+    await send([-10, -30, -60, -100, -140, -180], 16);
+    await settled(page);
+    expect(await lit(page)).toBe('learning');
+    await expect(page.locator('.sp-ml-work')).toBeVisible();
+  });
+});
+
 test.describe('on a Chromebook', () => {
   test.use({ viewport: { width: 1366, height: 657 } });
 
@@ -267,11 +320,15 @@ test.describe('on a Chromebook', () => {
       await demo(page, { wide });
       await tab(page, 'learning');
       await expect(page.locator('.sp-tabs-top .seg-glide')).toHaveCount(1);
-      expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page', 'ghost']));
+      expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page', 'span.seg-glide', 'ghost']));
       await settled(page);
       // The page lands where it is drawn: no part of it left beside the window.
-      const main = await page.locator('.sp-view > main').boundingBox();
-      expect(Math.round(main.x)).toBe(0);
+      const off = await page
+        .locator('.sp-view > main')
+        .evaluate(
+          el => el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left - el.offsetLeft,
+        );
+      expect(Math.round(off)).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
   }
