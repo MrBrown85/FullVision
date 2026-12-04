@@ -232,7 +232,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   opacity: 0.6;
 }
 
-/* Outstanding and Upcoming. */
+/* To Do and Coming Up. */
 .sp-view .sp-segments {
   display: flex;
   background: rgba(118, 118, 128, 0.12);
@@ -668,47 +668,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   font-size: 17px;
   line-height: 1.45;
   overflow-wrap: anywhere;
-}
-.sp-view .sp-fb-levels {
-  padding: 4px 16px;
-  gap: 4px;
-}
-.sp-view .sp-fb-levels-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font-size: 15px;
-  font-weight: 700;
-}
-.sp-view .sp-fb-levels-btn span {
-  flex: 1;
-}
-.sp-view .sp-fb-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.sp-view .sp-fb-legend-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-}
-.sp-view .sp-fb-legend-chip {
-  flex: none;
-  width: 104px;
-}
-.sp-view .sp-fb-fine {
-  margin: 4px 0 10px;
-  font-size: 14px;
-  color: #3a3a3c;
 }
 .sp-view .sp-fb-section {
   margin: 6px 2px 0;
@@ -1474,7 +1433,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
 }
 
-/* Sending (S5-F2, S5-F3): Send My Work, a closed piece, a card sent. */
+/* Sending (S5-F2, S5-F3): Hand In My Work, a closed piece, a card handed in. */
 .sp-view .sp-dot-sent {
   background: var(--sp-blue);
 }
@@ -2185,11 +2144,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin-top: 12px;
 }
 
-/* What the Levels Mean: open until closed; on a Chromebook always open, the chips in a row. */
-.sp-view .sp-fb-levels-shut .sp-fb-levels-list {
-  display: none;
-}
-
 /* Before and After: one card with the versions, the rows and Your Result,
    the old result muted; Asked and Did in one card under it. */
 .sp-view .sp-ba-body {
@@ -2267,26 +2221,6 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 
 @container sp-view (min-width: 760px) {
-  .sp-view .sp-fb-levels-btn {
-    display: none;
-  }
-  .sp-view .sp-fb-levels {
-    padding: 12px 16px;
-  }
-  .sp-view .sp-fb-levels .sp-fb-levels-list {
-    display: block;
-  }
-  .sp-view .sp-fb-levels .sp-fb-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-  }
-  .sp-view .sp-fb-levels .sp-fb-legend-chip {
-    width: auto;
-  }
-  .sp-view .sp-fb-levels .sp-fb-fine {
-    margin: 6px 0 0;
-  }
   /* Before and After: the versions on the left, the change beside them, all above the fold. */
   .sp-view .sp-ba-body {
     display: grid;
@@ -2343,8 +2277,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   justify-content: flex-start;
 }
 
-/* The Chromebook frame (Your Feedback on a Chromebook): Outstanding and
-   Upcoming and the list in a full-height sidebar flush to the window's left
+/* The Chromebook frame (Your Feedback on a Chromebook): To Do and
+   Coming Up and the list in a full-height sidebar flush to the window's left
    edge; the card or Your Feedback fills the rest. The split's two parts
    become the page's grid items, so the sidebar is one white column from
    the header to the bottom, whatever the segment holds. */
@@ -3101,5 +3035,101 @@ html.sp-size-larger .sp-view .sp-head-class {
 @media (prefers-reduced-motion: reduce) {
   .sp-view .sp-car-track {
     scroll-behavior: auto;
+  }
+}
+
+/* ── Hand In, and work handed in (docs/decisions/2026-12-04-handed-in-stays.md) ──
+
+   A card to do or to revise ends in a bar: the Description beside the card's action
+   (page-view.js cardBarHtml). On a phone the bar's parts are the card's own rows again,
+   the Description back under the handout where it always was: everything up to the
+   Description keeps its place, everything after it follows in the order it is written. */
+.sp-view .sp-piece-body,
+.sp-view .sp-piece-bar,
+.sp-view .sp-piece-acts {
+  display: contents;
+}
+.sp-view .sp-piece-body > :not(.sp-piece-tags):not(.sp-car),
+.sp-view .sp-piece-acts > * {
+  order: 1;
+}
+
+/* Work handed in, in its place until it comes back: the blue Handed In band, the unit
+   and title, and See or Change It (the board's 44 px tinted button). */
+.sp-view .sp-piece-handed .sp-handed-open {
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+/* The fold: the card's height goes from what it was to its Handed In card (s/assignments.js). */
+.sp-view .sp-piece.sp-folding {
+  overflow: hidden;
+  transition: height 260ms var(--motion-ease, cubic-bezier(0.2, 0.7, 0.2, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-view .sp-piece.sp-folding {
+    transition: none;
+  }
+}
+/* Not Handed In Yet in the Chromebook's list: a dashed ring, nothing in it yet. */
+.sp-view .sp-dot-notin {
+  border: 1.5px dashed #636366;
+  background: transparent;
+}
+
+/* On a Chromebook (1366 × 657 is the check size) the card picked fits the window and its
+   bar stays at its foot, always in view: the handout and the rest scroll above it. */
+@container sp-view (min-width: 760px) {
+  .sp-view.sp-on-deck .sp-split:not(.sp-split-feedback) > .sp-deck {
+    position: sticky;
+    /* Under the header (69 px) and the column's top margin. */
+    top: 93px;
+  }
+  .sp-view .sp-split:not(.sp-split-feedback) > .sp-deck .sp-piece-pin {
+    max-height: calc(var(--sp-screen-h, 100vh) - 117px);
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  .sp-view .sp-piece-pin > .sp-piece-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 4px 16px 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .sp-view .sp-piece-pin > .sp-piece-body > * {
+    flex: none;
+  }
+  .sp-view .sp-piece-pin > .sp-piece-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 -16px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--sp-fill);
+    background: var(--sp-card);
+    border-radius: 0 0 16px 16px;
+  }
+  .sp-view .sp-piece-pin .sp-piece-about {
+    flex: 1;
+    min-width: 0;
+    max-height: 4.4em;
+    overflow-y: auto;
+  }
+  .sp-view .sp-piece-pin .sp-piece-acts {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 280px;
+    margin-left: auto;
+  }
+  .sp-view .sp-piece-pin .sp-piece-acts .sp-btn-big {
+    margin-top: 0;
   }
 }

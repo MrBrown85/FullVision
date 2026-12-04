@@ -6,7 +6,7 @@
    server's `page` reply (StudentView.fromPage, with s/student-data.js's
    reading of it), says whether the results loaded, and hands both to
    StudentPageView.html with what the student chose to look at (the tab,
-   Outstanding or Upcoming, a piece open; s/app.js keeps those). The teacher's
+   To Do or Coming Up, a piece open; s/app.js keeps those). The teacher's
    Preview as Student hands StudentPageView the same kind of view, so the
    two draw the same thing.
 
@@ -93,7 +93,6 @@
       feedback: state.feedback,
       whole: state.whole,
       compare: state.compare,
-      levels: state.levels,
       work: state.work,
       workPage: state.workPage,
       marksOff: state.marksOff,
@@ -141,7 +140,9 @@
   function placeThumbs(p) {
     if (!S || S.screen !== 'assignments' || S.sendAsk || typeof document === 'undefined') return true;
     var cards = p
-      ? document.querySelectorAll('#app .sp-piece[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]')
+      ? document.querySelectorAll(
+          '#app .sp-piece:not(.sp-piece-handed)[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]',
+        )
       : [];
     if (!cards.length) return true;
     if (p.kind !== 'sent' || p.group || !p.send || !p.send.sent || typeof StudentPageView === 'undefined') return false;
@@ -160,6 +161,42 @@
   }
   StudentPage.placeThumbs = placeThumbs;
 
+  /* A card handed in folds into its Handed In card (the board, Dec 4 2026): its height goes from what it was to
+     what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
+     Assignments was last drawn is kept here, so the fold plays when the student comes back from sending. With
+     Reduce Motion it does not play. page-view.css has the transition. */
+  /** @type {Record<string, { h: number, handed: boolean }>} */ var drawnAs = {};
+  /** @param {Element} root */
+  function fold(root) {
+    // The list's cards only: a card opened over the list (See or Change It) is not the list.
+    var cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
+    if (!cards.length) return;
+    var still =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** @type {Record<string, { h: number, handed: boolean }>} */ var now = {};
+    Array.prototype.forEach.call(cards, function (/** @type {HTMLElement} */ card) {
+      var id = card.getAttribute('data-piece') || '';
+      var handed = card.classList.contains('sp-piece-handed');
+      var h = card.getBoundingClientRect().height;
+      var was = drawnAs[id];
+      now[id] = { h: h, handed: handed };
+      if (still || !was || was.handed === handed || !was.h || !h || was.h === h) return;
+      card.style.height = was.h + 'px';
+      card.classList.add('sp-folding');
+      void card.offsetHeight;
+      card.style.height = h + 'px';
+      var done = function () {
+        card.classList.remove('sp-folding');
+        card.style.height = '';
+      };
+      card.addEventListener('transitionend', function (/** @type {Event} */ e) {
+        if (e.target === card) done();
+      });
+      setTimeout(done, 400);
+    });
+    drawnAs = now;
+  }
+
   // The state, as student.js hands it over.
   /** @type {AssignmentsState | null} */ var S = null;
 
@@ -170,6 +207,7 @@
     drawn: function (root, state) {
       if (state.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
       StudentPageView.settle(root);
+      fold(root);
     },
     share: function (state) {
       S = state;

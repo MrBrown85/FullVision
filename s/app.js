@@ -1840,7 +1840,6 @@
     'card',
     'logout',
     'whole',
-    'levels',
     'form',
     'work',
     'workPage',
@@ -2314,7 +2313,6 @@
         pageState.S.logout = false;
         pageState.S.feedback = '';
         pageState.S.whole = false;
-        pageState.S.levels = false;
         pageState.S.form = '';
       }
       // A reply the page cannot read (a list that is not a list) is a
@@ -2634,7 +2632,7 @@
     } else if (act === 'card-back') {
       backToPage();
     } else if (
-      /^(tab|segment|pick|open-piece|card-close|settings-open|settings-close|text-size|logout-ask|logout-cancel|feedback|feedback-close|whole|whole-close|levels|form-pick|work|work-close|work-page|work-marks|compare|handout|handout-close|handout-page|bulletin-page|bulletin-page-close|bulletin-turn|bulletin-pin)$/.test(
+      /^(tab|segment|pick|open-piece|card-close|settings-open|settings-close|text-size|logout-ask|logout-cancel|feedback|feedback-close|whole|whole-close|form-pick|work|work-close|work-page|work-marks|compare|handout|handout-close|handout-page|bulletin-page|bulletin-page-close|bulletin-turn|bulletin-pin)$/.test(
         act,
       )
     ) {

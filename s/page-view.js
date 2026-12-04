@@ -22,14 +22,14 @@
    the view, so it cannot be drawn.
 
    ui: { tab: 'assignments' | 'learning' | 'questionnaires' (the tab
-         called Reflect), segment: 'outstanding' | 'upcoming', pick:
+         called Reflect), segment: 'outstanding' | 'upcoming' (To Do and
+         Coming Up), pick:
          the id of the card picked on a Chromebook,
          feedback: the id of the piece Your Feedback is open on, whole:
          true for its The Whole Rubric (also for work not back yet, from
          See the Rubric), compare: true for its Before and After (a
-         returned revision, S11-F2), levels: What the Levels Mean is open
-         (it starts closed), card: the id of a sent piece opened from My
-         Learning, logout: Log Out? is asking, settings: Settings (the
+         returned revision, S11-F2), card: the id of a piece handed in,
+         opened from My Learning or from its Handed In card, logout: Log Out? is asking, settings: Settings (the
          gear) is open, textSize: 'large' or 'larger' ('' is Normal),
          classes and classOn: the classes Switch Class lists and the one
          showing,
@@ -39,8 +39,9 @@
          note: a line under the body (Demo Mode's) }.
 
    The three tabs (Colin, 2026-11-14): Assignments is what the student
-   still has to do, Outstanding and Upcoming, the cards one under another
-   to scroll; My Learning is their report card, the grade and every piece
+   still has to do, To Do and Coming Up, the cards one under another to
+   scroll, with work handed in kept in its place as a Handed In card until
+   it comes back (docs/decisions/2026-12-04-handed-in-stays.md); My Learning is their report card, the grade and every piece
    handed in or returned, each opening its feedback; Reflect is the
    questionnaires, each called a reflection. */
 window.StudentPageView = (function () {
@@ -81,9 +82,9 @@ window.StudentPageView = (function () {
 
   /* ── One row ───────────────────────────────────────────────── */
 
-  /* What one row says, from one piece of the view:
-     { kind, title, sub, result, unseen }. */
-  function rowView(p) {
+  /* What one row says, from one piece of the view (`of`, the view, for its today):
+     { kind, title, sub, result, unseen, dot }. */
+  function rowView(p, of) {
     var due = p.dueDate ? 'Due ' + fmtDate(p.dueDate, DUE_DAY) : p.date ? fmtDate(p.date, DAY) : '';
     var view = { kind: p.kind, title: p.title, sub: due, result: '' };
     // A revision asked for (S11-F2): "Needs Revision · due Nov 10" (the board's).
@@ -96,15 +97,22 @@ window.StudentPageView = (function () {
       view.sub = [p.kind === 'missing' ? 'Missing' : 'Excused', due].filter(Boolean).join(SEP);
       return view;
     }
-    // Sent and not back yet: "Sent Nov 4 · 3 photos" (the board's).
+    // Handed in and not back yet: "Handed In Nov 4 · 3 photos".
     if (p.kind === 'sent') {
       var sent = (p.send && p.send.sent) || {};
-      view.sub = ['Sent ' + fmtDate(sent.at, DAY), p.late ? 'Late' : '', photosWord(sent.pages)]
+      var at = sent.at || (p.group && p.group.sentAt) || '';
+      view.sub = [at ? 'Handed In ' + fmtDate(at, DAY) : 'Handed In', p.late ? 'Late' : '', photosWord(sent.pages)]
         .filter(Boolean)
         .join(SEP);
       return view;
     }
     if (p.kind !== 'back') {
+      var st = p.kind === 'due' && !p.late ? timeStatus(p, of) : null;
+      // Past its due date and not handed in: "Not Handed In Yet · Was due Dec 2", a dashed dot (the Chromebook board).
+      if (st && st.icon === 'notin') {
+        view.sub = [st.word, bandWhen(p, of)].join(SEP);
+        view.dot = 'notin';
+      }
       if (p.late) view.sub = ['Late', due].filter(Boolean).join(SEP);
       return view;
     }
@@ -130,16 +138,19 @@ window.StudentPageView = (function () {
     return n > 0 ? (n === 1 ? '1 photo' : n + ' photos') : '';
   }
 
-  /* ── Outstanding and Upcoming (Colin, 2026-11-14) ─────────────
+  /* ── To Do and Coming Up (Colin, 2026-11-14; named 2026-12-04) ─────
 
-     Assignments holds what the student still has to hand in. Outstanding:
-     work due today or earlier (or with no due date), work marked Missing,
-     and work returned for revision (S11-F2), a revision first and then the
-     oldest due date first. Upcoming: work due after today, soonest first.
-     Work sent and waiting, and work that came back, are on My Learning. */
+     Assignments holds what the student still has to hand in. To Do (the id
+     'outstanding'): work due today or earlier (or with no due date), work
+     marked Missing, and work returned for revision (S11-F2), a revision
+     first and then the oldest due date first. Coming Up ('upcoming'): work
+     due after today, soonest first. Work handed in stays in its place as a
+     Handed In card until it comes back, and is not counted on the segment
+     (docs/decisions/2026-12-04-handed-in-stays.md); work that came back is
+     on My Learning. */
   var SEGMENTS = [
-    { id: 'outstanding', label: 'Outstanding' },
-    { id: 'upcoming', label: 'Upcoming' },
+    { id: 'outstanding', label: 'To Do' },
+    { id: 'upcoming', label: 'Coming Up' },
   ];
 
   // The class's today (the view's), or this device's, as YYYY-MM-DD.
@@ -152,11 +163,12 @@ window.StudentPageView = (function () {
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
 
-  // Which of Outstanding and Upcoming a piece is in, or '' (on My Learning, or Excused).
+  // Which of To Do and Coming Up a piece is in, or '' (back on My Learning, or Excused). A revision handed in stays in To Do.
   function segmentOf(p, view) {
     if (!p) return '';
     if (p.kind === 'revise' || p.kind === 'missing') return 'outstanding';
-    if (p.kind !== 'due') return '';
+    if (p.kind === 'sent' && p.revision) return 'outstanding';
+    if (p.kind !== 'due' && p.kind !== 'sent') return '';
     return p.dueDate && p.dueDate > todayOf(view) ? 'upcoming' : 'outstanding';
   }
 
@@ -184,8 +196,14 @@ window.StudentPageView = (function () {
         return x.p;
       });
   }
+  // A segment's count: only the work still to hand in, not the Handed In cards.
   function counts(view) {
-    return { outstanding: inSegment(view, 'outstanding').length, upcoming: inSegment(view, 'upcoming').length };
+    var toDo = function (id) {
+      return inSegment(view, id).filter(function (p) {
+        return p.kind !== 'sent';
+      }).length;
+    };
+    return { outstanding: toDo('outstanding'), upcoming: toDo('upcoming') };
   }
 
   function segmentsHtml(ui, view) {
@@ -211,7 +229,7 @@ window.StudentPageView = (function () {
     );
   }
 
-  // The segment showing: Outstanding unless Upcoming was picked.
+  // The segment showing: To Do unless Coming Up was picked.
   function segmentIn(ui) {
     return ui && ui.segment === 'upcoming' ? 'upcoming' : 'outstanding';
   }
@@ -264,7 +282,9 @@ window.StudentPageView = (function () {
 
   var PILL_ICON = {
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    camera: '<path d="M4 8.5h3l1.6-2.2h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
+    // Hand In (a tray with an arrow up; Colin, 2026-12-04: the camera was not accurate) and See or Change It.
+    upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     again: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5V8h-3.5"/>',
     lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     next: '<path d="M4 12h15M13 6l6 6-6 6"/>',
@@ -275,6 +295,8 @@ window.StudentPageView = (function () {
     alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     late: '<circle cx="11" cy="12" r="7.5"/><path d="M11 8.5V12l2.5 1.5M20.5 6.5v5M20.5 15v.01"/>',
     tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    // Not Handed In Yet: a dashed circle, nothing in it yet.
+    notin: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 3.2"/>',
   };
   function pillIcon(name, size) {
     return (
@@ -306,6 +328,8 @@ window.StudentPageView = (function () {
   /* The due date at the right of the status band: "Fri, Nov 20" for work to
      do, "Due Jan 31" beside Missing, "Was due Oct 22" once the day has passed. */
   function bandWhen(p, view) {
+    // Handed In: when, at the right ("Dec 4, 12:11 p.m.").
+    if (p.kind === 'sent') return handedAt(sentOn(p));
     if ((p.kind !== 'due' && p.kind !== 'missing') || !p.dueDate) return '';
     var n = daysFrom(p.dueDate, todayOf(view));
     if (n != null && n < 0) return 'Was due ' + fmtDate(p.dueDate, DAY);
@@ -315,31 +339,40 @@ window.StudentPageView = (function () {
   /* Work still to do, by its due date (Colin, 2026-11-17: students could not
      tell work not assessed yet from late work). "In 4 Days" in blue, "Due
      Tomorrow" and "Due Today" in amber, and once the day has passed "Not
-     Assessed Yet" in grey: nobody has marked it Missing and it is not back,
-     so nothing is wrong yet. Missing is the teacher's word, never the date's. */
+     Handed In Yet" in grey (2026-12-04; it was "Not Assessed Yet"): nobody
+     has marked it Missing, so nothing turns red from the date. A quiz the
+     student has sent (its button reads Try Again or See Your Quiz, s/quiz.js)
+     was handed in, so it keeps "Not Assessed Yet". Missing is the teacher's
+     word, never the date's. */
   function timeStatus(p, view) {
     if (!p.dueDate) return null;
     var n = daysFrom(p.dueDate, todayOf(view));
     if (n == null) return null;
-    if (n < 0) return { kind: 'waiting', word: 'Not Assessed Yet', icon: 'waiting' };
+    if (n < 0 && p.quiz && /^(Try Again|See Your Quiz)$/.test(p.quizWord || ''))
+      return { kind: 'waiting', word: 'Not Assessed Yet', icon: 'waiting' };
+    if (n < 0) return { kind: 'waiting', word: 'Not Handed In Yet', icon: 'notin' };
     if (n === 0) return { kind: 'due', word: 'Due Today', icon: 'clock' };
     if (n === 1) return { kind: 'due', word: 'Due Tomorrow', icon: 'clock' };
     return { kind: 'later', word: 'In ' + n + ' Days', icon: 'later' };
   }
 
-  // When work was sent, to the minute: "Sent Nov 12, 3:41 p.m.".
-  function sentAt(at) {
-    if (!at) return 'Sent';
+  // When work was handed in, to the minute: "Nov 12, 3:41 p.m."; the day alone when that is all there is.
+  function handedAt(at) {
+    if (!at) return '';
     var t = new Date(at);
-    if (isNaN(t.getTime()) || String(at).length <= 10) return 'Sent ' + fmtDate(at, DAY);
-    return 'Sent ' + fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+    if (isNaN(t.getTime()) || String(at).length <= 10) return fmtDate(at, DAY);
+    return fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+  }
+  // "Sent Nov 12, 3:41 p.m." (My Learning's row).
+  function sentAt(at) {
+    return at ? 'Sent ' + handedAt(at) : 'Sent';
   }
 
   /* Where a piece stands, as the band across the top of its card says it
      (Colin, 2026-11-17, Option B of the mockup): { kind, word, icon },
      or null when there is nothing to say (work to do with no due date).
      How far off the due date is, Returned, Updated, Missing, Revise by,
-     Sent with its photos, or Closed. Missing is the one solid band, with
+     Handed In, or Closed. Missing is the one solid band, with
      nothing more on it (Colin, 2026-11-17: no "counts as 0" on the card). */
   function statusOf(p, view) {
     // A returned grade changed since the student last looked says when (the board's "Updated Nov 12").
@@ -360,14 +393,14 @@ window.StudentPageView = (function () {
       var by = p.revision && p.revision.reviseBy;
       return { kind: 'revise', word: by ? 'Revise by ' + fmtDate(by, DUE_DAY) : 'Needs Revision', icon: 'again' };
     }
-    if (p.kind === 'sent') {
-      // "Sent Nov 4 · 3 photos" (the Sent, Being Graded board).
-      var sent = (p.send && p.send.sent) || {};
-      var at = sent.at || (p.group && p.group.sentAt) || '';
-      var pages = p.group && p.group.sent ? p.group.pages : sent.pages;
-      return { kind: 'sent', word: [sentAt(at), photosWord(pages)].filter(Boolean).join(SEP), icon: 'camera' };
-    }
+    if (p.kind === 'sent') return { kind: 'sent', word: 'Handed In', icon: 'tick' };
     return null;
+  }
+
+  // When a piece handed in went in, its own send or its group's.
+  function sentOn(p) {
+    var sent = (p.send && p.send.sent) || {};
+    return sent.at || (p.group && p.group.sentAt) || '';
   }
 
   /* The band across the top of a card: the status with its icon on the left,
@@ -434,7 +467,7 @@ window.StudentPageView = (function () {
   /* ── Sending (S5-F2, S5-F3; the artboard's "To Do Card", "Closed
      Assignment", "Sent, Being Graded" and "Unsend or Replace") ───── */
 
-  /* On a card still to do that takes work: Send My Work while the piece is
+  /* On a card still to do that takes work: Hand In My Work while the piece is
      open; "Closed Nov 13" and "Hand this one in on paper" once its last
      day has passed. Nothing when the class takes no work. */
   function sendBlockHtml(p) {
@@ -446,8 +479,8 @@ window.StudentPageView = (function () {
       '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-btn-icon" data-act="send-open" data-piece="' +
       esc(p.id) +
       '">' +
-      pillIcon('camera', 20) +
-      'Send My Work</button>'
+      pillIcon('upload', 20) +
+      'Hand In My Work</button>'
     );
   }
 
@@ -500,7 +533,7 @@ window.StudentPageView = (function () {
      while the piece still takes work and the student has sent none of
      their own (their own send, added to the group's). Counts only: the
      server sends no group-mate's name, so the board's name chips are not
-     drawn. Before anyone has sent it, the usual Send My Work. */
+     drawn. Before anyone has sent it, the usual Hand In My Work. */
   function groupBlockHtml(p) {
     var g = p.group;
     var size = g.members + ' in your group';
@@ -553,9 +586,11 @@ window.StudentPageView = (function () {
           : '<p class="sp-send-line">' + esc(line) + '</p>'
         : '') +
       (join
-        ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-open" data-piece="' +
+        ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-btn-icon" data-act="send-open" data-piece="' +
           esc(p.id) +
-          '">Send My Work</button>'
+          '">' +
+          pillIcon('upload', 20) +
+          'Hand In My Work</button>'
         : '') +
       (sent.canChange && !sent.grading
         ? '<div class="sp-send-change"><button type="button" class="sp-btn sp-btn-tint" data-act="send-replace" data-piece="' +
@@ -573,12 +608,11 @@ window.StudentPageView = (function () {
      "Mr. Brown" is "Your Teacher". */
 
   /* What to Fix, the criteria to revise and the first version's pages,
-     with Send My Revision while the piece takes work. On the card and on
-     Your Feedback. */
+     with Hand In My Revision while the piece takes work: in the block on
+     Your Feedback, in the card's bar on the card (cardHtml). */
   function reviseBlockHtml(p, where) {
     var r = p.revision;
     if (!r || p.kind !== 'revise') return '';
-    var takes = p.send && p.send.takes;
     // The Needs Revision board: the teacher's words in a blue-tinted block, the first version under it, then the one button.
     return (
       '<section class="sp-revise sp-revise-' +
@@ -599,14 +633,18 @@ window.StudentPageView = (function () {
       (r.firstThumbs.length
         ? '<p class="sp-revise-first">Your First Version</p>' + thumbsHtml(r.firstThumbs, 'First version, page')
         : '') +
-      (takes
-        ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-btn-icon" data-act="revise-open" data-piece="' +
-          esc(p.id) +
-          '">' +
-          pillIcon('camera', 20) +
-          'Send My Revision</button>'
-        : '') +
+      (where === 'card' ? '' : reviseButtonHtml(p)) +
       '</section>'
+    );
+  }
+  function reviseButtonHtml(p) {
+    if (!p.revision || p.kind !== 'revise' || !(p.send && p.send.takes)) return '';
+    return (
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-btn-icon" data-act="revise-open" data-piece="' +
+      esc(p.id) +
+      '">' +
+      pillIcon('upload', 20) +
+      'Hand In My Revision</button>'
     );
   }
 
@@ -1014,10 +1052,12 @@ window.StudentPageView = (function () {
     );
   }
 
-  /* Where a piece lives: Outstanding or Upcoming on Assignments, or My
-     Learning for work sent, back or excused. { tab, segment }. */
-  function homeOf(p, view) {
+  /* Where a piece lives: To Do or Coming Up on Assignments, or My Learning
+     for work back or excused. Work handed in is in both places: it stays on
+     the one the student is on (`ui.tab`). { tab, segment }. */
+  function homeOf(p, view, ui) {
     var seg = segmentOf(p, view);
+    if (seg && p.kind === 'sent' && ui && ui.tab === 'learning') seg = '';
     return seg ? { tab: 'assignments', segment: seg } : { tab: 'learning', segment: '' };
   }
   // The pieces listed beside an open one on a Chromebook: its segment's, or My Learning's.
@@ -1030,17 +1070,17 @@ window.StudentPageView = (function () {
       ? '<div class="sp-fb-segments">' + segmentsHtml(Object.assign({}, ui, { segment: home.segment }), view) + '</div>'
       : '';
   }
-  function backWord(p, view) {
-    return homeOf(p, view).tab === 'learning' ? 'My Learning' : 'Assignments';
+  function backWord(p, view, ui) {
+    return homeOf(p, view, ui).tab === 'learning' ? 'My Learning' : 'Assignments';
   }
 
   // A handout open in place of the cards, with the list on the left on a Chromebook.
   function handoutBody(ui, view, open) {
-    var home = homeOf(open.piece, view);
+    var home = homeOf(open.piece, view, ui);
     return (
       homeTop(ui, view, home) +
       '<div class="sp-split sp-split-feedback">' +
-      sideHtml(homeList(view, home), open.piece, view) +
+      sideHtml(homeList(view, home), open.piece, view, home.tab === 'learning') +
       handoutPaneHtml(ui, open) +
       '</div>'
     );
@@ -1048,38 +1088,71 @@ window.StudentPageView = (function () {
 
   /* One card: its unit and when it is due, the title, where it stands,
      the teacher's instructions (the Description), the handouts and links,
-     the student's plan from last time, See the Rubric, and Send My Work.
-     The same card shows work sent, opened from My Learning. */
-  function cardHtml(p, picked, view) {
-    var todo = p.kind === 'due' || p.kind === 'missing';
-    var tags = pills(p);
-    // A card still to do shows its handout's pages to swipe through (s/page-carousel.js), above the Description.
-    var car = todo && typeof StudentPageCarousel !== 'undefined' ? StudentPageCarousel.html(p) : '';
-    var rec = window.RecCard ? window.RecCard.html(p) : ''; // a piece that takes a recording draws its own block (s/rec-card.js)
+     the student's plan from last time, See the Rubric, and Hand In My Work.
+     The same card shows work handed in, opened from its Handed In card or
+     from My Learning. On work to do and work to revise, the Description and
+     the card's action go last, in a bar (cardBarHtml); on a Chromebook that
+     bar stays at the foot of the card while the rest scrolls above it, and
+     on a phone page-view.css puts the Description back under the handout,
+     where it always was. `compact`: work handed in, as its list shows it
+     (handedCardHtml). */
+  function cardHtml(p, picked, view, compact) {
+    var bar = p.kind === 'due' || p.kind === 'missing' || p.kind === 'revise' ? cardBarHtml(p) : '';
     return (
       '<article class="sp-piece sp-piece-' +
       kindOf(p) +
+      (compact ? ' sp-piece-handed' : '') +
       (picked ? ' sp-picked' : '') +
       '" data-piece="' +
       esc(p.id) +
       '" aria-labelledby="' +
       domId(p.id) +
-      '"><div class="sp-piece-card">' +
+      '"><div class="sp-piece-card' +
+      (bar ? ' sp-piece-pin' : '') +
+      '">' +
       headHtml(p, view) +
       '<h2 class="sp-piece-title" id="' +
       domId(p.id) +
       '" tabindex="-1">' +
       esc(p.title) +
       '</h2>' +
+      (compact
+        ? handedCardHtml(p)
+        : bar
+          ? '<div class="sp-piece-body">' + cardBodyHtml(p) + '</div>' + bar
+          : cardBodyHtml(p)) +
+      '</div></article>'
+    );
+  }
+
+  /* Work handed in, in its place on Assignments until it comes back (Colin, 2026-12-04: "it should also note
+     wether or not a student has already sent work"): the Handed In band, the unit and title, and See or Change It,
+     which opens the card with what was sent (Unsend and Replace while they can be used). */
+  function handedCardHtml(p) {
+    return (
+      '<button type="button" class="sp-btn sp-btn-tint sp-btn-big sp-btn-icon sp-handed-open" data-act="open-piece" data-piece="' +
+      esc(p.id) +
+      '">' +
+      pillIcon('eye', 18) +
+      'See or Change It</button>'
+    );
+  }
+
+  // Everything on a card but its band, title and bar.
+  function cardBodyHtml(p) {
+    var todo = p.kind === 'due' || p.kind === 'missing';
+    var tags = pills(p);
+    // A card still to do shows its handout's pages to swipe through (s/page-carousel.js), above the Description.
+    var car = todo && typeof StudentPageCarousel !== 'undefined' ? StudentPageCarousel.html(p) : '';
+    var rec = window.RecCard ? window.RecCard.html(p) : ''; // a piece that takes a recording draws its own block (s/rec-card.js)
+    return (
       (tags ? '<div class="sp-piece-tags">' + tags + '</div>' : '') +
       car +
-      ((todo || p.kind === 'sent' || p.kind === 'revise') && p.description
-        ? '<p class="sp-piece-about">' + esc(p.description) + '</p>'
-        : '') +
+      (p.kind === 'sent' && p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '') +
       (todo || p.kind === 'revise' ? resourcesHtml(p, !!car) : '') +
       (p.kind === 'due' ? planHtml(p) : '') +
       (p.kind === 'sent' ? (rec || (p.group ? groupBlockHtml(p) : sentBlockHtml(p))) + seeWorkHtml(p) : '') +
-      (todo ? rubricLinkHtml(p) + (rec || (p.group ? groupBlockHtml(p) : sendBlockHtml(p))) + quizBlockHtml(p) : '') +
+      (todo ? rubricLinkHtml(p) + rec : '') +
       (p.kind === 'revise' && rec ? rec : reviseBlockHtml(p, 'card')) +
       (hasCompare(p)
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="compare" data-piece="' +
@@ -1087,15 +1160,37 @@ window.StudentPageView = (function () {
           '">Before and After</button>'
         : '') +
       seeQuizHtml(p) +
-      (hasFeedback(p)
-        ? '<button type="button" class="sp-btn ' +
-          // One primary button on a card: Send My Revision on Needs Revision, Send My Work on work to do.
-          ((p.kind === 'revise' || todo) && p.send && p.send.takes ? 'sp-btn-tint' : 'sp-btn-primary') +
-          ' sp-btn-big" data-act="feedback" data-piece="' +
-          esc(p.id) +
-          '">See Your Feedback</button>'
-        : '') +
-      '</div></article>'
+      (p.kind === 'sent' || p.kind === 'back' ? feedbackButtonHtml(p) : '')
+    );
+  }
+
+  /* The foot of a card to do or to revise: the Description beside the card's action (Hand In My Work, Hand this
+     one in on paper, Start the Quiz, Hand In My Revision) and See Your Feedback. A recording's own block stays in
+     the card's body (s/rec-card.js). */
+  function cardBarHtml(p) {
+    var todo = p.kind === 'due' || p.kind === 'missing';
+    var rec = window.RecCard ? window.RecCard.html(p) : '';
+    var acts =
+      (todo ? (rec ? '' : p.group ? groupBlockHtml(p) : sendBlockHtml(p)) + quizBlockHtml(p) : '') +
+      (p.kind === 'revise' && !rec ? reviseButtonHtml(p) : '') +
+      feedbackButtonHtml(p);
+    var about = p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '';
+    if (!acts && !about) return '';
+    return (
+      '<div class="sp-piece-bar">' + about + (acts ? '<div class="sp-piece-acts">' + acts + '</div>' : '') + '</div>'
+    );
+  }
+
+  // See Your Feedback on a card: a tint beside Hand In My Work or Hand In My Revision, the card's one primary button.
+  function feedbackButtonHtml(p) {
+    if (!hasFeedback(p)) return '';
+    var other = (p.kind === 'revise' || p.kind === 'due' || p.kind === 'missing') && p.send && p.send.takes;
+    return (
+      '<button type="button" class="sp-btn ' +
+      (other ? 'sp-btn-tint' : 'sp-btn-primary') +
+      ' sp-btn-big" data-act="feedback" data-piece="' +
+      esc(p.id) +
+      '">See Your Feedback</button>'
     );
   }
 
@@ -1105,7 +1200,7 @@ window.StudentPageView = (function () {
     return pieces[0] || null;
   }
 
-  /* The cards of Outstanding or Upcoming. On a phone they sit one under
+  /* The cards of To Do or Coming Up, work handed in as its Handed In card. On a phone they sit one under
      another and the student scrolls down through them (Colin, 2026-11-14:
      "they're used to scroll"); on a Chromebook the list is on the left and
      the card picked on the right. page-view.css shows one or the other. */
@@ -1117,16 +1212,16 @@ window.StudentPageView = (function () {
       '<div class="sp-deck">' +
       pieces
         .map(function (p) {
-          return cardHtml(p, p === picked, view);
+          return cardHtml(p, p === picked, view, p.kind === 'sent');
         })
         .join('') +
       '</div></div>'
     );
   }
 
-  // A side row's press: a card on Assignments; on My Learning, the feedback, the pages, or the card of work sent.
-  function sideAct(p, view) {
-    if (segmentOf(p, view)) return 'pick';
+  // A side row's press: a card on Assignments; on My Learning (`learning`), the feedback, the pages, or the card of work sent.
+  function sideAct(p, view, learning) {
+    if (segmentOf(p, view) && !learning) return 'pick';
     return learningAct(p) || 'open-piece';
   }
 
@@ -1140,25 +1235,25 @@ window.StudentPageView = (function () {
     return '';
   }
 
-  // The Chromebook's list on the left, the piece picked marked.
-  function sideHtml(pieces, picked, view) {
+  // The Chromebook's list on the left, the piece picked marked; `learning`: My Learning's list.
+  function sideHtml(pieces, picked, view, learning) {
     return (
       '<ul class="sp-side">' +
       pieces
         .map(function (p) {
-          var v = rowView(p);
+          var v = rowView(p, view);
           var on = p === picked;
           return (
             '<li><button type="button" class="sp-side-row' +
             (on ? ' sp-side-on' : '') +
             '" data-act="' +
-            sideAct(p, view) +
+            sideAct(p, view, learning) +
             '" data-piece="' +
             esc(p.id) +
             '" aria-pressed="' +
             (on ? 'true' : 'false') +
             '"><span class="sp-dot sp-dot-' +
-            kindOf(p) +
+            (v.dot || kindOf(p)) +
             '" aria-hidden="true"></span><span class="sp-row-text"><span class="sp-side-title">' +
             esc(v.title) +
             '</span>' +
@@ -1174,19 +1269,10 @@ window.StudentPageView = (function () {
   /* ── Your Feedback (the artboard's "Your Feedback" boards, one per way of
      scoring, and "Your Feedback on a Chromebook") ───────────── */
 
-  // What the Levels Mean: the board's line for each level, Emerging to Extending.
-  var LEVEL_LINES = ['Just starting', 'Partly there', 'You met the goal', 'You went beyond the goal'];
-  var PLUS_MINUS = 'A + means a little past that level. A − means not quite all the way there.';
-
   var GO_ARROW =
     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
   var TO_ARROW =
     '<svg class="sp-fb-to-mark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  var OPEN_CHEVRON =
-    '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
-  var CLOSE_CHEVRON =
-    '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg>';
-
   // A level number, 1 to 4, for a class name; 0 for anything else.
   function lvClass(level) {
     var lv = Math.round(Number(level));
@@ -1262,48 +1348,6 @@ window.StudentPageView = (function () {
             .join('') +
           '</ul>'
         : '') +
-      '</section>'
-    );
-  }
-
-  // Does this piece name levels by their words (a rubric, or competencies)?
-  function namesLevels(p) {
-    if (p.result.kind !== 'level') return false;
-    return (p.rubric ? p.rubric.rows : p.competencies || []).some(function (row) {
-      return !!row.text;
-    });
-  }
-
-  /* What the Levels Mean: closed until the student opens it (ui.levels set
-     means open), at the foot of Your Feedback. On a Chromebook it is always
-     open, the four chips in a row (page-view.css). */
-  function levelsHtml(view, ui) {
-    var levels = view.levels || [];
-    if (!levels.length) return '';
-    var open = !!ui.levels;
-    return (
-      '<section class="sp-fb-card sp-fb-levels' +
-      (open ? '' : ' sp-fb-levels-shut') +
-      '"><button type="button" class="sp-fb-levels-btn" data-act="levels" aria-expanded="' +
-      (open ? 'true' : 'false') +
-      '" aria-controls="sp-fb-levels-list"><span>What the Levels Mean</span>' +
-      (open ? CLOSE_CHEVRON : OPEN_CHEVRON) +
-      '</button>' +
-      '<div id="sp-fb-levels-list" class="sp-fb-levels-list"><ul class="sp-fb-legend">' +
-      levels
-        .map(function (l) {
-          return (
-            '<li class="sp-fb-legend-row"><span class="sp-fb-legend-chip">' +
-            chipHtml(l.name, l.level) +
-            '</span><span>' +
-            esc(LEVEL_LINES[l.level - 1] || '') +
-            '</span></li>'
-          );
-        })
-        .join('') +
-      '</ul><p class="sp-fb-fine">' +
-      esc(PLUS_MINUS) +
-      '</p></div>' +
       '</section>'
     );
   }
@@ -1413,7 +1457,6 @@ window.StudentPageView = (function () {
   function feedbackHtml(view, ui, p) {
     var rubric = p.rubric;
     var style = rubric ? rubric.style : '';
-    var withLevels = namesLevels(p);
     var crits = rubric
       ? rubric.rows
           .filter(function (row) {
@@ -1427,7 +1470,7 @@ window.StudentPageView = (function () {
     return (
       '<section class="sp-feedback" aria-labelledby="sp-fb-title">' +
       feedbackHead(
-        backWord(p, view),
+        backWord(p, view, ui),
         'feedback-close',
         p.title,
         feedbackSub(view, p),
@@ -1462,7 +1505,6 @@ window.StudentPageView = (function () {
             : '')
         : '') +
       reflectButtonHtml(view, p) +
-      (withLevels ? levelsHtml(view, ui) : '') +
       '</section>'
     );
   }
@@ -1525,12 +1567,12 @@ window.StudentPageView = (function () {
      place of the list it was opened from. On a Chromebook that list stays
      on the left; on a phone the screen is the piece alone. */
   function feedbackBody(ui, view, p) {
-    var home = homeOf(p, view);
+    var home = homeOf(p, view, ui);
     return (
       homeTop(ui, view, home) +
       noResultsHtml(ui, view) +
       '<div class="sp-split sp-split-feedback">' +
-      sideHtml(homeList(view, home), p, view) +
+      sideHtml(homeList(view, home), p, view, home.tab === 'learning') +
       (ui.whole
         ? wholeHtml(view, p)
         : ui.compare
@@ -1544,11 +1586,11 @@ window.StudentPageView = (function () {
 
   // See Your Work opened from My Learning, in place of the list; on a Chromebook the list stays on the left.
   function workBody(ui, view, p) {
-    var home = homeOf(p, view);
+    var home = homeOf(p, view, ui);
     return (
       homeTop(ui, view, home) +
       '<div class="sp-split sp-split-feedback">' +
-      sideHtml(homeList(view, home), p, view) +
+      sideHtml(homeList(view, home), p, view, home.tab === 'learning') +
       seeWorkPaneHtml(view, ui, p) +
       '</div>'
     );
@@ -1899,11 +1941,12 @@ window.StudentPageView = (function () {
     );
   }
 
-  /* The pieces on My Learning: work sent and waiting first, then the rest
-     newest first (the view's order): missing, excused and back. */
+  /* The pieces on My Learning: work handed in and waiting first (it is on
+     Assignments too, as its Handed In card), then the rest newest first (the
+     view's order): missing, excused and back. */
   function learningPieces(view) {
     var on = view.work.filter(function (p) {
-      return !segmentOf(p, view) || p.kind === 'missing';
+      return !segmentOf(p, view) || p.kind === 'missing' || p.kind === 'sent';
     });
     return on
       .filter(function (p) {
@@ -2010,23 +2053,28 @@ window.StudentPageView = (function () {
     );
   }
 
-  /* The card of a piece sent and waiting, opened from My Learning (Unsend
-     and Replace are on it while they can be used). */
+  /* The card of a piece handed in and waiting, opened from its Handed In
+     card (See or Change It) or from My Learning: Unsend and Replace are on
+     it while they can be used. */
   function sentCardBody(ui, view, p) {
+    var home = homeOf(p, view, ui);
     return (
+      homeTop(ui, view, home) +
       '<div class="sp-split sp-split-feedback">' +
-      sideHtml(learningPieces(view), p, view) +
+      sideHtml(homeList(view, home), p, view, home.tab === 'learning') +
       '<section class="sp-feedback sp-ml-card-open">' +
       '<button type="button" class="sp-fb-back" data-act="card-close">' +
       BACK_ARROW +
-      '<span>My Learning</span></button>' +
+      '<span>' +
+      backWord(p, view, ui) +
+      '</span></button>' +
       '<div class="sp-deck sp-deck-one">' +
       cardHtml(p, true, view) +
       '</div></section></div>'
     );
   }
 
-  // The sent piece My Learning has open, or null.
+  // The piece handed in whose card is open, or null.
   function cardOpen(view, ui) {
     if (!view || !ui.card) return null;
     var p = pieceIn(view.work, ui.card);
@@ -2081,11 +2129,9 @@ window.StudentPageView = (function () {
     if (fb) return feedbackBody(ui, view, fb);
     var wk = workPiece(view, ui);
     if (wk) return workBody(ui, view, wk);
-    if (tab === 'learning') {
-      var c = cardOpen(view, ui);
-      return c ? sentCardBody(ui, view, c) : learningBody(view, ui);
-    }
-    return assignmentsBody(ui, view);
+    var c = cardOpen(view, ui);
+    if (c) return sentCardBody(ui, view, c);
+    return tab === 'learning' ? learningBody(view, ui) : assignmentsBody(ui, view);
   }
 
   /* ── The frame ─────────────────────────────────────────────── */
@@ -2359,10 +2405,7 @@ window.StudentPageView = (function () {
     var open =
       ready &&
       tab !== 'bulletins' &&
-      (handoutOpen(view, ui) ||
-        feedbackPiece(view, ui) ||
-        workPiece(view, ui) ||
-        (tab === 'learning' && cardOpen(view, ui)));
+      (handoutOpen(view, ui) || feedbackPiece(view, ui) || workPiece(view, ui) || cardOpen(view, ui));
     return (
       '<div class="sp-view' +
       (open ? ' sp-on-feedback' : '') +
@@ -2413,7 +2456,6 @@ window.StudentPageView = (function () {
     whole: 1,
     'feedback-close': 1,
     'whole-close': 1,
-    levels: 1,
     'form-pick': 1,
     work: 1,
     'work-close': 1,
@@ -2426,14 +2468,14 @@ window.StudentPageView = (function () {
   }
 
   // Where focus goes back to on a piece's list: its row on My Learning, its card on Assignments.
-  function backFocus(p, view) {
+  function backFocus(p, view, ui) {
     if (!p) return '.sp-segment-on';
-    return homeOf(p, view).tab === 'learning' ? '.sp-ml-row[data-piece="' + cssId(p.id) + '"]' : '#' + domId(p.id);
+    return homeOf(p, view, ui).tab === 'learning' ? '.sp-ml-row[data-piece="' + cssId(p.id) + '"]' : '#' + domId(p.id);
   }
 
   // Open piece `p` where it lives: its tab, and its segment on Assignments.
   function goHome(next, p, view) {
-    var home = homeOf(p, view);
+    var home = homeOf(p, view, next);
     next.tab = home.tab;
     if (home.segment) next.segment = home.segment;
     next.pick = p.id;
@@ -2585,7 +2627,7 @@ window.StudentPageView = (function () {
       var under = next.feedback || next.card;
       return {
         ui: next,
-        focus: under || !shut ? '[data-act="work"]' : backFocus(shut, view),
+        focus: under || !shut ? '[data-act="work"]' : backFocus(shut, view, next),
       };
     }
     if (act === 'work-page' || act === 'work-marks') {
@@ -2644,11 +2686,19 @@ window.StudentPageView = (function () {
       if (act === 'whole-close' && open && hasFeedback(open)) return { ui: next, focus: '#sp-fb-title' };
       next.feedback = '';
       // A sent piece's card stays open under its feedback.
-      return { ui: next, focus: next.card ? '#' + domId(next.card) : backFocus(open, view) };
+      return { ui: next, focus: next.card ? '#' + domId(next.card) : backFocus(open, view, next) };
     }
     if (act === 'card-close') {
       var was = view && pieceIn(view.work, ui.card);
-      return { ui: next, focus: was && was.id === ui.card ? backFocus(was, view) : '.sp-ml-title' };
+      return {
+        ui: next,
+        focus:
+          was && was.id === ui.card
+            ? backFocus(was, view, next)
+            : next.tab === 'learning'
+              ? '.sp-ml-title'
+              : '.sp-segment-on',
+      };
     }
     if (act === 'form-pick') {
       var list = view ? view.questionnaires || [] : [];
@@ -2658,24 +2708,20 @@ window.StudentPageView = (function () {
       next.form = item.id;
       return { ui: next, focus: '.sp-forms-desk .sp-form-title' };
     }
-    if (act === 'levels') {
-      next.levels = !next.levels;
-      return { ui: next, focus: '.sp-fb-levels-btn' };
-    }
     if (act === 'pick' || act === 'open-piece') {
       var id = attr('data-piece');
       var p = view && pieceIn(view.work, id);
       if (!p || p.id !== id) return null;
-      if (segmentOf(p, view)) {
-        goHome(next, p, view);
-        next.card = '';
-        return { ui: next, focus: '#' + domId(p.id), piece: p.id };
+      // Work handed in opens its card (See or Change It, or its row on My Learning), on the tab it was opened from.
+      if (p.kind === 'sent' && act === 'open-piece') {
+        if (next.tab !== 'learning') goHome(next, p, view);
+        next.card = p.id;
+        return { ui: next, focus: '#' + domId(p.id) };
       }
-      // Work sent and waiting opens its card on My Learning.
-      if (p.kind !== 'sent') return null;
-      next.tab = 'learning';
-      next.card = p.id;
-      return { ui: next, focus: '#' + domId(p.id) };
+      if (!segmentOf(p, view)) return null;
+      goHome(next, p, view);
+      next.card = '';
+      return { ui: next, focus: '#' + domId(p.id), piece: p.id };
     }
     return null;
   }
