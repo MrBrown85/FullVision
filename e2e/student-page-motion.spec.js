@@ -137,10 +137,7 @@ test.describe('the student page moves (phone)', () => {
     await expect(page.locator('.sp-logout')).toHaveCount(0);
   });
 
-  test('every button dips when pressed; the tabs along the bottom only change colour', async ({
-    page,
-    browserName,
-  }) => {
+  test('every button dips when pressed, the tabs along the bottom too', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Forcing :active is Chromium’s');
     await demo(page);
     const cdp = await page.context().newCDPSession(page);
@@ -157,7 +154,7 @@ test.describe('the student page moves (phone)', () => {
     };
     expect(await scaleWhenPressed('.sp-gear')).toBe('0.97');
     expect(await scaleWhenPressed('[data-act="segment"][data-segment="upcoming"]')).toBe('0.97');
-    expect(await scaleWhenPressed('.sp-tabs-bottom .sp-tab[data-tab="learning"]')).toBe('none');
+    expect(await scaleWhenPressed('.sp-tabs-bottom .sp-tab[data-tab="learning"]')).toBe('0.97');
   });
 
   test('with Reduce Motion nothing moves', async ({ page }) => {
