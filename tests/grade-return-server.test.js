@@ -1894,6 +1894,7 @@ describe('what the client names', () => {
   const src = [
     'shared/data.js',
     'shared/data-draft-returned.js',
+    'shared/data-server-rows.js',
     'shared/data-student-work.js',
     'shared/data-feedback-live.js',
     'shared/data-markup.js',

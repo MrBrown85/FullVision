@@ -23,6 +23,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-scoring.js',
   'shared/data-shape-upgrades.js',
   'shared/data-draft-returned.js',
+  'shared/data-server-rows.js',
   'shared/data.js',
   'shared/data-assessments.js',
   'shared/data-categories.js',

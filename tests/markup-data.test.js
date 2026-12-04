@@ -275,6 +275,7 @@ describe('a class the server keeps no student-page rows for', () => {
   it('data.js names the Mark Up functions at call sites the drift check can read (S9-W1)', () => {
     const src = [
       'shared/data.js',
+      'shared/data-server-rows.js',
       'shared/data-student-work.js',
       'shared/data-feedback-live.js',
       'shared/data-markup.js',
