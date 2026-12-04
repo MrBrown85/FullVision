@@ -24,15 +24,15 @@
    The screen is S.screen 'rec-tr', registered here, so s/rec.js is unchanged. */
 window.RecTranscript = (function () {
   'use strict';
-  var X = window.RecTranscriptModel;
-  var V = window.RecTranscriptView;
-  var Run = window.RecTranscriptRun;
-  var RETRY = ['download', 'failed', 'space', 'not-available'];
+  let X = window.RecTranscriptModel;
+  let V = window.RecTranscriptView;
+  let Run = window.RecTranscriptRun;
+  let RETRY = ['download', 'failed', 'space', 'not-available'];
   /** @type {any} */ var S = null;
   /** @type {any} */ var root = null;
-  var timer = 0;
+  let timer = 0;
   /** @type {Record<string, any>} piece id -> { v: the run's state, tr: the result, unseen: finished while the student was elsewhere } */
-  var kept = {};
+  let kept = {};
 
   /** @param {string} aid */
   function slot(aid) {
@@ -46,7 +46,7 @@ window.RecTranscript = (function () {
 
   /** A recording screen opens: what this piece has kept this visit comes back. @param {any} R */
   function restore(R) {
-    var k = R && kept[R.aid];
+    let k = R && kept[R.aid];
     if (!k) return;
     R.tr = k.tr || null;
     R.trv = k.v || null;
@@ -58,7 +58,7 @@ window.RecTranscript = (function () {
   }
 
   function on() {
-    var w = /** @type {any} */ (window);
+    let w = /** @type {any} */ (window);
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && engine() && engine().supported());
   }
 
@@ -69,10 +69,10 @@ window.RecTranscript = (function () {
 
   /** The status chip and the button on Your Recording, as one box that is changed in place when a run moves. @param {any} R */
   function inner(R) {
-    var v = R.trv;
-    var running = !!(v && v.phase === 'making');
-    var k = kept[R.aid] || {};
-    var chipHtml = running
+    let v = R.trv;
+    let running = !!(v && v.phase === 'making');
+    let k = kept[R.aid] || {};
+    let chipHtml = running
       ? V.statusChip('making', v)
       : v && v.phase === 'failed' && v.away
         ? V.statusChip('failed', v)
@@ -93,20 +93,20 @@ window.RecTranscript = (function () {
   /** Draws the status and button again, in place, when the student is on Your Recording. @param {any} R */
   function refreshHome(R) {
     if (!R || !S || S.rec !== R || S.screen !== 'rec' || !root) return;
-    var box = root.querySelector('[data-trh]');
+    let box = root.querySelector('[data-trh]');
     // html-safe: this file's own view markup; the words in it go through esc
     if (box) box.innerHTML = inner(R);
   }
 
   /** @param {any} R */
   function chip(R) {
-    var tr = mine(R);
+    let tr = mine(R);
     return tr && tr.send ? 'Saved · Transcript Goes With It' : '';
   }
 
   /** @param {any} R */
   function sendOpts(R) {
-    var tr = mine(R);
+    let tr = mine(R);
     return tr && tr.send ? { transcript: tr.transcript } : {};
   }
 
@@ -126,13 +126,13 @@ window.RecTranscript = (function () {
 
   /** The lit line, from where the recording is playing. */
   function tick() {
-    var R = S && S.rec;
-    var tr = mine(R);
+    let R = S && S.rec;
+    let tr = mine(R);
     if (!S || S.screen !== 'rec-tr' || !R || !tr || !root) return stopTick();
-    var P = window.RecPlay;
-    var playing = P.playingKey() === 'all';
-    var ms = P.time();
-    var flat = X.sections(R.rec, tr.transcript, window.RecordingModel).reduce(
+    let P = window.RecPlay;
+    let playing = P.playingKey() === 'all';
+    let ms = P.time();
+    let flat = X.sections(R.rec, tr.transcript, window.RecordingModel).reduce(
       (/** @type {any[]} */ all, /** @type {any} */ s) => all.concat(s.lines),
       [],
     );
@@ -164,7 +164,7 @@ window.RecTranscript = (function () {
 
   /** The run's state changed: the progress rows (or the chip) move without a redraw. @param {string} aid @param {any} v */
   function moved(aid, v) {
-    var R = cur(aid);
+    let R = cur(aid);
     if (!R || R.trv !== v || !root) return;
     if (S.screen === 'rec-tr') V.update(root, v, v.parts, R.title);
     else if (S.screen === 'rec') V.chipUpdate(root, v);
@@ -172,12 +172,12 @@ window.RecTranscript = (function () {
 
   /** A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready. @param {string} aid @param {any} v @param {any} t @param {string} lang @param {string} sig @param {any} prev */
   function finished(aid, v, t, lang, sig, prev) {
-    var k = slot(aid);
+    let k = slot(aid);
     if (k.v !== v) return;
     k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
     k.v = { phase: 'made' };
-    var R = cur(aid);
-    var here = !!R && R.trv === v && S.screen === 'rec-tr';
+    let R = cur(aid);
+    let here = !!R && R.trv === v && S.screen === 'rec-tr';
     if (R) {
       R.tr = k.tr;
       R.trv = k.v;
@@ -189,10 +189,10 @@ window.RecTranscript = (function () {
 
   /** @param {string} aid @param {any} v @param {any} err */
   function failedRun(aid, v, err) {
-    var k = slot(aid);
+    let k = slot(aid);
     if (k.v !== v) return;
-    var R = cur(aid);
-    var here = !!R && R.trv === v && S.screen === 'rec-tr';
+    let R = cur(aid);
+    let here = !!R && R.trv === v && S.screen === 'rec-tr';
     if (err && err.code === 'cancelled') {
       k.v = null;
       if (R) R.trv = null;
@@ -211,12 +211,12 @@ window.RecTranscript = (function () {
   function start(R, lang) {
     window.RecPlay.stop();
     stopTick();
-    var aid = R.aid;
-    var prev = mine(R);
-    var parts = Run.partsFor(R);
-    var heard = parts.filter(/** @param {any} p */ p => p.blob || p.url);
+    let aid = R.aid;
+    let prev = mine(R);
+    let parts = Run.partsFor(R);
+    let heard = parts.filter(/** @param {any} p */ p => p.blob || p.url);
     /** @type {any} */
-    var v = {
+    let v = {
       phase: 'making',
       parts: heard,
       warm: false,
@@ -235,7 +235,7 @@ window.RecTranscript = (function () {
       v.warm = w;
       moved(aid, v);
     });
-    var sig = X.signature(R.rec.parts);
+    let sig = X.signature(R.rec.parts);
     Run.go(heard, lang, function (/** @type {any} */ p) {
       Object.assign(v, X.fold(v, p));
       moved(aid, v);
@@ -247,15 +247,15 @@ window.RecTranscript = (function () {
 
   /** The default language: the class's own. */
   function classLang() {
-    var c = S && S.page && S.page.course;
+    let c = S && S.page && S.page.course;
     return X.langFor(c && c.name);
   }
 
   /** A press on a line: play from there; the line already lit and playing is paused. @param {any} R @param {Element} el */
   function lineTap(R, el) {
-    var at = Number(el.getAttribute('data-at')) || 0;
-    var M = window.RecordingModel;
-    var src = () => ({ segments: M.segments(R.rec.parts), urlOf: (/** @type {any} */ p) => R.urls[p.id] });
+    let at = Number(el.getAttribute('data-at')) || 0;
+    let M = window.RecordingModel;
+    let src = () => ({ segments: M.segments(R.rec.parts), urlOf: (/** @type {any} */ p) => R.urls[p.id] });
     if (el.classList.contains('is-lit') && window.RecPlay.playingKey() === 'all') {
       return window.RecPlay.toggle('all', src);
     }
@@ -264,10 +264,10 @@ window.RecTranscript = (function () {
 
   /** @param {string} act @param {Element} el */
   function click(act, el) {
-    var R = S && S.rec;
+    let R = S && S.rec;
     if (act.indexOf('rec-tr-') !== 0 || !R) return;
     /** @type {Record<string, () => any>} */
-    var T = {
+    let T = {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
       'rec-tr-open': () => {
         if (R.trv && R.trv.phase === 'making') {
@@ -279,7 +279,7 @@ window.RecTranscript = (function () {
       'rec-tr-cancel': () => engine().cancel(),
       'rec-tr-back': () => backToRecording(R),
       'rec-tr-send': () => {
-        var tr = mine(R);
+        let tr = mine(R);
         if (!tr) return;
         tr.send = !tr.send;
         window.RecStudent.paint('#sp-trs-sw');
@@ -291,7 +291,7 @@ window.RecTranscript = (function () {
 
   /** The language menu changed: write it out again in that language. @param {any} el */
   function change(el) {
-    var R = S && S.rec;
+    let R = S && S.rec;
     if (!R || !el || !el.dataset || el.dataset.trs !== 'lang') return;
     if (mine(R) && mine(R).lang === el.value) return;
     start(R, el.value);
@@ -299,9 +299,9 @@ window.RecTranscript = (function () {
 
   /** The screen. @param {any} state */
   function render(state) {
-    var R = state.rec;
-    var v = R && R.trv;
-    var body = '';
+    let R = state.rec;
+    let v = R && R.trv;
+    let body = '';
     if (R && R.rec && v && v.phase === 'making') body = V.making(v, v.parts, R.title);
     else if (R && R.rec && v && v.phase === 'failed') body = V.failed(v.err, !!v.again);
     else if (R && R.rec && mine(R)) body = V.transcript(R, mine(R));

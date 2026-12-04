@@ -18,22 +18,36 @@
    Reduce Motion. */
 window.RecReady = (function () {
   'use strict';
-  var U = window.RecUi;
-  var HEARD = 0.05;
-  var STEP_MS = 1000;
+  let U = window.RecUi;
+  let HEARD = 0.05;
+  let STEP_MS = 1000;
 
-  /** @param {string} id */
-  function el(id) {
-    return document.getElementById(id);
+  /** Which words show under the rings, from what has been heard. @param {any} live */
+  function readyLine(live) {
+    if (live.count) return { kind: 'plain', words: 'Get Ready…' };
+    if (live.heard) return { kind: 'heard', words: 'We Can Hear You' };
+    if (live.quiet) return { kind: 'quiet', words: 'We Can’t Hear You' };
+    return { kind: 'plain', words: 'Say Something to Test Your Microphone' };
   }
 
-  /** The words and tick under the rings, from what has been heard. @param {any} live */
-  // html-safe: fixed words and U.icon's fixed SVG; nothing from the student or the server.
-  function readyStatusHtml(live) {
-    if (live.count) return '<span class="sp-rdy-plain">Get Ready…</span>';
-    if (live.heard) return '<span class="sp-rdy-heard">' + U.icon('check', 22, 2.6) + 'We Can Hear You</span>';
-    if (live.quiet) return '<span class="sp-rdy-quiet">' + U.icon('micOff', 22, 2) + 'We Can’t Hear You</span>';
-    return '<span class="sp-rdy-plain">Say Something to Test Your Microphone</span>';
+  /** The words and the tick or the crossed-out microphone. Both icons are drawn once; paintStatus shows one. @param {any} live */
+  function readyLineHtml(live) {
+    let st = readyLine(live);
+    return (
+      '<span class="sp-rdy-' +
+      st.kind +
+      '" id="sp-rdy-st"><i class="sp-rdy-ico" data-rdy-ico="heard"' +
+      (st.kind === 'heard' ? '' : ' hidden') +
+      '>' +
+      U.icon('check', 22, 2.6) +
+      '</i><i class="sp-rdy-ico" data-rdy-ico="quiet"' +
+      (st.kind === 'quiet' ? '' : ' hidden') +
+      '>' +
+      U.icon('micOff', 22, 2) +
+      '</i><span id="sp-rdy-words">' +
+      st.words +
+      '</span></span>'
+    );
   }
 
   /** @param {any} live */
@@ -49,7 +63,7 @@ window.RecReady = (function () {
 
   /** The Get Ready screen. @param {any} R @param {any} live */
   function html(R, live) {
-    var counting = !!live.count;
+    let counting = !!live.count;
     return (
       '<div class="sp-rec-live sp-rdy' +
       (live.heard ? ' is-heard' : '') +
@@ -64,7 +78,7 @@ window.RecReady = (function () {
       quietBox(live) +
       '<div class="sp-rec-stage sp-rdy-stage">' +
       '<div class="sp-rdy-say" id="sp-rdy-say" role="status" aria-live="polite">' +
-      readyStatusHtml(live) +
+      readyLineHtml(live) +
       '</div>' +
       '<div class="sp-rdy-mic" id="sp-rdy-mic" style="--lv:' +
       (live.lv || 0) +
@@ -86,20 +100,28 @@ window.RecReady = (function () {
 
   /** The words and the tick, changed in place. @param {any} live */
   function paintStatus(live) {
-    var say = el('sp-rdy-say');
-    if (say) say.innerHTML = readyStatusHtml(live);
-    var box = document.querySelector('.sp-rdy');
+    let st = readyLine(live);
+    let line = document.getElementById('sp-rdy-st');
+    if (line) {
+      line.className = 'sp-rdy-' + st.kind;
+      line.querySelectorAll('[data-rdy-ico]').forEach(function (i) {
+        /** @type {HTMLElement} */ (i).hidden = i.getAttribute('data-rdy-ico') !== st.kind;
+      });
+    }
+    let words = document.getElementById('sp-rdy-words');
+    if (words) words.textContent = st.words;
+    let box = document.querySelector('.sp-rdy');
     if (box) box.classList.toggle('is-heard', !!live.heard);
-    var q = el('sp-rec-quiet');
+    let q = document.getElementById('sp-rec-quiet');
     if (q) q.hidden = !(live.quiet && !live.heard);
   }
 
   /** The microphone's level, 0–1: the rings follow it; sound heard turns the tick on. @param {any} R @param {number} l */
   function level(R, l) {
-    var live = R.live;
+    let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.lv = Math.min(1, Math.round(l * 25) / 10);
-    var mic = el('sp-rdy-mic');
+    let mic = document.getElementById('sp-rdy-mic');
     if (mic) mic.style.setProperty('--lv', String(live.lv));
     if (l > HEARD) {
       live.quietAsk = false;
@@ -113,7 +135,7 @@ window.RecReady = (function () {
 
   /** The recorder heard nothing for a while. @param {any} R */
   function quiet(R) {
-    var live = R.live;
+    let live = R.live;
     if (!live || live.state !== 'ready') return;
     live.quiet = true;
     live.heard = false;
@@ -122,7 +144,7 @@ window.RecReady = (function () {
 
   /** Start Recording was pressed: 3, 2, 1, then recording. @param {any} S @param {any} R */
   function start(S, R) {
-    var live = R.live;
+    let live = R.live;
     if (!live || live.state !== 'ready' || live.count) return;
     live.count = 3;
     window.RecStudent.paint('#sp-rdy-go');
@@ -138,14 +160,14 @@ window.RecReady = (function () {
 
   /** The number in the button, changed in place. @param {any} live */
   function show(live) {
-    var n = el('sp-rdy-n');
+    let n = document.getElementById('sp-rdy-n');
     if (n) {
       n.textContent = String(live.count);
       n.style.animation = 'none'; // so the new number comes in again
       void n.offsetWidth;
       n.style.animation = '';
     }
-    var b = el('sp-rdy-go');
+    let b = document.getElementById('sp-rdy-go');
     if (b) b.setAttribute('aria-label', 'Starting in ' + live.count);
   }
 

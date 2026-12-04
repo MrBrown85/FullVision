@@ -512,6 +512,12 @@
   align-items: center;
   gap: 10px;
 }
+.sp-rdy-ico {
+  display: flex;
+}
+.sp-rdy-ico[hidden] {
+  display: none;
+}
 .sp-rdy-plain {
   color: var(--sp-text-2);
 }
