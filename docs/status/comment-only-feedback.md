@@ -1,6 +1,6 @@
 # A Comment With No Grade Keeps the Work Open
 
-`docs/decisions/2026-12-03-comment-only-feedback.md`. A returned comment with no level, score or rubric level leaves the piece on the student's Assignments with Send My Work, and See Your Feedback opens the comment under "No Grade Yet".
+`docs/decisions/2026-12-03-comment-only-feedback.md`. A returned comment with no level, score or rubric level leaves the piece on the student's Assignments with Hand In My Work (Send My Work until 2026-12-04), and See Your Feedback opens the comment under "No Grade Yet".
 
 Where it stands: built, not released. The student page only (`shared/student-view.js` marks the piece `feedbackOnly`; `s/page-view.js` draws it). No database change.
 

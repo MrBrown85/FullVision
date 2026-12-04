@@ -407,7 +407,7 @@ function serverPage(gradingSystem) {
    list opens) and student-view.js. */
 function studentSide() {
   const page = openStudentPage();
-  // The phone's clock reads NOW, as this file's does: the class's today (Outstanding, Upcoming, a due day's words) is the same day through both doors.
+  // The phone's clock reads NOW, as this file's does: the class's today (To Do, Coming Up, a due day's words) is the same day through both doors.
   page.run(
     '(function (D, at) { globalThis.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(at); } static now() { return at; } }; })(Date, ' +
       Date.parse(NOW) +
@@ -475,7 +475,7 @@ describe.each(STYLES)('a %s class: the page from the cache is the page from the 
     // Preview draws the page as a student who has opened nothing sees it (ruling 116).
     const phone = side.view(unopened(serverPage(system)));
     expect(cache.view).toEqual(phone);
-    // The class's today, which splits Outstanding from Upcoming: the day in the class's zone.
+    // The class's today, which splits To Do from Coming Up: the day in the class's zone.
     expect(cache.view.today).toBe('2026-11-10');
   });
 
@@ -610,7 +610,8 @@ describe('what Your Feedback and The Whole Rubric draw (S4-F3), the same through
       [3, scoreLevelText(3, 0), LEVELS[3], true],
       [4, scoreLevelText(4, 0), LEVELS[4], false],
     ]);
-    expect(view.levels).toEqual([1, 2, 3, 4].map(l => ({ level: l, name: scoreLevelText(l, 0) })));
+    // What the Levels Mean came off the student page (2026-12-04): the view has no legend.
+    expect(view.levels).toBeUndefined();
   });
 
   it('an Advanced Rubric: the boxes ticked in the grade returned, and the next level’s boxes not ticked', () => {
@@ -1150,7 +1151,7 @@ const cardIn = (box, id) => [...box.querySelectorAll('.sp-piece')].find(c => c.g
 // A button as StudentPageView.press reads one.
 const button = attrs => ({ getAttribute: name => (attrs && attrs[name]) || null, closest: () => null });
 
-/* The choices that show every part: Outstanding, Upcoming, My Learning,
+/* The choices that show every part: To Do, Coming Up, My Learning,
    Your Feedback on four pieces, The Whole Rubric, Reflections. */
 const UIS = [
   { tab: 'assignments', segment: 'outstanding' },

@@ -24,7 +24,7 @@ async function start(page, preset, { flag = true, slow = false, wide = false } =
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   if (wide) await page.addStyleTag({ content: WIDE });
   return errors;
 }

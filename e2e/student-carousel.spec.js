@@ -179,7 +179,7 @@ test.describe('on a Chromebook', () => {
     await expect.poll(() => offBy(car.locator('.sp-car-track'), 1)).toBeLessThan(2);
     await expect(car.locator('.sp-car-count')).toHaveText('2 / 2');
     // Two handouts on one card: their pages follow one another, the name following the page.
-    await page.getByRole('button', { name: /^Upcoming/ }).click();
+    await page.getByRole('button', { name: /^Coming Up/ }).click();
     const fair = card(page, 'demo-fair').locator('.sp-car');
     await expect(fair.locator('.sp-car-slide')).toHaveCount(3);
     await expect(fair.locator('.sp-car-caption')).toHaveText('Proposal Planner');

@@ -78,7 +78,7 @@ function listen() {
   }).observe(document, { subtree: true, childList: true, characterData: true });
 }
 
-/** The sample card on Upcoming, with the clock in the test's hands. */
+/** The sample card on Coming Up, with the clock in the test's hands. */
 async function start(page, { preset = 'rec', slow = false, stand = true, wide = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -97,7 +97,7 @@ async function start(page, { preset = 'rec', slow = false, stand = true, wide = 
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
     .locator('.sp-piece', { hasText: 'The Conscription Crisis' })
     .locator('button[data-act="send-open"], button[data-act="rc-open"]')

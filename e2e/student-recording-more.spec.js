@@ -45,7 +45,7 @@ async function synthMic(page, quiet = 0) {
   }, quiet);
 }
 
-/** Signs in to the sample card at a demo address and opens Upcoming. */
+/** Signs in to the sample card at a demo address and opens Coming Up. */
 async function start(page, preset, { flag = true, slow = false, quiet = 0, mic = true } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -60,7 +60,7 @@ async function start(page, preset, { flag = true, slow = false, quiet = 0, mic =
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -74,7 +74,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
 const openPiece = async page => {
   // On a wide page the list of work is a sidebar: choose the piece there first.
   const send = piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first();
@@ -505,7 +505,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await start(page, 'send', { flag: false, mic: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
     const accept = await page.locator('input.sp-send-input[multiple]').first().getAttribute('accept');

@@ -7,7 +7,7 @@ const part = (id, ms, extra) =>
 
 describe('which card a recording gets', () => {
   const rec = (status, extra) => Object.assign({ status, window: 'open', parts: [part('a', 1000)] }, extra);
-  it('nothing recorded is the page’s own Send My Work', () => {
+  it('nothing recorded is the page’s own Hand In My Work', () => {
     expect(X.stateOf({ status: 'none', parts: [] })).toBe('none');
     expect(X.stateOf({ status: 'draft', window: 'open', parts: [] })).toBe('none');
     expect(X.stateOf(null)).toBe('none');

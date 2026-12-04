@@ -218,7 +218,7 @@ describe('in Demo Mode', () => {
     expect(built.ready).toBe(true);
     const p = built.view.work.find(x => x.id === AID);
     expect(p.resources.map(r => r.kind)).toEqual(['handout', 'link', 'link']);
-    // Due next week: its card is on Upcoming, not Outstanding.
+    // Due next week: its card is on Coming Up, not To Do.
     expect(StudentPageView.segmentOf(p, built.view)).toBe('upcoming');
     const outstanding = parseHTML('<main>' + StudentPageView.html(built.view, { pick: AID }) + '</main>').document;
     expect(outstanding.querySelector('.sp-piece[data-piece="' + AID + '"]')).toBeNull();
@@ -228,7 +228,10 @@ describe('in Demo Mode', () => {
     const card = document.querySelector('.sp-piece[data-piece="' + AID + '"]');
     // Still to do: the handout's pages are on the card, each opening full size (s/page-carousel.js).
     const car = card.querySelector('.sp-car');
-    expect(car.nextElementSibling.className).toBe('sp-piece-about');
+    /* The Description is in the card's bar with Hand In My Work (2026-12-04); on a phone page-view.css draws it under
+       the handout, before the links (order 0 beside the body's rows after the handout, order 1). */
+    expect(card.querySelector('.sp-piece-bar > .sp-piece-about')).not.toBeNull();
+    expect(car.parentElement.className).toBe('sp-piece-body');
     const slides = [...car.querySelectorAll('.sp-car-slide')];
     expect(slides.map(b => [b.tagName, b.getAttribute('data-act'), b.getAttribute('data-page')])).toEqual([
       ['BUTTON', 'handout', '0'],
@@ -238,9 +241,9 @@ describe('in Demo Mode', () => {
     expect(slides[1].getAttribute('aria-label')).toBe('Density Lab Instructions, page 2 of 3. Open full size');
     expect(car.querySelector('.sp-car-count').textContent).toBe('1 / 3');
     expect(car.querySelector('.sp-car-caption').textContent).toBe('Density Lab Instructions');
-    // The links stay under the Description; the handout is not listed twice.
+    // The links come after the handout in the card's body, so under the Description; the handout is not listed twice.
     const block = card.querySelector('.sp-res');
-    expect(block.previousElementSibling.className).toBe('sp-piece-about');
+    expect(block.previousElementSibling).toBe(car);
     expect(block.querySelector('.sp-res-head').textContent).toBe('For This Assignment');
     const rows = [...block.querySelectorAll('.sp-res-row')];
     expect(rows.map(r => r.textContent.replace(/\s+/g, ' ').trim())).toEqual([
@@ -299,7 +302,7 @@ describe('in Demo Mode', () => {
     const opened = StudentPageView.press({ segment: 'upcoming', pick: AID }, view, 'handout', first);
     expect(opened.handout).toEqual({ piece: AID, resource: h.resource.id });
     expect(opened.focus).toBe('#sp-handout-title');
-    // It opens where its card lives: Assignments, on Upcoming.
+    // It opens where its card lives: Assignments, on Coming Up.
     expect([opened.ui.tab, opened.ui.segment, opened.ui.pick]).toEqual(['assignments', 'upcoming', AID]);
     let ui = opened.ui;
     expect(StudentPageView.html(view, ui)).toContain('Getting the handout…');

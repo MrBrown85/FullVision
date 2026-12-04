@@ -1,5 +1,5 @@
 // @ts-check
-/* preview-send.js: Send My Work inside Preview as Student (teacher/preview-student.js).
+/* preview-send.js: Hand In My Work inside Preview as Student (teacher/preview-student.js).
 
    The Check and Send screen is the student page's own (s/send.js, with
    s/send-note.js), run here on the host below: a small stand-in for the
@@ -14,7 +14,7 @@
    - the host has no `askClass`, the one function the student page uses to
      reach `student-submit`, so no route is ever asked;
    - the card behind it is drawn from the teacher's copy, which a send here
-     never changes, so the card still shows Send My Work.
+     never changes, so the card still shows Hand In My Work.
    Closing the preview empties the state, and the photos with it. */
 // Only where the student page itself is not loaded (it never is in the teacher app).
 /** @type {any} */ (window).StudentPage =

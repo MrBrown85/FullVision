@@ -25,13 +25,13 @@ async function demo(page) {
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: /^Outstanding \d+$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
   return { posts, errors };
 }
 
-// A card on Upcoming: picked from the list on a Chromebook; on a phone the cards are one under another.
+// A card on Coming Up: picked from the list on a Chromebook; on a phone the cards are one under another.
 async function showUpcoming(page, title) {
-  await page.getByRole('button', { name: /^Upcoming \d+$/ }).click();
+  await page.getByRole('button', { name: /^Coming Up \d+$/ }).click();
   if (await page.locator('.sp-side').isVisible()) {
     await page.locator('.sp-side-row', { hasText: title }).click();
   } else {
@@ -109,7 +109,7 @@ for (const [where, device] of [
       await showUpcoming(page, 'Science Fair Proposal');
       const card = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
       await expect(card.getByRole('heading', { name: 'Your Plan From Last Time' })).toBeVisible();
-      await card.getByRole('button', { name: 'Send My Work' }).click();
+      await card.getByRole('button', { name: 'Hand In My Work' }).click();
       const ask = page.getByRole('radiogroup', { name: 'Did you follow your plan?' });
       await expect(ask.getByRole('radio')).toHaveText(['Yes', 'Partly', 'Not This Time']);
       await ask.getByRole('radio', { name: 'Partly' }).click();

@@ -124,7 +124,7 @@ test('a real card sends a revision through the revise routes and sees its group 
   await page.getByLabel('Student Number').fill('0123456');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
 
-  // Needs Revision, first in Outstanding, with the first version shown from this device's own copy of its page.
+  // Needs Revision, first in To Do, with the first version shown from this device's own copy of its page.
   const lab = page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' });
   await expect(page.locator('.sp-deck .sp-piece').first()).toContainText('Cell Microscope Lab');
   await expect(lab.locator('.sp-revise-fix')).toHaveText(
@@ -135,7 +135,7 @@ test('a real card sends a revision through the revise routes and sees its group 
   await expect.poll(() => first.evaluate(el => el.src.startsWith('blob:') && el.naturalWidth > 0)).toBe(true);
   await fits(page);
 
-  await lab.getByRole('button', { name: 'Send My Revision' }).click();
+  await lab.getByRole('button', { name: 'Hand In My Revision' }).click();
   await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
   await page.getByRole('button', { name: 'Send 1 Photo' }).click();

@@ -458,7 +458,7 @@ const SHOTS = [
   {
     file: 'student-assignments.jpg',
     async run(page, base) {
-      // The Light Refraction Lab waiting, with Send My Work.
+      // The Light Refraction Lab waiting, with Hand In My Work.
       await openPreview(page, base);
       await page.locator('.ps-screen').getByText('Assignments', { exact: true }).last().click();
       await pause(page, 1500);

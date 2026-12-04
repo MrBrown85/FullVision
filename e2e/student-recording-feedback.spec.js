@@ -44,7 +44,7 @@ async function synthMic(page) {
   });
 }
 
-/** Signs in to the sample card at a demo address and opens a tab. `segment` is Outstanding or Upcoming. */
+/** Signs in to the sample card at a demo address and opens a tab. `segment` is To Do or Coming Up. */
 async function start(page, preset, o = {}) {
   const { flag = true, slow = false, width = 390, wide = false, tab = 'assignments', segment = '' } = o;
   const errors = [];
@@ -88,7 +88,7 @@ const shot = async (page, name) => {
 const STATES = [
   {
     preset: 'rec-draft',
-    segment: 'Upcoming',
+    segment: 'Coming Up',
     state: 'unfinished',
     words: ['Started · Not Sent Yet', '2 Parts · 4:52', /Last recorded/],
     button: 'Keep Going',
@@ -96,7 +96,7 @@ const STATES = [
   },
   {
     preset: 'rec-partner',
-    segment: 'Upcoming',
+    segment: 'Coming Up',
     state: 'partner',
     words: ['Your partner added Part 2', /· 4:05/, 'Not Sent Yet', '2 Parts · 7:45'],
     button: 'Open Your Recording',
@@ -104,7 +104,7 @@ const STATES = [
   },
   {
     preset: 'rec-sent',
-    segment: 'Upcoming',
+    segment: 'Coming Up',
     state: 'sent',
     words: ['Sent by you', /3 Parts · 8:57/, 'Part 2', 'Your Partner · 4:05'],
     button: 'Play All',
@@ -112,7 +112,7 @@ const STATES = [
   },
   {
     preset: 'rec-late',
-    segment: 'Outstanding',
+    segment: 'To Do',
     state: 'late',
     words: [/^Was due \w{3}, \w{3} \d+$/, 'Saved · Not Sent Yet', '3:40 in All'],
     button: 'Send What I Have',
@@ -120,7 +120,7 @@ const STATES = [
   },
   {
     preset: 'rec-closed',
-    segment: 'Outstanding',
+    segment: 'To Do',
     state: 'closed',
     words: ['Your saved part was never sent.', /This one closed \w{3} \d+\. Ask your teacher\./, '1 Part · 3:40'],
     button: 'Play your saved parts',
@@ -128,7 +128,7 @@ const STATES = [
   },
   {
     preset: 'rec-revise',
-    segment: 'Outstanding',
+    segment: 'To Do',
     state: 'revise',
     words: ['Returned for Revision', /^Send it again by \w{3}, \w{3} \d+$/],
     button: 'Revise Your Recording',
@@ -173,7 +173,7 @@ test.describe('the cards act', () => {
     }) => {
       test.setTimeout(slow ? 90_000 : 30_000);
       test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
-      await start(page, 'rec-sent', { slow, segment: 'Upcoming' });
+      await start(page, 'rec-sent', { slow, segment: 'Coming Up' });
       await rc(page).getByRole('button', { name: 'Unsend' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'unfinished');
       await expect(rc(page).getByRole('button', { name: 'Unsend' })).toHaveCount(0);
@@ -181,7 +181,7 @@ test.describe('the cards act', () => {
     test(`a late recording is sent from its card${slow ? ' (CPU slowed 4×)' : ''}`, async ({ page }) => {
       test.setTimeout(slow ? 90_000 : 30_000);
       test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
-      await start(page, 'rec-late', { slow, segment: 'Outstanding' });
+      await start(page, 'rec-late', { slow, segment: 'To Do' });
       await rc(page).getByRole('button', { name: 'Send What I Have' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'sent');
       await expect(rc(page).getByText('Sent by you')).toBeVisible();
@@ -191,7 +191,7 @@ test.describe('the cards act', () => {
   test('Keep Going and Open Your Recording open the recording; the tab badge counts a partner’s new part', async ({
     page,
   }) => {
-    await start(page, 'rec-partner', { segment: 'Upcoming' });
+    await start(page, 'rec-partner', { segment: 'Coming Up' });
     const badge = page
       .locator(
         '.sp-tabs-bottom .sp-tab[data-tab="assignments"] .sp-tab-badge, .sp-tab[data-tab="assignments"] .sp-tab-badge',
@@ -206,7 +206,7 @@ test.describe('the cards act', () => {
   });
 
   test('Play All on a sent card plays, and pauses; so does a part', async ({ page }) => {
-    await start(page, 'rec-sent', { segment: 'Upcoming' });
+    await start(page, 'rec-sent', { segment: 'Coming Up' });
     const all = rc(page).locator('[data-play^="all:"]');
     await all.click();
     await expect(all).toHaveClass(/is-playing/);
@@ -364,7 +364,7 @@ test.describe('Listen to Your Work plays', () => {
 });
 
 const revision = async (page, o = {}) => {
-  const errors = await start(page, 'rec-revise', { segment: 'Outstanding', ...o });
+  const errors = await start(page, 'rec-revise', { segment: 'To Do', ...o });
   await rc(page).getByRole('button', { name: 'Revise Your Recording' }).click();
   await expect(page.getByText('Returned for Revision').first()).toBeVisible();
   return errors;
@@ -448,7 +448,7 @@ test.describe('revising a recording', () => {
 });
 
 test('Your Recording, past its due date, says Was due and offers Send What I Have', async ({ page }) => {
-  await start(page, 'rec-late', { segment: 'Outstanding' });
+  await start(page, 'rec-late', { segment: 'To Do' });
   await rc(page).getByRole('button', { name: 'Record Another Part' }).click();
   await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
   await expect(page.locator('.sp-send-late-panel')).toHaveText(/^Was due \w{3}, \w{3} \d+$/);
@@ -460,7 +460,7 @@ test('Your Recording, past its due date, says Was due and offers Send What I Hav
 });
 
 test('Your Recording, not late, has no Was due line and says Send Recording', async ({ page }) => {
-  await start(page, 'rec-draft', { segment: 'Upcoming' });
+  await start(page, 'rec-draft', { segment: 'Coming Up' });
   await rc(page).getByRole('button', { name: 'Keep Going' }).click();
   await expect(page.locator('.sp-send-late-panel')).toHaveCount(0);
 });

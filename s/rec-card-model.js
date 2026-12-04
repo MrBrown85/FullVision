@@ -94,7 +94,7 @@ window.RecCardModel = (function () {
   }
 
   /**
-   * Which card a recording gets: 'none' (nothing recorded: the page's own Send My Work), 'unfinished' (23),
+   * Which card a recording gets: 'none' (nothing recorded: the page's own Hand In My Work), 'unfinished' (23),
    * 'partner' (18, a part a partner added since the student looked), 'sent' (20), 'late' (24), 'closed' (25),
    * 'revise' (22), 'returned' (My Learning's Your Feedback has it).
    * @param {{ status: string, window?: string, parts: any[], link?: any }} rec @param {number} [fromPartner] parts new from someone else

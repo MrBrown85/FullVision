@@ -39,7 +39,7 @@ async function synthMic(page) {
   });
 }
 
-/** Signs in to the sample card at a demo address and opens Upcoming. */
+/** Signs in to the sample card at a demo address and opens Coming Up. */
 async function start(page, preset, { flag = true, slow = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -54,7 +54,7 @@ async function start(page, preset, { flag = true, slow = false } = {}) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -68,7 +68,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
 const openPiece = page =>
   piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
@@ -203,7 +203,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await start(page, 'send', { flag: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
@@ -216,7 +216,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await expect(page.locator('.sp-piece', { hasText: 'The Conscription Crisis' })).toHaveCount(0);
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
@@ -260,7 +260,7 @@ test.describe('things go wrong', () => {
     await page.getByLabel('Student Number').fill('1234567');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-    await page.getByRole('button', { name: /Upcoming/ }).click();
+    await page.getByRole('button', { name: /Coming Up/ }).click();
     await openPiece(page);
     await expect(page.getByRole('heading', { name: /^Recording Stopped at 0:0\d$/ })).toBeVisible();
     await expect(page.getByText(/^Saved up to 0:0\d\.$/)).toBeVisible();

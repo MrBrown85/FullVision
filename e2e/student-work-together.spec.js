@@ -20,10 +20,10 @@ async function toSend(page, preset, flag = true) {
     }
   }, flag);
   await openDemo(page, {}, 'demo-card-team' + (preset ? '-' + preset : ''));
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
   await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
   return errors;

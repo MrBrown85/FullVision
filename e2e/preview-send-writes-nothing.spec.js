@@ -1,6 +1,6 @@
 /**
- * View as Student shows Send My Work as the student's page does, and writes nothing. Demo Mode,
- * Science 8, 1440 x 900. A piece that takes photos shows Send My Work on its card; it opens the
+ * View as Student shows Hand In My Work as the student's page does, and writes nothing. Demo Mode,
+ * Science 8, 1440 x 900. A piece that takes photos shows Hand In My Work on its card; it opens the
  * student's Check and Send screen; a photo, a note and Send reach no function and no RPC, change no
  * stored work, and leave the teacher's data as it was. The roster's selected student is the one shown.
  */
@@ -11,7 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
-test('Send My Work in the preview: Check and Send, a photo, a note and Send write nothing', async ({ page }) => {
+test('Hand In My Work in the preview: Check and Send, a photo, a note and Send write nothing', async ({ page }) => {
   const asked = [];
   page.on('request', r => {
     if (/functions\/v1\/|\/rest\/v1\/rpc\//.test(r.url())) asked.push(r.url());
@@ -82,7 +82,7 @@ test('Send My Work in the preview: Check and Send, a photo, a note and Send writ
   }));
   expect(after).toEqual(before);
 
-  // Back to the card, still Send My Work: the teacher's copy is as it was.
+  // Back to the card, still Hand In My Work: the teacher's copy is as it was.
   await overlay.locator('[data-act="send-done"], [data-act="send-back"]').first().click();
   await expect(overlay.locator('[data-act="send-open"][data-piece="sci8a21"]')).toBeVisible();
 

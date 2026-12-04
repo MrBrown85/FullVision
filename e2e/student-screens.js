@@ -74,11 +74,11 @@ async function yourFeedback(p, c) {
 
 async function sendWork(p, c) {
   await openDemo(p, c, 'demo-card-send');
-  await p.getByRole('button', { name: 'Upcoming 1' }).click();
+  await p.getByRole('button', { name: 'Coming Up 1' }).click();
   if (c.desk) await p.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await p
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
 }
 

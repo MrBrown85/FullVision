@@ -261,7 +261,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   an old `fv-build-quizzes` key changes nothing).
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
   A quiz starts only from New Quiz; Remove Quiz on the Quiz card takes it off. The form's Student Work card is `teacher/assign-form-work.js` with its rows in `teacher/assign-form-card.js`, its answers in `teacher/assign-form-rec.js`, "<First Name> Sees" in `teacher/assign-form-peek.js`, the Students row's group switches in `teacher/assign-form-groups.js`, Grade Individually under each row of pair and group work in `teacher/assign-form-each.js` (its Save question, writes and Undo in `teacher/assign-form-each-save.js`, through `Grader.gradeRowIndividually`), and their styles in `teacher/assign-form-card.css` (`docs/plans/student-work-card-plan.md`).
-- `teacher/preview-send.js`: Send My Work inside Preview as Student.
+- `teacher/preview-send.js`: Hand In My Work inside Preview as Student.
   It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, `s/send-ways.js`, `s/send-ways-held.js`, loaded in the teacher app;
   Write It Here never shows there, since the editor is not loaded) runs in Demo Mode's in-memory path;
   it has no `askClass`, so no route to `student-submit` is ever asked, and closing the preview drops the photos.

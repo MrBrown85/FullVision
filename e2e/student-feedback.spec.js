@@ -25,7 +25,7 @@ async function demo(page) {
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: /^Outstanding \d+$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
   return posts;
 }
 
@@ -116,9 +116,9 @@ test.describe('on a phone', () => {
     await picture(page, 'phone-feedback-points');
   });
 
-  test('a card not due yet is on Upcoming, with when it is due and no What You’re Graded On', async ({ page }) => {
+  test('a card not due yet is on Coming Up, with when it is due and no What You’re Graded On', async ({ page }) => {
     await demo(page);
-    await page.getByRole('button', { name: /^Upcoming \d+$/ }).click();
+    await page.getByRole('button', { name: /^Coming Up \d+$/ }).click();
     const fair = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
     await expect(fair).toBeVisible();
     await expect(fair.locator('.sp-flag-later')).toHaveText('In 4 Days');
@@ -152,11 +152,11 @@ test.describe('on a Chromebook', () => {
     await page.locator('.sp-side-row', { hasText: 'Cell Structure Quiz' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Cell Structure Quiz' })).toBeFocused();
     await expect(page.locator('.sp-fb-score')).toHaveText('8 / 10');
-    // Missing work goes to its card on Outstanding.
+    // Missing work goes to its card on To Do.
     await page.locator('.sp-side-row', { hasText: 'Immune System Quick Check' }).click();
     await expect(page.locator('.sp-feedback')).toHaveCount(0);
     await expect(page.locator('.sp-piece.sp-picked h2')).toHaveText('Immune System Quick Check');
-    await expect(page.getByRole('button', { name: /^Outstanding \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toHaveAttribute('aria-pressed', 'true');
     expect(posts).toEqual([]);
   });
 });

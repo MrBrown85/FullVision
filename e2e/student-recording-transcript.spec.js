@@ -83,7 +83,7 @@ async function open(page, preset, { hold = [], model = true, supported = true } 
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
     .locator('.sp-piece', { hasText: 'The Conscription Crisis' })
     .locator('button[data-act="send-open"], button[data-act="rc-open"]')

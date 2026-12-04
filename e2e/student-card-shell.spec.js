@@ -3,8 +3,8 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
 
 /* The student page's shell (S4-F1; redesigned 2026-11-14), in Demo Mode,
    against the built site with the live site's CSP: the three tabs (along
-   the bottom on a phone, in the header on a Chromebook), Outstanding and
-   Upcoming with their counts, My Learning's list of work, Reflect, and
+   the bottom on a phone, in the header on a Chromebook), To Do and
+   Coming Up with their counts, My Learning's list of work, Reflect, and
    Log Out with the sheet that asks first. Nothing is sent anywhere. */
 
 async function demo(page) {
@@ -18,7 +18,7 @@ async function demo(page) {
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: 'Outstanding 3' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
   return posts;
 }
 
@@ -29,7 +29,7 @@ for (const size of [
   test.describe('the shell on a ' + size.tag, () => {
     test.use(size.use);
 
-    test('the tabs, Outstanding and Upcoming, My Learning, Reflect and Log Out', async ({ page }) => {
+    test('the tabs, To Do and Coming Up, My Learning, Reflect and Log Out', async ({ page }) => {
       const posts = await demo(page);
       const nav = page.getByRole('navigation', { name: 'Your Page' }).locator('visible=true');
       await expect(nav.locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
@@ -42,9 +42,9 @@ for (const size of [
       if (size.tag === 'phone') expect(box.y + box.height).toBeGreaterThan(vh - 4);
       else expect(box.y).toBeLessThan(60);
 
-      await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 3', 'Upcoming 1']);
-      await expect(page.getByRole('button', { name: 'Outstanding 3' })).toHaveAttribute('aria-pressed', 'true');
-      // The oldest due date first; work past its day, not Missing, is Not Assessed Yet (Colin, 2026-11-17).
+      await expect(page.locator('.sp-segment')).toHaveText(['To Do 3', 'Coming Up 1']);
+      await expect(page.getByRole('button', { name: 'To Do 3' })).toHaveAttribute('aria-pressed', 'true');
+      // The oldest due date first; work past its day, not Missing, is Not Handed In Yet (Colin, 2026-11-17).
       await expect(page.locator('.sp-deck .sp-piece-title')).toHaveText([
         'Immune System Quick Check',
         'Disease Research Poster',
@@ -52,8 +52,8 @@ for (const size of [
       ]);
       await expect(
         page.locator('.sp-piece', { hasText: 'Disease Research Poster' }).locator('.sp-band .sp-flag-waiting'),
-      ).toHaveText('Not Assessed Yet');
-      // A draft is Outstanding with no result, as work never graded is.
+      ).toHaveText('Not Handed In Yet');
+      // A draft is To Do with no result, as work never graded is.
       await expect(page.locator('.sp-deck .sp-level')).toHaveCount(0);
       await fits(page);
       await named(page);
@@ -66,7 +66,7 @@ for (const size of [
       const tabs = await nav.boundingBox();
       if (size.tag === 'phone') expect(last.y + last.height).toBeLessThanOrEqual(tabs.y);
 
-      await page.getByRole('button', { name: 'Upcoming 1' }).click();
+      await page.getByRole('button', { name: 'Coming Up 1' }).click();
       await expect(page.locator('.sp-deck .sp-piece-title')).toHaveText(['Science Fair Proposal']);
       await expect(
         page.locator('.sp-piece', { hasText: 'Science Fair Proposal' }).locator('.sp-flag-later'),
@@ -151,7 +151,7 @@ for (const size of [
       await fits(page);
       await named(page);
       await nav.getByRole('button', { name: 'Assignments' }).click();
-      await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 3', 'Upcoming 1']);
+      await expect(page.locator('.sp-segment')).toHaveText(['To Do 3', 'Coming Up 1']);
       await fits(page);
       expect(posts).toEqual([]);
     });
