@@ -11,7 +11,13 @@ import {
   countImportant,
   compare,
   COUNTS,
+  appJsFiles,
+  cssFiles,
 } from '../scripts/debt-counts.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const copies = (...sources) => countCopies(sources.flatMap(s => namedFunctions(parse(s))));
 
@@ -91,5 +97,30 @@ describe('debt counts', () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('cq-css-important');
     expect(problems[0]).toContain('from 10 to 11');
+  });
+
+  it('counts only files git tracks in a checkout, and every file in a plain folder', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'debt-files-'));
+    try {
+      const put = (f, text) => {
+        fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        fs.writeFileSync(path.join(dir, f), text);
+      };
+      put('shared/a.js', 'var a;');
+      put('teacher/a.css', 'x { color: red !important }');
+      put('docs/not-app.js', 'var c;');
+      put('shared/seed-data.js', 'var d;');
+      expect(appJsFiles(dir)).toEqual(['shared/a.js']);
+      expect(cssFiles(dir)).toEqual(['teacher/a.css']);
+      const g = args => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+      g(['init', '-q']);
+      g(['add', '.']);
+      put('shared/untracked.js', 'var b;');
+      put('test-results/report.css', 'y { color: blue !important }');
+      expect(appJsFiles(dir)).toEqual(['shared/a.js']);
+      expect(cssFiles(dir)).toEqual(['teacher/a.css']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
