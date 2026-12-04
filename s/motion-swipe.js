@@ -22,7 +22,8 @@
   'use strict';
 
   var M = window.StudentMotion;
-  if (!M || typeof document === 'undefined') return;
+  var G = window.StudentGhost;
+  if (!M || !G || typeof document === 'undefined') return;
 
   var START = 8; // px before the direction is decided
   var LINE = 0.2; // of the width: past it, the page goes on
@@ -107,10 +108,10 @@
     var rr = root.getBoundingClientRect();
     var vr = realView.getBoundingClientRect();
     var mr = realMain.getBoundingClientRect();
-    var rf = M.frameOf(root, rr, { left: 0, top: 0 });
-    var vf = M.frameOf(sv, vr, rr);
+    var rf = G.frameOf(root, rr, { left: 0, top: 0 });
+    var vf = G.frameOf(sv, vr, rr);
     // At the top of its page, as it opens: under the header, wherever this page is scrolled to.
-    M.place(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
+    G.place(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
     vf.appendChild(main);
     rf.appendChild(vf);
     st.appendChild(rf);
@@ -137,17 +138,17 @@
   // Sideways first: the page and the ones beside it are taken.
   function begin() {
     var n = neighbours(d.bar);
-    if (!n || !M.ensureHost()) {
+    if (!n || !G.ensureHost()) {
       d = null;
       return;
     }
     M.end();
     d.n = n;
     d.w = d.main.getBoundingClientRect().width;
-    d.stage = M.stage(false);
+    d.stage = G.stage(false);
     besideOf(d.stage, n.prev, -1);
     besideOf(d.stage, n.next, 1);
-    M.show('1');
+    G.show('1');
     d.on = true;
   }
 
@@ -210,7 +211,7 @@
     var a = g.stage.animate(frames, opts);
     var done = function () {
       g.stage.remove();
-      M.tidy();
+      G.tidy();
     };
     a.onfinish = done;
     a.oncancel = done;

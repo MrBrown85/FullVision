@@ -52,6 +52,7 @@ window.StudentMotion = (function () {
   var drag = { dx: 0 };
   /** @type {string[]} */
   var sheets = [];
+  var G = window.StudentGhost;
 
   /** @returns {boolean} */
   function motionOK() {
@@ -106,109 +107,6 @@ window.StudentMotion = (function () {
     if (b.layer !== 'assignments') return '';
     if (a.tab !== b.tab) return 'tab';
     return a.segment !== b.segment ? 'segment' : '';
-  }
-
-  /* ── The ghost: a copy of what is leaving ──────────────────── */
-
-  var host = /** @type {HTMLElement | null} */ (null);
-  var shadow = /** @type {ShadowRoot | null} */ (null);
-
-  // The host lives outside the page's root, so a draw never replaces it; its copies of the page's stylesheets
-  // load once, with the page.
-  function ensureHost() {
-    if (!host) {
-      if (!document.body || typeof document.body.attachShadow !== 'function') return false;
-      host = document.createElement('div');
-      host.className = 'sp-motion-host';
-      host.setAttribute('aria-hidden', 'true');
-      host.setAttribute('inert', '');
-      shadow = host.attachShadow({ mode: 'closed' });
-      document.body.insertBefore(host, document.body.firstChild);
-    }
-    var sh = /** @type {ShadowRoot} */ (shadow);
-    document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
-      var href = l.getAttribute('href') || '';
-      if (!sh.querySelector('link[href="' + CSS.escape(href) + '"]')) sh.appendChild(l.cloneNode(false));
-    });
-    return true;
-  }
-
-  /** @param {HTMLElement} el @param {{ left: number, top: number, width: number, height?: number }} r
-   * @param {{ left: number, top: number }} pr */
-  function place(el, r, pr) {
-    var st = el.style;
-    st.position = 'absolute';
-    st.left = r.left - pr.left + 'px';
-    st.top = r.top - pr.top + 'px';
-    st.width = r.width + 'px';
-    st.height = r.height == null ? 'auto' : r.height + 'px';
-    st.margin = '0';
-    st.transform = 'none';
-    st.animation = 'none';
-  }
-
-  /** An ancestor's copy: its classes (for the page's selectors and container queries), nothing painted.
-   * @param {Element} a @param {{ left: number, top: number, width: number, height?: number }} r
-   * @param {{ left: number, top: number }} pr */
-  function frameOf(a, r, pr) {
-    var c = /** @type {HTMLElement} */ (a.cloneNode(false));
-    place(c, r, pr);
-    c.style.cssText += ';background:transparent;border:0;box-shadow:none;overflow:visible;min-height:0;max-width:none';
-    return c;
-  }
-
-  /** A part's copy keeps where its own boxes were scrolled to (a handout's pages on a card).
-   * @param {Element} from @param {Element} to */
-  function keepScroll(from, to) {
-    var a = from.querySelectorAll('*');
-    var b = to.querySelectorAll('*');
-    for (var i = 0; i < a.length && i < b.length; i++) {
-      if (a[i].scrollLeft || a[i].scrollTop) {
-        b[i].scrollLeft = a[i].scrollLeft;
-        b[i].scrollTop = a[i].scrollTop;
-      }
-    }
-  }
-
-  /** A stage over the whole window, empty, in the host. @param {boolean} opaque */
-  function stage(opaque) {
-    var st = document.createElement('div');
-    st.style.cssText = 'position:absolute;inset:0;';
-    if (opaque) st.style.background = getComputedStyle(document.body).backgroundColor;
-    /** @type {ShadowRoot} */ (shadow).appendChild(st);
-    return st;
-  }
-
-  /** Copies of `parts` (children of one parent in the page), each where it is on screen now.
-   * @param {Element[]} parts @param {boolean} opaque @returns {HTMLElement | null} */
-  function ghostOf(parts, opaque) {
-    if (!parts.length || !root || !ensureHost()) return null;
-    var chain = [];
-    for (var a = parts[0].parentElement; a && a !== root.parentElement; a = a.parentElement) chain.unshift(a);
-    var st = stage(opaque);
-    var holder = /** @type {HTMLElement} */ (st);
-    var pr = { left: 0, top: 0 };
-    chain.forEach(function (anc) {
-      var r = anc.getBoundingClientRect();
-      var c = frameOf(anc, r, pr);
-      holder.appendChild(c);
-      holder = c;
-      pr = r;
-    });
-    parts.forEach(function (p) {
-      var c = /** @type {HTMLElement} */ (p.cloneNode(true));
-      place(c, p.getBoundingClientRect(), pr);
-      holder.appendChild(c);
-      keepScroll(p, c);
-    });
-    return st;
-  }
-
-  /** @param {string} z */
-  function show(z) {
-    if (!host) return;
-    host.style.zIndex = z;
-    host.style.display = 'block';
   }
 
   /* ── The move ──────────────────────────────────────────────── */
@@ -276,7 +174,7 @@ window.StudentMotion = (function () {
     var dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
     if (!dir) return null;
     end();
-    var st = ghostOf(partsOf(kind, root), kind === 'back');
+    var st = G.ghostOf(partsOf(kind, root), kind === 'back', root);
     return st ? { kind: kind, dir: dir, stage: st, dx: drag.dx } : null;
   }
 
@@ -318,7 +216,7 @@ window.StudentMotion = (function () {
     var opts = { duration: mv.ms, easing: mv.ease || EASE };
     run = { stage: m.stage, kind: m.kind, mv: mv, opts: opts, anims: [], fixes: [] };
     r.style.overflowX = 'clip';
-    show(mv.z);
+    G.show(mv.z);
     var lead = m.stage.animate(mv.ghost, opts);
     run.lead = lead;
     if (mv.part) moveParts(parts);
@@ -363,12 +261,7 @@ window.StudentMotion = (function () {
     });
     r.stage.remove();
     if (root) root.style.overflowX = '';
-    tidy();
-  }
-
-  // The host is out of the way when nothing is in it.
-  function tidy() {
-    if (host && shadow && !shadow.querySelector('div')) host.style.display = 'none';
+    G.tidy();
   }
 
   /* ── Sheets ────────────────────────────────────────────────── */
@@ -431,21 +324,14 @@ window.StudentMotion = (function () {
       share: function (/** @type {any} */ s, /** @type {HTMLElement} */ r) {
         S = s;
         root = r;
-        if (r) ensureHost();
+        if (r && motionOK()) G.ensureHost();
       },
     });
   }
 
   return {
     motionOK: motionOK,
-    ghostOf: ghostOf,
-    frameOf: frameOf,
-    stage: stage,
-    show: show,
-    ensureHost: ensureHost,
-    place: place,
     end: end,
-    tidy: tidy,
     // s/motion-swipe.js: a swipe let go past the line goes on from here (px, + is right).
     fromDrag: function (/** @type {number} */ dx) {
       drag.dx = dx;
