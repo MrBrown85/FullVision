@@ -85,8 +85,10 @@ window.StudentGhost = (function () {
   }
 
   /** Copies of `parts` (children of one parent in `root`, the page's root), each where it is on screen now.
-   * @param {Element[]} parts @param {boolean} opaque @param {HTMLElement | null} root @returns {HTMLElement | null} */
-  function ghostOf(parts, opaque, root) {
+   * `opaque`: the stage hides the page under it; `fill`: each part does, where it has no colour of its own.
+   * @param {Element[]} parts @param {boolean} opaque @param {HTMLElement | null} root @param {boolean} [fill]
+   * @returns {HTMLElement | null} */
+  function ghostOf(parts, opaque, root, fill) {
     if (!parts.length || !root || !ensureHost()) return null;
     var chain = [];
     for (var a = parts[0].parentElement; a && a !== root.parentElement; a = a.parentElement) chain.unshift(a);
@@ -103,6 +105,8 @@ window.StudentGhost = (function () {
     parts.forEach(function (p) {
       var c = /** @type {HTMLElement} */ (p.cloneNode(true));
       place(c, p.getBoundingClientRect(), pr);
+      if (fill && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(p).backgroundColor))
+        c.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
       holder.appendChild(c);
       keepScroll(p, c);
     });

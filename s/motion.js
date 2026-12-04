@@ -15,10 +15,12 @@
                    a recording, Your Feedback and the rest): it slides in from
                    the right over the page (220 ms); Back slides it out again;
      - a sheet:    it rises from the bottom and its scrim fades in (220 ms).
-   The screen that is leaving is a copy of it (a "ghost"), drawn in a closed
-   shadow root over or under the page, inert and hidden from screen readers
-   and tests, and removed when the move ends. The new screen is the real one
-   from the first frame: it takes taps, focus and typing while it moves, so
+   What moves are copies (s/motion-ghost.js): of the screen leaving and of
+   the one coming, drawn in a closed shadow root, inert and hidden from
+   screen readers and tests, and removed when the move ends. The new screen
+   is the real one from the first frame, in its own place: unseen while its
+   copy moves (as shared/open-glide.js does the grader), it takes taps,
+   focus and typing at once and never moves under a finger or a measure, so
    nothing waits on an animation. Each move is an ordinary Element.animate
    (shared/motion-safety.js finishes it if the page's clock stalls). Nothing
    moves with Reduce Motion, in print, or in a hidden tab.
@@ -178,48 +180,51 @@ window.StudentMotion = (function () {
     return st ? { kind: kind, dir: dir, stage: st, dx: drag.dx } : null;
   }
 
-  /** The moves for each kind: the ghost's, and the new parts'. @param {any} m @param {number} w */
+  /** The moves for each kind: the copy leaving, and the copy of the new screen coming.
+   * @param {any} m @param {number} w */
   function movesOf(m, w) {
     var x = function (/** @type {number} */ v) {
       return { transform: 'translateX(' + v + 'px)' };
     };
     if (m.kind === 'open')
-      return { z: '0', ms: LAYER_MS, ghost: [{ opacity: 1 }, { opacity: 0 }], part: [x(w), { transform: 'none' }] };
-    if (m.kind === 'back') return { z: '50', ms: LAYER_MS, ease: EASE_IN, ghost: [x(0), x(w)], part: null };
+      return { z: '50', ms: LAYER_MS, ghost: [{ opacity: 1 }, { opacity: 0 }], come: [x(w), { transform: 'none' }] };
+    if (m.kind === 'back') return { z: '50', ms: LAYER_MS, ease: EASE_IN, ghost: [x(0), x(w)], come: null };
     var left = 1 - Math.min(Math.abs(m.dx) / w, 0.9);
     return {
       z: '1',
       ms: Math.round(TAB_MS * (m.dx ? Math.max(left, 0.4) : 1)),
       ghost: [x(m.dx), x(-m.dir * w)],
-      part: [x(m.dir * w + m.dx), { transform: 'none' }],
+      come: [x(m.dir * w + m.dx), { transform: 'none' }],
     };
   }
 
-  // After the draw: the ghost leaves and the new screen comes, already drawn and working.
+  // The real new screen, already in its place and working, is not seen until the move ends (open-glide.js does the
+  // same): what is seen coming is its copy. So nothing on the page moves under a finger or a measure.
+  var HIDE = [{ opacity: 0 }, { opacity: 0 }];
+
+  // After the draw: the copy leaving goes, the copy of the new screen comes.
   /** @param {any} m */
   function start(m) {
     drag.dx = 0;
     var r = /** @type {HTMLElement} */ (root);
     var parts = partsOf(m.kind, r);
     var box = parts[0] ? parts[0].getBoundingClientRect() : null;
-    var w =
-      m.kind === 'open' || m.kind === 'back'
-        ? window.innerWidth - (box ? Math.max(box.left, 0) : 0)
-        : box
-          ? box.width
-          : 0;
-    if (!w) {
+    var wide = m.kind === 'open' || m.kind === 'back';
+    var w = wide ? window.innerWidth - (box ? Math.max(box.left, 0) : 0) : box ? box.width : 0;
+    var come = w && m.kind !== 'back' ? G.ghostOf(parts, false, r, m.kind === 'open') : null;
+    if (!w || (m.kind !== 'back' && !come)) {
       m.stage.remove();
+      G.tidy();
       return;
     }
     var mv = movesOf(m, w);
     var opts = { duration: mv.ms, easing: mv.ease || EASE };
-    run = { stage: m.stage, kind: m.kind, mv: mv, opts: opts, anims: [], fixes: [] };
-    r.style.overflowX = 'clip';
+    run = { stage: m.stage, come: come, kind: m.kind, opts: opts, anims: [] };
     G.show(mv.z);
     var lead = m.stage.animate(mv.ghost, opts);
     run.lead = lead;
-    if (mv.part) moveParts(parts);
+    if (come) run.anims.push(come.animate(mv.come, opts));
+    hideParts(parts);
     var me = run;
     var done = function () {
       if (run === me) end();
@@ -232,23 +237,18 @@ window.StudentMotion = (function () {
     }, done);
   }
 
-  /** The new screen's parts move, from the moment the move is at. @param {Element[]} parts */
-  function moveParts(parts) {
+  /** The new screen's real parts are unseen while the move plays (from the moment it is at). @param {Element[]} parts */
+  function hideParts(parts) {
+    if (!run.come) return;
     var at = run.lead && typeof run.lead.currentTime === 'number' ? run.lead.currentTime : 0;
     parts.forEach(function (p) {
-      var el = /** @type {HTMLElement} */ (p);
-      // Opened over the page: the new screen hides the one under it as it comes.
-      if (run.kind === 'open' && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(el).backgroundColor)) {
-        el.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
-        run.fixes.push(el);
-      }
-      var a = el.animate(run.mv.part, run.opts);
+      var a = p.animate(HIDE, run.opts);
       a.currentTime = at;
       run.anims.push(a);
     });
   }
 
-  // The move ends: the ghost goes, the page is as drawn.
+  // The move ends: the copies go, the page is as drawn.
   function end() {
     var r = run;
     if (!r) return;
@@ -256,11 +256,8 @@ window.StudentMotion = (function () {
     r.anims.forEach(function (/** @type {Animation} */ a) {
       a.cancel();
     });
-    r.fixes.forEach(function (/** @type {HTMLElement} */ el) {
-      el.style.backgroundColor = '';
-    });
     r.stage.remove();
-    if (root) root.style.overflowX = '';
+    if (r.come) r.come.remove();
     G.tidy();
   }
 
@@ -273,7 +270,7 @@ window.StudentMotion = (function () {
     );
   }
 
-  // A sheet just opened (a dialog along the bottom of the window) rises, and its scrim fades in.
+  // A sheet just opened (a dialog along the bottom of the window): its copy rises over it, and its scrim fades in.
   function sheetsIn() {
     var now = /** @type {HTMLElement[]} */ (
       Array.prototype.slice.call(root ? root.querySelectorAll('[aria-modal="true"]') : [])
@@ -283,14 +280,32 @@ window.StudentMotion = (function () {
     if (!motionOK()) return;
     now.forEach(function (el) {
       if (was.indexOf(sheetName(el)) >= 0 || el.getAnimations().length) return;
-      var cs = getComputedStyle(el);
       var r = el.getBoundingClientRect();
-      if (cs.position !== 'fixed' || r.bottom < window.innerHeight - 2 || r.top <= 0) return;
-      el.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: SHEET_MS, easing: EASE });
-      var back = el.previousElementSibling;
-      if (back && getComputedStyle(back).position === 'fixed')
-        back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SHEET_MS, easing: 'linear' });
+      if (getComputedStyle(el).position !== 'fixed' || r.bottom < window.innerHeight - 2 || r.top <= 0) return;
+      rise(el, window.innerHeight - r.top);
     });
+  }
+
+  /** @param {HTMLElement} el @param {number} dy */
+  function rise(el, dy) {
+    var copy = G.ghostOf([el], false, root);
+    if (!copy) return;
+    var opts = { duration: SHEET_MS, easing: EASE };
+    G.show('50');
+    var hide = el.animate(HIDE, opts);
+    var a = copy.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], opts);
+    var back = el.previousElementSibling;
+    if (back && getComputedStyle(back).position === 'fixed') back.animate([{ opacity: 0 }, { opacity: 1 }], opts);
+    var done = function () {
+      hide.cancel();
+      copy.remove();
+      G.tidy();
+    };
+    a.onfinish = done;
+    a.oncancel = done;
+    a.ready.then(function () {
+      setTimeout(done, SHEET_MS + 250);
+    }, done);
   }
 
   /* ── The draw, wrapped ─────────────────────────────────────── */
@@ -298,8 +313,8 @@ window.StudentMotion = (function () {
   function after(/** @type {any} */ m) {
     sheetsIn();
     if (m) start(m);
-    // Drawn again while a move plays (an answer from the server): the new parts go on from the same moment.
-    else if (run && run.mv.part && root) moveParts(partsOf(run.kind, root));
+    // Drawn again while a move plays (an answer from the server): the new parts stay unseen until it ends.
+    else if (run && root) hideParts(partsOf(run.kind, root));
   }
 
   if (typeof StudentPage !== 'undefined' && StudentPage.addScreens) {
