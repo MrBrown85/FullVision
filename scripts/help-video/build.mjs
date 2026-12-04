@@ -28,8 +28,9 @@
  *      (so hover states show), clicks as its word is said, and types letter
  *      by letter. Chrome's screencast saves every frame the page paints.
  *   3. Assembly: Remotion (src/) plays the frames with a zooming camera, a
- *      drawn cursor, click sounds, the narration and captions, a title card
- *      and a Next card, and writes the MP4.
+ *      drawn cursor, click sounds, the narration and captions, the backing
+ *      track (music.mjs, quieter under the voice), a title card and a Next
+ *      card, and writes the MP4.
  *
  * One-time setup, in this folder:  npm install
  * Run from the repo root, by hand after a UI change, not in CI:
@@ -45,6 +46,7 @@ import { mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync, existsSyn
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readArticles } from '../build-help.mjs';
+import { musicTrack } from './music.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -244,7 +246,8 @@ async function playNow(page, s) {
     if (s.verb === 'hover') await locate(page, s).hover();
     if (s.verb === 'press') await page.keyboard.press(s.sel);
     if (s.verb === 'wait') await page.waitForTimeout(Number(s.sel));
-    if (s.verb === 'scroll') await locate(page, s).evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center' }));
+    if (s.verb === 'scroll')
+      await locate(page, s).evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center' }));
     if (s.verb === 'drag') {
       // drag <selector> | dx,dy: from the element's middle, by that many pixels.
       const box = await locate(page, s).boundingBox();
@@ -358,7 +361,9 @@ export async function recordLive(article, dir, base, browser, plan) {
         else if (s.verb === 'upload') await page.locator(s.sel).first().setInputFiles(join(ROOT, s.arg));
         else if (s.verb === 'press') await page.keyboard.press(s.sel);
         else if (s.verb === 'scroll') {
-          await locate(page, s).evaluate(e => e.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }));
+          await locate(page, s).evaluate(e =>
+            e.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }),
+          );
           await page.waitForTimeout(600); // the glide, before the next step measures
         }
       } catch (e) {
@@ -513,6 +518,10 @@ async function main() {
           writeFileSync(join(dir, 'timeline.json'), JSON.stringify(timeline));
         }
         const timeline = JSON.parse(readFileSync(join(dir, 'timeline.json'), 'utf-8'));
+        // The backing track, made to the video's length, with when the narrator speaks so it can sit lower then.
+        musicTrack(join(dir, 'music.wav'), timeline.seconds);
+        timeline.music = { src: 'music.wav', speech: timeline.audio.map(x => [x.from, x.from + x.seconds]) };
+        writeFileSync(join(dir, 'timeline.json'), JSON.stringify(timeline));
         console.log(`${a.slug}: rendering ${length(timeline.seconds)}, ${timeline.frames.length} frames recorded`);
         render(dir, a);
         console.log(`✓ ${a.slug} → help/video/${a.video} (${length(timeline.seconds)})`);

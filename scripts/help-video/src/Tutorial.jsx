@@ -135,6 +135,16 @@ export function Caption({ text, labels }) {
   );
 }
 
+/* ── Music: the backing track (music.mjs), soft under the narrator, a little fuller in the pauses and on the cards ── */
+
+const UNDER = 0.11;
+const OPEN = 0.24;
+export function musicVolume(t, speech) {
+  let gap = Infinity; // seconds to the nearest spoken line
+  for (const [from, to] of speech) gap = Math.min(gap, t < from ? from - t : t > to ? t - to : 0);
+  return lerp(UNDER, OPEN, ease(ramp(gap, 0.25, 0.9)));
+}
+
 /* ── Title and Next cards ── */
 
 function Card({ opacity, rise, kicker, title, foot }) {
@@ -163,7 +173,7 @@ function Card({ opacity, rise, kicker, title, foot }) {
 
 /* ── The video ── */
 
-export function Tutorial({ title, next, labels = [], screen, seconds, audio, steps, captions, frames, cursor }) {
+export function Tutorial({ title, next, labels = [], screen, seconds, audio, steps, captions, frames, cursor, music }) {
   const t = useCurrentFrame() / FPS;
   const W = screen.width;
   const H = screen.height;
@@ -198,6 +208,7 @@ export function Tutorial({ title, next, labels = [], screen, seconds, audio, ste
         fontFamily: '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif',
       }}
     >
+      {music && <Audio src={staticFile(music.src)} volume={f => musicVolume(f / FPS, music.speech)} />}
       {audio.map(a => (
         <Sequence key={a.src} from={Math.round(a.from * FPS)}>
           <Audio src={staticFile(a.src)} />

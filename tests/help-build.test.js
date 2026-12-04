@@ -93,6 +93,16 @@ describe('help site build', () => {
     }
   });
 
+  it('the help home page opens with the trailer, and keeps one title', () => {
+    for (const file of ['fullvision-trailer.mp4', 'fullvision-trailer.jpg'])
+      expect(existsSync(join(root, 'help', 'video', file)), 'help/video/' + file).toBe(true);
+    const html = readFileSync(join(out, 'index.html'), 'utf-8');
+    const top = html.slice(html.indexOf('<div class="theatre-row">'), html.indexOf('<div class="layout">'));
+    expect(top).toContain('src="/help/video/fullvision-trailer.mp4"');
+    expect(top).toContain('poster="/help/video/fullvision-trailer.jpg"');
+    expect(html.match(/<h1>/g), 'one title').toHaveLength(1);
+  });
+
   it('on a narrow page the button sits on its own row under the video line, and its label never wraps', () => {
     const html = readFileSync(join(out, index.find(e => e.video).slug + '.html'), 'utf-8');
     const narrow = html.slice(html.indexOf('@media (max-width: 760px)'), html.indexOf('@media (max-width: 620px)'));

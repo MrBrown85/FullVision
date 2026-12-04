@@ -16,8 +16,11 @@ test.use({ viewport: { width: 1366, height: 740 } });
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 /* Demo Mode with two pieces of our own in today's week: "E2E Lab" assigned today, due in two days, Late
-   Work until two days after that; "E2E Quiz" assigned and due today. Returns the class's today. */
+   Work until two days after that; "E2E Quiz" assigned and due today. Returns the class's today. The clock
+   is a Tuesday: on a Friday or Saturday the lab's Due day falls in the next week, and the drags start from
+   a handle that is not in today's week. Set before the sample class is seeded (docs/testing.md, Dates). */
 async function demo(page) {
+  await page.clock.setFixedTime(new Date('2026-12-08T12:00:00'));
   await page.addInitScript(() => localStorage.setItem('fv-build-assignCalendar', '1'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
