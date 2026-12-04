@@ -11,6 +11,10 @@ import { makeStudent, makeObservation } from '../helpers/fixtures.js';
  * the observation_student / observation_tag / observation_custom_tag
  * tables; tests verify both the row and the join records.
  *
+ * Sentiment is strength, growth, concern or note, and context one of
+ * OBS_CONTEXTS (shared/constants.js): the observation row's check
+ * constraint refuses anything else (migrations/20261020_observation_note_type.sql).
+ *
  * Quick observations (legacy, addQuickOb) flow through the same RPC chain
  * via _persistObservationCreate, but the rich path is the one the
  * page-observations UI uses for user-driven creates.
@@ -55,8 +59,8 @@ test.describe('Observations — persistence across sign-out', () => {
     const ctx = await setupCourseWithStudent(page, 'create');
     const obs = makeObservation({
       body: 'Showed strong leadership during group work.',
-      sentiment: 'positive',
-      contextType: 'collab',
+      sentiment: 'strength',
+      contextType: 'small-group',
       enrollmentIds: [ctx.enrollmentId],
     });
     await page.evaluate(o => window.createObservationRich(o), { ...obs, courseId: ctx.courseId });
@@ -89,7 +93,7 @@ test.describe('Observations — persistence across sign-out', () => {
         const res = await window.createObservationRich(params);
         return res && res.data ? res.data : null;
       },
-      { courseId: ctx.courseId, body: 'Original body', sentiment: 'neutral', enrollmentIds: [ctx.enrollmentId] },
+      { courseId: ctx.courseId, body: 'Original body', sentiment: 'note', enrollmentIds: [ctx.enrollmentId] },
     );
     expect(created, 'observation id returned').not.toBeNull();
     const obsId = created;
@@ -97,7 +101,7 @@ test.describe('Observations — persistence across sign-out', () => {
 
     await page.evaluate(
       async ({ id }) => {
-        await window.updateObservationRich(id, { body: 'Edited body', sentiment: 'positive' });
+        await window.updateObservationRich(id, { body: 'Edited body', sentiment: 'strength' });
       },
       { id: obsId },
     );
@@ -111,7 +115,7 @@ test.describe('Observations — persistence across sign-out', () => {
     }, obsId);
     expect(row, 'observation exists after edit + sign-out').not.toBeNull();
     expect(row.body).toBe('Edited body');
-    expect(row.sentiment).toBe('positive');
+    expect(row.sentiment).toBe('strength');
   });
 
   test('deletes and persists across sign-out', async ({ page }) => {
@@ -197,7 +201,7 @@ test.describe('Observations — persistence across sign-out', () => {
       {
         courseId,
         body: 'Group worked through a tough debate.',
-        sentiment: 'positive',
+        sentiment: 'strength',
         contextType: 'discussion',
         enrollmentIds,
       },
@@ -218,7 +222,7 @@ test.describe('Observations — persistence across sign-out', () => {
     }, obsId);
 
     expect(result.body).toBe('Group worked through a tough debate.');
-    expect(result.sentiment).toBe('positive');
+    expect(result.sentiment).toBe('strength');
     expect(result.contextType).toBe('discussion');
     expect(result.enrollmentIds).toEqual(enrollmentIds.slice().sort());
   });

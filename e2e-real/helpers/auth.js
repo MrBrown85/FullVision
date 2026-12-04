@@ -41,8 +41,36 @@ export async function signIn(page) {
  * to make sure the production wait-for-pending-syncs gate is doing its job.
  */
 export async function signOut(page) {
-  await page.evaluate(() => window.signOut && window.signOut());
-  await page.waitForURL('**/login.html', { timeout: 15_000 });
+  // window.signOut resolves { unsent: n } and stays signed in when writes
+  // are still queued or have failed (shared/supabase.js): the app asks the
+  // teacher first. A test never forces past that, since the unsent write is
+  // exactly the data loss these specs look for: it fails, naming each write.
+  const leaving = page.waitForURL('**/login.html', { timeout: 15_000 });
+  const res = await page
+    .evaluate(async () => {
+      const r = await window.signOut();
+      if (!r || !r.unsent) return null;
+      const q = window.v2Queue;
+      const stats = q && q.stats ? q.stats() : {};
+      const dead = q && q.deadLetter ? q.deadLetter() : [];
+      return {
+        unsent: r.unsent,
+        queued: stats.queued || 0,
+        failed: dead.map(e => (e.endpoint || '?') + ': ' + (e.last_error || '?')),
+      };
+    })
+    // A sign-out that goes through navigates away mid-evaluate.
+    .catch(err => {
+      if (/context was destroyed|navigat/i.test(String(err && err.message))) return null;
+      throw err;
+    });
+  if (res) {
+    leaving.catch(() => {});
+    throw new Error(
+      'Sign Out stopped: ' + res.unsent + ' unsent (' + res.queued + ' queued). Failed: ' + res.failed.join(' | '),
+    );
+  }
+  await leaving;
 }
 
 /**
