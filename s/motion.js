@@ -225,6 +225,7 @@ window.StudentMotion = (function () {
     run.lead = lead;
     if (come) run.anims.push(come.animate(mv.come, opts));
     hideParts(parts);
+    follow(come);
     var me = run;
     var done = function () {
       if (run === me) end();
@@ -235,6 +236,17 @@ window.StudentMotion = (function () {
     lead.ready.then(function () {
       setTimeout(done, mv.ms + 250);
     }, done);
+  }
+
+  /** The copy coming stays over its screen when the page scrolls under it (s/student.js puts a tab's page at its
+   * top after the draw). @param {HTMLElement | null} come */
+  function follow(come) {
+    if (!come) return;
+    var y0 = window.scrollY;
+    run.onScroll = function () {
+      come.style.top = y0 - window.scrollY + 'px';
+    };
+    window.addEventListener('scroll', run.onScroll, { passive: true });
   }
 
   /** The new screen's real parts are unseen while the move plays (from the moment it is at). @param {Element[]} parts */
@@ -258,6 +270,7 @@ window.StudentMotion = (function () {
     });
     r.stage.remove();
     if (r.come) r.come.remove();
+    if (r.onScroll) window.removeEventListener('scroll', r.onScroll);
     G.tidy();
   }
 
