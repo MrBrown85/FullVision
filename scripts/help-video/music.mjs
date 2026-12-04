@@ -1,12 +1,13 @@
 /**
- * A soft backing track for the trailer, made here so there is no music file
- * to license (as build.mjs makes its click sound): slow warm chords, a quiet
- * plucked pattern over them and a low root note, with a gentle echo.
+ * The soft backing track for every FullVision video, the trailer and the help
+ * videos, made here so there is no music file to license (as build.mjs makes
+ * its click sound): slow warm chords, a quiet plucked pattern over them and a
+ * low root note, with a gentle echo.
  *
  *   musicTrack(file, seconds)   writes a 44.1 kHz stereo WAV of that length
  *
  * It is calm on purpose: it sits under a narrator, far quieter than the voice
- * (src/Trailer.jsx sets how loud).
+ * (musicVolume in src/Tutorial.jsx sets how loud).
  */
 
 import { writeFileSync } from 'node:fs';
