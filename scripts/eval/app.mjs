@@ -50,6 +50,7 @@ const FILES = [
   'shared/data-shape-upgrades.js',
   'shared/data-draft-returned.js',
   'shared/data-server-rows.js',
+  'shared/data-resources.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',

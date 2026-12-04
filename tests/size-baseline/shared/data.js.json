@@ -1,5 +1,5 @@
 {
-  "lines": 7256,
+  "lines": 6458,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -13,13 +13,11 @@
     "_gradebookCellsToScoreCache": 86,
     "_gradebookCellsToScoreCache > forEach callback 2": 77,
     "_gradebookCellsToScoreCache > forEach callback 2 > forEach callback 1": 74,
-    "_handoutCommit": 77,
     "_hydrateAssessmentDetails": 106,
     "_hydrateAssessmentDetails > forEach callback 2": 66,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 55,
     "_initClassData": 55,
     "_moveCourseDataLocalToCanonical": 162,
-    "_onResourceWriteEvent": 66,
     "_persistScoreToCanonical": 98,
     "_rekey": 179,
     "_subscribeCourseSyncCursor": 78,
