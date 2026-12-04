@@ -65,9 +65,12 @@ for (const [where, device] of [
       await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
       await shot(page, tag + '-s5f2-sent');
       await page.getByRole('button', { name: 'Back to My Work' }).click();
-      // Sent work leaves Assignments: Coming Up is empty now.
+      // Handed in, it stays on Coming Up as its Handed In card, not counted (docs/decisions/2026-12-04-handed-in-stays.md).
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
-      await expect(page.getByText('Nothing coming up yet.')).toBeVisible();
+      await expect(fair).toHaveClass(/sp-piece-handed/);
+      await expect(fair.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
+      await expect(fair.getByRole('button', { name: 'See or Change It' })).toBeVisible();
+      await expect(fair.getByRole('button', { name: 'Hand In My Work' })).toHaveCount(0);
       // It is the first row of My Learning's Your Work, Sent and waiting.
       await page.getByRole('button', { name: /^My Learning/ }).click();
       const row = page.locator('.sp-ml-work .sp-ml-row').first();

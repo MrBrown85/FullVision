@@ -144,9 +144,20 @@ test('a real card sends a revision through the revise routes and sees its group 
   expect(revision).toMatchObject({ state: 'sent', assessment: WORK.lab, enrollment: CECE });
   await page.getByRole('button', { name: 'Back to My Work' }).click();
 
-  // Both are off Assignments: the revision sent, and the group's work a group-mate sent.
-  await expect(page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' })).toHaveCount(0);
-  await expect(page.locator('.sp-piece', { hasText: 'Science Fair Proposal' })).toHaveCount(0);
+  // Both stay on Assignments as Handed In cards until they come back, not counted
+  // (docs/decisions/2026-12-04-handed-in-stays.md): the revision first in To Do, the group's work on Coming Up.
+  await expect(page.getByRole('button', { name: 'To Do 2' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.sp-deck > .sp-piece').first()).toContainText('Cell Microscope Lab');
+  for (const [title, segment] of [
+    ['Cell Microscope Lab', 'To Do 2'],
+    ['Science Fair Proposal', 'Coming Up 0'],
+  ]) {
+    await page.getByRole('button', { name: segment }).click();
+    const handed = page.locator('.sp-piece', { hasText: title });
+    await expect(handed).toHaveClass(/sp-piece-handed/);
+    await expect(handed.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
+    await expect(handed.getByRole('button', { name: /^Hand In/ })).toHaveCount(0);
+  }
   await page.getByRole('button', { name: /^My Learning/ }).click();
   const waiting = /^Sent \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/;
   // The revision is Sent again, a row of Your Work.

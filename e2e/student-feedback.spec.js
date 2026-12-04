@@ -71,19 +71,9 @@ test.describe('on a phone', () => {
     await contrast(page);
     await picture(page, 'phone-feedback-rubric');
 
-    // What the Levels Mean is at the foot, closed at first; it opens and closes.
-    const levels = page.getByRole('button', { name: 'What the Levels Mean' });
-    await expect(levels).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByText('You went beyond the goal')).toBeHidden();
-    await levels.click();
-    await expect(levels).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByText('You went beyond the goal')).toBeVisible();
-    await fits(page);
-    await contrast(page);
-    await picture(page, 'phone-feedback-levels');
-    await levels.click();
-    await expect(levels).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByText('You went beyond the goal')).toBeHidden();
+    // What the Levels Mean is gone from the student page (docs/decisions/2026-12-04-handed-in-stays.md, 7).
+    await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
+    await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
 
     // The Whole Rubric still shows what each level asks.
     await page.getByRole('button', { name: 'See the Whole Rubric' }).click();
@@ -140,9 +130,9 @@ test.describe('on a Chromebook', () => {
     await expect(page.locator('.sp-head')).toBeVisible();
     await expect(page.locator('.sp-fb-back')).toBeHidden();
     await expect(page.locator('.sp-side-row.sp-side-on')).toContainText('Cell Microscope Lab');
-    // On a Chromebook the levels are always shown, the chips in a row (the board), with no button.
-    await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toBeHidden();
-    await expect(page.getByText('You went beyond the goal')).toBeVisible();
+    // What the Levels Mean is gone here too (docs/decisions/2026-12-04-handed-in-stays.md, 7).
+    await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
+    await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
     await expect(page.getByText('Every step is there, in order.')).toBeVisible();
     await fits(page);
     await named(page);

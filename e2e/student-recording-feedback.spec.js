@@ -264,7 +264,7 @@ for (const wide of [false, true]) {
         await expect(page.getByRole('button', { name: 'Hear Communicating at 2:14' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Hear Questioning and Predicting at 5:30' })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Reflect on Feedback' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
         await fits(page);
         await named(page);
         if (!wide && width === 390) await shot(page, '32');

@@ -135,15 +135,6 @@ export const SCREENS = [
   })),
   { name: 'your feedback', marker: '#sp-fb-title', go: yourFeedback },
   {
-    name: 'what the levels mean',
-    phoneOnly: true, // a Chromebook shows them under Your Feedback, with no button
-    marker: '.sp-fb-levels-btn[aria-expanded="true"]',
-    go: async (p, c) => {
-      await yourFeedback(p, c);
-      await visible(p, '[data-act="levels"]').click();
-    },
-  },
-  {
     name: 'the whole rubric',
     marker: '.sp-fb-whole',
     go: async (p, c) => {
