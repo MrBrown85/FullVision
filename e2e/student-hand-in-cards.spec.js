@@ -181,6 +181,28 @@ for (const wide of [false, true]) {
   });
 }
 
+test.describe('on a Chromebook at a bigger Text Size', () => {
+  test.use(CHROMEBOOK);
+
+  for (const size of ['large', 'larger'])
+    test('at ' + size + ' the bar with Hand In My Work still ends inside the window', async ({ page }) => {
+      const errors = await demo(page, false);
+      await page.locator('.sp-gear').locator('visible=true').first().click();
+      await page.locator('.sp-set-size[data-size="' + size + '"]').click();
+      await page.locator('.sp-set-done').click();
+      await expect(page.locator('.sp-view.sp-text-' + size)).toBeVisible();
+      await page.locator('.sp-side-row', { hasText: 'Disease Research Poster' }).click();
+      const poster = card(page, 'Disease Research Poster');
+      const go = poster.locator('.sp-piece-bar').getByRole('button', { name: 'Hand In My Work' });
+      await expect(go).toBeVisible();
+      const b = await box(go);
+      expect(b.bottom).toBeLessThanOrEqual(657);
+      expect(b.top).toBeGreaterThan(0);
+      await fits(page);
+      expect(errors).toEqual([]);
+    });
+});
+
 test.describe('with Reduce Motion', () => {
   test.use({ ...PHONE, reducedMotion: 'reduce' });
 
