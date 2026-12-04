@@ -20,12 +20,12 @@ async function toSend(page, preset, flag = true) {
     }
   }, flag);
   await openDemo(page, {}, 'demo-card-team' + (preset ? '-' + preset : ''));
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   return errors;
 }
 
@@ -90,10 +90,10 @@ for (const width of [320, 390, 430]) {
       await page.getByRole('button', { name: 'Remove Noor Al-Rashid from the group' }).click();
       await expect(page.getByText('In Your Group · 3')).toBeVisible();
       await page.getByRole('button', { name: 'Add Our Work' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await page.getByRole('button', { name: /^Your Group/ }).click();
       await page.getByRole('button', { name: 'Leave the Group' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start a Group' })).toBeVisible();
       expect(errors).toEqual([]);
     });

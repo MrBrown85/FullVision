@@ -17,7 +17,7 @@
    (Philosophy 12, Nov 26 2026: Back used to lose the photos and the note).
 
    The draft. Back keeps the photos and the note of a send not yet started,
-   one for each piece, in this tab's memory only: Send My Work on that piece
+   one for each piece, in this tab's memory only: Hand In My Work on that piece
    opens them again. A sign-out (Done, 15 idle minutes, another class) lets
    them go with the rest of the student's sends (s/send.js, share). */
 (function () {
@@ -122,6 +122,15 @@
     );
   }
 
+  /** Back to Assignments, under Handed In: a list icon, then the words (the Handed In board). */
+  function listHtml() {
+    return (
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-back-list" data-act="send-done">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"/></svg>' +
+      'Back to Assignments</button>'
+    );
+  }
+
   /** @type {Record<string, any>} */
   var drafts = {};
   /** Back from Check and Send: a send not started, with something in it, is kept for its piece.
@@ -167,6 +176,7 @@
     input: input,
     planAsk: planAsk,
     about: about,
+    listHtml: listHtml,
     keep: keep,
     kept: kept,
     clear: function () {

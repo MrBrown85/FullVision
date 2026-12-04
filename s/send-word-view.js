@@ -3,7 +3,7 @@
    "Word Files Become Writing", artboards 63 to 67, as Colin approved them after the student review of Dec 1 2026).
    s/send-word.js keeps the state; every text is escaped.
 
-   - hintHtml (63): the line under the ways in, then It's in Google Docs and It's in Word.
+   - hintHtml (63): the line under the ways in; helpHtml: the Help button in the header.
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
    - extrasHtml: a file that can't become writing (65), with Paste It Here first and Choose Another File; the
      sheet that gets work out of Google Docs, Word or Pages (66); and Replace Your Writing? (67).
@@ -56,21 +56,20 @@ window.SendWordView = (function () {
     return n.toLocaleString('en-CA') + ' ' + (n === 1 ? one : many);
   }
 
-  /** The line under the ways in, and, where a Word file is taken, It's in Google Docs and It's in Word.
-      @param {string} words @param {boolean} word */
-  function hintHtml(words, word) {
-    return (
-      (words ? '<p class="sp-send-hint">' + esc(words) + '</p>' : '') +
-      (word
-        ? '<div class="sp-wd-from-btns">' +
-          '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-docs">' +
-          icon(ASK, 16) +
-          '<span>It’s in Google Docs</span></button>' +
-          '<button type="button" class="sp-btn sp-wd-from-btn" data-act="word-from-word">' +
-          icon(ASK, 16) +
-          '<span>It’s in Word</span></button></div>'
-        : '')
-    );
+  /** The line under the ways in. The It's in Google Docs and It's in Word buttons are gone: one Help button in the
+      header (helpHtml) opens the sheet. @param {string} words */
+  function hintHtml(words) {
+    return words ? '<p class="sp-send-hint">' + esc(words) + '</p>' : '';
+  }
+
+  /** The circled question mark at the top right of Check and Hand In, where a Word file is taken: opens "Where Is
+      Your Work?" (s/send-word-from.js). @param {boolean} word */
+  function helpHtml(word) {
+    return word
+      ? '<button type="button" class="sp-head-icon sp-wd-help" data-act="word-help" aria-label="Help">' +
+          icon(ASK, 24) +
+          '</button>'
+      : '';
   }
 
   /** While a file is being made ready: the Word file's card, or the photos' line. @param {any} send */
@@ -214,7 +213,7 @@ window.SendWordView = (function () {
       '<span class="sp-wd-warn-words">' +
       lines.map(esc).join(' ') +
       '</span>' +
-      wordPdf(pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
+      wordPdf(pick('Hand In a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
       '</div>'
     );
   }
@@ -251,8 +250,6 @@ window.SendWordView = (function () {
   /** Check Your Writing (64). @param {any} send @param {{late: boolean, head: function}} at @param {function} pick */
   function checkHtml(send, at, pick) {
     var word = send.word;
-    var n = send.pages.length + word.pages.length;
-    var label = at.late ? 'Send Late' : n ? 'Send My Writing and ' + count(n, 'Photo', 'Photos') : 'Send My Writing';
     var off = word.saving ? ' disabled' : '';
     // Always "All": the words did come across; what didn't has its own line above (64).
     var all = 'All ' + count(word.words, 'word', 'words') + ' came across.';
@@ -282,7 +279,7 @@ window.SendWordView = (function () {
       '<span>Edit</span></button><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-wd-go" data-act="word-send"' +
       off +
       '>' +
-      esc(label) +
+      window.SendWriting.labelHtml(!!at.late) +
       '</button></div>'
     );
   }
@@ -317,6 +314,7 @@ window.SendWordView = (function () {
 
   return {
     hintHtml: hintHtml,
+    helpHtml: helpHtml,
     busyHtml: busyHtml,
     extrasHtml: extrasHtml,
     checkHtml: checkHtml,

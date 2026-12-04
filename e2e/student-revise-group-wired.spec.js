@@ -124,7 +124,7 @@ test('a real card sends a revision through the revise routes and sees its group 
   await page.getByLabel('Student Number').fill('0123456');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
 
-  // Needs Revision, first in Outstanding, with the first version shown from this device's own copy of its page.
+  // Needs Revision, first in To Do, with the first version shown from this device's own copy of its page.
   const lab = page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' });
   await expect(page.locator('.sp-deck .sp-piece').first()).toContainText('Cell Microscope Lab');
   await expect(lab.locator('.sp-revise-fix')).toHaveText(
@@ -135,29 +135,40 @@ test('a real card sends a revision through the revise routes and sees its group 
   await expect.poll(() => first.evaluate(el => el.src.startsWith('blob:') && el.naturalWidth > 0)).toBe(true);
   await fits(page);
 
-  await lab.getByRole('button', { name: 'Send My Revision' }).click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await lab.getByRole('button', { name: 'Hand In My Revision' }).click();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   const revision = [...fn.world.subs.values()].find(s => s.version === 2);
   expect(revision).toMatchObject({ state: 'sent', assessment: WORK.lab, enrollment: CECE });
-  await page.getByRole('button', { name: 'Back to My Work' }).click();
+  await page.getByRole('button', { name: 'Back to Assignments' }).click();
 
-  // Both are off Assignments: the revision sent, and the group's work a group-mate sent.
-  await expect(page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' })).toHaveCount(0);
-  await expect(page.locator('.sp-piece', { hasText: 'Science Fair Proposal' })).toHaveCount(0);
+  // Both stay on Assignments as Handed In cards until they come back, not counted
+  // (docs/decisions/2026-12-04-handed-in-stays.md): the revision first in To Do, the group's work on Coming Up.
+  await expect(page.getByRole('button', { name: 'To Do 2' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.sp-deck > .sp-piece').first()).toContainText('Cell Microscope Lab');
+  for (const [title, segment] of [
+    ['Cell Microscope Lab', 'To Do 2'],
+    ['Science Fair Proposal', 'Coming Up 0'],
+  ]) {
+    await page.getByRole('button', { name: segment }).click();
+    const handed = page.locator('.sp-piece', { hasText: title });
+    await expect(handed).toHaveClass(/sp-piece-handed/);
+    await expect(handed.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
+    await expect(handed.getByRole('button', { name: /^Hand In/ })).toHaveCount(0);
+  }
   await page.getByRole('button', { name: /^My Learning/ }).click();
-  const waiting = /^Sent \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/;
+  const waiting = /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/;
   // The revision is Sent again, a row of Your Work.
   const labRow = page.locator('.sp-ml-row', { hasText: 'Cell Microscope Lab' });
   await expect(labRow.locator('.sp-row-sub')).toHaveText(waiting);
-  await expect(labRow.locator('.sp-level')).toHaveText('Sent');
+  await expect(labRow.locator('.sp-level')).toHaveText('Handed In');
   const fairRow = page.locator('.sp-ml-row', { hasText: 'Science Fair Proposal' });
   await expect(fairRow.locator('.sp-row-sub')).toHaveText(waiting);
   // Sent work comes first in Your Work.
-  await expect(page.locator('.sp-ml-work .sp-ml-row').nth(0).locator('.sp-level')).toHaveText('Sent');
-  await expect(page.locator('.sp-ml-work .sp-ml-row').nth(1).locator('.sp-level')).toHaveText('Sent');
+  await expect(page.locator('.sp-ml-work .sp-ml-row').nth(0).locator('.sp-level')).toHaveText('Handed In');
+  await expect(page.locator('.sp-ml-work .sp-ml-row').nth(1).locator('.sp-level')).toHaveText('Handed In');
   await fits(page);
   // The group's work, opened from its row: counts only, and Add a Page.
   await fairRow.click();

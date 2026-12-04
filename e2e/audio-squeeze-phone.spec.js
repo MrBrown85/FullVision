@@ -126,7 +126,8 @@ test('a WAV longer than 3 hours is refused from its header, before any squeezing
 /** Records about two seconds from a stand-in microphone (an oscillator), and keeps the take. */
 async function recordTake(page) {
   await page.getByRole('button', { name: 'Record Here' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();

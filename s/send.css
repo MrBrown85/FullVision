@@ -22,6 +22,14 @@
 .sp-send-foot .sp-btn {
   width: 100%;
 }
+/* Hand It In: the upload icon, then the words. */
+.sp-send-foot .sp-send-go,
+.sp-send-foot .sp-wd-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .sp-send-foot {
   position: sticky;
   bottom: 0;
@@ -212,6 +220,11 @@
 .sp-send label.sp-btn {
   position: relative;
   cursor: pointer;
+}
+/* A line icon, then the words, on the ways in. */
+.sp-send label.sp-btn,
+.sp-send .sp-wr-start {
+  gap: 8px;
 }
 .sp-send-input {
   position: absolute;
@@ -498,28 +511,14 @@ label.sp-btn:focus-within {
 
 /* A Word file becomes writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js; the board's row
    "Word Files Become Writing", artboards 63 to 67). */
-/* Side by side where both fit; at a narrow phone with a larger Text Size, one above the other. */
-.sp-wd-from-btns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* The Help button, at the top right of Check and Hand In (44 by 44, blue; opens Where Is Your Work?). */
+.sp-send-head .sp-wd-help {
+  margin-left: auto;
+  flex: none;
 }
-.sp-wd-from-btn {
-  flex: 1 1 0;
-  min-width: max-content;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--sp-line);
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--sp-card);
-  color: var(--sp-text);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
+.sp-send-head .sp-send-title {
+  flex: 1;
+  min-width: 0;
 }
 .sp-wd-file {
   display: flex;
@@ -833,4 +832,12 @@ section.sp-wd-file,
   margin: 0;
   font-size: 16px;
   line-height: 1.4;
+}
+
+/* Handed In's button: the list icon, then the words (the Handed In board). */
+.sp-send-back-list {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }

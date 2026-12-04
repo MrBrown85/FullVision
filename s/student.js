@@ -69,7 +69,6 @@
  * @property {boolean} logout
  * @property {string} feedback
  * @property {boolean} whole
- * @property {boolean} levels
  * @property {string} work
  * @property {number} workPage
  * @property {boolean} marksOff
@@ -193,7 +192,6 @@ var StudentPage = (function () {
       logout: false, // Log Out? is asking
       feedback: '', // the piece Your Feedback is open on
       whole: false, // The Whole Rubric is showing for that piece
-      levels: false, // Your Feedback: What the Levels Mean is open
       work: '', // Your Feedback: See Your Work is open on this piece (s/feedback.js, S9-F3)
       workPage: 0, // See Your Work: the page showing, from 0
       marksOff: false, // See Your Work: Show Marks is off
@@ -702,10 +700,11 @@ var StudentPage = (function () {
 
   function paint(focusSel) {
     if (!root) return;
+    const y = StudentGrowBox.at();
     // html-safe: the page's render (the name is shared), over this file's screens and the ones questionnaire.js, app.js and assignments.js add: every screen escapes server and typed text with esc; q.id is a question uuid; a result on the Assignments list is calc.js's text, escaped.
     root.innerHTML = render(S);
     if (S.screen === 'loading' && window.FVLoading) window.FVLoading.start(root, 'student');
-    growAll(root.querySelectorAll('textarea.sp-text, textarea.sp-send-note'));
+    StudentGrowBox.growAll(root.querySelectorAll('textarea.sp-text, textarea.sp-send-note'), y);
     rovingRadios(root);
     // A screen file's own step once its screen is drawn (assignments.js: the cards follow the swipe).
     files.forEach(function (f) {
@@ -849,25 +848,6 @@ var StudentPage = (function () {
         r.setAttribute('tabindex', r === (on || radios[0]) ? '0' : '-1');
       });
     });
-  }
-
-  function grow(el) {
-    el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 2 + 'px';
-  }
-  // Every box at once: all heights let go, then all read, then all set (one layout, not one a box).
-  function growAll(list) {
-    var els = Array.prototype.slice.call(list);
-    els.forEach(function (el) {
-      el.style.height = 'auto';
-    });
-    els
-      .map(function (el) {
-        return el.scrollHeight;
-      })
-      .forEach(function (h, i) {
-        els[i].style.height = h + 2 + 'px';
-      });
   }
 
   /* A slip that locked on this phone stays locked when the page is opened
@@ -1307,9 +1287,9 @@ var StudentPage = (function () {
     later: later,
     listScroll: listScroll,
     paintKeepingCaret: paintKeepingCaret,
-    grow: grow,
+    grow: StudentGrowBox.grow,
     _test: {
-      growAll: growAll,
+      growAll: StudentGrowBox.growAll,
       freshState: freshState,
       render: render,
       demoData: demoData,

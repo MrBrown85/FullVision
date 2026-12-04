@@ -191,12 +191,16 @@ const DRAWN = ['st1', 'st2', 'st3', 'st4', 'st5', 'st6'];
    page's redesign (Colin, 2026-11-14) added the class's `today` and took
    out `reports` (phone reports left the student page), neither of them a
    grade. Put back as they were, the fingerprints still compare every word
-   and figure a student reads. */
+   and figure a student reads. What the Levels Mean came off the student page
+   (2026-12-04) and its four level names with it, also not a grade: put back
+   as they were too. */
 function asBefore(view) {
   if (!view) return null;
   const out = {};
   Object.keys(view).forEach(k => {
     if (k === 'today') return;
+    if (k === 'questionnaires' && !('levels' in view))
+      out.levels = [1, 2, 3, 4].map(l => ({ level: l, name: scoreLevelText(l, 0) }));
     out[k] = view[k];
     if (k === 'questionnaires') out.reports = [];
   });
@@ -237,7 +241,7 @@ function pageScreens(view) {
   ];
   view.work.forEach(p => {
     if (p.kind !== 'back') return;
-    uis.push({ tab: 'learning', feedback: p.id, levels: true });
+    uis.push({ tab: 'learning', feedback: p.id });
     if (p.rubric) uis.push({ tab: 'learning', feedback: p.id, whole: true });
   });
   return uis.map(ui => StudentPageView.html(view, ui)).join('\n');

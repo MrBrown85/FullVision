@@ -71,10 +71,10 @@ async function demo(page, marks = true, write = true) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
   if (!write) return { posts, errors };
   await page.getByRole('button', { name: 'Write It Here' }).click();
@@ -349,7 +349,7 @@ test.describe('pastes and how marks look', () => {
     });
   });
 
-  test('Check Your Writing from Word (64): the highlight and cm³ come across, x² + 3x − 4 = 0 as text, a matrix named with Send a PDF', async ({
+  test('Check Your Writing from Word (64): the highlight and cm³ come across, x² + 3x − 4 = 0 as text, a matrix named with Hand In a PDF', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -357,7 +357,7 @@ test.describe('pastes and how marks look', () => {
     await page.locator('label', { hasText: 'Choose a File' }).locator('input').first().setInputFiles(LAB);
     await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
     await expect(page.locator('.sp-wd-warn-words')).toHaveText('1 equation didn’t come across.');
-    await expect(page.locator('.sp-wd-warn').getByText('Send a PDF')).toBeVisible();
+    await expect(page.locator('.sp-wd-warn').getByText('Hand In a PDF')).toBeVisible();
     const words = page.locator('.sp-wd-sheet-words');
     await expect(words.locator('mark.wm-hl-y')).toHaveText(['The density was 2.7 g/cm', '3']);
     await expect(words.locator('mark.wm-hl-y sup')).toHaveText('3');

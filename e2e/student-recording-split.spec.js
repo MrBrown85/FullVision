@@ -48,7 +48,7 @@ async function start(page, cpu) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -91,6 +91,7 @@ const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => r
 /** Records about `s` seconds from the button `from`, and keeps the part. */
 async function record(page, from, s, hold) {
   await page.getByRole('button', { name: from }).click();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible(SLOW);
   await page.waitForFunction(
     n => {
@@ -132,7 +133,7 @@ for (const v of [
     // Leave Your Recording, and come back to it: the part is the server's (Demo Mode's) now, not this visit's take.
     // Back to Check and Send, back to the list, and the piece opened again from its card.
     await press(page, 'button[aria-label="Back"]', hold);
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible(SLOW);
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible(SLOW);
     await press(page, 'button[aria-label="Back"]', hold);
     await expect(page.locator('.sp-piece', { hasText: 'The Conscription Crisis' })).toBeVisible(SLOW);
     await openPiece(page);

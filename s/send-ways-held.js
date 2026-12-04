@@ -84,7 +84,7 @@ window.SendWaysHeld = (function () {
             '<li class="sp-send-page"><img class="sp-send-mini-img" src="' +
             esc(pg.thumbUrl || pg.url) +
             '" alt="' +
-            esc('Not sent, page ' + (i + 1)) +
+            esc('Not handed in, page ' + (i + 1)) +
             '"></li>'
           );
         })
@@ -177,7 +177,7 @@ window.SendWaysHeld = (function () {
     });
   }
 
-  /** Send, at the bottom of Check and Send (moved from s/send.js): what goes, or Sending…; held while it could only
+  /** Hand It In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
       be refused again. @param {any} send @param {number} n the pages that go @param {boolean} late */
   function footHtml(send, n, late) {
     var SW = /** @type {any} */ (window).SendWriting;
@@ -186,7 +186,7 @@ window.SendWaysHeld = (function () {
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
       (off ? ' disabled' : '') +
       '>' +
-      esc(send.step === 'sending' ? 'Sending…' : late ? 'Send Late' : SW.label(send, n)) +
+      SW.labelHtml(late, send.step === 'sending') +
       '</button></div>'
     );
   }

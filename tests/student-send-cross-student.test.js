@@ -75,19 +75,19 @@ describe('a send left on Not Sent Yet ends with the session, not only with Log O
 
       // Cece sends with the Wi-Fi down: Not Sent Yet. She goes back to the list and walks away.
       down = true;
-      // Science Fair Proposal is due in four days: its card is in Upcoming.
+      // Science Fair Proposal is due in four days: its card is in Coming Up.
       await page.click('[data-segment="upcoming"]');
       await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
       await page.T.sendFiles([{}], -1);
       await page.settle();
       page.type('#sp-send-note', 'Cece wrote this.');
       await page.click('[data-act="send-go"]');
-      expect(page.root().querySelector('#sp-send-title').textContent).toBe('Not sent yet');
+      expect(page.root().querySelector('#sp-send-title').textContent).toBe('Not Handed In Yet');
       await page.settle();
       expect(kept.rows.size).toBe(1);
       await page.click('[data-act="send-done"]');
-      // Not sent: it is still on Upcoming, with Send My Work, and not on My Learning.
-      expect(page.root().querySelector('[data-segment="upcoming"]').textContent).toBe('Upcoming 1');
+      // Not sent: it is still on Coming Up, with Hand In My Work, and not on My Learning.
+      expect(page.root().querySelector('[data-segment="upcoming"]').textContent).toBe('Coming Up 1');
       expect(page.root().querySelector(piece(WORK.fair) + ' [data-act="send-open"]')).toBeTruthy();
 
       // Her session ends without Log Out.
@@ -111,8 +111,8 @@ describe('a send left on Not Sent Yet ends with the session, not only with Log O
       page.fire('online');
       await page.settle();
 
-      // Omar's page: Science Fair Proposal still to send, in Upcoming; nothing of his is waiting on My Learning.
-      expect(page.root().querySelector('[data-segment="upcoming"]').textContent).toBe('Upcoming 1');
+      // Omar's page: Science Fair Proposal still to send, in Coming Up; nothing of his is waiting on My Learning.
+      expect(page.root().querySelector('[data-segment="upcoming"]').textContent).toBe('Coming Up 1');
       await page.click('[data-tab="learning"]');
       expect(page.root().querySelector('.sp-ml-row[data-piece="' + WORK.fair + '"]')).toBeNull();
 

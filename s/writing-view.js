@@ -142,7 +142,9 @@ window.WritingView = (function () {
       esc(w.title) +
       '</h1><span class="sp-wr-status" role="status">' +
       statusWords(w) +
-      '</span></header>' +
+      '</span><button type="button" class="sp-btn sp-btn-primary sp-wr-done" data-act="writing-back">' +
+      icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>') +
+      'Done</button></header>' +
       toolsHtml() +
       askHtml(w) +
       commentsHtml(w) +

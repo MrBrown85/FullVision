@@ -102,6 +102,13 @@ describe('the ways in', () => {
     }
   });
 
+  it('once a page is added, every way in is tinted: Hand It In is the only filled button', () => {
+    const p = piece(only({ photos: true, files: true, writing: true }));
+    const html = load(p).W.startHtml({ pages: [{ key: 'pg' }] }, p, pick);
+    expect(labels(html).map(l => l[1])).toEqual(['sp-btn-tint', 'sp-btn-tint', 'sp-btn-tint']);
+    expect(html).not.toContain('sp-btn-primary');
+  });
+
   it('the Word-PDF line shows only with Photos and Files on and Text Editor off', () => {
     const line = 'Send photos or a PDF. Made it in Word';
     for (const [k, shown] of [
@@ -257,9 +264,10 @@ describe('when the ticks change while the page is open', () => {
 });
 
 describe('the Word flow', () => {
-  it('Send a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
+  it('Hand In a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
+      SendWriting: { labelHtml: () => 'Hand It In' },
       SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '' },
     };
     runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, Date, isNaN, String });
@@ -267,7 +275,7 @@ describe('the Word flow', () => {
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };
     const check = V.checkHtml({ word, pages: [] }, { late: false, head: t => '<h1>' + t + '</h1>' }, pickIn);
-    expect(check).toContain('Send a PDF<input data-from="word" accept="x">');
+    expect(check).toContain('Hand In a PDF<input data-from="word" accept="x">');
     expect(check).toContain('Your teacher also gets Essay.docx.');
     const cant = V.extrasHtml({ wordCant: { name: 'f.docx', reason: 'no_words' }, pages: [] }, '', pickIn);
     expect(cant).toContain('Choose a PDF Instead<input data-from="word"');

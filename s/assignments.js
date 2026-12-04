@@ -6,7 +6,7 @@
    server's `page` reply (StudentView.fromPage, with s/student-data.js's
    reading of it), says whether the results loaded, and hands both to
    StudentPageView.html with what the student chose to look at (the tab,
-   Outstanding or Upcoming, a piece open; s/app.js keeps those). The teacher's
+   To Do or Coming Up, a piece open; s/app.js keeps those). The teacher's
    Preview as Student hands StudentPageView the same kind of view, so the
    two draw the same thing.
 
@@ -52,22 +52,22 @@
   function viewOf(state) {
     if (!state || !state.page || !state.reply) return null;
     if (typeof StudentView === 'undefined' || !StudentView || typeof StudentView.fromPage !== 'function') return null;
-    var reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
+    let reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
     // Reflections (S4-F4): Demo Mode's samples, or what a real card's `forms` answered (app.js).
-    var forms = state.demo
+    let forms = state.demo
       ? StudentPage.demoForms && StudentPage.demoForms()
       : StudentPage.formsOf && StudentPage.formsOf(state);
     if (forms) reply = Object.assign({}, reply, forms);
     try {
       // What the class takes and what is in (s/send.js; Demo Mode's until the `work` route exists).
-      var work = typeof StudentPage.workOf === 'function' ? StudentPage.workOf(state) : null;
+      let work = typeof StudentPage.workOf === 'function' ? StudentPage.workOf(state) : null;
       // The teacher's Mark Up, and later reflections (s/feedback.js; Demo Mode's until the server sends `feedback`).
-      var feedback = typeof StudentPage.feedbackOf === 'function' ? StudentPage.feedbackOf(state) : null;
+      let feedback = typeof StudentPage.feedbackOf === 'function' ? StudentPage.feedbackOf(state) : null;
       // Group work (S12-F1): counts only, Demo Mode's until the server sends `group_work`.
-      var groups = typeof StudentPage.groupOf === 'function' ? StudentPage.groupOf(state) : null;
-      var view = StudentView.fromPage(reply, state.page, work, feedback, groups);
+      let groups = typeof StudentPage.groupOf === 'function' ? StudentPage.groupOf(state) : null;
+      let view = StudentView.fromPage(reply, state.page, work, feedback, groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
-      var bulletins = typeof StudentPage.bulletinsOf === 'function' ? StudentPage.bulletinsOf(state) : null;
+      let bulletins = typeof StudentPage.bulletinsOf === 'function' ? StudentPage.bulletinsOf(state) : null;
       if (bulletins) view.bulletins = bulletins;
       // A quiz's button words, from what this tab has seen of it (s/quiz.js).
       if (typeof StudentPage.quizMarks === 'function') StudentPage.quizMarks(view, state);
@@ -80,8 +80,8 @@
   }
 
   function renderAssignments(state) {
-    var view = viewOf(state);
-    var ui = {
+    let view = viewOf(state);
+    let ui = {
       tab: state.tab,
       segment: state.segment,
       pick: state.pick,
@@ -93,7 +93,6 @@
       feedback: state.feedback,
       whole: state.whole,
       compare: state.compare,
-      levels: state.levels,
       work: state.work,
       workPage: state.workPage,
       marksOff: state.marksOff,
@@ -121,7 +120,7 @@
       course: state.page ? { name: state.page.course.name, block: state.page.course.block } : null,
       note: state.demo ? 'This is Demo Mode. Cece and her results are samples.' : '',
     };
-    var page =
+    let page =
       typeof StudentPageView !== 'undefined'
         ? StudentPageView.html(view, ui)
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Opening your page…</p>';
@@ -140,17 +139,19 @@
      no place for them, and the page is to be drawn again. */
   function placeThumbs(p) {
     if (!S || S.screen !== 'assignments' || S.sendAsk || typeof document === 'undefined') return true;
-    var cards = p
-      ? document.querySelectorAll('#app .sp-piece[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]')
+    let cards = p
+      ? document.querySelectorAll(
+          '#app .sp-piece:not(.sp-piece-handed)[data-piece="' + String(p.id).replace(/["\\]/g, '') + '"]',
+        )
       : [];
     if (!cards.length) return true;
     if (p.kind !== 'sent' || p.group || !p.send || !p.send.sent || typeof StudentPageView === 'undefined') return false;
     // html-safe: StudentPageView.thumbsHtml escapes every address and label.
-    var html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
+    let html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
     return Array.prototype.every.call(cards, function (card) {
-      var old = card.querySelector('.sp-send-thumbs');
+      let old = card.querySelector('.sp-send-thumbs');
       // Where page-view.js's sentBlockHtml puts them: after the title and its tags.
-      var after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
+      let after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
       if (!old && !after) return false;
       // html-safe: thumbsHtml escapes every address and label.
       if (html) (old || after).insertAdjacentHTML(old ? 'beforebegin' : 'afterend', html);
@@ -159,6 +160,42 @@
     });
   }
   StudentPage.placeThumbs = placeThumbs;
+
+  /* A card handed in folds into its Handed In card (the board, Dec 4 2026): its height goes from what it was to
+     what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
+     Assignments was last drawn is kept here, so the fold plays when the student comes back from sending. With
+     Reduce Motion it does not play. page-view.css has the transition. */
+  /** @type {Record<string, { h: number, handed: boolean }>} */ var drawnAs = {};
+  /** @param {Element} root */
+  function fold(root) {
+    // The list's cards only: a card opened over the list (See or Change It) is not the list.
+    let cards = root.querySelectorAll('.sp-split:not(.sp-split-feedback) > .sp-deck > .sp-piece');
+    if (!cards.length) return;
+    let still =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** @type {Record<string, { h: number, handed: boolean }>} */ var now = {};
+    Array.prototype.forEach.call(cards, function (/** @type {HTMLElement} */ card) {
+      let id = card.getAttribute('data-piece') || '';
+      let handed = card.classList.contains('sp-piece-handed');
+      let h = card.getBoundingClientRect().height;
+      let was = drawnAs[id];
+      now[id] = { h: h, handed: handed };
+      if (still || !was || was.handed === handed || !was.h || !h || was.h === h) return;
+      card.style.height = was.h + 'px';
+      card.classList.add('sp-folding');
+      void card.offsetHeight;
+      card.style.height = h + 'px';
+      let done = function () {
+        card.classList.remove('sp-folding');
+        card.style.height = '';
+      };
+      card.addEventListener('transitionend', function (/** @type {Event} */ e) {
+        if (e.target === card) done();
+      });
+      setTimeout(done, 400);
+    });
+    drawnAs = now;
+  }
 
   // The state, as student.js hands it over.
   /** @type {AssignmentsState | null} */ var S = null;
@@ -170,6 +207,7 @@
     drawn: function (root, state) {
       if (state.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
       StudentPageView.settle(root);
+      fold(root);
     },
     share: function (state) {
       S = state;

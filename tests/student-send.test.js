@@ -62,16 +62,16 @@ async function demo(hash) {
 
 const idOf = (page, title) => page.T.state().reply.assessments.find(a => a.title === title).id;
 const viewPiece = (page, title) => page.T.viewOf(page.T.state()).work.find(p => p.title === title);
-// Outstanding or Upcoming: the segment of Assignments a piece is on, or '' (it is on My Learning).
+// To Do or Coming Up: the segment of Assignments a piece is on, or '' (it is on My Learning).
 const segmentOf = (page, title) => StudentPageView.segmentOf(viewPiece(page, title), page.T.viewOf(page.T.state()));
 
-// Send My Work on a piece, from the segment it is in.
+// Hand In My Work on a piece, from the segment it is in.
 async function openSend(page, title) {
   await page.click('[data-segment="' + segmentOf(page, title) + '"]');
   await page.click('.sp-piece[data-piece="' + idOf(page, title) + '"] [data-act="send-open"]');
 }
 // "Sent Nov 12, 3:41 p.m.": the day and the clock time work went in.
-const SENT_AT = String.raw`Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\.`;
+const SENT_AT = String.raw`Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\.`;
 // The Your Work row on My Learning for a piece.
 const workRow = (page, title) => page.root().querySelector('.sp-ml-row[data-piece="' + idOf(page, title) + '"]');
 // Work sent is on My Learning: its row there opens its card, where Unsend and Replace are.
@@ -96,14 +96,14 @@ async function choose(page, files) {
 }
 
 describe('Send Work off (every class, and #demo-card): nothing about sending shows', () => {
-  it('no Send My Work, no Closed, no Sent; the page is as it was', async () => {
+  it('no Hand In My Work, no Closed, no Sent; the page is as it was', async () => {
     const { page } = await demo('#demo-card');
     expect(page.T.workOf(page.T.state())).toBeNull();
-    expect(page.root().innerHTML).not.toMatch(/sp-send|Send My Work|Hand this one in on paper/);
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 3');
-    expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 1');
+    expect(page.root().innerHTML).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');
+    expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 1');
     await page.click('[data-segment="upcoming"]');
-    expect(page.root().innerHTML).not.toMatch(/sp-send|Send My Work|Hand this one in on paper/);
+    expect(page.root().innerHTML).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
     // Nothing is waiting for feedback on My Learning.
     await page.click('[data-tab="learning"]');
     expect(page.root().innerHTML).not.toMatch(/waiting for feedback|sp-send/);
@@ -146,8 +146,9 @@ describe('Send Work off (every class, and #demo-card): nothing about sending sho
     expect(sent.work[0].kind).toBe('sent');
     expect(sent.work[0].send.sent).toMatchObject({ pages: 0, grading: false, canChange: true, thumbs: [] });
     expect(sent.counts).toMatchObject({ toDo: 0, sent: 1 });
-    // Work sent is not on Assignments: it is on My Learning.
-    expect(StudentPageView.segmentOf(sent.work[0], sent)).toBe('');
+    // Work sent stays on Assignments as its Handed In card, in its place, not counted (2026-12-04); and it is on My Learning.
+    expect(StudentPageView.segmentOf(sent.work[0], sent)).toBe('outstanding');
+    expect(StudentPageView.counts(sent)).toEqual({ outstanding: 0, upcoming: 0 });
     expect(StudentPageView.learningPieces(sent).map(p => p.id)).toEqual(['a1']);
   });
 });
@@ -182,15 +183,17 @@ describe('a PDF becomes pages: the PDF reader is fetched only when a send opens'
   });
 });
 
-describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () => {
-  it('the Outstanding and Upcoming cards: Send My Work while open; Closed and "Hand this one in on paper" once the last day has passed', async () => {
+describe('S5-F2: Hand In My Work, Check and Send, Sent, Sending Late, Closed', () => {
+  it('the To Do and Coming Up cards: Hand In My Work while open; Closed and "Hand this one in on paper" once the last day has passed', async () => {
     const { page } = await demo();
     expect(cards(page).map(c => words(c.querySelector('.sp-piece-title')))).toEqual([
       'Immune System Quick Check',
       'Disease Research Poster',
       'Data Patterns Quick Check',
     ]);
-    expect(words(card(page, 'Disease Research Poster').querySelector('[data-act="send-open"]'))).toBe('Send My Work');
+    expect(words(card(page, 'Disease Research Poster').querySelector('[data-act="send-open"]'))).toBe(
+      'Hand In My Work',
+    );
     const quick = card(page, 'Immune System Quick Check');
     expect(quick.querySelector('[data-act="send-open"]')).toBeNull();
     // The Closed Assignment board: a "Closed Nov 13" pill, then a locked row; no due pill.
@@ -199,14 +202,14 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     expect(quick.querySelector('.sp-band-due, .sp-band-later, .sp-band-waiting')).toBeNull();
     await page.click('[data-segment="upcoming"]');
     const fair = card(page, 'Science Fair Proposal');
-    expect(words(fair.querySelector('[data-act="send-open"]'))).toBe('Send My Work');
+    expect(words(fair.querySelector('[data-act="send-open"]'))).toBe('Hand In My Work');
   });
 
   it('Check and Send opens with the camera and the file chooser; a piece that takes files also takes PDFs and Word files', async () => {
     const { page } = await demo();
     await openSend(page, 'Science Fair Proposal');
     expect(page.T.state().screen).toBe('send');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(text(page, '.sp-send-piece')).toBe('Science Fair Proposal');
     const inputs = [...page.root().querySelectorAll('.sp-send-input')];
     expect(inputs.map(i => [words(i.parentNode), i.getAttribute('accept'), i.hasAttribute('capture')])).toEqual([
@@ -226,38 +229,56 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
       'Remove page 1',
       'Remove page 2',
     ]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 2 Photos');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await page.click('.sp-send-page-x');
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 1 Photo');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await choose(page, [{ name: 'c.jpg' }]);
     page.type('#sp-send-note', 'Page 2 has my answers.');
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
-    expect(text(page, '.sp-send-when')).toMatch(/^\w+day, \S+ \d+ · \d{1,2}:\d\d (am|pm)$/);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(text(page, '.sp-send-when')).toMatch(/^\w+day, \S+ \d+ · \d{1,2}:\d\d (a\.m\.|p\.m\.)$/);
     const rec = Object.values(page.T.state().demoSent)[0];
     expect(rec.note).toBe('Page 2 has my answers.');
     expect(rec.pages).toHaveLength(2);
     expect(rec.late).toBe(false);
     await page.click('[data-act="send-done"]');
     expect(page.T.state().screen).toBe('assignments');
-    // Sent work leaves Assignments.
-    expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 0');
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 3');
-    expect(has(page, '.sp-piece[data-piece="demo-fair"]')).toBe(false);
-    expect(text(page, '.sp-page')).toMatch(/Nothing coming up yet\./);
+    // Sent work stays on Coming Up as its Handed In card, not counted (2026-12-04): Handed In and when, its unit and
+    // title, and See or Change It; no handout, no Description, no Hand In My Work.
+    expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 0');
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');
+    const handed = card(page, 'Science Fair Proposal');
+    expect(handed.classList.contains('sp-piece-handed')).toBe(true);
+    expect(words(handed.querySelector('.sp-band-sent .sp-flag'))).toBe('Handed In');
+    expect(words(handed.querySelector('.sp-band-when'))).toMatch(/^\S+ \d+, \d{1,2}:\d\d [ap]\.m\.$/);
+    expect([...handed.querySelectorAll('button')].map(words)).toEqual(['See or Change It']);
+    expect(handed.querySelector('.sp-car, .sp-piece-about, .sp-send-thumbs, [data-act="send-open"]')).toBeNull();
+    expect(text(page, '.sp-page')).not.toMatch(/Nothing coming up yet\./);
+    // See or Change It opens its card, on Assignments: Unsend and Replace are there.
+    await page.click('.sp-piece[data-piece="demo-fair"] [data-act="open-piece"]');
+    expect(page.T.state()).toMatchObject({ tab: 'assignments', card: 'demo-fair' });
+    expect(text(page, '.sp-ml-card-open .sp-fb-back')).toBe('Assignments');
+    expect([...card(page, 'Science Fair Proposal').querySelectorAll('.sp-send-change .sp-btn')].map(words)).toEqual([
+      'Replace Photos',
+      'Unsend',
+    ]);
+    await page.click('[data-act="card-close"]');
+    expect(page.T.state()).toMatchObject({ tab: 'assignments', segment: 'upcoming', card: '' });
+    expect(has(page, '.sp-piece-handed[data-piece="demo-fair"]')).toBe(true);
     // It is at the top of My Learning's Your Work, waiting for feedback.
     await page.click('[data-tab="learning"]');
     const row = workRow(page, 'Science Fair Proposal');
     expect(page.root().querySelector('.sp-ml-work .sp-ml-row')).toBe(row);
     expect(row.getAttribute('data-act')).toBe('open-piece');
     expect(words(row.querySelector('.sp-row-sub'))).toMatch(new RegExp('^' + SENT_AT + ' · waiting for feedback$'));
-    expect(words(row.querySelector('.sp-level'))).toBe('Sent');
+    expect(words(row.querySelector('.sp-level'))).toBe('Handed In');
     await openSent(page, 'Science Fair Proposal');
     expect(text(page, '.sp-ml-card-open .sp-fb-back')).toBe('My Learning');
     const sent = card(page, 'Science Fair Proposal');
-    // "Sent Nov 12, 3:41 p.m. · 2 photos" (the Sent, Being Graded board).
-    expect(words(sent.querySelector('.sp-flag-sent'))).toMatch(new RegExp('^' + SENT_AT + ' · 2 photos$'));
+    // "Handed In", and when at the right (2026-12-04; it was "Sent Nov 12, 3:41 p.m. · 2 photos"); the pages are under the title.
+    expect(words(sent.querySelector('.sp-flag-sent'))).toBe('Handed In');
+    expect(words(sent.querySelector('.sp-band-when'))).toMatch(/^\S+ \d+, \d{1,2}:\d\d [ap]\.m\.$/);
     expect(words(sent.querySelector('.sp-send-line'))).toBe(
       'Your teacher hasn’t started grading it. You can still change it.',
     );
@@ -277,11 +298,11 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     ]);
     expect(text(page, '.sp-send-hint')).toBe('Photos or Word files.');
     await choose(page, [{ name: 'a.jpg' }]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send Late');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In Late');
     await page.click('[data-act="send-go"]');
     await page.settle();
     await page.click('[data-act="send-done"]');
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 2');
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 2');
     await openSent(page, 'Disease Research Poster');
     const poster = card(page, 'Disease Research Poster');
     expect(words(poster.querySelector('.sp-send-line'))).toBe('Your teacher is grading this');
@@ -295,7 +316,7 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     await page.settle();
     expect(has(page, '.sp-send-ask')).toBe(false);
     const row = page.T.rowView(page.T.viewOf(page.T.state()).work.find(p => p.title === 'Disease Research Poster'));
-    expect(row.sub).toMatch(/^Sent \S+ \d+ · Late · 1 photo$/);
+    expect(row.sub).toMatch(/^Handed In \S+ \d+ · Late · 1 photo$/);
   });
 
   it('what a file that cannot be used says, and 30 pages at most', async () => {
@@ -393,7 +414,7 @@ describe('each photo shows as it is ready (speed, B3)', () => {
     expect(shown()).toBe(3);
     expect(page.T.state().send.pages.map(p => p.hash)).toEqual(['h1', 'h2', 'h3']);
     expect(page.root().querySelector('[data-act="send-go"]').hasAttribute('disabled')).toBe(false);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 3 Photos');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
   });
 
   it('a Retake’s pages go in place of the page retaken, as each is ready', async () => {
@@ -426,7 +447,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     const retake = page.root().querySelector('.sp-send-blurry-buttons .sp-send-input');
     expect([words(retake.parentNode), retake.hasAttribute('capture')]).toEqual(['Retake', true]);
     await page.click('[data-act="send-blur-keep"]');
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 1 Photo');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await choose(page, [{ name: 'b.jpg', blurry: true }]);
     await page.click('[data-act="send-blur-cancel"]');
     expect(page.T.state().send.pages).toHaveLength(1);
@@ -453,7 +474,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await choose(page, [{ name: 'a.jpg' }, { name: 'b.jpg' }]);
     page.ctx.navigator = { onLine: false };
     await page.click('[data-act="send-go"]');
-    expect(text(page, '#sp-send-title')).toBe('Not sent yet');
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In Yet');
     expect(text(page, '.sp-send-line')).toBe(
       'Your 2 photos are saved on this phone. They’ll send when you’re back online.',
     );
@@ -461,7 +482,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     page.ctx.navigator = { onLine: true };
     await page.click('[data-act="send-again"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
   });
 
   it('one page didn’t send: Colin’s words with the clock time two hours from the start; nothing handed in until every page is up', async () => {
@@ -473,11 +494,11 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     page.T.state().demoFail = n => n === 2;
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Page 2 didn’t send');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Wasn’t Handed In');
     expect(text(page, '.sp-send-line')).toBe(
       'Page 1 is sent. Page 2 is still on this phone. Finish by 11:40, or you’ll need to send both pages again. Your teacher sees your work once every page is sent.',
     );
-    expect(text(page, '[data-act="send-again"]')).toBe('Send Page 2 Again');
+    expect(text(page, '[data-act="send-again"]')).toBe('Hand In Page 2 Again');
     expect(words(page.root().querySelector('.sp-send-col .sp-send-input').parentNode)).toBe('Retake Page 2');
     expect(text(page, '[data-act="send-drop"]')).toBe('Remove Page 2');
     expect(text(page, '.sp-send-hint')).toBe('If it keeps failing, show your teacher this screen.');
@@ -488,11 +509,11 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     now += 60 * 60 * 1000;
     await page.click('[data-act="send-again"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(Object.values(page.T.state().demoSent)[0].pages).toHaveLength(2);
   });
 
-  it('after two hours the send is stopped: Colin’s words, and Send Again starts over', async () => {
+  it('after two hours the send is stopped: Colin’s words, and Hand It In Again starts over', async () => {
     const { page } = await demo();
     let now = new Date(2026, 10, 11, 9, 40).getTime();
     page.T.setClock(() => now);
@@ -510,7 +531,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     expect(page.T.state().demoSent).toEqual({});
     await page.click('[data-act="send-restart"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
   });
 
   it('Remove the Page hands in the pages that are up', async () => {
@@ -522,7 +543,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await page.settle();
     await page.click('[data-act="send-drop"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(Object.values(page.T.state().demoSent)[0].pages).toHaveLength(1);
   });
 
@@ -537,14 +558,17 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     return d;
   }
 
-  it('Unsend: Colin’s words; Keep It Sent changes nothing; Unsend puts the piece back on its card in Upcoming', async () => {
+  it('Unsend: Colin’s words; Keep It Sent changes nothing; Unsend puts the piece back on its card in Coming Up', async () => {
     const { page } = await sentFair();
     await page.click('[data-act="send-unsend"]');
     expect(text(page, '#sp-send-ask-title')).toBe('Unsend Your Work?');
     expect(text(page, '#sp-send-ask-body')).toBe(
       'Your 2 photos are deleted and Science Fair Proposal goes back to your Assignments. Deleted photos can’t come back. After grading starts, ask your teacher instead.',
     );
-    expect([...page.root().querySelectorAll('.sp-send-ask .sp-btn')].map(words)).toEqual(['Unsend', 'Keep It Sent']);
+    expect([...page.root().querySelectorAll('.sp-send-ask .sp-btn')].map(words)).toEqual([
+      'Unsend',
+      'Keep It Handed In',
+    ]);
     await page.click('.sp-send-ask [data-act="send-ask-no"]');
     expect(has(page, '.sp-send-ask')).toBe(false);
     // Still sent, its card still open on My Learning.
@@ -553,11 +577,11 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await page.click('[data-act="send-unsend"]');
     await page.click('[data-act="send-ask-yes"]');
     expect(page.T.state().demoSent).toEqual({});
-    // The page goes to its card on Assignments, in Upcoming (it is due in four days).
+    // The page goes to its card on Assignments, in Coming Up (it is due in four days).
     expect(page.T.state()).toMatchObject({ tab: 'assignments', segment: 'upcoming', pick: 'demo-fair', card: '' });
-    expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 1');
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 3');
-    expect(words(card(page, 'Science Fair Proposal').querySelector('[data-act="send-open"]'))).toBe('Send My Work');
+    expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 1');
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');
+    expect(words(card(page, 'Science Fair Proposal').querySelector('[data-act="send-open"]'))).toBe('Hand In My Work');
     // And it is off My Learning.
     await page.click('[data-tab="learning"]');
     expect(workRow(page, 'Science Fair Proposal')).toBeNull();
@@ -597,16 +621,18 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await page.click('[data-act="send-ask-yes"]');
     expect(page.T.state().screen).toBe('send');
     await choose(page, [{ name: 'new.jpg' }]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send Late');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In Late');
     await page.click('[data-act="send-go"]');
     await page.settle();
     const rec = Object.values(page.T.state().demoSent)[0];
     expect(rec.pages).toHaveLength(1);
     expect(rec.late).toBe(true);
-    // Back to My Work: the card it was replaced from, on My Learning, with the one new photo.
+    // Back to Assignments: the card it was replaced from, on My Learning, with the one new photo.
     await page.click('[data-act="send-done"]');
     expect(has(page, '.sp-ml-card-open .sp-piece[data-piece="demo-fair"]')).toBe(true);
-    expect(words(card(page, 'Science Fair Proposal').querySelector('.sp-flag-sent'))).toMatch(/· 1 photo$/);
+    expect(page.T.rowView(page.T.viewOf(page.T.state()).work.find(p => p.id === 'demo-fair')).sub).toMatch(
+      /· Late · 1 photo$/,
+    );
   });
 
   it('no Unsend or Replace once grading has started, even from a card drawn before', async () => {

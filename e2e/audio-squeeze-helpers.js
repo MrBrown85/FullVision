@@ -67,7 +67,7 @@ export async function start(page, { flag = true, hold = false, before, memory = 
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   if (!flag) return errors;
   const piece = page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
   await piece.locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();

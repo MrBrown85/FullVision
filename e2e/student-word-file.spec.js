@@ -9,9 +9,9 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
 
    - A real Mac Word file: Opening it, then Check Your Writing, saved at once (Saved · Not Sent Yet), the one line
      that opens What Changed, who else gets the file, its picture under the writing, Edit, Back, and Send.
-   - It's in Google Docs: the sheet, its tabs, and Paste It Here opening Write It Here.
+   - Help: Where Is Your Work?, its tabs, and Paste It Here opening Write It Here.
    - An older .doc: its card, Paste It Here first, Choose Another File; then a Word file with tracked changes, a
-     comment, an equation and highlighting: the amber row with Send a PDF, and Send a PDF sending a PDF instead.
+     comment, an equation and highlighting: the amber row with Hand In a PDF, and Hand In a PDF sending a PDF instead.
    - Writing already started: Replace Your Writing?, Keep What I Have and Replace It.
    - Too long: Choose a PDF Instead.
    - At phone, Chromebook and phone-with-a-wide-font sizes, and under a 4x slower CPU. */
@@ -74,18 +74,18 @@ async function demo(page) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: 'Upcoming 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coming Up 1' })).toBeVisible();
   return { posts, errors };
 }
 
 async function checkAndSend(page, wide) {
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   if (wide) await page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
 }
 
 const choose = (page, label, file) =>
@@ -108,8 +108,11 @@ for (const [where, device, font] of [
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, wide);
       await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'It’s in Google Docs' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'It’s in Word' })).toBeVisible();
+      // One Help button, top right, 44 by 44; the two It's in … buttons are gone.
+      const help = page.getByRole('button', { name: 'Help' });
+      await expect(help).toBeVisible();
+      expect(await help.evaluate(el => [el.offsetWidth, el.offsetHeight])).toEqual([44, 44]);
+      await expect(page.getByRole('button', { name: /^It’s in / })).toHaveCount(0);
       await fits(page);
       await shot(page, tag + '-word-pick');
       // mammoth.js is not fetched until a Word file is chosen.
@@ -134,7 +137,7 @@ for (const [where, device, font] of [
       expect(await sheet.innerHTML()).not.toMatch(/style=|font|color|<img/i);
       await expect(page.getByRole('heading', { name: '1 Picture From Your File' })).toBeVisible();
       await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send My Writing and 1 Photo' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
       await fits(page);
       await named(page);
       await contrast(page);
@@ -146,15 +149,15 @@ for (const [where, device, font] of [
       await expect(editor.locator('h1')).toHaveText('A Letter From the Home Front');
       await expect(page.locator('.sp-wr-status')).toHaveText('Saved');
       await page.getByRole('button', { name: 'Back' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Your Writing' }).locator('.sp-wr-card-title')).toHaveText(
         'A Letter From the Home Front',
       );
       await expect(page.locator('.sp-send-pages .sp-send-page')).toHaveCount(1);
       await fits(page);
 
-      await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
     });
@@ -164,34 +167,35 @@ for (const [where, device, font] of [
 test.describe('the ways in, and what is said', () => {
   test.use(PHONE);
 
-  test("It's in Google Docs: the sheet, its tabs, and Paste It Here opening Write It Here", async ({ page }) => {
+  test('Help: Where Is Your Work? with its tabs, and Paste It Here opening Write It Here', async ({ page }) => {
     const { errors } = await demo(page);
     await checkAndSend(page, false);
-    await page.getByRole('button', { name: 'It’s in Google Docs' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Your Work Is in Google Docs' });
+    await page.getByRole('button', { name: 'Help' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Where Is Your Work?' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Easiest: Copy and Paste' })).toBeVisible();
     await expect(sheet.getByText('Press and hold the words, tap Select All, then Copy.')).toBeVisible();
-    await expect(sheet.getByRole('heading', { name: 'Or Send It as a Word File' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: 'Or Hand It In as a Word File' })).toBeVisible();
     await fits(page);
     await named(page);
     await contrast(page);
     await shot(page, 'phone-word-from');
     await sheet.getByRole('tab', { name: 'Pages' }).click();
-    await expect(page.getByRole('dialog', { name: 'Your Work Is in Pages' })).toBeVisible();
+    await expect(sheet.getByRole('tab', { name: 'Pages' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Tap ⋯, then Export, then Word.')).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('button', { name: 'It’s in Word' }).click();
+    await page.getByRole('button', { name: 'Help' }).click();
+    await page.getByRole('tab', { name: 'Word' }).click();
     await page
-      .getByRole('dialog', { name: 'Your Work Is in Word' })
+      .getByRole('dialog', { name: 'Where Is Your Work?' })
       .getByRole('button', { name: 'Paste It Here' })
       .click();
     await expect(page.getByRole('textbox', { name: 'Your writing' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Send a PDF', async ({
+  test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Hand In a PDF', async ({
     page,
   }) => {
     // On by default since Dec 1 2026; this is the device that turned them off (?fv-build-off=keepFile,writingMarks),
@@ -223,9 +227,9 @@ test.describe('the ways in, and what is said', () => {
     await expect(page.locator('.sp-wd-more summary')).toHaveText(/^All \d+ words came across\.What Changed$/);
     await shot(page, 'phone-word-check-missed');
     await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
-    // Send a PDF: the PDF goes in place of the writing from the Word file.
-    await page.locator('label', { hasText: 'Send a PDF' }).locator('input').setInputFiles(PDF);
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    // Hand In a PDF: the PDF goes in place of the writing from the Word file.
+    await page.locator('label', { hasText: 'Hand In a PDF' }).locator('input').setInputFiles(PDF);
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your Writing' })).toHaveCount(0);
     expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);
   });
@@ -321,8 +325,8 @@ test.describe('the ways in, and what is said', () => {
     await expect(page.locator('.sp-wd-file-what')).toHaveText('On this phone. It isn’t sent yet.');
     await expect(page.locator('[data-act="send-go"]')).toBeDisabled();
     await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet', { timeout: 20000 });
-    await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Hand It In' }).click();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible({ timeout: 20000 });
     expect(errors).toEqual([]);
   });
 });
@@ -355,7 +359,7 @@ for (const width of [320, 430]) {
 }
 
 /* Keep Pages and .doc (s/send-kept.js, behind the build flag keepFile; Colin, Dec 1 2026): the card for a Pages or
-   older Word file says the teacher gets the file, with Paste It Here first and Send Just the File second, and Send
+   older Word file says the teacher gets the file, with Paste It Here first and Hand In Just the File second, and Send
    Just the File hands it in as it is (Demo Mode: nothing leaves the device). With the flag off the card is as it
    was (the .doc test above, and the line below). */
 const PAGES_FILE = {
@@ -378,7 +382,7 @@ const KEEP_HOW = app =>
 test.describe('keep Pages and .doc (keepFile)', () => {
   test.use(PHONE);
 
-  test('flag off: the card is as it was, with no Send Just the File', async ({ page }) => {
+  test('flag off: the card is as it was, with no Hand In Just the File', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '0'));
     await demo(page);
     await checkAndSend(page, false);
@@ -388,7 +392,7 @@ test.describe('keep Pages and .doc (keepFile)', () => {
     await expect(cant.locator('.sp-wd-cant-how')).toHaveText(
       'Open it in Pages. Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.',
     );
-    await expect(cant.getByText('Send Just the File')).toHaveCount(0);
+    await expect(cant.getByText('Hand In Just the File')).toHaveCount(0);
     await expect(cant.locator('label', { hasText: 'Choose Another File' })).toBeVisible();
   });
 
@@ -396,7 +400,7 @@ test.describe('keep Pages and .doc (keepFile)', () => {
     ['a Pages file', PAGES_FILE, 'Pages', 'pages'],
     ['an older Word file', REAL_DOC, 'Word', 'doc'],
   ]) {
-    test(`${what}: Paste It Here, then Send Just the File, which hands it in`, async ({ page }) => {
+    test(`${what}: Paste It Here, then Hand In Just the File, which hands it in`, async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('fv-build-keepFile', '1'));
       const { posts, errors } = await demo(page);
       await checkAndSend(page, false);
@@ -404,13 +408,13 @@ test.describe('keep Pages and .doc (keepFile)', () => {
       const cant = page.locator('.sp-wd-cant');
       await expect(cant.locator('.sp-wd-file-name')).toHaveText(file.name);
       await expect(cant.locator('.sp-wd-cant-how')).toHaveText(KEEP_HOW(app));
-      await expect(cant.locator('button, label')).toHaveText(['Paste It Here', 'Send Just the File']);
+      await expect(cant.locator('button, label')).toHaveText(['Paste It Here', 'Hand In Just the File']);
       await fits(page);
       await named(page);
       await contrast(page);
       await shot(page, 'phone-keep-' + tag);
-      await cant.getByRole('button', { name: 'Send Just the File' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+      await cant.getByRole('button', { name: 'Hand In Just the File' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await expect(page.locator('.sp-send-piece')).toHaveText('Science Fair Proposal');
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
@@ -432,7 +436,7 @@ for (const [width, font] of [
       if (font) await page.addStyleTag({ content: font });
       await checkAndSend(page, false);
       await choose(page, 'Choose a File', PAGES_FILE);
-      await expect(page.getByRole('button', { name: 'Send Just the File' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hand In Just the File' })).toBeVisible();
       await fits(page);
       await shot(page, `${width}${font ? '-wide' : ''}-keep-pages`);
     });

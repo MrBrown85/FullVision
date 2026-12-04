@@ -258,7 +258,7 @@ describe('the preview', () => {
   it('draws the page StudentView builds: returned grades only, worded by calc.js', () => {
     const el = openJordan();
     const { view } = StudentView.fromCache(CID, S1);
-    // The draft is work still to hand in, on Outstanding, with no result.
+    // The draft is work still to hand in, on To Do, with no result.
     const poster = view.work.find(p => p.title === 'Draft Poster');
     expect([poster.kind, poster.result.text]).toEqual(['due', '']);
     expect([...el.querySelectorAll('.ps-screen .sp-deck .sp-piece-title')].map(text)).toEqual(['Draft Poster']);
@@ -283,14 +283,14 @@ describe('the preview', () => {
     expect(text(el.querySelector('.sp-pill'))).toBe('Block C');
   });
 
-  it('the page inside the device answers presses as the student’s does: tabs, Outstanding and Upcoming, a row, Log Out', () => {
+  it('the page inside the device answers presses as the student’s does: tabs, To Do and Coming Up, a row, Log Out', () => {
     const el = openJordan();
     const screen = () => el.querySelector('.ps-screen');
     const { view } = StudentView.fromCache(CID, S1);
-    // It opens as the student's does: Assignments, Outstanding.
-    expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toMatch(/^Outstanding \d+$/);
+    // It opens as the student's does: Assignments, To Do.
+    expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toMatch(/^To Do \d+$/);
     click(screen().querySelector('[data-segment="upcoming"]'));
-    expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toBe('Upcoming 0');
+    expect(text(screen().querySelector('.sp-segment[aria-pressed="true"]'))).toBe('Coming Up 0');
     expect(text(screen().querySelector('.sp-empty'))).toBe('Nothing coming up yet.');
     // The page inside the device is the student page's own drawing for that choice.
     const same = doc.createElement('div');

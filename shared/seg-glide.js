@@ -4,8 +4,11 @@
    A slider is a row of buttons with one lit: the desktop's .seg-btn (the top
    tabs among them), the phone's .m-seg-btn, the Work Wall's .ww-seg-btn, the
    student preview's .ps-seg-btn, Add Work's .awc-seg-btn and .awc-choice,
-   the Sentences sheet's parts (.qn-browse-tab) and the rubric's scope
-   (.rb-scope-btn) (KINDS). When the lit
+   the Sentences sheet's parts (.qn-browse-tab), the rubric's scope
+   (.rb-scope-btn), and the student page's tabs on a Chromebook and its
+   To Do and Coming Up (.sp-tab, .sp-segment) (KINDS). The tabs along the
+   bottom of the student's phone never glide (SKIP: Colin, Dec 4 2026, no
+   pill in that bar). When the lit
    button changes, a copy of its pill slides from the old place to the new
    one in 220 ms, the way the top tabs do (router.js), then the real pill is
    back. Nothing waits on it: the change itself has already happened.
@@ -30,7 +33,10 @@ window.SegGlide = (function () {
     'awc-choice',
     'qn-browse-tab',
     'rb-scope-btn',
+    'sp-tab',
+    'sp-segment',
   ];
+  const SKIP = '.sp-tabs-bottom';
   var BTN = KINDS.map(function (k) {
     return '.' + k;
   }).join(', ');
@@ -64,7 +70,7 @@ window.SegGlide = (function () {
   function trackOf(el) {
     var btn = el && el.closest ? el.closest(BTN) : null;
     var track = btn && btn.parentElement;
-    return track && _buttons(track).length > 1 ? track : null;
+    return track && !track.matches(SKIP) && _buttons(track).length > 1 ? track : null;
   }
 
   /** Puts the real pills back without letting a fade run on them.
@@ -148,7 +154,8 @@ window.SegGlide = (function () {
   function _names(track) {
     return _buttons(track)
       .map(function (b) {
-        return (b.getAttribute('data-val') || b.getAttribute('data-href') || b.textContent || '').trim();
+        const id = b.getAttribute('data-val') || b.getAttribute('data-href');
+        return (id || b.getAttribute('data-tab') || b.getAttribute('data-segment') || b.textContent || '').trim();
       })
       .join('|');
   }
@@ -162,7 +169,8 @@ window.SegGlide = (function () {
     var same = [];
     document.querySelectorAll(w.btn).forEach(function (b) {
       var track = b.parentElement;
-      if (track && same.indexOf(track) < 0 && lit(track) === b && _names(track) === w.names) same.push(track);
+      if (track && !track.matches(SKIP) && same.indexOf(track) < 0 && lit(track) === b && _names(track) === w.names)
+        same.push(track);
     });
     if (same.length < 2) return same[0] || null;
     var gap = function (/** @type {HTMLElement} */ t) {

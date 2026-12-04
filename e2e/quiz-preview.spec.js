@@ -33,8 +33,8 @@ test('the preview shows the quiz, keeps the answers in the device, and sends and
   });
   expect(opened).toBe('ok');
   const screen = page.locator('.ps-screen');
-  // The sample is due in a week: on Upcoming, where a card still to do has its button.
-  await screen.getByRole('button', { name: /^Upcoming/ }).click();
+  // The sample is due in a week: on Coming Up, where a card still to do has its button.
+  await screen.getByRole('button', { name: /^Coming Up/ }).click();
   await screen.locator('[data-act="quiz-open"]').click();
   await expect(screen.getByRole('heading', { level: 1, name: 'Data Patterns Quick Check' })).toBeVisible();
   const cards = screen.locator('.sp-quiz-q');

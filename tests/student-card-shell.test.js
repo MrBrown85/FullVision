@@ -1,6 +1,6 @@
 /**
  * The student page's shell (S4-F1; redesigned 2026-11-14): the three tabs,
- * Outstanding and Upcoming with their counts, My Learning's list of work,
+ * To Do and Coming Up with their counts, My Learning's list of work,
  * and Log Out, drawn from shared/student-view.js.
  *
  * The page runs as a browser loads it (tests/helpers/student-page-context.js),
@@ -15,7 +15,7 @@ import { WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-
 const TODAY = new Date().toLocaleDateString('en-CA');
 
 const text = page => page.root().textContent;
-// The titles of the cards on Outstanding or Upcoming.
+// The titles of the cards on To Do or Coming Up.
 const titles = page => [...page.root().querySelectorAll('.sp-deck .sp-piece-title')].map(el => el.textContent);
 // My Learning's Your Work rows: [title, the chip's words].
 const learning = page =>
@@ -73,7 +73,7 @@ describe('the four tabs', () => {
     expect(page.root().querySelector('[data-tab="reports"]')).toBeNull();
   });
 
-  it('each tab opens with nothing asked, says what it holds, and Assignments comes back on Outstanding', async () => {
+  it('each tab opens with nothing asked, says what it holds, and Assignments comes back on To Do', async () => {
     const { page } = await real();
     const asked = page.calls.length;
     await page.click('[data-tab="questionnaires"]');
@@ -90,7 +90,7 @@ describe('the four tabs', () => {
     expect(page.root().querySelector('.sp-ml-work .sp-ml-card-title').textContent).toBe('Your Work');
     expect(text(page)).not.toContain('This Year So Far');
     await page.click('[data-tab="assignments"]');
-    expect(pressed(page)).toBe('Outstanding 2');
+    expect(pressed(page)).toBe('To Do 2');
     expect(page.calls.length).toBe(asked);
   });
 
@@ -129,22 +129,22 @@ describe('the four tabs', () => {
   });
 });
 
-describe('Outstanding and Upcoming', () => {
-  it('Outstanding is what is due by today and what is Missing; Upcoming what is due after today', async () => {
+describe('To Do and Coming Up', () => {
+  it('To Do is what is due by today and what is Missing; Coming Up what is due after today', async () => {
     const page = await demo();
-    expect(segments(page)).toEqual(['Outstanding 3', 'Upcoming 1']);
+    expect(segments(page)).toEqual(['To Do 3', 'Coming Up 1']);
     const view = page.T.viewOf(page.T.state());
     expect(view.counts).toEqual({ toDo: 3, sent: 0, back: 6, missing: 1 });
     expect(page.T.counts(view)).toEqual({ outstanding: 3, upcoming: 1 });
-    // The tab opens on Outstanding, the oldest due date first.
-    expect(pressed(page)).toBe('Outstanding 3');
+    // The tab opens on To Do, the oldest due date first.
+    expect(pressed(page)).toBe('To Do 3');
     expect(titles(page)).toEqual(['Immune System Quick Check', 'Disease Research Poster', 'Data Patterns Quick Check']);
     await page.click('[data-segment="upcoming"]');
-    expect(pressed(page)).toBe('Upcoming 1');
+    expect(pressed(page)).toBe('Coming Up 1');
     expect(titles(page)).toEqual(['Science Fair Proposal']);
   });
 
-  it('a draft is Outstanding like work never graded: no result, no mark, and it is not on My Learning', async () => {
+  it('a draft is To Do like work never graded: no result, no mark, and it is not on My Learning', async () => {
     const page = await demo();
     const card = [...page.root().querySelectorAll('.sp-deck .sp-piece')].find(el => el.textContent.includes('Poster'));
     expect(card.className).toContain('sp-piece-due');
@@ -169,31 +169,31 @@ describe('Outstanding and Upcoming', () => {
     expect(result['Immune System Quick Check']).toBe('Missing');
   });
 
-  it('nothing due after today: Upcoming says so', async () => {
+  it('nothing due after today: Coming Up says so', async () => {
     const { page } = await real({
       page: Object.assign(sampleCard(TODAY).page, {
         assessments: sampleCard(TODAY).page.assessments.filter(a => a.id !== WORK.fair),
       }),
     });
-    expect(segments(page)).toEqual(['Outstanding 2', 'Upcoming 0']);
+    expect(segments(page)).toEqual(['To Do 2', 'Coming Up 0']);
     await page.click('[data-segment="upcoming"]');
     expect(page.root().querySelector('.sp-deck')).toBeNull();
     expect(page.root().querySelector('.sp-empty').textContent).toBe('Nothing coming up yet.');
   });
 
-  it('nothing outstanding: All caught up, and See What’s Coming Up opens Upcoming', async () => {
+  it('nothing outstanding: All caught up, and See What’s Coming Up opens Coming Up', async () => {
     const { page } = await real({
       page: Object.assign(sampleCard(TODAY).page, {
         assessments: sampleCard(TODAY).page.assessments.filter(a => a.returned_at || a.id === WORK.fair),
       }),
     });
-    expect(pressed(page)).toBe('Outstanding 0');
+    expect(pressed(page)).toBe('To Do 0');
     expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
     expect(page.root().querySelector('.sp-caught-up [data-segment="upcoming"]').textContent).toBe(
       'See What’s Coming Up',
     );
     await page.click('.sp-caught-up [data-segment="upcoming"]');
-    expect(pressed(page)).toBe('Upcoming 1');
+    expect(pressed(page)).toBe('Coming Up 1');
     expect(titles(page)).toEqual(['Science Fair Proposal']);
   });
 
@@ -203,7 +203,7 @@ describe('Outstanding and Upcoming', () => {
         assessments: sampleCard(TODAY).page.assessments.filter(a => a.returned_at),
       }),
     });
-    expect(pressed(page)).toBe('Outstanding 0');
+    expect(pressed(page)).toBe('To Do 0');
     expect(page.root().querySelector('.sp-caught-up-words').textContent).toBe('All caught up');
     expect(page.root().querySelector('.sp-caught-up button')).toBeNull();
   });
@@ -212,7 +212,7 @@ describe('Outstanding and Upcoming', () => {
     const page = await demo();
     page.root().querySelector('[data-segment="upcoming"]').setAttribute('data-segment', 'back');
     await page.click('[data-segment="back"]');
-    expect(pressed(page)).toBe('Outstanding 3');
+    expect(pressed(page)).toBe('To Do 3');
   });
 
   it('a row on My Learning is watched for "opened" once My Learning is showing, and told to the server once', async () => {
@@ -235,7 +235,7 @@ describe('Outstanding and Upcoming', () => {
 });
 
 describe('the page draws from student-view.js, and never throws into a draw', () => {
-  it('every piece is somewhere: Outstanding, Upcoming or My Learning, in the view’s order, with its results', async () => {
+  it('every piece is somewhere: To Do, Coming Up or My Learning, in the view’s order, with its results', async () => {
     const page = await demo();
     const view = page.T.viewOf(page.T.state());
     const outstanding = titles(page);
@@ -330,7 +330,7 @@ describe('the frame', () => {
     await page.click('.sp-logout [data-act="logout-cancel"]');
     expect(page.root().querySelector('.sp-logout')).toBeNull();
     expect(page.root().querySelector('.sp-set')).toBeNull();
-    expect(pressed(page)).toBe('Outstanding 2');
+    expect(pressed(page)).toBe('To Do 2');
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
@@ -341,7 +341,7 @@ describe('the frame', () => {
     expect(page.T.state().screen).toBe('assignments');
   });
 
-  it('opening another class starts it on Assignments, Outstanding', async () => {
+  it('opening another class starts it on Assignments, To Do', async () => {
     const page = await demo();
     await page.click('[data-tab="questionnaires"]');
     await page.click('[data-act="settings-open"]');
@@ -351,7 +351,7 @@ describe('the frame', () => {
     page.type('#sp-ident', page.T.DEMO.number);
     await page.click('[data-act="card-yes"]');
     expect(page.root().querySelector('.sp-tab[aria-current="page"]').getAttribute('data-tab')).toBe('assignments');
-    expect(pressed(page)).toMatch(/^Outstanding \d+$/);
+    expect(pressed(page)).toMatch(/^To Do \d+$/);
     expect(page.calls).toEqual([]);
   });
 });

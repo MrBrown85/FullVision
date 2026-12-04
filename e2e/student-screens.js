@@ -74,11 +74,11 @@ async function yourFeedback(p, c) {
 
 async function sendWork(p, c) {
   await openDemo(p, c, 'demo-card-send');
-  await p.getByRole('button', { name: 'Upcoming 1' }).click();
+  await p.getByRole('button', { name: 'Coming Up 1' }).click();
   if (c.desk) await p.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await p
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
 }
 
@@ -134,15 +134,6 @@ export const SCREENS = [
     },
   })),
   { name: 'your feedback', marker: '#sp-fb-title', go: yourFeedback },
-  {
-    name: 'what the levels mean',
-    phoneOnly: true, // a Chromebook shows them under Your Feedback, with no button
-    marker: '.sp-fb-levels-btn[aria-expanded="true"]',
-    go: async (p, c) => {
-      await yourFeedback(p, c);
-      await visible(p, '[data-act="levels"]').click();
-    },
-  },
   {
     name: 'the whole rubric',
     marker: '.sp-fb-whole',
@@ -206,8 +197,8 @@ export const SCREENS = [
     go: async (p, c) => {
       await sendWork(p, c);
       await p.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await p.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await p.getByRole('button', { name: 'Back to My Work' }).click();
+      await p.getByRole('button', { name: 'Hand It In' }).click();
+      await p.getByRole('button', { name: 'Back to Assignments' }).click();
       await tab(p, 'learning');
       await p.locator('.sp-ml-work .sp-ml-row').first().click();
       await p.getByRole('button', { name: 'Unsend' }).click();

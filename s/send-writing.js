@@ -9,8 +9,7 @@
      line under them): a Word file chosen becomes writing (s/send-word.js).
    - Once there is writing, its card shows its first line as a title and
      the lines after it, with Edit; photos show below as now.
-   - The send button names what goes: Send My Writing, Send 2 Photos, Send
-     My Writing and 2 Photos. It waits while the writing's last save is
+   - The hand-in button says Hand It In (Hand It In Late), with an upload icon. It waits while the writing's last save is
      still going in, so the send takes the writing as saved.
    - A send with writing is the writing-send route (send-start's answer,
      with the draft's revision); writing alone is handed in by that call.
@@ -61,7 +60,11 @@ window.SendWriting = (function () {
   /** Write It Here, while there is no writing yet. @param {any} send @param {any} p */
   function startHtml(send, p) {
     if (!on(p) || has(send) || send.busy) return '';
-    return '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">Write It Here</button>';
+    return (
+      '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
+      /** @type {any} */ (window).SendWays.iconFor('Write It Here') +
+      'Write It Here</button>'
+    );
   }
 
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
@@ -121,11 +124,23 @@ window.SendWriting = (function () {
     );
   }
 
-  /** The send button's words: what goes. @param {any} send @param {number} n */
-  function label(send, n) {
-    var photos = n + ' ' + (n === 1 ? 'Photo' : 'Photos');
-    if (!has(send)) return 'Send ' + photos;
-    return n ? 'Send My Writing and ' + photos : 'Send My Writing';
+  /** The hand-in button's words: Hand It In, or Hand It In Late (Colin, Dec 4 2026: "the 'send my work' button
+      ... something more accurate"). It no longer counts what goes (the pages and writing are listed above it), so
+      a piece with nothing added yet never reads "Send 0 Photos". @param {boolean} [late] */
+  function label(late) {
+    return late ? 'Hand It In Late' : 'Hand It In';
+  }
+
+  const UPLOAD = '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>';
+  /** The hand-in button's inside: an upload icon, then the words (or Handing In… while it goes).
+      @param {boolean} late @param {boolean} [busy] */
+  function labelHtml(late, busy) {
+    return (
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      UPLOAD +
+      '</svg>' +
+      esc(busy ? 'Handing In…' : label(late))
+    );
   }
 
   /** The start's route and body for a send with writing; '' when there is none. @param {any} send @param {any} body */
@@ -188,6 +203,7 @@ window.SendWriting = (function () {
     startHtml: startHtml,
     cardHtml: cardHtml,
     label: label,
+    labelHtml: labelHtml,
     route: route,
     waiting: waiting,
     refusal: refusal,

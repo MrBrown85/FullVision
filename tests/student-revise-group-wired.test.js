@@ -12,7 +12,7 @@
  * page is read and checked by the route before it is handed in.
  *
  * - Needs Revision shows What to Fix and the first version's pages.
- * - Send My Revision uses the revise-* routes, with a request id of its
+ * - Hand In My Revision uses the revise-* routes, with a request id of its
  *   own and no plan; Unsend My Revision is revise-unsend.
  * - "Your teacher changed what to fix" starts again with a new request id.
  * - A returned revision opens Before and After with both versions' pages.
@@ -239,8 +239,8 @@ describe('a revision asked for (S11-W1)', () => {
     ]);
     expect(bodyOf(page, 'file-links')[0]).toMatchObject({ enrollment_id: CECE, assessment_id: WORK.lab });
     expect(pieceIn(page, WORK.lab).kind).toBe('revise');
-    // On Outstanding, first: a revision goes before the work that is due.
-    expect(text(page, '.sp-segment-on')).toMatch(/^Outstanding \d+$/);
+    // On To Do, first: a revision goes before the work that is due.
+    expect(text(page, '.sp-segment-on')).toMatch(/^To Do \d+$/);
     expect(page.root().querySelector('.sp-deck .sp-piece').getAttribute('data-piece')).toBe(WORK.lab);
     const card = piece(WORK.lab);
     expect(text(page, card + ' .sp-revise-fix')).toBe(
@@ -256,14 +256,14 @@ describe('a revision asked for (S11-W1)', () => {
     expect(page.root().querySelector(card + ' [data-act="revise-open"]')).toBeTruthy();
   });
 
-  it('Send My Revision: revise-start with its own request id and no plan, the uploads, revise-finish; then Unsend', async () => {
+  it('Hand In My Revision: revise-start with its own request id and no plan, the uploads, revise-finish; then Unsend', async () => {
     const dev = school();
     handIn(dev.fn.world, WORK.lab, CECE, 1);
     dev.fn.state.feedback = feedbackWith([{ id: WORK.lab, marks: null, revision: revision(), reflection: null }]);
     const page = await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
     await sendOne(page, 'revise-open', WORK.lab, 'I added the magnification.');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
 
     const [start] = bodyOf(page, 'revise-start');
     expect(start).toEqual({
@@ -301,11 +301,11 @@ describe('a revision asked for (S11-W1)', () => {
     await page.settle();
     expect(pieceIn(page, WORK.lab).kind).toBe('sent');
     expect(pieceIn(page, WORK.lab).revision).toMatchObject({ state: 'sent', note: 'I added the magnification.' });
-    // The revision sent leaves Outstanding and is a Sent row on My Learning, whose card holds Unsend.
-    expect(page.root().querySelector(piece(WORK.lab))).toBeNull();
+    // The revision sent stays on To Do as its Handed In card (2026-12-04) and is a Sent row on My Learning, whose card holds Unsend.
+    expect(page.root().querySelector(piece(WORK.lab)).classList.contains('sp-piece-handed')).toBe(true);
     await page.click('.sp-tabs-bottom [data-tab="learning"]');
     expect(page.root().querySelector(row(WORK.lab)).getAttribute('data-act')).toBe('open-piece');
-    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Sent \S+ \d+, .+ · waiting for feedback$/);
+    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Handed In \S+ \d+, .+ · waiting for feedback$/);
     await page.click(row(WORK.lab));
     expect(page.root().querySelector('.sp-ml-card-open ' + piece(WORK.lab))).toBeTruthy();
     expect(
@@ -324,7 +324,7 @@ describe('a revision asked for (S11-W1)', () => {
     expect(bodyOf(page, 'unsend')).toEqual([]);
     expect([...dev.fn.world.subs.values()].filter(s => s.version === 2)).toEqual([]);
     expect(pieceIn(page, WORK.lab).kind).toBe('revise');
-    // Unsent: the page goes to its card on Outstanding, Send My Revision again.
+    // Unsent: the page goes to its card on To Do, Hand In My Revision again.
     expect(page.T.state()).toMatchObject({ tab: 'assignments', segment: 'outstanding', pick: WORK.lab, card: '' });
     expect(page.root().querySelector(piece(WORK.lab) + ' [data-act="revise-open"]')).toBeTruthy();
   });
@@ -344,7 +344,7 @@ describe('a revision asked for (S11-W1)', () => {
     dev.fn.state.refuse = null;
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const [first, second] = bodyOf(page, 'revise-start');
     expect(second.request_id).not.toBe(first.request_id);
   });
@@ -430,7 +430,7 @@ describe('group work (S12-W1)', () => {
 
     dev.fn.state.groupWork = group(WORK.fair, { pages: 2, you_sent: true });
     await sendOne(page, 'send-open', WORK.fair);
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(page, 'send-start')).toHaveLength(1);
     expect(bodyOf(page, 'group-work')).toHaveLength(2);
     await page.click('[data-act="send-done"]');

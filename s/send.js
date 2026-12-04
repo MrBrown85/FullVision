@@ -278,17 +278,17 @@
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || DAY);
   }
-  // A clock time, "11:40" (Colin's approved line has no a.m. or p.m.).
+  // A clock time, "11:40" (no a.m. or p.m.: the Not Sent Yet screen's "Finish by" line).
   function clockTime(ms) {
     var t = new Date(ms);
     var h = t.getHours() % 12 || 12;
     return h + ':' + String(t.getMinutes()).padStart(2, '0');
   }
-  // "Thursday, Nov 5 · 8:12 pm" (the Sent board's).
+  // "Friday, Dec 4 · 12:11 p.m." (the Handed In board's; "a.m." and "p.m." as the cards write them).
   function sentWhen(ms) {
     var t = new Date(ms);
     var day = t.toLocaleDateString('en-CA', { weekday: 'long' }) + ', ' + fmtDay(t.toISOString(), DAY);
-    return day + ' · ' + clockTime(ms) + ' ' + (t.getHours() < 12 ? 'am' : 'pm');
+    return day + ' · ' + clockTime(ms) + ' ' + (t.getHours() < 12 ? 'a.m.' : 'p.m.');
   }
   function plural(n, one, many) {
     return n === 1 ? one : many;
@@ -1507,7 +1507,7 @@
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    var seg = p && typeof StudentPageView !== 'undefined' ? StudentPageView.segmentOf(p, view) : '';
+    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view);
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
@@ -1603,7 +1603,7 @@
             teacher +
             ' instead.';
       yes = 'Unsend';
-      no = 'Keep It Sent';
+      no = 'Keep It Handed In';
     } else {
       title = 'Replace Your Photos?';
       body =
@@ -1684,7 +1684,7 @@
       '<label class="sp-btn ' +
       cls +
       '">' +
-      esc(label) +
+      Ways.labelHtml(label) +
       '<input type="file" class="sp-send-input" accept="' +
       esc(accept) +
       '"' +
@@ -1695,25 +1695,23 @@
     );
   }
 
-  function head(title, sub, under) {
+  /** The way back, the title if any, then `trail` (Help); with no title, One Page Didn't Send's way back. @param {string} title @param {string} [sub] @param {string} [under] @param {string} [trail] */
+  function head(title, sub, under, trail) {
+    const h1 = title ? '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' + esc(title) + '</h1>' : '';
     return (
       '<header class="sp-send-head"><button type="button" class="sp-head-icon" data-act="send-back" aria-label="Back">' +
       BACK +
-      '</button><h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc(title) +
-      '</h1></header>' +
+      '</button>' +
+      h1 +
+      (trail || '') +
+      '</header>' +
       (sub ? '<p class="sp-send-piece sp-send-piece-head">' + esc(sub) + '</p>' : '') +
       (under || '')
     );
   }
 
-  // Only the way back, above a screen whose title sits in the middle (One Page Didn't Send).
   function backOnly() {
-    return (
-      '<header class="sp-send-head"><button type="button" class="sp-head-icon" data-act="send-back" aria-label="Back">' +
-      BACK +
-      '</button></header>'
-    );
+    return head('');
   }
 
   // A screen's big round icon: Sent (blue), Not Sent Yet (amber), One Page Didn't Send (red).
@@ -1731,7 +1729,7 @@
       '">' +
       send.pages
         .map(function (pg, i) {
-          var n = i + 1;
+          const n = i + 1;
           var failed = marks && send.failed === i;
           var sent = marks && pg.sent;
           return (
@@ -1763,7 +1761,7 @@
       '<ol class="sp-send-pages">' +
       send.pages
         .map(function (pg, i) {
-          var n = i + 1;
+          const n = i + 1;
           return (
             '<li class="sp-send-page' +
             (send.step === 'pagefailed' && send.failed === i ? ' sp-send-page-failed' : '') +
@@ -1809,7 +1807,7 @@
   var FOLLOWED = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
   // Check and Send, and Sending Late (the boards): the pages, Add Page or File, the note, Send at the bottom.
   function checkHtml(send, p) {
-    var n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
+    const n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
     var late = p.send.lateNow;
     var accept = Ways.accept(p);
     var full = n >= send.room;
@@ -1821,7 +1819,7 @@
         ? 'Due ' + fmtDay(p.dueDate, { weekday: 'short', month: 'short', day: 'numeric' })
         : '';
     return (
-      head('Check and Send', p.title, window.SendNote.about(p, !!send.about)) +
+      head('Check and Hand In', p.title, window.SendNote.about(p, !!send.about), SWD.helpHtml(p)) +
       (late
         ? // Sending Late: one amber panel with a clock.
           '<div class="sp-send-late-panel">' +
@@ -1884,7 +1882,7 @@
      Page. */
   function failedHtml(send, p) {
     var i = send.failed;
-    var n = i + 1;
+    const n = i + 1;
     var who = 'Your teacher';
     var up = [];
     var waiting = [];
@@ -1908,13 +1906,13 @@
       '<section class="sp-send-center">' +
       bigIcon('bad', WARN) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc('Page ' + n + ' didn’t send') +
+      esc('Page ' + n + ' Wasn’t Handed In') +
       '</h1><p class="sp-send-line" role="alert">' +
       esc(line) +
       '</p>' +
       miniPagesHtml(send, true) +
       '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">' +
-      esc('Send Page ' + n + ' Again') +
+      esc('Hand In Page ' + n + ' Again') +
       '</button>' +
       pickHtml('Retake Page ' + n, 'sp-btn-tint', 'image/*', { capture: true, retake: send.pages[i].key }) +
       '<button type="button" class="sp-btn sp-btn-quiet" data-act="send-drop" data-page="' +
@@ -1930,20 +1928,20 @@
   // After the two hours (Colin's words, ruling 102, item 5).
   function expiredHtml(send, p) {
     return (
-      head('Not sent', p.title) +
+      head('Not Handed In', p.title) +
       pagesHtml(send, false) +
       '<p class="sp-send-line" role="alert">This send took too long and was stopped. Your photos are still on this phone. Send them again.</p>' +
-      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Send Again</button>'
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Hand It In Again</button>'
     );
   }
 
   // Not Sent Yet (the board's words).
   function notSentHtml(send) {
-    var n = send.pages.length;
+    const n = send.pages.length;
     return (
       '<section class="sp-send-center">' +
       bigIcon('wait', NO_WIFI) +
-      '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">Not sent yet</h1><p class="sp-send-line">' +
+      '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">Not Handed In Yet</h1><p class="sp-send-line">' +
       esc(
         (n === 1 ? 'Your photo is' : 'Your ' + n + ' photos are') +
           ' saved on this phone. They’ll send when you’re back online.',
@@ -1951,7 +1949,7 @@
       '</p>' +
       miniPagesHtml(send, false) +
       '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">Try Again Now</button>' +
-      '<button type="button" class="sp-btn sp-send-grey" data-act="send-done">Back to My Work</button></div></section>'
+      '<button type="button" class="sp-btn sp-send-grey" data-act="send-done">Back to Assignments</button></div></section>'
     );
   }
 
@@ -1961,7 +1959,7 @@
       '<section class="sp-send-center">' +
       bigIcon('done', TICK_PATH) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      'Sent to Your Teacher' +
+      'Handed In' +
       '</h1><p class="sp-send-piece">' +
       esc(p.title) +
       '</p>' +
@@ -1973,7 +1971,9 @@
       ) +
       '<p class="sp-send-when">' +
       esc(sentWhen(send.sentAt)) +
-      '</p><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-done">Back to My Work</button></section>'
+      '</p>' +
+      window.SendNote.listHtml() +
+      '</section>'
     );
   }
 
