@@ -1,5 +1,5 @@
 {
-  "lines": 7879,
+  "lines": 7256,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -10,8 +10,6 @@
     "_canonicalLearningMapToCache": 90,
     "_canonicalLearningMapToCache > forEach callback 1": 52,
     "_doInitData": 116,
-    "_gradeCopyEntries": 59,
-    "_gradeRule": 54,
     "_gradebookCellsToScoreCache": 86,
     "_gradebookCellsToScoreCache > forEach callback 2": 77,
     "_gradebookCellsToScoreCache > forEach callback 2 > forEach callback 1": 74,
