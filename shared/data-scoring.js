@@ -122,8 +122,6 @@ function applyAssignmentStatus(cid, sid, aid, status) {
 
 /* ── end Draft and Returned (S0-F2) ── */
 
-/* Student cards (listStudentCards, makeStudentCards, Cards Work Until) are in shared/data-student-cards.js, which loads just after this file. */
-
 /* ── Points-mode helpers: one score → all tags ──────────────── */
 // A cell's points, or null when it has no score. A 0 is a score.
 function getPointsScore(cid, sid, aid) {

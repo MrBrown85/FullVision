@@ -203,16 +203,6 @@ function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
   }
 }
 
-/* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in
-   shared/data-courses-terms.js, which loads just after this file. What runs while this file loads stays here: COURSES, loadCourses, saveCourses, getActiveCourse, isCourseArchived. */
-
-/* The BC curriculum index (CURRICULUM_INDEX, buildLearningMapFromTags) is in shared/data-curriculum-index.js. */
-
-/* The learning map (getLearningMap, saveLearningMap, _persistLearningMapToCanonical, competency groups, sections and tags)
-   is in shared/data-learning-map.js, which loads just after this file. */
-
-/* Modules (getModules, saveModules, getModuleById) are in shared/data-student-records.js, which loads just after this file. */
-
 function _persistStatusDiffToCanonical(prev, next) {
   var sb = getSupabase();
   if (!sb) return;
