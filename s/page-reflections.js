@@ -6,7 +6,12 @@
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  var DAY, NEXT_ARROW, SEP, fmtDate, pieceIn;
+  var /** @type {any} */ DAY,
+    /** @type {any} */ NEXT_ARROW,
+    /** @type {any} */ SEP,
+    /** @type {any} */ fmtDate,
+    /** @type {any} */ pieceIn;
+  /** @param {any} h */
   function configure(h) {
     if ('DAY' in h) DAY = h.DAY;
     if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW;
@@ -27,16 +32,19 @@
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 
   // When a questionnaire is open, was sent, or opens.
+  /** @param {any} q */
   function formWhen(q) {
     if (q.state === 'sent') return q.sentOn ? 'Sent ' + fmtDate(q.sentOn, DAY) : 'Sent';
     if (q.state === 'soon') return q.opensOn ? 'Opens ' + fmtDate(q.opensOn, DAY) : '';
     return q.until ? 'Open until ' + fmtDate(q.until, DAY) : '';
   }
+  /** @param {any} q */
   function aboutMinutes(q) {
     return q.minutes > 0 ? 'about ' + q.minutes + ' minutes' : '';
   }
 
   // The Chromebook's list for either tab: a dot, the title and its line; the one picked marked.
+  /** @param {any[]} items @param {any} picked @param {any} line @param {any} dot */
   function formSide(items, picked, line, dot) {
     return (
       '<ul class="sp-side">' +
@@ -64,6 +72,7 @@
     );
   }
 
+  /** @param {any} q */
   function startButton(q) {
     return q.state === 'open'
       ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="q-start" data-form-id="' +
@@ -73,6 +82,7 @@
   }
 
   // One questionnaire as a card: when, its title, what it asks and how long, Start.
+  /** @param {any} view @param {any} q @param {any} desk */
   function formCard(view, q, desk) {
     var sub = desk
       ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
@@ -94,6 +104,7 @@
   }
 
   // A row of the phone's list: a mark, the title and its line; a button when it opens something.
+  /** @param {any} x @param {any} line @param {any} mark @param {any} act */
   function formRow(x, line, mark, act) {
     var inner =
       (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
@@ -119,25 +130,27 @@
   }
 
   // A heading over one part of the phone's list: Open Now, Done, Coming Up.
+  /** @param {any} title @param {any} html */
   function formsPartHtml(title, html) {
     return html ? '<h2 class="sp-list-head">' + esc(title) + '</h2>' + html : '';
   }
 
+  /** @param {any} view @param {any} ui */
   function questionnairesBody(view, ui) {
     var items = view.questionnaires;
-    var of = function (state) {
-      return items.filter(function (q) {
+    var of = function (/** @type {any} */ state) {
+      return items.filter(function (/** @type {any} */ q) {
         return q.state === state;
       });
     };
     var open = of('open');
     var done = of('sent');
     var soon = of('soon');
-    var rows = function (list, mark) {
+    var rows = function (/** @type {any} */ list, /** @type {any} */ mark) {
       return list.length
         ? '<ul class="sp-list">' +
             list
-              .map(function (q) {
+              .map(function (/** @type {any} */ q) {
                 return formRow(q, formWhen(q), mark, '');
               })
               .join('') +
@@ -148,7 +161,7 @@
     return (
       '<h1 class="sp-page-title" tabindex="-1">Reflect</h1>' +
       '<div class="sp-split sp-forms">' +
-      formSide(items, picked, formWhen, function (q) {
+      formSide(items, picked, formWhen, function (/** @type {any} */ q) {
         return q.state === 'open' ? 'missing' : q.state === 'sent' ? 'back' : 'due';
       }) +
       '<div class="sp-forms-main"><div class="sp-forms-desk">' +
@@ -157,7 +170,7 @@
       formsPartHtml(
         'Open Now',
         open
-          .map(function (q) {
+          .map(function (/** @type {any} */ q) {
             return formCard(view, q, false);
           })
           .join(''),
