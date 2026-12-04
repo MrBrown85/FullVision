@@ -184,7 +184,10 @@ window.SendWays = (function () {
     var rec = recording(p);
     if (rec && file === 'audio/*') file = ''; // Choose an Audio File is in Record Here's block, above
     var recHere = previewRecHtml(p);
-    var first = !recHere; // with Record Here above, s/rec.css tints them all
+    // Once a page or writing is added, Hand It In is the only filled button: every way in is tinted (Colin, Dec 4
+    // 2026). Before, the first way in is filled; with Record Here above, s/rec.css tints them all.
+    var added = !!(send && (send.pages.length || w.SendWriting.has(send)));
+    var first = !recHere && !added;
     var cls = function () {
       var c = first ? 'sp-btn-primary' : 'sp-btn-tint';
       first = false;
@@ -206,7 +209,7 @@ window.SendWays = (function () {
       choose +
       (writeFirst ? '' : write) +
       link +
-      (words || w.SendWriting.on(p) ? w.SendWord.hintHtml(words, p) : '') +
+      w.SendWord.hintHtml(words) +
       '</div>'
     );
   }

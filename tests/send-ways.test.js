@@ -102,6 +102,13 @@ describe('the ways in', () => {
     }
   });
 
+  it('once a page is added, every way in is tinted: Hand It In is the only filled button', () => {
+    const p = piece(only({ photos: true, files: true, writing: true }));
+    const html = load(p).W.startHtml({ pages: [{ key: 'pg' }] }, p, pick);
+    expect(labels(html).map(l => l[1])).toEqual(['sp-btn-tint', 'sp-btn-tint', 'sp-btn-tint']);
+    expect(html).not.toContain('sp-btn-primary');
+  });
+
   it('the Word-PDF line shows only with Photos and Files on and Text Editor off', () => {
     const line = 'Send photos or a PDF. Made it in Word';
     for (const [k, shown] of [
@@ -260,6 +267,7 @@ describe('the Word flow', () => {
   it('Send a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
+      SendWriting: { labelHtml: () => 'Hand It In' },
       SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '' },
     };
     runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, Date, isNaN, String });

@@ -49,7 +49,7 @@ for (const [where, device] of [
       await named(page);
       await contrast(page);
       await card.getByRole('button', { name: 'Add a Page' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
     });

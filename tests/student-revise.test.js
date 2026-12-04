@@ -63,7 +63,7 @@ async function everyList(page) {
 
 async function sendRevision(page, note) {
   await page.click('.sp-piece[data-piece="demo-lab"] [data-act="revise-open"]');
-  expect(text(page, '#sp-send-title')).toBe('Check and Send');
+  expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
   await page.T.sendFiles([{ name: 'a.jpg' }], -1);
   await page.settle();
   if (note) page.type('#sp-send-note', note);
@@ -194,7 +194,7 @@ describe('Send My Revision, with Unsend and Replace until grading starts', () =>
   it('Check and Send, Sent, then the piece is a Sent row on My Learning; Unsend puts it back to Needs Revision', async () => {
     const page = await demo();
     await sendRevision(page, 'I wrote 400x beside each drawing.');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const r = revs(page)['demo-lab'].revision;
     expect(r).toMatchObject({ note: 'I wrote 400x beside each drawing.', late: false, grading: false });
     expect(r.pages).toHaveLength(1);
@@ -280,7 +280,7 @@ describe('Send My Revision, with Unsend and Replace until grading starts', () =>
     revs(page)['demo-lab'].revision.grading = true;
     await page.settle();
     expect(revs(page)['demo-lab'].revision.note).toBe('First try.');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(text(page, '.sp-send-msg')).toBe('Your teacher has started grading this. Ask your teacher instead.');
   });
 

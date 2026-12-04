@@ -206,7 +206,7 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     const { page } = await demo();
     await openSend(page, 'Science Fair Proposal');
     expect(page.T.state().screen).toBe('send');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(text(page, '.sp-send-piece')).toBe('Science Fair Proposal');
     const inputs = [...page.root().querySelectorAll('.sp-send-input')];
     expect(inputs.map(i => [words(i.parentNode), i.getAttribute('accept'), i.hasAttribute('capture')])).toEqual([
@@ -226,15 +226,15 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
       'Remove page 1',
       'Remove page 2',
     ]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 2 Photos');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await page.click('.sp-send-page-x');
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 1 Photo');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await choose(page, [{ name: 'c.jpg' }]);
     page.type('#sp-send-note', 'Page 2 has my answers.');
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
-    expect(text(page, '.sp-send-when')).toMatch(/^\w+day, \S+ \d+ · \d{1,2}:\d\d (am|pm)$/);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(text(page, '.sp-send-when')).toMatch(/^\w+day, \S+ \d+ · \d{1,2}:\d\d (a\.m\.|p\.m\.)$/);
     const rec = Object.values(page.T.state().demoSent)[0];
     expect(rec.note).toBe('Page 2 has my answers.');
     expect(rec.pages).toHaveLength(2);
@@ -277,7 +277,7 @@ describe('S5-F2: Send My Work, Check and Send, Sent, Sending Late, Closed', () =
     ]);
     expect(text(page, '.sp-send-hint')).toBe('Photos or Word files.');
     await choose(page, [{ name: 'a.jpg' }]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send Late');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In Late');
     await page.click('[data-act="send-go"]');
     await page.settle();
     await page.click('[data-act="send-done"]');
@@ -393,7 +393,7 @@ describe('each photo shows as it is ready (speed, B3)', () => {
     expect(shown()).toBe(3);
     expect(page.T.state().send.pages.map(p => p.hash)).toEqual(['h1', 'h2', 'h3']);
     expect(page.root().querySelector('[data-act="send-go"]').hasAttribute('disabled')).toBe(false);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 3 Photos');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
   });
 
   it('a Retake’s pages go in place of the page retaken, as each is ready', async () => {
@@ -426,7 +426,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     const retake = page.root().querySelector('.sp-send-blurry-buttons .sp-send-input');
     expect([words(retake.parentNode), retake.hasAttribute('capture')]).toEqual(['Retake', true]);
     await page.click('[data-act="send-blur-keep"]');
-    expect(text(page, '[data-act="send-go"]')).toBe('Send 1 Photo');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In');
     await choose(page, [{ name: 'b.jpg', blurry: true }]);
     await page.click('[data-act="send-blur-cancel"]');
     expect(page.T.state().send.pages).toHaveLength(1);
@@ -461,7 +461,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     page.ctx.navigator = { onLine: true };
     await page.click('[data-act="send-again"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
   });
 
   it('one page didn’t send: Colin’s words with the clock time two hours from the start; nothing handed in until every page is up', async () => {
@@ -488,7 +488,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     now += 60 * 60 * 1000;
     await page.click('[data-act="send-again"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(Object.values(page.T.state().demoSent)[0].pages).toHaveLength(2);
   });
 
@@ -510,7 +510,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     expect(page.T.state().demoSent).toEqual({});
     await page.click('[data-act="send-restart"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
   });
 
   it('Remove the Page hands in the pages that are up', async () => {
@@ -522,7 +522,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await page.settle();
     await page.click('[data-act="send-drop"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(Object.values(page.T.state().demoSent)[0].pages).toHaveLength(1);
   });
 
@@ -597,13 +597,13 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await page.click('[data-act="send-ask-yes"]');
     expect(page.T.state().screen).toBe('send');
     await choose(page, [{ name: 'new.jpg' }]);
-    expect(text(page, '[data-act="send-go"]')).toBe('Send Late');
+    expect(text(page, '[data-act="send-go"]')).toBe('Hand It In Late');
     await page.click('[data-act="send-go"]');
     await page.settle();
     const rec = Object.values(page.T.state().demoSent)[0];
     expect(rec.pages).toHaveLength(1);
     expect(rec.late).toBe(true);
-    // Back to My Work: the card it was replaced from, on My Learning, with the one new photo.
+    // Back to Assignments: the card it was replaced from, on My Learning, with the one new photo.
     await page.click('[data-act="send-done"]');
     expect(has(page, '.sp-ml-card-open .sp-piece[data-piece="demo-fair"]')).toBe(true);
     expect(words(card(page, 'Science Fair Proposal').querySelector('.sp-flag-sent'))).toMatch(/· 1 photo$/);

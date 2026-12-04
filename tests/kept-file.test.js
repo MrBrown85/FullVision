@@ -1,7 +1,7 @@
 /**
  * Keep Pages and .doc, in the page (Colin, Dec 1 2026; docs/plans/word-files-plan.md), behind the build flag keepFile:
  * shared/kept-file.js (the grader's pane and line for a kept .doc or Pages file) and s/send-kept.js (the student's
- * card and Send Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
+ * card and Hand In Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
  * shows to its teacher.
  */
 import { readFileSync } from 'node:fs';
@@ -69,7 +69,7 @@ describe('shared/kept-file.js: the grader', () => {
   });
 });
 
-describe('s/send-kept.js: the student’s card and Send Just the File', () => {
+describe('s/send-kept.js: the student’s card and Hand In Just the File', () => {
   const STEPS = 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.';
   const painted = [];
   const load = flag => {
@@ -103,14 +103,14 @@ describe('s/send-kept.js: the student’s card and Send Just the File', () => {
     expect(s.step).toBeUndefined();
   });
 
-  it('flag on: the artboard’s words for a Pages file and an older Word file, and Send Just the File', () => {
+  it('flag on: the artboard’s words for a Pages file and an older Word file, and Hand In Just the File', () => {
     const K = load(true);
     const pages = K.card(send(), 'pages', STEPS);
     expect(pages.how).toBe(
       'Your teacher gets this file, but it can’t become writing here, so your teacher can’t comment on it. For comments, open it in Pages. ' +
         STEPS,
     );
-    expect(text(pages.second)).toBe('Send Just the File');
+    expect(text(pages.second)).toBe('Hand In Just the File');
     expect(pages.second).toContain('data-act="word-keep-send"');
     expect(K.card(send(), 'old_doc', STEPS).how).toContain('For comments, open it in Word.');
   });
@@ -126,7 +126,7 @@ describe('s/send-kept.js: the student’s card and Send Just the File', () => {
     expect(K.card(send(), 'macros', STEPS)).toBeNull();
   });
 
-  it('Demo Mode: Send Just the File hands it in on this device, as a kept file with no pages', async () => {
+  it('Demo Mode: Hand In Just the File hands it in on this device, as a kept file with no pages', async () => {
     const K = load(true);
     const S = { demoSent: {} };
     const s = send();
@@ -147,7 +147,7 @@ describe('s/send-kept.js: the student’s card and Send Just the File', () => {
     expect(s.busy).toBe(false);
     expect(s.keptMessage).toBe('It didn’t send. Check your connection, then try again.');
     expect(text(K.card(s, 'pages', STEPS).second)).toBe(
-      'Send Just the File It didn’t send. Check your connection, then try again.',
+      'Hand In Just the File It didn’t send. Check your connection, then try again.',
     );
   });
 });

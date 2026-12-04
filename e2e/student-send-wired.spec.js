@@ -62,16 +62,16 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
   // Due in four days: on Upcoming.
   await page.getByRole('button', { name: 'Upcoming 1' }).click();
   await fair.getByRole('button', { name: 'Send My Work' }).click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await fits(page);
   // The page and its thumbnail, each typed as a JPEG, read and checked by the route, handed in.
   expect(uploads).toEqual(['image/jpeg', 'image/jpeg']);
   expect([...fn.world.subs.values()].map(s => [s.state, s.files.length])).toEqual([['sent', 1]]);
 
-  await page.getByRole('button', { name: 'Back to My Work' }).click();
+  await page.getByRole('button', { name: 'Back to Assignments' }).click();
   // Sent: off Assignments, the first row of My Learning's Your Work; its card opens from there.
   await expect(page.getByRole('button', { name: 'Upcoming 0' })).toBeVisible();
   await page.getByRole('button', { name: /^My Learning/ }).click();

@@ -68,7 +68,7 @@ window.SendKept = (function () {
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
         SEND_ICON +
         '</svg><span>' +
-        esc(send.busy ? 'Sending…' : 'Send Just the File') +
+        esc(send.busy ? 'Sending…' : 'Hand In Just the File') +
         '</span></button>' +
         (send.keptMessage ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(send.keptMessage) + '</p>' : ''),
     };

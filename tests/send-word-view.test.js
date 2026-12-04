@@ -12,6 +12,7 @@ function load(touch) {
     String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const window = {
     WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
+    SendWriting: { labelHtml: late => (late ? 'Hand It In Late' : 'Hand It In') },
     SendWordFrom: {
       touch: () => touch,
       copySteps: () =>
@@ -33,6 +34,19 @@ const text = html =>
 const pick = label => '<label>' + label + '</label>';
 const how = (view, reason) =>
   text(view.extrasHtml({ wordCant: { name: 'f.docx', reason } }, '', pick).match(/sp-wd-cant-how">([^<]*)</)[1]);
+
+describe('Help, in the header of Check and Hand In', () => {
+  it('is one circled question mark named Help where a Word file is taken, and nothing where it is not', () => {
+    const view = load(true);
+    expect(view.helpHtml(true)).toMatch(/^<button [^>]*data-act="word-help"[^>]*aria-label="Help"><svg/);
+    expect(view.helpHtml(false)).toBe('');
+  });
+  it('the line under the ways in is only its words: no It’s in Google Docs or It’s in Word', () => {
+    const html = load(true).hintHtml('Photos or Word files.');
+    expect(text(html)).toBe('Photos or Word files.');
+    expect(html).not.toContain('word-from');
+  });
+});
 
 describe('Check Your Writing (64)', () => {
   const word = more =>

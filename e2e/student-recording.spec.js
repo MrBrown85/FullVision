@@ -205,7 +205,7 @@ test.describe('the flag, and the send screen as it was', () => {
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
       .getByRole('button', { name: 'Send My Work' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
     await expect(page.locator('.sp-rec-choose')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Use the Camera' })).toBeVisible();
@@ -218,7 +218,7 @@ test.describe('the flag, and the send screen as it was', () => {
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
       .getByRole('button', { name: 'Send My Work' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Use the Camera' })).toBeVisible();
   });
@@ -246,7 +246,7 @@ test.describe('things go wrong', () => {
     await page.getByRole('button', { name: 'Try Again' }).click();
     await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   });
 
   test('a recording cut off by a reload is found again, and Save It as It Is keeps it', async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe('things go wrong', () => {
     await expect(page.getByText('Throw Away This Recording?')).toBeHidden();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Throw It Away' }).click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   });
 });
 

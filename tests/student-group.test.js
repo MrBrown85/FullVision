@@ -101,7 +101,7 @@ describe('S12-F1: the group card', () => {
     );
     await openSentCard(page);
     await page.click('.sp-piece[data-piece="demo-cell-model"] [data-act="send-open"]');
-    expect(words(q(page, '#sp-send-title'))).toBe('Check and Send');
+    expect(words(q(page, '#sp-send-title'))).toBe('Check and Hand In');
     await page.T.sendFiles([{}], -1);
     await page.settle();
     await page.click('[data-act="send-go"]');

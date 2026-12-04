@@ -136,13 +136,13 @@ test('a real card sends a revision through the revise routes and sees its group 
   await fits(page);
 
   await lab.getByRole('button', { name: 'Send My Revision' }).click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   const revision = [...fn.world.subs.values()].find(s => s.version === 2);
   expect(revision).toMatchObject({ state: 'sent', assessment: WORK.lab, enrollment: CECE });
-  await page.getByRole('button', { name: 'Back to My Work' }).click();
+  await page.getByRole('button', { name: 'Back to Assignments' }).click();
 
   // Both are off Assignments: the revision sent, and the group's work a group-mate sent.
   await expect(page.locator('.sp-piece', { hasText: 'Cell Microscope Lab' })).toHaveCount(0);

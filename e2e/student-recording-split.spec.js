@@ -132,7 +132,7 @@ for (const v of [
     // Leave Your Recording, and come back to it: the part is the server's (Demo Mode's) now, not this visit's take.
     // Back to Check and Send, back to the list, and the piece opened again from its card.
     await press(page, 'button[aria-label="Back"]', hold);
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible(SLOW);
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible(SLOW);
     await press(page, 'button[aria-label="Back"]', hold);
     await expect(page.locator('.sp-piece', { hasText: 'The Conscription Crisis' })).toBeVisible(SLOW);
     await openPiece(page);

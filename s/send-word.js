@@ -231,9 +231,13 @@ window.SendWord = (function () {
       send.wordFrom = from[1];
       return (StudentPage.paint('#sp-wd-from-title'), true);
     }
+    if (act === 'word-help') {
+      send.wordFrom = 'docs';
+      return (StudentPage.paint('#sp-wd-from-title'), true);
+    }
     if (act === 'word-from-close') {
       send.wordFrom = null;
-      return (StudentPage.paint('.sp-wd-from-btn'), true);
+      return (StudentPage.paint('.sp-wd-help'), true);
     }
     if (act === 'word-paste') {
       send.wordFrom = null;
@@ -269,9 +273,13 @@ window.SendWord = (function () {
     handedIn: K.handedIn,
     clear: clear,
     busyHtml: V.busyHtml,
-    /** The line under the ways in, and It's in Google Docs and It's in Word where writing is taken. @param {string} words @param {any} p */
-    hintHtml: function (words, p) {
-      return V.hintHtml(words, SW.on(p));
+    /** The line under the ways in. @param {string} words */
+    hintHtml: function (words) {
+      return V.hintHtml(words);
+    },
+    /** The Help button in the header, where writing is taken. @param {any} p */
+    helpHtml: function (p) {
+      return V.helpHtml(SW.on(p));
     },
     /** @param {any} send @param {string} acceptAll @param {any} host */
     extrasHtml: function (send, acceptAll, host) {

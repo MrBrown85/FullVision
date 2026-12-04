@@ -35,7 +35,7 @@ async function checkAndSend(page, wide) {
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
     .getByRole('button', { name: 'Send My Work' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
 }
 
 async function editor(page) {
@@ -65,7 +65,7 @@ for (const [where, device] of [
       const { posts, errors } = await demo(page);
       await checkAndSend(page, wide);
       await expect(page.getByText('Photos, PDFs or Word files.')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send 0 Photos' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
       const sheet = await editor(page);
       await expect(page.getByRole('heading', { name: 'Science Fair Proposal' })).toBeVisible();
       for (const name of [
@@ -117,8 +117,19 @@ for (const [where, device] of [
       await contrast(page);
       await shot(page, tag + '-w4-editor');
 
-      await page.getByRole('button', { name: 'Back' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      // Done, filled, with a tick, at the top right: saves and goes back, as the back arrow does.
+      const done = page.getByRole('button', { name: 'Done', exact: true });
+      await expect(done).toBeVisible();
+      expect(await done.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(0, 102, 204)');
+      await done.click();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
+      // Something is added: Hand It In is the only filled button; the ways in are tinted.
+      const filled = await page.evaluate(() =>
+        [...document.querySelectorAll('.sp-main button, .sp-main label.sp-btn')]
+          .filter(e => getComputedStyle(e).backgroundColor === 'rgb(0, 102, 204)')
+          .map(e => e.textContent.trim()),
+      );
+      expect(filled).toEqual(['Hand It In']);
       const card = page.getByRole('region', { name: 'Your Writing' });
       await expect(card.locator('.sp-wr-card-title')).toHaveText('Plants and Light');
       await expect(card.locator('.sp-wr-card-lines')).toHaveText('I will grow beans in three kinds of light.');
@@ -130,9 +141,9 @@ for (const [where, device] of [
       await expect(sheet).toContainText('three kinds of light.');
       await page.getByRole('button', { name: 'Back' }).click();
 
-      await page.getByRole('button', { name: 'Send My Writing' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
-      await page.getByRole('button', { name: 'Back to My Work' }).click();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back to Assignments' }).click();
       await page.getByRole('button', { name: /^My Learning/ }).click();
       await page.locator('.sp-ml-work .sp-ml-row', { hasText: 'Science Fair Proposal' }).click();
       await page.getByRole('button', { name: 'Unsend' }).click();

@@ -206,8 +206,8 @@ export const SCREENS = [
     go: async (p, c) => {
       await sendWork(p, c);
       await p.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await p.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await p.getByRole('button', { name: 'Back to My Work' }).click();
+      await p.getByRole('button', { name: 'Hand It In' }).click();
+      await p.getByRole('button', { name: 'Back to Assignments' }).click();
       await tab(p, 'learning');
       await p.locator('.sp-ml-work .sp-ml-row').first().click();
       await p.getByRole('button', { name: 'Unsend' }).click();

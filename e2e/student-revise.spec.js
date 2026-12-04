@@ -60,13 +60,13 @@ for (const [where, device] of [
       await shot(page, tag + '-s11f2-needs-revision');
 
       await lab.getByRole('button', { name: 'Send My Revision' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
       await page.getByLabel('Note for Your Teacher').fill('I wrote 400x beside each drawing.');
-      await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
-      await page.getByRole('button', { name: 'Back to My Work' }).click();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back to Assignments' }).click();
       // The revision sent leaves Outstanding and is the first row of My Learning's Your Work.
       await expect(page.getByRole('button', { name: 'Outstanding 3' })).toBeVisible();
       await page.getByRole('button', { name: /^My Learning/ }).click();

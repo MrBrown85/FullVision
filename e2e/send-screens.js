@@ -101,7 +101,7 @@ export async function openFair(page, piece, opts = {}) {
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
     .getByRole('button', { name: 'Send My Work' })
     .click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   return { fn, posts, errors };
 }
 

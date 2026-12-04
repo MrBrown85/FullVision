@@ -38,6 +38,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Done, at the top right: saves and goes back to Check and Hand In, as the back arrow does. */
+.sp-wr-head .sp-wr-done {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sp-wr-head .sp-wr-done svg {
+  width: 16px;
+  height: 16px;
+}
 .sp-wr-status {
   flex: none;
   min-width: 72px;

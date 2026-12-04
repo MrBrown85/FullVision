@@ -278,17 +278,17 @@
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || DAY);
   }
-  // A clock time, "11:40" (Colin's approved line has no a.m. or p.m.).
+  // A clock time, "11:40" (no a.m. or p.m.: the Not Sent Yet screen's "Finish by" line).
   function clockTime(ms) {
     var t = new Date(ms);
     var h = t.getHours() % 12 || 12;
     return h + ':' + String(t.getMinutes()).padStart(2, '0');
   }
-  // "Thursday, Nov 5 · 8:12 pm" (the Sent board's).
+  // "Friday, Dec 4 · 12:11 p.m." (the Handed In board's; "a.m." and "p.m." as the cards write them).
   function sentWhen(ms) {
     var t = new Date(ms);
     var day = t.toLocaleDateString('en-CA', { weekday: 'long' }) + ', ' + fmtDay(t.toISOString(), DAY);
-    return day + ' · ' + clockTime(ms) + ' ' + (t.getHours() < 12 ? 'am' : 'pm');
+    return day + ' · ' + clockTime(ms) + ' ' + (t.getHours() < 12 ? 'a.m.' : 'p.m.');
   }
   function plural(n, one, many) {
     return n === 1 ? one : many;
@@ -1695,25 +1695,23 @@
     );
   }
 
-  function head(title, sub, under) {
+  function head(title, sub, under, trail) {
+    var h1 = title ? '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' + esc(title) + '</h1>' : '';
     return (
       '<header class="sp-send-head"><button type="button" class="sp-head-icon" data-act="send-back" aria-label="Back">' +
       BACK +
-      '</button><h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc(title) +
-      '</h1></header>' +
+      '</button>' +
+      h1 +
+      (trail || '') +
+      '</header>' +
       (sub ? '<p class="sp-send-piece sp-send-piece-head">' + esc(sub) + '</p>' : '') +
       (under || '')
     );
   }
 
-  // Only the way back, above a screen whose title sits in the middle (One Page Didn't Send).
+  // head: the way back, the title if any, then `trail` (Check and Hand In's Help). backOnly: One Page Didn't Send's.
   function backOnly() {
-    return (
-      '<header class="sp-send-head"><button type="button" class="sp-head-icon" data-act="send-back" aria-label="Back">' +
-      BACK +
-      '</button></header>'
-    );
+    return head('');
   }
 
   // A screen's big round icon: Sent (blue), Not Sent Yet (amber), One Page Didn't Send (red).
@@ -1821,7 +1819,7 @@
         ? 'Due ' + fmtDay(p.dueDate, { weekday: 'short', month: 'short', day: 'numeric' })
         : '';
     return (
-      head('Check and Send', p.title, window.SendNote.about(p, !!send.about)) +
+      head('Check and Hand In', p.title, window.SendNote.about(p, !!send.about), SWD.helpHtml(p)) +
       (late
         ? // Sending Late: one amber panel with a clock.
           '<div class="sp-send-late-panel">' +
@@ -1951,7 +1949,7 @@
       '</p>' +
       miniPagesHtml(send, false) +
       '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">Try Again Now</button>' +
-      '<button type="button" class="sp-btn sp-send-grey" data-act="send-done">Back to My Work</button></div></section>'
+      '<button type="button" class="sp-btn sp-send-grey" data-act="send-done">Back to Assignments</button></div></section>'
     );
   }
 
@@ -1961,7 +1959,7 @@
       '<section class="sp-send-center">' +
       bigIcon('done', TICK_PATH) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      'Sent to Your Teacher' +
+      'Handed In' +
       '</h1><p class="sp-send-piece">' +
       esc(p.title) +
       '</p>' +
@@ -1973,7 +1971,9 @@
       ) +
       '<p class="sp-send-when">' +
       esc(sentWhen(send.sentAt)) +
-      '</p><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-done">Back to My Work</button></section>'
+      '</p>' +
+      window.SendNote.listHtml() +
+      '</section>'
     );
   }
 

@@ -193,7 +193,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 1');
 
     await sendFair(page, 2, 'Page 2 has my answers.');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const [start] = bodyOf(page, 'send-start');
     expect(start).toEqual({
       route: 'send-start',
@@ -300,7 +300,7 @@ describe('a real send: start, each file to its link, finish', () => {
     };
     await sendFair(page, 7);
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     // Three pages' photos and thumbnails in flight at once (was one file at a time); every file once.
     expect(most).toBe(6);
     expect(puts(page)).toHaveLength(14);
@@ -325,7 +325,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(dev.kept.rows.size).toBe(2);
 
     await page.click('[data-act="send-again"]');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const starts = bodyOf(page, 'send-start');
     expect(starts).toHaveLength(2);
     expect(starts[1].request_id).toBe(starts[0].request_id);
@@ -380,7 +380,7 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.answer = body => (body.route === route ? said : null);
     await sendFair(page, 1);
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(text(page, '.sp-send-msg[role="alert"]')).toBe(line);
     // A refusal that a retry won't change lets the device's copy go; the photos stay on screen.
     expect(dev.kept.rows.size).toBe(kept);
@@ -412,7 +412,7 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.answer = body => (body.route === 'send-start' ? said : null);
     await sendFair(page, 1);
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(dev.kept.rows.size).toBe(1);
     await page.T.sendFiles([{}], -1);
     await page.settle();
@@ -483,7 +483,7 @@ describe('a send survives a reload, within its two hours', () => {
     ]);
     expect(seen.filter(r => r === 'group-work')).toHaveLength(1);
     expect(seen.indexOf('group-work')).toBeGreaterThan(seen.indexOf('feedback'));
-    expect(text(again, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(again, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(again, 'send-start')[0]).toMatchObject({ request_id: request, note: 'For Thursday.' });
     expect([...dev.fn.world.subs.values()].map(s => [s.state, s.files.length, s.note])).toEqual([
       ['sent', 2, 'For Thursday.'],
@@ -518,7 +518,7 @@ describe('a send survives a reload, within its two hours', () => {
     ]);
     expect(routes(again).filter(r => r === 'writing')).toHaveLength(1);
     await again.click('[data-act="send-restart"]');
-    expect(text(again, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(again, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(again, 'send-start')[0].request_id).not.toBe(request);
     void HOLD;
   });
@@ -545,11 +545,11 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
 
     await page.click(piece(WORK.fair) + ' [data-act="send-replace"]');
     await page.click('[data-act="send-ask-yes"]');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     await page.T.sendFiles([{}], -1);
     await page.settle();
     await page.click('[data-act="send-go"]');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(page, 'replace')).toHaveLength(1);
     expect([...dev.fn.world.subs.values()].map(s => [s.state, s.files.length])).toEqual([['sent', 1]]);
     // Back to the card it was replaced from, on My Learning.
@@ -621,7 +621,7 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
       'Your photos go before the 2 pages your teacher added.',
     );
     await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(page.T.state().send.room).toBe(28);
   });
 });
