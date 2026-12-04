@@ -221,6 +221,11 @@
   position: relative;
   cursor: pointer;
 }
+/* A line icon, then the words, on the ways in. */
+.sp-send label.sp-btn,
+.sp-send .sp-wr-start {
+  gap: 8px;
+}
 .sp-send-input {
   position: absolute;
   width: 1px;

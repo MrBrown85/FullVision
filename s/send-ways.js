@@ -40,6 +40,29 @@ window.SendWays = (function () {
   var MIC_ICON =
     SVG + '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
 
+  var ICONS = {
+    camera: '<path d="M4 8.5h3l1.6-2.2h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
+    file: '<path d="M7 3.5h6.5L18 8v12.5H7z M13.5 3.5V8H18"/>',
+    pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  };
+  /** The line icon before a way in's words (the board's paths), by its label; '' for a label with none.
+      @param {string} label */
+  function iconFor(label) {
+    var n = /^(Use the Camera|Retake)/.test(label)
+      ? 'camera'
+      : /^(Choose a File|Choose Another File|Choose a PDF|Hand In a PDF)/.test(label)
+        ? 'file'
+        : label === 'Write It Here'
+          ? 'pencil'
+          : '';
+    return n ? SVG + /** @type {any} */ (ICONS)[n] + '</svg>' : '';
+  }
+
+  /** A way in's label with its icon before it, escaped. @param {string} label */
+  function labelHtml(label) {
+    return iconFor(label) + esc(label);
+  }
+
   /** The piece's five kinds as the server read them, or null when the read had none. @param {any} p */
   function kinds(p) {
     var k = p && p.send && p.send.kinds;
@@ -249,6 +272,8 @@ window.SendWays = (function () {
     camera: camera,
     recording: recording,
     accept: accept,
+    iconFor: iconFor,
+    labelHtml: labelHtml,
     hint: hint,
     startHtml: startHtml,
     pagesOff: pagesOff,

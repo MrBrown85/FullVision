@@ -12,7 +12,7 @@ import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
    one fresh card: the ways in; a photo chosen (the page grid and Add Page or File); a Word file
    chosen (Check Your Writing: what came across, its picture, Edit and Send); an older .doc chosen
    (its card, with Send Just the File); a Word file with no words (its card, with Choose a PDF
-   Instead); a Word file that lost its equation and highlighting (the amber row, with Send a PDF). Addresses made on the device (blob:) and the class's own ids
+   Instead); a Word file that lost its equation and highlighting (the amber row, with Hand In a PDF). Addresses made on the device (blob:) and the class's own ids
    are written the same every time. */
 
 export const PHOTO = {
@@ -58,7 +58,7 @@ const docx = (name, body) => ({
 /* No words: it can't become writing, and its card offers Choose a PDF Instead. */
 export const EMPTY = docx('Blank.docx', '<w:p/>');
 /* An equation and highlighting: with Highlight and the equation reader off (writingMarks), they don't come across
-   and Check Your Writing's amber row offers Send a PDF. */
+   and Check Your Writing's amber row offers Hand In a PDF. */
 export const MARKED = docx(
   'Lab Notes.docx',
   '<w:p><w:r><w:t xml:space="preserve">The answer is </w:t></w:r><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></w:p>' +

@@ -453,7 +453,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     await choose(page, [{ name: 'a.jpg' }, { name: 'b.jpg' }]);
     page.ctx.navigator = { onLine: false };
     await page.click('[data-act="send-go"]');
-    expect(text(page, '#sp-send-title')).toBe('Not sent yet');
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In Yet');
     expect(text(page, '.sp-send-line')).toBe(
       'Your 2 photos are saved on this phone. They’ll send when you’re back online.',
     );
@@ -473,11 +473,11 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     page.T.state().demoFail = n => n === 2;
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Page 2 didn’t send');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Didn’t Hand In');
     expect(text(page, '.sp-send-line')).toBe(
       'Page 1 is sent. Page 2 is still on this phone. Finish by 11:40, or you’ll need to send both pages again. Your teacher sees your work once every page is sent.',
     );
-    expect(text(page, '[data-act="send-again"]')).toBe('Send Page 2 Again');
+    expect(text(page, '[data-act="send-again"]')).toBe('Hand In Page 2 Again');
     expect(words(page.root().querySelector('.sp-send-col .sp-send-input').parentNode)).toBe('Retake Page 2');
     expect(text(page, '[data-act="send-drop"]')).toBe('Remove Page 2');
     expect(text(page, '.sp-send-hint')).toBe('If it keeps failing, show your teacher this screen.');
@@ -492,7 +492,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     expect(Object.values(page.T.state().demoSent)[0].pages).toHaveLength(2);
   });
 
-  it('after two hours the send is stopped: Colin’s words, and Send Again starts over', async () => {
+  it('after two hours the send is stopped: Colin’s words, and Hand It In Again starts over', async () => {
     const { page } = await demo();
     let now = new Date(2026, 10, 11, 9, 40).getTime();
     page.T.setClock(() => now);
@@ -544,7 +544,10 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     expect(text(page, '#sp-send-ask-body')).toBe(
       'Your 2 photos are deleted and Science Fair Proposal goes back to your Assignments. Deleted photos can’t come back. After grading starts, ask your teacher instead.',
     );
-    expect([...page.root().querySelectorAll('.sp-send-ask .sp-btn')].map(words)).toEqual(['Unsend', 'Keep It Sent']);
+    expect([...page.root().querySelectorAll('.sp-send-ask .sp-btn')].map(words)).toEqual([
+      'Unsend',
+      'Keep It Handed In',
+    ]);
     await page.click('.sp-send-ask [data-act="send-ask-no"]');
     expect(has(page, '.sp-send-ask')).toBe(false);
     // Still sent, its card still open on My Learning.

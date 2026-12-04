@@ -11,7 +11,7 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
      that opens What Changed, who else gets the file, its picture under the writing, Edit, Back, and Send.
    - Help: Where Is Your Work?, its tabs, and Paste It Here opening Write It Here.
    - An older .doc: its card, Paste It Here first, Choose Another File; then a Word file with tracked changes, a
-     comment, an equation and highlighting: the amber row with Send a PDF, and Send a PDF sending a PDF instead.
+     comment, an equation and highlighting: the amber row with Hand In a PDF, and Hand In a PDF sending a PDF instead.
    - Writing already started: Replace Your Writing?, Keep What I Have and Replace It.
    - Too long: Choose a PDF Instead.
    - At phone, Chromebook and phone-with-a-wide-font sizes, and under a 4x slower CPU. */
@@ -195,7 +195,7 @@ test.describe('the ways in, and what is said', () => {
     expect(errors).toEqual([]);
   });
 
-  test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Send a PDF', async ({
+  test('an older .doc: Paste It Here first; then a Word file with an equation and highlighting, and Hand In a PDF', async ({
     page,
   }) => {
     // On by default since Dec 1 2026; this is the device that turned them off (?fv-build-off=keepFile,writingMarks),
@@ -227,8 +227,8 @@ test.describe('the ways in, and what is said', () => {
     await expect(page.locator('.sp-wd-more summary')).toHaveText(/^All \d+ words came across\.What Changed$/);
     await shot(page, 'phone-word-check-missed');
     await expect(page.locator('.sp-wd-status')).toHaveText('Saved · Not Sent Yet');
-    // Send a PDF: the PDF goes in place of the writing from the Word file.
-    await page.locator('label', { hasText: 'Send a PDF' }).locator('input').setInputFiles(PDF);
+    // Hand In a PDF: the PDF goes in place of the writing from the Word file.
+    await page.locator('label', { hasText: 'Hand In a PDF' }).locator('input').setInputFiles(PDF);
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Your Writing' })).toHaveCount(0);
     expect(errors.filter(e => !/PDF|pdf/.test(e))).toEqual([]);

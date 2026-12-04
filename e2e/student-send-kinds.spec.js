@@ -308,7 +308,7 @@ test.describe('a real card', () => {
     ]);
     // Nothing is lost: the photo is held on the screen, under a line, and the note stays.
     await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Not sent, page 1' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Not handed in, page 1' })).toBeVisible();
     await expect(page.getByLabel('Note for Your Teacher')).toHaveValue('My first try.');
     // Send sends the rest: the PDF's page.
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
@@ -363,9 +363,9 @@ test.describe('a real card', () => {
       await chooser(page).setInputFiles(photos ? PHOTO : PDF);
       await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
       await page.getByRole('button', { name: 'Hand It In' }).click();
-      await expect(page.getByRole('heading', { name: 'Page 1 didn’t send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Page 1 Didn’t Hand In' })).toBeVisible();
       await expect(page.getByText('Retake Page 1')).toHaveCount(photos ? 1 : 0);
-      await expect(page.getByRole('button', { name: 'Send Page 1 Again' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hand In Page 1 Again' })).toBeVisible();
     });
   }
 

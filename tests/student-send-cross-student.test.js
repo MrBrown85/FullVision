@@ -82,7 +82,7 @@ describe('a send left on Not Sent Yet ends with the session, not only with Log O
       await page.settle();
       page.type('#sp-send-note', 'Cece wrote this.');
       await page.click('[data-act="send-go"]');
-      expect(page.root().querySelector('#sp-send-title').textContent).toBe('Not sent yet');
+      expect(page.root().querySelector('#sp-send-title').textContent).toBe('Not Handed In Yet');
       await page.settle();
       expect(kept.rows.size).toBe(1);
       await page.click('[data-act="send-done"]');

@@ -213,7 +213,7 @@ window.SendWordView = (function () {
       '<span class="sp-wd-warn-words">' +
       lines.map(esc).join(' ') +
       '</span>' +
-      wordPdf(pick('Send a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
+      wordPdf(pick('Hand In a PDF', 'sp-btn-line sp-wd-pdf', 'application/pdf,.pdf', {})) +
       '</div>'
     );
   }

@@ -1603,7 +1603,7 @@
             teacher +
             ' instead.';
       yes = 'Unsend';
-      no = 'Keep It Sent';
+      no = 'Keep It Handed In';
     } else {
       title = 'Replace Your Photos?';
       body =
@@ -1684,7 +1684,7 @@
       '<label class="sp-btn ' +
       cls +
       '">' +
-      esc(label) +
+      Ways.labelHtml(label) +
       '<input type="file" class="sp-send-input" accept="' +
       esc(accept) +
       '"' +
@@ -1906,13 +1906,13 @@
       '<section class="sp-send-center">' +
       bigIcon('bad', WARN) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc('Page ' + n + ' didn’t send') +
+      esc('Page ' + n + ' Didn’t Hand In') +
       '</h1><p class="sp-send-line" role="alert">' +
       esc(line) +
       '</p>' +
       miniPagesHtml(send, true) +
       '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">' +
-      esc('Send Page ' + n + ' Again') +
+      esc('Hand In Page ' + n + ' Again') +
       '</button>' +
       pickHtml('Retake Page ' + n, 'sp-btn-tint', 'image/*', { capture: true, retake: send.pages[i].key }) +
       '<button type="button" class="sp-btn sp-btn-quiet" data-act="send-drop" data-page="' +
@@ -1928,10 +1928,10 @@
   // After the two hours (Colin's words, ruling 102, item 5).
   function expiredHtml(send, p) {
     return (
-      head('Not sent', p.title) +
+      head('Not Handed In', p.title) +
       pagesHtml(send, false) +
       '<p class="sp-send-line" role="alert">This send took too long and was stopped. Your photos are still on this phone. Send them again.</p>' +
-      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Send Again</button>'
+      '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-restart">Hand It In Again</button>'
     );
   }
 
@@ -1941,7 +1941,7 @@
     return (
       '<section class="sp-send-center">' +
       bigIcon('wait', NO_WIFI) +
-      '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">Not sent yet</h1><p class="sp-send-line">' +
+      '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">Not Handed In Yet</h1><p class="sp-send-line">' +
       esc(
         (n === 1 ? 'Your photo is' : 'Your ' + n + ' photos are') +
           ' saved on this phone. They’ll send when you’re back online.',

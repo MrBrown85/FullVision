@@ -264,7 +264,7 @@ describe('when the ticks change while the page is open', () => {
 });
 
 describe('the Word flow', () => {
-  it('Send a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
+  it('Hand In a PDF and Choose a PDF Instead are the Word file’s: their pages say word', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
       SendWriting: { labelHtml: () => 'Hand It In' },
@@ -275,7 +275,7 @@ describe('the Word flow', () => {
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };
     const check = V.checkHtml({ word, pages: [] }, { late: false, head: t => '<h1>' + t + '</h1>' }, pickIn);
-    expect(check).toContain('Send a PDF<input data-from="word" accept="x">');
+    expect(check).toContain('Hand In a PDF<input data-from="word" accept="x">');
     expect(check).toContain('Your teacher also gets Essay.docx.');
     const cant = V.extrasHtml({ wordCant: { name: 'f.docx', reason: 'no_words' }, pages: [] }, '', pickIn);
     expect(cant).toContain('Choose a PDF Instead<input data-from="word"');

@@ -62,7 +62,7 @@ describe('Check Your Writing (64)', () => {
     }
   });
 
-  it('names what was left out on its own line above, with Send a PDF, and not in What Changed', () => {
+  it('names what was left out on its own line above, with Hand In a PDF, and not in What Changed', () => {
     const html = check(word({ equations: 1, left: 2 }));
     expect(text(html.match(/sp-wd-warn-words">(.*?)<\/span>/)[1])).toBe(
       '1 equation didn’t come across. 2 pictures were left out.',

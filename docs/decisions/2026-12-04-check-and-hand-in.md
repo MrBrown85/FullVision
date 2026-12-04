@@ -15,4 +15,6 @@ What was decided:
 4. Once a page, a file or writing is added, Hand It In is the only filled button on the screen and the ways in all turn tinted. Before that, the first way in is filled, as it was. A recording part or a link is added on the recording screens, which draw their own button (the recording lane).
 5. After handing in: "Handed In"; the time reads "Friday, Dec 4 · 12:11 p.m." ("a.m." and "p.m." as the cards write them); the button is "Back to Assignments" with a list icon. Not Sent Yet's "Back to My Work" is "Back to Assignments" too.
 
-What it does not change: the screens for a page that did not send ("Send Page 2 Again", "Send Again", "Not sent") and Check Your Writing's "Send a PDF" keep their words until the board draws them. Motion is the motion lane's. Nothing about grades, data or the server.
+6. The ways in carry line icons (the board's paths): camera, file, pencil; the failure screens follow the verb: "Hand In Page 2 Again", "Hand It In Again", "Not Handed In", "Not Handed In Yet", "Page 2 Didn’t Hand In", "Keep It Handed In"; Check Your Writing's "Send a PDF" is "Hand In a PDF".
+
+What it does not change: the long sentences on these screens that say "send" or "sent" (ruled words, listed in `docs/status/check-and-hand-in.md`). Motion is the motion lane's. Nothing about grades, data or the server.

@@ -84,7 +84,7 @@ window.SendWaysHeld = (function () {
             '<li class="sp-send-page"><img class="sp-send-mini-img" src="' +
             esc(pg.thumbUrl || pg.url) +
             '" alt="' +
-            esc('Not sent, page ' + (i + 1)) +
+            esc('Not handed in, page ' + (i + 1)) +
             '"></li>'
           );
         })

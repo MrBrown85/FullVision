@@ -60,7 +60,11 @@ window.SendWriting = (function () {
   /** Write It Here, while there is no writing yet. @param {any} send @param {any} p */
   function startHtml(send, p) {
     if (!on(p) || has(send) || send.busy) return '';
-    return '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">Write It Here</button>';
+    return (
+      '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
+      /** @type {any} */ (window).SendWays.iconFor('Write It Here') +
+      'Write It Here</button>'
+    );
   }
 
   /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
