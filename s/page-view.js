@@ -46,6 +46,8 @@
    questionnaires, each called a reflection. */
 window.StudentPageView = (function () {
   'use strict';
+  /* In page-reflections.js (moved 2026-12-04). */
+  var questionnairesBody = StudentPageReflections.questionnairesBody;
   /* In page-work.js (moved 2026-11-30). */
   var PAGE_URL = StudentPageWork.PAGE_URL;
   var canSeeWork = StudentPageWork.canSeeWork;
@@ -57,6 +59,7 @@ window.StudentPageView = (function () {
   var workOpen = StudentPageWork.workOpen;
   var workPiece = StudentPageWork.workPiece;
   StudentPageWork.configure({ feedbackPiece: feedbackPiece, pieceIn: pieceIn, reflectButtonHtml: reflectButtonHtml });
+  StudentPageReflections.configure({ fmtDate: fmtDate, pieceIn: pieceIn });
 
   var SEP = ' · ';
   var DAY = { month: 'short', day: 'numeric' };
@@ -1611,6 +1614,7 @@ window.StudentPageView = (function () {
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
   var NEXT_ARROW =
     '<svg class="sp-row-go" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
+  StudentPageReflections.configure({ DAY: DAY, NEXT_ARROW: NEXT_ARROW, SEP: SEP });
   StudentPageWork.configure({ BACK_ARROW: BACK_ARROW, NEXT_ARROW: NEXT_ARROW, SEP: SEP });
 
   /* The tabs besides Assignments. Reflect (the student's questionnaires:
@@ -1624,159 +1628,6 @@ window.StudentPageView = (function () {
     learning: { title: 'My Learning', line: '' },
     questionnaires: { title: 'Reflect', line: 'Reflections from your teacher will show here.' },
   };
-
-  /* ── Reflections (the artboard's "Questionnaires Tab" and "Questions on
-     a Chromebook"). On a phone: Open Now as cards with Start, then Done
-     and Coming Up as lists. On a Chromebook: the list on the left, the one
-     picked on the right. Start is the student page's own press
-     (s/app.js); in the preview nothing answers it. ───────── */
-
-  var DONE_MARK =
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var SOON_MARK =
-    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
-
-  // When a questionnaire is open, was sent, or opens.
-  function formWhen(q) {
-    if (q.state === 'sent') return q.sentOn ? 'Sent ' + fmtDate(q.sentOn, DAY) : 'Sent';
-    if (q.state === 'soon') return q.opensOn ? 'Opens ' + fmtDate(q.opensOn, DAY) : '';
-    return q.until ? 'Open until ' + fmtDate(q.until, DAY) : '';
-  }
-  function aboutMinutes(q) {
-    return q.minutes > 0 ? 'about ' + q.minutes + ' minutes' : '';
-  }
-
-  // The Chromebook's list for either tab: a dot, the title and its line; the one picked marked.
-  function formSide(items, picked, line, dot) {
-    return (
-      '<ul class="sp-side">' +
-      items
-        .map(function (x) {
-          var on = x === picked;
-          return (
-            '<li><button type="button" class="sp-side-row' +
-            (on ? ' sp-side-on' : '') +
-            '" data-act="form-pick" data-form-id="' +
-            esc(x.id) +
-            '" aria-pressed="' +
-            (on ? 'true' : 'false') +
-            '"><span class="sp-dot sp-dot-' +
-            dot(x) +
-            '" aria-hidden="true"></span><span class="sp-row-text"><span class="sp-side-title">' +
-            esc(x.title) +
-            '</span><span class="sp-row-sub">' +
-            esc(line(x)) +
-            '</span></span></button></li>'
-          );
-        })
-        .join('') +
-      '</ul>'
-    );
-  }
-
-  function startButton(q) {
-    return q.state === 'open'
-      ? '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="q-start" data-form-id="' +
-          esc(q.id) +
-          '">Start</button>'
-      : '';
-  }
-
-  // One questionnaire as a card: when, its title, what it asks and how long, Start.
-  function formCard(view, q, desk) {
-    var sub = desk
-      ? [view.course && view.course.name, aboutMinutes(q)].filter(Boolean).join(SEP)
-      : [q.line, aboutMinutes(q)].filter(Boolean).join(SEP);
-    var when = formWhen(q);
-    return (
-      '<section class="sp-form-card">' +
-      (when
-        ? '<span class="sp-flag sp-flag-' + (q.state === 'sent' ? 'back' : 'due') + '">' + esc(when) + '</span>'
-        : '') +
-      '<h2 class="sp-form-title" tabindex="-1">' +
-      esc(q.title) +
-      '</h2>' +
-      (sub ? '<p class="sp-form-sub">' + esc(sub) + '</p>' : '') +
-      (desk && q.line ? '<p class="sp-form-line">' + esc(q.line) + '</p>' : '') +
-      startButton(q) +
-      '</section>'
-    );
-  }
-
-  // A row of the phone's list: a mark, the title and its line; a button when it opens something.
-  function formRow(x, line, mark, act) {
-    var inner =
-      (mark ? '<span class="sp-form-mark sp-form-mark-' + mark[0] + '">' + mark[1] + '</span>' : '') +
-      '<span class="sp-row-text"><span class="sp-row-title">' +
-      esc(x.title) +
-      '</span><span class="sp-row-sub">' +
-      esc(line) +
-      '</span></span>';
-    return (
-      '<li class="sp-row">' +
-      (act
-        ? '<button type="button" class="sp-row-open" data-act="' +
-          act +
-          '" data-form-id="' +
-          esc(x.id) +
-          '">' +
-          inner +
-          NEXT_ARROW +
-          '</button>'
-        : '<span class="sp-row-open">' + inner + '</span>') +
-      '</li>'
-    );
-  }
-
-  // A heading over one part of the phone's list: Open Now, Done, Coming Up.
-  function formsPartHtml(title, html) {
-    return html ? '<h2 class="sp-list-head">' + esc(title) + '</h2>' + html : '';
-  }
-
-  function questionnairesBody(view, ui) {
-    var items = view.questionnaires;
-    var of = function (state) {
-      return items.filter(function (q) {
-        return q.state === state;
-      });
-    };
-    var open = of('open');
-    var done = of('sent');
-    var soon = of('soon');
-    var rows = function (list, mark) {
-      return list.length
-        ? '<ul class="sp-list">' +
-            list
-              .map(function (q) {
-                return formRow(q, formWhen(q), mark, '');
-              })
-              .join('') +
-            '</ul>'
-        : '';
-    };
-    var picked = pieceIn(items, ui.form);
-    return (
-      '<h1 class="sp-page-title" tabindex="-1">Reflect</h1>' +
-      '<div class="sp-split sp-forms">' +
-      formSide(items, picked, formWhen, function (q) {
-        return q.state === 'open' ? 'missing' : q.state === 'sent' ? 'back' : 'due';
-      }) +
-      '<div class="sp-forms-main"><div class="sp-forms-desk">' +
-      formCard(view, picked, true) +
-      '</div><div class="sp-forms-phone">' +
-      formsPartHtml(
-        'Open Now',
-        open
-          .map(function (q) {
-            return formCard(view, q, false);
-          })
-          .join(''),
-      ) +
-      formsPartHtml('Done', rows(done, ['done', DONE_MARK])) +
-      formsPartHtml('Coming Up', rows(soon, ['soon', SOON_MARK])) +
-      '</div></div></div>'
-    );
-  }
 
   /* ── My Learning (Colin, 2026-11-14: "the student's report card, the
      screen students really want"). The grade at the top when the class
@@ -2481,6 +2332,13 @@ window.StudentPageView = (function () {
     next.pick = p.id;
   }
 
+  // Where focus goes when a sent piece's card closes: its row or Handed In card, or the tab's top.
+  function cardCloseFocus(view, ui, next) {
+    var was = view && pieceIn(view.work, ui.card);
+    if (was && was.id === ui.card) return backFocus(was, view, next);
+    return next.tab === 'learning' ? '.sp-ml-title' : '.sp-segment-on';
+  }
+
   /* A press on one of the page's own buttons, answered with what the
      student now looks at: { ui, focus } (focus: where the keyboard goes
      after the page is drawn again), or null when the press is not one of
@@ -2688,18 +2546,7 @@ window.StudentPageView = (function () {
       // A sent piece's card stays open under its feedback.
       return { ui: next, focus: next.card ? '#' + domId(next.card) : backFocus(open, view, next) };
     }
-    if (act === 'card-close') {
-      var was = view && pieceIn(view.work, ui.card);
-      return {
-        ui: next,
-        focus:
-          was && was.id === ui.card
-            ? backFocus(was, view, next)
-            : next.tab === 'learning'
-              ? '.sp-ml-title'
-              : '.sp-segment-on',
-      };
-    }
+    if (act === 'card-close') return { ui: next, focus: cardCloseFocus(view, ui, next) };
     if (act === 'form-pick') {
       var list = view ? view.questionnaires || [] : [];
       var fid2 = attr('data-form-id');

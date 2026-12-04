@@ -1507,8 +1507,7 @@
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    var seg =
-      p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' ? StudentPageView.segmentOf(p, view) : '';
+    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view);
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
