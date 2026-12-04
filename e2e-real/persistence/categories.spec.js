@@ -5,16 +5,25 @@ import { readCourseRowCounts, queryRow } from '../helpers/db.js';
 import { openAssignmentForCourse, openNewAssessmentForm } from '../helpers/ui.js';
 
 /**
- * Categories — production write path is window.v2.upsertCategory + the
- * class-manager mirror _cmMirrorCategoriesToCache. These tests drive the
- * RPC that the cmCatPersist action handler invokes, then assert against
- * Supabase + the cache + the assignment-form dropdown (which is the
+ * Categories — production write path is Class Settings' Save Categories:
+ * saveCategoriesNow (shared/data-categories.js), which sends the whole list
+ * through save_categories. A class's weights must total 100 or it has no
+ * categories (migrations/20261016_category_weights_exactly_100.sql), so a
+ * row-at-a-time upsert_category is refused and these tests save lists.
+ * Then they assert against Supabase and the assignment-form dropdown (the
  * read-side surface where the original bug manifested).
- *
- * We do not call upsert_category SQL directly through page.evaluate-on-supabase
- * here without going through window.v2.upsertCategory — the v2 wrapper is
- * what production uses; testing it preserves the layering.
  */
+
+// The class manager's save: the list, and the list the form was opened with.
+async function saveCategoryList(page, courseId, rows, opened) {
+  const res = await page.evaluate(({ cid, rows, opened }) => window.saveCategoriesNow(cid, rows, opened), {
+    cid: courseId,
+    rows,
+    opened: opened || [],
+  });
+  expect(res, 'Save Categories answer').toMatchObject({ ok: true });
+  return res.ids;
+}
 
 const ENV_OK = !!(
   process.env.TEST_USER_EMAIL &&
@@ -33,10 +42,7 @@ test.describe('Categories — persistence across sign-out', () => {
 
   test('creates and persists across sign-out', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-create'));
-    await page.evaluate(async cid => {
-      await window.v2.upsertCategory({ id: null, courseId: cid, name: 'Probe Cat', weight: 50, displayOrder: 0 });
-    }, courseId);
-    await page.waitForTimeout(800);
+    await saveCategoryList(page, courseId, [{ name: 'Probe Cat', weight: 100 }]);
 
     await recycleSession(page);
     const counts = await readCourseRowCounts(page, { courseId });
@@ -45,27 +51,25 @@ test.describe('Categories — persistence across sign-out', () => {
 
   test('edits and persists across sign-out', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-edit'));
-    const catId = await page.evaluate(async cid => {
-      const res = await window.v2.upsertCategory({
-        id: null,
-        courseId: cid,
-        name: 'Original',
-        weight: 25,
-        displayOrder: 0,
-      });
-      return res && res.data ? res.data : null;
-    }, courseId);
-    expect(catId, 'category id returned').not.toBeNull();
-    await page.waitForTimeout(500);
+    const first = [
+      { name: 'Original', weight: 25 },
+      { name: 'Other', weight: 75 },
+    ];
+    const ids = await saveCategoryList(page, courseId, first);
+    expect(ids, 'category ids returned').toHaveLength(2);
+    const catId = ids[0];
+    const opened = first.map((r, i) => ({ ...r, id: ids[i], displayOrder: i }));
 
-    // Update name + weight via the same RPC
-    await page.evaluate(
-      async ({ cid, id }) => {
-        await window.v2.upsertCategory({ id, courseId: cid, name: 'Edited', weight: 75, displayOrder: 0 });
-      },
-      { cid: courseId, id: catId },
+    // Rename one and move the weights, the way Save Categories sends it.
+    await saveCategoryList(
+      page,
+      courseId,
+      [
+        { id: ids[0], name: 'Edited', weight: 75 },
+        { id: ids[1], name: 'Other', weight: 25 },
+      ],
+      opened,
     );
-    await page.waitForTimeout(800);
 
     await recycleSession(page);
     const row = await queryRow(page, 'category', 'name, weight', { id: catId });
@@ -76,38 +80,27 @@ test.describe('Categories — persistence across sign-out', () => {
 
   test('deletes and persists across sign-out', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-delete'));
-    const catId = await page.evaluate(async cid => {
-      const res = await window.v2.upsertCategory({
-        id: null,
-        courseId: cid,
-        name: 'Doomed',
-        weight: 30,
-        displayOrder: 0,
-      });
-      return res.data;
-    }, courseId);
-    await page.waitForTimeout(500);
+    const ids = await saveCategoryList(page, courseId, [{ name: 'Doomed', weight: 100 }]);
+    expect(ids, 'category id returned').toHaveLength(1);
 
-    await page.evaluate(async id => {
-      if (window.v2 && window.v2.deleteCategory) await window.v2.deleteCategory(id);
-    }, catId);
-    await page.waitForTimeout(500);
+    // Saving the list without it deletes it.
+    await saveCategoryList(page, courseId, [], [{ id: ids[0], name: 'Doomed', weight: 100, displayOrder: 0 }]);
 
     await recycleSession(page);
     const counts = await readCourseRowCounts(page, { courseId });
     expect(counts.categories, 'category must be gone after delete + sign-out').toBe(0);
   });
 
-  test('race-immediate-signOut — upsertCategory queue must drain before localStorage clears', async ({ page }) => {
+  test('race-immediate-signOut — saveCategoriesNow must land before localStorage clears', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-race'));
-    // Fire the upsert and IMMEDIATELY recycle (no manual wait). window.signOut
+    // Fire the save and IMMEDIATELY recycle (no manual wait). window.signOut
     // calls waitForPendingSyncs() before clearing local data; this
-    // confirms the upsert RPC promise was tracked.
+    // confirms the save was tracked.
     await page.evaluate(cid => {
       // Intentionally no `await` — fire and immediately fall through to
       // the recycleSession call, mirroring the real "click Save then click
       // Sign Out" race.
-      window.v2.upsertCategory({ id: null, courseId: cid, name: 'Race Cat', weight: 100, displayOrder: 0 });
+      window.saveCategoriesNow(cid, [{ name: 'Race Cat', weight: 100 }], []);
     }, courseId);
     await recycleSession(page);
 
@@ -117,12 +110,11 @@ test.describe('Categories — persistence across sign-out', () => {
 
   test('value round-trip — categories surface in the assignment-form dropdown after sign-in', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cats-roundtrip'));
-    await page.evaluate(async cid => {
-      await window.v2.upsertCategory({ id: null, courseId: cid, name: 'Labs', weight: 40, displayOrder: 0 });
-      await window.v2.upsertCategory({ id: null, courseId: cid, name: 'Quizzes', weight: 30, displayOrder: 1 });
-      await window.v2.upsertCategory({ id: null, courseId: cid, name: 'Projects', weight: 30, displayOrder: 2 });
-    }, courseId);
-    await page.waitForTimeout(800);
+    await saveCategoryList(page, courseId, [
+      { name: 'Labs', weight: 40 },
+      { name: 'Quizzes', weight: 30 },
+      { name: 'Projects', weight: 30 },
+    ]);
 
     // The bug's read-side surface: get_gradebook payload must include
     // categories, _cache.categories must hydrate, and #af-category must

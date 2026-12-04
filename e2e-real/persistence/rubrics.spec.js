@@ -18,11 +18,14 @@ const ENV_OK = !!(
   process.env.SUPABASE_KEY
 );
 
+// The app's rubric shape: `name` is what is saved (shared/data-rubrics.js
+// _rubricName reads name first); `title` is the older alias a loaded rubric
+// still carries. A rubric has no description: there is no column for one.
 function buildRubric(name, opts = {}) {
   return {
     id: 'rub-local-' + Math.random().toString(36).slice(2, 8),
+    name,
     title: name,
-    description: opts.description || '',
     criteria: opts.criteria || [
       {
         id: 'crit-' + Math.random().toString(36).slice(2, 8),
@@ -85,6 +88,8 @@ test.describe('Rubrics — persistence across sign-out', () => {
         criteria: (r.criteria || []).map(c => ({ ...c, levels: { ...(c.levels || {}) } })),
       }));
       if (!list.length) throw new Error('rubric missing before edit');
+      // The rubric editor renames through `name` (teacher/assign-rubric-criteria.js).
+      list[0].name = 'Edited Rubric';
       list[0].title = 'Edited Rubric';
       if (list[0].criteria && list[0].criteria[0]) {
         list[0].criteria[0].levels[4] = 'Outstanding';
@@ -106,14 +111,14 @@ test.describe('Rubrics — persistence across sign-out', () => {
       const sb = window._supabase;
       const r = await sb
         .from('criterion')
-        .select('level4_descriptor, name, rubric!inner(course_id)')
+        .select('level_4_descriptor, name, rubric!inner(course_id)')
         .eq('rubric.course_id', cid)
         .eq('name', 'Accuracy')
         .maybeSingle();
       return r.data;
     }, courseId);
     expect(descriptor, 'Accuracy criterion exists').not.toBeNull();
-    expect(descriptor.level4_descriptor).toBe('Outstanding');
+    expect(descriptor.level_4_descriptor).toBe('Outstanding');
   });
 
   test('deletes and persists across sign-out', async ({ page }) => {
@@ -178,7 +183,6 @@ test.describe('Rubrics — persistence across sign-out', () => {
   test('value round-trip — criteria, weights, level descriptors, and ordering', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('rub-roundtrip'));
     const rubric = buildRubric('Round Trip', {
-      description: 'Verifies the criterion structure round-trips.',
       criteria: [
         {
           id: 'crit-rt-1',
@@ -206,25 +210,26 @@ test.describe('Rubrics — persistence across sign-out', () => {
     await recycleSession(page);
     const result = await page.evaluate(async cid => {
       const sb = window._supabase;
-      const rub = await sb.from('rubric').select('id, name, description').eq('course_id', cid).maybeSingle();
+      const rub = await sb.from('rubric').select('id, name').eq('course_id', cid).maybeSingle();
+      if (rub.error) throw new Error('rubric read: ' + rub.error.message);
       if (!rub.data) return null;
       const crits = await sb
         .from('criterion')
         .select(
-          'name, weight, level4_descriptor, level3_descriptor, level2_descriptor, level1_descriptor, display_order',
+          'name, weight, level_4_descriptor, level_3_descriptor, level_2_descriptor, level_1_descriptor, display_order',
         )
         .eq('rubric_id', rub.data.id)
         .order('display_order', { ascending: true });
+      if (crits.error) throw new Error('criterion read: ' + crits.error.message);
       return {
         name: rub.data.name,
-        description: rub.data.description,
         criteria: (crits.data || []).map(c => ({
           name: c.name,
           weight: Number(c.weight),
-          l4: c.level4_descriptor,
-          l3: c.level3_descriptor,
-          l2: c.level2_descriptor,
-          l1: c.level1_descriptor,
+          l4: c.level_4_descriptor,
+          l3: c.level_3_descriptor,
+          l2: c.level_2_descriptor,
+          l1: c.level_1_descriptor,
           order: c.display_order,
         })),
       };
@@ -232,7 +237,6 @@ test.describe('Rubrics — persistence across sign-out', () => {
 
     expect(result, 'rubric exists after round-trip').not.toBeNull();
     expect(result.name).toBe('Round Trip');
-    expect(result.description).toBe('Verifies the criterion structure round-trips.');
     expect(result.criteria.length).toBe(3);
     // Ordering preserved
     expect(result.criteria.map(c => c.name)).toEqual(['Reasoning', 'Evidence', 'Form']);

@@ -125,7 +125,11 @@ test.describe('Reflections — persistence across sign-out', () => {
     expect(row.confidence).toBe(4);
   });
 
-  test('deletes — clearing the reflection text removes the row', async ({ page }) => {
+  // Clearing a reflection (teacher/page-student.js saveReflField) saves an
+  // empty body and no confidence: upsert_reflection never deletes, so the
+  // row stays empty and every reader treats it as no reflection. What must
+  // reach the database is that neither the text nor the confidence is left.
+  test('deletes — clearing the reflection clears it in the database', async ({ page }) => {
     const ctx = await setupCourseStudentSection(page, 'delete');
     await saveReflProd(page, ctx.courseId, ctx.enrollmentId, ctx.sectionId, 'Doomed reflection.', 3);
     await page.waitForTimeout(500);
@@ -133,8 +137,16 @@ test.describe('Reflections — persistence across sign-out', () => {
     await page.waitForTimeout(800);
 
     await recycleSession(page);
-    const counts = await readCourseRowCounts(page, { courseId: ctx.courseId });
-    expect(counts.reflections, 'reflection removed after empty save + sign-out').toBe(0);
+    const left = await page.evaluate(async eid => {
+      const sb = window._supabase;
+      const r = await sb.from('reflection').select('section_id, body, confidence').eq('enrollment_id', eid);
+      if (r.error) throw new Error('reflection read: ' + r.error.message);
+      return r.data;
+    }, ctx.enrollmentId);
+    expect(
+      left.filter(r => (r.body || '').trim() !== '' || r.confidence != null),
+      'no reflection text or confidence left after empty save + sign-out',
+    ).toEqual([]);
   });
 
   test('race-immediate-signOut — saveReflection RPC must drain', async ({ page }) => {

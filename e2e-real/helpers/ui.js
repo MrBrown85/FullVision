@@ -79,8 +79,15 @@ export async function finishWizard(page) {
     const btn = document.querySelector('[data-action="cwFinishCreate"]');
     window.DashClassManager.handleAction('cwFinishCreate', btn, null);
   });
-  // The editor's categories field appears once the V2 dispatch has settled.
-  await page.waitForSelector('[data-action="cmCatAdd"]', { timeout: 20_000 });
+  // cwFinishCreate waits for the class's server id and the learning map's
+  // save, then opens the new class in the editor on its Students tab (Nov 25
+  // 2026), whose tab bar is the first thing drawn once it has returned.
+  await page.waitForSelector('[data-action="cmSetTab"][data-tab="students"][aria-selected="true"]', {
+    timeout: 30_000,
+  });
+  await page.waitForFunction(() => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(window.getActiveCourse() || ''), null, {
+    timeout: 5000,
+  });
 }
 
 /**
