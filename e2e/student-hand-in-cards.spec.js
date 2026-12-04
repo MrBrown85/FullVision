@@ -32,6 +32,22 @@ async function demo(page, wide) {
 const card = (page, title) => page.locator('.sp-deck > .sp-piece', { hasText: title }).locator('visible=true');
 const box = loc => loc.evaluate(el => el.getBoundingClientRect().toJSON());
 
+// Notes each card that starts to fold, and the heights it is given, frame by frame.
+async function watchFolds(page) {
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    w.__folds = [];
+    new MutationObserver(list => {
+      for (const m of list) {
+        const el = /** @type {HTMLElement} */ (m.target);
+        if (el.classList.contains('sp-folding')) w.__folds.push(el.textContent.includes('Science Fair Proposal'));
+      }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  });
+}
+const folds = page => page.evaluate(() => /** @type {any} */ (window).__folds);
+const atRest = card => card.evaluate(el => !el.classList.contains('sp-folding') && el.style.height === '');
+
 // Sends one photo for the Science Fair Proposal (Coming Up) and comes back to Assignments.
 async function handIn(page) {
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
@@ -78,11 +94,13 @@ for (const wide of [false, true]) {
       page,
     }) => {
       const errors = await demo(page, wide);
+      await watchFolds(page);
       await handIn(page);
       const fair = card(page, 'Science Fair Proposal');
-      // It folds: shrinking, then the Handed In card at rest.
-      await expect(fair).toHaveClass(/sp-folding/);
-      await expect(fair).not.toHaveClass(/sp-folding/);
+      // It folds, and only it, then rests as the Handed In card.
+      await expect.poll(() => folds(page)).toContain(true);
+      expect(await folds(page)).not.toContain(false);
+      await expect.poll(() => atRest(fair)).toBe(true);
       await expect(fair).toHaveClass(/sp-piece-handed/);
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
       await expect(fair.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
@@ -167,10 +185,30 @@ test.describe('with Reduce Motion', () => {
 
   test('the card does not fold: the Handed In card is there at once', async ({ page }) => {
     await demo(page, false);
+    await watchFolds(page);
     await handIn(page);
     const fair = card(page, 'Science Fair Proposal');
     await expect(fair).toHaveClass(/sp-piece-handed/);
-    expect(await fair.evaluate(el => el.classList.contains('sp-folding') || el.style.height !== '')).toBe(false);
+    expect(await atRest(fair)).toBe(true);
+    expect(await folds(page)).toEqual([]);
+  });
+});
+
+test.describe('with the computer slowed six times', () => {
+  test.use(PHONE);
+
+  test('the fold still ends as the Handed In card, its height let go', async ({ page }) => {
+    await demo(page, false);
+    await watchFolds(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await handIn(page);
+    const fair = card(page, 'Science Fair Proposal');
+    await expect.poll(() => folds(page), { timeout: 15000 }).toContain(true);
+    await expect.poll(() => atRest(fair), { timeout: 15000 }).toBe(true);
+    await expect(fair).toHaveClass(/sp-piece-handed/);
+    await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 });
 
