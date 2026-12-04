@@ -1,0 +1,88 @@
+// @ts-check
+/* data-dibels.js — DIBELS functions. Moved from shared/data.js
+   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
+
+function _dibelsCount(v) {
+  if (v === '' || v == null) return null;
+  var n = Math.floor(Number(v));
+  return isFinite(n) && n >= 0 ? n : null;
+}
+function getDibelsScores(cid) {
+  if (_cache.dibels[cid] !== undefined) return _cache.dibels[cid];
+  var stored = _safeParseLS('gb-dibels-' + cid, {});
+  _cache.dibels[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+  return _cache.dibels[cid];
+}
+/* One window's four numbers (nulls where not entered), or null when none. */
+function getDibelsScore(cid, sid, aid, period) {
+  var row = (getDibelsScores(cid)[sid + ':' + aid] || {})[period];
+  return row ? Object.assign({}, row) : null;
+}
+/* Saves one window's numbers; blanks are null, all blank clears the window. */
+function saveDibelsScore(cid, sid, aid, period, values) {
+  if (!cid || !sid || !aid || DIBELS_PERIODS.indexOf(period) < 0) return false;
+  var row = {};
+  var any = false;
+  _DIBELS_FIELDS.forEach(function (f) {
+    row[f[0]] = _dibelsCount(values && values[f[0]]);
+    if (row[f[0]] != null) any = true;
+  });
+  var all = getDibelsScores(cid);
+  var key = sid + ':' + aid;
+  var prev = (all[key] || {})[period] || null;
+  var same =
+    prev &&
+    _DIBELS_FIELDS.every(function (f) {
+      return prev[f[0]] === row[f[0]];
+    });
+  if ((!any && !prev) || (any && same)) return true;
+  if (!all[key]) all[key] = {};
+  if (any) all[key][period] = row;
+  else delete all[key][period];
+  if (!Object.keys(all[key]).length) delete all[key];
+  var lsOk = _saveCourseField('dibels', cid, all);
+  if (_writesEnabled() && _isSendableId(sid) && _isSendableId(aid)) {
+    var params = { p_enrollment_id: sid, p_assessment_id: aid, p_period: period };
+    _DIBELS_FIELDS.forEach(function (f) {
+      params['p_' + f[1]] = row[f[0]];
+    });
+    _trackPendingSync(
+      _writeRpc('upsert_dibels_score', params).then(function (res) {
+        if (res && res.error) _reportScoreWriteFailure('upsert_dibels_score', res.error);
+      }),
+    );
+  }
+  return lsOk;
+}
+/* The class's saved DIBELS scores from the server, laid over this device's
+   copy. Read when a page that shows them opens, so a class still loads in
+   one request. Resolves true when it changed anything here. */
+async function loadDibelsScores(cid) {
+  if (!_useSupabase || !_isUuid(cid)) return false;
+  var sb = getSupabase();
+  if (!sb) return false;
+  if (_signInWait) await _signInWait; // not asked before start-up's re-check has passed
+  try {
+    var res = await sb.rpc('list_course_dibels', { p_course_id: cid });
+    if (!res || res.error) return false;
+    var rows = Array.isArray(res.data) ? res.data : [];
+    var next = {};
+    rows.forEach(function (r) {
+      if (!r || DIBELS_PERIODS.indexOf(r.period) < 0) return;
+      var key = r.enrollment_id + ':' + r.assessment_id;
+      if (!next[key]) next[key] = {};
+      var row = {};
+      _DIBELS_FIELDS.forEach(function (f) {
+        row[f[0]] = _dibelsCount(r[f[1]]);
+      });
+      next[key][r.period] = row;
+    });
+    if (JSON.stringify(next) === JSON.stringify(getDibelsScores(cid))) return false;
+    _persistLoadedField(cid, 'dibels', next);
+    return true;
+  } catch (e) {
+    console.warn('list_course_dibels failed for ' + cid + ':', e);
+    return false;
+  }
+}
