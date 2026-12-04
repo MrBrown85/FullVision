@@ -3,7 +3,7 @@ title: Reporting Terms
 section: Class Settings
 order: 1
 summary: Reporting terms divide a class's school year into report periods. Each term ends on its report date, and a report shows the year to date as of that date.
-checked: 2026-11-17
+checked: 2026-12-04
 pages:
   - /dashboard
 demo: /dashboard
@@ -47,7 +47,7 @@ shots:
 
 ## Make Your Own Dates
 
-Any teacher can set their own reporting periods, in Surrey or not, without picking a school.
+Any teacher can set their own reporting periods, whatever their district, without picking a school.
 
 1. Open **Class Settings** from the Dashboard, select the class, then open the **Reporting Terms** tab.
 2. Choose **Create New**, beside **Dates From**. **Your Own Dates** opens with a copy of the class's dates.
@@ -60,7 +60,7 @@ Your other classes' own dates are listed under **Dates From**, under Your Classe
 
 ## Use a School's Dates
 
-1. On the **Reporting Terms** tab, choose the school under **Dates From**. Its term dates are listed under the menu.
+1. On the **Reporting Terms** tab, choose the school under **Dates From**. Schools are grouped by district: Surrey and Campbell River. Its term dates are listed under the menu.
 2. Choose **Replace With This School’s Dates**. A class with no terms shows **Use This School’s Dates** instead.
 3. Under **This Class Runs**, choose **Full Year**, **Semester 1** or **Semester 2**. A semester class keeps only that semester's terms, with the school's report numbers.
 4. Choose **Save Terms**.

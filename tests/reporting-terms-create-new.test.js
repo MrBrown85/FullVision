@@ -221,6 +221,19 @@ describe('Create New reporting terms', () => {
     expect(html()).toContain('Your Own Dates');
   });
 
+  it('lists the schools by district, Surrey then Campbell River', () => {
+    const h = html();
+    const surrey = h.indexOf('<optgroup label="Surrey Schools">');
+    const cr = h.indexOf('<optgroup label="Campbell River Schools">');
+    expect(surrey).toBeGreaterThan(-1);
+    expect(cr).toBeGreaterThan(surrey);
+    expect(h.indexOf('value="timberline"')).toBeGreaterThan(cr);
+    expect(h.indexOf('value="carihi"')).toBeGreaterThan(cr);
+    expect(h.indexOf('value="salish"')).toBeLessThan(cr);
+    pick('timberline');
+    expect(html()).toContain('Timberline Secondary: Term 1 Sep 9 – Nov 13');
+  });
+
   it('a school’s dates are not repeated under Your Classes', () => {
     saveReportingTerms(B, GRANDVIEW());
     saveReportingTerms(A, [{ label: 'Year', starts_on: '2026-09-02', ends_on: '2027-06-25' }]);
