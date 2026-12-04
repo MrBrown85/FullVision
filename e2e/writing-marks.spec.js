@@ -71,10 +71,10 @@ async function demo(page, marks = true, write = true) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
   if (!write) return { posts, errors };
   await page.getByRole('button', { name: 'Write It Here' }).click();

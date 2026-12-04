@@ -27,7 +27,7 @@ const SHOTS = process.env.S3_SHOTS || '';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
-/** A microphone that is quiet for `quiet` seconds, then sounds. */
+/** A microphone that is quiet for `quiet` seconds from the moment recording starts (after Get Ready's count), then sounds. */
 async function synthMic(page, quiet = 0) {
   await page.addInitScript(q => {
     navigator.mediaDevices.getUserMedia = async () => {
@@ -39,13 +39,24 @@ async function synthMic(page, quiet = 0) {
       gain.gain.value = 0;
       osc.connect(gain).connect(dest);
       osc.start();
-      setTimeout(() => (gain.gain.value = 0.5), q * 1000);
+      // A short quiet is from the microphone opening (the computer's own meter); a longer one is the take's own
+      // lead-in, counted from the moment recording starts, after Get Ready's count.
+      if (q < 1) setTimeout(() => (gain.gain.value = 0.5), q * 1000);
+      else window.__loud = () => setTimeout(() => (gain.gain.value = 0.5), q * 1000);
       return dest.stream;
     };
+    if (!MediaRecorder.prototype.__loudWrapped) {
+      const was = MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start = function (...a) {
+        if (window.__loud) window.__loud();
+        return was.apply(this, a);
+      };
+      MediaRecorder.prototype.__loudWrapped = true;
+    }
   }, quiet);
 }
 
-/** Signs in to the sample card at a demo address and opens Upcoming. */
+/** Signs in to the sample card at a demo address and opens Coming Up. */
 async function start(page, preset, { flag = true, slow = false, quiet = 0, mic = true } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -60,7 +71,7 @@ async function start(page, preset, { flag = true, slow = false, quiet = 0, mic =
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -74,7 +85,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
 const openPiece = async page => {
   // On a wide page the list of work is a sidebar: choose the piece there first.
   const send = piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first();
@@ -272,7 +283,8 @@ test.describe('Edit a Part', () => {
 /** Records for about `s` seconds from Record Here, and lands on Listen Back. */
 async function record(page, s) {
   await page.getByRole('button', { name: 'Record Here' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(n => {
     const t = document.querySelector('[data-rtime]');
     const m = t && /(\d+):(\d+)/.exec(t.textContent);
@@ -505,7 +517,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await start(page, 'send', { flag: false, mic: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     const accept = await page.locator('input.sp-send-input[multiple]').first().getAttribute('accept');
@@ -643,7 +655,10 @@ for (const [w, h, shotName] of [
         })
         .not.toBe('0');
       await page.keyboard.press('Space');
-      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+      // Space opens Get Ready; nothing records until Start Recording.
+      await expect(page.getByRole('button', { name: 'Start Recording' })).toBeVisible();
+      await page.getByRole('button', { name: 'Start Recording' }).click();
+      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
       await page.getByRole('button', { name: 'Cancel' }).click();
     });
   });

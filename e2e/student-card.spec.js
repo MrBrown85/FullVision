@@ -84,10 +84,10 @@ for (const size of SIZES) {
       await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
       // Assignments: both arrive, once, before the list is drawn.
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
-      // Outstanding: a draft never returned is a card like work not graded, with no result.
+      // To Do: a draft never returned is a card like work not graded, with no result.
       const card = title => page.locator('.sp-deck .sp-piece', { hasText: title });
-      await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 3', 'Upcoming 1']);
-      await expect(card('Disease Research Poster').locator('.sp-flag-waiting')).toHaveText('Not Assessed Yet');
+      await expect(page.locator('.sp-segment')).toHaveText(['To Do 3', 'Coming Up 1']);
+      await expect(card('Disease Research Poster').locator('.sp-flag-waiting')).toHaveText('Not Handed In Yet');
       await expect(card('Disease Research Poster').locator('.sp-level')).toHaveCount(0);
       await expect(card('Immune System Quick Check').locator('.sp-flag-missing')).toHaveText('Missing');
       let html = await page.locator('#app').innerHTML();

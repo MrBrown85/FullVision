@@ -33,6 +33,7 @@ window.RecFlow = (function () {
     if (!live) return;
     clearInterval(live.timer);
     clearInterval(live.ping);
+    if (/** @type {any} */ (window).RecReady) /** @type {any} */ (window).RecReady.stop(live);
     window.RecScript.stop();
   }
 
@@ -113,15 +114,24 @@ window.RecFlow = (function () {
     });
   }
 
-  /** The microphone opened: recording, timer and ping running. @param {any} S @param {any} R @param {any} live @param {any} handle */
+  /** Recording starts on the open microphone: timer and ping running. Called once Get Ready's count is done. @param {any} S @param {any} R @param {any} live */
+  function go(S, R, live) {
+    if (R.live !== live || live.state !== 'ready' || !live.handle) return;
+    if (live.handle.go) live.handle.go(); // a recorder that has no go() is already recording
+    live.state = 'recording';
+    live.fresh = true;
+    live.timer = setInterval(() => window.RecRecord.tick(R), 200);
+    window.RecStudent.paint('#sp-rec-title');
+  }
+
+  /** The microphone opened (and the student has said yes to it): the Get Ready screen, nothing recording yet. @param {any} S @param {any} R @param {any} live @param {any} handle */
   function started(S, R, live, handle) {
     if (R.live !== live) {
       handle.stop();
       return;
     }
     live.handle = handle;
-    live.state = 'recording';
-    live.timer = setInterval(() => window.RecRecord.tick(R), 200);
+    live.state = 'ready';
     live.ping = setInterval(ping, 60000);
     window.RecStudent.paint('#sp-rec-title');
   }
@@ -164,6 +174,7 @@ window.RecFlow = (function () {
     A()
       .start({
         key: live.key,
+        armed: true,
         deviceId: R.deviceId || undefined,
         onLevel: (/** @type {number} */ l) => window.RecRecord.level(R, l),
         onSilent: () => window.RecRecord.showQuiet(R),
@@ -348,6 +359,7 @@ window.RecFlow = (function () {
     keep: keep,
     keepSaved: keepSaved,
     startOver: startOver,
+    go: go,
     check: check,
     leftOver: leftOver,
     upload: upload,

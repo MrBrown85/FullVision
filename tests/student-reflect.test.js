@@ -336,7 +336,7 @@ describe('S10-F2: the plan on the next piece, and Did You Do It?', () => {
       fromTitle: 'KMT & States of Matter Lab',
     });
     expect(piece(page, 'Disease Research Poster').plan).toBeNull();
-    // The Science Fair Proposal is due after today: its card is on Upcoming.
+    // The Science Fair Proposal is due after today: its card is on Coming Up.
     await page.click('[data-segment="upcoming"]');
     const card = q(page, '.sp-piece[data-piece="' + fair.id + '"] .sp-plan');
     expect([...card.children].map(words)).toEqual([

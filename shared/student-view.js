@@ -405,17 +405,6 @@ window.StudentView = (function () {
     return [1, 2, 3, 4].indexOf(l) >= 0 && typeof scoreLevelText === 'function' ? scoreLevelText(l, 0) : '';
   }
 
-  /* What the Levels Mean: the four levels by name, Emerging to Extending,
-     when constants.js is in to name them. */
-  function levelsLegend() {
-    var names = [1, 2, 3, 4].map(levelName);
-    return names[0]
-      ? names.map(function (name, i) {
-          return { level: i + 1, name: name };
-        })
-      : [];
-  }
-
   // A level as one row's name for it, "Proficient +": constants.js's scoreLevelText.
   function levelRow(id, name, part) {
     var value = part ? num(part.value) : null;
@@ -722,8 +711,6 @@ window.StudentView = (function () {
        work:    [ piece ], newest first,
        today:   the class's today, YYYY-MM-DD,
        changes: [ { id, title, why: 'updated' | 'back' | 'revise' } ],
-       levels:  [ { level, name } ], Emerging to Extending (What the
-                Levels Mean), or none while constants.js is not in,
        questionnaires: [ { id, title, line, minutes, state: 'open' |
                 'sent' | 'soon', opensOn, until, sentOn } ],
        learning: null here; fromCache's My Learning (learning() below) }
@@ -1065,7 +1052,7 @@ window.StudentView = (function () {
   }
 
   /* The `work` reply for Preview as Student, read from the teacher's copy (getStudentWork, no network): each
-     piece's Student Work setting and what is in, so a card shows Send My Work, Sent, Replace as the student's
+     piece's Student Work setting and what is in, so a card shows Hand In My Work, Handed In, Replace as the student's
      page does. Without that reader (no data layer) Send Work is off and only page counts come (pagesBy). */
   function workReplyFromCache(cid, sid, page) {
     if (typeof getStudentWork === 'function') {
@@ -1287,10 +1274,9 @@ window.StudentView = (function () {
         missing: count('missing'),
       },
       work: pieces,
-      // The class's today, YYYY-MM-DD: Outstanding is work due by then, Upcoming after it.
+      // The class's today, YYYY-MM-DD: To Do is work due by then, Coming Up after it.
       today: todayIn(cid),
       changes: changes,
-      levels: levelsLegend(),
       questionnaires: questionnairesOf(page),
       // My Learning: fromCache fills it when the class shows it. The
       // server's `page` sends nothing for it yet, so on the student's own

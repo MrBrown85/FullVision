@@ -332,7 +332,7 @@ test.describe('a real card', () => {
     await page.getByRole('button', { name: 'Back' }).click();
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.locator('.sp-wr-card')).toContainText('My poster is about cells.');
     await chooser(page).setInputFiles(PHOTO);

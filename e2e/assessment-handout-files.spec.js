@@ -183,7 +183,7 @@ test('a teacher adds a web page, a text file and an EPUB, and each opens as the 
   const dialog = page.getByRole('dialog').first();
   await dialog.getByRole('radio', { name: 'Chromebook' }).click();
   await dialog
-    .getByRole('button', { name: new RegExp('^' + (segment === 'upcoming' ? 'Upcoming' : 'Outstanding') + ' \\d+$') })
+    .getByRole('button', { name: new RegExp('^' + (segment === 'upcoming' ? 'Coming Up' : 'To Do') + ' \\d+$') })
     .click();
   await dialog.locator('.sp-side-row[data-piece="' + aid + '"]').click();
   const card = dialog.locator('.sp-piece.sp-picked');

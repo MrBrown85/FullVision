@@ -50,26 +50,30 @@ describe('no group piece anywhere else', () => {
 describe('S12-F1: the group card', () => {
   it('a group-mate sent it: the piece is Sent for Cece too, with the group’s counts and Add a Page', async () => {
     const page = await demo();
-    // Not on Assignments: it is in, so it waits on My Learning.
+    // It is in: on Coming Up it stays as its Handed In card, not counted (2026-12-04), and it waits on My Learning too.
     expect(card(page)).toBeNull();
-    expect(words(q(page, '[data-segment="outstanding"]'))).toBe('Outstanding 3');
-    expect(words(q(page, '[data-segment="upcoming"]'))).toBe('Upcoming 1');
+    expect(words(q(page, '[data-segment="outstanding"]'))).toBe('To Do 3');
+    expect(words(q(page, '[data-segment="upcoming"]'))).toBe('Coming Up 1');
+    await page.click('[data-segment="upcoming"]');
+    expect(card(page).classList.contains('sp-piece-handed')).toBe(true);
+    expect(words(card(page).querySelector('.sp-band .sp-flag'))).toBe('Handed In');
+    expect(words(card(page).querySelector('.sp-band-when'))).toMatch(/^\S+ \d+, \d{1,2}:\d\d [ap]\.m\.$/);
+    expect(words(card(page).querySelector('[data-act="open-piece"]'))).toBe('See or Change It');
+    expect(card(page).querySelector('.sp-group-line, [data-act="send-open"]')).toBeNull();
     await page.click('[data-tab="learning"]');
     expect(row(page).getAttribute('data-act')).toBe('open-piece');
     expect(words(row(page).querySelector('.sp-row-sub'))).toMatch(
-      /^Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
     );
-    expect(words(row(page).querySelector('.sp-level'))).toBe('Sent');
+    expect(words(row(page).querySelector('.sp-level'))).toBe('Handed In');
     // The first row of Your Work: work sent goes first.
     expect(q(page, '.sp-ml-work .sp-ml-row').getAttribute('data-piece')).toBe('demo-cell-model');
     await page.click('.sp-ml-row[data-piece="demo-cell-model"]');
     expect(page.T.state().card).toBe('demo-cell-model');
     expect(words(q(page, '.sp-ml-card-open [data-act="card-close"]'))).toBe('My Learning');
     const c = q(page, '.sp-ml-card-open .sp-piece[data-piece="demo-cell-model"]');
-    expect([...c.querySelectorAll('.sp-flag')].map(words)).toEqual([
-      expect.stringMatching(/^Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · 4 photos$/),
-      'Group',
-    ]);
+    expect([...c.querySelectorAll('.sp-flag')].map(words)).toEqual(['Handed In', 'Group']);
+    expect(words(c.querySelector('.sp-band-when'))).toMatch(/^\S+ \d+, \d{1,2}:\d\d [ap]\.m\.$/);
     expect(words(c.querySelector('.sp-group-sent'))).toMatch(/^Sent \S+ \d+ · 4 photos$/);
     expect(words(c.querySelector('.sp-group-line'))).toBe('3 in your group. Someone in your group sent it.');
     expect(words(c.querySelector('[data-act="send-open"]'))).toBe('Add a Page');
@@ -129,11 +133,11 @@ describe('the view reads the group reply as the contract types it', () => {
     assessments: [Object.assign({ id: 'a', members: 3, sent: false, pages: 0 }, fields)],
   });
 
-  it('not sent yet: still on Assignments, with the group’s line over Send My Work', () => {
+  it('not sent yet: still on Assignments, with the group’s line over Hand In My Work', () => {
     const v = Object.assign(StudentView.build(reply, 'c', null, null, null, g({})), { today: '2026-11-14' });
     const a = v.work.find(p => p.id === 'a');
     expect(a).toMatchObject({ kind: 'due', group: { members: 3, sent: false } });
-    // Due Nov 20, after the class's today: Upcoming.
+    // Due Nov 20, after the class's today: Coming Up.
     expect(StudentPageView.segmentOf(a, v)).toBe('upcoming');
     const html = StudentPageView.html(v, { segment: 'upcoming' });
     expect(html).toMatch(/data-piece="a"[^]*3 in your group\. One of you sends it for the whole group\./);
@@ -149,13 +153,14 @@ describe('the view reads the group reply as the contract types it', () => {
       ],
     });
     expect(v.work.find(p => p.id === 'a').kind).toBe('sent');
-    // Sent: on My Learning, not Assignments.
+    // Sent: on Assignments as its Handed In card, in its place by its due date (2026-12-04), and on My Learning.
     expect(
       StudentPageView.segmentOf(
         v.work.find(p => p.id === 'a'),
         v,
       ),
-    ).toBe('');
+    ).toBe('outstanding');
+    expect(StudentPageView.learningPieces(v).map(p => p.id)).toContain('a');
     expect(v.work.find(p => p.id === 'b')).toMatchObject({ kind: 'missing', group: null });
     [{ ok: false, assessments: g({}).assessments }, g({ members: 1 }), g({ members: '3' }), g({ sent: 'yes' })].forEach(
       x => expect(StudentView.build(reply, 'c', null, null, null, x).work.find(p => p.id === 'a').group).toBeNull(),

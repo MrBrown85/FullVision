@@ -32,8 +32,8 @@ const TODAY = new Date().toLocaleDateString('en-CA');
 const KEY = 'fv-s-session';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
 
-/* Every piece, as the page lists it (redesign of 2026-11-14): Outstanding,
-   then Upcoming, as the Chromebook's list beside the cards shows them
+/* Every piece, as the page lists it (redesign of 2026-11-14): To Do,
+   then Coming Up, as the Chromebook's list beside the cards shows them
    (title, line, dot), then My Learning's Your Work (title, line, the
    chip's words as `result`: a result, or Missing or Excused; its blue dot
    as `fresh`). Work Missing is on both. The page is left on My Learning. */
@@ -160,7 +160,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     // The class's name and its block, as the board draws them (S4-F1).
     expect(page.root().querySelector('.sp-head-title').textContent).toBe('Science 8');
     expect(page.root().querySelector('.sp-pill').textContent).toBe('Block B');
-    // Outstanding, the oldest due date first; then Upcoming; then My Learning's Your Work, newest first.
+    // To Do, the oldest due date first; then Coming Up; then My Learning's Your Work, newest first.
     expect((await rows(page)).map(r => r.title)).toEqual([
       'Immune System Quick Check',
       'Disease Research Poster',
@@ -1109,7 +1109,7 @@ describe('two pieces with the same date: the one made later counts later', () =>
     );
   /* The titles in the view's order, newest first: My Learning lists
      returned work in it, so each piece is returned with a level here.
-     where 'assignments': the pieces as given, on Outstanding, which goes by
+     where 'assignments': the pieces as given, on To Do, which goes by
      due date, oldest first, and keeps the view's order within a day. */
   const titles = async (assessments, where = 'learning') => {
     const back = a =>
@@ -1132,7 +1132,7 @@ describe('two pieces with the same date: the one made later counts later', () =>
         piece(5, 'Due Earlier', { due_date: '2026-10-26', created_at: '2026-10-25T09:00:00+00:00' }),
       ]),
     ).toEqual(['Due Later', 'Made Last', 'Made Second', 'Made First', 'Due Earlier']);
-    // Outstanding goes by due date, and within a day keeps that order.
+    // To Do goes by due date, and within a day keeps that order.
     expect(
       await titles(
         [

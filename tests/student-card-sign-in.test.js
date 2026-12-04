@@ -23,7 +23,7 @@ const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page
 const routes = page => page.calls.map(c => c.body.route);
 const text = page => page.root().textContent;
 const alertText = page => (page.root().querySelector('[role="alert"]') || {}).textContent || '';
-/* Every piece's title, once each: the cards of Outstanding and Upcoming,
+/* Every piece's title, once each: the cards of To Do and Coming Up,
    then My Learning's Your Work. The page is left on Assignments. */
 async function titles(page) {
   const seen = [];

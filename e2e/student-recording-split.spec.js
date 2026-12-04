@@ -48,7 +48,7 @@ async function start(page, cpu) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -91,6 +91,7 @@ const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => r
 /** Records about `s` seconds from the button `from`, and keeps the part. */
 async function record(page, from, s, hold) {
   await page.getByRole('button', { name: from }).click();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
   await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible(SLOW);
   await page.waitForFunction(
     n => {

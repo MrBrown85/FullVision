@@ -40,7 +40,7 @@ window.SendWays = (function () {
   var MIC_ICON =
     SVG + '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>';
 
-  var ICONS = {
+  const ICONS = {
     camera: '<path d="M4 8.5h3l1.6-2.2h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
     file: '<path d="M7 3.5h6.5L18 8v12.5H7z M13.5 3.5V8H18"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -48,7 +48,7 @@ window.SendWays = (function () {
   /** The line icon before a way in's words (the board's paths), by its label; '' for a label with none.
       @param {string} label */
   function iconFor(label) {
-    var n = /^(Use the Camera|Retake)/.test(label)
+    const n = /^(Use the Camera|Retake)/.test(label)
       ? 'camera'
       : /^(Choose a File|Choose Another File|Choose a PDF|Hand In a PDF)/.test(label)
         ? 'file'
@@ -209,7 +209,7 @@ window.SendWays = (function () {
     var recHere = previewRecHtml(p);
     // Once a page or writing is added, Hand It In is the only filled button: every way in is tinted (Colin, Dec 4
     // 2026). Before, the first way in is filled; with Record Here above, s/rec.css tints them all.
-    var added = !!(send && (send.pages.length || w.SendWriting.has(send)));
+    const added = !!(send && (send.pages.length || w.SendWriting.has(send)));
     var first = !recHere && !added;
     var cls = function () {
       var c = first ? 'sp-btn-primary' : 'sp-btn-tint';

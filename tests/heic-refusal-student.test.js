@@ -1,5 +1,5 @@
 /**
- * A HEIC photo the browser cannot read, on the student page's Send My Work:
+ * A HEIC photo the browser cannot read, on the student page's Hand In My Work:
  * it says to take the photo there or save a JPEG. Any other unreadable
  * photo keeps the old words. Same harness as tests/student-send.test.js.
  */
@@ -23,7 +23,7 @@ async function openSend() {
   // The sample class has bulletins, so the page opens on Bulletins (B1g); these tests start on Assignments.
   await page.click('.sp-tabs-bottom [data-tab="assignments"]');
   const id = page.T.state().reply.assessments.find(a => a.title === 'Science Fair Proposal').id;
-  // It is due in four days: its card is in Upcoming.
+  // It is due in four days: its card is in Coming Up.
   await page.click('[data-segment="upcoming"]');
   await page.click('.sp-piece[data-piece="' + id + '"] [data-act="send-open"]');
   return page;

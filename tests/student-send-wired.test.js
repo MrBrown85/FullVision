@@ -123,7 +123,7 @@ async function signIn(dev) {
   return page;
 }
 
-// Send My Work on Science Fair Proposal (due in four days: Upcoming), with `n` pages chosen.
+// Hand In My Work on Science Fair Proposal (due in four days: Coming Up), with `n` pages chosen.
 async function sendFair(page, n, note) {
   if (page.T.state().screen === 'assignments') await page.click('[data-segment="upcoming"]');
   await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
@@ -159,7 +159,7 @@ describe('a class with Send Work off: nothing about sending, and the page as it 
     await page.settle();
     // Byte for byte what was drawn before `work` answered.
     expect(page.root().innerHTML).toBe(drawn);
-    expect(drawn).not.toMatch(/sp-send|Send My Work|Hand this one in on paper/);
+    expect(drawn).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
     expect(routes(page)).toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     expect(page.fetched).toEqual(['../shared/constants.js', '../shared/calc.js']);
     expect(page.storageCalls).toEqual([]);
@@ -183,14 +183,14 @@ describe('a real send: start, each file to its link, finish', () => {
       'feedback',
       'group-work',
     ]);
-    // Outstanding: the poster, past its due date, takes work; the quick check takes none and says nothing of sending.
+    // To Do: the poster, past its due date, takes work; the quick check takes none and says nothing of sending.
     expect(page.root().querySelector(piece(WORK.poster) + ' [data-act="send-open"]')).toBeTruthy();
     expect(page.root().querySelector(piece(WORK.quick))).toBeTruthy();
     expect(page.root().querySelector(piece(WORK.quick) + ' .sp-send-closed')).toBeNull();
     expect(page.root().querySelector(piece(WORK.quick) + ' [data-act="send-open"]')).toBeNull();
-    // Science Fair Proposal is due in four days: it is on Upcoming, not Outstanding.
+    // Science Fair Proposal is due in four days: it is on Coming Up, not To Do.
     expect(page.root().querySelector(piece(WORK.fair))).toBeNull();
-    expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 1');
+    expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 1');
 
     await sendFair(page, 2, 'Page 2 has my answers.');
     expect(text(page, '#sp-send-title')).toBe('Handed In');
@@ -252,17 +252,19 @@ describe('a real send: start, each file to its link, finish', () => {
       'work',
       'file-links',
     ]);
-    // Sent work leaves Assignments: Upcoming is empty, and the piece is a Sent row at the top of My Learning.
-    expect(text(page, '[data-segment="upcoming"]')).toBe('Upcoming 0');
-    expect(page.root().querySelector(piece(WORK.fair))).toBeNull();
+    /* Sent work stays on Coming Up as its Handed In card, not counted (2026-12-04), with none of its pages in it, and
+       the piece is a Sent row at the top of My Learning. */
+    expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 0');
+    expect(page.root().querySelector(piece(WORK.fair)).classList.contains('sp-piece-handed')).toBe(true);
+    expect(page.root().querySelector(piece(WORK.fair) + ' .sp-send-thumb')).toBeNull();
     await page.click('.sp-tabs-bottom [data-tab="learning"]');
     const first = page.root().querySelector('.sp-ml-work .sp-ml-row');
     expect(first.getAttribute('data-piece')).toBe(WORK.fair);
     expect(first.getAttribute('data-act')).toBe('open-piece');
     expect(words(first.querySelector('.sp-row-sub'))).toMatch(
-      /^Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
     );
-    expect(words(first.querySelector('.sp-level'))).toBe('Sent');
+    expect(words(first.querySelector('.sp-level'))).toBe('Handed In');
     await openSent(page, WORK.fair);
     const thumbs = [...page.root().querySelectorAll(piece(WORK.fair) + ' .sp-send-thumb')];
     expect(thumbs.map(img => img.getAttribute('src'))).toEqual([
@@ -536,7 +538,7 @@ describe('a send survives a reload, within its two hours', () => {
 });
 
 describe('Unsend and Replace, and the teacher’s pages', () => {
-  it('Unsend asks the server, and the piece is back on Upcoming; Replace sends through `replace`', async () => {
+  it('Unsend asks the server, and the piece is back on Coming Up; Replace sends through `replace`', async () => {
     const dev = school();
     const page = await signIn(dev);
     await sendFair(page, 2);
@@ -575,9 +577,9 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
     await page.click('[data-act="send-ask-yes"]');
     expect(bodyOf(page, 'unsend').slice(-1)[0]).toMatchObject({ assessment_id: WORK.fair, enrollment_id: CECE });
     expect(page.root().querySelector('.sp-send-ask')).toBeNull();
-    // Unsent: the page goes to the piece's card on Upcoming (it is due in four days), with Send My Work again.
+    // Unsent: the page goes to the piece's card on Coming Up (it is due in four days), with Hand In My Work again.
     expect(page.T.state()).toMatchObject({ tab: 'assignments', segment: 'upcoming', pick: WORK.fair, card: '' });
-    expect(text(page, '.sp-segment-on')).toBe('Upcoming 1');
+    expect(text(page, '.sp-segment-on')).toBe('Coming Up 1');
     expect(page.root().querySelector('.sp-ml-card-open')).toBeNull();
     expect(page.root().querySelector(piece(WORK.fair) + ' [data-act="send-open"]')).toBeTruthy();
     expect(page.root().querySelector(piece(WORK.fair) + ' .sp-send-change')).toBeNull();
@@ -587,7 +589,7 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
     expect(dev.fn.world.subs.size).toBe(0);
   });
 
-  it('work the teacher added that takes the student’s pages too: Send My Work, and theirs go first', async () => {
+  it('work the teacher added that takes the student’s pages too: Hand In My Work, and theirs go first', async () => {
     const dev = school();
     dev.answer = body =>
       body.route === 'work'

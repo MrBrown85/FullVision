@@ -39,7 +39,7 @@ async function synthMic(page) {
   });
 }
 
-/** Signs in to the sample card at a demo address and opens Upcoming. */
+/** Signs in to the sample card at a demo address and opens Coming Up. */
 async function start(page, preset, { flag = true, slow = false } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -54,7 +54,7 @@ async function start(page, preset, { flag = true, slow = false } = {}) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   return errors;
 }
 
@@ -68,7 +68,7 @@ async function canRecord(page) {
 }
 
 const piece = page => page.locator('.sp-piece', { hasText: 'The Conscription Crisis' });
-// The piece's card opens the recording by Send My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
+// The piece's card opens the recording by Hand In My Work, or, once something is recorded, by its own card's button (s/rec-card.js).
 const openPiece = page =>
   piece(page).locator('button[data-act="send-open"], button[data-act="rc-open"]').first().click();
 const names = page => page.locator('.sp-rec-row[data-part] .sp-rec-row-name').allInnerTexts();
@@ -77,7 +77,8 @@ const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => r
 /** Records for about `s` seconds from the screen that has the button `from`, and lands on Listen Back. */
 async function record(page, from, s = 2) {
   await page.getByRole('button', { name: from }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(n => {
     const t = document.querySelector('[data-rtime]');
     const m = t && /(\d+):(\d+)/.exec(t.textContent);
@@ -203,7 +204,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await start(page, 'send', { flag: false });
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
@@ -216,7 +217,7 @@ test.describe('the flag, and the send screen as it was', () => {
     await expect(page.locator('.sp-piece', { hasText: 'The Conscription Crisis' })).toHaveCount(0);
     await page
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-      .getByRole('button', { name: 'Send My Work' })
+      .getByRole('button', { name: 'Hand In My Work' })
       .click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Record Here' })).toHaveCount(0);
@@ -244,7 +245,9 @@ test.describe('things go wrong', () => {
     await named(page);
     await page.evaluate(() => (navigator.mediaDevices.getUserMedia = window.__real));
     await page.getByRole('button', { name: 'Try Again' }).click();
-    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+    // The microphone opens on Get Ready; nothing records until Start Recording.
+    await expect(page.getByRole('button', { name: 'Start Recording' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   });
@@ -254,13 +257,14 @@ test.describe('things go wrong', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.reload();
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-    await page.getByRole('button', { name: /Upcoming/ }).click();
+    await page.getByRole('button', { name: /Coming Up/ }).click();
     await openPiece(page);
     await expect(page.getByRole('heading', { name: /^Recording Stopped at 0:0\d$/ })).toBeVisible();
     await expect(page.getByText(/^Saved up to 0:0\d\.$/)).toBeVisible();
@@ -282,8 +286,10 @@ test.describe('things go wrong', () => {
     });
     await openPiece(page);
     await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+    // Get Ready already says so, before anything is recorded.
     await expect(page.getByRole('alert').filter({ hasText: 'We Can’t Hear You' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Stop and save this part' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await page.getByRole('button', { name: 'Stop and save this part' }).click({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Keep This Part' }).click();
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
     await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
@@ -295,6 +301,7 @@ test.describe('things go wrong', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByText('Throw Away This Recording?')).toBeVisible();
@@ -351,6 +358,7 @@ test.describe('Your Recording', () => {
     await openPiece(page);
     await page.getByRole('button', { name: 'Open Part 2' }).click();
     await page.getByRole('button', { name: 'Record It Again' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[2-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Stop and save this part' }).click();
     await page.getByRole('button', { name: 'Keep This Part' }).click();
@@ -377,6 +385,8 @@ test.describe('Show My Script', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Write It Here' }).click();
@@ -387,7 +397,10 @@ test.describe('Show My Script', () => {
     }
     await page.getByRole('button', { name: 'Back' }).first().click();
     await page.getByRole('button', { name: 'Record Here' }).click();
-    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true', {
+      timeout: 10000,
+    });
     await expect(page.getByText('Your Script')).toBeVisible();
     await expect(page.locator('.sp-rec-line.is-now')).toHaveCount(1);
     const size = () => page.locator('#sp-rec-script').evaluate(el => getComputedStyle(el).fontSize);
@@ -431,8 +444,10 @@ test.describe('fit', () => {
         await page.getByRole('button', { name: 'Cancel' }).click();
         if (test.info().project.name.startsWith('webkit')) return;
         await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+        await over('get ready');
+        await page.getByRole('button', { name: 'Start Recording' }).click();
+        await page.getByRole('button', { name: 'Stop and save this part' }).waitFor({ timeout: 10000 });
         await over('record');
-        await page.getByRole('button', { name: 'Stop and save this part' }).waitFor();
         await page.waitForFunction(() => /0:0[1-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
         await page.getByRole('button', { name: 'Stop and save this part' }).click();
         await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible();

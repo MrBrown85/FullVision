@@ -55,7 +55,7 @@ describe('FVLoading', () => {
 });
 
 describe('the student page while it opens a link', () => {
-  runInThisContext(readFileSync(resolve(ROOT, 's/student.js'), 'utf8'));
+  ['s/grow-box.js', 's/student.js'].forEach(f => runInThisContext(readFileSync(resolve(ROOT, f), 'utf8')));
   const T = globalThis.StudentPage._test;
 
   it('shows the loading screen with student lines', () => {

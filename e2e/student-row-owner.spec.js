@@ -26,7 +26,7 @@ async function demo(page, hash) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: /^Outstanding \d+$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
   return posts;
 }
 

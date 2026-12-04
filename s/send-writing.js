@@ -131,7 +131,7 @@ window.SendWriting = (function () {
     return late ? 'Hand It In Late' : 'Hand It In';
   }
 
-  var UPLOAD = '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>';
+  const UPLOAD = '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/>';
   /** The hand-in button's inside: an upload icon, then the words (or Handing In… while it goes).
       @param {boolean} late @param {boolean} [busy] */
   function labelHtml(late, busy) {

@@ -1507,7 +1507,7 @@
       view.work.filter(function (x) {
         return x.id === id;
       })[0];
-    var seg = p && typeof StudentPageView !== 'undefined' ? StudentPageView.segmentOf(p, view) : '';
+    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view);
     if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
     pageState.S.tab = 'assignments';
     pageState.S.segment = seg;
@@ -1695,8 +1695,9 @@
     );
   }
 
+  /** The way back, the title if any, then `trail` (Help); with no title, One Page Didn't Send's way back. @param {string} title @param {string} [sub] @param {string} [under] @param {string} [trail] */
   function head(title, sub, under, trail) {
-    var h1 = title ? '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' + esc(title) + '</h1>' : '';
+    const h1 = title ? '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' + esc(title) + '</h1>' : '';
     return (
       '<header class="sp-send-head"><button type="button" class="sp-head-icon" data-act="send-back" aria-label="Back">' +
       BACK +
@@ -1709,7 +1710,6 @@
     );
   }
 
-  // head: the way back, the title if any, then `trail` (Check and Hand In's Help). backOnly: One Page Didn't Send's.
   function backOnly() {
     return head('');
   }
@@ -1729,7 +1729,7 @@
       '">' +
       send.pages
         .map(function (pg, i) {
-          var n = i + 1;
+          const n = i + 1;
           var failed = marks && send.failed === i;
           var sent = marks && pg.sent;
           return (
@@ -1761,7 +1761,7 @@
       '<ol class="sp-send-pages">' +
       send.pages
         .map(function (pg, i) {
-          var n = i + 1;
+          const n = i + 1;
           return (
             '<li class="sp-send-page' +
             (send.step === 'pagefailed' && send.failed === i ? ' sp-send-page-failed' : '') +
@@ -1807,7 +1807,7 @@
   var FOLLOWED = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
   // Check and Send, and Sending Late (the boards): the pages, Add Page or File, the note, Send at the bottom.
   function checkHtml(send, p) {
-    var n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
+    const n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
     var late = p.send.lateNow;
     var accept = Ways.accept(p);
     var full = n >= send.room;
@@ -1882,7 +1882,7 @@
      Page. */
   function failedHtml(send, p) {
     var i = send.failed;
-    var n = i + 1;
+    const n = i + 1;
     var who = 'Your teacher';
     var up = [];
     var waiting = [];
@@ -1937,7 +1937,7 @@
 
   // Not Sent Yet (the board's words).
   function notSentHtml(send) {
-    var n = send.pages.length;
+    const n = send.pages.length;
     return (
       '<section class="sp-send-center">' +
       bigIcon('wait', NO_WIFI) +
