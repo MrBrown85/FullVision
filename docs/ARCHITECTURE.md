@@ -192,6 +192,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-dibels.js` (DIBELS benchmark scores: reading, saving and loading a class's raw scores; the period and field lists stay in data.js)
 - `shared/data-write-scores.js` (saving one score cell and score statuses to the server: the score's type, the cache update, the score and status RPCs)
 - `shared/data-landing.js` (landing: the first load of the class list from the server or this device, degraded mode and its recovery, `initAllCourses`)
+- `shared/data-class-bundle.js` (class loading: the class bundle and how it fills the cache, saved copies and their checks, page locks, applying a class's row and settings; `_applyBundleCourseConfig` is here)
 - `shared/data.js`
 - `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
 - `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)

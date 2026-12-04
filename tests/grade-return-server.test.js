@@ -385,9 +385,10 @@ describe('every caller of saveCourseConfig and update_course', () => {
 
   it('update_course is sent from the places this test knows, and no others', () => {
     // The class's settings (saveCourseConfig) moved to shared/data-config-settings.js, and
-    // updateCourse to shared/data-courses-terms.js; the other senders are in shared/data.js.
-    // The three files are read, in the order they load.
+    // updateCourse to shared/data-courses-terms.js; the other senders are in shared/data.js and shared/data-class-bundle.js.
+    // The files are read, in the order they load.
     const SENDERS = [
+      'shared/data-class-bundle.js',
       'shared/data.js',
       'shared/data-draft-returned.js',
       'shared/data-config-settings.js',
@@ -428,6 +429,8 @@ describe('every caller of saveCourseConfig and update_course', () => {
      goes in this list with the answer to "does it mark its write?". */
   it('each sender of class settings marks its write as only what changed; the two settings’ own writers do not', () => {
     const src =
+      read('shared/data-class-bundle.js') +
+      '\n' +
       read('shared/data.js') +
       '\n' +
       read('shared/data-draft-returned.js') +

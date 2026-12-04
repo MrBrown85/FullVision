@@ -55,6 +55,7 @@ const FILES = [
   'shared/data-dibels.js',
   'shared/data-write-scores.js',
   'shared/data-landing.js',
+  'shared/data-class-bundle.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',

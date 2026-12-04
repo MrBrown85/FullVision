@@ -253,6 +253,7 @@ load('shared/data-map-helpers.js');
 load('shared/data-dibels.js');
 load('shared/data-write-scores.js');
 load('shared/data-landing.js');
+load('shared/data-class-bundle.js');
 load('shared/data.js');
 load('shared/data-rpc-wrappers.js');
 load('shared/data-learning-map.js');
