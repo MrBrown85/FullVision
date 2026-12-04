@@ -103,9 +103,7 @@ window.RecWideMic = (function () {
     window.AudioRecorder.mics().then(function (list) {
       var now = /** @type {HTMLSelectElement | null} */ (document.querySelector('[data-mic]'));
       if (!now) return;
-      now.innerHTML =
-        '<option value="">Default Microphone</option>' +
-        list.map(m => '<option value="' + esc(m.deviceId) + '">' + esc(m.label) + '</option>').join('');
+      now.replaceChildren(new Option('Default Microphone', ''), ...list.map(m => new Option(m.label, m.deviceId)));
       now.value = R.deviceId && list.some(m => m.deviceId === R.deviceId) ? R.deviceId : '';
     });
   }

@@ -151,9 +151,10 @@
   }
 
   /**
-   * Starts recording. Resolves with the handle once the microphone is open.
+   * Starts recording. Resolves with the handle once the microphone is open. With `armed`, the microphone is open and
+   * its level is reported, but nothing is recorded until handle.go() (the Get Ready screen's count).
    * @param {{ key:string, deviceId?:string, onLevel?:(l:number)=>void, onSilent?:()=>void,
-   *   onStopped?:(info:{ ms:number, reason:string })=>void, onPiece?:(blob:Blob, n:number, ms:number)=>void }} opts
+   *   onStopped?:(info:{ ms:number, reason:string })=>void, onPiece?:(blob:Blob, n:number, ms:number)=>void, armed?:boolean }} opts
    */
   function start(opts) {
     var mime = deviceMime();

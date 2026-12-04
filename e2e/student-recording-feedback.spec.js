@@ -423,7 +423,8 @@ test.describe('revising a recording', () => {
       const ok = await page.evaluate(() => window.AudioRecorder.support().record);
       test.skip(!ok, 'this browser cannot record with a fake microphone');
       await page.locator('.sp-rcr-part').nth(0).getByRole('button', { name: 'Record It Again' }).click();
-      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+      await page.getByRole('button', { name: 'Start Recording' }).click();
+      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
       await page.waitForFunction(() => {
         const t = document.querySelector('[data-rtime]');
         const m = t && /(\d+):(\d+)/.exec(t.textContent);

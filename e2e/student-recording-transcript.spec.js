@@ -179,6 +179,61 @@ test.describe('what the student sees of the device, and the way out', () => {
     await expect(page.locator('.sp-rec-chip')).toHaveText('Saved · Not Sent Yet');
   });
 
+  test('Back leaves the making screen and the run keeps going: a chip shows it, then Transcript Ready', async ({
+    page,
+  }) => {
+    await open(page, 'draft', { hold: ['seg'] });
+    await check(page).click();
+    await expect(page.locator('[data-trm-what]')).toHaveText('Writing Out The Conscription Crisis');
+    // Back arrow and Cancel are both on the making screen.
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
+    const chip = page.locator('[data-trh-chip]');
+    await expect(chip).toContainText('Writing Out Your Transcript…');
+    await expect(chip.locator('[data-trh-pct]')).toHaveText(/^\d+%$/);
+    await expect(check(page)).toHaveCount(0);
+    await release(page, 'seg');
+    // Done while the student is elsewhere: it never pulls them back to the transcript screen.
+    await expect(chip).toContainText('Transcript Ready');
+    await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your Transcript' })).toHaveCount(0);
+    await chip.click();
+    await expect(page.getByRole('heading', { name: 'Your Transcript' })).toBeVisible();
+    await expect(lines(page)).toHaveCount(6);
+  });
+
+  test('leaving the recording and coming back finds the run, and then its result', async ({ page }) => {
+    await open(page, 'draft', { hold: ['seg'] });
+    await check(page).click();
+    await expect(page.locator('[data-trm-what]')).toHaveText('Writing Out The Conscription Crisis');
+    // Out of the recording flow altogether, then back in by the piece's card.
+    await page.evaluate(() => window.RecStudent.exit(true));
+    await expect(page.getByRole('heading', { name: 'Your Recording' })).toHaveCount(0);
+    await release(page, 'seg');
+    await page
+      .locator('.sp-piece', { hasText: 'The Conscription Crisis' })
+      .locator('button[data-act="send-open"], button[data-act="rc-open"]')
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
+    await expect(page.locator('[data-trh-chip]')).toContainText('Transcript Ready');
+    await page.locator('[data-trh-chip]').click();
+    await expect(lines(page)).toHaveCount(6);
+  });
+
+  test('Cancel on the chip’s screen still stops the run, and the chip goes', async ({ page }) => {
+    await open(page, 'draft', { hold: ['seg'] });
+    await check(page).click();
+    await expect(page.locator('[data-trm-what]')).toHaveText('Writing Out The Conscription Crisis');
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('[data-trh-chip]').click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('[data-trh-chip]')).toHaveCount(0);
+    await expect(check(page)).toBeVisible();
+  });
+
   test('a failed download says one plain sentence and the way back, and Try Again runs it again', async ({ page }) => {
     await open(page, 'draft', { model: false });
     await check(page).click();

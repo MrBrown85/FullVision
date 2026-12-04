@@ -113,7 +113,8 @@ const seconds = page =>
 async function recordFor(page, s) {
   await openPiece(page);
   await page.getByRole('button', { name: 'Record Here' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(
     n => {
       const m = /(\d+):(\d+)/.exec((document.querySelector('[data-rtime]') || {}).textContent || '');
@@ -311,14 +312,16 @@ test('Keep This Part and Record It Again delete the server’s copy', async ({ p
     .getByRole('button', { name: /Record Part 2|Record Another Part|Record/ })
     .first()
     .click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(() => /0:1[0-9]/.test(document.querySelector('[data-rtime]').textContent), null, {
     timeout: 30000,
   });
   await stop(page);
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(1);
   await page.getByRole('button', { name: 'Record It Again' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await expect.poll(() => takes(page), { timeout: 15000 }).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -340,7 +343,8 @@ test('Start This Part Over and Save It as It Is on a recovered take delete the s
   await openPiece(page);
   await stoppedAt(page);
   await page.getByRole('button', { name: 'Start This Part Over' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   // The old take is gone at once; the new one reaches the server only with its first piece.
   await expect.poll(() => takes(page), { timeout: 5000 }).toBe(0);
   await page.getByRole('button', { name: 'Cancel' }).click();

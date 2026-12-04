@@ -38,11 +38,15 @@ function standInRecorder() {
         start() {
           let done = 0;
           let since = performance.now();
-          let on = true;
+          let on = false; // armed: nothing is recorded until go(), as shared/audio-rec-session.js's handle
           const time = () => done + (on ? performance.now() - since : 0);
           window.__recTime = time;
           return Promise.resolve({
             time,
+            go() {
+              since = performance.now();
+              on = true;
+            },
             pause() {
               done = time();
               on = false;
@@ -109,7 +113,8 @@ async function start(page, { preset = 'rec', slow = false, stand = true, wide = 
 /** From the screen with the button `from`, onto Record Here with the timer running. */
 async function recordFrom(page, from) {
   await page.getByRole('button', { name: from }).click();
-  await expect(page.locator('[data-act="rec-stop"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.locator('[data-act="rec-stop"]')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('[data-rtime]')).not.toHaveCount(0);
   // From here the page's time moves only when the test moves it.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
@@ -189,11 +194,11 @@ test.describe('Record Here with a Maximum Length', () => {
     // Each warning was said once, not every second.
     expect(await said(page)).toEqual(['20 seconds left', 'You reached 8 min. You can keep going.']);
 
-    // Paused, the time and the words hold; Keep Going carries on.
+    // Paused, the time and the words hold; Keep Recording carries on.
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.clock.fastForward(MIN);
     await expect(timer(page)).toHaveText('10:30');
-    await page.getByRole('button', { name: 'Keep Going' }).click();
+    await page.getByRole('button', { name: 'Keep Recording' }).click();
     await page.clock.fastForward(MIN);
     await expect(line(page)).toHaveText('3 min past 8 min. You can keep going.');
 
@@ -273,9 +278,12 @@ test.describe('Record Here with a Maximum Length', () => {
         const box = await line(page).boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
-        // The Stop button is still on screen, under the words.
+        // Stop is still on screen at the top right, and Pause under the words.
         const stop = await page.getByRole('button', { name: 'Stop and save this part' }).boundingBox();
-        expect(stop.y).toBeGreaterThan(box.y + box.height);
+        expect(stop.x).toBeGreaterThanOrEqual(0);
+        expect(stop.x + stop.width).toBeLessThanOrEqual(width);
+        const pause = await page.getByRole('button', { name: 'Pause', exact: true }).boundingBox();
+        expect(pause.y).toBeGreaterThan(box.y + box.height);
       }
       expect(errors).toEqual([]);
     });
