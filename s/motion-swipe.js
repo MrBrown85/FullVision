@@ -111,7 +111,7 @@
     var rf = G.frameOf(root, rr, { left: 0, top: 0 });
     var vf = G.frameOf(sv, vr, rr);
     // At the top of its page, as it opens: under the header, wherever this page is scrolled to.
-    G.place(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
+    G.setAt(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
     vf.appendChild(main);
     rf.appendChild(vf);
     st.appendChild(rf);

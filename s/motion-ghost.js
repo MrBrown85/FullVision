@@ -40,16 +40,17 @@ window.StudentGhost = (function () {
 
   /** @param {HTMLElement} el @param {{ left: number, top: number, width: number, height?: number }} r
    * @param {{ left: number, top: number }} pr */
-  function place(el, r, pr) {
-    var st = el.style;
-    st.position = 'absolute';
-    st.left = r.left - pr.left + 'px';
-    st.top = r.top - pr.top + 'px';
-    st.width = r.width + 'px';
-    st.height = r.height == null ? 'auto' : r.height + 'px';
-    st.margin = '0';
-    st.transform = 'none';
-    st.animation = 'none';
+  function setAt(el, r, pr) {
+    Object.assign(el.style, {
+      position: 'absolute',
+      left: r.left - pr.left + 'px',
+      top: r.top - pr.top + 'px',
+      width: r.width + 'px',
+      height: r.height == null ? 'auto' : r.height + 'px',
+      margin: '0',
+      transform: 'none',
+      animation: 'none',
+    });
   }
 
   /** An ancestor's copy: its classes (for the page's selectors and container queries), nothing painted.
@@ -57,7 +58,7 @@ window.StudentGhost = (function () {
    * @param {{ left: number, top: number }} pr */
   function frameOf(a, r, pr) {
     var c = /** @type {HTMLElement} */ (a.cloneNode(false));
-    place(c, r, pr);
+    setAt(c, r, pr);
     c.style.cssText += ';background:transparent;border:0;box-shadow:none;overflow:visible;min-height:0;max-width:none';
     return c;
   }
@@ -104,7 +105,7 @@ window.StudentGhost = (function () {
     });
     parts.forEach(function (p) {
       var c = /** @type {HTMLElement} */ (p.cloneNode(true));
-      place(c, p.getBoundingClientRect(), pr);
+      setAt(c, p.getBoundingClientRect(), pr);
       if (fill && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(p).backgroundColor))
         c.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
       holder.appendChild(c);
@@ -127,7 +128,7 @@ window.StudentGhost = (function () {
 
   return {
     ensureHost: ensureHost,
-    place: place,
+    setAt: setAt,
     frameOf: frameOf,
     stage: stage,
     ghostOf: ghostOf,
