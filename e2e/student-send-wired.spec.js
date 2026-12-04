@@ -62,23 +62,23 @@ test('a real card sends a photo, sees it Sent from its own pages, and unsends it
   // Due in four days: on Coming Up.
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await fair.getByRole('button', { name: 'Hand In My Work' }).click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-  await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hand It In' }).click();
+  await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await fits(page);
   // The page and its thumbnail, each typed as a JPEG, read and checked by the route, handed in.
   expect(uploads).toEqual(['image/jpeg', 'image/jpeg']);
   expect([...fn.world.subs.values()].map(s => [s.state, s.files.length])).toEqual([['sent', 1]]);
 
-  await page.getByRole('button', { name: 'Back to My Work' }).click();
+  await page.getByRole('button', { name: 'Back to Assignments' }).click();
   // Sent: off Assignments, the first row of My Learning's Your Work; its card opens from there.
   await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
   await page.getByRole('button', { name: /^My Learning/ }).click();
   const row = page.locator('.sp-ml-work .sp-ml-row').first();
   await expect(row).toContainText('Science Fair Proposal');
   await expect(row.locator('.sp-row-sub')).toHaveText(
-    /^Sent \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+    /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
   );
   await row.click();
   await expect(page.getByText('Your teacher hasn’t started grading it. You can still change it.')).toBeVisible();

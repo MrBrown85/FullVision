@@ -11,7 +11,8 @@ import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js'
 
    - A piece with every tick at its default, and a read with no `takes`, draw every screen exactly as the
      released page does (e2e/fixtures/send-released/, taken from origin/production by
-     scripts/capture-send-released.mjs).
+     scripts/capture-send-released.mjs). Edited by hand on Dec 4 2026 for Check and Hand In: no It's in …
+     buttons (the Help button is in the header), Hand It In with its upload icon, Hand In Just the File.
    - Each combination of ticks: the ways in, their order, the filled one, what Choose a File takes, the line.
    - Record Here from the tick at once, the list asked again when it fails, and a line that says so.
    - The Word flow follows Text Editor; a page says where it came from (photo, pdf, word), end to end.
@@ -243,7 +244,7 @@ test.describe('a real card', () => {
     const { posts } = await withTicks(page, 'photos_files', ALL);
     await chooser(page).setInputFiles([PHOTO, PDF]);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(2);
-    await page.getByRole('button', { name: /^Send 2 Photos$/ }).click();
+    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
     await expect
       .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
       .toEqual([['photo', 'pdf']]);
@@ -257,8 +258,8 @@ test.describe('a real card', () => {
     await expect(page.getByRole('heading', { name: 'Check Your Writing' })).toBeVisible();
     await expect(page.getByText('Your teacher also gets mac-word-letter.docx.')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Picture 1' })).toBeVisible();
-    await page.getByRole('button', { name: /^Send My Writing and 1 Photo$/ }).click();
-    await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     expect(fn.state.writingSends.map(s => s.pages.map(pg => pg.from))).toEqual([['word']]);
   });
 
@@ -270,7 +271,7 @@ test.describe('a real card', () => {
     await expect(page.locator('.sp-wd-cant')).toBeVisible();
     await page.locator('.sp-wd-cant input[data-from="word"]').setInputFiles(PDF);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-    await page.getByRole('button', { name: /^Send 1 Photo$/ }).click();
+    await page.getByRole('button', { name: 'Hand It In', exact: true }).click();
     await expect.poll(() => [...fn.world.subs.values()].map(s => s.from)).toEqual([['word']]);
   });
 
@@ -298,7 +299,7 @@ test.describe('a real card', () => {
     await page.getByLabel('Note for Your Teacher').fill('My first try.');
     // The teacher turns Photos off now.
     fn.world.assessments[WORK.fair].takes = only({ files: true, writing: true });
-    await page.getByRole('button', { name: 'Send 2 Photos' }).click();
+    await page.getByRole('button', { name: 'Hand It In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
       'Your teacher is not taking photos for this assignment. You can still send your other work.',
     );
@@ -307,11 +308,11 @@ test.describe('a real card', () => {
     ]);
     // Nothing is lost: the photo is held on the screen, under a line, and the note stays.
     await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Not sent, page 1' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Not handed in, page 1' })).toBeVisible();
     await expect(page.getByLabel('Note for Your Teacher')).toHaveValue('My first try.');
     // Send sends the rest: the PDF's page.
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+    await page.getByRole('button', { name: 'Hand It In' }).click();
     await expect
       .poll(() => posts.filter(p => p.body.route === 'send-start').map(p => p.body.pages.map(pg => pg.from)))
       .toEqual([['photo', 'pdf'], ['pdf']]);
@@ -337,7 +338,7 @@ test.describe('a real card', () => {
     await chooser(page).setInputFiles(PHOTO);
     await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
     fn.world.assessments[WORK.fair].takes = only({ photos: true });
-    await page.getByRole('button', { name: 'Send My Writing and 1 Photo' }).click();
+    await page.getByRole('button', { name: 'Hand It In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
       'Your teacher is not taking writing for this assignment. You can still send your other work.',
     );
@@ -348,7 +349,7 @@ test.describe('a real card', () => {
     ).toBeVisible();
     // Send names only what goes now, and sends it: the photo, with no writing.
     // (Its upload is not served here: the start is what this test reads.)
-    await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+    await page.getByRole('button', { name: 'Hand It In' }).click();
     await expect.poll(() => posts.filter(p => p.body.route === 'send-start').length).toBe(1);
     expect(fn.state.writingSends).toHaveLength(1);
   });
@@ -361,10 +362,10 @@ test.describe('a real card', () => {
       await withTicks(page, 'photos_files', photos ? ALL : only({ files: true }));
       await chooser(page).setInputFiles(photos ? PHOTO : PDF);
       await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
-      await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await expect(page.getByRole('heading', { name: 'Page 1 didn’t send' })).toBeVisible();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Page 1 Wasn’t Handed In' })).toBeVisible();
       await expect(page.getByText('Retake Page 1')).toHaveCount(photos ? 1 : 0);
-      await expect(page.getByRole('button', { name: 'Send Page 1 Again' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Hand In Page 1 Again' })).toBeVisible();
     });
   }
 
@@ -377,11 +378,11 @@ test.describe('a real card', () => {
       },
     });
     await chooser(page).setInputFiles(PHOTO);
-    await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+    await page.getByRole('button', { name: 'Hand It In' }).click();
     await expect(page.getByRole('alert')).toHaveText(
       'Your teacher changed how to send this assignment. Ask your teacher what to send.',
     );
-    await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
     expect(posts.filter(p => p.body.route === 'send-start')).toHaveLength(1);
   });
 
@@ -410,13 +411,13 @@ test.describe('a real card', () => {
         const { fn } = await withTicks(page, 'photos_files', { ...ALL, link: true }, wide ? { css: WIDE } : {});
         await chooser(page).setInputFiles(PHOTO);
         fn.world.assessments[WORK.fair].takes = only({ files: true, link: true });
-        await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+        await page.getByRole('button', { name: 'Hand It In' }).click();
         // Every page held, and nothing else can go from here: the line says what to do, and Send cannot be pressed.
         await expect(page.getByText('1 photo will not be sent.', { exact: true })).toBeVisible();
         await expect(page.getByRole('alert')).toHaveText(
           'Your teacher is not taking photos or writing for this assignment. Choose another way to send it below.',
         );
-        await expect(page.getByRole('button', { name: 'Send 0 Photos' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Hand It In' })).toBeDisabled();
         await fits(page);
         if (SHOTS) {
           await page.screenshot({ path: `${SHOTS}/phone-held-${scheme}${wide ? '-wide' : ''}.png`, fullPage: true });

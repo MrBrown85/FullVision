@@ -1,6 +1,6 @@
 // @ts-check
 /* send-word-from.js — Your Work Is in Google Docs, Word or Pages (artboard 66 of the board's row "Word Files Become
-   Writing"; docs/plans/word-files-plan.md): the sheet It's in Google Docs and It's in Word open on Check and Send.
+   Writing"; docs/plans/word-files-plan.md): the sheet the Help button opens on Check and Hand In ("Where Is Your Work?"; Colin, Dec 4 2026).
    Copy and paste into Write It Here comes first; then how to send it as a Word file. The steps are for the device
    in use (a finger or a mouse). They are drafts: Colin's review asks for each to be checked on a real iPhone, iPad
    and computer before they ship. s/send-word-view.js draws it; every text is escaped. */
@@ -97,7 +97,7 @@ window.SendWordFrom = (function () {
       '<div class="sp-wd-sheet-back" data-act="word-from-close" aria-hidden="true"></div>' +
       '<section class="sp-wd-sheet" role="dialog" aria-modal="true" aria-labelledby="sp-wd-from-title">' +
       '<div class="sp-wd-sheet-head"><h2 class="sp-wd-sheet-title" id="sp-wd-from-title" tabindex="-1">' +
-      esc(f.title) +
+      'Where Is Your Work?' +
       '</h2><button type="button" class="sp-wd-close" data-act="word-from-close" aria-label="Close">' +
       icon(X, 14) +
       '</button></div><div class="sp-wd-tabs" role="tablist">' +
@@ -120,7 +120,7 @@ window.SendWordFrom = (function () {
       '<button type="button" class="sp-btn sp-btn-primary sp-wd-paste" data-act="word-paste">' +
       icon(CLIP) +
       '<span>Paste It Here</span></button></div>' +
-      '<div class="sp-wd-way"><h3 class="sp-wd-way-title">Or Send It as a Word File</h3>' +
+      '<div class="sp-wd-way"><h3 class="sp-wd-way-title">Or Hand It In as a Word File</h3>' +
       steps(f.file) +
       '</div></section>'
     );

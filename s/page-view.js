@@ -366,9 +366,9 @@ window.StudentPageView = (function () {
     if (isNaN(t.getTime()) || String(at).length <= 10) return fmtDate(at, DAY);
     return fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
   }
-  // "Sent Nov 12, 3:41 p.m." (My Learning's row).
+  // "Handed In Nov 12, 3:41 p.m." (My Learning's row).
   function sentAt(at) {
-    return at ? 'Sent ' + handedAt(at) : 'Sent';
+    return at ? 'Handed In ' + handedAt(at) : 'Handed In';
   }
 
   /* Where a piece stands, as the band across the top of its card says it
@@ -1824,7 +1824,7 @@ window.StudentPageView = (function () {
       var sent = (p.send && p.send.sent) || {};
       var at = sent.at || (p.group && p.group.sentAt) || '';
       sub = [sentAt(at), 'waiting for feedback'].join(SEP);
-      chip = '<span class="sp-level sp-lv-0">Sent</span>';
+      chip = '<span class="sp-level sp-lv-0">Handed In</span>';
       act = 'open-piece';
     } else if (p.kind === 'missing') {
       sub = [p.dueDate ? 'Due ' + fmtDate(p.dueDate, DAY) : '', zero ? 'counts as 0 until it’s in' : '']

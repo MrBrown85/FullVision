@@ -48,12 +48,12 @@ for (const [where, device] of [
       await page.getByRole('button', { name: 'Coming Up 1' }).click();
       if (tag === 'chromebook') await page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
       await fair.getByRole('button', { name: 'Hand In My Work' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await fits(page);
       await named(page);
       await shot(page, tag + '-s5f2-check-empty');
       await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
       const img = page.getByRole('img', { name: 'Photo of page 1' });
       await expect(img).toBeVisible();
       expect(await img.evaluate(el => el.src.startsWith('blob:') && el.naturalWidth > 0)).toBe(true);
@@ -61,10 +61,10 @@ for (const [where, device] of [
       await fits(page);
       await contrast(page);
       await shot(page, tag + '-s5f2-check-and-send');
-      await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await shot(page, tag + '-s5f2-sent');
-      await page.getByRole('button', { name: 'Back to My Work' }).click();
+      await page.getByRole('button', { name: 'Back to Assignments' }).click();
       // Handed in, it stays on Coming Up as its Handed In card, not counted (docs/decisions/2026-12-04-handed-in-stays.md).
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
       await expect(fair).toHaveClass(/sp-piece-handed/);
@@ -76,9 +76,9 @@ for (const [where, device] of [
       const row = page.locator('.sp-ml-work .sp-ml-row').first();
       await expect(row).toContainText('Science Fair Proposal');
       await expect(row.locator('.sp-row-sub')).toHaveText(
-        /^Sent \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+        /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
       );
-      await expect(row.locator('.sp-level')).toHaveText('Sent');
+      await expect(row.locator('.sp-level')).toHaveText('Handed In');
       await row.click();
       await expect(page.getByRole('heading', { name: 'Science Fair Proposal' })).toBeVisible();
       await expect(page.getByText('Your teacher hasn’t started grading it. You can still change it.')).toBeVisible();
@@ -114,7 +114,7 @@ test.describe('on a phone, late and closed', () => {
     await expect(page.locator('.sp-send-late-panel .sp-send-due')).toBeVisible();
     await expect(page.getByText('marked Late')).toHaveCount(0);
     await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-    await expect(page.getByRole('button', { name: 'Send Late' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Hand It In Late' })).toBeEnabled();
     await shot(page, 'phone-s5f2-sending-late');
     await page.getByRole('button', { name: 'Back' }).click();
     await page.locator('.sp-piece', { hasText: 'Immune System Quick Check' }).scrollIntoViewIfNeeded();
@@ -139,16 +139,16 @@ test.describe('on a Chromebook, a PDF', () => {
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
       .getByRole('button', { name: 'Hand In My Work' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     await page
       .locator('input.sp-send-input:not([capture])')
       .setInputFiles({ name: 'work.jpg', mimeType: 'image/jpeg', buffer: readFileSync(PHOTO) });
-    await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
     expect(pdfjs).toEqual([]);
     await page
       .locator('input.sp-send-input')
       .setInputFiles({ name: 'two.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pagesPdf(2)) });
-    await expect(page.getByRole('button', { name: 'Send 3 Photos' })).toBeEnabled({ timeout: 20000 });
+    await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled({ timeout: 20000 });
     expect(pdfjs.length).toBeGreaterThan(0);
     await page
       .locator('input.sp-send-input')

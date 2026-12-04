@@ -263,7 +263,7 @@ describe('a revision asked for (S11-W1)', () => {
     const page = await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
     await sendOne(page, 'revise-open', WORK.lab, 'I added the magnification.');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
 
     const [start] = bodyOf(page, 'revise-start');
     expect(start).toEqual({
@@ -305,7 +305,7 @@ describe('a revision asked for (S11-W1)', () => {
     expect(page.root().querySelector(piece(WORK.lab)).classList.contains('sp-piece-handed')).toBe(true);
     await page.click('.sp-tabs-bottom [data-tab="learning"]');
     expect(page.root().querySelector(row(WORK.lab)).getAttribute('data-act')).toBe('open-piece');
-    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Sent \S+ \d+, .+ · waiting for feedback$/);
+    expect(text(page, row(WORK.lab) + ' .sp-row-sub')).toMatch(/^Handed In \S+ \d+, .+ · waiting for feedback$/);
     await page.click(row(WORK.lab));
     expect(page.root().querySelector('.sp-ml-card-open ' + piece(WORK.lab))).toBeTruthy();
     expect(
@@ -344,7 +344,7 @@ describe('a revision asked for (S11-W1)', () => {
     dev.fn.state.refuse = null;
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const [first, second] = bodyOf(page, 'revise-start');
     expect(second.request_id).not.toBe(first.request_id);
   });
@@ -430,7 +430,7 @@ describe('group work (S12-W1)', () => {
 
     dev.fn.state.groupWork = group(WORK.fair, { pages: 2, you_sent: true });
     await sendOne(page, 'send-open', WORK.fair);
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(page, 'send-start')).toHaveLength(1);
     expect(bodyOf(page, 'group-work')).toHaveLength(2);
     await page.click('[data-act="send-done"]');

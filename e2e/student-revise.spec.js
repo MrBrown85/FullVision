@@ -60,22 +60,22 @@ for (const [where, device] of [
       await shot(page, tag + '-s11f2-needs-revision');
 
       await lab.getByRole('button', { name: 'Hand In My Revision' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-      await expect(page.getByRole('button', { name: 'Send 1 Photo' })).toBeEnabled();
+      await expect(page.getByRole('button', { name: 'Hand It In' })).toBeEnabled();
       await page.getByLabel('Note for Your Teacher').fill('I wrote 400x beside each drawing.');
-      await page.getByRole('button', { name: 'Send 1 Photo' }).click();
-      await expect(page.getByRole('heading', { name: 'Sent to Your Teacher' })).toBeVisible();
-      await page.getByRole('button', { name: 'Back to My Work' }).click();
+      await page.getByRole('button', { name: 'Hand It In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back to Assignments' }).click();
       // The revision sent leaves To Do and is the first row of My Learning's Your Work.
       await expect(page.getByRole('button', { name: 'To Do 3' })).toBeVisible();
       await page.getByRole('button', { name: /^My Learning/ }).click();
       const row = page.locator('.sp-ml-work .sp-ml-row').first();
       await expect(row).toContainText('Cell Microscope Lab');
       await expect(row.locator('.sp-row-sub')).toHaveText(
-        /^Sent \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+        /^Handed In \w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
       );
-      await expect(row.locator('.sp-level')).toHaveText('Sent');
+      await expect(row.locator('.sp-level')).toHaveText('Handed In');
       await row.click();
       const sent = page.locator('.sp-deck .sp-piece', { hasText: 'Cell Microscope Lab' });
       await expect(sent.getByText('Your teacher hasn’t started grading it. You can still change it.')).toBeVisible();

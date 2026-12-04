@@ -193,7 +193,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(text(page, '[data-segment="upcoming"]')).toBe('Coming Up 1');
 
     await sendFair(page, 2, 'Page 2 has my answers.');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const [start] = bodyOf(page, 'send-start');
     expect(start).toEqual({
       route: 'send-start',
@@ -262,9 +262,9 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(first.getAttribute('data-piece')).toBe(WORK.fair);
     expect(first.getAttribute('data-act')).toBe('open-piece');
     expect(words(first.querySelector('.sp-row-sub'))).toMatch(
-      /^Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
     );
-    expect(words(first.querySelector('.sp-level'))).toBe('Sent');
+    expect(words(first.querySelector('.sp-level'))).toBe('Handed In');
     await openSent(page, WORK.fair);
     const thumbs = [...page.root().querySelectorAll(piece(WORK.fair) + ' .sp-send-thumb')];
     expect(thumbs.map(img => img.getAttribute('src'))).toEqual([
@@ -302,7 +302,7 @@ describe('a real send: start, each file to its link, finish', () => {
     };
     await sendFair(page, 7);
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     // Three pages' photos and thumbnails in flight at once (was one file at a time); every file once.
     expect(most).toBe(6);
     expect(puts(page)).toHaveLength(14);
@@ -314,12 +314,12 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(dev.kept.rows.size).toBe(0);
   });
 
-  it('One Page Didn’t Send: Send Page 2 Again asks the same send for fresh links and sends only that page', async () => {
+  it('One Page Didn’t Send: Hand In Page 2 Again asks the same send for fresh links and sends only that page', async () => {
     const dev = school();
     const page = await signIn(dev);
     dev.upload = (url, n) => (n === 3 ? 403 : null); // page 2's photo
     await sendFair(page, 2);
-    expect(text(page, '#sp-send-title')).toBe('Page 2 didn’t send');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Wasn’t Handed In');
     expect(text(page, '.sp-send-line')).toMatch(
       /^Page 1 is sent\. Page 2 is still on this phone\. Finish by \d+:\d\d, or you’ll need to send both pages again\./,
     );
@@ -327,7 +327,7 @@ describe('a real send: start, each file to its link, finish', () => {
     expect(dev.kept.rows.size).toBe(2);
 
     await page.click('[data-act="send-again"]');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     const starts = bodyOf(page, 'send-start');
     expect(starts).toHaveLength(2);
     expect(starts[1].request_id).toBe(starts[0].request_id);
@@ -382,7 +382,7 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.answer = body => (body.route === route ? said : null);
     await sendFair(page, 1);
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(text(page, '.sp-send-msg[role="alert"]')).toBe(line);
     // A refusal that a retry won't change lets the device's copy go; the photos stay on screen.
     expect(dev.kept.rows.size).toBe(kept);
@@ -394,13 +394,13 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.answer = body => (body.route === 'send-finish' ? { ok: false, error: 'expired' } : null);
     await sendFair(page, 1);
-    expect(text(page, '#sp-send-title')).toBe('Not sent');
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In');
     expect(text(page, '.sp-send-line')).toBe(
       'This send took too long and was stopped. Your photos are still on this phone. Send them again.',
     );
     dev.answer = body => (body.route === 'send-start' ? { ok: false, error: 'network' } : null);
     await page.click('[data-act="send-restart"]');
-    expect(text(page, '#sp-send-title')).toBe('Not sent yet');
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In Yet');
     const starts = bodyOf(page, 'send-start');
     expect(starts[1].request_id).not.toBe(starts[0].request_id);
   });
@@ -414,14 +414,14 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.answer = body => (body.route === 'send-start' ? said : null);
     await sendFair(page, 1);
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(dev.kept.rows.size).toBe(1);
     await page.T.sendFiles([{}], -1);
     await page.settle();
     page.type('#sp-send-note', 'Two pages now.');
     dev.answer = body => (body.route === 'send-start' ? { ok: false, error: 'network' } : null);
     await page.click('[data-act="send-go"]');
-    expect(text(page, '#sp-send-title')).toBe('Not sent yet');
+    expect(text(page, '#sp-send-title')).toBe('Not Handed In Yet');
     expect(dev.kept.rows.size).toBe(2);
     expect([...dev.kept.rows.values()].map(r => r.meta.note)).toEqual(['Two pages now.', 'Two pages now.']);
   });
@@ -450,7 +450,7 @@ describe('a send survives a reload, within its two hours', () => {
     const first = await signIn(dev);
     dev.answer = body => (body.route === 'send-start' ? { ok: false, error: 'network' } : null);
     await sendFair(first, 2, 'For Thursday.');
-    expect(text(first, '#sp-send-title')).toBe('Not sent yet');
+    expect(text(first, '#sp-send-title')).toBe('Not Handed In Yet');
     expect(text(first, '.sp-send-line')).toBe(
       'Your 2 photos are saved on this phone. They’ll send when you’re back online.',
     );
@@ -485,7 +485,7 @@ describe('a send survives a reload, within its two hours', () => {
     ]);
     expect(seen.filter(r => r === 'group-work')).toHaveLength(1);
     expect(seen.indexOf('group-work')).toBeGreaterThan(seen.indexOf('feedback'));
-    expect(text(again, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(again, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(again, 'send-start')[0]).toMatchObject({ request_id: request, note: 'For Thursday.' });
     expect([...dev.fn.world.subs.values()].map(s => [s.state, s.files.length, s.note])).toEqual([
       ['sent', 2, 'For Thursday.'],
@@ -493,12 +493,12 @@ describe('a send survives a reload, within its two hours', () => {
     expect(dev.kept.rows.size).toBe(0);
   });
 
-  it('past the two hours: the page opened again says the send stopped, and Send Again starts a new one', async () => {
+  it('past the two hours: the page opened again says the send stopped, and Hand It In Again starts a new one', async () => {
     const dev = school();
     const first = await signIn(dev);
     dev.upload = () => 'network';
     await sendFair(first, 1);
-    expect(text(first, '#sp-send-title')).toBe('Page 1 didn’t send');
+    expect(text(first, '#sp-send-title')).toBe('Page 1 Wasn’t Handed In');
     const request = bodyOf(first, 'send-start')[0].request_id;
     expect([...dev.kept.rows.values()][0].meta.finish_by).toBeGreaterThan(0);
 
@@ -506,7 +506,7 @@ describe('a send survives a reload, within its two hours', () => {
     const finishBy = [...dev.kept.rows.values()][0].meta.finish_by;
     dev.clock = () => finishBy + 60 * 1000;
     const again = await dev.open('');
-    expect(text(again, '#sp-send-title')).toBe('Not sent');
+    expect(text(again, '#sp-send-title')).toBe('Not Handed In');
     // The draft Check and Send asks for runs beside `feedback`'s chain, so it is held apart from the order.
     expect(apart(routes(again).filter(r => r !== 'writing'))).toEqual([
       'page',
@@ -520,7 +520,7 @@ describe('a send survives a reload, within its two hours', () => {
     ]);
     expect(routes(again).filter(r => r === 'writing')).toHaveLength(1);
     await again.click('[data-act="send-restart"]');
-    expect(text(again, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(again, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(again, 'send-start')[0].request_id).not.toBe(request);
     void HOLD;
   });
@@ -547,11 +547,11 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
 
     await page.click(piece(WORK.fair) + ' [data-act="send-replace"]');
     await page.click('[data-act="send-ask-yes"]');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     await page.T.sendFiles([{}], -1);
     await page.settle();
     await page.click('[data-act="send-go"]');
-    expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
     expect(bodyOf(page, 'replace')).toHaveLength(1);
     expect([...dev.fn.world.subs.values()].map(s => [s.state, s.files.length])).toEqual([['sent', 1]]);
     // Back to the card it was replaced from, on My Learning.
@@ -623,7 +623,7 @@ describe('Unsend and Replace, and the teacher’s pages', () => {
       'Your photos go before the 2 pages your teacher added.',
     );
     await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
-    expect(text(page, '#sp-send-title')).toBe('Check and Send');
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
     expect(page.T.state().send.room).toBe(28);
   });
 });

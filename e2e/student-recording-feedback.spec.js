@@ -453,7 +453,7 @@ test('Your Recording, past its due date, says Was due and offers Send What I Hav
   await rc(page).getByRole('button', { name: 'Record Another Part' }).click();
   await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
   await expect(page.locator('.sp-send-late-panel')).toHaveText(/^Was due \w{3}, \w{3} \d+$/);
-  await expect(page.getByRole('button', { name: 'Send Late' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hand It In Late' })).toHaveCount(0);
   await fits(page);
   await named(page);
   await page.getByRole('button', { name: 'Send What I Have' }).click();

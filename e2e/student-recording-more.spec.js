@@ -519,7 +519,7 @@ test.describe('the flag, and the send screen as it was', () => {
       .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
       .getByRole('button', { name: 'Hand In My Work' })
       .click();
-    await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
     const accept = await page.locator('input.sp-send-input[multiple]').first().getAttribute('accept');
     expect(accept).not.toContain('audio');
     await expect(page.locator('[data-rec-file], .sp-rec-pick, .sp-rec-choose')).toHaveCount(0);

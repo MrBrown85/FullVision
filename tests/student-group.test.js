@@ -63,9 +63,9 @@ describe('S12-F1: the group card', () => {
     await page.click('[data-tab="learning"]');
     expect(row(page).getAttribute('data-act')).toBe('open-piece');
     expect(words(row(page).querySelector('.sp-row-sub'))).toMatch(
-      /^Sent \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
+      /^Handed In \S+ \d+, \d{1,2}:\d\d [ap]\.m\. · waiting for feedback$/,
     );
-    expect(words(row(page).querySelector('.sp-level'))).toBe('Sent');
+    expect(words(row(page).querySelector('.sp-level'))).toBe('Handed In');
     // The first row of Your Work: work sent goes first.
     expect(q(page, '.sp-ml-work .sp-ml-row').getAttribute('data-piece')).toBe('demo-cell-model');
     await page.click('.sp-ml-row[data-piece="demo-cell-model"]');
@@ -105,7 +105,7 @@ describe('S12-F1: the group card', () => {
     );
     await openSentCard(page);
     await page.click('.sp-piece[data-piece="demo-cell-model"] [data-act="send-open"]');
-    expect(words(q(page, '#sp-send-title'))).toBe('Check and Send');
+    expect(words(q(page, '#sp-send-title'))).toBe('Check and Hand In');
     await page.T.sendFiles([{}], -1);
     await page.settle();
     await page.click('[data-act="send-go"]');

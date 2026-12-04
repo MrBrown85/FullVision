@@ -32,7 +32,7 @@ for (const [where, device] of [
       const row = page.locator('.sp-ml-work .sp-ml-row').first();
       await expect(row).toContainText('Cell Model Project');
       await expect(row.locator('.sp-row-sub')).toHaveText(
-        /^Sent \w{3} \d{1,2}(, \d{1,2}:\d\d [ap]\.m\.)? · waiting for feedback$/,
+        /^Handed In \w{3} \d{1,2}(, \d{1,2}:\d\d [ap]\.m\.)? · waiting for feedback$/,
       );
       await row.click();
       // Its card, on My Learning: on a phone with the way back; on a Chromebook beside My Learning's list.
@@ -49,7 +49,7 @@ for (const [where, device] of [
       await named(page);
       await contrast(page);
       await card.getByRole('button', { name: 'Add a Page' }).click();
-      await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
     });

@@ -379,7 +379,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     });
     const box = drawn(view);
     expect(rows(box)).toEqual([
-      ['Sent Today', 'Sent Nov 9 · waiting for feedback', 'Sent', 'open-piece'],
+      ['Sent Today', 'Handed In Nov 9 · waiting for feedback', 'Handed In', 'open-piece'],
       ['A Knight’s Tale', 'Due Oct 30 · counts as 0 until it’s in', 'Missing', 'open-piece'],
       ['The King', 'Returned Oct 21 · Late', a2.result.text, 'feedback'],
       ['Magna Carta', 'Updated Nov 2 · was C+', a1.result.text, 'feedback'],
@@ -414,7 +414,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     });
     const time = new Date('2026-11-09T19:41:00Z').toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
     expect(time).toMatch(/^\d{1,2}:41 [ap]\.m\.$/);
-    expect(rows(drawn(view))[0][1]).toBe('Sent Nov 9, ' + time + ' · waiting for feedback');
+    expect(rows(drawn(view))[0][1]).toBe('Handed In Nov 9, ' + time + ' · waiting for feedback');
   });
 
   it.each(['proficiency', 'letter', 'both'])('a %s class: the grade card, in the view’s own words', system => {
