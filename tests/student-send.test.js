@@ -473,7 +473,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     page.T.state().demoFail = n => n === 2;
     await page.click('[data-act="send-go"]');
     await page.settle();
-    expect(text(page, '#sp-send-title')).toBe('Page 2 Didn’t Hand In');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Wasn’t Handed In');
     expect(text(page, '.sp-send-line')).toBe(
       'Page 1 is sent. Page 2 is still on this phone. Finish by 11:40, or you’ll need to send both pages again. Your teacher sees your work once every page is sent.',
     );

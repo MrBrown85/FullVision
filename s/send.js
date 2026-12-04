@@ -1906,7 +1906,7 @@
       '<section class="sp-send-center">' +
       bigIcon('bad', WARN) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">' +
-      esc('Page ' + n + ' Didn’t Hand In') +
+      esc('Page ' + n + ' Wasn’t Handed In') +
       '</h1><p class="sp-send-line" role="alert">' +
       esc(line) +
       '</p>' +

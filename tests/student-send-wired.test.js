@@ -317,7 +317,7 @@ describe('a real send: start, each file to its link, finish', () => {
     const page = await signIn(dev);
     dev.upload = (url, n) => (n === 3 ? 403 : null); // page 2's photo
     await sendFair(page, 2);
-    expect(text(page, '#sp-send-title')).toBe('Page 2 Didn’t Hand In');
+    expect(text(page, '#sp-send-title')).toBe('Page 2 Wasn’t Handed In');
     expect(text(page, '.sp-send-line')).toMatch(
       /^Page 1 is sent\. Page 2 is still on this phone\. Finish by \d+:\d\d, or you’ll need to send both pages again\./,
     );
@@ -496,7 +496,7 @@ describe('a send survives a reload, within its two hours', () => {
     const first = await signIn(dev);
     dev.upload = () => 'network';
     await sendFair(first, 1);
-    expect(text(first, '#sp-send-title')).toBe('Page 1 Didn’t Hand In');
+    expect(text(first, '#sp-send-title')).toBe('Page 1 Wasn’t Handed In');
     const request = bodyOf(first, 'send-start')[0].request_id;
     expect([...dev.kept.rows.values()][0].meta.finish_by).toBeGreaterThan(0);
 

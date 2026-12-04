@@ -363,7 +363,7 @@ test.describe('a real card', () => {
       await chooser(page).setInputFiles(photos ? PHOTO : PDF);
       await expect(page.locator('.sp-send-page-img')).toHaveCount(1);
       await page.getByRole('button', { name: 'Hand It In' }).click();
-      await expect(page.getByRole('heading', { name: 'Page 1 Didn’t Hand In' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Page 1 Wasn’t Handed In' })).toBeVisible();
       await expect(page.getByText('Retake Page 1')).toHaveCount(photos ? 1 : 0);
       await expect(page.getByRole('button', { name: 'Hand In Page 1 Again' })).toBeVisible();
     });
