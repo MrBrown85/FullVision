@@ -137,7 +137,7 @@ test('Cancel during the count records nothing and goes back', async ({ page }) =
   await start(page).click();
   await expect(page.locator('#sp-rdy-n')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await page.waitForTimeout(3500);
   await expect(stop(page)).toHaveCount(0);
 });

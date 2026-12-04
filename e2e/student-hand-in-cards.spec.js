@@ -55,7 +55,7 @@ async function handIn(page) {
   if (await side.isVisible()) await side.click();
   await card(page, 'Science Fair Proposal').getByRole('button', { name: 'Hand In My Work' }).click();
   await page.locator('input.sp-send-input:not([capture])').setInputFiles(PHOTO);
-  await page.getByRole('button', { name: 'Send 1 Photo' }).click();
+  await page.getByRole('button', { name: 'Hand It In' }).click();
   await page.getByRole('button', { name: /^Back to/ }).click();
 }
 
