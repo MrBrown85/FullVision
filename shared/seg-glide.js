@@ -36,7 +36,7 @@ window.SegGlide = (function () {
     'sp-tab',
     'sp-segment',
   ];
-  var SKIP = '.sp-tabs-bottom';
+  const SKIP = '.sp-tabs-bottom';
   var BTN = KINDS.map(function (k) {
     return '.' + k;
   }).join(', ');
@@ -154,7 +154,7 @@ window.SegGlide = (function () {
   function _names(track) {
     return _buttons(track)
       .map(function (b) {
-        var id = b.getAttribute('data-val') || b.getAttribute('data-href');
+        const id = b.getAttribute('data-val') || b.getAttribute('data-href');
         return (id || b.getAttribute('data-tab') || b.getAttribute('data-segment') || b.textContent || '').trim();
       })
       .join('|');

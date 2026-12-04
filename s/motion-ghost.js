@@ -13,8 +13,8 @@
 window.StudentGhost = (function () {
   'use strict';
 
-  var host = /** @type {HTMLElement | null} */ (null);
-  var shadow = /** @type {ShadowRoot | null} */ (null);
+  let host = /** @type {HTMLElement | null} */ (null);
+  let shadow = /** @type {ShadowRoot | null} */ (null);
 
   // The host lives outside the page's root, so a draw never replaces it; its copies of the page's stylesheets
   // load once, with the page.
@@ -28,8 +28,8 @@ window.StudentGhost = (function () {
       shadow = host.attachShadow({ mode: 'closed' });
       document.body.insertBefore(host, document.body.firstChild);
     }
-    var sh = /** @type {ShadowRoot} */ (shadow);
-    var have = Array.prototype.map.call(sh.querySelectorAll('link'), function (/** @type {Element} */ l) {
+    let sh = /** @type {ShadowRoot} */ (shadow);
+    let have = Array.prototype.map.call(sh.querySelectorAll('link'), function (/** @type {Element} */ l) {
       return l.getAttribute('href');
     });
     document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
@@ -57,7 +57,7 @@ window.StudentGhost = (function () {
    * @param {Element} a @param {{ left: number, top: number, width: number, height?: number }} r
    * @param {{ left: number, top: number }} pr */
   function frameOf(a, r, pr) {
-    var c = /** @type {HTMLElement} */ (a.cloneNode(false));
+    let c = /** @type {HTMLElement} */ (a.cloneNode(false));
     setAt(c, r, pr);
     c.style.cssText += ';background:transparent;border:0;box-shadow:none;overflow:visible;min-height:0;max-width:none';
     return c;
@@ -66,9 +66,9 @@ window.StudentGhost = (function () {
   /** A part's copy keeps where its own boxes were scrolled to (a handout's pages on a card).
    * @param {Element} from @param {Element} to */
   function keepScroll(from, to) {
-    var a = from.querySelectorAll('*');
-    var b = to.querySelectorAll('*');
-    for (var i = 0; i < a.length && i < b.length; i++) {
+    let a = from.querySelectorAll('*');
+    let b = to.querySelectorAll('*');
+    for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].scrollLeft || a[i].scrollTop) {
         b[i].scrollLeft = a[i].scrollLeft;
         b[i].scrollTop = a[i].scrollTop;
@@ -78,7 +78,7 @@ window.StudentGhost = (function () {
 
   /** A stage over the whole window, empty, in the host. @param {boolean} opaque */
   function stage(opaque) {
-    var st = document.createElement('div');
+    let st = document.createElement('div');
     st.style.cssText = 'position:absolute;inset:0;';
     if (opaque) st.style.background = getComputedStyle(document.body).backgroundColor;
     /** @type {ShadowRoot} */ (shadow).appendChild(st);
@@ -91,20 +91,20 @@ window.StudentGhost = (function () {
    * @returns {HTMLElement | null} */
   function ghostOf(parts, opaque, root, fill) {
     if (!parts.length || !root || !ensureHost()) return null;
-    var chain = [];
-    for (var a = parts[0].parentElement; a && a !== root.parentElement; a = a.parentElement) chain.unshift(a);
-    var st = stage(opaque);
-    var holder = /** @type {HTMLElement} */ (st);
-    var pr = { left: 0, top: 0 };
+    let chain = [];
+    for (let a = parts[0].parentElement; a && a !== root.parentElement; a = a.parentElement) chain.unshift(a);
+    let st = stage(opaque);
+    let holder = /** @type {HTMLElement} */ (st);
+    let pr = { left: 0, top: 0 };
     chain.forEach(function (anc) {
-      var r = anc.getBoundingClientRect();
-      var c = frameOf(anc, r, pr);
+      let r = anc.getBoundingClientRect();
+      let c = frameOf(anc, r, pr);
       holder.appendChild(c);
       holder = c;
       pr = r;
     });
     parts.forEach(function (p) {
-      var c = /** @type {HTMLElement} */ (p.cloneNode(true));
+      let c = /** @type {HTMLElement} */ (p.cloneNode(true));
       setAt(c, p.getBoundingClientRect(), pr);
       if (fill && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(p).backgroundColor))
         c.style.backgroundColor = getComputedStyle(document.body).backgroundColor;

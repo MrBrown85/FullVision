@@ -21,15 +21,15 @@
 (function () {
   'use strict';
 
-  var M = window.StudentMotion;
-  var G = window.StudentGhost;
-  if (!M || !G || typeof document === 'undefined') return;
+  let M = window.StudentMotion;
+  let G = window.StudentGhost;
+  if (!M || !G) return;
 
-  var START = 8; // px before the direction is decided
-  var LINE = 0.2; // of the width: past it, the page goes on
-  var FLICK = 0.4; // px per ms: a flick goes on, however short
+  let START = 8; // px before the direction is decided
+  let LINE = 0.2; // of the width: past it, the page goes on
+  let FLICK = 0.4; // px per ms: a flick goes on, however short
   // Cleared in the copy of the page drawn beside: nothing open over it, no sheet.
-  var CLOSED = {
+  let CLOSED = {
     feedback: null,
     work: null,
     handout: null,
@@ -45,15 +45,15 @@
   };
 
   // Open over the list: no swipe (s/student.js, overList).
-  var OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
+  let OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
 
   /** @type {any} */
-  var d = null;
+  let d = null;
 
   /** @param {Element} el @param {Element} main */
   function sideways(el, main) {
-    for (var e = /** @type {Element | null} */ (el); e && e !== main; e = e.parentElement) {
-      var ox = getComputedStyle(e).overflowX;
+    for (let e = /** @type {Element | null} */ (el); e && e !== main; e = e.parentElement) {
+      let ox = getComputedStyle(e).overflowX;
       if ((ox === 'auto' || ox === 'scroll') && e.scrollWidth > e.clientWidth + 1) return true;
     }
     return false;
@@ -61,8 +61,8 @@
 
   /** The tab's page under the finger, when a swipe may start there. @param {PointerEvent} e */
   function pageUnder(e) {
-    var S = M.state();
-    var root = M.root();
+    let S = M.state();
+    let root = M.root();
     if (!S || !root || S.screen !== 'assignments' || e.pointerType === 'mouse' || !e.isPrimary) return null;
     if (S.settings || S.logout || S.handoutMenu || S.classHold || !M.motionOK()) return null;
     if (
@@ -71,9 +71,9 @@
       })
     )
       return null;
-    var bar = root.querySelector('.sp-tabs-bottom');
-    var main = root.querySelector('.sp-view > main');
-    var t = /** @type {Element} */ (e.target);
+    let bar = root.querySelector('.sp-tabs-bottom');
+    let main = root.querySelector('.sp-view > main');
+    let t = /** @type {Element} */ (e.target);
     if (!bar || !main || getComputedStyle(bar).display === 'none' || !main.contains(t)) return null;
     if (t.closest('input, textarea, select, [contenteditable], [draggable="true"]') || sideways(t, main)) return null;
     return { main: /** @type {HTMLElement} */ (main), bar: bar };
@@ -81,35 +81,36 @@
 
   /** The tab before and after the one on, by the bar. @param {Element} bar */
   function neighbours(bar) {
-    var ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (/** @type {Element} */ b) {
+    const ids = Array.from(bar.querySelectorAll('[data-act="tab"]'), function (b) {
       return b.getAttribute('data-tab') || '';
     });
-    var on = bar.querySelector('[aria-current="page"]');
-    var at = on ? ids.indexOf(on.getAttribute('data-tab') || '') : -1;
+    let on = bar.querySelector('[aria-current="page"]');
+    let at = on ? ids.indexOf(on.getAttribute('data-tab') || '') : -1;
     return at < 0 ? null : { prev: ids[at - 1] || '', next: ids[at + 1] || '' };
   }
 
   /** The page of tab `id` beside the one on (side -1 left, 1 right), in the ghost. */
   function besideOf(/** @type {HTMLElement} */ st, /** @type {string} */ id, /** @type {number} */ side) {
-    var S = M.state();
-    if (!id || typeof StudentPageView === 'undefined' || typeof StudentPage.viewOf !== 'function') return;
-    var ui = Object.assign({}, S, CLOSED, { tab: id });
-    var view = StudentPage.viewOf(ui);
+    let S = M.state();
+    let SP = /** @type {any} */ (window.StudentPage);
+    let PV = window.StudentPageView;
+    if (!id || !PV || !SP || typeof SP.viewOf !== 'function') return;
+    let ui = Object.assign({}, S, CLOSED, { tab: id });
+    let view = SP.viewOf(ui);
     if (!view) return;
-    var box = document.createElement('div');
-    // html-safe: page-view.js's own page, every name through esc; drawn only into the ghost, which nothing can tap.
-    box.innerHTML = StudentPageView.html(view, ui);
-    var sv = box.querySelector('.sp-view');
-    var main = sv && sv.querySelector(':scope > main');
-    var root = /** @type {HTMLElement} */ (M.root());
-    var realView = root.querySelector('.sp-view');
-    var realMain = realView && realView.querySelector(':scope > main');
+    // page-view.js's own page, every name through esc, read into a document of its own (nothing in it runs) and
+    // drawn only into the ghost, which nothing can tap.
+    let sv = new DOMParser().parseFromString(PV.html(view, ui), 'text/html').querySelector('.sp-view');
+    let main = sv && sv.querySelector(':scope > main');
+    let root = /** @type {HTMLElement} */ (M.root());
+    let realView = root.querySelector('.sp-view');
+    let realMain = realView && realView.querySelector(':scope > main');
     if (!sv || !main || !realView || !realMain) return;
-    var rr = root.getBoundingClientRect();
-    var vr = realView.getBoundingClientRect();
-    var mr = realMain.getBoundingClientRect();
-    var rf = G.frameOf(root, rr, { left: 0, top: 0 });
-    var vf = G.frameOf(sv, vr, rr);
+    let rr = root.getBoundingClientRect();
+    let vr = realView.getBoundingClientRect();
+    let mr = realMain.getBoundingClientRect();
+    let rf = G.frameOf(root, rr, { left: 0, top: 0 });
+    let vf = G.frameOf(sv, vr, rr);
     // At the top of its page, as it opens: under the header, wherever this page is scrolled to.
     G.setAt(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
     vf.appendChild(main);
@@ -120,7 +121,7 @@
   /** @param {PointerEvent} e */
   function down(e) {
     if (d) return;
-    var at = pageUnder(e);
+    let at = pageUnder(e);
     if (!at) return;
     d = {
       id: e.pointerId,
@@ -137,7 +138,7 @@
 
   // Sideways first: the page and the ones beside it are taken.
   function begin() {
-    var n = neighbours(d.bar);
+    let n = neighbours(d.bar);
     if (!n || !G.ensureHost()) {
       d = null;
       return;
@@ -155,8 +156,8 @@
   /** @param {PointerEvent} e */
   function move(e) {
     if (!d || e.pointerId !== d.id) return;
-    var dx = e.clientX - d.x;
-    var dy = e.clientY - d.y;
+    let dx = e.clientX - d.x;
+    let dy = e.clientY - d.y;
     if (!d.on) {
       if (Math.abs(dy) > START && Math.abs(dy) >= Math.abs(dx)) d = null;
       else if (Math.abs(dx) > START) begin();
@@ -164,11 +165,11 @@
     }
     // The first and last tabs stop at their edge.
     if ((dx > 0 && !d.n.prev) || (dx < 0 && !d.n.next)) dx = 0;
-    var dt = e.timeStamp - d.t;
+    let dt = e.timeStamp - d.t;
     if (dt > 0) d.v = (dx - d.dx) / dt;
     d.t = e.timeStamp;
     d.dx = dx;
-    var tx = 'translateX(' + dx + 'px)';
+    let tx = 'translateX(' + dx + 'px)';
     d.main.style.transform = tx;
     d.stage.style.transform = tx;
   }
@@ -176,10 +177,10 @@
   /** @param {PointerEvent} e */
   function up(e) {
     if (!d || e.pointerId !== d.id) return;
-    var g = d;
+    let g = d;
     d = null;
     if (!g.on) return;
-    var go =
+    let go =
       e.type === 'pointerup'
         ? g.dx < -g.w * LINE || g.v < -FLICK
           ? g.n.next
@@ -188,7 +189,7 @@
             : ''
         : '';
     if (go && (go === g.n.next) !== g.dx < 0) go = '';
-    var btn = go ? g.bar.querySelector('[data-act="tab"][data-tab="' + go + '"]') : null;
+    let btn = go ? g.bar.querySelector('[data-act="tab"][data-tab="' + go + '"]') : null;
     if (btn) {
       g.main.style.transform = '';
       g.stage.remove();
@@ -205,11 +206,11 @@
   // Short of the line: the page slides back to where it was, and the pages beside it with it.
   function back(/** @type {any} */ g) {
     g.main.style.transform = '';
-    var frames = [{ transform: 'translateX(' + g.dx + 'px)' }, { transform: 'none' }];
-    var opts = { duration: Math.round(80 + (M.TAB_MS - 80) * Math.min(Math.abs(g.dx) / g.w, 1)), easing: M.EASE };
+    let frames = [{ transform: 'translateX(' + g.dx + 'px)' }, { transform: 'none' }];
+    let opts = { duration: Math.round(80 + (M.TAB_MS - 80) * Math.min(Math.abs(g.dx) / g.w, 1)), easing: M.EASE };
     g.main.animate(frames, opts);
-    var a = g.stage.animate(frames, opts);
-    var done = function () {
+    let a = g.stage.animate(frames, opts);
+    let done = function () {
       g.stage.remove();
       G.tidy();
     };
@@ -220,7 +221,7 @@
 
   // The lift after a swipe is not a tap on what was under the finger.
   function eatClick() {
-    var eat = function (/** @type {Event} */ ev) {
+    let eat = function (/** @type {Event} */ ev) {
       ev.stopPropagation();
       ev.preventDefault();
     };

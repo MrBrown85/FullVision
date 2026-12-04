@@ -32,29 +32,29 @@
 window.StudentMotion = (function () {
   'use strict';
 
-  var TAB_MS = 280;
-  var LAYER_MS = 220;
-  var SHEET_MS = 220;
-  var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease: no overshoot
-  var EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)'; // a screen leaving speeds up as it goes
+  let TAB_MS = 280;
+  let LAYER_MS = 220;
+  let SHEET_MS = 220;
+  let EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease: no overshoot
+  let EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)'; // a screen leaving speeds up as it goes
   // What is open over the list on the Assignments screen (s/student.js, overList), in the order it opens.
-  var OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
+  let OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
   // Card and sign-in screens: they change in place.
-  var STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
+  let STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
 
-  var S = /** @type {any} */ (null);
-  var root = /** @type {HTMLElement | null} */ (null);
+  let S = /** @type {any} */ (null);
+  let root = /** @type {HTMLElement | null} */ (null);
   /** @type {{ screen: string, layer: string, tab: string, segment: string, page: boolean } | null} */
-  var last = null;
+  let last = null;
   /** @type {string[]} */
-  var stack = [];
+  let stack = [];
   /** @type {any} */
-  var run = null;
+  let run = null;
   // A swipe let go past the line (s/motion-swipe.js): the slide goes on from where the finger left it.
-  var drag = { dx: 0 };
+  let drag = { dx: 0 };
   /** @type {string[]} */
-  var sheets = [];
-  var G = window.StudentGhost;
+  let sheets = [];
+  let G = window.StudentGhost;
 
   /** @returns {boolean} */
   function motionOK() {
@@ -70,8 +70,8 @@ window.StudentMotion = (function () {
 
   /** @param {any} s */
   function keyOf(s) {
-    var screen = String((s && s.screen) || '');
-    var over =
+    let screen = String((s && s.screen) || '');
+    let over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
             return !!s[k];
@@ -98,7 +98,7 @@ window.StudentMotion = (function () {
       return '';
     }
     if (a.layer !== b.layer) {
-      var at = stack.indexOf(b.layer);
+      let at = stack.indexOf(b.layer);
       if (at >= 0 || b.layer === 'assignments') {
         stack = at >= 0 ? stack.slice(0, at + 1) : ['assignments'];
         return 'back';
@@ -114,38 +114,39 @@ window.StudentMotion = (function () {
   /* ── The move ──────────────────────────────────────────────── */
 
   // The page's lit tab and the new one, by their places in the bar on screen.
+  /** @param {{ tab: string }} next */
   function tabTurn(next) {
-    var bars = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(root ? root.querySelectorAll('nav') : []));
-    var bar = bars.filter(function (b) {
+    let bars = /** @type {HTMLElement[]} */ (Array.prototype.slice.call(root ? root.querySelectorAll('nav') : []));
+    let bar = bars.filter(function (b) {
       return b.querySelector('[data-act="tab"]') && b.offsetParent !== null;
     })[0];
     if (!bar) return 0;
-    var ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (/** @type {Element} */ b) {
+    let ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (/** @type {Element} */ b) {
       return b.getAttribute('data-tab');
     });
-    var on = bar.querySelector('[data-act="tab"][aria-current="page"]');
-    var from = on ? ids.indexOf(on.getAttribute('data-tab')) : -1;
-    var to = ids.indexOf(next.tab);
+    let on = bar.querySelector('[data-act="tab"][aria-current="page"]');
+    let from = on ? ids.indexOf(on.getAttribute('data-tab')) : -1;
+    let to = ids.indexOf(next.tab);
     return from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1;
   }
 
   // The segment switch in `el`, or null: the row of two or more segment buttons.
   /** @param {ParentNode} el @returns {Element | null} */
   function segTrack(el) {
-    var b = el.querySelector('[data-act="segment"][aria-pressed]');
-    var t = b && b.parentElement;
+    let b = el.querySelector('[data-act="segment"][aria-pressed]');
+    let t = b && b.parentElement;
     return t && t.querySelectorAll(':scope > [data-act="segment"]').length > 1 ? t : null;
   }
 
   /** @param {any} next */
   function segTurn(next) {
-    var t = root && segTrack(root);
+    let t = root && segTrack(root);
     if (!t) return 0;
-    var btns = Array.prototype.slice.call(t.querySelectorAll(':scope > [data-act="segment"]'));
-    var from = btns.findIndex(function (/** @type {Element} */ b) {
+    let btns = Array.prototype.slice.call(t.querySelectorAll(':scope > [data-act="segment"]'));
+    let from = btns.findIndex(function (/** @type {Element} */ b) {
       return b.getAttribute('aria-pressed') === 'true';
     });
-    var to = btns.findIndex(function (/** @type {Element} */ b) {
+    let to = btns.findIndex(function (/** @type {Element} */ b) {
       return b.getAttribute('data-segment') === next.segment;
     });
     return from < 0 || to < 0 || from === to ? 0 : to > from ? 1 : -1;
@@ -155,12 +156,12 @@ window.StudentMotion = (function () {
   /** @param {string} kind @param {HTMLElement} r @returns {Element[]} */
   function partsOf(kind, r) {
     if (kind === 'tab') {
-      var main = r.querySelector('.sp-view > main');
+      let main = r.querySelector('.sp-view > main');
       return main ? [main] : [];
     }
     if (kind === 'segment') {
-      var parts = [];
-      for (var el = segTrack(r); el && el.nextElementSibling; el = el.nextElementSibling)
+      let parts = [];
+      for (let el = segTrack(r); el && el.nextElementSibling; el = el.nextElementSibling)
         parts.push(el.nextElementSibling);
       return parts;
     }
@@ -169,27 +170,27 @@ window.StudentMotion = (function () {
 
   // Before the draw: what is leaving, copied, while it is still on screen.
   function before() {
-    var next = keyOf(S);
-    var kind = kindOf(last, next);
+    let next = keyOf(S);
+    let kind = kindOf(last, next);
     last = next;
     if (!kind || !root || !motionOK()) return null;
-    var dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
+    let dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
     if (!dir) return null;
     end();
-    var st = G.ghostOf(partsOf(kind, root), kind === 'back', root);
+    let st = G.ghostOf(partsOf(kind, root), kind === 'back', root);
     return st ? { kind: kind, dir: dir, stage: st, dx: drag.dx } : null;
   }
 
   /** The moves for each kind: the copy leaving, and the copy of the new screen coming.
    * @param {any} m @param {number} w */
   function movesOf(m, w) {
-    var x = function (/** @type {number} */ v) {
+    let x = function (/** @type {number} */ v) {
       return { transform: 'translateX(' + v + 'px)' };
     };
     if (m.kind === 'open')
       return { z: '50', ms: LAYER_MS, ghost: [{ opacity: 1 }, { opacity: 0 }], come: [x(w), { transform: 'none' }] };
     if (m.kind === 'back') return { z: '50', ms: LAYER_MS, ease: EASE_IN, ghost: [x(0), x(w)], come: null };
-    var left = 1 - Math.min(Math.abs(m.dx) / w, 0.9);
+    let left = 1 - Math.min(Math.abs(m.dx) / w, 0.9);
     return {
       z: '1',
       ms: Math.round(TAB_MS * (m.dx ? Math.max(left, 0.4) : 1)),
@@ -200,34 +201,34 @@ window.StudentMotion = (function () {
 
   // The real new screen, already in its place and working, is not seen until the move ends (open-glide.js does the
   // same): what is seen coming is its copy. So nothing on the page moves under a finger or a measure.
-  var HIDE = [{ opacity: 0 }, { opacity: 0 }];
+  let HIDE = [{ opacity: 0 }, { opacity: 0 }];
 
   // After the draw: the copy leaving goes, the copy of the new screen comes.
   /** @param {any} m */
   function start(m) {
     drag.dx = 0;
-    var r = /** @type {HTMLElement} */ (root);
-    var parts = partsOf(m.kind, r);
-    var box = parts[0] ? parts[0].getBoundingClientRect() : null;
-    var wide = m.kind === 'open' || m.kind === 'back';
-    var w = wide ? window.innerWidth - (box ? Math.max(box.left, 0) : 0) : box ? box.width : 0;
-    var come = w && m.kind !== 'back' ? G.ghostOf(parts, false, r, m.kind === 'open') : null;
+    let r = /** @type {HTMLElement} */ (root);
+    let parts = partsOf(m.kind, r);
+    let box = parts[0] ? parts[0].getBoundingClientRect() : null;
+    let wide = m.kind === 'open' || m.kind === 'back';
+    let w = wide ? window.innerWidth - (box ? Math.max(box.left, 0) : 0) : box ? box.width : 0;
+    let come = w && m.kind !== 'back' ? G.ghostOf(parts, false, r, m.kind === 'open') : null;
     if (!w || (m.kind !== 'back' && !come)) {
       m.stage.remove();
       G.tidy();
       return;
     }
-    var mv = movesOf(m, w);
-    var opts = { duration: mv.ms, easing: mv.ease || EASE };
+    let mv = movesOf(m, w);
+    let opts = { duration: mv.ms, easing: mv.ease || EASE };
     run = { stage: m.stage, come: come, kind: m.kind, opts: opts, anims: [] };
     G.show(mv.z);
-    var lead = m.stage.animate(mv.ghost, opts);
+    let lead = m.stage.animate(mv.ghost, opts);
     run.lead = lead;
     if (come) run.anims.push(come.animate(mv.come, opts));
     hideParts(parts);
     follow(come);
-    var me = run;
-    var done = function () {
+    let me = run;
+    let done = function () {
       if (run === me) end();
     };
     lead.onfinish = done;
@@ -242,7 +243,7 @@ window.StudentMotion = (function () {
    * top after the draw). @param {HTMLElement | null} come */
   function follow(come) {
     if (!come) return;
-    var y0 = window.scrollY;
+    let y0 = window.scrollY;
     run.onScroll = function () {
       come.style.top = y0 - window.scrollY + 'px';
     };
@@ -252,9 +253,9 @@ window.StudentMotion = (function () {
   /** The new screen's real parts are unseen while the move plays (from the moment it is at). @param {Element[]} parts */
   function hideParts(parts) {
     if (!run.come) return;
-    var at = run.lead && typeof run.lead.currentTime === 'number' ? run.lead.currentTime : 0;
+    let at = run.lead && typeof run.lead.currentTime === 'number' ? run.lead.currentTime : 0;
     parts.forEach(function (p) {
-      var a = p.animate(HIDE, run.opts);
+      let a = p.animate(HIDE, run.opts);
       a.currentTime = at;
       run.anims.push(a);
     });
@@ -262,7 +263,7 @@ window.StudentMotion = (function () {
 
   // The move ends: the copies go, the page is as drawn.
   function end() {
-    var r = run;
+    let r = run;
     if (!r) return;
     run = null;
     r.anims.forEach(function (/** @type {Animation} */ a) {
@@ -285,15 +286,15 @@ window.StudentMotion = (function () {
 
   // A sheet just opened (a dialog along the bottom of the window): its copy rises over it, and its scrim fades in.
   function sheetsIn() {
-    var now = /** @type {HTMLElement[]} */ (
+    let now = /** @type {HTMLElement[]} */ (
       Array.prototype.slice.call(root ? root.querySelectorAll('[aria-modal="true"]') : [])
     );
-    var was = sheets;
+    let was = sheets;
     sheets = now.map(sheetName);
     if (!motionOK()) return;
     now.forEach(function (el) {
       if (was.indexOf(sheetName(el)) >= 0 || el.getAnimations().length) return;
-      var r = el.getBoundingClientRect();
+      let r = el.getBoundingClientRect();
       if (getComputedStyle(el).position !== 'fixed' || r.bottom < window.innerHeight - 2 || r.top <= 0) return;
       rise(el, window.innerHeight - r.top);
     });
@@ -301,15 +302,15 @@ window.StudentMotion = (function () {
 
   /** @param {HTMLElement} el @param {number} dy */
   function rise(el, dy) {
-    var copy = G.ghostOf([el], false, root);
+    let copy = G.ghostOf([el], false, root);
     if (!copy) return;
-    var opts = { duration: SHEET_MS, easing: EASE };
+    let opts = { duration: SHEET_MS, easing: EASE };
     G.show('50');
-    var hide = el.animate(HIDE, opts);
-    var a = copy.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], opts);
-    var back = el.previousElementSibling;
+    let hide = el.animate(HIDE, opts);
+    let a = copy.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], opts);
+    let back = el.previousElementSibling;
     if (back && getComputedStyle(back).position === 'fixed') back.animate([{ opacity: 0 }, { opacity: 1 }], opts);
-    var done = function () {
+    let done = function () {
       hide.cancel();
       copy.remove();
       G.tidy();
@@ -330,10 +331,10 @@ window.StudentMotion = (function () {
     else if (run && root) hideParts(partsOf(run.kind, root));
   }
 
-  if (typeof StudentPage !== 'undefined' && StudentPage.addScreens) {
-    var inner = StudentPage.paint;
+  if (window.StudentPage) {
+    let inner = StudentPage.paint;
     StudentPage.paint = function (/** @type {any} */ focusSel) {
-      var m = /** @type {any} */ (null);
+      let m = /** @type {any} */ (null);
       try {
         m = before();
       } catch (e) {
