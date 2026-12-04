@@ -1,0 +1,245 @@
+// @ts-check
+/* data-write-scores.js — Score and status saves: one score cell, one status, sent to the server. Moved from shared/data.js
+   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
+   loads right before data.js on every page that loads that. */
+
+/* Efficient single-score write — upserts one row to scores table + updates cache */
+/* `mod` is the level's + or − (1 or −1). Leaving it out means none, so
+   picking a level clears a + or − it had before. */
+/* The type a new score is saved with. It follows the assessment the way
+   calc.js buckets a score (getTagProficiency): work in a category counts
+   as summative; otherwise the assessment's own type, formative when it has
+   none. Desktop and phone both save through this, so a score saved on one
+   reads the same on the other and after a reload. */
+function scoreTypeFor(assessment) {
+  if (!assessment) return 'summative';
+  if (getAssessmentCategoryId(assessment)) return 'summative';
+  return assessment.type || 'formative';
+}
+
+function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
+  var nextMod = normalizeScoreMod(scoreVal, mod);
+  // Update cache blob
+  const scores = getScores(cid);
+  if (!scores[sid]) scores[sid] = [];
+  var cellWas = _cellEntries(scores, sid, aid); // for the Draft and Returned rule
+  const existing = scores[sid].find(function (e) {
+    return e.assessmentId === aid && e.tagId === tid;
+  });
+  if (existing) {
+    if (existing.score === scoreVal && (existing.mod || 0) === nextMod) return true; // no change
+    existing.score = scoreVal;
+    if (nextMod) existing.mod = nextMod;
+    else delete existing.mod;
+    if (date) existing.date = date;
+    // Callers pass '' for "no comment given"; picking a level keeps the
+    // overall comment (saveScoreComment is how it changes or clears).
+    if (note) existing.note = note;
+  } else {
+    var entry = {
+      id: sid + ':' + aid + ':' + tid,
+      assessmentId: aid,
+      tagId: tid,
+      score: scoreVal,
+      date: date || courseToday(cid),
+      type: type || 'summative',
+      note: note || '',
+      created: new Date().toISOString(),
+    };
+    if (nextMod) entry.mod = nextMod;
+    scores[sid].push(entry);
+  }
+  _cache.scores[cid] = scores;
+  if (typeof clearProfCache === 'function') clearProfCache();
+  var gradesWere = _gradeBefore(cid, 'scores', sid, aid, cellWas);
+  var lsOk = _safeLSSet('gb-scores-' + cid, JSON.stringify(scores));
+  _gradeAfter(cid, gradesWere, scores);
+  // A realtime refresh that started before this edit must not overwrite it.
+  _markLocalWrite('scores', cid);
+
+  var refusals = _writeRefusals;
+  if (_writesEnabled()) {
+    _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, nextMod);
+    // The outbox had no room: the server won't get this score, so the
+    // baseline mustn't say it has, and the caller hears it didn't save.
+    if (_writeRefusals !== refusals) return false;
+    _rememberScoreCell(cid, sid, aid, tid, scores);
+  }
+  _broadcastChange(cid, 'scores');
+  return lsOk;
+}
+
+/* Advance the scores baseline for one cell only. Taking the whole cache
+   would also mark as sent any other cell whose write was rejected. */
+function _rememberScoreCell(cid, sid, aid, tid, scores) {
+  if (!_hasServerState('scores', cid)) return;
+  var base = _serverState.scores[cid];
+  var entries = (base[sid] || []).filter(function (e) {
+    return !(e && e.assessmentId === aid && e.tagId === tid);
+  });
+  (scores[sid] || []).forEach(function (e) {
+    if (e && e.assessmentId === aid && e.tagId === tid) entries.push(_cloneValue(e));
+  });
+  if (entries.length) base[sid] = entries;
+  else delete base[sid];
+}
+
+/* A toast here confused teachers more than it helped (Oct 2026); failed
+   writes stay in the outbox and the console. */
+function _reportScoreWriteFailure(rpc, error) {
+  console.warn(rpc + ' failed:', error);
+}
+
+/* v2 per-cell / per-tag / per-criterion score write. Rubric work is scored
+   by criterion id (rubric_score); a competency key on rubric work is a stale
+   entry from before 2026-10-29 and sends nothing, so it can never reach a
+   criterion the teacher didn't touch.
+
+   P6.4 audit (2026-05-01): every UI call site to upsertScore was traced and
+   confirmed to pass (a) a truthy tid sourced from a tag column / data-tid /
+   tagIds array, and (b) a numeric scoreVal (0 for clear, 1-4 for proficiency,
+   integer ≥0 for points). The `_isUuid(tid)` and `intVal != null` checks
+   below are therefore defensive: when tid is non-UUID we can't link a tag
+   score to a non-existent canonical tag row anyway (skipping is correct);
+   when intVal is null (only reachable from non-UI callers with explicit
+   nulls, e.g. test fixtures) there's no value to write. Both conditions
+   together represent "skip dispatch, but cache + LS still wrote correctly". */
+function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
+  // A local id whose create is queued is sent too: the write waits behind
+  // the create in the outbox and is re-keyed when it lands.
+  if (!_isSendableId(sid) || !_isSendableId(aid)) return;
+  var sb = getSupabase();
+  if (!sb) return;
+  var intVal = scoreVal === '' || scoreVal == null ? null : Number(scoreVal);
+
+  if ((_isSendableId(tid) || isUnlinkedTag(tid)) && intVal != null) {
+    var assessment = _assessmentById(cid, aid);
+    var criterion = _rubricCriterionById(cid, assessment, tid);
+    var assessmentTagIds = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
+    var isAssessmentTag = assessmentTagIds.indexOf(tid) >= 0;
+    var isPoints = isPointsScored(assessment);
+    var isRubric = !isPoints && !!(assessment && (assessment.rubricId || assessment.rubric_id));
+    var ops = [];
+    var modifier = normalizeScoreMod(intVal, mod);
+    // A criterion comment typed before the level was chosen waits in the
+    // cache; it goes up with the level. Null leaves the server's comment.
+    var criterionComment = _rubricCriterionCommentFor(cid, sid, aid, tid) || null;
+    var criterionBeyond = _rubricCriterionNoteFor(cid, sid, aid, tid, 'critBeyond') || null;
+    if (criterion) {
+      ops.push({
+        rpc: 'upsert_rubric_score',
+        params: _withOwnLine(cid, sid, aid, tid, {
+          p_enrollment_id: sid,
+          p_assessment_id: aid,
+          p_criterion_id: tid,
+          p_value: intVal,
+          p_modifier: modifier,
+          p_comment: criterionComment,
+          p_beyond: criterionBeyond,
+        }),
+      });
+    } else if (isRubric) {
+      // A competency key on rubric work is a stale entry: nothing to send.
+      // Any other key is a criterion this device can't match yet (the
+      // rubric still loading, or attached in another tab): it goes up as
+      // one, and the server checks it belongs to the assessment's rubric.
+      if (isAssessmentTag || getTagById(cid, tid)) return;
+      ops.push({
+        rpc: 'upsert_rubric_score',
+        params: _withOwnLine(cid, sid, aid, tid, {
+          p_enrollment_id: sid,
+          p_assessment_id: aid,
+          p_criterion_id: tid,
+          p_value: intVal,
+          p_modifier: modifier,
+          p_comment: criterionComment,
+          p_beyond: criterionBeyond,
+        }),
+      });
+    } else if (isPoints || isUnlinkedTag(tid) || (assessment && !isAssessmentTag)) {
+      // An unlinked assessment's single score. On proficiency work 0 clears
+      // it; on points and Complete/Incomplete work 0 is a score.
+      var cellValue = isUnlinkedTag(tid) && intVal === 0 && !isPointsScored(assessment) ? null : intVal;
+      // A proficiency score as a whole takes + / − like a competency's
+      // (score.modifier). Points work has none, so it sends none.
+      var scoreParams = { p_enrollment_id: sid, p_assessment_id: aid, p_value: cellValue };
+      if (!isPoints && cellValue != null) scoreParams.p_modifier = modifier;
+      ops.push({ rpc: 'upsert_score', params: scoreParams });
+    } else {
+      ops.push({
+        rpc: 'upsert_tag_score',
+        params: {
+          p_enrollment_id: sid,
+          p_assessment_id: aid,
+          p_tag_id: tid,
+          p_value: intVal,
+          p_modifier: modifier,
+          p_comment: criterionComment,
+        },
+      });
+    }
+    ops.forEach(function (op) {
+      _trackPendingSync(
+        _writeRpc(op.rpc, op.params).then(function (res) {
+          if (res.error) _reportScoreWriteFailure(op.rpc, res.error);
+        }),
+      );
+    });
+  }
+
+  // Comment-only updates: route to save_score_comment (no value change). The
+  // legacy per-tag comment is collapsed onto the parent score row in v2 —
+  // comments live on Score, not on TagScore/RubricScore.
+  if (note != null && note !== '') {
+    _trackPendingSync(
+      _writeRpc('save_score_comment', {
+        p_enrollment_id: sid,
+        p_assessment_id: aid,
+        p_comment: note,
+      }).then(function (res) {
+        if (res.error) console.warn('save_score_comment failed:', res.error);
+      }),
+    );
+  }
+}
+
+/* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in
+   shared/data-courses-terms.js, which loads just after this file. What runs while this file loads stays here: COURSES, loadCourses, saveCourses, getActiveCourse, isCourseArchived. */
+
+/* The BC curriculum index (CURRICULUM_INDEX, buildLearningMapFromTags) is in shared/data-curriculum-index.js. */
+
+/* The learning map (getLearningMap, saveLearningMap, _persistLearningMapToCanonical, competency groups, sections and tags)
+   is in shared/data-learning-map.js, which loads just after this file. */
+
+/* Modules (getModules, saveModules, getModuleById) are in shared/data-student-records.js, which loads just after this file. */
+
+function _persistStatusDiffToCanonical(prev, next) {
+  var sb = getSupabase();
+  if (!sb) return;
+  var keys = {};
+  Object.keys(prev || {}).forEach(function (key) {
+    keys[key] = true;
+  });
+  Object.keys(next || {}).forEach(function (key) {
+    keys[key] = true;
+  });
+  Object.keys(keys).forEach(function (key) {
+    var before = (prev || {})[key] || null;
+    var after = (next || {})[key] || null;
+    if (before === after) return;
+    var parts = key.split(':');
+    if (parts.length < 2) return;
+    var enrollmentId = parts[0];
+    var assessmentId = parts.slice(1).join(':');
+    if (!_isSendableId(enrollmentId) || !_isSendableId(assessmentId)) return;
+    _trackPendingSync(
+      _writeRpc('set_score_status', {
+        p_enrollment_id: enrollmentId,
+        p_assessment_id: assessmentId,
+        p_status: after || null,
+      }).then(function (res) {
+        if (res.error) console.warn('set_score_status RPC failed:', res.error);
+      }),
+    );
+  });
+}
