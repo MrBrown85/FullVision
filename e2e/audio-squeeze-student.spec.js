@@ -218,7 +218,8 @@ test('a take already in Opus goes up exactly as recorded', async ({ page }) => {
   const recorded = await page.evaluate(() => window.AudioRecorder.support());
   test.skip(!recorded.record || !/opus/.test(recorded.mime), 'this browser does not record Opus');
   await page.getByRole('button', { name: 'Record Here' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForTimeout(2500);
   await page.getByRole('button', { name: 'Stop and save this part' }).click();
   await expect(page.getByRole('button', { name: 'Keep This Part' })).toBeEnabled();

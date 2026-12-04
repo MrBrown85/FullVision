@@ -1,6 +1,6 @@
 /* Check With a Transcript (s/rec-transcript*.js; artboards 35, 36, 37; values
    from artboard 15). Phone first: 44 px targets, the actions pinned at the
-   bottom. Nothing here is animated. */
+   bottom. The only motion is the small spinner on the status chip (Dec 4 2026), off with Reduce Motion. */
 .sp-rec-tr {
   display: contents;
 }
@@ -14,6 +14,86 @@
   color: var(--sp-said-text);
   font-size: 16px;
   font-weight: 600;
+}
+
+/* The status chip on Your Recording: a transcript still being written, or ready, while the student is elsewhere. */
+.sp-trh {
+  display: contents;
+}
+.sp-trh-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #e8f1ff;
+  color: var(--sp-said-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.sp-trh-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-trh-chip-row > span:not(.sp-trh-spin):not(.sp-trh-pct) {
+  flex: 1;
+  min-width: 0;
+}
+.sp-trh-chip-ready {
+  background: var(--sp-green-tint);
+  color: var(--sp-green);
+}
+.sp-trh-chip-fail {
+  background: var(--sp-amber-soft);
+  color: var(--sp-amber-text);
+}
+.sp-trh-pct {
+  font-variant-numeric: tabular-nums;
+}
+.sp-trh-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: sp-trh-spin 900ms linear infinite;
+}
+@keyframes sp-trh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sp-trh-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.sp-trh-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sp-blue-fill);
+  transition: width 200ms var(--motion-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-trh-spin {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+  .sp-trh-bar i {
+    transition: none;
+  }
 }
 
 /* 36: making it */
