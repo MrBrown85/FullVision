@@ -46,10 +46,15 @@ export async function getCourseIdByName(page, name) {
 }
 
 /**
- * Archive every course owned by the test user that starts with the test
+ * Archive every open course owned by the test user that starts with the test
  * prefix. archive_course is a soft-delete; the RLS-gated function leaves
  * rows in the table but flags them archived. Idempotent — safe to call
  * before every test.
+ *
+ * Only courses not yet archived: list_teacher_courses returns archived ones
+ * too, and every test leaves one behind. On Dec 4 the account held 785, so
+ * re-archiving them all, one call at a time, took most of each test's setup
+ * and pushed rubric-scoring's beforeEach past the 90 s timeout.
  */
 export async function archiveTestCourses(page) {
   await page.evaluate(async prefix => {
@@ -58,7 +63,7 @@ export async function archiveTestCourses(page) {
     const res = await sb.rpc('list_teacher_courses');
     if (res.error || !Array.isArray(res.data)) return;
     for (const c of res.data) {
-      if (c && c.name && c.name.startsWith(prefix)) {
+      if (c && !c.is_archived && c.name && c.name.startsWith(prefix)) {
         await sb.rpc('archive_course', { p_course_id: c.id, p_archived: true });
       }
     }
