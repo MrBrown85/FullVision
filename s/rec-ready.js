@@ -28,7 +28,8 @@ window.RecReady = (function () {
   }
 
   /** The words and tick under the rings, from what has been heard. @param {any} live */
-  function statusHtml(live) {
+  // html-safe: fixed words and U.icon's fixed SVG; nothing from the student or the server.
+  function readyStatusHtml(live) {
     if (live.count) return '<span class="sp-rdy-plain">Get Ready…</span>';
     if (live.heard) return '<span class="sp-rdy-heard">' + U.icon('check', 22, 2.6) + 'We Can Hear You</span>';
     if (live.quiet) return '<span class="sp-rdy-quiet">' + U.icon('micOff', 22, 2) + 'We Can’t Hear You</span>';
@@ -63,7 +64,7 @@ window.RecReady = (function () {
       quietBox(live) +
       '<div class="sp-rec-stage sp-rdy-stage">' +
       '<div class="sp-rdy-say" id="sp-rdy-say" role="status" aria-live="polite">' +
-      statusHtml(live) +
+      readyStatusHtml(live) +
       '</div>' +
       '<div class="sp-rdy-mic" id="sp-rdy-mic" style="--lv:' +
       (live.lv || 0) +
@@ -86,7 +87,7 @@ window.RecReady = (function () {
   /** The words and the tick, changed in place. @param {any} live */
   function paintStatus(live) {
     var say = el('sp-rdy-say');
-    if (say) say.innerHTML = statusHtml(live);
+    if (say) say.innerHTML = readyStatusHtml(live);
     var box = document.querySelector('.sp-rdy');
     if (box) box.classList.toggle('is-heard', !!live.heard);
     var q = el('sp-rec-quiet');
