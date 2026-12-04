@@ -151,8 +151,6 @@ window.RecStudent = (function () {
       replacing: null,
       micErr: '',
     };
-    // A transcript still being written, or one finished, for this piece (s/rec-transcript.js) comes back.
-    if (/** @type {any} */ (window).RecTranscript) /** @type {any} */ (window).RecTranscript.restore(R);
     S.rec = R;
     S.screen = 'rec';
     paint('#sp-rec-title');

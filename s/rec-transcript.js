@@ -85,6 +85,8 @@ window.RecTranscript = (function () {
   /** The button on Your Recording. @param {any} R */
   function homeHtml(R) {
     if (!on() || !R.rec.parts.length || (R.uploads || []).length) return '';
+    // A recording screen just opened for this piece: what it kept this visit comes back.
+    if (R.tr === undefined && R.trv === undefined) restore(R);
     return '<div class="sp-trh" data-trh>' + inner(R) + '</div>';
   }
 
