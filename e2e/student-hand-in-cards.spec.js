@@ -105,7 +105,8 @@ for (const wide of [false, true]) {
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
       await expect(fair.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
       await expect(fair.locator('.sp-band-sent')).toHaveCSS('background-color', 'rgb(230, 240, 255)');
-      await expect(fair.locator('.sp-band-when')).toHaveText(/^\w{3} \d{1,2}, \d{1,2}:\d\d [ap]\.m\.$/);
+      // en-CA's time: "p.m." in Chromium, "PM" in WebKit (the same toLocaleTimeString as My Learning's Sent row).
+      await expect(fair.locator('.sp-band-when')).toHaveText(/^\w{3} \d{1,2}, \d{1,2}:\d\d ([ap]\.m\.|[AP]M)$/);
       await expect(fair.locator('.sp-piece-unit')).toHaveText('Unit 2: Body Systems');
       await expect(fair.locator('button')).toHaveText(['See or Change It']);
       await expect(fair.locator('.sp-car, .sp-piece-about, .sp-send-thumbs')).toHaveCount(0);
@@ -197,7 +198,8 @@ test.describe('with Reduce Motion', () => {
 test.describe('with the computer slowed six times', () => {
   test.use(PHONE);
 
-  test('the fold still ends as the Handed In card, its height let go', async ({ page }) => {
+  test('the fold still ends as the Handed In card, its height let go', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'the slowdown is a Chromium (CDP) setting');
     await demo(page, false);
     await watchFolds(page);
     const cdp = await page.context().newCDPSession(page);
