@@ -1,5 +1,5 @@
 {
-  "lines": 6218,
+  "lines": 5981,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -16,10 +16,8 @@
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 55,
     "_initClassData": 55,
     "_moveCourseDataLocalToCanonical": 162,
-    "_persistScoreToCanonical": 98,
     "_rekey": 179,
     "_subscribeCourseSyncCursor": 78,
-    "_upsertScoreOne": 51,
     "_v2GradebookToCache": 116,
     "getReturnedScores": 92,
     "initAllCourses": 98,

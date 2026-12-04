@@ -49,7 +49,7 @@ const FILES = DIRS.flatMap(dir =>
 /* Every place that changes a class's scores in memory in place, by file
    and function, with why and how memory and storage agree again. */
 const ALLOWED = {
-  'shared/data.js: _upsertScoreOne': {
+  'shared/data-write-scores.js: _upsertScoreOne': {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _safeLSSet, which raises _scoresApart if it fails',
   },
@@ -265,7 +265,7 @@ describe('every change to the scores in memory saves the list or raises _scoresA
   it('finds the places it is meant to find', () => {
     // If these go, the finder has stopped seeing.
     [
-      'shared/data.js: _upsertScoreOne',
+      'shared/data-write-scores.js: _upsertScoreOne',
       'shared/data-group-rows.js: _replaceGroupEntries',
       'teacher/page-gradebook.js: _restoreUndo',
     ].forEach(key => expect(Object.keys(sites), key).toContain(key));
