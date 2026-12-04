@@ -184,16 +184,30 @@ function walk(root, dir, ext, out) {
   }
 }
 
-export function appJsFiles(root) {
+// The files to count. In a git checkout, only the files git tracks, so
+// untracked folders (test reports, a node_modules link, scratch copies) never
+// count on one computer and not on CI. Elsewhere (the --compare copy, which
+// git archive filled with tracked files only), every file on disk.
+function filesUnder(root, ext) {
+  if (fs.existsSync(path.join(root, '.git'))) {
+    return execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+      .split('\0')
+      .filter(f => f.endsWith(ext) && fs.existsSync(path.join(root, f)));
+  }
   const out = [];
-  for (const d of DIRS) walk(root, d, '.js', out);
-  return out.filter(f => !EXEMPT.some(re => re.test(f))).sort();
+  walk(root, '', ext, out);
+  return out;
+}
+
+export function appJsFiles(root) {
+  return filesUnder(root, '.js')
+    .filter(f => DIRS.some(d => f.startsWith(d + '/')))
+    .filter(f => !EXEMPT.some(re => re.test(f)))
+    .sort();
 }
 
 export function cssFiles(root) {
-  const out = [];
-  walk(root, '', '.css', out);
-  return out.sort();
+  return filesUnder(root, '.css').sort();
 }
 
 export function strictTypeErrors(root) {
