@@ -52,6 +52,7 @@ const FILES = [
   'shared/data-server-rows.js',
   'shared/data-resources.js',
   'shared/data-map-helpers.js',
+  'shared/data-dibels.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',

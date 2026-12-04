@@ -469,6 +469,7 @@ describe('the export stays complete', () => {
       readFileSync(resolve(root, 'shared/data-shape-upgrades.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-draft-returned.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-scoring.js'), 'utf-8') +
+      readFileSync(resolve(root, 'shared/data-dibels.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-learning-map.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-categories.js'), 'utf-8') +
       readFileSync(resolve(root, 'shared/data-rubrics.js'), 'utf-8') +
