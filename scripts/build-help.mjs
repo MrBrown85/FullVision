@@ -352,6 +352,21 @@ export function theatre(a, crumbs) {
   );
 }
 
+// The help home page opens with the trailer, the two-minute tour of
+// FullVision (scripts/help-video/trailer.mjs --music), in the same card as an
+// article's video. Getting Started below it keeps the page's one title.
+export const TRAILER = { video: 'fullvision-trailer.mp4', length: '2:18' };
+export function trailerCard() {
+  const poster = `/help/video/${TRAILER.video.replace(/\.mp4$/, '.jpg')}`;
+  return (
+    `<section class="card theatre">\n<h2>FullVision in Two Minutes</h2>\n` +
+    `<p class="lead">What FullVision does, from a new class to printed report cards.</p>\n` +
+    `<div class="media"><video controls preload="none" poster="${poster}" src="/help/video/${TRAILER.video}"></video>` +
+    `<div class="media-row"><span>Video · ${TRAILER.length} · Narrated and captioned</span>` +
+    `${tryItLink({ demo: '/dashboard' })}</div></div>\n</section>`
+  );
+}
+
 // The article body shared by the page and the fragment: lead sentence, Try It,
 // steps and the Next box. Links and pictures are absolute so the fragment works
 // inside the app at any address. On a page with a video, theatre() carries the
@@ -762,6 +777,7 @@ export function build({ outDir = HELP, articlesDir = ARTICLES } = {}) {
       articles,
       current: null,
       mainHtml: landing,
+      theatreHtml: trailerCard(),
       indexJson,
     }),
   );
