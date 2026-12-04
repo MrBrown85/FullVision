@@ -5087,9 +5087,21 @@ function saveCourses(obj) {
 let COURSES = loadCourses();
 if (!localStorage.getItem('gb-courses') && !_useSupabase) saveCourses(COURSES);
 
+/* Classes and reporting terms (createCourse, updateCourse, deleteCourseData, getReportingTerms, setActiveCourse, switchActiveCourse, getPickerCourses) are in
+   shared/data-courses-terms.js, which loads just after this file. What runs while this file loads stays here: COURSES, loadCourses, saveCourses, getActiveCourse, isCourseArchived. */
+
+/* The BC curriculum index (CURRICULUM_INDEX, buildLearningMapFromTags) is in shared/data-curriculum-index.js. */
+
+/* The learning map (getLearningMap, saveLearningMap, _persistLearningMapToCanonical, competency groups, sections and tags)
+   is in shared/data-learning-map.js, which loads just after this file. */
+
+/* Modules (getModules, saveModules, getModuleById) are in shared/data-student-records.js, which loads just after this file. */
+
 // Score and status saves: one score cell, one status, sent to the server (part) is in shared/data-write-scores.js.
 
 // Points-mode helpers, assignment statuses, group grading (part) is in shared/data-scoring.js.
+
+/* Student cards (listStudentCards, makeStudentCards, Cards Work Until) are in shared/data-student-cards.js, which loads just after this file. */
 
 /* Rubrics (getRubrics, saveRubrics, _persistRubricsToCanonical, getRubricChecks, moveRubricScores, setRubricPrints, competency descriptors, deleteRubric)
    are in shared/data-rubrics.js, which loads just after this file. _noteRubricsSet stays here, beside the scores it serves. */
