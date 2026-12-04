@@ -1,0 +1,55 @@
+/* The student page's motion (s/motion.js, s/motion-swipe.js; docs/decisions/2026-12-04-student-page-motion.md). */
+
+/* The copy of a screen leaving: over or under the page while it moves, never taking a tap. */
+.sp-motion-host {
+  display: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+@media print {
+  .sp-motion-host {
+    visibility: hidden;
+  }
+}
+
+/* A sideways swipe on a tab's page moves the page; one that starts up or down scrolls it. Pinch-to-zoom stays.
+   A Chromebook has no swipe. */
+.sp-view .sp-page {
+  touch-action: pan-y pinch-zoom;
+}
+@container sp-view (min-width: 760px) {
+  .sp-view .sp-page {
+    touch-action: manipulation;
+  }
+}
+
+/* The lit tab (on a Chromebook) and the lit segment glide (shared/seg-glide.js): while the copy of the pill
+   slides, the real pills are hidden. The tabs along the bottom of a phone have no pill, and do not glide. */
+.sp-view .seg-gliding > .sp-tab,
+.sp-view .seg-gliding > .sp-segment {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  box-shadow: none;
+}
+.sp-view .seg-glide {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+}
+
+/* Every button dips when pressed (the board: scale .97 in 100 ms). `scale` sits beside any transform a button
+   has, and :where keeps a button's own transition. Not the tabs along the bottom (only their colour changes,
+   Colin, Dec 4 2026), and not a sheet's scrim. */
+:where(.sp-app) button {
+  transition: scale 100ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.sp-app)
+    button:active:not(:disabled):not(.sp-tabs-bottom .sp-tab):not([class*='-back']):not([class*='scrim']) {
+    scale: 0.97;
+  }
+}

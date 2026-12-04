@@ -1,0 +1,238 @@
+// @ts-check
+/* motion-swipe.js — on a phone, a sideways swipe moves between the tabs, as
+   in Instagram or Snapchat (Colin, Dec 4 2026; docs/decisions/
+   2026-12-04-student-page-motion.md).
+
+   A finger that moves sideways first (more than 8 px, more sideways than up
+   or down) takes the tab's page with it, one to one, with the next tab's page
+   beside it; one that moves up or down first scrolls the page as it always
+   has (touch-action: pan-y, s/motion.css). Let go past a fifth of the width,
+   or flicked, the page goes on to that tab: the tab's own button is pressed,
+   so the page changes exactly as a tap changes it, and s/motion.js slides it
+   on from where the finger left it. Let go short of the line, it slides back.
+   The first and last tabs go no further than their edge.
+
+   Only on the tabs' pages on a phone (the bar along the bottom showing), with
+   nothing open over them, and not on a box that scrolls sideways itself (a
+   handout's pages on a card), a text box or a button being held to drag.
+   The page beside is a picture of that tab's page drawn the same way
+   (StudentPageView.html), in s/motion.js's ghost: nothing in it can be
+   tapped, and it goes when the finger lifts. Nothing with Reduce Motion. */
+(function () {
+  'use strict';
+
+  var M = window.StudentMotion;
+  if (!M || typeof document === 'undefined') return;
+
+  var START = 8; // px before the direction is decided
+  var LINE = 0.2; // of the width: past it, the page goes on
+  var FLICK = 0.4; // px per ms: a flick goes on, however short
+  // Cleared in the copy of the page drawn beside: nothing open over it, no sheet.
+  var CLOSED = {
+    feedback: null,
+    work: null,
+    handout: null,
+    card: null,
+    bulletinFile: null,
+    whole: null,
+    compare: null,
+    levels: null,
+    settings: false,
+    logout: false,
+    handoutMenu: null,
+    classHold: '',
+  };
+
+  // Open over the list: no swipe (s/student.js, overList).
+  var OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
+
+  /** @type {any} */
+  var d = null;
+
+  /** @param {Element} el @param {Element} main */
+  function sideways(el, main) {
+    for (var e = /** @type {Element | null} */ (el); e && e !== main; e = e.parentElement) {
+      var ox = getComputedStyle(e).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && e.scrollWidth > e.clientWidth + 1) return true;
+    }
+    return false;
+  }
+
+  /** The tab's page under the finger, when a swipe may start there. @param {PointerEvent} e */
+  function pageUnder(e) {
+    var S = M.state();
+    var root = M.root();
+    if (!S || !root || S.screen !== 'assignments' || e.pointerType === 'mouse' || !e.isPrimary) return null;
+    if (S.settings || S.logout || S.handoutMenu || S.classHold || !M.motionOK()) return null;
+    if (
+      OVER.some(function (k) {
+        return !!S[k];
+      })
+    )
+      return null;
+    var bar = root.querySelector('.sp-tabs-bottom');
+    var main = root.querySelector('.sp-view > main');
+    var t = /** @type {Element} */ (e.target);
+    if (!bar || !main || getComputedStyle(bar).display === 'none' || !main.contains(t)) return null;
+    if (t.closest('input, textarea, select, [contenteditable], [draggable="true"]') || sideways(t, main)) return null;
+    return { main: /** @type {HTMLElement} */ (main), bar: bar };
+  }
+
+  /** The tab before and after the one on, by the bar. @param {Element} bar */
+  function neighbours(bar) {
+    var ids = Array.prototype.map.call(bar.querySelectorAll('[data-act="tab"]'), function (/** @type {Element} */ b) {
+      return b.getAttribute('data-tab') || '';
+    });
+    var on = bar.querySelector('[aria-current="page"]');
+    var at = on ? ids.indexOf(on.getAttribute('data-tab') || '') : -1;
+    return at < 0 ? null : { prev: ids[at - 1] || '', next: ids[at + 1] || '' };
+  }
+
+  /** The page of tab `id` beside the one on (side -1 left, 1 right), in the ghost. */
+  function besideOf(/** @type {HTMLElement} */ st, /** @type {string} */ id, /** @type {number} */ side) {
+    var S = M.state();
+    if (!id || typeof StudentPageView === 'undefined' || typeof StudentPage.viewOf !== 'function') return;
+    var ui = Object.assign({}, S, CLOSED, { tab: id });
+    var view = StudentPage.viewOf(ui);
+    if (!view) return;
+    var box = document.createElement('div');
+    // html-safe: page-view.js's own page, every name through esc; drawn only into the ghost, which nothing can tap.
+    box.innerHTML = StudentPageView.html(view, ui);
+    var sv = box.querySelector('.sp-view');
+    var main = sv && sv.querySelector(':scope > main');
+    var root = /** @type {HTMLElement} */ (M.root());
+    var realView = root.querySelector('.sp-view');
+    var realMain = realView && realView.querySelector(':scope > main');
+    if (!sv || !main || !realView || !realMain) return;
+    var rr = root.getBoundingClientRect();
+    var vr = realView.getBoundingClientRect();
+    var mr = realMain.getBoundingClientRect();
+    var rf = M.frameOf(root, rr, { left: 0, top: 0 });
+    var vf = M.frameOf(sv, vr, rr);
+    // At the top of its page, as it opens: under the header, wherever this page is scrolled to.
+    M.place(main, { left: mr.left + side * mr.width, top: mr.top + window.scrollY, width: mr.width }, vr);
+    vf.appendChild(main);
+    rf.appendChild(vf);
+    st.appendChild(rf);
+  }
+
+  /** @param {PointerEvent} e */
+  function down(e) {
+    if (d) return;
+    var at = pageUnder(e);
+    if (!at) return;
+    d = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      on: false,
+      main: at.main,
+      bar: at.bar,
+      dx: 0,
+      v: 0,
+      t: e.timeStamp,
+    };
+  }
+
+  // Sideways first: the page and the ones beside it are taken.
+  function begin() {
+    var n = neighbours(d.bar);
+    if (!n || !M.ensureHost()) {
+      d = null;
+      return;
+    }
+    M.end();
+    d.n = n;
+    d.w = d.main.getBoundingClientRect().width;
+    d.stage = M.stage(false);
+    besideOf(d.stage, n.prev, -1);
+    besideOf(d.stage, n.next, 1);
+    M.show('1');
+    d.on = true;
+  }
+
+  /** @param {PointerEvent} e */
+  function move(e) {
+    if (!d || e.pointerId !== d.id) return;
+    var dx = e.clientX - d.x;
+    var dy = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dy) > START && Math.abs(dy) >= Math.abs(dx)) d = null;
+      else if (Math.abs(dx) > START) begin();
+      if (!d || !d.on) return;
+    }
+    // The first and last tabs stop at their edge.
+    if ((dx > 0 && !d.n.prev) || (dx < 0 && !d.n.next)) dx = 0;
+    var dt = e.timeStamp - d.t;
+    if (dt > 0) d.v = (dx - d.dx) / dt;
+    d.t = e.timeStamp;
+    d.dx = dx;
+    var tx = 'translateX(' + dx + 'px)';
+    d.main.style.transform = tx;
+    d.stage.style.transform = tx;
+  }
+
+  /** @param {PointerEvent} e */
+  function up(e) {
+    if (!d || e.pointerId !== d.id) return;
+    var g = d;
+    d = null;
+    if (!g.on) return;
+    var go =
+      e.type === 'pointerup'
+        ? g.dx < -g.w * LINE || g.v < -FLICK
+          ? g.n.next
+          : g.dx > g.w * LINE || g.v > FLICK
+            ? g.n.prev
+            : ''
+        : '';
+    if (go && (go === g.n.next) !== g.dx < 0) go = '';
+    var btn = go ? g.bar.querySelector('[data-act="tab"][data-tab="' + go + '"]') : null;
+    if (btn) {
+      g.main.style.transform = '';
+      g.stage.remove();
+      M.fromDrag(g.dx);
+      /** @type {HTMLElement} */ (btn).click();
+      M.fromDrag(0);
+      eatClick();
+      return;
+    }
+    eatClick();
+    back(g);
+  }
+
+  // Short of the line: the page slides back to where it was, and the pages beside it with it.
+  function back(/** @type {any} */ g) {
+    g.main.style.transform = '';
+    var frames = [{ transform: 'translateX(' + g.dx + 'px)' }, { transform: 'none' }];
+    var opts = { duration: Math.round(80 + (M.TAB_MS - 80) * Math.min(Math.abs(g.dx) / g.w, 1)), easing: M.EASE };
+    g.main.animate(frames, opts);
+    var a = g.stage.animate(frames, opts);
+    var done = function () {
+      g.stage.remove();
+      M.tidy();
+    };
+    a.onfinish = done;
+    a.oncancel = done;
+    setTimeout(done, opts.duration + 250);
+  }
+
+  // The lift after a swipe is not a tap on what was under the finger.
+  function eatClick() {
+    var eat = function (/** @type {Event} */ ev) {
+      ev.stopPropagation();
+      ev.preventDefault();
+    };
+    document.addEventListener('click', eat, true);
+    setTimeout(function () {
+      document.removeEventListener('click', eat, true);
+    }, 400);
+  }
+
+  document.addEventListener('pointerdown', down, { passive: true });
+  document.addEventListener('pointermove', move, { passive: true });
+  document.addEventListener('pointerup', up, { passive: true });
+  document.addEventListener('pointercancel', up, { passive: true });
+  // Safari applies :active (the buttons' dip, s/motion.css) only on a page that listens for touches.
+  document.addEventListener('touchstart', function () {}, { passive: true });
+})();
