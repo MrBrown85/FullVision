@@ -87,7 +87,7 @@ window.CmTerms = (function () {
   var _CM_TERM_PRESETS = CmTermsStart.LAYOUTS;
   var _cmTermPresetRows = CmTermsStart.layoutRows;
 
-  /* The whole-year terms the class's rows were cut from: a Surrey school's
+  /* The whole-year terms the class's rows were cut from: a school's
      preset or a generic one, matched term by term on number and dates. Null
      for typed terms. Lets "This class runs" go back to Full year. */
   function _cmTermTemplate(cid, rows) {
@@ -373,7 +373,7 @@ window.CmTerms = (function () {
     );
   }
 
-  // The Surrey secondary school whose published dates fill the rows
+  // The secondary school whose published dates fill the rows
   // (shared/reporting-term-presets.js), or another of the teacher's
   // classes ('class:<id>'), per class: what the teacher just picked, else
   // the school whose dates the class has, else 'own' for the class's own
@@ -494,14 +494,12 @@ window.CmTerms = (function () {
             return opt('class:' + s.cid, label);
           })
           .join('') +
-        '</optgroup><optgroup label="Surrey Schools">';
+        '</optgroup>';
     }
-    html += schools
-      .map(function (s) {
-        return opt(s.id, s.name);
-      })
-      .join('');
-    if (own.length) html += '</optgroup>';
+    reportingTermSchoolGroups().forEach(g => {
+      html +=
+        '<optgroup label="' + esc(g.label) + '">' + g.schools.map(s => opt(s.id, s.name)).join('') + '</optgroup>';
+    });
     html += '</select>';
     if (available) {
       html +=
@@ -603,7 +601,7 @@ window.CmTerms = (function () {
       '</div>' +
       '<div class="cm-term-view-foot">' +
       '<div class="cm-hint">' +
-      (match ? 'Each term ends the day its report is published. ' : '') +
+      (match && match.district ? esc(match.district.termRule) + ' ' : '') +
       _cmTermFooterHtml(cid).replace(/<[^>]+>/g, '') +
       '</div>' +
       '<button type="button" class="cm-action-btn" data-action="cmTermEdit">Edit Dates</button>' +
@@ -709,7 +707,7 @@ window.CmTerms = (function () {
     } else {
       html +=
         (_isDraft(cid) ? '' : '<label class="cm-label">Reporting Terms</label>') +
-        '<div class="cm-hint" style="margin-bottom:8px">Each term is a report date. Grades build all year: a report shows the year to date as of its term’s end. Up to six. Surrey secondary dates come from each school’s published calendar; a term ends on the day its report is published.</div>';
+        '<div class="cm-hint" style="margin-bottom:8px">Each term is a report date. Grades build all year: a report shows the year to date as of its term’s end. Up to six. School dates come from each school’s published calendar.</div>';
       html += _cmRenderTermSpan(cid);
       html += _cmRenderSchoolPreset(cid, rows.length > 0);
     }

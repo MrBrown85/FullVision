@@ -68,8 +68,10 @@ test.describe('Curriculum (wizard) — persistence across sign-out', () => {
     await buildClassWithCurriculum(page, courseName);
     const before = await readCourseRowCounts(page, courseName);
 
-    // Click "+ Add Subject" via the action handler — the same path the user
-    // hits inside the curriculum panel.
+    // Open the Competencies tab, which holds the Subjects list, then click
+    // "+ Add Subject" via the action handler — the same path the user hits.
+    await page.click('[data-action="cmSetTab"][data-tab="competencies"]');
+    await page.waitForSelector('[data-action="cmAddSubject"]', { timeout: 5000 });
     await page.evaluate(() => {
       const btn = document.querySelector('[data-action="cmAddSubject"]');
       window.DashClassManager.handleAction('cmAddSubject', btn, null);

@@ -182,6 +182,17 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/line-icons-more.js` (line icons added to `LINE_ICONS` after `constants.js` reached its size limit: calendar, termEnd, unlock, later, earlier)
 - `shared/reporting-term-presets.js`
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
+- `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
+- `shared/data-scoring.js` (points-mode helpers, assignment statuses (excused, not submitted) and group grading)
+- `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
+- `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
+- `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
+- `shared/data-resources.js` (handouts and links on an assignment: adding and removing them, reading the server's list, and a handout's upload)
+- `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
+- `shared/data-dibels.js` (DIBELS benchmark scores: reading, saving and loading a class's raw scores; the period and field lists stay in data.js)
+- `shared/data-write-scores.js` (saving one score cell and score statuses to the server: the score's type, the cache update, the score and status RPCs)
+- `shared/data-landing.js` (landing: the first load of the class list from the server or this device, degraded mode and its recovery, `initAllCourses`)
+- `shared/data-class-bundle.js` (class loading: the class bundle and how it fills the cache, saved copies and their checks, page locks, applying a class's row and settings; `_applyBundleCourseConfig` is here)
 - `shared/data.js`
 - `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
 - `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)

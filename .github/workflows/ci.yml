@@ -70,6 +70,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # A pull request that splits a plain script (shared/data.js) must prove
+      # it. This finds every split in the diff between the commit checked out
+      # here and its first parent (on a pull request, GitHub's merge into
+      # main; on main, the merge itself), proves each, and checks each against
+      # the `Split-proof: <main file> -> <new file>` lines in the commits.
+      # Anything else passes with a notice. Runs before the steps below so the
+      # tree is still clean.
+      - name: Prove any split of a plain script
+        run: node scripts/split/ci-proof.mjs
+
       # Fails on a new innerHTML site the audit can't prove safe (not in
       # docs/xss-baseline.json). See scripts/audit-innerhtml.mjs.
       - name: Check innerHTML sites
@@ -96,6 +106,14 @@ jobs:
 
       - name: Check that checked files stay checked
         run: npm run typecheck:ratchet
+
+      # Fails when a count of the eight code-quality debts on the Board rose
+      # (copied helpers, HTML from text, two spellings, strict type errors,
+      # clearProfCache callers, typeof load checks, !important, var). Compared
+      # with the first parent: main on a pull request, the commit before on
+      # main. Counts are totals, so a split moves nothing. scripts/debt-counts.mjs
+      - name: Check the debt counts did not rise
+        run: node scripts/debt-counts.mjs --compare HEAD^1
 
       # ESLint's no-undef and no-unused-vars, warnings everywhere except the
       # covered files above (eslint.config.mjs). It reports and never fails the job.
@@ -245,18 +263,23 @@ jobs:
           test "${{ needs.unit.result }}" = success && test "${{ needs.checks.result }}" = success && test "${{ needs.db-rules.result }}" = success
 
   # Whether a pull request can change what a browser test sees. A pull request
-  # whose every changed file is one of these skips the browser shards:
-  # docs/ and the top-level .md files (no browser spec reads them; the unit
-  # tests that do run in the unit shards), migrations/local-test/ (SQL test
-  # harnesses, run by db-rules), and .claude/ (agent notes). help/ is NOT here:
-  # it is built into the site and has browser specs. Anything else, an empty
-  # list or any run that is not a pull request (main, a manual run) runs all
-  # the shards. browser-tests still reports, so the required check passes.
+  # skips the browser shards when either holds:
+  #   - every changed file is docs/, a top-level .md file, migrations/local-test/
+  #     (SQL test harnesses, run by db-rules) or .claude/ (agent notes). help/
+  #     is NOT here: it is built into the site and has browser specs.
+  #   - the same-program proof passes on it (scripts/split/same-program.mjs):
+  #     a types-only change, comments and declarations, that runs exactly the
+  #     same program. Colin's call, docs/decisions/2026-12-03-proven-types-skip-browser.md.
+  #     The proof is not run, and the shards run, when the pull request changes
+  #     the proof's own files or the dependencies, so it never grades itself.
+  # Anything else, an empty list or any run that is not a pull request (main, a
+  # manual run) runs all the shards, so main still runs them after every merge.
+  # browser-tests still reports, so the required check passes.
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
-      browser: ${{ steps.diff.outputs.browser }}
+      browser: ${{ steps.decide.outputs.browser }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -268,6 +291,7 @@ jobs:
         run: |
           set -euo pipefail
           browser=true
+          prove=false
           if [ "${{ github.event_name }}" = pull_request ]; then
             # The checkout is the merge of the pull request into its base, so
             # its first parent is the base and the diff is the pull request.
@@ -275,8 +299,44 @@ jobs:
             cat changed.txt
             if [ -s changed.txt ] && ! grep -v -E '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt | grep -q .; then
               browser=false
+            elif [ -s changed.txt ] && ! grep -q -E '^(scripts/split/same-program\.mjs|scripts/size-limits\.mjs|scripts/typecheck-ratchet\.mjs|package\.json|package-lock\.json|\.github/)' changed.txt; then
+              prove=true
             fi
           fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "prove=$prove" >> "$GITHUB_OUTPUT"
+          echo "Docs only: $([ "$browser" = false ] && echo yes || echo no). Try the proof: $prove"
+
+      - name: Set up Node.js
+        if: steps.diff.outputs.prove == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.diff.outputs.prove == 'true'
+        run: npm ci
+
+      # Passes only when every changed file is proved: the same program, a
+      # declaration file, a doc, or a size limit that matches. Anything it
+      # cannot prove (HTML, CSS, a test fixture, running code) fails it, and
+      # the shards run.
+      - name: Is it a proven types-only change?
+        id: prove
+        if: steps.diff.outputs.prove == 'true'
+        run: |
+          if node scripts/split/same-program.mjs --prove HEAD^1 --head HEAD; then
+            echo "proven=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "proven=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decide
+        id: decide
+        run: |
+          browser="${{ steps.diff.outputs.browser }}"
+          if [ "${{ steps.prove.outputs.proven }}" = true ]; then browser=false; fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "Browser tests needed: $browser"
 

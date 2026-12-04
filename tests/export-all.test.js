@@ -4,7 +4,7 @@
  * calc.js, so the tests compare the sheets with calc.js's own answers
  * rather than retyping figures. The completeness test at the end keeps the
  * export honest as the app grows: a new per-class accessor in
- * shared/data.js must be exported or listed here with a reason.
+ * any shared/data*.js file must be exported or listed here with a reason.
  */
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import { dataFiles } from './helpers/data-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = readFileSync(resolve(root, 'teacher/export-all.js'), 'utf-8');
@@ -377,8 +378,8 @@ describe('Observations, Reports, Questionnaires, Goals and Overrides', () => {
 });
 
 describe('the export stays complete', () => {
-  // Per-class readers in shared/data.js that the export leaves out, and why.
-  // A new `function getX(cid…)` in data.js must be used by export-all.js or
+  // Per-class readers in the data files (shared/data.js and shared/data-*.js)
+  // that the export leaves out, and why. A new `function getX(cid…)` in any of them must be used by export-all.js or
   // added here with its reason, so nothing a teacher wrote goes missing.
   const LEFT_OUT = {
     getAllTags: 'the learning map, not student data',
@@ -442,6 +443,8 @@ describe('the export stays complete', () => {
     getStudentGroupWork: 'the student page’s view of group work',
     // Mark Up (S9): drawing data over the photos, kept out with them.
     getPageMarkup: 'Mark Up on a page of student work, kept out with the photos',
+    // Write Your Work: comments on a student's typed work, kept out with it as Mark Up is.
+    getWritingComments: 'comments on student writing, kept out with the work as Mark Up is',
     getAssessmentMarkup: 'Mark Up on student work, kept out with the photos',
     getStudentMarkup: 'the student page’s view of Mark Up',
     getStudentMarkCounts: 'the student page’s count of Mark Up notes',
@@ -461,32 +464,15 @@ describe('the export stays complete', () => {
     getBulletinsMeta: 'how many students can open the page, for the Seen line; not a record',
     getBulletinPage: 'a page of a bulletin’s file, kept out as a handout’s pages are',
     getReturnedBulletins: 'drafts this device could not post, kept to write again; never posted',
+    // Quizzes (Q6): on the Quizzes and Quiz Answers sheets, read from the server for the file.
+    getQuiz: 'the held copy of loadQuiz, which the export reads',
+    getQuizTries: 'the held copy of loadQuizTries, which the export reads',
   };
 
-  it('uses every per-class reader in shared/data.js, or says why not', () => {
-    const data =
-      readFileSync(resolve(root, 'shared/data.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-learning-map.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-categories.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-rubrics.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-assessments.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-config-settings.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-roster.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-withdrawn.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-overrides.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-profile-summaries.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-courses-terms.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-observations.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-student-cards.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-student-records.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-term-ratings.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-reflect.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-student-work.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-markup.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-markup-student.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-feedback-live.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-revisions.js'), 'utf-8') +
-      readFileSync(resolve(root, 'shared/data-bulletins.js'), 'utf-8');
+  it('uses every per-class reader in the data files, or says why not', () => {
+    const data = dataFiles()
+      .map(f => readFileSync(resolve(root, f), 'utf-8'))
+      .join('\n');
     const readers = [...data.matchAll(/^function (get\w+)\(cid\b/gm)].map(m => m[1]);
     expect(readers.length).toBeGreaterThan(40);
     const used = readers.filter(name => new RegExp('\\b' + name + '\\(').test(SOURCE));

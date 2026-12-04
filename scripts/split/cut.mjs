@@ -24,10 +24,15 @@
 //
 // Run scripts/split/state.mjs on the file first: a part that reads a variable
 // the main file reassigns cannot move (map.mjs says which).
+//
+// A plain top-level script (no closure, shared/data.js): leave out --global.
+// The cut and its proof are scripts/split/plain.mjs; its header says what the
+// proof establishes and what it refuses.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { analyze as scopes } from 'eslint-scope';
 import { analyzeSource, pieceReport, parse, closureOf, setParents } from './analyze.mjs';
+import { cutPlain, dryProof, explain, proofReport, proveFromGit } from './plain.mjs';
 
 const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent', 'raw']);
 
@@ -429,12 +434,72 @@ export function proveMove(before, mainNow, pieceNow) {
 
 /* ── Command line ───────────────────────────────────────────── */
 
+function runPlainProve(file, ref, piece) {
+  const cwd = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const out = proofReport(proveFromGit(cwd, ref, file, piece), file, piece);
+  (out.ok ? console.log : console.error)(out.text);
+  return out.ok ? 0 : 1;
+}
+
+function runPlainCut(file, args, opt) {
+  if (args.includes('--global')) throw new Error(`${file} is a plain script: leave out --global`);
+  const to = opt('--to');
+  if (!to) throw new Error('give --to <new file>');
+  const ranges = opt('--lines')
+    .split(',')
+    .map(x => x.split('-').map(Number));
+  const src = fs.readFileSync(file, 'utf8');
+  const base = { file, to, title: opt('--title'), ranges };
+  let made = cutPlain(src, base);
+  if (made.blockers.length) {
+    console.log(`STOPPED: these lines cannot move as they are:\n  ${[...new Set(made.blockers)].join('\n  ')}`);
+    return 1;
+  }
+  const cwd = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const dry = dryProof(cwd, file, to, src, made);
+  const side = dry.after.length === 0 ? 'after' : dry.before.length === 0 ? 'before' : 'after';
+  made = cutPlain(src, { ...base, side });
+  const say = list => (list.length ? 'NO\n    ' + explain(list).join('\n    ') : 'yes');
+  console.log(
+    `${made.lines} lines, ${made.moved} statements, ${made.names.length} names move to ${to} (a plain script).\n` +
+      `(Line numbers below are in the two files as the cut writes them.)\n` +
+      `Provable with ${to} loaded right after ${file}: ${say(dry.after)}\n` +
+      `Provable with ${to} loaded right before ${file}: ${say(dry.before)}\n` +
+      `By hand: a <script> tag for ${to} right ${side} ${file}'s, same attributes, in: ${dry.pages.join(', ') || 'no page'}.\n` +
+      `By hand, if they load or list ${file} (check each): ${dry.lists.join(', ') || 'nothing'}`,
+  );
+  if (!args.includes('--dry')) {
+    fs.writeFileSync(to, made.piece);
+    fs.writeFileSync(file, made.main);
+    console.log('Written. Add the tags, run prettier on both, commit, then --prove.');
+  }
+  return 0;
+}
+
 if (import.meta.url === 'file://' + process.argv[1]) {
   const args = process.argv.slice(2);
   const opt = flag => (args.includes(flag) ? args[args.indexOf(flag) + 1] : null);
   const file = args[0];
   try {
     if (!file || file.startsWith('--')) throw new Error('usage: see the top of scripts/split/cut.mjs');
+    const isPlain = src => !closureOf(parse(src).ast);
+    if (args.includes('--prove')) {
+      const ref = opt('--prove');
+      const cwd = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+      const mb = ref;
+      let old = null;
+      try {
+        old = execFileSync('git', ['show', `${mb}:${file}`], {
+          cwd,
+          encoding: 'utf8',
+          maxBuffer: 1 << 28,
+          stdio: 'pipe',
+        });
+      } catch {
+        // Not at the merge base: the closure proof below says what is wrong.
+      }
+      if (old !== null && isPlain(old)) process.exit(runPlainProve(file, ref, opt('--piece')));
+    } else if (isPlain(fs.readFileSync(file, 'utf8'))) process.exit(runPlainCut(file, args, opt));
     if (args.includes('--prove')) {
       const before = execFileSync('git', ['show', `${opt('--prove')}:${file}`], {
         encoding: 'utf8',

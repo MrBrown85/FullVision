@@ -9,12 +9,12 @@ They exist because the mocked tests cannot detect data-loss bugs that live in th
 ```
 e2e-real/
 ├── helpers/         shared auth, course, db, ui, fixture helpers
-└── persistence/     per-entity specs (5-test matrix each, 80 tests across 16 entities)
+└── persistence/     one spec per thing the app saves
 ```
 
 ## Test surfaces
 
-- **Per-entity specs** (`persistence/`) — every entity that the UI writes has its own spec covering create, edit, delete, race-immediate-signOut, and value round-trip. Drives the production write helper, not the RPC directly. Coverage: students, categories, curriculum, assignments, grades, observations, rubrics, modules, notes, goals, reflections, term-ratings, tag-scores, custom-tags, course-config, section-overrides.
+- **Per-entity specs** (`persistence/`) — every entity that the UI writes has its own spec covering create, edit, delete, race-immediate-signOut, and value round-trip. Drives the production write helper, not the RPC directly. Coverage: students, categories, curriculum, assignments, grades, observations, rubrics, modules, notes, goals, reflections, term-ratings, tag-scores, custom-tags, course-config, section-overrides, score-feedback (score comments, report notes, status, Clear Score), rubric-scoring (levels, comments, ticks, Fill, Edit a Copy, Comment Bank), returns (Return, Return for Revision, Handed In on Paper, Delete Work, Student Work settings), writing (Add Writing, writing comments, Mark Up), attendance-dibels-self (term attendance, bulk attendance, DIBELS, Core Competency self-assessment, Send Answer), observation-follow-ups (editing an observation, follow-ups, sentence starters), quiz-collab (quizzes, pairs and groups).
 
 ## Required setup
 
@@ -38,8 +38,14 @@ These tests are skipped automatically when env vars are missing. To run them loc
 ## Running
 
 ```bash
-# Full suite — every persistence spec (~7–10 minutes serial)
+# Full suite — every persistence spec (about 1.5 hours serial)
 npm run test:e2e:real
+
+# Another server already on 8347: move this run's server
+PORT=8392 npm run test:e2e:real
+
+# One spec while iterating
+PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/persistence/rubrics.spec.js
 
 # Race tests only — when debugging queue / sign-out timing
 npm run test:e2e:real:race
@@ -50,6 +56,10 @@ npm run test:e2e:real:headed
 # Target one test by name
 npx playwright test --config=playwright.real.config.js -g "value round-trip"
 ```
+
+### When Sign Out stops
+
+The app's Sign Out stays signed in when a write is still queued or has failed, and asks the teacher first (`window.signOut` resolves `{ unsent }`, `shared/supabase.js`). The tests never force past that: `signOut` in `helpers/auth.js` fails with `Sign Out stopped: … Failed: <rpc>: <server's error>`. That line is the write that would have been lost. It is either a real save bug or a test sending something the server now refuses (a stale value or shape).
 
 ### When to run what
 

@@ -243,6 +243,17 @@ Object.assign(
 );
 load('shared/reporting-term-presets.js');
 load('shared/data-utilities.js');
+load('shared/data-report-notes.js');
+load('shared/data-scoring.js');
+load('shared/data-shape-upgrades.js');
+load('shared/data-draft-returned.js');
+load('shared/data-server-rows.js');
+load('shared/data-resources.js');
+load('shared/data-map-helpers.js');
+load('shared/data-dibels.js');
+load('shared/data-write-scores.js');
+load('shared/data-landing.js');
+load('shared/data-class-bundle.js');
 load('shared/data.js');
 load('shared/data-rpc-wrappers.js');
 load('shared/data-learning-map.js');

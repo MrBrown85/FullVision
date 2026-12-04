@@ -288,7 +288,7 @@ describe('grade-format-guard', () => {
     'teacher/grading-setup-copy.js round calc.decayWeight * 100': 'a Decaying Average weight, a setting',
     'teacher/rubric-print.js round (f - 0.05) * 100': 'a print scale',
     'teacher/rubric-print.js round out.scale * 100': 'a print scale',
-    'shared/data.js floor Number(v)': 'a whole-number setting',
+    'shared/data-dibels.js floor Number(v)': 'a whole-number setting',
     'shared/data-term-ratings.js floor v': 'a whole-number check (a habit rating, a count)',
     'shared/student-view.js floor v': 'a count or an index',
     'teacher/class-results.js round pct': 'a bar’s width',

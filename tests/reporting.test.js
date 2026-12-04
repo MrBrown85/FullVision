@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('reporting-term-presets', () => {
   /**
-   * Surrey secondary schools' reporting periods as presets
+   * Surrey and Campbell River secondary schools' reporting periods as presets
    * (shared/reporting-term-presets.js; docs/DECISIONS.md "Reporting periods").
    * Grandview Heights is the default: a new class starts with its terms, and
    * the Class Settings editor fills rows from any listed school.
@@ -65,18 +65,24 @@ describe('reporting-term-presets', () => {
       const schools = reportingTermSchools();
       expect(schools[0].id).toBe('grandviewheights');
       expect(schools.length).toBeGreaterThanOrEqual(5);
-      const names = schools.slice(1).map(s => s.name);
-      expect(names).toEqual(names.slice().sort());
+      // Grouped by district in the presets' order; by name inside each.
+      expect([...new Set(schools.map(s => s.district))]).toEqual(['surrey', 'campbellriver']);
+      REPORTING_TERM_PRESETS.districts.forEach(d => {
+        const names = schools.filter(s => s.district === d.id && s.id !== 'grandviewheights').map(s => s.name);
+        expect(names, d.id).toEqual(names.slice().sort());
+      });
     });
 
-    it('every school has four valid, non-overlapping terms inside the school year', () => {
+    it('every school has two or four valid, non-overlapping terms inside its district’s school year', () => {
       REPORTING_TERM_PRESETS.schools.forEach(school => {
+        const district = reportingTermDistrict(school.district);
+        expect(district, school.id).not.toBeNull();
         const rows = reportingTermPreset(school.id, IN_YEAR);
-        expect(rows, school.id).toHaveLength(4);
+        expect([2, 4], school.id).toContain(rows.length);
         expect(reportingTermsError(rows), school.id).toBeNull();
-        expect(rows.map(r => r.ordinal)).toEqual([1, 2, 3, 4]);
-        expect(rows[0].starts_on).toBe(REPORTING_TERM_PRESETS.firstDay);
-        expect(rows[3].ends_on >= REPORTING_TERM_PRESETS.lastDay).toBe(true);
+        expect(rows.map(r => r.ordinal)).toEqual(rows.map((r, i) => i + 1));
+        expect(rows[0].starts_on).toBe(district.firstDay);
+        expect(rows[rows.length - 1].ends_on >= district.lastDay).toBe(true);
         for (let i = 1; i < rows.length; i++) {
           // Consecutive: each term starts the day after the previous one ends.
           const prev = new Date(rows[i - 1].ends_on + 'T12:00:00Z');
@@ -94,6 +100,40 @@ describe('reporting-term-presets', () => {
         ['2027-01-27', '2027-04-23'],
         ['2027-04-24', '2027-06-24'],
       ]);
+    });
+
+    it('Timberline runs four terms from its published term starts', () => {
+      const rows = reportingTermPreset('timberline', IN_YEAR);
+      expect(rows.map(r => [r.starts_on, r.ends_on])).toEqual([
+        ['2026-09-09', '2026-11-13'],
+        ['2026-11-14', '2027-01-29'],
+        ['2027-01-30', '2027-04-16'],
+        ['2027-04-17', '2027-06-29'],
+      ]);
+      expect(semesterTwoStart(rows)).toBe('2027-01-30');
+    });
+
+    it('Carihi has one term per semester, and Term 2 starts Semester 2', () => {
+      const rows = reportingTermPreset('carihi', IN_YEAR);
+      expect(rows.map(r => [r.label, r.starts_on, r.ends_on])).toEqual([
+        ['Term 1', '2026-09-09', '2027-01-29'],
+        ['Term 2', '2027-01-30', '2027-06-29'],
+      ]);
+      const sem2 = semesterTwoStart(rows);
+      expect(sem2).toBe('2027-01-30');
+      expect(termsInSpan(rows, 's1', sem2).map(t => t.ordinal)).toEqual([1]);
+      expect(termsInSpan(rows, 's2', sem2).map(t => t.ordinal)).toEqual([2]);
+      // A Semester 2 class carrying only Term 2 still reads as Carihi's.
+      expect(semesterTwoStart(rows.slice(1))).toBe('2027-01-30');
+      expect(reportingTermReportNames(rows)).toEqual(['', '']);
+    });
+
+    it('says how each district’s terms end', () => {
+      const surrey = reportingTermsSchoolMatch(reportingTermPreset('salish', IN_YEAR));
+      expect(surrey.district.termRule).toBe('Each term ends the day its report is published.');
+      const cr = reportingTermsSchoolMatch(reportingTermPreset('timberline', IN_YEAR));
+      expect(cr.district.name).toBe('Campbell River');
+      expect(cr.district.termRule).not.toContain('report');
     });
 
     it('knows the school year a date falls in and refuses other years', () => {

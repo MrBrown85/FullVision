@@ -7,6 +7,7 @@ import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { assignAll, assignBetween, assignFiles } from './helpers/assign-sources.js';
+import { dataFiles } from './helpers/data-files.js';
 
 describe('score-comments', () => {
   /**
@@ -191,17 +192,7 @@ describe('score-save-parity', () => {
   });
 
   describe('No score writer works out the type on its own', () => {
-    const files = [
-      ...assignFiles(),
-      'teacher/page-gradebook.js',
-      'teacher-mobile/tab-grade.js',
-      'shared/data.js',
-      'shared/data-student-work.js',
-      'shared/data-feedback-live.js',
-      'shared/data-markup.js',
-      'shared/data-reflect.js',
-      'shared/data-revisions.js',
-    ];
+    const files = [...assignFiles(), 'teacher/page-gradebook.js', 'teacher-mobile/tab-grade.js', ...dataFiles()];
     it.each(files)('%s passes scoreTypeFor to upsertScore', file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       // The old inline rules, each of which disagreed with the others.

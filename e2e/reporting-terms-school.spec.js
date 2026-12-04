@@ -42,3 +42,20 @@ test('Cancel after Replace puts back the class’s terms and its school', async 
   await expect(school(page)).toHaveValue('grandviewheights');
   await expect(page.locator('.cm-term-tile').first()).toContainText('Nov 27');
 });
+
+test('A Campbell River school’s dates save, and the line under them says how its terms end', async ({ page }) => {
+  await openTerms(page);
+  await expect(page.locator('optgroup[label="Campbell River Schools"] option')).toHaveText([
+    'Carihi Secondary',
+    'Timberline Secondary',
+  ]);
+  await school(page).selectOption('timberline');
+  await expect(page.locator('.cm-term-school-preview')).toContainText('Timberline Secondary: Term 1 Sep 9 – Nov 13');
+  await page.locator('[data-action="cmTermSchoolPreset"]').click();
+  await page.locator('[data-action="cmTermSave"]').click();
+  await expect(page.locator('.cm-term-tile').first()).toContainText('Nov 13');
+  await expect(page.locator('.cm-term-view-foot')).toContainText(
+    'Each term ends where the school’s next term or semester begins.',
+  );
+  await expect(school(page)).toHaveValue('timberline');
+});

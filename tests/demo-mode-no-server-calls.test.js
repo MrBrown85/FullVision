@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 import { assignFiles } from './helpers/assign-sources.js';
+import { dataFiles } from './helpers/data-files.js';
 
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 
@@ -386,14 +387,7 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
       expect(src, file).not.toMatch(/['"`](return_grades|list_course_grade_returns|course_draft_count)['"`]\s*,/);
       expect(src, file).not.toMatch(/rpc:\s*['"`](return_grades|list_course_grade_returns|course_draft_count)/);
     });
-    [
-      'shared/data.js',
-      'shared/data-student-work.js',
-      'shared/data-feedback-live.js',
-      'shared/data-markup.js',
-      'shared/data-reflect.js',
-      'shared/data-revisions.js',
-    ].forEach(file => {
+    dataFiles().forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       // Each through the guarded calls, never as a bare { rpc: … } op.
       expect(src, file).not.toMatch(/rpc:\s*['"`](return_grades|list_course_grade_returns|course_draft_count)/);

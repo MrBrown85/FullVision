@@ -8,6 +8,10 @@ import { archiveTestCourses, createTestCourse, makeCourseName } from '../helpers
  * course row itself (grading_system, calc_method, late_work_policy, etc.)
  * rather than a separate table, so assertions query the course row directly.
  *
+ * calc_method takes the app's own names (teacher/cm-grading.js
+ * CM_METHOD_ORDER: mostRecent, highest, decayingAvg, average, median, mode);
+ * the course row's check constraint refuses anything else.
+ *
  * The "delete" matrix entry is replaced by "reset" (a second save restoring
  * defaults) since course config rows cannot be independently deleted.
  */
@@ -29,7 +33,7 @@ test.describe('Course config — persistence across sign-out', () => {
 
   test('creates and persists across sign-out', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cfg-create'));
-    await page.evaluate(({ cid }) => window.saveCourseConfig(cid, { gradingSystem: 'letter', calcMethod: 'mean' }), {
+    await page.evaluate(({ cid }) => window.saveCourseConfig(cid, { gradingSystem: 'letter', calcMethod: 'average' }), {
       cid: courseId,
     });
     await page.waitForTimeout(800);
@@ -42,12 +46,12 @@ test.describe('Course config — persistence across sign-out', () => {
     }, courseId);
     expect(row, 'course row exists').not.toBeNull();
     expect(row.grading_system).toBe('letter');
-    expect(row.calc_method).toBe('mean');
+    expect(row.calc_method).toBe('average');
   });
 
   test('edits — updating config fields overwrites on the course row', async ({ page }) => {
     const courseId = await createTestCourse(page, makeCourseName('cfg-edit'));
-    await page.evaluate(({ cid }) => window.saveCourseConfig(cid, { calcMethod: 'mean' }), { cid: courseId });
+    await page.evaluate(({ cid }) => window.saveCourseConfig(cid, { calcMethod: 'average' }), { cid: courseId });
     await page.waitForTimeout(500);
     await page.evaluate(({ cid }) => window.saveCourseConfig(cid, { calcMethod: 'median' }), { cid: courseId });
     await page.waitForTimeout(800);
@@ -83,7 +87,7 @@ test.describe('Course config — persistence across sign-out', () => {
     const courseId = await createTestCourse(page, makeCourseName('cfg-race'));
     await page.evaluate(
       ({ cid }) => {
-        window.saveCourseConfig(cid, { gradingSystem: 'both', calcMethod: 'mean' });
+        window.saveCourseConfig(cid, { gradingSystem: 'both', calcMethod: 'average' });
       },
       { cid: courseId },
     );
@@ -104,7 +108,7 @@ test.describe('Course config — persistence across sign-out', () => {
       ({ cid }) =>
         window.saveCourseConfig(cid, {
           gradingSystem: 'letter',
-          calcMethod: 'decaying_avg',
+          calcMethod: 'decayingAvg',
           lateWorkPolicy: 'reduce_50pct',
         }),
       { cid: courseId },
@@ -123,7 +127,7 @@ test.describe('Course config — persistence across sign-out', () => {
     }, courseId);
     expect(row, 'course row exists').not.toBeNull();
     expect(row.grading_system).toBe('letter');
-    expect(row.calc_method).toBe('decaying_avg');
+    expect(row.calc_method).toBe('decayingAvg');
     expect(row.late_work_policy).toBe('reduce_50pct');
   });
 });

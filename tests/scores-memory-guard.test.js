@@ -49,34 +49,40 @@ const FILES = DIRS.flatMap(dir =>
 /* Every place that changes a class's scores in memory in place, by file
    and function, with why and how memory and storage agree again. */
 const ALLOWED = {
-  'shared/data.js: _upsertScoreOne': {
+  'shared/data-write-scores.js: _upsertScoreOne': {
     how: 'saves',
     why: 'a level, + or −: the one-cell writer; saves the list with _safeLSSet, which raises _scoresApart if it fails',
   },
-  'shared/data.js: _saveRubricCriterionNote': {
+  'shared/data-report-notes.js: _saveRubricCriterionNote': {
     how: 'saves',
     why: "a criterion's comment or Went Beyond: one-cell writer, saved with _safeLSSet",
   },
-  'shared/data.js: _saveTagCommentOne': {
+  'shared/data-report-notes.js: _saveTagCommentOne': {
     how: 'saves',
     why: "a competency's comment: one-cell writer, saved with _safeLSSet",
   },
-  'shared/data.js: _saveScoreCommentOne': {
+  'shared/data-report-notes.js: _saveScoreCommentOne': {
     how: 'saves',
     why: 'the Overall Comment: one-cell writer, saved with _safeLSSet',
   },
-  'shared/data.js: saveScoreReportNote': { how: 'saves', why: 'the Note for the Report, saved with _safeLSSet' },
-  'shared/data.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
-  'shared/data.js: _setCompletionMarkOne': { how: 'saves', why: 'Complete/Incomplete cleared: saved with saveScores' },
+  'shared/data-report-notes.js: saveScoreReportNote': {
+    how: 'saves',
+    why: 'the Note for the Report, saved with _safeLSSet',
+  },
+  'shared/data-scoring.js: _setPointsScoreOne': { how: 'saves', why: 'points: the list is saved with saveScores' },
+  'shared/data-scoring.js: _setCompletionMarkOne': {
+    how: 'saves',
+    why: 'Complete/Incomplete cleared: saved with saveScores',
+  },
   'shared/data.js: _applyIdRekeysToScores': {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
   },
-  'shared/data.js: clearScoreEntries': {
+  'shared/data-report-notes.js: clearScoreEntries': {
     how: 'callers',
     why: 'Clear Score; Grader.clearScore saves the list after it',
   },
-  'shared/data.js: _migrateRubricScoreKeys': {
+  'shared/data-shape-upgrades.js: _migrateRubricScoreKeys': {
     how: 'apart',
     why: 'old rubric keys moved under their criteria; nothing is saved, so it raises _scoresApart',
   },
@@ -259,7 +265,7 @@ describe('every change to the scores in memory saves the list or raises _scoresA
   it('finds the places it is meant to find', () => {
     // If these go, the finder has stopped seeing.
     [
-      'shared/data.js: _upsertScoreOne',
+      'shared/data-write-scores.js: _upsertScoreOne',
       'shared/data-group-rows.js: _replaceGroupEntries',
       'teacher/page-gradebook.js: _restoreUndo',
     ].forEach(key => expect(Object.keys(sites), key).toContain(key));

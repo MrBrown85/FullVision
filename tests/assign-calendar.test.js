@@ -465,7 +465,13 @@ const moreItems = () =>
 const settled = () => vi.waitFor(() => expect(document.querySelector('.atb-more-wrap')).not.toBeNull());
 const openCalendar = () => click(document.querySelector('.assess-toolbar [data-aview="calendar"]'));
 
+// A Tuesday. The pieces are dated from today and some checks read the first
+// week's row, which a Friday or Saturday pushes into the next week.
+const PINNED_NOW = new Date('2026-12-08T19:00:00Z');
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(PINNED_NOW);
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => true;
   localStorage.clear();
@@ -479,6 +485,7 @@ afterEach(() => {
   AssignList.setView(false);
   AssignCalendar.setOn(false);
   window.isDemoMode = wasDemo;
+  vi.useRealTimers();
 });
 
 describe('the way in and out', () => {
