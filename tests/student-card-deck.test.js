@@ -1,9 +1,9 @@
 /**
- * The Assignments tab (Colin, 2026-11-14): Outstanding and Upcoming, each
+ * The Assignments tab (Colin, 2026-11-14): To Do and Coming Up, each
  * piece a card, one under another on a phone and the list on the left on a
  * Chromebook, drawn by s/page-view.js from shared/student-view.js's view.
- * Outstanding is work due by the class's today (or with no due date), work
- * marked Missing and work returned for revision; Upcoming is work due
+ * To Do is work due by the class's today (or with no due date), work
+ * marked Missing and work returned for revision; Coming Up is work due
  * after today. Work sent or returned is on My Learning.
  *
  * The page runs as a browser loads it (tests/helpers/student-page-context.js),
@@ -73,10 +73,10 @@ function drawIn(page, view, ui) {
 }
 const button = attrs => ({ getAttribute: name => (attrs && attrs[name]) || null, closest: () => null });
 
-describe('Outstanding: work due by today, Missing, and revisions', () => {
-  it('the two segments with their counts; Outstanding first, the oldest due first; Missing says so', async () => {
+describe('To Do: work due by today, Missing, and revisions', () => {
+  it('the two segments with their counts; To Do first, the oldest due first; Missing says so', async () => {
     const page = await demo();
-    expect(segments(page)).toEqual(['Outstanding 3', 'Upcoming 1']);
+    expect(segments(page)).toEqual(['To Do 3', 'Coming Up 1']);
     expect(page.root().querySelector('.sp-segment-on').getAttribute('data-segment')).toBe('outstanding');
     // The Quick Check was due five days ago and is Missing; the Poster was due two days ago; the sample quiz is due today (Q6).
     expect(titles(page)).toEqual(['Immune System Quick Check', 'Disease Research Poster', 'Data Patterns Quick Check']);
@@ -89,7 +89,7 @@ describe('Outstanding: work due by today, Missing, and revisions', () => {
     });
   });
 
-  it('past its day and not Missing, the band says Not Assessed Yet in grey, never red', async () => {
+  it('past its day and not Missing, the band says Not Handed In Yet in grey, never red', async () => {
     const page = await demo();
     const view = viewOf(page);
     const poster = piece(page, 'Disease Research Poster');
@@ -97,7 +97,7 @@ describe('Outstanding: work due by today, Missing, and revisions', () => {
     const c = card(page, 'Disease Research Poster');
     const band = c.querySelector('.sp-piece-card > .sp-band');
     expect(band.classList.contains('sp-band-waiting')).toBe(true);
-    expect(band.querySelector('.sp-flag').textContent).toBe('Not Assessed Yet');
+    expect(band.querySelector('.sp-flag').textContent).toBe('Not Handed In Yet');
     expect(band.querySelector('svg')).not.toBeNull();
     expect(band.querySelector('.sp-band-when').textContent).toBe('Was due ' + shortDay(poster.dueDate));
     expect(c.innerHTML).not.toMatch(/days ago|yesterday/);
@@ -151,11 +151,11 @@ describe('Outstanding: work due by today, Missing, and revisions', () => {
   });
 });
 
-describe('Upcoming: work due after today, soonest first', () => {
+describe('Coming Up: work due after today, soonest first', () => {
   it('the Science Fair Proposal, how many days off and its date in a blue band', async () => {
     const page = await demo();
     await page.click('[data-segment="upcoming"]');
-    expect(page.root().querySelector('.sp-segment-on').textContent).toBe('Upcoming 1');
+    expect(page.root().querySelector('.sp-segment-on').textContent).toBe('Coming Up 1');
     expect(titles(page)).toEqual(['Science Fair Proposal']);
     const fair = piece(page, 'Science Fair Proposal');
     const n = daysOff(fair.dueDate, viewOf(page).today);
@@ -188,7 +188,7 @@ describe('which segment and in what order, by the class’s today', () => {
     { id: 'excused', title: 'Excused', kind: 'excused', dueDate: '2026-11-03' },
   ];
 
-  it('due today is Outstanding, tomorrow Upcoming; no due date is Outstanding; a revision first', async () => {
+  it('due today is To Do, tomorrow Coming Up; no due date is To Do; a revision first', async () => {
     const page = await demo();
     const view = viewWith(WORKS);
     const ids = seg =>
@@ -196,7 +196,8 @@ describe('which segment and in what order, by the class’s today', () => {
         .run('StudentPageView.inSegment')(view, seg)
         .map(p => p.id);
     // A revision, then the oldest due date first; a piece with no due date by its date; nothing dated last.
-    expect(ids('outstanding')).toEqual(['revise', 'missing', 'late', 'dated', 'today', 'undated']);
+    // Work handed in stays in its place until it comes back, and is not counted (2026-12-04).
+    expect(ids('outstanding')).toEqual(['revise', 'missing', 'late', 'dated', 'sent', 'today', 'undated']);
     expect(ids('upcoming')).toEqual(['tomorrow', 'later']);
     expect({ ...page.run('StudentPageView.counts')(view) }).toEqual({ outstanding: 6, upcoming: 2 });
     const segmentOf = page.run('StudentPageView.segmentOf');
@@ -207,17 +208,17 @@ describe('which segment and in what order, by the class’s today', () => {
           view,
         ),
       ),
-    ).toEqual(['', '', '']);
+    ).toEqual(['outstanding', '', '']);
     // The tab draws the same split.
     expect([...drawIn(page, view, {}).querySelectorAll('.sp-segment')].map(b => b.textContent)).toEqual([
-      'Outstanding 6',
-      'Upcoming 2',
+      'To Do 6',
+      'Coming Up 2',
     ]);
   });
 });
 
 describe('the status band (Colin, 2026-11-17)', () => {
-  it('In N Days, Due Tomorrow, Due Today, then Not Assessed Yet once the day has passed; Missing is its own', async () => {
+  it('In N Days, Due Tomorrow, Due Today, then Not Handed In Yet once the day has passed; Missing is its own', async () => {
     const page = await demo();
     const view = viewWith([
       due('d0', '2026-11-14'),
@@ -240,8 +241,8 @@ describe('the status band (Colin, 2026-11-17)', () => {
     expect(pill({}, 'd0')).toEqual(['sp-band-due', 'Due Today', 'Sat, Nov 14']);
     expect(pill(up, 'd1')).toEqual(['sp-band-due', 'Due Tomorrow', 'Sun, Nov 15']);
     expect(pill(up, 'd4')).toEqual(['sp-band-later', 'In 4 Days', 'Wed, Nov 18']);
-    expect(pill({}, 'p1')).toEqual(['sp-band-waiting', 'Not Assessed Yet', 'Was due Nov 13']);
-    expect(pill({}, 'p2')).toEqual(['sp-band-waiting', 'Not Assessed Yet', 'Was due Nov 12']);
+    expect(pill({}, 'p1')).toEqual(['sp-band-waiting', 'Not Handed In Yet', 'Was due Nov 13']);
+    expect(pill({}, 'p2')).toEqual(['sp-band-waiting', 'Not Handed In Yet', 'Was due Nov 12']);
     expect(pill({}, 'm')).toEqual(['sp-band-missing', 'Missing', 'Was due Nov 1']);
   });
 
@@ -277,7 +278,7 @@ describe('All caught up', () => {
     expect(
       page.run('StudentPageView.press')({}, view, 'segment', button({ 'data-segment': 'upcoming' })).ui,
     ).toMatchObject({ tab: 'assignments', segment: 'upcoming' });
-    // With nothing coming either: All caught up alone; Upcoming says nothing is coming.
+    // With nothing coming either: All caught up alone; Coming Up says nothing is coming.
     const none = viewWith([]);
     const empty = drawIn(page, none, {});
     expect(empty.querySelector('.sp-caught-up-words').textContent).toBe('All caught up');

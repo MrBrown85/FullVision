@@ -1,10 +1,10 @@
 {
-  "lines": 2724,
+  "lines": 2617,
   "functions": {
-    "feedbackHtml": 56,
+    "feedbackHtml": 54,
     "handoutPaneHtml": 63,
     "learningRowHtml": 65,
-    "press": 232,
+    "press": 225,
     "settingsSheetHtml": 70,
     "yourResultHtml": 59
   }

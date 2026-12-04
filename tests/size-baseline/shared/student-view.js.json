@@ -1,7 +1,7 @@
 {
-  "lines": 1797,
+  "lines": 1783,
   "functions": {
-    "build": 178,
+    "build": 177,
     "build > forEach callback 3": 102,
     "learning": 57,
     "learning > readAsOfTerm callback 1": 55,

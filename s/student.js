@@ -69,7 +69,6 @@
  * @property {boolean} logout
  * @property {string} feedback
  * @property {boolean} whole
- * @property {boolean} levels
  * @property {string} work
  * @property {number} workPage
  * @property {boolean} marksOff
@@ -193,7 +192,6 @@ var StudentPage = (function () {
       logout: false, // Log Out? is asking
       feedback: '', // the piece Your Feedback is open on
       whole: false, // The Whole Rubric is showing for that piece
-      levels: false, // Your Feedback: What the Levels Mean is open
       work: '', // Your Feedback: See Your Work is open on this piece (s/feedback.js, S9-F3)
       workPage: 0, // See Your Work: the page showing, from 0
       marksOff: false, // See Your Work: Show Marks is off

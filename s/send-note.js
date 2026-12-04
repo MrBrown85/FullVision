@@ -17,7 +17,7 @@
    (Philosophy 12, Nov 26 2026: Back used to lose the photos and the note).
 
    The draft. Back keeps the photos and the note of a send not yet started,
-   one for each piece, in this tab's memory only: Send My Work on that piece
+   one for each piece, in this tab's memory only: Hand In My Work on that piece
    opens them again. A sign-out (Done, 15 idle minutes, another class) lets
    them go with the rest of the student's sends (s/send.js, share). */
 (function () {

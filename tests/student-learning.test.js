@@ -333,7 +333,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
       ['The King', 'Returned Oct 21', resultOf(view, 'a2'), 'feedback'],
       ['Magna Carta', 'Returned Oct 6', resultOf(view, 'a1'), 'feedback'],
     ]);
-    // Missing goes to its card on Outstanding; a returned piece opens Your Feedback, which goes back to My Learning.
+    // Missing goes to its card on To Do; a returned piece opens Your Feedback, which goes back to My Learning.
     expect(StudentPageView.press({ tab: 'learning' }, view, 'open-piece', el({ 'data-piece': 'a4' }))).toMatchObject({
       ui: { tab: 'assignments', segment: 'outstanding', pick: 'a4' },
       focus: '#sp-piece-a4',

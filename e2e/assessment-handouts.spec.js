@@ -145,7 +145,7 @@ test('the student sees the handout and the link on the card; the handout opens, 
   await page.setViewportSize({ width: 1366, height: 900 });
   await demo(page);
   const { sid, aid, segment } = await toDoPiece(page);
-  const segmentName = new RegExp('^' + (segment === 'upcoming' ? 'Upcoming' : 'Outstanding') + ' \\d+$');
+  const segmentName = new RegExp('^' + (segment === 'upcoming' ? 'Coming Up' : 'To Do') + ' \\d+$');
   await editForm(page, aid);
   const field = page.locator('.af-card-what #af-res');
   await addPdf(page, field);
@@ -162,7 +162,7 @@ test('the student sees the handout and the link on the card; the handout opens, 
   await page.getByRole('button', { name: 'Open Preview' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Chromebook' }).click();
-  // The card is on Outstanding or Upcoming, by when it is due.
+  // The card is on To Do or Coming Up, by when it is due.
   await dialog.getByRole('button', { name: segmentName }).click();
   await dialog.locator('.sp-side-row[data-piece="' + aid + '"]').click();
   const card = dialog.locator('.sp-piece.sp-picked');

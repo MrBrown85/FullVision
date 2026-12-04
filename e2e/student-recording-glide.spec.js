@@ -28,7 +28,7 @@ async function start(page, { slow = false, reduce = false, size = '' } = {}) {
     await page.locator('.sp-set-done').click();
   }
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
   await page
     .locator('.sp-piece', { hasText: 'The Conscription Crisis' })
     .locator('button[data-act="send-open"], button[data-act="rc-open"]')

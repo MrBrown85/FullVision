@@ -4,7 +4,7 @@
  * The teacher saves an Overall Comment and no level, score or rubric tick: on
  * a class that returns on save, the comment is returned at once. The piece is
  * still work to do: it stays on Assignments with its handout, See the Rubric
- * and Send My Work, and See Your Feedback opens the comment with no Your
+ * and Hand In My Work, and See Your Feedback opens the comment with no Your
  * Result. A grade, once given, moves it to My Learning as before. The page
  * runs against the student-submit function's real handler over a stand-in
  * database (tests/helpers/fake-student-submit.js).
@@ -61,7 +61,7 @@ async function upcomingCard(page) {
 }
 
 describe('a comment with no grade', () => {
-  it('keeps the piece on Assignments, with Send My Work first and See Your Feedback under it', async () => {
+  it('keeps the piece on Assignments, with Hand In My Work first and See Your Feedback under it', async () => {
     const page = await open(pageWith(copy({ comment: COMMENT })));
     const p = fair(page);
     expect(p.kind).toBe('due');
@@ -70,7 +70,7 @@ describe('a comment with no grade', () => {
     await upcomingCard(page);
     const send = q(page, card + ' [data-act="send-open"]');
     const fb = q(page, card + ' [data-act="feedback"]');
-    expect(words(send)).toBe('Send My Work');
+    expect(words(send)).toBe('Hand In My Work');
     expect(send.className).toContain('sp-btn-primary');
     expect(words(fb)).toBe('See Your Feedback');
     // One primary button on a card.

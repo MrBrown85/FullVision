@@ -38,13 +38,13 @@ async function synthMic(page) {
   });
 }
 
-/** The sample card signed in, on Upcoming. */
+/** The sample card signed in, on Coming Up. */
 async function signIn(page) {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await page.getByRole('button', { name: /Upcoming/ }).click();
+  await page.getByRole('button', { name: /Coming Up/ }).click();
 }
 
 async function start(page, { flag = true, slow = false } = {}) {

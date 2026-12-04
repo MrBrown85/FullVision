@@ -97,7 +97,7 @@ function world(opts = {}) {
     }
     const res = await fn.handle(body);
     if (body.route === 'page' && res.ok) {
-      res.assessments.find(a => a.id === WORK.fair).due_date = TODAY; // due today: Outstanding, where a card with a button is drawn
+      res.assessments.find(a => a.id === WORK.fair).due_date = TODAY; // due today: To Do, where a card with a button is drawn
     }
     return res;
   };

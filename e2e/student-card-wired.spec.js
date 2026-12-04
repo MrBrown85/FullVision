@@ -76,7 +76,7 @@ for (const size of [
 
       // Assignments: what is still to hand in, with no result.
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
-      await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 2', 'Upcoming 1']);
+      await expect(page.locator('.sp-segment')).toHaveText(['To Do 2', 'Coming Up 1']);
       await expect(page.locator('.sp-deck .sp-piece-title')).toHaveText([
         'Immune System Quick Check',
         'Disease Research Poster',
@@ -457,7 +457,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
     offline = '';
     await page.getByRole('button', { name: 'Try Again' }).tap();
     await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
-    await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 2', 'Upcoming 1']);
+    await expect(page.locator('.sp-segment')).toHaveText(['To Do 2', 'Coming Up 1']);
   });
 
   const GONE = [
@@ -597,7 +597,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await tab.getByLabel('Student Number').fill('7654321');
     await tab.getByRole('button', { name: 'Yes, That’s Me' }).click();
     await expect(tab.getByText('All caught up')).toBeVisible();
-    await expect(tab.locator('.sp-segment')).toHaveText(['Outstanding 0', 'Upcoming 0']);
+    await expect(tab.locator('.sp-segment')).toHaveText(['To Do 0', 'Coming Up 0']);
     expect(await tab.locator('body').innerText()).not.toContain('Cece');
     const now = JSON.parse((await stored(tab)).local[KEY]);
     expect(now.e).toBe(OMAR);

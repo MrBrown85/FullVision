@@ -74,16 +74,16 @@ async function demo(page) {
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
-  await expect(page.getByRole('button', { name: 'Upcoming 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Coming Up 1' })).toBeVisible();
   return { posts, errors };
 }
 
 async function checkAndSend(page, wide) {
-  await page.getByRole('button', { name: 'Upcoming 1' }).click();
+  await page.getByRole('button', { name: 'Coming Up 1' }).click();
   if (wide) await page.locator('.sp-side-row', { hasText: 'Science Fair Proposal' }).click();
   await page
     .locator('.sp-piece', { hasText: 'Science Fair Proposal' })
-    .getByRole('button', { name: 'Send My Work' })
+    .getByRole('button', { name: 'Hand In My Work' })
     .click();
   await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
 }

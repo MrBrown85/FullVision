@@ -347,48 +347,29 @@ describe('Your Rubric', () => {
     expect(q(page, '[data-act="levels"]')).toBeNull();
   });
 
-  it('competencies alone: their rows and What the Levels Mean, no Your Rubric', async () => {
+  it('competencies alone: their rows, no Your Rubric', async () => {
     const page = await demo();
     const p = await openFeedback(page, 'Energy Transfer Investigation');
     expect(qa(page, '.sp-fb-row').map(r => words(r.querySelector('.sp-level')))).toEqual(
       p.competencies.map(c => c.text),
     );
     expect(q(page, '.sp-fb-section')).toBeNull();
-    expect(q(page, '[data-act="levels"]')).toBeTruthy();
   });
 });
 
-describe('What the Levels Mean', () => {
-  it('at the foot of Your Feedback, closed at first; it opens on the four levels with the board’s lines and what + and − mean', async () => {
-    const page = await demo();
-    await openFeedback(page, 'Cell Microscope Lab');
-    const btn = () => q(page, '[data-act="levels"]');
-    expect(words(btn())).toBe('What the Levels Mean');
-    expect(btn().getAttribute('aria-expanded')).toBe('false');
-    expect(q(page, '.sp-fb-levels-shut')).toBeTruthy();
-    const html = page.root().innerHTML;
-    expect(html.indexOf('sp-fb-levels')).toBeGreaterThan(html.indexOf('>Your Rubric<'));
-    expect(html.indexOf('sp-fb-levels')).toBeGreaterThan(html.indexOf('data-act="whole"'));
-    expect(q(page, '.sp-feedback').lastElementChild.classList.contains('sp-fb-levels')).toBe(true);
-    await page.click('[data-act="levels"]');
-    expect(btn().getAttribute('aria-expanded')).toBe('true');
-    expect(q(page, '.sp-fb-levels-shut')).toBeNull();
-    expect(
-      qa(page, '.sp-fb-legend-row').map(r => [words(r.querySelector('.sp-level')), words(r.lastElementChild)]),
-    ).toEqual([
-      [viewOf(page).levels[0].name, 'Just starting'],
-      [viewOf(page).levels[1].name, 'Partly there'],
-      [viewOf(page).levels[2].name, 'You met the goal'],
-      [viewOf(page).levels[3].name, 'You went beyond the goal'],
-    ]);
-    expect(viewOf(page).levels.map(l => l.name)).toEqual(['Emerging', 'Developing', 'Proficient', 'Extending']);
-    expect(words(q(page, '.sp-fb-fine'))).toBe(
-      'A + means a little past that level. A − means not quite all the way there.',
-    );
-    await page.click('[data-act="levels"]');
-    expect(btn().getAttribute('aria-expanded')).toBe('false');
-    expect(q(page, '.sp-fb-levels-shut .sp-fb-legend')).not.toBeNull();
-  });
+// What the Levels Mean came off the student page (Colin, 2026-12-04: "it's slop").
+describe('no What the Levels Mean', () => {
+  it.each(['Cell Microscope Lab', 'Energy Transfer Investigation', 'Cell Structure Quiz'])(
+    '%s: Your Feedback ends without it, and the view has no levels',
+    async title => {
+      const page = await demo();
+      await openFeedback(page, title);
+      expect(q(page, '[data-act="levels"]')).toBeNull();
+      expect(q(page, '.sp-fb-levels')).toBeNull();
+      expect(words(q(page, '.sp-feedback'))).not.toContain('What the Levels Mean');
+      expect(viewOf(page).levels).toBeUndefined();
+    },
+  );
 });
 
 describe('The Whole Rubric', () => {
@@ -420,7 +401,7 @@ describe('The Whole Rubric', () => {
 });
 
 describe('work not back yet', () => {
-  it('its Upcoming card has See the Rubric and no What You’re Graded On; the rubric shows with no level, and goes back to the card', async () => {
+  it('its Coming Up card has See the Rubric and no What You’re Graded On; the rubric shows with no level, and goes back to the card', async () => {
     const { page } = await real(boardsPage());
     await page.click('[data-segment="upcoming"]');
     const card = qa(page, '.sp-deck .sp-piece').find(
@@ -471,7 +452,7 @@ describe('opened means opened', () => {
 
 describe('Preview as Student draws the same feedback', () => {
   it.each([
-    ['Your Feedback', { feedback: WORK.lab, pick: WORK.lab, levels: true }],
+    ['Your Feedback', { feedback: WORK.lab, pick: WORK.lab }],
     ['The Whole Rubric', { feedback: WORK.lab, whole: true, pick: WORK.lab }],
     ['a points piece', { feedback: WORK.quiz, pick: WORK.quiz }],
   ])('%s: the same HTML, character for character', async (name, ui) => {

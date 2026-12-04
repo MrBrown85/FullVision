@@ -738,7 +738,7 @@ function _revisionFilesOk(files) {
   );
 }
 
-/* Send My Revision: revision_start and revision_finish in one call, Demo
+/* Hand In My Revision: revision_start and revision_finish in one call, Demo
    Mode's stand-in (nothing uploads). `files`: the pages, in order, each
    { path, thumb_path, bytes?, thumb_bytes?, width?, height?, sha256? } with
    a path Demo Mode can show (a sample file name, or a photo-queue path from

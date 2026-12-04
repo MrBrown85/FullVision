@@ -91,9 +91,9 @@ for (const size of [
       await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       await expect(page.locator('.sp-head-class')).toHaveText('Humanities 8Block A');
-      // Its one piece is due in four days: Upcoming.
-      await expect(page.locator('.sp-segment')).toHaveText(['Outstanding 0', 'Upcoming 1']);
-      await page.getByRole('button', { name: 'Upcoming 1' }).click();
+      // Its one piece is due in four days: Coming Up.
+      await expect(page.locator('.sp-segment')).toHaveText(['To Do 0', 'Coming Up 1']);
+      await page.getByRole('button', { name: 'Coming Up 1' }).click();
       await expect(page.locator('.sp-deck .sp-piece-title')).toHaveText(['Medieval Europe Map']);
       await expect
         .poll(() => routes(posts))

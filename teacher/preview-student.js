@@ -16,7 +16,7 @@
 
    The device draws the student page itself: s/page-view.js
    (StudentPageView), the same code the student's phone runs, handed the
-   same kind of view. Its three tabs, Outstanding and Upcoming, My
+   same kind of view. Its three tabs, To Do and Coming Up, My
    Learning's list and each piece's card answer presses here as they do on
    the phone (StudentPageView.press); what the student chose to look at is
    kept while the preview is open. Settings (the gear) opens as it does
@@ -154,7 +154,7 @@ window.PreviewStudent = (function () {
 
   /* The page inside the device: the student page's own drawing
      (s/page-view.js), the same HTML the student's device draws for this
-     view and these choices (`ui`: the tab, Outstanding or Upcoming, the
+     view and these choices (`ui`: the tab, To Do or Coming Up, the
      piece open). */
   function drawPage(view, ui) {
     return StudentPageView.html(view, ui || {});
@@ -345,7 +345,7 @@ window.PreviewStudent = (function () {
     };
   }
 
-  // The device's screen: the page, the quiz open on it, or Send My Work's own screens (preview-send.js).
+  // The device's screen: the page, the quiz open on it, or Hand In My Work's own screens (preview-send.js).
   function _screenHtml(built) {
     if (!_open) return '';
     var quiz = _open.quiz && (_open.quiz.m || _open.quiz.back);
@@ -503,7 +503,7 @@ window.PreviewStudent = (function () {
      control that opened it; the focus goes back to `returnFocusId` (or the
      trigger) when it closes. `opts.tab` is the tab it opens on;
      `opts.learning` shows My Learning before the class turns it on (S13-F1); `opts.ui` is the page's whole start
-     (as on the phone, it opens on Assignments, Outstanding). */
+     (as on the phone, it opens on Assignments, To Do). */
   function open(cid, sid, trigger, returnFocusId, opts) {
     if (!cid || !sid || !_student(cid, sid)) return false;
     close();

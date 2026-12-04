@@ -1,7 +1,7 @@
 /**
  * Revisions on the student's page (S11-F2; s/page-view.js, s/send.js,
  * s/feedback.js, shared/student-view.js): Needs Revision on its card, first
- * in Outstanding, and on Your Feedback; Send My Revision through the send
+ * in To Do, and on Your Feedback; Hand In My Revision through the send
  * screens, then a Sent row on My Learning whose card has Unsend and Replace
  * only until grading starts; Before and After once the revision's grade is
  * returned.
@@ -44,14 +44,14 @@ async function demo(hash) {
 }
 const revs = page => page.T.demoRevisions(page.T.state());
 
-// Send My Revision on the lab, one photo, a note, Send.
+// Hand In My Revision on the lab, one photo, a note, Send.
 // The sent revision's card, from its Sent row on My Learning.
 async function openSentLab(page) {
   await page.click('[data-tab="learning"]');
   await page.click('.sp-ml-row[data-piece="demo-lab"]');
   expect(q(page, '.sp-ml-card-open .sp-piece[data-piece="demo-lab"]')).not.toBeNull();
 }
-// Every list a student can see: Outstanding, Upcoming and My Learning.
+// Every list a student can see: To Do, Coming Up and My Learning.
 async function everyList(page) {
   let html = '';
   for (const sel of ['[data-segment="outstanding"]', '[data-segment="upcoming"]', '[data-tab="learning"]']) {
@@ -80,7 +80,7 @@ describe('nothing new without revisions: every other address, and a real card', 
       expect(JSON.stringify(fb || {})).not.toMatch(/"revision":\{/);
       expect(page.T.demoRevisions(page.T.state())).toBeNull();
       expect(viewOf(page).work.every(p => p.revision === null && p.kind !== 'revise')).toBe(true);
-      expect(await everyList(page)).not.toMatch(/Needs Revision|sp-revise|Before and After|Send My Revision/);
+      expect(await everyList(page)).not.toMatch(/Needs Revision|sp-revise|Before and After|Hand In My Revision/);
       expect(viewOf(page).changes.some(c => c.why === 'revise')).toBe(false);
       expect(page.calls).toEqual([]);
     },
@@ -118,11 +118,11 @@ describe('nothing new without revisions: every other address, and a real card', 
 });
 
 describe('Needs Revision (the board "Student: Needs Revision")', () => {
-  it('the card in Outstanding: Revise By, Your Teacher and What to Fix, the criterion, Your First Version, Send My Revision', async () => {
+  it('the card in To Do: Revise By, Your Teacher and What to Fix, the criterion, Your First Version, Hand In My Revision', async () => {
     const page = await demo();
     const by = revs(page)['demo-lab'].revise_by;
     // The lab, the Missing quick check and the poster past its due date.
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 4');
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 4');
     expect(StudentPageView.segmentOf(piece(page, 'demo-lab'), viewOf(page))).toBe('outstanding');
     const card = cardOf(page, 'demo-lab');
     expect(card).not.toBeNull();
@@ -135,12 +135,12 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     expect([...card.querySelectorAll('.sp-revise-crit-name')].map(words)).toEqual(['Labelled Drawing']);
     expect(words(card.querySelector('.sp-revise-first'))).toBe('Your First Version');
     expect(card.querySelector('.sp-send-thumb').getAttribute('alt')).toBe('First version, page 1');
-    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Send My Revision');
+    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In My Revision');
     // The grade was kept: See Your Feedback still opens it, as the quieter button (one primary on the card).
     expect(words(card.querySelector('[data-act="feedback"]'))).toBe('See Your Feedback');
     expect(card.querySelectorAll('.sp-btn-primary')).toHaveLength(1);
     expect(card.querySelector('[data-act="feedback"]').classList.contains('sp-btn-tint')).toBe(true);
-    // Needs Revision leads Outstanding, before older due dates.
+    // Needs Revision leads To Do, before older due dates.
     expect(qa(page, '.sp-deck .sp-piece').map(c => c.getAttribute('data-piece'))).toEqual([
       'demo-lab',
       'demo-quick',
@@ -173,7 +173,7 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
     expect(q(page, '.sp-ml-row[data-piece="demo-lab"]')).toBeNull();
   });
 
-  it('Your Feedback on it: What to Fix and Send My Revision above the grade the student was given', async () => {
+  it('Your Feedback on it: What to Fix and Hand In My Revision above the grade the student was given', async () => {
     const page = await demo();
     await page.click('.sp-piece[data-piece="demo-lab"] [data-act="feedback"]');
     expect(text(page, '#sp-fb-title')).toBe('Cell Microscope Lab');
@@ -190,8 +190,8 @@ describe('Needs Revision (the board "Student: Needs Revision")', () => {
   });
 });
 
-describe('Send My Revision, with Unsend and Replace until grading starts', () => {
-  it('Check and Send, Sent, then the piece is a Sent row on My Learning; Unsend puts it back to Needs Revision', async () => {
+describe('Hand In My Revision, with Unsend and Replace until grading starts', () => {
+  it('Check and Send, Sent, then the piece is a Handed In card on To Do and a Sent row on My Learning; Unsend puts it back to Needs Revision', async () => {
     const page = await demo();
     await sendRevision(page, 'I wrote 400x beside each drawing.');
     expect(text(page, '#sp-send-title')).toBe('Sent to Your Teacher');
@@ -201,8 +201,12 @@ describe('Send My Revision, with Unsend and Replace until grading starts', () =>
     // Nothing went into the ordinary sends.
     expect(page.T.state().demoSent).toEqual({});
     await page.click('[data-act="send-done"]');
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 3');
-    expect(cardOf(page, 'demo-lab')).toBeNull();
+    // Handed in, it stays first on To Do as its Handed In card, and is not counted (2026-12-04).
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');
+    expect(cardOf(page, 'demo-lab').classList.contains('sp-piece-handed')).toBe(true);
+    expect(q(page, '.sp-deck .sp-piece').getAttribute('data-piece')).toBe('demo-lab');
+    expect(words(cardOf(page, 'demo-lab').querySelector('.sp-band .sp-flag'))).toBe('Handed In');
+    expect(cardOf(page, 'demo-lab').querySelector('.sp-revise, [data-act="revise-open"]')).toBeNull();
     await page.click('[data-tab="learning"]');
     const row = q(page, '.sp-ml-row[data-piece="demo-lab"]');
     // Work sent goes first in Your Work.
@@ -228,9 +232,9 @@ describe('Send My Revision, with Unsend and Replace until grading starts', () =>
     await page.click('[data-act="send-ask-yes"]');
     expect(revs(page)['demo-lab'].revision).toBeNull();
     expect(piece(page, 'demo-lab').kind).toBe('revise');
-    // Back to its card, first in Outstanding.
+    // Back to its card, first in To Do.
     expect(page.T.state()).toMatchObject({ tab: 'assignments', segment: 'outstanding', card: '' });
-    expect(text(page, '[data-segment="outstanding"]')).toBe('Outstanding 4');
+    expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 4');
     expect(q(page, '.sp-deck .sp-piece').getAttribute('data-piece')).toBe('demo-lab');
     expect(cardOf(page, 'demo-lab').querySelector('[data-act="revise-open"]')).not.toBeNull();
     expect(page.calls).toEqual([]);
