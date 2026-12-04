@@ -14,7 +14,13 @@ function Root() {
         height={1200}
         fps={FPS}
         durationInFrames={FPS * 10}
-        defaultProps={{ shot: null, start: 0, seconds: 10, keys: [{ t: 0, s: 1, cx: 720, cy: 450 }], out: { width: 1920, height: 1200 } }}
+        defaultProps={{
+          shot: null,
+          start: 0,
+          seconds: 10,
+          keys: [{ t: 0, s: 1, cx: 720, cy: 450 }],
+          out: { width: 1920, height: 1200 },
+        }}
         calculateMetadata={({ props }) => ({
           durationInFrames: Math.ceil(props.seconds * FPS),
           width: props.out.width,
@@ -49,6 +55,7 @@ function Root() {
           captions: [],
           frames: [],
           cursor: [{ t: 0, x: 0, y: 0 }],
+          music: null,
         }}
         calculateMetadata={({ props }) => ({ durationInFrames: Math.ceil(props.seconds * FPS) })}
       />

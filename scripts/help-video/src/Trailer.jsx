@@ -15,6 +15,7 @@ import {
   cursorAt,
   Cursor,
   Caption,
+  musicVolume,
 } from './Tutorial.jsx';
 
 // The trailer (trailer.mjs): several short recordings, each trimmed and laid
@@ -350,15 +351,6 @@ function Shot({ shot, t, opacity, labels, first }) {
 }
 
 /* ── The trailer ── */
-
-// The backing track: soft under the narrator, a little fuller in the pauses and on the cards.
-const UNDER = 0.11;
-const OPEN = 0.24;
-function musicVolume(t, speech) {
-  let gap = Infinity; // seconds to the nearest spoken line
-  for (const [from, to] of speech) gap = Math.min(gap, t < from ? from - t : t > to ? t - to : 0);
-  return lerp(UNDER, OPEN, ease(ramp(gap, 0.25, 0.9)));
-}
 
 export function Trailer({ shots, fade, labels = [], music }) {
   const T = useCurrentFrame() / FPS;
