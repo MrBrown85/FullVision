@@ -77,7 +77,8 @@ const ids = page => page.locator('.sp-rec-row[data-part]').evaluateAll(rows => r
 /** Records for about `s` seconds from the screen that has the button `from`, and lands on Listen Back. */
 async function record(page, from, s = 2) {
   await page.getByRole('button', { name: from }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(n => {
     const t = document.querySelector('[data-rtime]');
     const m = t && /(\d+):(\d+)/.exec(t.textContent);
@@ -244,7 +245,9 @@ test.describe('things go wrong', () => {
     await named(page);
     await page.evaluate(() => (navigator.mediaDevices.getUserMedia = window.__real));
     await page.getByRole('button', { name: 'Try Again' }).click();
-    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+    // The microphone opens on Get Ready; nothing records until Start Recording.
+    await expect(page.getByRole('button', { name: 'Start Recording' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Check and Send' })).toBeVisible();
   });
@@ -254,6 +257,7 @@ test.describe('things go wrong', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.reload();
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -282,8 +286,10 @@ test.describe('things go wrong', () => {
     });
     await openPiece(page);
     await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+    // Get Ready already says so, before anything is recorded.
     await expect(page.getByRole('alert').filter({ hasText: 'We Can’t Hear You' })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Stop and save this part' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await page.getByRole('button', { name: 'Stop and save this part' }).click({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Keep This Part' }).click();
     await expect(page.getByRole('progressbar', { name: 'Part 3 uploading' })).toHaveAttribute('aria-valuenow', '40');
     await expect(page.getByRole('button', { name: 'Send When Part 3 Is Up' })).toBeDisabled();
@@ -295,6 +301,7 @@ test.describe('things go wrong', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[4-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByText('Throw Away This Recording?')).toBeVisible();
@@ -351,6 +358,7 @@ test.describe('Your Recording', () => {
     await openPiece(page);
     await page.getByRole('button', { name: 'Open Part 2' }).click();
     await page.getByRole('button', { name: 'Record It Again' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
     await page.waitForFunction(() => /0:0[2-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
     await page.getByRole('button', { name: 'Stop and save this part' }).click();
     await page.getByRole('button', { name: 'Keep This Part' }).click();
@@ -377,6 +385,8 @@ test.describe('Show My Script', () => {
     await canRecord(page);
     await openPiece(page);
     await page.getByRole('button', { name: 'Record Here' }).click();
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Write It Here' }).click();
@@ -387,7 +397,10 @@ test.describe('Show My Script', () => {
     }
     await page.getByRole('button', { name: 'Back' }).first().click();
     await page.getByRole('button', { name: 'Record Here' }).click();
-    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('button', { name: 'Start Recording' }).click();
+    await expect(page.getByRole('switch', { name: 'Show My Script' })).toHaveAttribute('aria-checked', 'true', {
+      timeout: 10000,
+    });
     await expect(page.getByText('Your Script')).toBeVisible();
     await expect(page.locator('.sp-rec-line.is-now')).toHaveCount(1);
     const size = () => page.locator('#sp-rec-script').evaluate(el => getComputedStyle(el).fontSize);
@@ -431,8 +444,10 @@ test.describe('fit', () => {
         await page.getByRole('button', { name: 'Cancel' }).click();
         if (test.info().project.name.startsWith('webkit')) return;
         await page.getByRole('button', { name: 'Keep Going: Record Part 3' }).click();
+        await over('get ready');
+        await page.getByRole('button', { name: 'Start Recording' }).click();
+        await page.getByRole('button', { name: 'Stop and save this part' }).waitFor({ timeout: 10000 });
         await over('record');
-        await page.getByRole('button', { name: 'Stop and save this part' }).waitFor();
         await page.waitForFunction(() => /0:0[1-9]/.test(document.querySelector('[data-rtime]')?.textContent || ''));
         await page.getByRole('button', { name: 'Stop and save this part' }).click();
         await expect(page.getByRole('heading', { name: 'Listen Back' })).toBeVisible();

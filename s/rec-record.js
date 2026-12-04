@@ -1,6 +1,6 @@
 // @ts-check
 /* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
-   11): the big timer, the live bars, Pause, the round Stop, Cancel, and
+   11): the big timer, the live bars, Pause in the middle, Stop at the top right, Cancel, and
    "Show My Script" when the student has Write It Here writing for this piece;
    "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
    Length beside the timer, a warning only (s/rec-limit.js). The microphone is
@@ -42,13 +42,6 @@ window.RecRecord = (function () {
       out +=
         i < h.length ? '<i class="on" style="height:' + Math.max(3, Math.round(h[i] * 116)) + 'px"></i>' : '<i></i>';
     return out;
-  }
-
-  /** @param {any} live */
-  function miniLevels(live) {
-    var h = live.hist.slice(-5);
-    while (h.length < 5) h.unshift(0);
-    return U.levelBars(h, 'sp-rec-mini');
   }
 
   /** The words that tell what is happening: a dot and a word, never colour alone. @param {any} live */
@@ -94,22 +87,25 @@ window.RecRecord = (function () {
     );
   }
 
-  /** @param {boolean} big */
-  function controls(big) {
-    var pause =
-      '<button type="button" class="sp-btn sp-btn-quiet sp-rec-btn" data-act="rec-pause" style="' +
-      (big ? '' : 'min-height:56px') +
-      '">' +
-      '<span class="when-rec">' +
-      U.icon('pause', 20, 2.2) +
-      'Pause</span><span class="when-paused">' +
-      U.icon('mic', 20, 2) +
-      'Keep Going</span></button>';
-    if (big) return '<div class="sp-rec-controls">' + pause + '</div>';
+  /** The main control, Pause in the middle (Colin, Dec 4 2026: "replace the stop button with pause"): a white circle with
+      dark bars, and once paused a red dot with "Keep Recording". Stop is at the top right, away from it. @param {boolean} big @param {boolean} paused */
+  function controls(big, paused) {
     return (
-      '<div class="sp-rec-controls">' +
-      pause +
-      '<button type="button" class="sp-btn sp-rec-stop-wide" data-act="rec-stop"><span class="sp-rec-sq"></span>Stop</button></div>'
+      '<div class="sp-rec-mid' +
+      (big ? '' : ' sp-rec-mid-sm') +
+      '"><button type="button" class="sp-rec-big" data-act="rec-pause" aria-label="' +
+      (paused ? 'Keep Recording' : 'Pause') +
+      '">' +
+      '<span class="sp-rec-big-bars" aria-hidden="true"><i></i><i></i></span><span class="sp-rec-big-dot" aria-hidden="true"></span></button>' +
+      '<span class="sp-rec-big-word"><span class="when-rec">Pause</span><span class="when-paused">Keep Recording</span></span></div>'
+    );
+  }
+
+  /** Stop, a solid red button with a white square at the top right of the header. */
+  function stopTop() {
+    return (
+      '<button type="button" class="sp-rec-stop-top" data-act="rec-stop" aria-label="Stop and save this part">' +
+      '<span class="sp-rec-sq" aria-hidden="true"></span>Stop</button>'
     );
   }
 
@@ -124,7 +120,7 @@ window.RecRecord = (function () {
       '<div class="sp-rec-nav-live">' +
       title +
       '</div>' +
-      miniLevels(live) +
+      stopTop() +
       '</header>' +
       switchRow(true) +
       window.RecLimit.html(R) +
@@ -133,14 +129,14 @@ window.RecRecord = (function () {
       '<div class="sp-rec-prompter">' +
       window.RecScript.html(live, live.lines) +
       '</div>' +
-      controls(false)
+      controls(false, live.state === 'paused')
     );
   }
 
   /** The plain screen (artboard 8). @param {any} R @param {any} live */
   function plain(R, live) {
     return (
-      U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) +
+      U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true, right: stopTop() }) +
       (live.lines ? switchRow(false) : '') +
       quiet(live) +
       ask() +
@@ -153,8 +149,8 @@ window.RecRecord = (function () {
       '<div class="sp-rec-wave-big" id="sp-rec-wave" aria-hidden="true">' +
       waveHtml(live, BARS) +
       '</div>' +
-      '<div class="sp-rec-stop-wrap"><button type="button" class="sp-rec-stop" data-act="rec-stop" aria-label="Stop and save this part"><span></span></button><span class="sp-rec-stop-word">Stop</span></div></div>' +
-      controls(true)
+      controls(true, live.state === 'paused') +
+      '</div>'
     );
   }
 
@@ -167,10 +163,12 @@ window.RecRecord = (function () {
         '<p class="sp-rec-wait" role="status">Opening your microphone…</p>'
       );
     }
+    if (live.state === 'ready') return window.RecReady.html(R, live);
     var scripted = live.lines && live.script.on;
     return (
       '<div class="sp-rec-live' +
       (live.state === 'paused' ? ' is-paused' : '') +
+      (live.fresh ? ' is-fresh' : '') +
       (scripted ? ' has-script' : '') +
       '" aria-live="off">' +
       (scripted ? withScript(R, live) : plain(R, live)) +
@@ -192,6 +190,7 @@ window.RecRecord = (function () {
   /** @param {any} R @param {number} l */
   function level(R, l) {
     var live = R.live;
+    if (live && live.state === 'ready') return window.RecReady.level(R, l);
     if (!live || live.state !== 'recording') return;
     live.hist.push(l);
     if (live.hist.length > BARS) live.hist.shift();
@@ -204,13 +203,6 @@ window.RecRecord = (function () {
         c.style.height = has ? Math.max(3, Math.round(live.hist[i] * 116)) + 'px' : '';
       }
     }
-    var mini = el('sp-rec-mini');
-    if (mini) {
-      var h = live.hist.slice(-5);
-      for (var k = 0; k < mini.children.length; k++)
-        /** @type {HTMLElement} */ (mini.children[k]).style.height =
-          Math.round(6 + (h[k - 5 + h.length] || 0) * 14) + 'px';
-    }
     if (live.quiet && l > 0.05) {
       live.quiet = false;
       var q = el('sp-rec-quiet');
@@ -221,6 +213,7 @@ window.RecRecord = (function () {
   /** @param {any} R */
   function showQuiet(R) {
     if (!R.live) return;
+    if (R.live.state === 'ready') return window.RecReady.quiet(R);
     R.live.quiet = true;
     var q = el('sp-rec-quiet');
     if (q) q.hidden = false;
@@ -239,6 +232,8 @@ window.RecRecord = (function () {
     }
     var box = document.querySelector('.sp-rec-live');
     if (box) box.classList.toggle('is-paused', live.state === 'paused');
+    var big = document.querySelector('.sp-rec-big');
+    if (big) big.setAttribute('aria-label', live.state === 'paused' ? 'Keep Recording' : 'Pause');
     document.querySelectorAll('[data-rstatus]').forEach(function (n) {
       n.textContent = live.state === 'paused' ? 'Paused' : 'Recording';
     });
@@ -250,6 +245,8 @@ window.RecRecord = (function () {
     window.RecScript.stop();
     if (R.step !== 'record' || !live || !live.handle) return;
     tick(R);
+    live.fresh = false;
+    if (live.state === 'ready') return;
     if (live.lines && live.script.on) window.RecScript.run(live, () => live.state === 'recording');
   }
 

@@ -5,7 +5,7 @@
    recording stops by itself. */
 (function () {
   /** @typedef {{ key:string, onLevel?:(l:number)=>void, onSilent?:()=>void, onStopped?:(info:{ ms:number, reason:string })=>void,
-      onPiece?:(blob:Blob, n:number, ms:number)=>void }} RecOpts */
+      onPiece?:(blob:Blob, n:number, ms:number)=>void, armed?:boolean }} RecOpts */
   /** @typedef {{ bits:number, pieceMs:number, levelMs:number, silentMs:number, quiet:number, levelOf:(f:Uint8Array)=>number }} RecConfig */
   /** @typedef {{ blob:Blob, mime:string, ms:number }} RecResult */
 
@@ -26,7 +26,7 @@
       } catch (e) {
         this.ctx = null;
       }
-      /** @type {'starting'|'recording'|'paused'|'stopped'} */
+      /** @type {'starting'|'ready'|'recording'|'paused'|'stopped'} */
       this.state = 'starting';
       /** @type {MediaStream | null} */
       this.stream = null;
@@ -119,7 +119,8 @@
       var frame = new Uint8Array(analyser.fftSize);
       this.quietSince = performance.now();
       this.timer = window.setInterval(() => {
-        if (this.state !== 'recording') return;
+        // Ready (armed, not recording yet): the level still moves the Get Ready rings and can say it hears nothing.
+        if (this.state !== 'recording' && this.state !== 'ready') return;
         analyser.getByteTimeDomainData(frame);
         this._level(this.cfg.levelOf(frame));
       }, this.cfg.levelMs);
@@ -196,15 +197,30 @@
         t.onended = () => void this.finish('ended');
         t.onmute = () => void this.finish('muted');
       });
-      rec.start(this.cfg.pieceMs);
-      this.state = 'recording';
-      this.since = performance.now();
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       this._meter();
       this._takeLock();
       document.addEventListener('visibilitychange', this.onVisible);
-      this._watch();
+      // Armed: the microphone is open and listened to, but nothing is recorded until go() (the Get Ready screen).
+      if (this.opts.armed) {
+        this.state = 'ready';
+        return this.handle();
+      }
+      this.go();
       return this.handle();
+    }
+
+    /** Starts recording on the stream that is already open. Nothing before this call is in the take. */
+    go() {
+      if (this.state !== 'ready' && this.state !== 'starting') return;
+      var rec = this.rec;
+      if (!rec) return;
+      rec.start(this.cfg.pieceMs);
+      this.state = 'recording';
+      this.since = performance.now();
+      this.quietSince = this.since;
+      this.warned = false;
+      this._watch();
     }
 
     /** What AudioRecorder.start resolves with. */
@@ -217,6 +233,8 @@
         mime: this.mime,
         /** ms recorded so far, not counting pauses. */
         time: () => this.ms(),
+        /** Armed recordings only: start recording now. */
+        go: () => this.go(),
         pause: () => this.pause(),
         resume: () => this.resume(),
         /** @returns {Promise<RecResult>} */

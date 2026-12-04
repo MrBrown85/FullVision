@@ -5,16 +5,22 @@
    The student presses Check With a Transcript; the words are written out on
    this device (shared/transcribe.js through s/rec-transcript-run.js) and shown
    by part. Nothing leaves the device unless the student presses Send With My
-   Recording, and nothing is stored: the transcript lives on the recording's
-   screen state (R.tr) for this visit, and is gone when the student leaves Your
-   Recording, signs out or sends.
+   Recording, and nothing is stored on disk. A run keeps going when the student
+   leaves its screen (Colin, Dec 4 2026: "Yes, keep going"): Back, another
+   screen of the recording flow, the Assignments tab, even leaving the
+   recording altogether do not cancel it; only Cancel does. The run and its
+   result are kept by piece for this visit (`kept`), so Your Recording shows
+   "Writing Out Your Transcript…" with its progress, then "Transcript Ready"
+   (tap to open) and never pulls the student back to the transcript screen. The
+   result is gone when the student signs out or sends.
 
    The hooks other files call (each one guards on this global):
      RecTranscript.homeHtml(R)   the button on Your Recording
      RecTranscript.chip(R)       the status chip's words, or '' for the usual
      RecTranscript.sendOpts(R)   what RecData.send gets: { transcript } or {}
      RecTranscript.clear(R)      after a send
-     RecTranscript.leave()       the student leaves Your Recording
+     RecTranscript.leave()       the student leaves the transcript screen: only the ticking stops
+     RecTranscript.restore(R)    a recording screen opens: its piece's run and result come back
    The screen is S.screen 'rec-tr', registered here, so s/rec.js is unchanged. */
 window.RecTranscript = (function () {
   'use strict';
@@ -25,6 +31,26 @@ window.RecTranscript = (function () {
   /** @type {any} */ var S = null;
   /** @type {any} */ var root = null;
   var timer = 0;
+  /** @type {Record<string, any>} piece id -> { v: the run's state, tr: the result, unseen: finished while the student was elsewhere } */
+  var kept = {};
+
+  /** @param {string} aid */
+  function slot(aid) {
+    return kept[aid] || (kept[aid] = {});
+  }
+
+  /** The recording screen's state, when it is this piece's. @param {string} aid */
+  function cur(aid) {
+    return S && S.rec && S.rec.aid === aid ? S.rec : null;
+  }
+
+  /** A recording screen opens: what this piece has kept this visit comes back. @param {any} R */
+  function restore(R) {
+    var k = R && kept[R.aid];
+    if (!k) return;
+    R.tr = k.tr || null;
+    R.trv = k.v || null;
+  }
 
   /** @returns {any} */
   function engine() {
@@ -41,10 +67,33 @@ window.RecTranscript = (function () {
     return R && R.tr && R.rec && R.tr.sig === X.signature(R.rec.parts) ? R.tr : null;
   }
 
+  /** The status chip and the button on Your Recording, as one box that is changed in place when a run moves. @param {any} R */
+  function inner(R) {
+    var v = R.trv;
+    var running = !!(v && v.phase === 'making');
+    var k = kept[R.aid] || {};
+    var chipHtml = running
+      ? V.statusChip('making', v)
+      : v && v.phase === 'failed' && v.away
+        ? V.statusChip('failed', v)
+        : k.unseen && mine(R)
+          ? V.statusChip('ready', v)
+          : '';
+    return chipHtml + (running ? '' : V.startButton(!!mine(R)));
+  }
+
   /** The button on Your Recording. @param {any} R */
   function homeHtml(R) {
     if (!on() || !R.rec.parts.length || (R.uploads || []).length) return '';
-    return V.startButton(!!mine(R));
+    return '<div class="sp-trh" data-trh>' + inner(R) + '</div>';
+  }
+
+  /** Draws the status and button again, in place, when the student is on Your Recording. @param {any} R */
+  function refreshHome(R) {
+    if (!R || !S || S.rec !== R || S.screen !== 'rec' || !root) return;
+    var box = root.querySelector('[data-trh]');
+    // html-safe: this file's own view markup; the words in it go through esc
+    if (box) box.innerHTML = inner(R);
   }
 
   /** @param {any} R */
@@ -64,6 +113,7 @@ window.RecTranscript = (function () {
     if (R) {
       R.tr = null;
       R.trv = null;
+      delete kept[R.aid];
     }
   }
 
@@ -100,34 +150,66 @@ window.RecTranscript = (function () {
     window.RecStudent.paint('.sp-trh-btn');
   }
 
-  /** @param {any} R */
+  /** Your Transcript, drawn: only from the transcript screen itself, or a press on its chip. @param {any} R */
   function showMade(R) {
     S.screen = 'rec-tr';
     R.trv = { phase: 'made' };
+    slot(R.aid).v = R.trv;
+    slot(R.aid).unseen = false;
     window.RecStudent.paint('#sp-rec-title');
     startTick();
   }
 
-  /** The run's state changed: the progress rows move without a redraw. @param {any} R @param {any} v */
-  function moved(R, v) {
-    if (R.trv !== v || !root || S.screen !== 'rec-tr') return;
-    V.update(root, v, v.parts, R.title);
+  /** The run's state changed: the progress rows (or the chip) move without a redraw. @param {string} aid @param {any} v */
+  function moved(aid, v) {
+    var R = cur(aid);
+    if (!R || R.trv !== v || !root) return;
+    if (S.screen === 'rec-tr') V.update(root, v, v.parts, R.title);
+    else if (S.screen === 'rec') V.chipUpdate(root, v);
   }
 
-  /** @param {any} R @param {any} v @param {any} err */
-  function failedRun(R, v, err) {
-    if (R.trv !== v || S.rec !== R) return;
-    if (err && err.code === 'cancelled') return mine(R) ? showMade(R) : backToRecording(R);
+  /** A run ended with words: they are kept for the piece. On its screen they are shown; elsewhere the chip says they are ready. @param {string} aid @param {any} v @param {any} t @param {string} lang @param {string} sig @param {any} prev */
+  function finished(aid, v, t, lang, sig, prev) {
+    var k = slot(aid);
+    if (k.v !== v) return;
+    k.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
+    k.v = { phase: 'made' };
+    var R = cur(aid);
+    var here = !!R && R.trv === v && S.screen === 'rec-tr';
+    if (R) {
+      R.tr = k.tr;
+      R.trv = k.v;
+    }
+    if (here) return showMade(/** @type {any} */ (R));
+    k.unseen = true;
+    refreshHome(R);
+  }
+
+  /** @param {string} aid @param {any} v @param {any} err */
+  function failedRun(aid, v, err) {
+    var k = slot(aid);
+    if (k.v !== v) return;
+    var R = cur(aid);
+    var here = !!R && R.trv === v && S.screen === 'rec-tr';
+    if (err && err.code === 'cancelled') {
+      k.v = null;
+      if (R) R.trv = null;
+      if (here && R) return mine(R) ? showMade(R) : backToRecording(R);
+      return refreshHome(R);
+    }
     v.phase = 'failed';
     v.err = (err && err.message) || engine().message('failed');
     v.again = RETRY.indexOf(err && err.code) >= 0;
-    if (S.screen === 'rec-tr') window.RecStudent.paint('#sp-rec-title');
+    v.away = !here;
+    if (here) window.RecStudent.paint('#sp-rec-title');
+    else refreshHome(R);
   }
 
   /** Writes the transcript out, from the making screen. @param {any} R @param {string} lang */
   function start(R, lang) {
     window.RecPlay.stop();
     stopTick();
+    var aid = R.aid;
     var prev = mine(R);
     var parts = Run.partsFor(R);
     var heard = parts.filter(/** @param {any} p */ p => p.blob || p.url);
@@ -142,24 +224,22 @@ window.RecTranscript = (function () {
       count: heard.length,
     };
     R.trv = v;
+    slot(aid).v = v;
+    slot(aid).unseen = false;
     S.screen = 'rec-tr';
     window.RecStudent.paint('#sp-rec-title');
-    if (!heard.length) return failedRun(R, v, Object.assign(new Error(engine().message('audio')), { code: 'audio' }));
+    if (!heard.length) return failedRun(aid, v, Object.assign(new Error(engine().message('audio')), { code: 'audio' }));
     Promise.resolve(engine().ready()).then(function (/** @type {boolean} */ w) {
       v.warm = w;
-      moved(R, v);
+      moved(aid, v);
     });
     var sig = X.signature(R.rec.parts);
     Run.go(heard, lang, function (/** @type {any} */ p) {
       Object.assign(v, X.fold(v, p));
-      moved(R, v);
+      moved(aid, v);
     }).then(
-      function (/** @type {any} */ t) {
-        if (R.trv !== v || S.rec !== R) return;
-        R.tr = { transcript: t, lang: lang, sig: sig, send: !!(prev && prev.send) };
-        showMade(R);
-      },
-      (/** @type {any} */ err) => failedRun(R, v, err),
+      (/** @type {any} */ t) => finished(aid, v, t, lang, sig, prev),
+      (/** @type {any} */ err) => failedRun(aid, v, err),
     );
   }
 
@@ -187,7 +267,13 @@ window.RecTranscript = (function () {
     /** @type {Record<string, () => any>} */
     var T = {
       'rec-tr-start': () => start(R, (R.tr && R.tr.lang) || classLang()),
-      'rec-tr-open': () => (mine(R) ? showMade(R) : start(R, classLang())),
+      'rec-tr-open': () => {
+        if (R.trv && R.trv.phase === 'making') {
+          S.screen = 'rec-tr';
+          return window.RecStudent.paint('#sp-rec-title');
+        }
+        return mine(R) ? showMade(R) : start(R, classLang());
+      },
       'rec-tr-cancel': () => engine().cancel(),
       'rec-tr-back': () => backToRecording(R),
       'rec-tr-send': () => {
@@ -226,14 +312,9 @@ window.RecTranscript = (function () {
     if (S && S.screen === 'rec-tr') startTick();
   }
 
-  /** The student leaves Your Recording: a run stops and the ticking with it. */
+  /** The student leaves the transcript screen: the ticking stops. A run in progress does not (Colin, Dec 4 2026: "Yes, keep going"). */
   function leave() {
     stopTick();
-    var R = S && S.rec;
-    if (R && R.trv && R.trv.phase === 'making') {
-      R.trv = null;
-      Run.cancel();
-    }
   }
 
   StudentPage.addScreens({
@@ -244,7 +325,10 @@ window.RecTranscript = (function () {
     drawn: drawn,
     share: function (/** @type {any} */ state, /** @type {any} */ el) {
       if (S && state !== S) {
+        // A different student, or a sign-out: a run in progress stops and nothing is kept.
         leave();
+        if (Object.keys(kept).some(id => kept[id].v && kept[id].v.phase === 'making')) Run.cancel();
+        kept = {};
         Run.forget();
       }
       S = state;
@@ -252,5 +336,5 @@ window.RecTranscript = (function () {
     },
   });
 
-  return { homeHtml: homeHtml, chip: chip, sendOpts: sendOpts, clear: clear, leave: leave, on: on };
+  return { homeHtml: homeHtml, chip: chip, sendOpts: sendOpts, clear: clear, leave: leave, restore: restore, on: on };
 })();

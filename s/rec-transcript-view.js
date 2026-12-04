@@ -46,6 +46,50 @@ window.RecTranscriptView = (function () {
     );
   }
 
+  /** What a run says on Your Recording while the student is elsewhere. @param {'making' | 'ready' | 'failed'} kind @param {any} v the run's state */
+  function statusChip(kind, v) {
+    if (kind === 'making') {
+      var pct = X.percent(v);
+      return (
+        '<button type="button" class="sp-trh-chip sp-trh-chip-run" data-act="rec-tr-open" data-trh-chip aria-label="Writing Out Your Transcript, ' +
+        pct +
+        ' percent. Open">' +
+        '<span class="sp-trh-chip-row"><span class="sp-trh-spin" aria-hidden="true"></span><span>Writing Out Your Transcript…</span>' +
+        '<span class="sp-trh-pct" data-trh-pct>' +
+        pct +
+        '%</span></span><span class="sp-trh-bar" aria-hidden="true"><i data-trh-bar style="width:' +
+        pct +
+        '%"></i></span></button>'
+      );
+    }
+    if (kind === 'ready') {
+      return (
+        '<button type="button" class="sp-trh-chip sp-trh-chip-ready" data-act="rec-tr-open" data-trh-chip>' +
+        '<span class="sp-trh-chip-row">' +
+        U.icon('check', 18, 2.6) +
+        '<span>Transcript Ready</span>' +
+        U.icon('chevron', 18, 2.2) +
+        '</span></button>'
+      );
+    }
+    return (
+      '<p class="sp-trh-chip sp-trh-chip-fail" role="status">' +
+      esc((v && v.err) || 'Your transcript could not be written.') +
+      '</p>'
+    );
+  }
+
+  /** Moves the chip's percent and bar without drawing it again. @param {ParentNode} root @param {any} v */
+  function chipUpdate(root, v) {
+    var pct = X.percent(v);
+    var t = root.querySelector('[data-trh-pct]');
+    if (t && t.textContent !== pct + '%') t.textContent = pct + '%';
+    var bar = /** @type {HTMLElement | null} */ (root.querySelector('[data-trh-bar]'));
+    if (bar) bar.style.width = pct + '%';
+    var chip = root.querySelector('[data-trh-chip]');
+    if (chip) chip.setAttribute('aria-label', 'Writing Out Your Transcript, ' + pct + ' percent. Open');
+  }
+
   /** The words of the first row's right side. @param {any} v the run's state */
   function readyNote(v) {
     if (v.downloading)
@@ -70,7 +114,11 @@ window.RecTranscriptView = (function () {
     var ready = !!(v.warm || v.fetched) && !v.downloading;
     var w = X.writing(v, parts, title);
     return (
-      U.nav({ cancel: 'rec-tr-cancel', title: 'Transcript', center: true }) +
+      U.nav({
+        back: 'rec-tr-back',
+        title: 'Transcript',
+        right: '<button type="button" class="sp-rec-cancel" data-act="rec-tr-cancel">Cancel</button>',
+      }) +
       '<div class="sp-rec-body sp-trm-body"><div class="sp-rec-card sp-trm-card">' +
       '<div class="sp-trm-row" data-trm="ready">' +
       ring(ready) +
@@ -218,6 +266,8 @@ window.RecTranscriptView = (function () {
   return {
     device: device,
     startButton: startButton,
+    statusChip: statusChip,
+    chipUpdate: chipUpdate,
     making: making,
     update: update,
     failed: failed,
