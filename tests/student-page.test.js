@@ -13,7 +13,7 @@ import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(__dirname, '..');
 // tests/setup.js (the global setup file) has loaded shared/questionnaire-templates.js.
-['s/student.js', 's/question-kinds.js', 's/questionnaire.js'].forEach(f =>
+['s/grow-box.js', 's/student.js', 's/question-kinds.js', 's/questionnaire.js'].forEach(f =>
   runInThisContext(readFileSync(resolve(ROOT, f), 'utf8')),
 );
 const T = globalThis.StudentPage._test;
