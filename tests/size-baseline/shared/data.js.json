@@ -1,11 +1,7 @@
 {
-  "lines": 5488,
+  "lines": 4724,
   "functions": {
-    "_applyBundleCourseConfig": 131,
-    "_applyBundleTermRatings": 56,
     "_assessmentFromDetail": 65,
-    "_bundleCells": 55,
-    "_bundleToCache": 99,
     "_callRpcWithAuthGuard": 81,
     "_doInitData": 116,
     "_gradebookCellsToScoreCache": 86,
