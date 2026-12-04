@@ -335,11 +335,11 @@ var TERM_SPANS = [
   { value: 's2', label: 'Semester 2' },
 ];
 
-/** The day Semester 2 starts for a set of terms: Term 3's start when they are
- * a Surrey school's preset terms, else Feb 1 of their school year. */
+/** The day Semester 2 starts for a set of terms: the school's Semester 2 term
+ * start when they are a school's preset terms, else Feb 1 of their school year. */
 function semesterTwoStart(terms, fallbackDate) {
   var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(terms) : null;
-  if (match && match.school.terms[2]) return match.school.terms[2].starts_on;
+  if (match && match.semesterTwoStart) return match.semesterTwoStart;
   var first = (terms || [])
     .map(function (t) {
       return t.starts_on;
