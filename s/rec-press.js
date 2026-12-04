@@ -22,6 +22,7 @@ window.RecPress = (function () {
         var box = document.getElementById('sp-rec-ask');
         if (box) box.hidden = true;
       },
+      'rec-go': () => window.RecReady.start(S, R),
       'rec-pause': () => window.RecRecord.togglePause(R),
       'rec-stop': () => F.stop(S, R),
       'rec-play': () => A.play(R, el.getAttribute('data-key') || ''),

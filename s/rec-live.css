@@ -37,10 +37,16 @@
   height: 12px;
 }
 .is-paused .sp-rec-state {
-  color: var(--sp-amber-text);
+  color: var(--sp-text-2);
 }
+/* Paused: the dot becomes two small bars. */
 .is-paused .sp-rec-dot {
-  background: var(--sp-amber-text);
+  width: 3px;
+  height: 12px;
+  margin-right: 5px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 5px 0 0 currentColor;
 }
 .sp-rec-time {
   font-size: 64px;
@@ -64,57 +70,113 @@
   background: var(--sp-line);
 }
 .sp-rec-wave-big i.on {
-  background: var(--sp-blue-fill);
-}
-.sp-rec-stop-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-.sp-rec-stop {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  border: 6px solid #fff;
   background: var(--sp-red);
-  box-shadow: 0 0 0 2px var(--sp-line);
+}
+.is-paused .sp-rec-wave-big i.on {
+  background: #c7c7cc;
+}
+/* Stop, at the top right of the header: solid red, a white square, the word. */
+.sp-rec-stop-top {
+  flex: none;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-.sp-rec-stop span {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: #fff;
-}
-.sp-rec-stop-word {
-  font-size: 17px;
-  font-weight: 600;
-}
-.sp-rec-controls {
-  padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
-  display: flex;
-  gap: 12px;
-}
-.sp-rec-controls .sp-btn {
-  flex: 1;
-}
-.sp-rec-stop-wide {
-  min-height: 56px;
-  border: 0;
   gap: 8px;
+  border: 0;
+  border-radius: 12px;
   background: var(--sp-red);
   color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 14px;
 }
 .sp-rec-sq {
   width: 16px;
   height: 16px;
   border-radius: 3px;
   background: #fff;
+}
+/* Pause in the middle: a white circle with dark bars; paused, a red dot and "Keep Recording". */
+.sp-rec-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sp-rec-mid-sm {
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+}
+.sp-rec-big {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--sp-line);
+}
+.sp-rec-mid-sm .sp-rec-big {
+  width: 72px;
+  height: 72px;
+}
+.sp-rec-big-bars,
+.sp-rec-big-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transition:
+    opacity 160ms var(--motion-ease),
+    transform 160ms var(--motion-ease);
+}
+.sp-rec-big-bars {
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+.sp-rec-big-bars i {
+  width: 9px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sp-text);
+}
+.sp-rec-mid-sm .sp-rec-big-bars {
+  height: 28px;
+  gap: 6px;
+}
+.sp-rec-mid-sm .sp-rec-big-bars i {
+  width: 7px;
+}
+.sp-rec-big-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--sp-red);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+}
+.is-paused .sp-rec-big-bars {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+}
+.is-paused .sp-rec-big-dot {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.sp-rec-big-word {
+  font-size: 17px;
+  font-weight: 600;
+}
+/* Recording has just begun: the red dot of Start Recording turns into the bars. */
+.is-fresh .sp-rec-big-bars {
+  animation: sp-rec-bars-in 200ms var(--motion-ease) both;
+}
+@keyframes sp-rec-bars-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
 }
 .when-rec,
 .when-paused {
@@ -433,4 +495,138 @@
   padding: 8px 16px;
   background: #fff;
   border-bottom: 1px solid var(--sp-fill);
+}
+
+/* Get Ready (s/rec-ready.js): the microphone, rings that follow the voice, and Start Recording. */
+.sp-rdy-stage {
+  gap: 36px;
+}
+.sp-rdy-say {
+  min-height: 28px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.sp-rdy-say > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-rdy-ico {
+  display: flex;
+}
+.sp-rdy-ico[hidden] {
+  display: none;
+}
+.sp-rdy-plain {
+  color: var(--sp-text-2);
+}
+.sp-rdy-heard {
+  color: var(--sp-green);
+}
+.sp-rdy-quiet {
+  color: var(--sp-amber-text);
+}
+.sp-rdy-mic {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  --lv: 0;
+}
+.sp-rdy-ring {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(22, 101, 52, 0.12);
+  transition: transform 160ms var(--motion-ease);
+}
+.sp-rdy-ring-1 {
+  inset: 14px;
+  background: rgba(22, 101, 52, 0.18);
+  transform: scale(calc(1 + var(--lv) * 0.12));
+}
+.sp-rdy-ring-2 {
+  inset: 0;
+  transform: scale(calc(1 + var(--lv) * 0.3));
+}
+.sp-rdy-disc {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--sp-text-2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 200ms var(--motion-ease);
+}
+.is-heard .sp-rdy-disc,
+.is-counting .sp-rdy-disc {
+  color: var(--sp-green);
+}
+.sp-rdy-go-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 130px;
+}
+.sp-rdy-go {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: var(--sp-red);
+  box-shadow: 0 0 0 2px var(--sp-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #fff;
+}
+.sp-rdy-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+}
+.sp-rdy-n {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: sp-rdy-n-in 200ms var(--motion-ease) both;
+}
+@keyframes sp-rdy-n-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+.sp-rdy-go-word {
+  font-size: 17px;
+  font-weight: 600;
+}
+.sp-rdy-go-word[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-rdy-ring,
+  .sp-rdy-disc,
+  .sp-rec-big-bars,
+  .sp-rec-big-dot {
+    transition: none;
+  }
+  .sp-rdy-ring {
+    transform: none;
+  }
+  .sp-rdy-n,
+  .is-fresh .sp-rec-big-bars {
+    animation: none;
+  }
 }

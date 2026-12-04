@@ -27,7 +27,7 @@ const SHOTS = process.env.S3_SHOTS || '';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
-/** A microphone that is quiet for `quiet` seconds, then sounds. */
+/** A microphone that is quiet for `quiet` seconds from the moment recording starts (after Get Ready's count), then sounds. */
 async function synthMic(page, quiet = 0) {
   await page.addInitScript(q => {
     navigator.mediaDevices.getUserMedia = async () => {
@@ -39,9 +39,20 @@ async function synthMic(page, quiet = 0) {
       gain.gain.value = 0;
       osc.connect(gain).connect(dest);
       osc.start();
-      setTimeout(() => (gain.gain.value = 0.5), q * 1000);
+      // A short quiet is from the microphone opening (the computer's own meter); a longer one is the take's own
+      // lead-in, counted from the moment recording starts, after Get Ready's count.
+      if (q < 1) setTimeout(() => (gain.gain.value = 0.5), q * 1000);
+      else window.__loud = () => setTimeout(() => (gain.gain.value = 0.5), q * 1000);
       return dest.stream;
     };
+    if (!MediaRecorder.prototype.__loudWrapped) {
+      const was = MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start = function (...a) {
+        if (window.__loud) window.__loud();
+        return was.apply(this, a);
+      };
+      MediaRecorder.prototype.__loudWrapped = true;
+    }
   }, quiet);
 }
 
@@ -272,7 +283,8 @@ test.describe('Edit a Part', () => {
 /** Records for about `s` seconds from Record Here, and lands on Listen Back. */
 async function record(page, s) {
   await page.getByRole('button', { name: 'Record Here' }).click();
-  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start Recording' }).click();
+  await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
   await page.waitForFunction(n => {
     const t = document.querySelector('[data-rtime]');
     const m = t && /(\d+):(\d+)/.exec(t.textContent);
@@ -643,7 +655,10 @@ for (const [w, h, shotName] of [
         })
         .not.toBe('0');
       await page.keyboard.press('Space');
-      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible();
+      // Space opens Get Ready; nothing records until Start Recording.
+      await expect(page.getByRole('button', { name: 'Start Recording' })).toBeVisible();
+      await page.getByRole('button', { name: 'Start Recording' }).click();
+      await expect(page.getByRole('button', { name: 'Stop and save this part' })).toBeVisible({ timeout: 10000 });
       await page.getByRole('button', { name: 'Cancel' }).click();
     });
   });

@@ -7,10 +7,10 @@
    Everything typed, spoken or sent from the server goes through esc. */
 window.RecTranscriptView = (function () {
   'use strict';
-  var U = window.RecUi;
-  var X = window.RecTranscriptModel;
+  let U = window.RecUi;
+  let X = window.RecTranscriptModel;
 
-  var ICONS = {
+  let ICONS = {
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
     globe:
       '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"></path>',
@@ -46,6 +46,50 @@ window.RecTranscriptView = (function () {
     );
   }
 
+  /** What a run says on Your Recording while the student is elsewhere. @param {'making' | 'ready' | 'failed'} kind @param {any} v the run's state */
+  function statusChip(kind, v) {
+    if (kind === 'making') {
+      let pct = X.percent(v);
+      return (
+        '<button type="button" class="sp-trh-chip sp-trh-chip-run" data-act="rec-tr-open" data-trh-chip aria-label="Writing Out Your Transcript, ' +
+        pct +
+        ' percent. Open">' +
+        '<span class="sp-trh-chip-row"><span class="sp-trh-spin" aria-hidden="true"></span><span>Writing Out Your Transcript…</span>' +
+        '<span class="sp-trh-pct" data-trh-pct>' +
+        pct +
+        '%</span></span><span class="sp-trh-bar" aria-hidden="true"><i data-trh-bar style="width:' +
+        pct +
+        '%"></i></span></button>'
+      );
+    }
+    if (kind === 'ready') {
+      return (
+        '<button type="button" class="sp-trh-chip sp-trh-chip-ready" data-act="rec-tr-open" data-trh-chip>' +
+        '<span class="sp-trh-chip-row">' +
+        U.icon('check', 18, 2.6) +
+        '<span>Transcript Ready</span>' +
+        U.icon('chevron', 18, 2.2) +
+        '</span></button>'
+      );
+    }
+    return (
+      '<p class="sp-trh-chip sp-trh-chip-fail" role="status">' +
+      esc((v && v.err) || 'Your transcript could not be written.') +
+      '</p>'
+    );
+  }
+
+  /** Moves the chip's percent and bar without drawing it again. @param {ParentNode} root @param {any} v */
+  function chipUpdate(root, v) {
+    let pct = X.percent(v);
+    let t = root.querySelector('[data-trh-pct]');
+    if (t && t.textContent !== pct + '%') t.textContent = pct + '%';
+    let bar = /** @type {HTMLElement | null} */ (root.querySelector('[data-trh-bar]'));
+    if (bar) bar.style.width = pct + '%';
+    let chip = root.querySelector('[data-trh-chip]');
+    if (chip) chip.setAttribute('aria-label', 'Writing Out Your Transcript, ' + pct + ' percent. Open');
+  }
+
   /** The words of the first row's right side. @param {any} v the run's state */
   function readyNote(v) {
     if (v.downloading)
@@ -67,10 +111,14 @@ window.RecTranscriptView = (function () {
 
   /** Making it (artboard 36). @param {any} v the run's state @param {any[]} parts @param {string} title */
   function making(v, parts, title) {
-    var ready = !!(v.warm || v.fetched) && !v.downloading;
-    var w = X.writing(v, parts, title);
+    let ready = !!(v.warm || v.fetched) && !v.downloading;
+    let w = X.writing(v, parts, title);
     return (
-      U.nav({ cancel: 'rec-tr-cancel', title: 'Transcript', center: true }) +
+      U.nav({
+        back: 'rec-tr-back',
+        title: 'Transcript',
+        right: '<button type="button" class="sp-rec-cancel" data-act="rec-tr-cancel">Cancel</button>',
+      }) +
       '<div class="sp-rec-body sp-trm-body"><div class="sp-rec-card sp-trm-card">' +
       '<div class="sp-trm-row" data-trm="ready">' +
       ring(ready) +
@@ -98,21 +146,21 @@ window.RecTranscriptView = (function () {
 
   /** Puts the run's state on the making screen without drawing it again. @param {ParentNode} root @param {any} v @param {any[]} parts @param {string} title */
   function update(root, v, parts, title) {
-    var q = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (root.querySelector(s));
-    var ready = !!(v.warm || v.fetched) && !v.downloading;
-    var w = X.writing(v, parts, title);
-    var set = (/** @type {string} */ s, /** @type {string} */ t) => {
-      var el = q(s);
+    let q = (/** @type {string} */ s) => /** @type {HTMLElement | null} */ (root.querySelector(s));
+    let ready = !!(v.warm || v.fetched) && !v.downloading;
+    let w = X.writing(v, parts, title);
+    let set = (/** @type {string} */ s, /** @type {string} */ t) => {
+      let el = q(s);
       if (el && el.textContent !== t) el.textContent = t;
     };
     set('[data-trm-note]', readyNote(v));
     set('[data-trm-what]', ready ? w.what : 'Writing Out');
     set('[data-trm-of]', ready ? w.of : '');
-    var bar = q('[data-trm-bar]');
+    let bar = q('[data-trm-bar]');
     if (bar) bar.style.width = X.percent(v) + '%';
-    var meter = q('[data-trm-meter]');
+    let meter = q('[data-trm-meter]');
     if (meter) meter.setAttribute('aria-valuenow', String(X.percent(v)));
-    var dot = q('[data-trm="ready"] .sp-trm-dot');
+    let dot = q('[data-trm="ready"] .sp-trm-dot');
     if (dot) {
       dot.classList.toggle('sp-trm-done', ready);
       dot.classList.toggle('sp-trm-ring', !ready);
@@ -149,9 +197,9 @@ window.RecTranscriptView = (function () {
 
   /** One part's card: its name and speaker in their colour, where it starts, its lines. @param {any} rec @param {any} s a section @param {{ n: number }} count runs through the lines */
   function section(rec, s, count) {
-    var M = window.RecordingModel;
-    var c = M.colour(rec.members, s.part.by, rec.me);
-    var lines = s.lines.length
+    let M = window.RecordingModel;
+    let c = M.colour(rec.members, s.part.by, rec.me);
+    let lines = s.lines.length
       ? s.lines.map((/** @type {any} */ l) => lineButton(l, count.n++)).join('')
       : '<p class="sp-trs-none">No words were found in this part.</p>';
     return (
@@ -184,8 +232,8 @@ window.RecTranscriptView = (function () {
 
   /** Your Transcript (artboard 37). @param {any} R @param {any} tr the kept transcript { transcript, lang, send } */
   function transcript(R, tr) {
-    var count = { n: 0 };
-    var chip = '<span class="sp-trs-only">' + glyph('lock', 13) + esc('This ' + device() + ' Only') + '</span>';
+    let count = { n: 0 };
+    let chip = '<span class="sp-trs-only">' + glyph('lock', 13) + esc('This ' + device() + ' Only') + '</span>';
     return (
       U.nav({ back: 'rec-tr-back', title: 'Your Transcript', right: chip }) +
       '<div class="sp-rec-body sp-trs-body">' +
@@ -206,7 +254,7 @@ window.RecTranscriptView = (function () {
   /** Lights the line at index `i` (-1 for none) on the drawn screen, and scrolls it into view when it moves. @param {ParentNode} root @param {number} i @param {boolean} follow */
   function lit(root, i, follow) {
     root.querySelectorAll('.sp-trs-line').forEach(function (/** @type {any} */ el) {
-      var on = +el.dataset.i === i;
+      let on = +el.dataset.i === i;
       if (on === el.classList.contains('is-lit')) return;
       el.classList.toggle('is-lit', on);
       if (on) el.setAttribute('aria-current', 'true');
@@ -218,6 +266,8 @@ window.RecTranscriptView = (function () {
   return {
     device: device,
     startButton: startButton,
+    statusChip: statusChip,
+    chipUpdate: chipUpdate,
     making: making,
     update: update,
     failed: failed,
