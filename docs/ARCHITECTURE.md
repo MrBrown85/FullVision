@@ -188,6 +188,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
 - `shared/data-resources.js` (handouts and links on an assignment: adding and removing them, reading the server's list, and a handout's upload)
+- `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
 - `shared/data.js`
 - `shared/data-rpc-wrappers.js` (the `window.v2` server calls: one small wrapper per RPC, from subjects and categories to reports and the assessment detail; `shared/data.js` makes `window.v2` and the plumbing they call)
 - `shared/data-learning-map.js` (the learning map: its sections, tags and competency groups, removed sections, and its save to the server)

@@ -25,6 +25,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-draft-returned.js',
   'shared/data-server-rows.js',
   'shared/data-resources.js',
+  'shared/data-map-helpers.js',
   'shared/data.js',
   'shared/data-assessments.js',
   'shared/data-categories.js',

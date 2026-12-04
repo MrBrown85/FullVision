@@ -1,5 +1,5 @@
 {
-  "lines": 6458,
+  "lines": 6299,
   "functions": {
     "_applyBundleCourseConfig": 131,
     "_applyBundleTermRatings": 56,
@@ -7,8 +7,6 @@
     "_bundleCells": 55,
     "_bundleToCache": 99,
     "_callRpcWithAuthGuard": 81,
-    "_canonicalLearningMapToCache": 90,
-    "_canonicalLearningMapToCache > forEach callback 1": 52,
     "_doInitData": 116,
     "_gradebookCellsToScoreCache": 86,
     "_gradebookCellsToScoreCache > forEach callback 2": 77,

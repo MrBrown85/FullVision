@@ -392,6 +392,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
       'shared/data-draft-returned.js',
       'shared/data-config-settings.js',
       'shared/data-courses-terms.js',
+      'shared/data-map-helpers.js',
     ];
     const lines = SENDERS.map(read).join('\n').split('\n');
     const callers = [];
@@ -408,11 +409,11 @@ describe('every caller of saveCourseConfig and update_course', () => {
     });
     expect(callers).toEqual([
       '_applyBundleCourseConfig', // a setting only this device has, sent up once
-      '_sendUpCurriculumTags', // the BC Curriculum Link
       'saveReturnSettings', // the two settings, when they stop the class holding
       '_startHolding', // the two settings, when they start it
       'saveCourseConfig', // every other class setting (shared/data-config-settings.js)
       'updateCourse', // name, block, grade and the like (shared/data-courses-terms.js)
+      '_sendUpCurriculumTags', // the BC Curriculum Link (shared/data-map-helpers.js)
     ]);
     sources()
       .filter(file => !SENDERS.includes(file))
@@ -433,7 +434,9 @@ describe('every caller of saveCourseConfig and update_course', () => {
       '\n' +
       read('shared/data-config-settings.js') +
       '\n' +
-      read('shared/data-courses-terms.js');
+      read('shared/data-courses-terms.js') +
+      '\n' +
+      read('shared/data-map-helpers.js');
     const body = fn => {
       const from = src.search(new RegExp('^(?:async )?function ' + fn + '\\(', 'm'));
       expect(from, fn).toBeGreaterThan(-1);
@@ -530,7 +533,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
   });
 
   it('the BC Curriculum Link sent up at boot names that one column', () => {
-    expect(read('shared/data.js')).toMatch(
+    expect(read('shared/data-map-helpers.js')).toMatch(
       /_writeRpc\('update_course', \{ p_course_id: r\.id, p_patch: \{ curriculum_tags: mine\.slice\(\) \} \}\)/,
     );
   });

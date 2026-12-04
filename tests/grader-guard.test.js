@@ -61,6 +61,7 @@ const WRITERS = [
 const EXEMPT = new Set([
   'shared/data.js',
   'shared/data-resources.js',
+  'shared/data-map-helpers.js',
   'shared/data-server-rows.js',
   'shared/data-draft-returned.js',
   'shared/data-shape-upgrades.js',
@@ -112,6 +113,7 @@ describe('grades are written only through shared/grader.js', () => {
     const data = [
       'shared/data.js',
       'shared/data-resources.js',
+      'shared/data-map-helpers.js',
       'shared/data-server-rows.js',
       'shared/data-draft-returned.js',
       'shared/data-shape-upgrades.js',
