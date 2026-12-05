@@ -1,0 +1,235 @@
+"""A quiz piece's dropped points and the students with an answer still to assess, in the class bundle:
+migrations/2026120507_quiz_bundle_dropped.sql (A2 of the quiz card fixes) on a database rebuilt from the repo
+(scripts/db-rebuild.mjs --check; sections/2026-12-05-quiz-bundle-dropped.md).
+
+    PGPORT=<port> PGDATABASE=<db> python3 quiz_bundle_dropped.py              every scenario below
+    FV_ICU_DB, FV_C_DB   the two templates scenario collations uses (ICU en-US as live, and C)
+
+The database named by PGDATABASE is only a template: every scenario runs on its own copy, made and dropped here.
+Never against gradebook-prod: a throwaway PostgreSQL 17 only. A student's tries and answers are put in as the
+owner (the file reads them; how they were sent does not matter to it).
+
+  keys      quiz_dropped_points: null with none dropped, the dropped question's points, not an archived one's, back
+            to null when put back; null on a piece with no quiz. quiz_assessing: a sent try's Text answer with no
+            points (Cece); not one with points given (Dev), Doesn't Count, Change Points, Count As Right, a question
+            given Full Points or dropped for everyone; still with a note alone; not a try not sent (Eli); never on a
+            Complete/Incomplete piece; ordered by the student's place in the bundle; null when none.
+  version   each teacher write that moves a key moves the class's version (Drop This Question, points given, an
+            override); a student's answer saved or a try sent moves nothing.
+  apply     the fingerprint check returns no rows, the pre-check only count rows; each guard stops with the catalog
+            unchanged; only get_class_bundle and the three triggers change; no row changes; the md5s; a second run
+            changes nothing; the post-check; plain ASCII.
+  undo      puts get_class_bundle back at live's md5 and drops the triggers, touching no row; a second run, and a
+            database without the file, change nothing; a changed function stops it; the file applies again.
+  collations ICU en-US and C: the same md5s, post-check rows and bundle keys.
+"""
+import json, os, sys
+if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from card_codes_common import Db, ok, finish, text_of
+from catalog import catalog, differences, row_checksums, table_columns
+from quizzes_student import T, A, choice, textq, payload, tsave
+
+FILE = '../2026120507_quiz_bundle_dropped.sql'
+UNDO = 'quiz-bundle-dropped-undo.sql'
+PRE = 'quiz-bundle-dropped-live-precheck.sql'
+POST = 'quiz-bundle-dropped-live-postcheck.sql'
+FPS = 'quiz-bundle-dropped-live-fingerprints.sql'
+FILES = (FILE, UNDO, PRE, POST, FPS)
+BUNDLE = 'public.get_class_bundle(uuid,bigint)'
+TOUCH = 'public._touch_course_sync_cursor_from_trigger()'
+LIVE = '9f9e33b40a8761d6573f8c785bf58831'
+AFTER = '86c3e4f0cb2a4da8c3f6fd39fed5365e'
+TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_answer_gradebook',
+            'course_sync_cursor_quiz_review_gradebook')
+
+def md5(d, sig): return d.one("select md5(pg_get_functiondef(to_regprocedure('%s')))" % sig)
+def applied(d): return md5(d, BUNDLE) != LIVE
+class W: pass
+
+def world(tag, with_file=True, template=None):
+    """Teacher A: Science 8 with Cece, Dev and Eli. pts: a 10-point quiz piece with four questions in order (a
+    1-point choice, two 3-point Text questions, a 2-point choice); done: a Complete/Incomplete piece with one Text
+    question; plain: a points piece with no quiz."""
+    d = Db('qb_' + tag, template)
+    w = W(); w.d = d
+    d.run('alter table cron.job add column if not exists database text, add column if not exists username text, add column if not exists active boolean')
+    d.run("insert into auth.users (id, email) values (:a, 'alpha@example.test')", a=A)
+    T(d, "bootstrap_teacher('alpha@example.test', 'Alpha Teacher')", A)
+    w.c = str(T(d, "create_course(p_name => 'Science 8', p_subjects => array['Science'], p_idempotency_key => gen_random_uuid())", A))
+    def enrol(first):
+        return str(T(d, "create_student_and_enroll(:c, :f, 'Tester', p_date_of_birth => date '2012-05-15', p_idempotency_key => gen_random_uuid())", A, c=w.c, f=first)['enrollment_id'])
+    w.cece, w.dev, w.eli = enrol('Cece'), enrol('Dev'), enrol('Eli')
+    def piece(title, mode, pts=None):
+        return str(T(d, "create_assessment(:c, :t, p_score_mode => :m, p_max_points => cast(:p as numeric), p_is_draft => false)", A, c=w.c, t=title, m=mode, p=pts))
+    w.pts = piece('Quiz', 'points', 10); w.done = piece('Journal', 'complete'); w.plain = piece('Lab', 'points', 20)
+    if applied(d):  # migrations/baseline carries this file: take it back first, as the undo does
+        r = d.file(UNDO); ok('(setup %s) the baseline has this file: its undo runs first' % tag, r == 'ok', r)
+    ok('(setup %s) the template is as live has it, not this file' % tag, not applied(d), md5(d, BUNDLE))
+    tsave(w, w.pts, payload([choice(), textq('Why?'), textq('How?'), choice('Which eats grass?', points=2)], shuffle_questions=False, shuffle_choices=False))
+    tsave(w, w.done, payload([textq('What did your plant do?')], shuffle_questions=False, shuffle_choices=False))
+    w.q = [str(x[0]) for x in d.all('select id from quiz_question where assessment_id = :a order by position', a=w.pts)]
+    w.dq = str(d.one('select id from quiz_question where assessment_id = :a', a=w.done))
+    if with_file:
+        r = d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
+    return w
+
+def tried(w, e, a, answers, sent=True):
+    """A try of e on a, with answers {question id: text}: its id."""
+    t = str(w.d.one("insert into quiz_attempt (assessment_id, enrollment_id, try, question_order, started_at, sent_at) "
+                    "values (:a, :e, 1, '{}'::jsonb, now(), case when :s then now() end) returning id", a=a, e=e, s=sent))
+    for q, text in answers.items():
+        w.d.run('insert into quiz_answer (attempt_id, question_id, assessment_id, answer) values (:t, :q, :a, cast(:v as jsonb))',
+                t=t, q=q, a=a, v=json.dumps(text))
+    return t
+def bundle(w): return T(w.d, 'get_class_bundle(:c, null)', A, c=w.c)
+def asm(w, a):
+    b = bundle(w)
+    g = b.get('gradebook', b)
+    return [x for x in g['assessments'] if x['id'] == a][0]
+def ix(w, e):
+    b = bundle(w); g = b.get('gradebook', b)
+    return [i for i, s in enumerate(g['students']) if str(s.get('enrollment_id') or s.get('id')) == e][0]
+def version(w): return w.d.one('select coalesce((select version from course_sync_cursor where course_id = :c), 0)', c=w.c)
+def FE(w, q, v): return T(w.d, 'set_quiz_question_for_everyone(:q, :v, null)', A, q=q, v=v)
+def RV(w, t, q, reason, points=None): return T(w.d, 'review_quiz_answer(:t, :q, :r, cast(:p as numeric), null)', A, t=t, q=q, r=reason, p=points)
+def NT(w, t, q, note): return T(w.d, 'note_quiz_answer(:t, :q, :n, false, null)', A, t=t, q=q, n=note)
+def MK(w, t, q, points): return T(w.d, 'mark_quiz_answer(:t, :q, cast(:p as numeric), null, null)', A, t=t, q=q, p=points)
+
+# == keys ==
+def scen_keys():
+    w = world('keys'); d = w.d
+    ok('keys: nothing dropped, null', asm(w, w.pts)['quiz_dropped_points'] is None, asm(w, w.pts))
+    ok('keys: a piece with no quiz has both null', asm(w, w.plain)['quiz_dropped_points'] is None and asm(w, w.plain)['quiz_assessing'] is None)
+    FE(w, w.q[3], 'dropped')
+    ok('keys: Question 4 dropped for everyone: 2', float(asm(w, w.pts)['quiz_dropped_points']) == 2, asm(w, w.pts))
+    d.run('update quiz_question set archived_at = now(), position = null where id = :q', q=w.q[3])
+    ok('keys: an archived question dropped is not taken off', asm(w, w.pts)['quiz_dropped_points'] is None)
+    d.run('update quiz_question set archived_at = null, position = 4 where id = :q', q=w.q[3])
+    FE(w, w.q[3], None)
+    ok('keys: put back, null again', asm(w, w.pts)['quiz_dropped_points'] is None)
+    ok('keys: no try, nobody to assess (null)', asm(w, w.pts)['quiz_assessing'] is None)
+    tc = tried(w, w.cece, w.pts, {w.q[0]: 'Grass', w.q[1]: 'Because light.'})
+    td = tried(w, w.dev, w.pts, {w.q[1]: 'Sun.', w.q[2]: 'Grow.'})
+    tried(w, w.eli, w.pts, {w.q[1]: 'Not sent yet.'}, sent=False)
+    ce, de = ix(w, w.cece), ix(w, w.dev)
+    ok('keys: Cece and Dev each have a Text answer to assess, in the bundle\'s order; Eli has not sent',
+       asm(w, w.pts)['quiz_assessing'] == sorted([ce, de]), asm(w, w.pts)['quiz_assessing'])
+    MK(w, td, w.q[1], 2)
+    ok('keys: Dev\'s other Text answer still waits', asm(w, w.pts)['quiz_assessing'] == sorted([ce, de]))
+    RV(w, td, w.q[2], 'out')
+    ok('keys: points given on one, Doesn\'t Count on the other: Dev is not waiting', asm(w, w.pts)['quiz_assessing'] == [ce])
+    NT(w, tc, w.q[1], 'Say more.')
+    ok('keys: a note alone does not assess it', asm(w, w.pts)['quiz_assessing'] == [ce])
+    for reason, points in (('changed', 1), ('answer', 2), ('right', None)):
+        RV(w, tc, w.q[1], reason, points)
+        ok('keys: %s on Cece\'s answer assesses it' % reason, asm(w, w.pts)['quiz_assessing'] is None, asm(w, w.pts))
+        RV(w, tc, w.q[1], None)
+    ok('keys: taken off again, Cece waits', asm(w, w.pts)['quiz_assessing'] == [ce])
+    for v in ('full_points', 'dropped'):
+        FE(w, w.q[1], v)
+        ok('keys: the Text question %s for everyone: nobody waits' % v, asm(w, w.pts)['quiz_assessing'] is None)
+        FE(w, w.q[1], None)
+    tried(w, w.cece, w.done, {w.dq: 'It grew.'})
+    ok('keys: a Complete/Incomplete piece never waits', asm(w, w.done)['quiz_assessing'] is None, asm(w, w.done))
+    d.close()
+
+# == version ==
+def scen_version():
+    w = world('version'); d = w.d
+    v0 = version(w)
+    t = tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}, sent=False)
+    d.run("update quiz_answer set answer = '\"Because light.\"' where attempt_id = :t", t=t)
+    d.run('update quiz_attempt set sent_at = now() where id = :t', t=t)
+    ok('version: a student\'s answer saved and a try sent move nothing', version(w) == v0, (v0, version(w)))
+    FE(w, w.q[3], 'dropped'); v1 = version(w)
+    ok('version: Drop This Question moves it', v1 > v0, (v0, v1))
+    MK(w, t, w.q[1], 2); v2 = version(w)
+    ok('version: points given on a Text answer move it', v2 > v1, (v1, v2))
+    RV(w, t, w.q[1], 'out'); v3 = version(w)
+    ok('version: an override on one answer moves it', v3 > v2, (v2, v3))
+    b = T(d, 'get_class_bundle(:c, cast(:v as bigint))', A, c=w.c, v=v2)
+    ok('version: the bundle read at the old version is read again, not not_modified', not b.get('not_modified'), list(b)[:3])
+    d.close()
+
+# == apply ==
+def scen_apply():
+    w = world('apply', with_file=False); d = w.d
+    t = tried(w, w.cece, w.pts, {w.q[1]: 'Because.'})
+    r = d.file(FPS); ok('apply: the fingerprint check returns no rows', r == 'ok' and d.rows == [], d.rows)
+    r = d.file(PRE); pre = d.rows
+    ok('apply: the pre-check returns only the two count rows (0 dropped, 1 to assess)', r == 'ok'
+       and sorted(pre) == sorted([['count: quiz questions dropped for everyone', '0'], ['count: Text answers on a sent try still to assess', '1']]), pre)
+    cat0 = catalog(d.c)
+    for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare ')):
+        defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
+        d.run(defn.replace(old, new, 1)); c1 = catalog(d.c)
+        r = d.file(FILE)
+        ok('apply: the guard stops on %s changed, nothing changed' % sig, r.startswith('STOPPED') and catalog(d.c) == c1, r)
+        d.run(defn)
+    ok('apply: after the stops the catalog is as it was', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
+    rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
+    r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
+    gone, came = differences(cat0, catalog(d.c))
+    names = ('get_class_bundle', 'depends pg_trigger ') + TRIGGERS
+    ok('apply: only get_class_bundle and the three triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
+    rows1 = row_checksums(d.c, cols0)
+    ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
+    ok('apply: the md5 is the one the file, the post-check and the undo carry',
+       md5(d, BUNDLE) == AFTER and all(AFTER in text_of(f) for f in (FILE, POST, UNDO)), md5(d, BUNDLE))
+    cat1 = catalog(d.c)
+    r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
+    r = d.file(POST); post = d.rows
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 8 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: Cece\'s answer shows as to assess', asm(w, w.pts)['quiz_assessing'] == [ix(w, w.cece)])
+    for f in FILES:
+        raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
+    d.close()
+
+# == undo ==
+def scen_undo():
+    w = world('undo', with_file=False); d = w.d
+    cat0 = catalog(d.c)
+    r = d.file(UNDO); ok('undo: on a database without the file it changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
+    r = d.file(FILE); ok('undo: the file applies', r == 'ok', r)
+    tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}); FE(w, w.q[3], 'dropped')
+    rows1 = row_checksums(d.c)
+    r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
+    ok("undo: get_class_bundle is live's again, byte for byte", md5(d, BUNDLE) == LIVE, md5(d, BUNDLE))
+    ok('undo: no row is touched', row_checksums(d.c) == rows1)
+    ok('undo: the catalog is as before the file', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
+    r = d.file(UNDO); ok('undo: a second run changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
+    r = d.file(FILE); ok('undo: the file applies again after it', r == 'ok' and applied(d), r)
+    defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % BUNDLE)
+    d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
+    r = d.file(UNDO)
+    ok('undo: a changed get_class_bundle stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
+    d.close()
+
+# == collations ==
+def scen_collations():
+    seen_ = {}
+    want = {'icu': ['i', 'en-US', 'en_US.UTF-8', 'en_US.UTF-8'], 'c': ['c', None, 'C', 'C']}
+    for tag, db in (('icu', os.environ.get('FV_ICU_DB')), ('c', os.environ.get('FV_C_DB'))):
+        if not db:
+            ok('collations: FV_ICU_DB and FV_C_DB name the two templates', False); return
+        w = world('col_' + tag, with_file=False, template=db); d = w.d
+        loc = d.all('select datlocprovider::text, datlocale, datcollate, datctype from pg_database where datname = current_database()')[0]
+        ok('collations: the %s copy is %s' % (tag, want[tag]), loc == want[tag], loc)
+        r = d.file(PRE); ok('collations %s: the pre-check returns only count rows' % tag, r == 'ok' and all(x[0].startswith('count: ') for x in d.rows), d.rows)
+        for step in ('applies', 'runs again'):
+            r = d.file(FILE); ok('collations %s: the file %s' % (tag, step), r == 'ok', r)
+        r = d.file(POST); post = d.rows
+        ok('collations %s: the post-check says ok on every row' % tag, r == 'ok' and post and all(x[1] == 'ok' for x in post), post)
+        tried(w, w.dev, w.pts, {w.q[1]: 'Sun.'}); tried(w, w.cece, w.pts, {w.q[2]: 'Grow.'}); FE(w, w.q[3], 'dropped')
+        a = asm(w, w.pts)
+        seen_[tag] = (md5(d, BUNDLE), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
+        d.close()
+    ok('collations: the same md5, post-check rows and keys under ICU en-US and under C', seen_['icu'] == seen_['c'], seen_)
+
+SCENARIOS = {'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
+if __name__ == '__main__':
+    for name in (sys.argv[1:] or SCENARIOS):
+        SCENARIOS[name]()
+    finish()
