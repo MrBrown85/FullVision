@@ -7199,7 +7199,24 @@ begin
                        'core_competency_ids', to_jsonb(asm.core_competency_ids),
                        'created_at', asm.created_at,
                        'is_draft', asm.is_draft,
-                       'students_see_factored', asm.students_see_factored
+                       'students_see_factored', asm.students_see_factored,
+                       -- A quiz piece (2026120507): its points dropped for everyone, and the students (their ix) with
+                       -- a Text answer still to assess, as shared/calc.js marks one.
+                       'quiz_dropped_points', (
+                           select sum(q.points) from public.quiz_question q
+                            where q.assessment_id = asm.id and q.archived_at is null and q.for_everyone = 'dropped'),
+                       'quiz_assessing', (
+                           select jsonb_agg(w.ix order by w.ix) from (
+                               select distinct enr.ix
+                                 from public.quiz_attempt t
+                                 join enr on enr.id = t.enrollment_id
+                                 join public.quiz_answer an on an.attempt_id = t.id
+                                 join public.quiz_question q on q.id = an.question_id
+                                 left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
+                                where t.assessment_id = asm.id and t.sent_at is not null
+                                  and asm.score_mode is distinct from 'complete'
+                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null
+                                  and an.given_points is null and v.reason is null) w)
                    ) order by asm.ix)
               from asm left join asm_tags on asm_tags.assessment_id = asm.id), '[]'::jsonb),
         'categories', coalesce((

@@ -1066,6 +1066,7 @@ table public.quiz_answer (rls on)
   constraint quiz_answer_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
   CREATE UNIQUE INDEX quiz_answer_pkey ON public.quiz_answer USING btree (attempt_id, question_id)
   CREATE INDEX quiz_answer_question_idx ON public.quiz_answer USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_answer_gradebook AFTER UPDATE OF given_points ON public.quiz_answer FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
 table public.quiz_attempt (rls on)
   id uuid not null default gen_random_uuid()
   assessment_id uuid not null
@@ -1138,6 +1139,7 @@ table public.quiz_question (rls on)
   CREATE UNIQUE INDEX quiz_question_pkey ON public.quiz_question USING btree (id)
   CREATE UNIQUE INDEX quiz_question_position_key ON public.quiz_question USING btree (assessment_id, "position")
   CREATE INDEX quiz_question_tag_idx ON public.quiz_question USING btree (assessment_id, tag_id) WHERE (tag_id IS NOT NULL)
+  CREATE TRIGGER course_sync_cursor_quiz_question_gradebook AFTER INSERT OR DELETE OR UPDATE OF points, kind, archived_at, for_everyone ON public.quiz_question FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
 table public.quiz_review (rls on)
   attempt_id uuid not null
   question_id uuid not null
@@ -1158,6 +1160,7 @@ table public.quiz_review (rls on)
   constraint quiz_review_said_check CHECK (((reason IS NOT NULL) OR (note IS NOT NULL)))
   CREATE UNIQUE INDEX quiz_review_pkey ON public.quiz_review USING btree (attempt_id, question_id)
   CREATE INDEX quiz_review_question_idx ON public.quiz_review USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_review_gradebook AFTER INSERT OR DELETE OR UPDATE OF reason ON public.quiz_review FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb
