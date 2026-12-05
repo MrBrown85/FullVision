@@ -7,6 +7,7 @@
  * title told apart. Demo Mode, Science 8, the student page and Send Work on.
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync, readdirSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

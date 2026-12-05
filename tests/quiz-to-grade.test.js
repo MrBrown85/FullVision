@@ -41,6 +41,7 @@ const textQ = () => ({
   key: { answer: null, tolerance: null, why: null },
 });
 
+const realOn = BuildFlags.on;
 function seed(flag) {
   localStorage.clear();
   clearClass(CID);
@@ -64,7 +65,8 @@ function seed(flag) {
     statuses: { [sid('Cara') + ':' + QZ]: 'NS', [sid('Dev') + ':' + QZ]: 'EXC' },
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
-  if (flag) localStorage.setItem('fv-build-quizCard', '1');
+  // quizCard is on by default; the off cases stub it off.
+  BuildFlags.on = name => (name === 'quizCard' ? !!flag : realOn(name));
   const saved = _quizDemoSave(
     CID,
     QZ,

@@ -4,6 +4,7 @@
  * (slice I4 of docs/plans/inbox-redesign-plan.md).
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

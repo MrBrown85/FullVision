@@ -10,6 +10,7 @@
  *   work waiting, with the pages and the student's note on the card.
  */
 import './setup-mobile.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';

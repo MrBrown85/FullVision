@@ -7,6 +7,7 @@
  * These must never change for a class with no group pieces.
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

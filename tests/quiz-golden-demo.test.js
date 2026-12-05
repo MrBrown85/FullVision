@@ -7,6 +7,7 @@
  * was: answers and suggestions move nothing.
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, GOLDEN, canonical, differences, loadDemoClass, recordClass } from './helpers/golden-grades.js';

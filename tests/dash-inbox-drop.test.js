@@ -6,6 +6,7 @@
  * and that a drop calls AddWorkClass.open with the drop itself.
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

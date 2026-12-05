@@ -40,9 +40,8 @@
    stays for the same reason as the others.
 
    quizCard (Quiz Answers Board, Stage 1: grading in the quiz's own card,
-   docs/plans/quiz-board-build-plan.md) is off until slice G8 turns it on:
-   a quiz counts in To Grade and the Inbox draws its stack only behind it,
-   and Demo Mode shows its sample quizzes with overrides (G2).
+   docs/plans/quiz-board-build-plan.md) is on since slice G8 and nothing asks
+   for it any more; the name stays for the same reason as the others.
 
    quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
    Stage 2) is on since C2. Like the four above, a device can still turn
@@ -71,7 +70,7 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
-    quizCard: false,
+    quizCard: true,
     quizCreator2: true,
   };
 

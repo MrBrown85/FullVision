@@ -15,6 +15,7 @@
  *   are their grades without them (the golden grades file pins the rest).
  */
 import './setup.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

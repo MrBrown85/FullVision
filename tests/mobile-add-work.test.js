@@ -5,6 +5,7 @@
  * functions are tests/teacher-work.test.js's.
  */
 import './setup-mobile.js';
+import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
