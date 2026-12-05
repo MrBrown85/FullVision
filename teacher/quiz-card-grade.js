@@ -91,7 +91,7 @@ window.QuizCardGrade = (function () {
       firstWait: waits ? waits.n : 0,
       confirm: m.a.isDraft ? 0 : plan.students,
       plan: plan,
-      undo: st.done,
+      undo: G.QuizCardUndo.of(m, st.done),
       prev: m.students.slice(0, at).reverse().find(sent) || null,
       next: m.students.slice(at + 1).find(sent) || null,
     };
@@ -188,7 +188,7 @@ window.QuizCardGrade = (function () {
   /** Complete or Incomplete for a student, pressed again to take it off. @param {any} v @param {string} sid @param {string} mark */
   function _mark(v, sid, mark) {
     const s = v.m.students.find((/** @type {any} */ x) => x.sid === sid);
-    const now = s.heldPoints == null ? null : s.heldPoints > 0 ? 'complete' : 'incomplete';
+    const now = s.heldPoints == null ? null : s.heldPoints.value > 0 ? 'complete' : 'incomplete';
     G.Grader.setMark(v.m.cid, sid, v.m.aid, now === mark ? null : mark);
   }
 
@@ -207,22 +207,19 @@ window.QuizCardGrade = (function () {
   function _points(el, points) {
     const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
     const d = el.dataset;
-    const to = points == null ? null : Math.min(Number(d.max), Math.max(0, Math.round(points * 2) / 2));
+    const to = points == null ? null : G.quizGivenPoints(points, d.max);
     return G.QuizTries.mark(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, to, null).then(() => {
       _redraw(mine.dataset.aid || '', '.quiz-grade-pts-box[data-q="' + _cssq(d.q || '') + '"]');
     });
   }
 
-  /** A points box left or entered: a number in range, blank to take the points away, else the saved ones back. @param {HTMLInputElement} el */
+  /** A points box left or entered: a number, kept to the question's points; blank to take the points away; anything
+   * else puts the saved ones back. @param {HTMLInputElement} el */
   function _typed(el) {
     const text = el.value.trim().replace(',', '.');
-    const n = text === '' ? null : Number(text);
-    if (n !== null && !(n >= 0 && n <= Number(el.dataset.max))) {
-      el.setCustomValidity('Points are 0 to ' + el.dataset.max + ' on this question.');
-      return void el.reportValidity();
-    }
-    el.setCustomValidity('');
-    return _points(el, n);
+    const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
+    if (text !== '' && !isFinite(Number(text))) return _redraw(mine.dataset.aid || '', _same(el));
+    return _points(el, text === '' ? null : Number(text));
   }
 
   /** @param {HTMLElement} el the Add a Comment link @param {any} v */
@@ -263,10 +260,9 @@ window.QuizCardGrade = (function () {
   /** Confirm, asking first with what moves. @param {any} v @param {MouseEvent} e */
   function _confirm(v, e) {
     const plan = v.plan;
-    const mine = S[v.m.aid];
     showConfirm(plan.ask.title, plan.ask.message, plan.ask.button, 'primary', function () {
       if (plan.ask.none) return;
-      mine.done = G.Grader.confirmQuiz(v.m.cid, v.m.aid, plan);
+      G.QuizCardUndo.keep(v.m, G.Grader.confirmQuiz(v.m.cid, v.m.aid, plan));
       _redraw(v.m.aid, '[data-qg="undo"]');
     });
     G.QuizResults.parts.keepClear(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null);

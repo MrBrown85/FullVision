@@ -5424,9 +5424,8 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // A dropped question lowers the quiz's total for everyone.
-    if (scoring === 'points')
-      piece.maxPoints = rows.reduce((n, r, i) => n + (everyone && everyone[i + 1] === 'dropped' ? 0 : r[2]), 0);
+    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
   }

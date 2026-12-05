@@ -206,7 +206,8 @@ var QuizResults = (function () {
   }
 
   /* What Confirm would confirm: one row a student who sent it, for
-     GraderWork.quizConfirmPlan. A changed level goes in its place. */
+     GraderWork.quizConfirmPlan. A changed level goes in its place. A
+     student with an answer still waiting is left out whole (waiting 1). */
   /** @param {any} m */
   function confirmRows(m) {
     return m.students
@@ -214,20 +215,14 @@ var QuizResults = (function () {
         return s.sug.tries.length > 0;
       })
       .map(function (/** @type {any} */ s) {
+        var waiting = s.sug.waiting > 0 ? 1 : 0;
         var levels = s.cells
           .filter(function (/** @type {any} */ c) {
-            return c.state === 'level';
+            return c.state === 'level' && !waiting;
           })
           .map(function (/** @type {any} */ c) {
             return { tagId: c.tagId, level: c.shown.level, mod: c.shown.mod || 0, suggested: c.level };
           });
-        var waiting = m.points
-          ? s.sug.total.state === 'waiting'
-            ? 1
-            : 0
-          : s.cells.filter(function (/** @type {any} */ c) {
-              return c.state === 'waiting';
-            }).length;
         return {
           sid: s.sid,
           attemptId: s.sug.counted ? s.sug.counted.attempt_id : null,
