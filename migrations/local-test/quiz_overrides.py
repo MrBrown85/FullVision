@@ -29,8 +29,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
   confirm   confirm_quiz takes out with earned 0, refuses out with points, and takes every marking it took before.
   result    quiz_result: nothing before the return; returned, with Which Were Right: each question's For the Student
             note, never an Only Me one, no accepted; with the Answers: accepted for a question in the marking only;
-            Grade Only: no questions; out passes through; another try's note is not sent; an Only Me marker is in no
-            student reply at any stage.
+            Grade Only: no questions; out passes through; another try's note is not sent; an Only Me marker, and the
+            teacher's note on a Text answer (quiz_answer.note, mark_quiz_answer), are in no student reply at any stage.
   cascade   a removed question with reviews only on blank answers is deleted with them; one with answers is archived
             with them; a withdrawn student's reviews stay but cannot be written; a deleted student's go.
   released  what the app in teachers' browsers sends still works the same: mark_quiz_answer on Text (and still
@@ -421,6 +421,8 @@ def scen_result():
     NT(w, t, nq, ONLY_ME, True)
     NT(w, t, tfq, 'You left this one blank.')
     RV(w, t, tx, 'out')
+    # The teacher's own note on a Text answer (quiz_answer.note, mark_quiz_answer) is never a student's to read.
+    T(d, 'mark_quiz_answer(:t, :q, 0, :n, null)', t=t, q=tx, n=MARK_NOTE)
     AC(w, ch, [qq[0]['choices'][1]['id']])
     marking = qr.M1(qq); marking['questions'][tx] = {'earned': 0, 'result': 'out'}
     seen = []
@@ -469,6 +471,9 @@ def scen_result():
     for e in (w.cece, w.dev):
         seen.append(Q(w, e=e, a=a)); seen.append(qr.L(w, e=e))
     ok('result: the Only Me marker is in no student reply at any stage', all(ONLY_ME not in json.dumps(x) for x in seen))
+    ok('result: the note on the answer (quiz_answer.note) is in no student reply at any stage',
+       len(seen) > 8 and all(MARK_NOTE not in json.dumps(x) for x in seen)
+       and d.one('select note from quiz_answer where attempt_id = :t and question_id = :q', t=t, q=tx) == MARK_NOTE)
     ok('result: quiz_result is still stable', d.one("select provolatile from pg_proc where oid = to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)')") == 's')
     d.close()
 

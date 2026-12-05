@@ -124,4 +124,35 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     expect(newPieces).toHaveLength(getStudents(cid).length * 2 * 5);
     expect(diffs.filter(d => newPieces.indexOf(d) < 0)).toEqual([]);
   });
+
+  // Colin, Dec 5 (docs/decisions/2026-12-05-quiz-grading-math.md): Confirm writes each student's own total with
+  // the score; Demo Mode keeps it; the gradebook reads 12 / 12; Undo takes both back.
+  it('Confirm writes the score with the student’s own total, Demo Mode keeps it, and Undo takes it back', () => {
+    const aid = 'sci8-quiz-points-check';
+    const a = getAssessments(cid).find(x => x.id === aid);
+    const m = model(aid);
+    const liam = who(m, 'Liam');
+    const ines = who(m, 'Ines');
+    const plan = GraderWork.quizConfirmPlan(cid, aid, QuizResults.confirmRows(m));
+    const done = Grader.confirmQuiz(cid, aid, plan);
+    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([12, 12]);
+    expect([getPointsScore(cid, ines.sid, aid), pointsOwnTotal(cid, ines.sid, a)]).toEqual([ines.sug.score, 11]);
+    expect(assessmentCellValue(cid, liam.sid, a)).toMatchObject({ kind: 'points', value: 12, outOf: 12, level: 4 });
+    // Every entry for the piece holds it, in this device's saved copy too.
+    const saved = JSON.parse(localStorage.getItem('gb-scores-' + cid));
+    const mine = saved[liam.sid].filter(e => e.assessmentId === aid);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every(e => e.outOf === 12)).toBe(true);
+    // The screen reads it back as what Confirm wrote: nothing is Newer.
+    const again = model(aid);
+    expect(who(again, 'Liam').heldPoints).toEqual({ value: 12, outOf: 12 });
+    expect(who(again, 'Liam').cells.every(c => !c.newer)).toBe(true);
+    // A score typed by hand afterwards keeps the own total.
+    Grader.setPoints(cid, liam.sid, aid, 11);
+    expect(pointsOwnTotal(cid, liam.sid, a)).toBe(12);
+    Grader.setPoints(cid, liam.sid, aid, 12);
+    Grader.undoConfirmQuiz(cid, aid, done);
+    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([null, null]);
+    expect([getPointsScore(cid, ines.sid, aid), pointsOwnTotal(cid, ines.sid, a)]).toEqual([null, null]);
+  });
 });

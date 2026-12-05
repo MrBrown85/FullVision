@@ -531,6 +531,21 @@ describe('restore class from backup', () => {
     expect(plan.payload.scores).toHaveLength(4);
   });
 
+  // A points score's own total (score.out_of, 2026120502): a quiz question that did not count for the student.
+  it("keeps a points score's own total, on the server and on this device", () => {
+    resetClass();
+    var b = bundle();
+    b.gradebook.score_rows[2] = [0, 2, 17, null, '', 0, null, 18];
+    _bundleToCache(CID, b);
+    var own = FVBackupRestore.planRestore(downloadBackup(), { name: 'Copy', makeId: counterIds() });
+    var row = own.payload.scores.find(s => s.enrollment_id === own.ids[E1] && s.assessment_id === own.ids[A3]);
+    expect(row).toMatchObject({ value: 17, out_of: 18 });
+    expect(own.payload.scores.filter(s => s.out_of != null)).toHaveLength(1);
+    var kept = own.cache.scores[own.ids[E1]].filter(e => e.assessmentId === own.ids[A3]);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every(e => e.score === 17 && e.outOf === 18)).toBe(true);
+  });
+
   it('keeps notes, goals, reflections, overrides and custom tags', () => {
     expect(plan.payload.notes).toEqual([{ enrollment_id: id(E1), body: 'Parent emailed' }]);
     expect(plan.payload.goals).toEqual([{ enrollment_id: id(E1), section_id: id(SEC), body: 'Ask sharper questions' }]);
