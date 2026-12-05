@@ -86,6 +86,60 @@ window.QuizCardGroups = (function () {
   /** What the question's key counts as right besides its answer, as the stored forms. @param {any} q */
   const _accepted = q => /** @type {any[]} */ ((q.key && q.key.accepted) || []);
 
+  /** The one row the right answers fold into, and the answers the teacher counted as right among them. @param {any} q @param {any[]} rights @param {(f: any) => boolean} has */
+  function _rightRow(q, rights, has) {
+    const texts = /** @type {Record<string, number>} */ ({});
+    rights.forEach(b => Object.assign(texts, b.texts));
+    const added = rights.filter(b => b.form !== null && has(b.form));
+    const who = rights.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
+    return _row('right', q, who, texts, {
+      chg: added.length ? (added.length === 1 ? 'Counted As Right' : added.length + ' Counted As Right') : '',
+      take: added.map(b => ({ raw: _said(b.texts), form: b.form })),
+      right: true,
+    });
+  }
+
+  /** The folding of a Choice, True or False or Number question's answers, into out.rows. @param {any} q @param {any[]} buckets @param {any} out @param {(b: any, extra?: any) => any} row */
+  function _fold(q, buckets, out, row) {
+    const plain = (/** @type {any} */ b) => !b.who.some((/** @type {any} */ x) => x.v && x.v.reason);
+    const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
+    const count = (/** @type {any} */ b) =>
+      b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
+    const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
+    const rights = buckets.filter(key);
+    const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
+    const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
+    if (rights.length) out.rows.push(_rightRow(q, rights, has));
+    rest
+      .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
+      .forEach(b =>
+        out.rows.push(
+          row(b, {
+            accept: count(b),
+            take: b.form !== null && has(b.form) ? [{ raw: _said(b.texts), form: b.form }] : [],
+          }),
+        ),
+      );
+    if (once.length > 1) {
+      const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
+      out.rows.push(
+        _row(
+          'other',
+          q,
+          who,
+          { [once.length + ' Other Answers']: 1 },
+          {
+            other: true,
+            others: once.map(b => {
+              b.who[0].text = _said(b.texts);
+              return row(b, { accept: count(b) });
+            }),
+          },
+        ),
+      );
+    }
+  }
+
   /**
    * One question's rows. rows: a Text question's answers given more than once, or every other kind's answers folded
    * (the right ones in one row, the wrong ones each in their own, those only one student gave in Other Answers);
@@ -128,55 +182,7 @@ window.QuizCardGroups = (function () {
       out.rows = buckets.map(b => row(b, { fixed: true }));
       return out;
     }
-    const plain = (/** @type {any} */ b) => !b.who.some((/** @type {any} */ x) => x.v && x.v.reason);
-    const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
-    const count = (/** @type {any} */ b) =>
-      b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
-    const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
-    const rights = buckets.filter(key);
-    const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
-    const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
-    if (rights.length) {
-      const texts = /** @type {Record<string, number>} */ ({});
-      rights.forEach(b => Object.assign(texts, b.texts));
-      const added = rights.filter(b => b.form !== null && has(b.form));
-      const who = rights.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
-      out.rows.push(
-        _row('right', q, who, texts, {
-          chg: added.length ? (added.length === 1 ? 'Counted As Right' : added.length + ' Counted As Right') : '',
-          take: added.map(b => ({ raw: _said(b.texts), form: b.form })),
-          right: true,
-        }),
-      );
-    }
-    rest
-      .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
-      .forEach(b =>
-        out.rows.push(
-          row(b, {
-            accept: count(b),
-            take: b.form !== null && has(b.form) ? [{ raw: _said(b.texts), form: b.form }] : [],
-          }),
-        ),
-      );
-    if (once.length > 1) {
-      const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
-      out.rows.push(
-        _row(
-          'other',
-          q,
-          who,
-          { [once.length + ' Other Answers']: 1 },
-          {
-            other: true,
-            others: once.map(b => {
-              b.who[0].text = _said(b.texts);
-              return row(b, { accept: count(b) });
-            }),
-          },
-        ),
-      );
-    }
+    _fold(q, buckets, out, row);
     return out;
   }
 

@@ -14,12 +14,8 @@ window.QuizCardQuestion = (function () {
   const G = /** @type {any} */ (window);
   /** @type {Record<string, { n: number, open: Record<string, boolean>, only: Record<string, boolean> }>} */
   const Z = {}; // aid → what this page has open on that card's By Question
-  /** @type {string} */
-  let lit = '';
-  /** The clicks on a question's own rows and buttons; the rest are the card's. */
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
 
-  /** @param {string} aid */
   const _z = aid => Z[aid] || (Z[aid] = { n: 0, open: {}, only: {} });
   /** @param {string} s */
   const _id = s => CSS.escape(s);
@@ -141,41 +137,11 @@ window.QuizCardQuestion = (function () {
     G.QuizResults.parts.keepClear(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : null);
   }
 
-  /** The words a Drop asks with: what the quiz becomes out of, and a competency left with fewer than three questions.
-   * @param {any} z */
-  function _dropText(z) {
-    const { m, q } = z;
-    const live = z.questions
-      .filter((/** @type {any} */ x) => !x.dropped && x.q !== q)
-      .map((/** @type {any} */ x) => x.q);
-    const out = live.reduce((n, /** @type {any} */ x) => n + (Number(x.points) || 0), 0);
-    const left = live.filter((/** @type {any} */ x) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
-    const tag = m.tags.find((/** @type {any} */ t) => t.id === q.tag_id);
-    const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;
-    return (
-      'Drop Question ' +
-      (z.at + 1) +
-      '? It counts for no one and the quiz becomes out of ' +
-      G.formatPoints(out) +
-      '.' +
-      (few
-        ? ' ' +
-          tag.name +
-          ' would have ' +
-          left +
-          ' questions left, too few to suggest a level, so you pick its level yourself.'
-        : '') +
-      ' Every student keeps their answer, and you can bring it back.'
-    );
-  }
-
-  /** @param {HTMLElement} mount @param {any} z @param {HTMLElement} el @param {MouseEvent} e */
-  function _question(mount, z, el, e) {
+  /** Give Everyone Full Points, Drop This Question and Count As Right, each asking first. @param {HTMLElement} mount @param {any} z @param {any} row @param {string} act @param {MouseEvent} e */
+  function _dialog(mount, z, row, act, e) {
     const q = z.q;
     const n = z.at + 1;
     const O = G.QuizCardOverride;
-    const row = _find(z, el.dataset.row || '');
-    const act = el.dataset.qq;
     if (act === 'full')
       return _ask(
         'Give Everyone Full Points',
@@ -193,12 +159,11 @@ window.QuizCardQuestion = (function () {
     if (act === 'drop')
       return _ask(
         'Drop Question ' + n,
-        _dropText(z),
+        G.QuizCardQuestionOpen.dropText(z),
         'Drop Question',
         () => _then(mount, O.everyone(z.m, q, 'dropped'), '[data-qq="restore"]'),
         e,
       );
-    if (act === 'restore') return _then(mount, O.everyone(z.m, q, null), '[data-qq="full"]');
     if (act === 'accept' && row && row.accept)
       return _ask(
         'Count “' + row.accept.raw + '” As Right',
@@ -217,6 +182,17 @@ window.QuizCardQuestion = (function () {
         () => _then(mount, O.accept(z.m, q, row.accept.form, true), '[data-qq="full"]'),
         e,
       );
+    return undefined;
+  }
+
+  /** @param {HTMLElement} mount @param {any} z @param {HTMLElement} el @param {MouseEvent} e */
+  function _question(mount, z, el, e) {
+    const q = z.q;
+    const O = G.QuizCardOverride;
+    const row = _find(z, el.dataset.row || '');
+    const act = el.dataset.qq;
+    if (act === 'full' || act === 'drop' || act === 'accept') return _dialog(mount, z, row, act, e);
+    if (act === 'restore') return _then(mount, O.everyone(z.m, q, null), '[data-qq="full"]');
     if (act === 'stop')
       return _then(mount, O.accept(z.m, q, JSON.parse(el.dataset.form || 'null'), false), '[data-qq="full"]');
     if (act === 'back' && row) return _then(mount, O.back(z.m, q, row.who), '[data-qq="full"]');
@@ -270,25 +246,11 @@ window.QuizCardQuestion = (function () {
     );
   }
 
-  /** @param {HTMLElement} mount @param {any} v @param {HTMLElement} el */
-  function _go(mount, v, el) {
+  /** Add a Comment and its For the Student / Only Me switch, on one student's answer or on a row's. @param {HTMLElement} mount @param {any} v @param {HTMLElement} el */
+  function _comments(mount, v, el) {
     const st = G.QuizCardGrade.state(v.m.aid);
     const z = _z(v.m.aid);
     const act = el.dataset.qq;
-    if (act === 'view') {
-      st.view = el.dataset.view;
-      return _then(mount, null, '.quiz-grade-title');
-    }
-    if (act === 'student') {
-      st.view = 'student';
-      st.sid = el.dataset.sid;
-      return _then(mount, null, '.quiz-grade-title');
-    }
-    if (act === 'question' || act === 'step') {
-      z.n = act === 'question' ? Number(el.dataset.n) : z.n + Number(el.dataset.by);
-      return _then(mount, null, act === 'question' ? '.quiz-grade-row[aria-current="true"]' : '.quiz-grade-title');
-    }
-    if (act === 'edit' || act === 'out' || act === 'cback' || act === 'cpts') return _own(mount, v, el);
     if (act === 'comment') {
       const key = el.dataset.row;
       const q = read(v);
@@ -320,6 +282,29 @@ window.QuizCardQuestion = (function () {
       const text = q.note(r);
       return _then(mount, text ? G.QuizCardOverride.note(v.m, q.q, r.who, text, text, only) : null, _same(el));
     }
+    return undefined;
+  }
+
+  /** @param {HTMLElement} mount @param {any} v @param {HTMLElement} el */
+  function _go(mount, v, el) {
+    const st = G.QuizCardGrade.state(v.m.aid);
+    const z = _z(v.m.aid);
+    const act = el.dataset.qq;
+    if (act === 'view') {
+      st.view = el.dataset.view;
+      return _then(mount, null, '.quiz-grade-title');
+    }
+    if (act === 'student') {
+      st.view = 'student';
+      st.sid = el.dataset.sid;
+      return _then(mount, null, '.quiz-grade-title');
+    }
+    if (act === 'question' || act === 'step') {
+      z.n = act === 'question' ? Number(el.dataset.n) : z.n + Number(el.dataset.by);
+      return _then(mount, null, act === 'question' ? '.quiz-grade-row[aria-current="true"]' : '.quiz-grade-title');
+    }
+    if (act === 'edit' || act === 'out' || act === 'cback' || act === 'cpts') return _own(mount, v, el);
+    if (act === 'comment' || act === 'who' || act === 'owho') return _comments(mount, v, el);
     return undefined;
   }
 
@@ -407,39 +392,9 @@ window.QuizCardQuestion = (function () {
     }
   }
 
-  /** The students in the class list that gave an answer, lit while the pointer or focus is on it. @param {Event} e */
-  function _light(e) {
-    const t = /** @type {HTMLElement} */ (e.target);
-    const on = e.type === 'mouseover' || e.type === 'focusin';
-    const el = on && t.closest ? /** @type {HTMLElement | null} */ (t.closest('.quiz-grade [data-sids]')) : null;
-    const ids = el ? el.dataset.sids || '' : '';
-    if (ids === lit) return;
-    lit = ids;
-    const set = ids.split(' ');
-    document
-      .querySelectorAll('#gb-roster-list .student-row')
-      .forEach(row =>
-        row.classList.toggle('is-lit', set.indexOf(/** @type {HTMLElement} */ (row).dataset.sid || '') >= 0),
-      );
-  }
-
-  /** The name card sits under the count it belongs to, or over it near the bottom of the screen. @param {Event} e */
-  function _card(e) {
-    const t = /** @type {HTMLElement} */ (e.target);
-    const wrap = t.closest ? t.closest('.qq-gn-wrap') : null;
-    const card = /** @type {HTMLElement | null} */ (wrap && wrap.querySelector('.qq-peek'));
-    if (!wrap || !card) return;
-    const r = wrap.getBoundingClientRect();
-    const h = card.offsetHeight || 160;
-    card.style.left = Math.max(8, Math.round(r.right - 320)) + 'px';
-    card.style.top = Math.round(r.bottom + h < window.innerHeight - 8 ? r.bottom : Math.max(8, r.top - h)) + 'px';
-  }
-
   document.addEventListener('click', _click);
   document.addEventListener('change', _change);
   document.addEventListener('keydown', _keydown);
-  ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(type => document.addEventListener(type, _light));
-  ['mouseover', 'focusin'].forEach(type => document.addEventListener(type, _card));
 
   return { read: read, panel: panel };
 })();

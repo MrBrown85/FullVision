@@ -26,6 +26,9 @@ window.QuizCardGradeDraw = (function () {
     remove: SVG + '<path d="M4 4l8 8M12 4l-8 8"/></svg>',
     back: SVG + '<path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>',
     pencil: SVG + '<path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z"/></svg>',
+    chevron: SVG + '<path d="M4 6l4 4 4-4"/></svg>',
+    accept: SVG + '<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.2-3.5"/></svg>',
+    drop: SVG + '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
     out: SVG + '<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2l8.4-8.4"/></svg>',
   };
   const STATUSES = {
