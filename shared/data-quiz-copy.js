@@ -39,7 +39,7 @@ function _quizGradeWrite(cid, aid, write) {
     const now = _quizCopies(cid, aid);
     const a = _assessmentById(cid, aid);
     if (!a || isDibelsScored(a)) return out;
-    const cells = _gradeCells(getScores(cid), getRubricChecks(cid))[aid] || {};
+    const cells = /** @type {Record<string, any>} */ (_gradeCells(getScores(cid), getRubricChecks(cid)))[aid] || {};
     const klass = getReturnSettings(cid);
     const rows = getGradeReturns(cid);
     const of = Object.assign({}, rows[aid]);
