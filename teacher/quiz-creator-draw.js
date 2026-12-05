@@ -17,16 +17,16 @@ var QuizCreatorDraw = (function () {
   'use strict';
 
   /** @type {any} */
-  var api = null; // the builder's readers
+  let api = null; // the builder's readers
   /** @type {any} */
-  var old = null; // today's drawing, teacher/quiz-card-draw.js
+  let old = null; // today's drawing, teacher/quiz-card-draw.js
   /** @type {any} */
-  var S = null; // the builder's model, as drawn
+  let S = null; // the builder's model, as drawn
   /** @type {any} */
-  var U = null; // the creator's own state on it
+  let U = null; // the creator's own state on it
 
   function _on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizCreator2');
+    return QuizCreator.on();
   }
   /** @param {number} n @param {string} one @param {string} many */
   function _n(n, one, many) {
@@ -43,8 +43,8 @@ var QuizCreatorDraw = (function () {
       '</svg>'
     );
   }
-  var DOT = 'r=".9" fill="currentColor"></circle>';
-  var I = {
+  let DOT = 'r=".9" fill="currentColor"></circle>';
+  let I = {
     person: _svg('<circle cx="8" cy="5.25" r="2.75"></circle><path d="M2.5 14a5.5 5.5 0 0 1 11 0"></path>'),
     eye: _svg(
       '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle>',
@@ -81,19 +81,19 @@ var QuizCreatorDraw = (function () {
 
   /* ── Validation, beside what is wrong (as today's card) ──────────────── */
 
-  /** @param {any} q */
-  function _shows(q) {
-    return S.tried || q.left;
+  /* What is wrong with one field, once problems show: after a save was tried, or once the question was left. */
+  /** @param {any} q @param {string} field */
+  function _problem(q, field) {
+    return S.tried || q.left ? api.problems(q).find((/** @type {any} */ x) => x.field === field) : null;
   }
   /** @param {any} q @param {string} field */
   function _err(q, field) {
-    if (!_shows(q)) return '';
-    var p = api.problems(q).find((/** @type {any} */ x) => x.field === field);
+    let p = _problem(q, field);
     return p ? '<p class="quiz-err" id="quiz-err-' + q.k + '-' + field + '">' + esc(p.text) + '</p>' : '';
   }
   /** @param {any} q @param {string} field */
   function _bad(q, field) {
-    if (!_shows(q) || !api.problems(q).some((/** @type {any} */ x) => x.field === field)) return '';
+    if (!_problem(q, field)) return '';
     return ' aria-invalid="true" aria-describedby="quiz-err-' + q.k + '-' + field + '"';
   }
 
@@ -145,9 +145,9 @@ var QuizCreatorDraw = (function () {
   /* A question's ⋯ (where: 'row' or 'edit'): Copy, Move Up, Move Down, Remove. */
   /** @param {string} where @param {any} q @param {number} i */
   function _qMenu(where, q, i) {
-    var id = where + ':' + q.k;
-    var full = S.qs.length >= api.limits().questions;
-    var items =
+    let id = where + ':' + q.k;
+    let full = S.qs.length >= api.limits().questions;
+    let items =
       _mi('copy', q.k, I.copy, 'Copy', full) +
       _mi('up', q.k, I.up, 'Move Up', i === 0) +
       _mi('down', q.k, I.down, 'Move Down', i === S.qs.length - 1) +
@@ -176,11 +176,11 @@ var QuizCreatorDraw = (function () {
   }
   /** @param {any} q @param {number} i */
   function _row(q, i) {
-    var tag = _tag(q.tag);
-    var first = api.problems(q)[0];
-    var pts = api.pts(q);
-    var words = q.prompt.trim();
-    var end = first
+    let tag = _tag(q.tag);
+    let first = api.problems(q)[0];
+    let pts = api.pts(q);
+    let words = q.prompt.trim();
+    let end = first
       ? '<span class="qz-row-bad quiz-row-bad">' + esc(first.text) + '</span>'
       : '<span class="qz-comp">' +
         esc(tag ? tag.name : 'No Competency') +
@@ -211,13 +211,13 @@ var QuizCreatorDraw = (function () {
     return _n(S.qs.length, 'Question', 'Questions') + ', ' + _n(api.total(), 'Point', 'Points');
   }
   function _head() {
-    var answered = S.qs.some((/** @type {any} */ q) => q.answered);
-    var n = QuizCreator.answeredCount();
-    var remove =
+    let answered = S.qs.some((/** @type {any} */ q) => q.answered);
+    let n = QuizCreator.answeredCount();
+    let remove =
       '<button type="button" role="menuitem" class="qz-mi is-danger quiz-remove" data-quiz-act="answer" data-value="nothing">' +
       I.trash +
       '<span>Remove Quiz</span></button>';
-    var more = answered
+    let more = answered
       ? ''
       : '<span class="qz-anchor"><button type="button" class="qz-icon qz-more is-head" data-qc="menu" data-v="head" ' +
         'aria-label="More for this quiz" aria-haspopup="menu" aria-expanded="' +
@@ -244,8 +244,8 @@ var QuizCreatorDraw = (function () {
 
   /* What stops a save, and a save that was refused, above the questions (as today's card). */
   function _msgs() {
-    var why = api.quizProblem();
-    var whyLine =
+    let why = api.quizProblem();
+    let whyLine =
       why && (S.tried || !api.scoringOk() || api.collab() !== 'individual')
         ? '<p class="quiz-err" id="quiz-why">' + esc(why) + '</p>'
         : '';
@@ -273,10 +273,10 @@ var QuizCreatorDraw = (function () {
 
   function _main() {
     if (S.preview) return QuizCreatorEdit.preview(S);
-    var full = S.qs.length >= api.limits().questions;
-    var list = S.qs
+    let full = S.qs.length >= api.limits().questions;
+    let list = S.qs
       .map(function (/** @type {any} */ q, /** @type {number} */ i) {
-        var open = q.k === S.open;
+        let open = q.k === S.open;
         return (
           '<li class="qz-item quiz-item' +
           (open ? ' is-open' : '') +
@@ -288,7 +288,7 @@ var QuizCreatorDraw = (function () {
         );
       })
       .join('');
-    var adds = api
+    let adds = api
       .kinds()
       .map(function (/** @type {{ kind: string, label: string }} */ k) {
         return (
@@ -316,14 +316,14 @@ var QuizCreatorDraw = (function () {
   }
 
   function _card() {
-    var undo = U.undo
+    let undo = U.undo
       ? '<div class="qz-undo" role="status"><span>' +
         esc(U.undo.text) +
         '</span><button type="button" data-qc="undo">' +
         I.undo +
         'Undo</button></div>'
       : '';
-    var body = S.loading
+    let body = S.loading
       ? '<p class="cm-hint">Reading the quiz.</p>'
       : '<div class="qz-body"><div class="qz-main">' +
         _main() +
@@ -379,4 +379,3 @@ var QuizCreatorDraw = (function () {
 
   return { make: make, on: _on, icon: _icon };
 })();
-if (typeof window !== 'undefined') /** @type {any} */ (window).QuizCreatorDraw = QuizCreatorDraw;

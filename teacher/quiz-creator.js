@@ -16,21 +16,22 @@ var QuizCreator = (function () {
   'use strict';
 
   /** @type {any} */
-  var api = null; // the builder's readers
+  let api = null; // the builder's readers
   /** @type {Document | null} */
-  var wired = null;
+  let wired = null;
   /** @type {Record<string, boolean>} */
-  var asked = {}; // tries asked for, by assessment, on this page
+  let asked = {}; // tries asked for, by assessment, on this page
 
   function _on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizCreator2');
+    let flags = /** @type {any} */ (window).BuildFlags;
+    return !!flags && flags.on('quizCreator2');
   }
   function _S() {
     return api ? api.state() : null;
   }
   /* The creator's state on the builder's model. */
   function ui() {
-    var S = _S();
+    let S = _S();
     if (!S) return { menu: '', undo: null, was: null, changed: {} };
     if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {} };
     return S.ui;
@@ -43,23 +44,19 @@ var QuizCreator = (function () {
   function _ix(k) {
     return _S().qs.findIndex((/** @type {any} */ x) => x.k === k);
   }
-  /** @param {any} v */
-  function _clone(v) {
-    return JSON.parse(JSON.stringify(v));
-  }
   /** @param {string} [sel] */
   function _draw(sel) {
     api.draw(sel);
   }
   function _tries() {
-    var S = _S();
-    var T = /** @type {any} */ (window).QuizTries;
+    let S = _S();
+    let T = /** @type {any} */ (window).QuizTries;
     return S && S.aid && T ? T.get(S.cid, S.aid) : null;
   }
 
   /* Students who have sent this quiz, as the teacher can read it now. */
   function answeredCount() {
-    var t = _tries();
+    let t = _tries();
     return t ? (t.students || []).filter((/** @type {any} */ s) => s.sent > 0).length : 0;
   }
 
@@ -67,13 +64,13 @@ var QuizCreator = (function () {
      is compared on Done), and the tries read once for a quiz with answers. */
   function prepare() {
     _wire();
-    var S = _S();
-    var U = ui();
+    let S = _S();
+    let U = ui();
     if (!S || !S.picked) return;
     if (!S.open) U.was = null;
-    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: _clone(_q(S.open)) };
-    var T = /** @type {any} */ (window).QuizTries;
-    var answered = S.qs.some((/** @type {any} */ x) => x.answered);
+    else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)) };
+    let T = /** @type {any} */ (window).QuizTries;
+    let answered = S.qs.some((/** @type {any} */ x) => x.answered);
     if (answered && T && S.aid && !asked[S.aid] && !T.get(S.cid, S.aid)) {
       asked[S.aid] = true;
       T.load(S.cid, S.aid);
@@ -93,7 +90,7 @@ var QuizCreator = (function () {
   /* A card question in list_quiz's shape, for calc.js. */
   /** @param {any} x */
   function _asSaved(x) {
-    var key = { answer: x.answer, tolerance: /** @type {number | null} */ (null) };
+    let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null) };
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;
@@ -105,22 +102,22 @@ var QuizCreator = (function () {
      null while their tries are not read. */
   /** @param {any} was @param {any} now */
   function _moved(was, now) {
-    var S = _S();
-    var R = /** @type {any} */ (window).QuizResults;
+    let S = _S();
+    let R = /** @type {any} */ (window).QuizResults;
     if (!R || !now.id) return null;
-    var saved = (/** @type {any[]} */ qs) => qs.map(_asSaved).filter(x => !!x.id);
-    var before = R.model(S.cid, S.aid, null, saved(S.qs.map((/** @type {any} */ x) => (x.k === now.k ? was : x))));
-    var after = R.model(S.cid, S.aid, null, saved(S.qs));
+    let saved = (/** @type {any[]} */ qs) => qs.map(_asSaved).filter(x => !!x.id);
+    let before = R.model(S.cid, S.aid, null, saved(S.qs.map((/** @type {any} */ x) => (x.k === now.k ? was : x))));
+    let after = R.model(S.cid, S.aid, null, saved(S.qs));
     if (!before || !after) return null;
     /** @type {Record<string, number>} */
-    var had = {};
+    let had = {};
     before.students.forEach((/** @type {any} */ s) => (had[s.sid] = s.sug.total.earned));
     return after.students.filter((/** @type {any} */ s) => had[s.sid] !== s.sug.total.earned).length;
   }
   /* Students with an answer to one question. */
   /** @param {string | null} id */
   function _answeredBy(id) {
-    var t = _tries();
+    let t = _tries();
     if (!t || !id) return null;
     return (t.students || []).filter((/** @type {any} */ s) =>
       (s.tries || []).some((/** @type {any} */ tr) =>
@@ -132,22 +129,22 @@ var QuizCreator = (function () {
   /* Done: the open question closes. A key changed on an answered question
      is kept with an Undo naming how many scores change. Its k, or null. */
   function _commit() {
-    var S = _S();
-    var U = ui();
-    var k = S.open;
+    let S = _S();
+    let U = ui();
+    let k = S.open;
     if (!k) return null;
-    var now = _q(k);
-    var was = U.was && U.was.k === k ? U.was.q : null;
+    let now = _q(k);
+    let was = U.was && U.was.k === k ? U.was.q : null;
     S.open = null;
     U.was = null;
     if (!now) return k;
     now.left = true;
     if (!now.answered || !was || _keyOf(was) === _keyOf(now)) return k;
-    var n = _moved(was, now);
-    var prev = _clone(S.qs);
+    let n = _moved(was, now);
+    let prev = structuredClone(S.qs);
     prev[_ix(k)] = was;
     U.changed[k] = true;
-    var moved =
+    let moved =
       n == null ? '' : n ? ' ' + QuizCardDraw.plural(n, 'score changes.', 'scores change.') : ' No scores change.';
     U.undo = { text: 'Question ' + (_ix(k) + 1) + ' key changed.' + moved, qs: prev, k: k, unchange: k };
     return k;
@@ -162,9 +159,9 @@ var QuizCreator = (function () {
   }
 
   function _undo() {
-    var S = _S();
-    var U = ui();
-    var u = U.undo;
+    let S = _S();
+    let U = ui();
+    let u = U.undo;
     if (!u) return;
     S.qs = u.qs;
     S.open = null;
@@ -178,7 +175,7 @@ var QuizCreator = (function () {
 
   /** @param {string} k */
   function _open(k) {
-    var S = _S();
+    let S = _S();
     if (S.open === k) return;
     _commit();
     S.open = k;
@@ -187,10 +184,10 @@ var QuizCreator = (function () {
   }
   /** @param {string} kind */
   function _add(kind) {
-    var S = _S();
+    let S = _S();
     _commit();
     if (S.qs.length >= api.limits().questions) return _draw();
-    var q = api.newQ(kind);
+    let q = api.newQ(kind);
     S.qs.push(q);
     S.open = q.k;
     ui().undo = null;
@@ -199,17 +196,17 @@ var QuizCreator = (function () {
   /* A copy just after: new choices, the key following them by place. */
   /** @param {string} k */
   function _copy(k) {
-    var S = _S();
+    let S = _S();
     _commit();
-    var q = _q(k);
+    let q = _q(k);
     if (!q || S.qs.length >= api.limits().questions) return _draw();
-    var prev = _clone(S.qs);
-    var c = _clone(q);
+    let prev = structuredClone(S.qs);
+    let c = structuredClone(q);
     S.seq += 1;
     Object.assign(c, { k: 'n' + S.seq, id: null, answered: false, left: false });
     if (c.kind === 'choice') {
       /** @type {Record<string, string>} */
-      var map = {};
+      let map = {};
       c.choices.forEach((/** @type {any} */ ch) => (ch.id = map[ch.id] = /** @type {any} */ (window).QuizData.newId()));
       c.answer = c.answer.map((/** @type {string} */ id) => map[id]);
     }
@@ -219,23 +216,23 @@ var QuizCreator = (function () {
   }
   /** @param {string} k @param {number} d */
   function _move(k, d) {
-    var S = _S();
+    let S = _S();
     _commit();
-    var i = _ix(k);
-    var j = i + d;
+    let i = _ix(k);
+    let j = i + d;
     if (i < 0 || j < 0 || j >= S.qs.length) return _draw();
-    var prev = _clone(S.qs);
+    let prev = structuredClone(S.qs);
     S.qs.splice(j, 0, S.qs.splice(i, 1)[0]);
     _keep('Question ' + (i + 1) + ' moved ' + (d < 0 ? 'up.' : 'down.'), prev, k);
     _draw('.qz-item[data-k="' + k + '"] .qz-more');
   }
   /** @param {string} k */
   function _removeNow(k) {
-    var S = _S();
+    let S = _S();
     if (S.open && S.open !== k) _commit();
-    var i = _ix(k);
+    let i = _ix(k);
     if (i < 0) return;
-    var prev = _clone(S.qs);
+    let prev = structuredClone(S.qs);
     S.qs.splice(i, 1);
     if (S.open === k) S.open = null;
     ui().was = null;
@@ -245,11 +242,11 @@ var QuizCreator = (function () {
   /* An answered question asks first: its answers stop counting and scores change. */
   /** @param {string} k */
   function _remove(k) {
-    var q = _q(k);
+    let q = _q(k);
     if (!q) return;
-    if (!q.answered || typeof showConfirm !== 'function') return _removeNow(k);
-    var n = _answeredBy(q.id);
-    var who = n == null ? 'Students’' : n === 1 ? '1 student’s' : n + ' students’';
+    if (!q.answered || !(/** @type {any} */ (window).showConfirm)) return _removeNow(k);
+    let n = _answeredBy(q.id);
+    let who = n == null ? 'Students’' : n === 1 ? '1 student’s' : n + ' students’';
     showConfirm(
       'Remove Question ' + (_ix(k) + 1) + '?',
       who + ' answers to it stop counting, and their scores change.',
@@ -267,11 +264,12 @@ var QuizCreator = (function () {
     ui: ui,
     prepare: prepare,
     answeredCount: answeredCount,
+    on: _on,
   };
 
   /* Wired below: the editor's own controls and the keyboard. */
   function _wire() {
-    if (typeof document === 'undefined' || wired === document) return;
+    if (wired === document) return;
     wired = document;
     QuizCreatorKeys.wire(document, {
       on: _on,
@@ -293,4 +291,3 @@ var QuizCreator = (function () {
     });
   }
 })();
-if (typeof window !== 'undefined') /** @type {any} */ (window).QuizCreator = QuizCreator;

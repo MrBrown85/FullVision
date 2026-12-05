@@ -8,11 +8,11 @@ var QuizCreatorEdit = (function () {
   'use strict';
 
   /** @type {any} */
-  var api = null; // the builder's readers
+  let api = null; // the builder's readers
   /** @type {any} */
-  var I = {}; // the board's icons
+  let I = {}; // the board's icons
   /** @type {any} */
-  var P = null; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
+  let P = null; // the drawing's shared pieces: err, bad, tag, menu, radio, qMenu
 
   /** @param {any} readers @param {any} icons @param {any} pieces */
   function bind(readers, icons, pieces) {
@@ -31,7 +31,7 @@ var QuizCreatorEdit = (function () {
   /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures. */
   /** @param {any} q */
   function _rangeWords(q) {
-    var r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
+    let r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
     if (!r) return '';
     return r[0] === r[1] ? 'Accepts ' + r[0] + ' Only' : 'Accepts ' + r[0] + ' to ' + r[1];
   }
@@ -39,7 +39,7 @@ var QuizCreatorEdit = (function () {
   /** @param {any} q */
   function number(q) {
     /** @param {string} f @param {string} label @param {string} more */
-    var box = function (f, label, more) {
+    let box = function (f, label, more) {
       return (
         '<label class="qz-fld"><span class="qz-label">' +
         label +
@@ -73,13 +73,13 @@ var QuizCreatorEdit = (function () {
   // html-safe: choice words through esc; ids are this device's UUIDs
   /** @param {any} q @param {any} c @param {number} j */
   function _choiceRow(q, c, j) {
-    var L = api.limits();
-    var letter = String.fromCharCode(65 + j);
-    var right = q.answer.indexOf(c.id) >= 0;
-    var cantRm = _locked(q) || q.choices.length <= L.choicesMin;
-    var key = q.multiple ? ' is-box" role="checkbox' : '" role="radio';
-    var mark = esc('Right answer: ' + (c.text.trim() || 'Choice ' + letter));
-    var at = `data-k="${q.k}" data-j="${j}"`;
+    let L = api.limits();
+    let letter = String.fromCharCode(65 + j);
+    let right = q.answer.indexOf(c.id) >= 0;
+    let cantRm = _locked(q) || q.choices.length <= L.choicesMin;
+    let key = q.multiple ? ' is-box" role="checkbox' : '" role="radio';
+    let mark = esc('Right answer: ' + (c.text.trim() || 'Choice ' + letter));
+    let at = `data-k="${q.k}" data-j="${j}"`;
     return (
       `<li class="qz-choice-row quiz-choice${right ? ' is-right' : ''}">` +
       `<button type="button" class="qz-key quiz-key${key}" aria-checked="${right}" data-qc="key" ${at} aria-label="${mark}"` +
@@ -101,8 +101,8 @@ var QuizCreatorEdit = (function () {
   // html-safe: fixed words, and the choices through _choiceRow
   /** @param {any} q */
   function _choices(q) {
-    var L = api.limits();
-    var off = _locked(q) ? ' disabled' : '';
+    let L = api.limits();
+    let off = _locked(q) ? ' disabled' : '';
     return (
       '<div class="qz-sub"><span class="qz-label" id="qz-c-' +
       q.k +
@@ -134,8 +134,8 @@ var QuizCreatorEdit = (function () {
   // html-safe: fixed words
   /** @param {any} q */
   function _trueFalse(q) {
-    var opt = function (/** @type {string} */ w) {
-      var on = q.answer === (w === 'True');
+    let opt = function (/** @type {string} */ w) {
+      let on = q.answer === (w === 'True');
       return (
         _seg('tf', q.k, w, on, ' quiz-key') +
         ' data-quiz-tf="' +
@@ -164,9 +164,9 @@ var QuizCreatorEdit = (function () {
   // html-safe: kinds' names through esc
   /** @param {any} q @param {number} i */
   function _bar(q, i) {
-    var U = _ui();
-    var kind = api.kinds().find((/** @type {any} */ x) => x.kind === q.kind) || { label: 'Question' };
-    var items = api
+    let U = _ui();
+    let kind = api.kinds().find((/** @type {any} */ x) => x.kind === q.kind) || { label: 'Question' };
+    let items = api
       .kinds()
       .map((/** @type {any} */ x) =>
         P.radio('kind', q.k, x.kind, QuizCreatorDraw.icon(x.kind), x.label, x.kind === q.kind),
@@ -200,77 +200,52 @@ var QuizCreatorEdit = (function () {
     );
   }
 
-  /* The foot: the Competency menu, the Points stepper and Done. */
+  /* The Competency menu. */
   // html-safe: competency names through esc
   /** @param {any} q */
-  function _foot(q) {
-    var U = _ui();
-    var tag = P.tag(q.tag);
-    var now = tag ? tag.name : 'No Competency';
-    var items =
+  function _tagField(q) {
+    let tag = P.tag(q.tag);
+    let k = q.k;
+    let items =
       api
         .tags()
-        .map((/** @type {any} */ t) => P.radio('tag', q.k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
-        .join('') + P.radio('tag', q.k, '', I.tag, 'No Competency', !tag);
-    var p = api.pts(q);
-    var max = api.limits().points;
-    /** @param {string} d @param {string} label @param {boolean} off */
-    var step = (d, label, off) =>
-      '<button type="button" class="qz-step-btn" data-qc="step" data-k="' +
-      q.k +
-      '" data-v="' +
-      d +
-      '" aria-label="' +
-      label +
-      '"' +
-      (off ? ' disabled' : '') +
-      '>' +
-      (d === '1' ? I.plus : I.minus) +
-      '</button>';
+        .map((/** @type {any} */ t) => P.radio('tag', k, t.id, I.tag, t.name, !!tag && tag.id === t.id))
+        .join('') + P.radio('tag', k, '', I.tag, 'No Competency', !tag);
     return (
-      '<div class="qz-edit-foot"><div class="qz-fld"><span class="qz-label" id="qz-t-' +
-      q.k +
-      '">Competency</span><span class="qz-anchor"><button type="button" class="qz-menu-btn qz-tag" data-qc="menu" data-v="tag" ' +
-      'data-quiz-f="tag" data-k="' +
-      q.k +
-      '" aria-haspopup="menu" aria-expanded="' +
-      (U.menu === 'tag') +
-      '" aria-labelledby="qz-t-' +
-      q.k +
-      ' qz-tn-' +
-      q.k +
-      '">' +
-      I.tag +
-      '<span class="qz-mb-text" id="qz-tn-' +
-      q.k +
-      '">' +
-      esc(now) +
-      '</span><span class="qz-chev">' +
-      I.chev +
-      '</span></button>' +
-      P.menu('tag', 'Competency', items, ' is-up') +
-      '</span></div><div class="qz-fld"><span class="qz-label" id="qz-p-' +
-      q.k +
-      '">Points</span><div class="qz-step" role="group" aria-labelledby="qz-p-' +
-      q.k +
-      '">' +
-      step('-1', 'One point less', !(p > 0)) +
-      '<input type="text" inputmode="numeric" class="qz-step-val quiz-points" data-quiz-f="points" data-k="' +
-      q.k +
-      '" aria-labelledby="qz-p-' +
-      q.k +
-      '" value="' +
-      esc(q.points) +
-      '"' +
-      P.bad(q, 'points') +
-      '>' +
-      step('1', 'One point more', p >= max) +
-      '</div></div><button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="' +
-      q.k +
-      '">' +
-      I.check +
-      'Done</button></div>' +
-      P.err(q, 'points')
+      `<div class="qz-fld"><span class="qz-label" id="qz-t-${k}">Competency</span><span class="qz-anchor">` +
+      `<button type="button" class="qz-menu-btn qz-tag" data-qc="menu" data-v="tag" data-quiz-f="tag" data-k="${k}" ` +
+      `aria-haspopup="menu" aria-expanded="${_ui().menu === 'tag'}" aria-labelledby="qz-t-${k} qz-tn-${k}">` +
+      `${I.tag}<span class="qz-mb-text" id="qz-tn-${k}">${esc(tag ? tag.name : 'No Competency')}</span>` +
+      `<span class="qz-chev">${I.chev}</span></button>${P.menu('tag', 'Competency', items, ' is-up')}</span></div>`
+    );
+  }
+
+  /* The Points stepper: a point at a time, from 0 to the most a question may be worth. */
+  // html-safe: the typed points through esc
+  /** @param {any} q */
+  function _points(q) {
+    let k = q.k;
+    let p = api.pts(q);
+    /** @param {string} d @param {string} label @param {boolean} off */
+    let step = (d, label, off) =>
+      `<button type="button" class="qz-step-btn" data-qc="step" data-k="${k}" data-v="${d}" aria-label="${label}"` +
+      `${off ? ' disabled' : ''}>${d === '1' ? I.plus : I.minus}</button>`;
+    return (
+      `<div class="qz-fld"><span class="qz-label" id="qz-p-${k}">Points</span>` +
+      `<div class="qz-step" role="group" aria-labelledby="qz-p-${k}">${step('-1', 'One point less', !(p > 0))}` +
+      `<input type="text" inputmode="numeric" class="qz-step-val quiz-points" data-quiz-f="points" data-k="${k}" ` +
+      `aria-labelledby="qz-p-${k}" value="${esc(q.points)}"${P.bad(q, 'points')}>` +
+      `${step('1', 'One point more', p >= api.limits().points)}</div></div>`
+    );
+  }
+
+  /* The foot: the Competency menu, the Points stepper and Done. */
+  /** @param {any} q */
+  function _foot(q) {
+    return (
+      `<div class="qz-edit-foot">${_tagField(q)}${_points(q)}` +
+      `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
+      `</div>${P.err(q, 'points')}`
     );
   }
 
@@ -278,8 +253,8 @@ var QuizCreatorEdit = (function () {
   // html-safe: every typed word through esc
   /** @param {any} q @param {number} i */
   function editor(q, i) {
-    var L = api.limits();
-    var body =
+    let L = api.limits();
+    let body =
       q.kind === 'choice'
         ? _choices(q)
         : q.kind === 'true_false'
@@ -326,14 +301,14 @@ var QuizCreatorEdit = (function () {
   // html-safe: prompts and choices through esc
   /** @param {any} S */
   function preview(S) {
-    var items = S.qs.map(function (/** @type {any} */ q, /** @type {number} */ i) {
-      var opts =
+    let items = S.qs.map(function (/** @type {any} */ q, /** @type {number} */ i) {
+      let opts =
         q.kind === 'true_false'
           ? ['True', 'False']
           : q.kind === 'choice'
             ? q.choices.map((/** @type {any} */ c) => c.text)
             : null;
-      var answer = opts
+      let answer = opts
         ? '<ul class="qz-pv-opts' +
           (q.multiple ? ' is-box' : '') +
           '">' +
@@ -360,4 +335,3 @@ var QuizCreatorEdit = (function () {
 
   return { bind: bind, editor: editor, number: number, preview: preview };
 })();
-if (typeof window !== 'undefined') /** @type {any} */ (window).QuizCreatorEdit = QuizCreatorEdit;

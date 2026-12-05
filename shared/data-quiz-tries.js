@@ -65,9 +65,9 @@ function _qtDemoReply(cid, aid) {
    question, as list_quiz's answered says on the server. */
 /** @param {string} cid @param {string} aid @param {string} qid */
 function quizDemoAnswered(cid, aid, qid) {
-  var one = _qtLoad(cid)[aid] || {};
+  const one = _qtLoad(cid)[aid] || {};
   return Object.keys(one).some(function (sid) {
-    var mine = one[sid] || {};
+    const mine = one[sid] || {};
     return (mine.tries || []).concat(mine.open ? [mine.open] : []).some(function (/** @type {any} */ t) {
       return (t.answers || []).some((/** @type {any} */ a) => a && a.question_id === qid);
     });

@@ -14,7 +14,17 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { U, seedClass, clearClass, click, fire, key, tick, openAssignments, closePages } from './helpers/pin-save-paths.js';
+import {
+  U,
+  seedClass,
+  clearClass,
+  click,
+  fire,
+  key,
+  tick,
+  openAssignments,
+  closePages,
+} from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const AVA = U(11);

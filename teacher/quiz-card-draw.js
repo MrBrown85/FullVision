@@ -31,9 +31,9 @@ var QuizCardDraw = (function () {
   /** @param {string} a @param {string} w @returns {string[] | null} */
   function range(a, w) {
     if (!NUM_RE.test(a) || (w && !/^(\d+(\.\d+)?|\.\d+)$/.test(w))) return null;
-    var dp = Math.max((a.split('.')[1] || '').length, (w.split('.')[1] || '').length);
-    var n = _scaled(a, dp);
-    var t = w ? _scaled(w, dp) : 0;
+    const dp = Math.max((a.split('.')[1] || '').length, (w.split('.')[1] || '').length);
+    const n = _scaled(a, dp);
+    const t = w ? _scaled(w, dp) : 0;
     return [_unscaled(n - t, dp), _unscaled(n + t, dp)];
   }
 
