@@ -6,20 +6,20 @@
 -- == PART 0, the stop that deletes nothing (recommended) ==
 -- Puts save_quiz and student_submit._quiz_new_order back word for word as live had them, reverses each edit to
 -- quiz_json, _quiz_questions, quiz_save, mark_quiz_answer, set_quiz_accepted and list_quiz_tries (each then checked
--- against the md5 live had), and drops level_quiz_answer. Every function is then as before the file: a save of a quiz
+-- against the md5 live had), and drops level_quiz_answer and quiz_answer_of. Every function is then as before the file: a save of a quiz
 -- with a question of a new kind is refused (bad_quiz), a student's answer to one is refused unless it is a string, and
 -- the new columns are neither read nor written (a question that has them keeps them). The tables, the widened checks
 -- and what teachers saved stay. Run PART 0 alone (from "PART 0 begins" to "PART 0 ends"). On a database without the
 -- file it changes nothing; a second run changes nothing.
 --
 -- == PART 1, the full removal: the rest of this file ==
--- Only after an app that no longer offers the new types has been released. Needs PART 0 first, then drops
--- quiz_passage, quiz_question.body and passage_id, quiz_key.rules and quiz_answer.given_level, and narrows the kind and
--- choices checks back. It stops with nothing changed while any question of a new kind, any body, passage, rule or level
--- is kept: dropping them would lose what teachers wrote. Delete those questions in the app first, on purpose. It locks
--- the four tables (access exclusive, held to commit) before it counts; a save waits for it, or it gives up after five
--- seconds with nothing changed. On a database where the file was never applied it changes nothing; a second run
--- changes nothing.
+-- Only after an app that no longer offers the new types has been released. Needs PART 0 first, then drops quiz_passage,
+-- quiz_question.body and passage_id, quiz_key.rules and quiz_answer.given_level, and narrows the kind and choices
+-- checks and the key's and answer's checks back. It stops with nothing changed while any question of a new kind, any
+-- body, passage, rule or level is kept: dropping them would lose what teachers wrote. Delete those questions in the app
+-- first, on purpose. It locks the four tables (access exclusive, held to commit) before it counts; a save waits for it,
+-- or it gives up after five seconds with nothing changed. On a database where the file was never applied it changes
+-- nothing; a second run changes nothing.
 
 -- PART 0 begins
 begin;
@@ -48,53 +48,32 @@ declare
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),$a$,
           $a$'points', k.points, 'multiple', k.multiple,$a$],
+    array['student_submit._quiz_questions(uuid,jsonb)',
+          $a$               -- 2026120506: a matching or ordering question's choices the try's order does not name (it came
+               -- later) are mixed by the try's seed and never shown in the teacher's order, which for an ordering is
+               -- its right order (save_quiz keeps the items in it).
+               'choices', (select case when k.kind in ('match', 'order') and s.ids = s.given then s.back else s.mixed end
+                             from (select jsonb_agg(m.v order by m.n nulls last, m.h, m.t) as mixed,
+                                          jsonb_agg(m.v order by m.n desc nulls first, m.h desc, m.t desc) as back,
+                                          jsonb_agg(m.v->'id' order by m.n nulls last, m.h, m.t) as ids, jsonb_agg(m.v->'id' order by m.t) as given
+                                     from (select jsonb_build_object('id', e->'id', 'text', e->'text') as v, t,
+                                                  (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                                   with ordinality o(id, n) where o.id = (e->>'id') collate "C") as n,
+                                                  case when k.kind in ('match', 'order')
+                                                       then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end as h
+                                             from jsonb_array_elements(k.choices) with ordinality c(e, t)) m) s))$a$,
+          $a$               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
+                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last, t)
+                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))$a$],
     array['student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)',
+          $a$        -- 2026120506: the new kinds' answers, and a number with a unit or Fractions typed as text.
+        elsif _q.kind in ('short', 'blanks', 'match', 'order') or (_q.kind = 'number' and jsonb_typeof(p_answer) = 'string') then
+            _a := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
+        elsif _q.kind = 'number' then
+            if jsonb_typeof(p_answer) = 'number' then$a$,
           $a$        elsif _q.kind = 'number' then
-            if jsonb_typeof(p_answer) = 'number' then
-                if abs((p_answer #>> '{}')::numeric) <= 1e12 then
-                    _a := p_answer;
-                end if;
-            -- 2026120506: as typed, a fraction or a unit with it, 1 to 100 characters (shared/calc.js reads it).
-            elsif jsonb_typeof(p_answer) = 'string' then
-                _a := to_jsonb(regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'));
-                if char_length(_a #>> '{}') not between 1 and 100 then
-                    _a := null;
-                end if;
-            end if;
-        -- 2026120506: a string for each blank in order, '' for one left empty, at least one filled.
-        elsif _q.kind = 'blanks' then
-            if jsonb_typeof(p_answer) = 'array'
-               and jsonb_array_length(p_answer) = (select count(*) from jsonb_array_elements(_q.body->'parts') e where e = 'null'::jsonb)
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where case when jsonb_typeof(r) <> 'string' then true else char_length(r #>> '{}') > 200 end)
-               and exists (select 1 from jsonb_array_elements_text(p_answer) r where r <> '') then
-                _a := p_answer;
-            end if;
-        -- 2026120506: one of the question's choices, or null, for each item in order, at least one chosen.
-        elsif _q.kind = 'match' then
-            if jsonb_typeof(p_answer) = 'array' and jsonb_array_length(p_answer) = jsonb_array_length(_q.body->'items')
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where r <> 'null'::jsonb and not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
-               and exists (select 1 from jsonb_array_elements(p_answer) r where r <> 'null'::jsonb) then
-                _a := p_answer;
-            end if;
-        -- 2026120506: every one of the question's items once, in the student's order.
-        elsif _q.kind = 'order' then
-            if jsonb_typeof(p_answer) = 'array' and jsonb_array_length(p_answer) = jsonb_array_length(_q.choices)
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
-               and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then
-                _a := p_answer;
-            end if;$a$,
-          $a$        elsif _q.kind = 'number' then
-            if jsonb_typeof(p_answer) = 'number' then
-                if abs((p_answer #>> '{}')::numeric) <= 1e12 then
-                    _a := p_answer;
-                end if;
-            end if;$a$],
-    array['student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)',
-          $a$            if char_length(_a #>> '{}') not between 1 and (case when _q.kind = 'short' then 200 else 5000 end) then$a$,
-          $a$            if char_length(_a #>> '{}') not between 1 and 5000 then$a$],
+            if jsonb_typeof(p_answer) = 'number' then$a$],
     array['student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)',
           $a$given_points = null, given_level = null, note = null$a$,
           $a$given_points = null, note = null$a$],
@@ -105,17 +84,15 @@ declare
           $a$    if _q.kind <> 'text' then
         raise exception 'not_text' using errcode = '22023', detail = 'Only a text answer is given points by hand.';$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
-          $a$    if _q.kind not in ('choice', 'true_false', 'number', 'short') then
-        raise exception 'not_offered' using errcode = '22023', detail = 'Count As Right is on a choice, true or false, number or short answer question.';$a$,
-          $a$    if _q.kind = 'text' then
-        raise exception 'not_offered' using errcode = '22023', detail = 'A text answer is given points by hand.';$a$],
+          $a$    select x.assessment_id, x.kind, x.multiple, x.choices, x.body into _q$a$,
+          $a$    select x.assessment_id, x.kind, x.multiple, x.choices into _q$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
-          $a$    -- 2026120506: a short answer as the student gave it; shared/calc.js compares it by the key's spelling rules.
-    elsif _q.kind = 'short' then
-        if jsonb_typeof(p_answer) is distinct from 'string' or char_length(p_answer #>> '{}') not between 1 and 200 then
-            raise exception 'bad_answer' using errcode = '22023', detail = 'A short answer is 1 to 200 characters.';
+          $a$    -- 2026120506: the new kinds' answers, and a number typed as text, as quiz_save keeps them.
+    elsif _q.kind <> 'number' or jsonb_typeof(p_answer) = 'string' then
+        _ans := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
+        if _ans is null then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'The answer is not of this question''s shape.';
         end if;
-        _ans := p_answer;
     else
         if jsonb_typeof(p_answer) is distinct from 'number'$a$,
           $a$    else
@@ -133,8 +110,8 @@ begin
   -- The two replaced whole: as the file left them, or as live had them (put back below).
   for _f in select * from (values
       -- FINGERPRINTS-BEGIN undo-whole
-      ('public.save_quiz(uuid,jsonb,uuid)', 'b171e71680cf637a0a3631dea8af73e7', '65a13e7bf577564c1d7f7ae75e458fb8'),
-      ('student_submit._quiz_new_order(uuid)', '60094583822902bdafa8b0623942e9ef', '6e3cec59803547c2725216a8bfa53722')
+      ('public.save_quiz(uuid,jsonb,uuid)', 'b171e71680cf637a0a3631dea8af73e7', '9e33af424986e7cf5c0e058232340412'),
+      ('student_submit._quiz_new_order(uuid)', '60094583822902bdafa8b0623942e9ef', '956d51ea1a5234c91cb20fd855fecb57')
       -- FINGERPRINTS-END
   ) as v(fn, before, after) loop
     _md5 := coalesce(md5(pg_get_functiondef(to_regprocedure(_f.fn))), 'absent');
@@ -146,10 +123,10 @@ begin
   for _f in select * from (values
       -- FINGERPRINTS-BEGIN undo-replaced
       ('fv_private.quiz_json(uuid)', '1c8599062880527b4a8ad9abd4bb7b2b', 'dba6b553b4da4593c86be7f712101ea2'),
-      ('student_submit._quiz_questions(uuid,jsonb)', '774274b707ad660b1d3f2d023edf13be', 'e96f9f0147195f42812415341e350c75'),
-      ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '106de8942ce40ccc9d51c35d2e4e328a', '3150c9ad872ad8738ab281b89d092936'),
+      ('student_submit._quiz_questions(uuid,jsonb)', '774274b707ad660b1d3f2d023edf13be', 'c67e15211574aa6dfb3acb9506448aef'),
+      ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '106de8942ce40ccc9d51c35d2e4e328a', '54ac030fb8bc5a774f70d5a29a6387c3'),
       ('public.mark_quiz_answer(uuid,uuid,numeric,text,uuid)', '1222e55ae9915bc81c6194abb8b9050e', '820c0e796b988a98e6a4a1f4918c369e'),
-      ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', '53bb673558885d4e7ac2208637275e97', '7426c8fec6c37a4d7690b9cd66abfd92'),
+      ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', '53bb673558885d4e7ac2208637275e97', 'a8480533e9755f21fcfd3c099206d16f'),
       ('public.list_quiz_tries(uuid)', '78f60342e82639073b9a30eb9d9ab44e', 'f74c48af8efd2dc251bbd4b7d43d9a1e')
       -- FINGERPRINTS-END
   ) as v(fn, before, after) loop
@@ -443,6 +420,7 @@ AS $function$
 $function$;
 
 drop function if exists public.level_quiz_answer(uuid, uuid, integer, uuid);
+drop function if exists fv_private.quiz_answer_of(text, jsonb, jsonb, jsonb);
 
 do $check$
 declare
@@ -497,8 +475,8 @@ begin
       raise exception '% is not live''s definition before the file: run PART 0 first. Nothing was changed.', _f.fn;
     end if;
   end loop;
-  if exists (select 1 from pg_proc where proname = 'level_quiz_answer') then
-    raise exception 'level_quiz_answer is still there: run PART 0 first. Nothing was changed.';
+  if exists (select 1 from pg_proc where proname in ('level_quiz_answer', 'quiz_answer_of')) then
+    raise exception 'level_quiz_answer or quiz_answer_of is still there: run PART 0 first. Nothing was changed.';
   end if;
   if to_regclass('public.quiz_passage') is null then
     return;   -- never applied, or already removed
@@ -522,8 +500,13 @@ begin
           and (choices is null or (jsonb_typeof(choices) = 'array' and jsonb_array_length(choices) between 2 and 20))),
       drop column body,
       drop column passage_id;
-  alter table public.quiz_key drop constraint quiz_key_rules_check, drop column rules;
-  alter table public.quiz_answer drop constraint quiz_answer_given_level_check, drop column given_level;
+  alter table public.quiz_key drop constraint quiz_key_rules_check, drop column rules,
+      drop constraint quiz_key_answer_check,
+      add constraint quiz_key_answer_check check (answer is null or jsonb_typeof(answer) in ('array', 'boolean', 'number'));
+  alter table public.quiz_answer drop constraint quiz_answer_given_level_check, drop column given_level,
+      drop constraint quiz_answer_answer_check,
+      add constraint quiz_answer_answer_check check (jsonb_typeof(answer) in ('array', 'boolean', 'number')
+          or (jsonb_typeof(answer) = 'string' and char_length(answer #>> '{}') <= 5000));
   drop table public.quiz_passage;
 end
 $remove$;

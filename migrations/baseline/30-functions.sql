@@ -556,6 +556,41 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- A student's answer to a short answer, fill in the blanks, matching or ordering question, or to a number with a
+    -- unit or Fractions typed as text, as it is kept; null when it is not of the question's shape. Text is trimmed of
+    -- white space at either end (ASCII's). quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
+    select case
+        when p_kind in ('short', 'number') then
+            (select to_jsonb(s) from regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g') s
+              where jsonb_typeof(p_answer) = 'string' and (p_kind = 'short' or p_body ? 'unit' or p_body ? 'fractions')
+                and char_length(s) between 1 and (case when p_kind = 'short' then 200 else 100 end))
+        -- Each blank's id to its text, a blank left empty left out; each item's id to its match's id, one left out
+        -- unmatched. At least one.
+        when p_kind in ('blanks', 'match') and jsonb_typeof(p_answer) = 'object' then
+            (select jsonb_object_agg(r.key, r.v) filter (where r.v <> '""'::jsonb)
+               from (select e.key, case when p_kind = 'match' then e.value
+                                        else to_jsonb(regexp_replace((e.value #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g')) end as v,
+                            exists (select 1 from jsonb_array_elements(case when p_kind = 'match' then p_body->'items' else p_body->'parts' end) x
+                                     where x->>'id' = e.key)
+                            and case when p_kind = 'match' then exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = e.value)
+                                     else jsonb_typeof(e.value) = 'string' and char_length(e.value #>> '{}') <= 200 end as fits
+                       from jsonb_each(p_answer) e) r
+             having bool_and(r.fits))
+        -- Every item's id once, in the student's order.
+        when p_kind = 'order' and jsonb_typeof(p_answer) = 'array' then
+            case when jsonb_array_length(p_answer) = jsonb_array_length(p_choices)
+                      and not exists (select 1 from jsonb_array_elements(p_answer) r
+                                       where not exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = r))
+                      and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then p_answer end
+    end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_json(p_assessment_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -12162,6 +12197,9 @@ declare
     _choices  jsonb;
     _multiple boolean;
     _body     jsonb;
+    _b        jsonb;
+    _blanks   jsonb;
+    _items    jsonb;
     _rules    jsonb;
     _spelling boolean;
     _tag      uuid;
@@ -12335,45 +12373,53 @@ begin
         elsif coalesce(jsonb_typeof(_q->'choices'), 'null') <> 'null' then
             _bad := 'its choices (only on a choice, matching or ordering question)';
         end if;
-        -- What the kind shows the student beyond its question and choices.
+        -- What the kind shows the student beyond its question and choices; on any kind a picture's id (T6).
+        _b := _body - 'picture';
+        _blanks := (select jsonb_agg(e->'id') from jsonb_array_elements(case when jsonb_typeof(_b->'parts') = 'array' then _b->'parts' end) e
+                     where jsonb_typeof(e) = 'object');
+        _items := (select jsonb_agg(e->'id') from jsonb_array_elements(case when jsonb_typeof(_b->'items') = 'array' then _b->'items' end) e);
         if _bad is null then
             _bad := case
-                when coalesce(jsonb_typeof(_q->'body'), 'null') not in ('object', 'null') or octet_length(_q->>'body') > 20000 then 'its body'
-                when _q->>'kind' = 'number' and _body is not null
-                     and not (_body - 'unit' = '{}'::jsonb and jsonb_typeof(_body->'unit') = 'string'
-                              and char_length(regexp_replace((_body->>'unit') collate "C", _ws, '', 'g')) between 1 and 20) then
-                    'its unit (1 to 20 characters)'
-                when _q->>'kind' = 'text' and _body is not null
-                     and not (_body - 'long' - 'levels' = '{}'::jsonb and coalesce(jsonb_typeof(_body->'long'), 'boolean') = 'boolean'
-                              and (not _body ? 'levels'
-                                   or (jsonb_typeof(_body->'levels') = 'array' and jsonb_array_length(_body->'levels') = 4
-                                       and not exists (select 1 from jsonb_array_elements(_body->'levels') e
+                when coalesce(jsonb_typeof(_q->'body'), 'null') not in ('object', 'null') or _body = '{}'::jsonb or octet_length(_q->>'body') > 20000
+                     or (_body ? 'picture' and coalesce(_body->>'picture', '') !~ _uuid4) then 'its body'
+                when _q->>'kind' = 'number'
+                     and not (_b - 'unit' - 'fractions' = '{}'::jsonb and coalesce(_b->'fractions', 'true') = 'true'
+                              and (not _b ? 'unit' or (jsonb_typeof(_b->'unit') = 'string'
+                                   and char_length(regexp_replace((_b->>'unit') collate "C", _ws, '', 'g')) between 1 and 20))) then
+                    'its unit (1 to 20 characters) and Fractions'
+                when _q->>'kind' = 'text'
+                     and not (_b - 'long' - 'levels' = '{}'::jsonb and coalesce(jsonb_typeof(_b->'long'), 'boolean') = 'boolean'
+                              and (not _b ? 'levels'
+                                   or (jsonb_typeof(_b->'levels') = 'array' and jsonb_array_length(_b->'levels') = 4
+                                       and not exists (select 1 from jsonb_array_elements(_b->'levels') e
                                                         where case when jsonb_typeof(e) <> 'string' then true
                                                                    else char_length(regexp_replace((e #>> '{}') collate "C", _ws, '', 'g')) not between 1 and 300 end)))) then
                     'its Long Answer and levels (four descriptors of 1 to 300 characters)'
                 when _q->>'kind' = 'blanks'
-                     and not coalesce(_body - 'parts' - 'bank' = '{}'::jsonb and jsonb_typeof(_body->'parts') = 'array'
-                              and jsonb_array_length(_body->'parts') <= 200
-                              and not exists (select 1 from jsonb_array_elements(_body->'parts') e
-                                               where case when jsonb_typeof(e) = 'null' then false
+                     and not coalesce(_b - 'parts' - 'bank' = '{}'::jsonb and jsonb_typeof(_b->'parts') = 'array' and jsonb_array_length(_b->'parts') <= 200
+                              and not exists (select 1 from jsonb_array_elements(_b->'parts') e
+                                               where case when jsonb_typeof(e) = 'object' then e - 'id' <> '{}'::jsonb or coalesce(e->>'id', '') !~ _uuid4
                                                           when jsonb_typeof(e) <> 'string' then true
                                                           else char_length(e #>> '{}') not between 1 and 1000 end)
-                              and (select count(*) from jsonb_array_elements(_body->'parts') e where e = 'null'::jsonb) between 1 and 20
-                              and (not _body ? 'bank'
-                                   or (jsonb_typeof(_body->'bank') = 'array' and jsonb_array_length(_body->'bank') between 1 and 40
-                                       and not exists (select 1 from jsonb_array_elements(_body->'bank') e
+                              and jsonb_array_length(_blanks) between 1 and 20
+                              and (select count(distinct e) from jsonb_array_elements(_blanks) e) = jsonb_array_length(_blanks)
+                              and (not _b ? 'bank'
+                                   or (jsonb_typeof(_b->'bank') = 'array' and jsonb_array_length(_b->'bank') between 1 and 40
+                                       and not exists (select 1 from jsonb_array_elements(_b->'bank') e
                                                         where case when jsonb_typeof(e) <> 'string' then true
                                                                    else char_length(e #>> '{}') not between 1 and 200 end))), false) then
-                    'its sentence (1 to 20 blanks) and Word Bank'
+                    'its sentence (1 to 20 blanks, each an id used once) and Word Bank'
                 when _q->>'kind' = 'match'
-                     and not coalesce(_body - 'items' - 'reuse' = '{}'::jsonb and jsonb_typeof(_body->'reuse') = 'boolean'
-                              and jsonb_typeof(_body->'items') = 'array' and jsonb_array_length(_body->'items') between 2 and 20
-                              and not exists (select 1 from jsonb_array_elements(_body->'items') e
-                                               where case when jsonb_typeof(e) <> 'string' then true
-                                                          else char_length(regexp_replace((e #>> '{}') collate "C", _ws, '', 'g')) not between 1 and 300 end), false) then
-                    'its items to match (2 to 20, 1 to 300 characters each)'
-                when _q->>'kind' in ('choice', 'true_false', 'short', 'order') and _body is not null then
-                    'its body (none on this kind)'
+                     and not coalesce(_b - 'items' - 'reuse' = '{}'::jsonb and jsonb_typeof(_b->'reuse') = 'boolean'
+                              and jsonb_typeof(_b->'items') = 'array' and jsonb_array_length(_b->'items') between 2 and 20
+                              and not exists (select 1 from jsonb_array_elements(_b->'items') e
+                                               where case when jsonb_typeof(e) <> 'object' or e - 'id' - 'text' <> '{}'::jsonb then true
+                                                          when coalesce(e->>'id', '') !~ _uuid4 or jsonb_typeof(e->'text') <> 'string' then true
+                                                          else char_length(regexp_replace((e->>'text') collate "C", _ws, '', 'g')) not between 1 and 300 end)
+                              and (select count(distinct e) from jsonb_array_elements(_items) e) = jsonb_array_length(_items), false) then
+                    'its items to match (2 to 20, each an id used once and 1 to 300 characters)'
+                when _q->>'kind' in ('choice', 'true_false', 'short', 'order') and _b <> '{}'::jsonb then
+                    'its body (only a picture on this kind)'
             end;
         end if;
         -- The key.
@@ -12394,8 +12440,7 @@ begin
                           when 'match' then _rules - 'score' = '{}'::jsonb and _rules->>'score' in ('each', 'all')
                           when 'order' then _rules - 'score' = '{}'::jsonb and _rules->>'score' in ('steps', 'all')
                           when 'number' then _rules is null
-                                             or (_rules - 'fractions' - 'unit_required' - 'missing_unit' = '{}'::jsonb
-                                                 and jsonb_typeof(_rules->'fractions') = 'boolean'
+                                             or (_rules - 'unit_required' - 'missing_unit' = '{}'::jsonb and _b ? 'unit'
                                                  and jsonb_typeof(_rules->'unit_required') = 'boolean'
                                                  and _rules->>'missing_unit' in ('wrong', 'assess'))
                           else _rules is null end, false) then
@@ -12429,36 +12474,29 @@ begin
                 else
                     _ans := _k->'answer';
                 end if;
-            elsif _q->>'kind' = 'blanks' then
-                if jsonb_typeof(_k->'answer') is distinct from 'array'
-                   or jsonb_array_length(_k->'answer') <> (select count(*) from jsonb_array_elements(_body->'parts') e where e = 'null'::jsonb)
-                   or exists (select 1 from jsonb_array_elements(_k->'answer') b
-                               where case when jsonb_typeof(b) <> 'array' then true
-                                          when jsonb_array_length(b) not between 1 and 20 then true
-                                          else exists (select 1 from jsonb_array_elements(b) r
-                                                        where case when jsonb_typeof(r) <> 'string' then true
-                                                                   else char_length(r #>> '{}') not between 1 and 200
-                                                                        or r #>> '{}' <> regexp_replace((r #>> '{}') collate "C", _ws, '', 'g') end) end) then
-                    _bad := 'its answers for each blank (1 to 20 a blank, each 1 to 200 characters with no space at either end)';
+            -- Fill in the Blanks: each blank's id to the answers it accepts; Matching: each item's id to its match's.
+            elsif _q->>'kind' in ('blanks', 'match') then
+                if jsonb_typeof(_k->'answer') is distinct from 'object'
+                   or (select jsonb_agg(to_jsonb(x) order by x collate "C") from jsonb_object_keys(_k->'answer') x)
+                      is distinct from (select jsonb_agg(e order by (e #>> '{}') collate "C") from jsonb_array_elements(coalesce(_blanks, _items)) e)
+                   or exists (select 1 from jsonb_each(_k->'answer') r
+                               where case when _q->>'kind' = 'match' then not exists (select 1 from jsonb_array_elements(_choices) c where c->'id' = r.value)
+                                          when jsonb_typeof(r.value) <> 'array' or jsonb_array_length(r.value) not between 1 and 20 then true
+                                          else exists (select 1 from jsonb_array_elements(r.value) w
+                                                        where case when jsonb_typeof(w) <> 'string' then true
+                                                                   else char_length(w #>> '{}') not between 1 and 200
+                                                                        or w #>> '{}' <> regexp_replace((w #>> '{}') collate "C", _ws, '', 'g') end) end)
+                   or (_q->>'kind' = 'match' and not (_b->>'reuse')::boolean
+                       and (select count(distinct r.value) from jsonb_each(_k->'answer') r) <> jsonb_array_length(_items)) then
+                    _bad := case when _q->>'kind' = 'match' then 'its matches (one of its choices for each item, each once unless Matches Can Repeat)'
+                                 else 'its answers for each blank (1 to 20 a blank, each 1 to 200 characters with no space at either end)' end;
                 else
                     _ans := _k->'answer';
                 end if;
-            elsif _q->>'kind' = 'match' then
-                if jsonb_typeof(_k->'answer') is distinct from 'array' or jsonb_array_length(_k->'answer') <> jsonb_array_length(_body->'items')
-                   or exists (select 1 from jsonb_array_elements(_k->'answer') r
-                               where not exists (select 1 from jsonb_array_elements(_choices) c where c->'id' = r))
-                   or (not (_body->>'reuse')::boolean
-                       and (select count(distinct r) from jsonb_array_elements(_k->'answer') r) <> jsonb_array_length(_k->'answer')) then
-                    _bad := 'its matches (one of its choices for each item, each once unless Matches Can Repeat)';
-                else
-                    _ans := _k->'answer';
-                end if;
+            -- Ordering: the items are kept in the right order, so a try's starting order can be kept from it.
             elsif _q->>'kind' = 'order' then
-                if jsonb_typeof(_k->'answer') is distinct from 'array' or jsonb_array_length(_k->'answer') <> jsonb_array_length(_choices)
-                   or exists (select 1 from jsonb_array_elements(_k->'answer') r
-                               where not exists (select 1 from jsonb_array_elements(_choices) c where c->'id' = r))
-                   or (select count(distinct r) from jsonb_array_elements(_k->'answer') r) <> jsonb_array_length(_k->'answer') then
-                    _bad := 'its right order (each of its items once)';
+                if _k->'answer' is distinct from (select jsonb_agg(c->'id' order by o) from jsonb_array_elements(_choices) with ordinality x(c, o)) then
+                    _bad := 'its right order (its items'' ids, in the order the items are listed)';
                 else
                     _ans := _k->'answer';
                 end if;
@@ -12479,11 +12517,13 @@ begin
                 raise exception 'kind_locked' using errcode = '22023',
                     detail = format('Question %s has answers, so its kind and Several Right cannot change.', _n);
             end if;
+            -- Answers name choices, blanks and items by id, so they may move but not come or go.
             if (select array_agg(c->>'id' order by (c->>'id') collate "C") from jsonb_array_elements(_old_ch) c)
                is distinct from (select array_agg(c->>'id' order by (c->>'id') collate "C") from jsonb_array_elements(_choices) c)
-               or (select count(*) from jsonb_array_elements(_old_body->'parts') e where e = 'null'::jsonb)
-                  <> (select count(*) from jsonb_array_elements(_body->'parts') e where e = 'null'::jsonb)
-               or jsonb_array_length(_old_body->'items') <> jsonb_array_length(_body->'items') then
+               or (select array_agg(e->>'id' order by (e->>'id') collate "C") from jsonb_array_elements(_old_body->'parts') e where jsonb_typeof(e) = 'object')
+                  is distinct from (select array_agg(e #>> '{}' order by (e #>> '{}') collate "C") from jsonb_array_elements(_blanks) e)
+               or (select array_agg(e->>'id' order by (e->>'id') collate "C") from jsonb_array_elements(_old_body->'items') e)
+                  is distinct from (select array_agg(e #>> '{}' order by (e #>> '{}') collate "C") from jsonb_array_elements(_items) e) then
                 raise exception 'choices_locked' using errcode = '22023',
                     detail = format('Question %s has answers, so a choice, blank or item cannot be added or removed.', _n);
             end if;
@@ -13382,7 +13422,7 @@ declare
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'set_quiz_accepted');
-    select x.assessment_id, x.kind, x.multiple, x.choices into _q from quiz_question x where x.id = p_question_id;
+    select x.assessment_id, x.kind, x.multiple, x.choices, x.body into _q from quiz_question x where x.id = p_question_id;
     if not found or not fv_owns_assessment(_q.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
     -- The stored reply holds no answer: the same key again answers the list as it is now (the key is never copied
     -- into fv_idempotency, as save_quiz keeps it).
@@ -13394,8 +13434,8 @@ begin
     perform 1 from quiz where assessment_id = _q.assessment_id for key share;
     select k.accepted into _have from quiz_key k where k.question_id = p_question_id for update;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
-    if _q.kind not in ('choice', 'true_false', 'number', 'short') then
-        raise exception 'not_offered' using errcode = '22023', detail = 'Count As Right is on a choice, true or false, number or short answer question.';
+    if _q.kind = 'text' then
+        raise exception 'not_offered' using errcode = '22023', detail = 'A text answer is given points by hand.';
     end if;
     if p_accept is null then
         raise exception 'bad_answer' using errcode = '22023', detail = 'Accept is true (Count As Right) or false (Stop Counting).';
@@ -13415,12 +13455,12 @@ begin
             raise exception 'bad_answer' using errcode = '22023', detail = 'A true or false answer is true or false.';
         end if;
         _ans := p_answer;
-    -- 2026120506: a short answer as the student gave it; shared/calc.js compares it by the key's spelling rules.
-    elsif _q.kind = 'short' then
-        if jsonb_typeof(p_answer) is distinct from 'string' or char_length(p_answer #>> '{}') not between 1 and 200 then
-            raise exception 'bad_answer' using errcode = '22023', detail = 'A short answer is 1 to 200 characters.';
+    -- 2026120506: the new kinds' answers, and a number typed as text, as quiz_save keeps them.
+    elsif _q.kind <> 'number' or jsonb_typeof(p_answer) = 'string' then
+        _ans := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
+        if _ans is null then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'The answer is not of this question''s shape.';
         end if;
-        _ans := p_answer;
     else
         if jsonb_typeof(p_answer) is distinct from 'number' or abs((p_answer #>> '{}')::numeric) > 1e12 then
             raise exception 'bad_answer' using errcode = '22023', detail = 'A number answer is a number, -10^12 to 10^12.';
@@ -15940,17 +15980,18 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_new_order(p_assessment_id uuid)
 AS $function$
     -- Every active question, shuffled when the quiz says so, else in position order, a passage's questions together
     -- in their order; each choice question's choices, shuffled when the quiz says so, else in the teacher's order. A
-    -- matching question's matches and an ordering question's items are always shuffled (in the teacher's order the
-    -- matches line up with their items and the items are the answer), and an ordering never starts in the right order.
-    -- Made once, when a try starts. random() is drawn in the innermost select: a window function would draw it again
-    -- for every row it reads.
+    -- matching question's matches and an ordering question's items are always shuffled and never start in the
+    -- teacher's order (there the matches may line up with their items, and the items are the right order).
+    -- seed orders what a question added later brings (_quiz_questions). Made once, when a try starts. random() is drawn
+    -- in the innermost select: a window function would draw it again for every row it reads.
     select jsonb_build_object(
+        'seed', gen_random_uuid(),
         'questions', coalesce((select jsonb_agg(x.id order by x.r, x.first, x.position, x.id)
                                  from (select y.id, y.position, min(y.position) over u as first, max(y.r) over u as r
                                          from (select y.*, case when z.shuffle_questions then random() end as r
                                                  from quiz_question y where y.assessment_id = z.assessment_id and y.archived_at is null) y
                                        window u as (partition by coalesce(y.passage_id, y.id))) x), '[]'::jsonb),
-        'choices', coalesce((select jsonb_object_agg(x.id::text, case when x.kind = 'order' and s.mixed = s.given then s.back else s.mixed end)
+        'choices', coalesce((select jsonb_object_agg(x.id::text, case when x.kind in ('match', 'order') and s.mixed = s.given then s.back else s.mixed end)
                                from quiz_question x
                                cross join lateral (
                                    select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t) as mixed,
@@ -15982,10 +16023,19 @@ AS $function$
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
-               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
-                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last, t)
-                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))
+               -- 2026120506: a matching or ordering question's choices the try's order does not name (it came
+               -- later) are mixed by the try's seed and never shown in the teacher's order, which for an ordering is
+               -- its right order (save_quiz keeps the items in it).
+               'choices', (select case when k.kind in ('match', 'order') and s.ids = s.given then s.back else s.mixed end
+                             from (select jsonb_agg(m.v order by m.n nulls last, m.h, m.t) as mixed,
+                                          jsonb_agg(m.v order by m.n desc nulls first, m.h desc, m.t desc) as back,
+                                          jsonb_agg(m.v->'id' order by m.n nulls last, m.h, m.t) as ids, jsonb_agg(m.v->'id' order by m.t) as given
+                                     from (select jsonb_build_object('id', e->'id', 'text', e->'text') as v, t,
+                                                  (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                                   with ordinality o(id, n) where o.id = (e->>'id') collate "C") as n,
+                                                  case when k.kind in ('match', 'order')
+                                                       then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end as h
+                                             from jsonb_array_elements(k.choices) with ordinality c(e, t)) m) s))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
@@ -18700,47 +18750,19 @@ begin
             if jsonb_typeof(p_answer) = 'boolean' then
                 _a := p_answer;
             end if;
+        -- 2026120506: the new kinds' answers, and a number with a unit or Fractions typed as text.
+        elsif _q.kind in ('short', 'blanks', 'match', 'order') or (_q.kind = 'number' and jsonb_typeof(p_answer) = 'string') then
+            _a := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
         elsif _q.kind = 'number' then
             if jsonb_typeof(p_answer) = 'number' then
                 if abs((p_answer #>> '{}')::numeric) <= 1e12 then
                     _a := p_answer;
                 end if;
-            -- 2026120506: as typed, a fraction or a unit with it, 1 to 100 characters (shared/calc.js reads it).
-            elsif jsonb_typeof(p_answer) = 'string' then
-                _a := to_jsonb(regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'));
-                if char_length(_a #>> '{}') not between 1 and 100 then
-                    _a := null;
-                end if;
-            end if;
-        -- 2026120506: a string for each blank in order, '' for one left empty, at least one filled.
-        elsif _q.kind = 'blanks' then
-            if jsonb_typeof(p_answer) = 'array'
-               and jsonb_array_length(p_answer) = (select count(*) from jsonb_array_elements(_q.body->'parts') e where e = 'null'::jsonb)
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where case when jsonb_typeof(r) <> 'string' then true else char_length(r #>> '{}') > 200 end)
-               and exists (select 1 from jsonb_array_elements_text(p_answer) r where r <> '') then
-                _a := p_answer;
-            end if;
-        -- 2026120506: one of the question's choices, or null, for each item in order, at least one chosen.
-        elsif _q.kind = 'match' then
-            if jsonb_typeof(p_answer) = 'array' and jsonb_array_length(p_answer) = jsonb_array_length(_q.body->'items')
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where r <> 'null'::jsonb and not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
-               and exists (select 1 from jsonb_array_elements(p_answer) r where r <> 'null'::jsonb) then
-                _a := p_answer;
-            end if;
-        -- 2026120506: every one of the question's items once, in the student's order.
-        elsif _q.kind = 'order' then
-            if jsonb_typeof(p_answer) = 'array' and jsonb_array_length(p_answer) = jsonb_array_length(_q.choices)
-               and not exists (select 1 from jsonb_array_elements(p_answer) r
-                                where not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
-               and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then
-                _a := p_answer;
             end if;
         elsif jsonb_typeof(p_answer) = 'string' then
             -- White space at either end trimmed (ASCII's, the same under every collation).
             _a := to_jsonb(regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'));
-            if char_length(_a #>> '{}') not between 1 and (case when _q.kind = 'short' then 200 else 5000 end) then
+            if char_length(_a #>> '{}') not between 1 and 5000 then
                 _a := null;
             end if;
         end if;

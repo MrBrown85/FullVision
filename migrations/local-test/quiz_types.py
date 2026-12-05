@@ -59,7 +59,8 @@ PATCHED = ['fv_private.quiz_json(uuid)', 'student_submit._quiz_questions(uuid,js
            'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'public.list_quiz_tries(uuid)']
 REPLACED = WHOLE + PATCHED
 LEVEL = 'public.level_quiz_answer(uuid,uuid,integer,uuid)'
-NEW = [LEVEL]
+HELPER = 'fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)'
+NEW = [LEVEL, HELPER]
 
 def applied(d): return d.one("select to_regprocedure('%s') is not null" % LEVEL)
 
@@ -78,21 +79,25 @@ def short(answers=('la bibliotheque', 'bibliotheque'), others='assess', tag=None
     return {'kind': 'short', 'prompt': 'The French word for library?', 'points': 1, 'tag_id': tag,
             'key': {'answer': list(answers), 'rules': dict(SPELLING, others=others)}}
 def blanks(tag=None):
+    b1, b2 = u4(), u4()
     return {'kind': 'blanks', 'prompt': 'Fill in the blanks.', 'points': 2, 'tag_id': tag,
-            'body': {'parts': ['Plants make food by ', None, ' in their ', None, '.'], 'bank': ['chloroplasts', 'photosynthesis']},
-            'key': {'answer': [['photosynthesis'], ['chloroplasts', 'chloroplast']], 'rules': dict(SPELLING)}}
+            'body': {'parts': ['Plants make food by ', {'id': b1}, ' in their ', {'id': b2}, '.'], 'bank': ['chloroplasts', 'photosynthesis']},
+            'key': {'answer': {b1: ['photosynthesis'], b2: ['chloroplasts', 'chloroplast']}, 'rules': dict(SPELLING)}}
+def blank_ids(q): return [x['id'] for x in q['body']['parts'] if isinstance(x, dict)]
 def match(reuse=False, tag=None):
     ch = [{'id': u4(), 'text': t} for t in ('Holds instructions', 'Releases energy', 'Controls what enters', 'Stores water')]
+    items = [{'id': u4(), 'text': t} for t in ('Nucleus', 'Mitochondria', 'Cell membrane')]
     return {'kind': 'match', 'prompt': 'Match each part to its job.', 'points': 3, 'tag_id': tag, 'choices': ch,
-            'body': {'items': ['Nucleus', 'Mitochondria', 'Cell membrane'], 'reuse': reuse},
-            'key': {'answer': [c['id'] for c in ch[:3]], 'rules': {'score': 'each'}}}
+            'body': {'items': items, 'reuse': reuse},
+            'key': {'answer': {i['id']: c['id'] for i, c in zip(items, ch)}, 'rules': {'score': 'each'}}}
+def item_ids(q): return [x['id'] for x in q['body']['items']]
 def order(tag=None):
     ch = [{'id': u4(), 'text': t} for t in ('Arrest', 'Charge laid', 'Trial', 'Sentencing')]
     return {'kind': 'order', 'prompt': 'Put the steps in order.', 'points': 2, 'tag_id': tag, 'choices': ch,
             'key': {'answer': [c['id'] for c in ch], 'rules': {'score': 'steps'}}}
 def unit(tag=None):
-    return {'kind': 'number', 'prompt': 'Three batches of 3/4 cup?', 'points': 1, 'tag_id': tag, 'body': {'unit': 'cups'},
-            'key': {'answer': 2.25, 'rules': {'fractions': True, 'unit_required': False, 'missing_unit': 'assess'}}}
+    return {'kind': 'number', 'prompt': 'Three batches of 3/4 cup?', 'points': 1, 'tag_id': tag, 'body': {'unit': 'cups', 'fractions': True},
+            'key': {'answer': 2.25, 'rules': {'unit_required': False, 'missing_unit': 'assess'}}}
 def level(tag=None):
     return {'kind': 'text', 'prompt': 'How does the author build tension?', 'points': 3, 'tag_id': tag,
             'body': {'long': True, 'levels': list(LEVELS)}, 'key': {'answer': None}}
@@ -173,23 +178,38 @@ def scen_kinds():
     refuse('an accepted answer of 201 characters', 1, lambda q: q['questions'][0]['key'].update(answer=['x' * 201]))
     refuse('a body on a short answer', 1, lambda q: q['questions'][0].update(body={'unit': 'm'}))
     refuse('a sentence with no blank', 2, lambda q: q['questions'][1]['body'].update(parts=['No blank here.']))
-    refuse('answers for one blank of two', 2, lambda q: q['questions'][1]['key'].update(answer=[['photosynthesis']]))
-    refuse('a blank with no answer', 2, lambda q: q['questions'][1]['key'].update(answer=[['photosynthesis'], []]))
-    refuse('a sentence part that is a number', 2, lambda q: q['questions'][1]['body'].update(parts=['A ', None, 5]))
+    refuse('answers for one blank of two', 2, lambda q: q['questions'][1]['key']['answer'].pop(blank_ids(q['questions'][1])[1]))
+    refuse('a blank with no answer', 2, lambda q: q['questions'][1]['key']['answer'].update({blank_ids(q['questions'][1])[1]: []}))
+    refuse('answers kept by position, not by blank', 2, lambda q: q['questions'][1]['key'].update(answer=[['photosynthesis'], ['chloroplasts']]))
+    refuse('a blank with no id', 2, lambda q: q['questions'][1]['body']['parts'].__setitem__(1, None))
+    refuse('a blank id used twice', 2, lambda q: q['questions'][1]['body']['parts'].__setitem__(3, q['questions'][1]['body']['parts'][1]))
+    refuse('a sentence part that is a number', 2, lambda q: q['questions'][1]['body'].update(parts=['A ', {'id': u4()}, 5]))
     refuse('a sentence that is an object', 2, lambda q: q['questions'][1]['body'].update(parts={'a': 1}))
     refuse('a Word Bank that is not a list', 2, lambda q: q['questions'][1]['body'].update(bank='words'))
-    refuse('a match that is not one of the choices', 3, lambda q: q['questions'][2]['key']['answer'].__setitem__(0, u4()))
-    refuse('a match used twice without Matches Can Repeat', 3,
-           lambda q: q['questions'][2]['key']['answer'].__setitem__(1, q['questions'][2]['key']['answer'][0]))
-    refuse('a match for two items of three', 3, lambda q: q['questions'][2]['key']['answer'].pop())
+    def m_key(q): return q['questions'][2]['key']['answer']
+    def m_item(q, i): return item_ids(q['questions'][2])[i]
+    refuse('a match that is not one of the choices', 3, lambda q: m_key(q).update({m_item(q, 0): u4()}))
+    refuse('a match used twice without Matches Can Repeat', 3, lambda q: m_key(q).update({m_item(q, 1): m_key(q)[m_item(q, 0)]}))
+    refuse('a match for two items of three', 3, lambda q: m_key(q).pop(m_item(q, 2)))
+    refuse('matches kept by position, not by item', 3, lambda q: q['questions'][2]['key'].update(answer=list(m_key(q).values())))
+    refuse('an item with no id', 3, lambda q: q['questions'][2]['body']['items'][0].pop('id'))
+    refuse('an item id used twice', 3, lambda q: q['questions'][2]['body']['items'][1].update(id=m_item(q, 0)))
+    refuse('an item that is a bare word', 3, lambda q: q['questions'][2]['body']['items'].__setitem__(0, 'Nucleus'))
     refuse('matching with no items', 3, lambda q: q['questions'][2].pop('body'))
     refuse('a match score that is not each or all', 3, lambda q: q['questions'][2]['key']['rules'].update(score='steps'))
     refuse('an order missing an item', 4, lambda q: q['questions'][3]['key']['answer'].pop())
     refuse('an order with an item twice', 4, lambda q: q['questions'][3]['key']['answer'].__setitem__(1, q['questions'][3]['key']['answer'][0]))
     refuse('an order score that is not steps or all', 4, lambda q: q['questions'][3]['key']['rules'].update(score='each'))
+    refuse('an order key saved reversed (the items not listed in the right order)', 4,
+           lambda q: q['questions'][3]['key'].update(answer=list(reversed(q['questions'][3]['key']['answer']))))
     refuse('an ordering question with no choices', 4, lambda q: q['questions'][3].pop('choices'))
     refuse('a unit of 21 characters', 5, lambda q: q['questions'][4]['body'].update(unit='u' * 21))
-    refuse('a number rule of the wrong kind', 5, lambda q: q['questions'][4]['key']['rules'].update(fractions='yes'))
+    refuse('a number rule of the wrong kind', 5, lambda q: q['questions'][4]['key']['rules'].update(unit_required='yes'))
+    refuse('Fractions kept as a rule', 5, lambda q: q['questions'][4]['key']['rules'].update(fractions=True))
+    refuse('Fractions false', 5, lambda q: q['questions'][4]['body'].update(fractions=False))
+    refuse('Unit Required with no unit', 5, lambda q: q['questions'][4]['body'].pop('unit'))
+    refuse('a picture that is not a version-4 UUID', 1, lambda q: q['questions'][0].update(body={'picture': 'p1'}))
+    refuse('an empty body', 1, lambda q: q['questions'][0].update(body={}))
     refuse('three descriptors', 6, lambda q: q['questions'][5]['body'].update(levels=LEVELS[:3]))
     refuse('rules on a text question', 6, lambda q: q['questions'][5]['key'].update(rules={'score': 'each'}))
     refuse('choices on a short answer', 1, lambda q: q['questions'][0].update(choices=[{'id': u4(), 'text': 'a'}, {'id': u4(), 'text': 'b'}]))
@@ -198,6 +218,10 @@ def scen_kinds():
     refuse('a passage id that is not a version-4 UUID', None, lambda q: q['passages'][0].update(id='p1'))
     refuse('passages that are not a list', None, lambda q: q.update(passages={}))
     refuse('a body that is a string', 1, lambda q: q['questions'][0].update(body='x'))
+    q = all_kinds(w)
+    for x in q['questions']: x['body'] = dict(x.get('body') or {}, picture=u4())
+    ok('kinds: a picture\'s id is kept on every kind (T6)',
+       [x['body']['picture'] for x in tsave(w, a, q)['questions']] == [x['body']['picture'] for x in q['questions']])
     a2 = fresh(w, 'Other')
     theirs = all_kinds(w); tsave(w, a2, theirs)
     q = all_kinds(w); q['passages'] = theirs['passages']
@@ -227,26 +251,39 @@ def scen_locked():
     r = tsave(w, a, payload([blanks(), match(), order()], shuffle_questions=False))
     qq = r['questions']
     Q(w, a=a)
-    ok('locked (setup): answers save', SV(w, qq[0]['id'], ['photosynthesis', ''], a=a)['ok'] and
-       SV(w, qq[1]['id'], [qq[1]['choices'][0]['id'], None, None], a=a)['ok'] and
+    ok('locked (setup): answers save', SV(w, qq[0]['id'], {blank_ids(qq[0])[0]: 'photosynthesis'}, a=a)['ok'] and
+       SV(w, qq[1]['id'], {item_ids(qq[1])[0]: qq[1]['choices'][0]['id']}, a=a)['ok'] and
        SV(w, qq[2]['id'], [c['id'] for c in qq[2]['choices']], a=a)['ok'])
     SD(w, a=a)
     def change(label, mutate, code):
         p = as_read(T(d, 'list_quiz(:a)', a=a)); mutate(p['questions'])
         got = bad(lambda: tsave(w, a, p))
         ok('locked: %s is refused (%s)' % (label, code), got is not None and got[0] == code, got)
-    change('a blank added', lambda q: (q[0]['body'].update(parts=q[0]['body']['parts'] + [None]),
-                                       q[0]['key']['answer'].append(['x'])), 'choices_locked')
-    change('an item to match taken out', lambda q: (q[1]['body'].update(items=q[1]['body']['items'][:2]),
-                                                    q[1]['key'].update(answer=q[1]['key']['answer'][:2])), 'choices_locked')
+    nb = u4()
+    change('a blank added', lambda q: (q[0]['body'].update(parts=q[0]['body']['parts'] + [{'id': nb}]),
+                                       q[0]['key']['answer'].update({nb: ['x']})), 'choices_locked')
+    change('a blank given a new id', lambda q: (q[0]['body']['parts'].__setitem__(1, {'id': nb}),
+                                                q[0]['key'].update(answer={nb: ['x'], blank_ids(q[0])[1]: ['y']})), 'choices_locked')
+    change('an item to match taken out', lambda q: (q[1]['key']['answer'].pop(q[1]['body']['items'][2]['id']),
+                                                    q[1]['body'].update(items=q[1]['body']['items'][:2])), 'choices_locked')
     change('an ordering item taken out', lambda q: (q[2].update(choices=q[2]['choices'][:3]),
                                                     q[2]['key'].update(answer=q[2]['key']['answer'][:3])), 'choices_locked')
     change('the kind', lambda q: q[2].update(kind='choice', key={'answer': [q[2]['choices'][0]['id']]}), 'kind_locked')
     p = as_read(T(d, 'list_quiz(:a)', a=a))
     p['questions'][0]['body']['parts'][0] = 'Green plants make food by '
-    p['questions'][0]['key']['answer'][1] = ['chloroplasts']
-    p['questions'][1]['body']['items'][0] = 'The nucleus'
+    p['questions'][0]['key']['answer'][blank_ids(p['questions'][0])[1]] = ['chloroplasts']
+    p['questions'][1]['body']['items'][0]['text'] = 'The nucleus'
     ok('locked: the words and the key may still change', tsave(w, a, p)['questions'][0]['body']['parts'][0] == 'Green plants make food by ')
+    p = as_read(T(d, 'list_quiz(:a)', a=a))
+    parts = p['questions'][0]['body']['parts']
+    parts[1], parts[3] = parts[3], parts[1]
+    p['questions'][1]['body']['items'].reverse()
+    r = tsave(w, a, p)['questions']
+    saved = {x[0]: x[1] for x in d.all("select question_id::text, answer from quiz_answer where assessment_id = :a", a=a)}
+    ok('locked: blanks and items may move, and each answer still names its own blank and item',
+       blank_ids(r[0]) == list(reversed(blank_ids(qq[0]))) and item_ids(r[1]) == list(reversed(item_ids(qq[1])))
+       and saved[qq[0]['id']] == {blank_ids(qq[0])[0]: 'photosynthesis'}
+       and saved[qq[1]['id']] == {item_ids(qq[1])[0]: qq[1]['choices'][0]['id']}, (r[0]['body'], saved))
     d.close()
 
 # == student ==
@@ -266,6 +303,7 @@ def scen_student():
     m, o_, c_ = qq[2]['id'], qq[3]['id'], qq[6]['id']
     ok('student: matches are shuffled with Shuffle Choices off', len({tuple(o['choices'][m]) for o in orders}) > 1)
     ok('student: an ordering never starts in the right order', all(o['choices'][o_] != ch[o_] for o in orders))
+    ok('student: matches never start in the teacher\'s order', all(o['choices'][m] != ch[m] for o in orders))
     ok('student: an ordering is shuffled', len({tuple(o['choices'][o_]) for o in orders}) > 1)
     ok('student: a choice question keeps the teacher\'s order with Shuffle Choices off', all(o['choices'][c_] == ch[c_] for o in orders))
     r = Q(w, a=a)
@@ -279,9 +317,10 @@ def scen_student():
            and (by[q['id']]['passage'] is None) == (not q['passage_id']) for q in qq))
     blob = json.dumps(r)
     ok('student: no rule and no key reaches the student', not any(x in blob for x in ('ignore_caps', 'score', 'unit_required', '"chloroplast"', 'la bibliotheque')))
-    s, b, mq, oq, nq, lv = qq[0], qq[1], qq[2], qq[3], qq[4], qq[5]
+    s, b, mq, oq, nq, lv, plain = qq[0], qq[1], qq[2], qq[3], qq[4], qq[5], qq[9]
     cid = [c['id'] for c in mq['choices']]
     oid = [c['id'] for c in oq['choices']]
+    bid, iid = blank_ids(b), item_ids(mq)
     def saves(label, q, ans, good):
         x = SV(w, q['id'], ans, a=a)
         ok('student: %s %s' % (label, 'saves' if good else 'is bad_answer'), x['ok'] if good else x.get('error') == 'bad_answer', x)
@@ -290,26 +329,47 @@ def scen_student():
     saves('a short answer of 200 characters', s, 'x' * 200, True)
     saves('a short answer of 201 characters', s, 'x' * 201, False)
     saves('a list for a short answer', s, ['a'], False)
-    saves('a blank filled and one empty', b, ['photosynthesis', ''], True)
-    saves('both blanks empty', b, ['', ''], False)
-    saves('one blank of two', b, ['photosynthesis'], False)
-    saves('a number in a blank', b, ['photosynthesis', 3], False)
-    saves('a blank of 201 characters', b, ['x' * 201, ''], False)
-    saves('a match for one item', mq, [cid[1], None, None], True)
-    saves('no match at all', mq, [None, None, None], False)
-    saves('a match that is not one of the choices', mq, [u4(), None, None], False)
-    saves('matches for two items of three', mq, [cid[0], cid[1]], False)
+    saves('a blank filled and one empty', b, {bid[0]: ' photosynthesis ', bid[1]: ''}, True)
+    ok('student: a blank is trimmed and one left empty is left out',
+       d.one('select answer from quiz_answer where question_id = :q', q=b['id']) == {bid[0]: 'photosynthesis'})
+    saves('both blanks empty', b, {bid[0]: '', bid[1]: ' '}, False)
+    saves('blanks by position', b, ['photosynthesis', 'chloroplasts'], False)
+    saves('a blank that is not the question\'s', b, {u4(): 'photosynthesis'}, False)
+    saves('a number in a blank', b, {bid[0]: 'photosynthesis', bid[1]: 3}, False)
+    saves('a blank of 201 characters', b, {bid[0]: 'x' * 201}, False)
+    saves('a match for one item', mq, {iid[1]: cid[1]}, True)
+    saves('no match at all', mq, {}, False)
+    saves('a match that is not one of the choices', mq, {iid[0]: u4()}, False)
+    saves('a match for an item that is not the question\'s', mq, {u4(): cid[0]}, False)
+    saves('matches by position', mq, [cid[0], cid[1], cid[2]], False)
     saves('an order of every item', oq, list(reversed(oid)), True)
     saves('an order missing an item', oq, oid[:3], False)
     saves('an order with an item twice', oq, [oid[0], oid[0], oid[1], oid[2]], False)
     saves('a number as typed with a fraction', nq, '2 1/4 cups', True)
     saves('a number as a number', nq, 2.25, True)
     saves('a number typed as 101 characters', nq, '9' * 101, False)
+    saves('text on a number with no unit or Fractions', plain, 'banana', False)
+    saves('a number on a number with no unit', plain, 3, True)
     saves('a text answer assessed by level', lv, 'The author slows down.', True)
     d.run('update quiz_answer set given_level = 3, given_points = 1 where question_id = :q', q=lv['id'])
     saves('a new answer to it', lv, 'The author speeds up.', True)
     ok('student: a new answer clears given_level and given_points',
        d.all('select given_level, given_points from quiz_answer where question_id = :q', q=lv['id']) == [[None, None]])
+    # Added after the student started: the try's order does not name its choices.
+    later = [match(), dict(order(), choices=[{'id': u4(), 'text': 'Step %d' % i} for i in range(1, 7)])]
+    later[1]['key']['answer'] = [c['id'] for c in later[1]['choices']]
+    Q(w, e=w.dev, a=a)
+    p2 = as_read(T(d, 'list_quiz(:a)', a=a)); p2['questions'] += later
+    added = tsave(w, a, p2)['questions'][-2:]
+    seen = []
+    for e in (w.cece, w.dev):
+        views = [{x['id']: x for x in Q(w, e=e, a=a)['questions']} for _ in range(2)]
+        ok('student: a question added later shows the same choices each time it opens',
+           all(views[0][x['id']]['choices'] == views[1][x['id']]['choices'] for x in added))
+        seen.append([[c['id'] for c in views[0][x['id']]['choices']] for x in added])
+    ok('student: its matches and items are never in the teacher\'s order, so never the key\'s',
+       all(s[i] != [c['id'] for c in added[i]['choices']] for s in seen for i in (0, 1)), seen)
+    ok('student: each try mixes them by its own seed', seen[0] != seen[1], seen)
     d.close()
 
 # == marking ==
@@ -319,8 +379,9 @@ def sent_kinds(w, title='Marking', e=None, **quiz):
     a = fresh(w, title)
     qq = tsave(w, a, dict(all_kinds(w), **quiz))['questions']
     Q(w, e=e, a=a)
-    SV(w, qq[0]['id'], 'Biblio', e=e, a=a); SV(w, qq[1]['id'], ['photosynthesis', 'chloroplast'], e=e, a=a)
-    SV(w, qq[2]['id'], [qq[2]['choices'][0]['id'], None, None], e=e, a=a)
+    bid = blank_ids(qq[1])
+    SV(w, qq[0]['id'], 'Biblio', e=e, a=a); SV(w, qq[1]['id'], {bid[0]: 'photosynthesis', bid[1]: 'chloroplast'}, e=e, a=a)
+    SV(w, qq[2]['id'], {item_ids(qq[2])[0]: qq[2]['choices'][0]['id']}, e=e, a=a)
     SV(w, qq[3]['id'], [c['id'] for c in qq[3]['choices']], e=e, a=a)
     SV(w, qq[4]['id'], '2 1/4', e=e, a=a); SV(w, qq[5]['id'], 'Short sentences.', e=e, a=a)
     SV(w, qq[8]['id'], 'I agree.', e=e, a=a)
@@ -363,11 +424,24 @@ def scen_marking():
     ok('marking: a short answer is counted as right', AC(w, qq[0]['id'], 'Biblio')['accepted'] == ['Biblio'])
     got = refused(lambda: AC(w, qq[0]['id'], 'x' * 201))
     ok('marking: one of 201 characters is refused', got and got[1] == 'bad_answer', got)
-    got = refused(lambda: AC(w, qq[1]['id'], ['photosynthesis', 'x']))
-    ok('marking: Count As Right is not offered on blanks', got and got[1] == 'not_offered', got)
+    ok('marking: a short answer counted as right is trimmed', AC(w, qq[0]['id'], ' Bib ')['accepted'] == ['Biblio', 'Bib'])
+    bid, iid = blank_ids(qq[1]), item_ids(qq[2])
+    ok('marking: blanks are counted as right, by blank, trimmed',
+       AC(w, qq[1]['id'], {bid[0]: 'photosynthesis ', bid[1]: 'chloroplast'})['accepted'] == [{bid[0]: 'photosynthesis', bid[1]: 'chloroplast'}])
+    ok('marking: matches are counted as right', AC(w, qq[2]['id'], {iid[0]: qq[2]['choices'][0]['id']})['accepted']
+       == [{iid[0]: qq[2]['choices'][0]['id']}])
+    o = [c['id'] for c in reversed(qq[3]['choices'])]
+    ok('marking: an order is counted as right', AC(w, qq[3]['id'], o)['accepted'] == [o])
+    ok('marking: a number with a unit typed as text is counted as right', AC(w, qq[4]['id'], '2 1/4 cups')['accepted'] == ['2 1/4 cups'])
+    for label, qi, ans in (('an order missing an item', 3, o[:3]), ('a blank that is not the question\'s', 1, {u4(): 'x'}),
+                           ('text on a number with no unit', 9, 'three')):
+        got = refused(lambda: AC(w, qq[qi]['id'], ans))
+        ok('marking: Count As Right refuses %s (bad_answer)' % label, got and got[1] == 'bad_answer', got)
+    got = refused(lambda: AC(w, qq[5]['id'], 'x'))
+    ok('marking: Count As Right is not offered on text', got and got[1] == 'not_offered', got)
     ok('marking: a number is still counted as right', AC(w, qq[9]['id'], 3)['accepted'] == [3])
     ok('marking: list_quiz carries the short answer\'s accepted answers and rules',
-       [x for x in T(d, 'list_quiz(:a)', a=a)['questions'] if x['id'] == qq[0]['id']][0]['key']['accepted'] == ['Biblio'])
+       [x for x in T(d, 'list_quiz(:a)', a=a)['questions'] if x['id'] == qq[0]['id']][0]['key']['accepted'] == ['Biblio', 'Bib'])
     d.close()
 
 # == result ==
@@ -380,8 +454,9 @@ def scen_result():
     by = {q['id']: q for q in r['questions']}
     ok('result: returned, with every question', r['returned'] and len(r['questions']) == 10, r.get('returned'))
     ok('result: the short answer\'s accepted answers are its answer', by[qq[0]['id']]['answer'] == ['la bibliotheque', 'bibliotheque'])
+    bid = blank_ids(qq[1])
     ok('result: the blanks\' body and answers come back', by[qq[1]['id']]['body'] == qq[1]['body']
-       and by[qq[1]['id']]['answer'] == [['photosynthesis'], ['chloroplasts', 'chloroplast']])
+       and by[qq[1]['id']]['answer'] == {bid[0]: ['photosynthesis'], bid[1]: ['chloroplasts', 'chloroplast']})
     ok('result: a question under the passage carries it', by[qq[6]['id']]['passage']['title'] == 'The Backpack Search')
     ok('result: your answer is as sent', by[qq[4]['id']]['your_answer'] == '2 1/4')
     seen = [json.dumps(x) for x in (r, Q(w, a=a), T(d, 'list_quiz_tries(:a)', a=a))]
@@ -409,8 +484,8 @@ def scen_released():
     r = qo.settings(w, a, shows='right')
     ok('released: a save as the released app builds it (no passages, no body, no rules) saves', r['quiz']['shows'] == 'right')
     new = answers(w.dev)
-    ok('released: the student\'s answers to the four first kinds are taken and refused as before, but a number typed as text',
-       old[:3] == new[:3] and old[4:] == new[4:] and old[3] == 'bad_answer' and new[3] is None, (old, new))
+    ok('released: the student\'s answers to the four first kinds are taken and refused as before (a number typed as text too)',
+       old == new and old[3] == 'bad_answer', (old, new))
     SD(w, e=w.dev, a=a)
     t = qr.try_id(d, a, w.dev)
     ok('released: Text points as before', MK(w, t, qq[3]['id'], 2)['answer']['given_points'] == 2)
@@ -445,7 +520,7 @@ def scen_apply():
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = quiet(differences(cat0, catalog(d.c)))
     names = ('save_quiz', '_quiz_new_order', 'quiz_json', '_quiz_questions', 'quiz_save', 'mark_quiz_answer', 'set_quiz_accepted',
-             'list_quiz_tries', 'level_quiz_answer', 'quiz_passage', 'quiz_question', 'quiz_key', 'quiz_answer', 'pgrst',
+             'list_quiz_tries', 'level_quiz_answer', 'quiz_answer_of', 'quiz_passage', 'quiz_question', 'quiz_key', 'quiz_answer', 'pgrst',
              'internal triggers quiz |', 'comments on pg_class |')
     ok('apply: only what the header names changes', came and all(any(n in l for n in names) for l in gone + came),
        [l for l in gone + came if not any(n in l for n in names)])
@@ -478,7 +553,7 @@ def scen_undo():
     rows1 = row_checksums(d.c)
     r = d.statements(split(part(full, 0))); ok('undo: PART 0 runs', r == 'ok', r)
     ok('undo: PART 0 puts every function back at live\'s md5', {s: md5(d, s) for s in REPLACED} == md0)
-    ok('undo: PART 0 drops level_quiz_answer', not applied(d))
+    ok('undo: PART 0 drops level_quiz_answer and quiz_answer_of', not applied(d) and md5(d, HELPER) is None)
     ok('undo: PART 0 keeps every row', row_checksums(d.c) == rows1)
     r = d.statements(split(part(full, 0))); ok('undo: PART 0 again changes nothing', r == 'ok' and row_checksums(d.c) == rows1, r)
     r = d.file(UNDO)

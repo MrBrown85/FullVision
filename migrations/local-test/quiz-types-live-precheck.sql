@@ -33,8 +33,8 @@ checks(check_name, value) as (
       from want w
      where md5(pg_get_functiondef(to_regprocedure(w.sig))) is distinct from w.md5
     union all
-    select 'a function named level_quiz_answer is already there', p.oid::regprocedure::text
-      from pg_proc p where p.proname = 'level_quiz_answer'
+    select 'a function named level_quiz_answer or quiz_answer_of is already there', p.oid::regprocedure::text
+      from pg_proc p where p.proname in ('level_quiz_answer', 'quiz_answer_of')
     union all
     select 'public.quiz_passage is already there', 'yes' where to_regclass('public.quiz_passage') is not null
     union all

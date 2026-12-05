@@ -1059,7 +1059,7 @@ table public.quiz_answer (rls on)
   given_points numeric
   note text
   given_level smallint
-  constraint quiz_answer_answer_check CHECK (((jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text])) OR ((jsonb_typeof(answer) = 'string'::text) AND (char_length((answer #>> '{}'::text[])) <= 5000))))
+  constraint quiz_answer_answer_check CHECK (((jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text, 'object'::text])) OR ((jsonb_typeof(answer) = 'string'::text) AND (char_length((answer #>> '{}'::text[])) <= 5000))))
   constraint quiz_answer_attempt_fkey FOREIGN KEY (attempt_id, assessment_id) REFERENCES public.quiz_attempt(id, assessment_id) ON DELETE CASCADE
   constraint quiz_answer_given_level_check CHECK (((given_level >= 1) AND (given_level <= 4)))
   constraint quiz_answer_given_points_check CHECK (((given_points >= (0)::numeric) AND (given_points <= (100)::numeric)))
@@ -1105,7 +1105,7 @@ table public.quiz_key (rls on)
   accepted jsonb
   rules jsonb
   constraint quiz_key_accepted_check CHECK (((jsonb_typeof(accepted) = 'array'::text) AND ((jsonb_array_length(accepted) >= 1) AND (jsonb_array_length(accepted) <= 50))))
-  constraint quiz_key_answer_check CHECK (((answer IS NULL) OR (jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text]))))
+  constraint quiz_key_answer_check CHECK (((answer IS NULL) OR (jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text, 'object'::text]))))
   constraint quiz_key_pkey PRIMARY KEY (question_id)
   constraint quiz_key_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.quiz_question(id) ON DELETE CASCADE
   constraint quiz_key_rules_check CHECK ((jsonb_typeof(rules) = 'object'::text))

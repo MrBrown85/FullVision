@@ -218,6 +218,7 @@ grant execute on routine fv_private.handout_read_allowed(p_name text) to authent
 revoke all on routine fv_private.handout_upload_allowed(p_name text) from public;
 grant execute on routine fv_private.handout_upload_allowed(p_name text) to authenticated;
 revoke all on routine fv_private.observation_follow_up_rule() from public;
+revoke all on routine fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) from public;
 revoke all on routine fv_private.quiz_json(p_assessment_id uuid) from public;
 revoke all on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) from public;
 grant execute on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) to authenticated;
