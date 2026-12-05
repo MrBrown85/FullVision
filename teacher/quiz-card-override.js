@@ -15,14 +15,65 @@ window.QuizCardOverride = (function () {
   /** @param {any} m */
   const _at = m => [m.cid, m.aid];
 
+  /** @type {Record<string, any>} */
+  const _last = {}; // aid → the last group points change on that card, so Undo can put it back
+
   /** Points for This Answer, for everyone in the row (any kind but Text), or the points a Text answer is given by
    * hand. A student with a Change Points, Count As Right or Doesn't Count of their own keeps it. null takes the
-   * points away. @param {any} m @param {any} q @param {any[]} who @param {number | null} pts */
+   * points away. What it replaces is kept for the Undo under the answers (undoBar). @param {any} m @param {any} q
+   * @param {any[]} who @param {number | null} pts */
   function points(m, q, who, pts) {
     const [cid, aid] = _at(m);
-    if (q.kind === 'text') return all(who, x => G.QuizTries.mark(cid, aid, x.attempt, q.id, pts, null));
-    const mine = who.filter(x => !(x.v && OWN.indexOf(x.v.reason) >= 0));
+    const text = q.kind === 'text';
+    const mine = text ? who : who.filter(x => !(x.v && OWN.indexOf(x.v.reason) >= 0));
+    const first = who[0] && who[0].a ? G.QuizResults.parts.answerText(q, who[0].a) : '';
+    _last[aid] = {
+      cid: cid,
+      qid: q.id,
+      isText: text,
+      max: Number(q.points) || 0,
+      to: pts,
+      n: who.length,
+      text: String(first).replace(/\s+/g, ' ').trim().slice(0, 40),
+      prior: mine.map(x => ({
+        attempt: x.attempt,
+        reason: text ? null : (x.v && x.v.reason) || null,
+        points: text ? (x.a && x.a.given_points != null ? x.a.given_points : null) : x.v ? x.v.points : null,
+      })),
+    };
+    if (text) return all(who, x => G.QuizTries.mark(cid, aid, x.attempt, q.id, pts, null));
     return all(mine, x => G.QuizOverrides.review(cid, aid, x.attempt, q.id, pts == null ? null : 'answer', pts));
+  }
+
+  /** Put back what the last group points change replaced. A Promise, or null when there is nothing to put back.
+   * @param {string} aid */
+  function undo(aid) {
+    const l = _last[aid];
+    delete _last[aid];
+    if (!l) return null;
+    return all(l.prior, (/** @type {any} */ p) =>
+      l.isText
+        ? G.QuizTries.mark(l.cid, aid, p.attempt, l.qid, p.points, null)
+        : G.QuizOverrides.review(l.cid, aid, p.attempt, l.qid, p.reason, p.points),
+    );
+  }
+
+  /** @param {string} aid */
+  const clearLast = aid => void delete _last[aid];
+
+  /** The bar under a question's buttons after a group points change, with its Undo. @param {string} aid @param {string} qid */
+  function undoBar(aid, qid) {
+    const l = _last[aid];
+    if (!l || l.qid !== qid) return '';
+    const said =
+      l.to == null
+        ? 'Points taken away for ' + l.n + ' who gave this answer.'
+        : G.formatPoints(l.to) + ' of ' + G.formatPoints(l.max) + ' for all ' + l.n + ' who wrote “' + l.text + '”.';
+    return (
+      '<div class="quiz-undo qq-state qq-gundo" role="status"><span>' +
+      esc(said) +
+      '</span><button type="button" data-qu="gundo">Undo</button></div>'
+    );
   }
 
   /** Change Points for one student's answer (a number), Count As Right, Doesn't Count, or Back to the Key (null).
@@ -79,5 +130,16 @@ window.QuizCardOverride = (function () {
     return G.QuizOverrides.accept(m.cid, m.aid, q.id, form, on);
   }
 
-  return { points: points, review: review, back: back, note: note, common: common, everyone: everyone, accept: accept };
+  return {
+    undo: undo,
+    clearLast: clearLast,
+    undoBar: undoBar,
+    points: points,
+    review: review,
+    back: back,
+    note: note,
+    common: common,
+    everyone: everyone,
+    accept: accept,
+  };
 })();

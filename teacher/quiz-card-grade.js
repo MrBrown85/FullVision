@@ -73,8 +73,10 @@ window.QuizCardGrade = (function () {
     const raw = t ? s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id) : null;
     const answers = raw ? _answers(m, st, t, raw) : [];
     const waits = answers.find((/** @type {any} */ x) => x.r.result === 'waiting');
-    const plan = G.GraderWork.quizConfirmPlan(cid, aid, G.QuizResults.confirmRows(m));
+    const split = G.QuizCardUpdate.split(m);
+    const plan = split.confirm;
     return {
+      split: split,
       m: m,
       s: s,
       kind: m.points ? (G.isCompletionScored(m.a) ? 'mark' : 'score') : 'levels',

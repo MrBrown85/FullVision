@@ -1,0 +1,94 @@
+// @ts-check
+/* A quiz graded in its own card, By Competency (Quiz Answers Board, slice G5; Overrides and Math10 of the board): one
+   table, a student a row and a competency a column, each cell the level (solid once confirmed or picked, dashed while
+   it is only a suggestion) with the points beside it, and the student's total. A name or a level opens that student By
+   Student; a cell waiting on a Text answer says which question to assess. It reads what QuizResults.model builds
+   and writes nothing; every name goes through esc. Dark until the quizCard build switch is on. */
+window.QuizCardCompetency = (function () {
+  'use strict';
+
+  const G = /** @type {any} */ (window);
+
+  /** The first Text answer of the student's counted try that waits, as its place in their own order, or 0.
+   * @param {any} m @param {any} s */
+  function _waiting(m, s) {
+    const t = s.sug.counted;
+    const raw = t && s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
+    if (!raw) return 0;
+    const at = G.QuizResults.parts
+      .ordered(m.questions, raw)
+      .findIndex((/** @type {any} */ q) => (t.questions[q.id] || {}).result === 'waiting');
+    return at + 1;
+  }
+
+  /** One cell: the level as a button to its student, or what keeps it from one. @param {any} m @param {any} s @param {any} c */
+  function _cell(m, s, c) {
+    const who = 'data-qq="student" data-sid="' + esc(s.sid) + '"';
+    const fig = '<span class="quiz-of">' + esc(G.QuizCardGradeDraw.kit.outOf(c.earned, c.possible)) + '</span>';
+    if (c.state === 'waiting')
+      return G.QuizCardGradeDraw.kit.btn('quiz-grade-jump', who, 'down', 'Assess Question ' + (_waiting(m, s) || ''));
+    if (c.state === 'too_few')
+      return '<span class="quiz-cell"><span class="quiz-none">Too Few Questions</span>' + fig + '</span>';
+    const level = c.held ? c.held.level : c.suggested ? c.suggested.level : 0;
+    if (!level) return '';
+    const word = c.held ? G.scoreLevelText(level, c.held.mod || 0) : G.scoreLevelText(level, 0);
+    return (
+      '<span class="quiz-cell"><button type="button" class="quiz-lvb" ' +
+      who +
+      '><span class="quiz-lv quiz-lv' +
+      level +
+      (c.held ? '' : ' is-suggested') +
+      '">' +
+      esc(word) +
+      '</span></button>' +
+      fig +
+      '</span>'
+    );
+  }
+
+  /** One student's row. @param {any} m @param {any} s */
+  function _row(m, s) {
+    const name =
+      '<th scope="row" class="quiz-name"><button type="button" class="quiz-rowbtn" data-qq="student" data-sid="' +
+      esc(s.sid) +
+      '">' +
+      esc(s.name) +
+      '</button></th>';
+    if (!s.sug.tries.length || s.locked) {
+      const why = s.status === 'EXC' ? 'Excused' : s.status === 'NS' ? 'Missing' : 'Not Sent';
+      return (
+        '<tr class="is-off">' +
+        name +
+        '<td colspan="' +
+        (m.tags.length + 1) +
+        '"><span class="quiz-none">' +
+        why +
+        '</span></td></tr>'
+      );
+    }
+    const t = s.sug.total;
+    const total = t && t.state !== 'waiting' ? G.QuizCardGradeDraw.kit.outOf(t.earned, t.possible) : '';
+    return (
+      '<tr>' +
+      name +
+      s.cells.map((/** @type {any} */ c) => '<td>' + _cell(m, s, c) + '</td>').join('') +
+      '<td class="quiz-fig">' +
+      esc(total) +
+      '</td></tr>'
+    );
+  }
+
+  /** The card's body for By Competency. @param {any} v what teacher/quiz-card-grade.js reads */
+  function panel(v) {
+    const m = v.m;
+    return (
+      '<div class="quiz-panel quiz-panel-flush quiz-grade-table"><table class="quiz-rt"><caption class="sr-only">Levels by competency</caption><thead><tr><th scope="col">Student</th>' +
+      m.tags.map((/** @type {any} */ t) => '<th scope="col">' + esc(t.name) + '</th>').join('') +
+      '<th scope="col">Total</th></tr></thead><tbody>' +
+      m.students.map((/** @type {any} */ s) => _row(m, s)).join('') +
+      '</tbody></table></div>'
+    );
+  }
+
+  return { panel: panel };
+})();
