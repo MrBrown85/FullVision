@@ -2421,6 +2421,7 @@ export type Database = {
       }
       quiz_key: {
         Row: {
+          accepted: Json | null
           answer: Json | null
           question_id: string
           tolerance: number | null
@@ -2428,12 +2429,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted?: Json | null
           answer?: Json | null
           question_id: string
           tolerance?: number | null
           why?: string | null
         }
         Update: {
+          accepted?: Json | null
           answer?: Json | null
           question_id?: string
           tolerance?: number | null
@@ -2454,6 +2457,7 @@ export type Database = {
           assessment_id: string
           choices: Json | null
           created_at: string
+          for_everyone: string | null
           id: string
           kind: string
           multiple: boolean
@@ -2469,6 +2473,7 @@ export type Database = {
           assessment_id: string
           choices?: Json | null
           created_at?: string
+          for_everyone?: string | null
           id?: string
           kind: string
           multiple?: boolean
@@ -2483,6 +2488,7 @@ export type Database = {
           assessment_id?: string
           choices?: Json | null
           created_at?: string
+          for_everyone?: string | null
           id?: string
           kind?: string
           multiple?: boolean
@@ -2498,6 +2504,53 @@ export type Database = {
             columns: ["assessment_id"]
             referencedRelation: "quiz"
             referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
+      quiz_review: {
+        Row: {
+          assessment_id: string
+          attempt_id: string
+          note: string | null
+          note_only_me: boolean
+          points: number | null
+          question_id: string
+          reason: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          attempt_id: string
+          note?: string | null
+          note_only_me?: boolean
+          points?: number | null
+          question_id: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          attempt_id?: string
+          note?: string | null
+          note_only_me?: boolean
+          points?: number | null
+          question_id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_review_attempt_fkey"
+            columns: ["attempt_id", "assessment_id"]
+            referencedRelation: "quiz_attempt"
+            referencedColumns: ["id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "quiz_review_question_fkey"
+            columns: ["question_id", "assessment_id"]
+            referencedRelation: "quiz_question"
+            referencedColumns: ["id", "assessment_id"]
           },
         ]
       }
@@ -5526,6 +5579,16 @@ export type Database = {
         Args: { p_course_id: string; p_idempotency_key?: string }
         Returns: boolean
       }
+      note_quiz_answer: {
+        Args: {
+          p_attempt_id: string
+          p_idempotency_key?: string
+          p_note: string
+          p_only_me?: boolean
+          p_question_id: string
+        }
+        Returns: Json
+      }
       patch_teacher_preferences: {
         Args: { p_idempotency_key?: string; p_patch: Json }
         Returns: undefined
@@ -5606,6 +5669,16 @@ export type Database = {
           p_assessment_id: string
           p_enrollment_ids: string[]
           p_idempotency_key?: string
+        }
+        Returns: Json
+      }
+      review_quiz_answer: {
+        Args: {
+          p_attempt_id: string
+          p_idempotency_key?: string
+          p_points?: number
+          p_question_id: string
+          p_reason: string
         }
         Returns: Json
       }
@@ -5774,6 +5847,23 @@ export type Database = {
       }
       set_questionnaire_on: {
         Args: { p_id: string; p_idempotency_key?: string; p_is_on: boolean }
+        Returns: Json
+      }
+      set_quiz_accepted: {
+        Args: {
+          p_accept: boolean
+          p_answer: Json
+          p_idempotency_key?: string
+          p_question_id: string
+        }
+        Returns: Json
+      }
+      set_quiz_question_for_everyone: {
+        Args: {
+          p_for_everyone: string
+          p_idempotency_key?: string
+          p_question_id: string
+        }
         Returns: Json
       }
       set_revision_request: {
