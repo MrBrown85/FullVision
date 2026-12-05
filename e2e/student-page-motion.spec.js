@@ -307,6 +307,50 @@ test.describe('a swipe, as pointer events', () => {
     expect(await lit(page)).toBe('learning');
     await expect(page.locator('.sp-ml-work')).toBeVisible();
   });
+
+  /* The lift after a swipe eats the click under the finger for 400 ms. A swipe that falls short and one past the line
+     inside that time: the second still goes on (it once ate the second swipe's own tab press, and the page stayed). */
+  test('a short swipe then a long one straight after: the long one still goes on', async ({ page }) => {
+    await demo(page);
+    const send = (runs, gap) =>
+      page.evaluate(
+        async ({ runs, gap }) => {
+          const el = document.querySelector('.sp-piece-missing .sp-piece-title');
+          const r = el.getBoundingClientRect();
+          const x = r.left + r.width - 30;
+          const y = r.top + r.height / 2;
+          const ev = (type, dx) =>
+            el.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                pointerId: 7,
+                pointerType: 'touch',
+                isPrimary: true,
+                clientX: x + dx,
+                clientY: y,
+              }),
+            );
+          for (const dxs of runs) {
+            ev('pointerdown', 0);
+            for (const dx of dxs) {
+              await new Promise(res => setTimeout(res, gap));
+              ev('pointermove', dx);
+            }
+            ev('pointerup', dxs[dxs.length - 1]);
+          }
+        },
+        { runs, gap },
+      );
+    await send(
+      [
+        [-4, -12, -24],
+        [-10, -30, -60, -100, -140, -180],
+      ],
+      30,
+    );
+    await settled(page);
+    expect(await lit(page)).toBe('learning');
+  });
 });
 
 test.describe('on a Chromebook', () => {
