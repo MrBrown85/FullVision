@@ -551,28 +551,32 @@ test.describe('with reduced motion', () => {
 
   /* Reduce Motion fades instead of switching motion off (docs/design.md "Motion"): the panel keeps its place and
      its width the whole time, and its opacity runs; the page takes or gives up the room when the fade is over. */
+  /* The fade looked at in five places along it, the same on any runner: the page's animation clock is held still
+     (DevTools' playback rate 0) while the panel opens or closes, each of the panel's animations is set to 10%, 30%,
+     50%, 70% and 90% of its run, and then the clock runs again so the fade finishes and the page takes the room. */
   async function fadeFrames(page, action, id) {
-    const frames = page.evaluate(
-      ([action, id]) =>
-        new Promise(resolve => {
-          const out = [];
-          const start = performance.now();
-          const tick = () => {
-            const el = document.getElementById(id);
-            const r = el && el.getBoundingClientRect();
-            out.push({
-              opacity: el ? Number(getComputedStyle(el).opacity) : null,
-              width: r ? r.width : 0,
-              left: r ? r.left : 0,
-            });
-            if (performance.now() - start < 700) requestAnimationFrame(tick);
-            else resolve(out);
-          };
-          requestAnimationFrame(tick);
-        }),
-      [action, id],
-    );
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
     await page.click(`[data-action="${action}"]`);
+    const frames = await page.evaluate(id => {
+      const el = document.getElementById(id);
+      const anims = el ? el.getAnimations() : [];
+      return [0.1, 0.3, 0.5, 0.7, 0.9].map(f => {
+        anims.forEach(a => {
+          const t = a.effect.getComputedTiming();
+          a.currentTime = (t.delay || 0) + Number(t.duration) * f;
+        });
+        const r = el && el.getBoundingClientRect();
+        return {
+          opacity: el ? Number(getComputedStyle(el).opacity) : null,
+          width: r ? r.width : 0,
+          left: r ? r.left : 0,
+        };
+      });
+    }, id);
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await cdp.detach();
     return frames;
   }
   // Never wider or narrower than at its widest, and never off its place, while its opacity is part-way.
@@ -590,11 +594,11 @@ test.describe('with reduced motion', () => {
     await openDemo(page);
     const full = await sidebarWidth(page);
     heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
-    expect(await sidebarWidth(page)).toBe(0);
+    await expect.poll(() => sidebarWidth(page)).toBe(0);
     heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
-    expect(await sidebarWidth(page)).toBe(full);
+    await expect.poll(() => sidebarWidth(page)).toBe(full);
     heldWhileFading(await fadeFrames(page, 'toggleHelp', 'help-panel'));
-    expect(await helpWidth(page)).toBe(400);
+    await expect.poll(() => helpWidth(page)).toBe(400);
     await page.click('[data-action="toggleHelp"]');
     await expect(page.locator('#help-panel')).toHaveCount(0);
     await page.evaluate(() => window.ClassResults.open('sci8', 'sci8a4', {}));
