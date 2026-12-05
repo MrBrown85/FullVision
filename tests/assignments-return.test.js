@@ -438,6 +438,11 @@ describe('with the build switch off the Assignments page is what it was', () => 
   const VIEWS = /<div class="seg atb-views" role="tablist" aria-label="View">[\s\S]*?<\/div>/g;
   const MORE_TAIL =
     /(<div class="assess-menu" role="menu" aria-label="More" hidden>(?:(?!<\/div>)[\s\S])*?)(?:<span class="assess-menu-sep" role="separator"><\/span>)?(<button type="button" role="menuitem" class="assess-menu-item" data-action="openRubricBank">)/g;
+  // Added on purpose (Colin, Dec 4 2026: "Fix it."): signed in, where the server says the class's Student Page is
+  // on, each card holds an empty hidden place for its quiz line while the page asks whether the server keeps
+  // quizzes (teacher/quiz-card-line.js). The place is taken out before comparing, so every other byte of the
+  // list is still what it was. A class whose Student Page is off holds no place and is asked nothing.
+  const QUIZ_PLACE = /<span data-quiz-line="[^"]*" hidden(?:="")?><\/span>/g;
   const BULK_EDIT =
     '<button type="button" role="menuitem" class="assess-menu-item" data-alv-view="list">' +
     // As the page's HTML is read back: each empty tag closed with " />".
@@ -459,6 +464,7 @@ describe('with the build switch off the Assignments page is what it was', () => 
         .replace(CHANGE_GROUPS, '')
         .replace(CALENDAR, '')
         .replace(VIEWS, '')
+        .replace(QUIZ_PLACE, '')
         .replace(MORE_TAIL, (m, head, rubrics) => head + BULK_EDIT + rubrics)
         .replace(PILL, '<span$1</span>')
         .replace(DRAG, ' draggable="true" data-$1-drag="');
@@ -524,9 +530,9 @@ describe('with the build switch off the Assignments page is what it was', () => 
     try {
       same(await walk(config));
       if (config.student_page_enabled !== true) {
-        expect(session.sent().filter(c => /grade_return|return_grades|student_card|draft_count/.test(c[0]))).toEqual(
-          [],
-        );
+        expect(
+          session.sent().filter(c => /grade_return|return_grades|student_card|draft_count|list_quiz/.test(c[0])),
+        ).toEqual([]);
         expect(Object.keys(localStorage._store).filter(k => k.indexOf('grade-returns') >= 0)).toEqual([]);
       }
     } finally {

@@ -45,8 +45,6 @@ var QuizResults = (function () {
 
   /** @type {any} */
   var R = null; // the open screen: see open()
-  /** @type {Record<string, boolean>} */
-  var _asked = {}; // aid → this page has asked the server for the quiz and its tries
 
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
@@ -1274,39 +1272,12 @@ var QuizResults = (function () {
   }
 
   /**
-   * The line on a quiz piece's card, a button that opens its results:
-   * "12 Answered · Confirm Levels". '' with the switch off, on a Draft, on a
-   * piece that is not a quiz, and (signed in) until the piece's quiz has been
-   * read; the first ask reads it and draws the line in place.
+   * The line on a quiz piece's card ("12 Answered · Confirm Levels"), drawn
+   * by teacher/quiz-card-line.js. '' until that file has loaded.
    * @param {string} cid @param {any} a
    */
   function cardLine(cid, a) {
-    if (!_on() || !a || a.isDraft || !G.QuizData || !G.QuizData.offered(cid)) return '';
-    var m = model(cid, a.id);
-    if (!m) {
-      var ask = cid + '|' + a.id;
-      if (!_asked[ask]) {
-        _asked[ask] = true;
-        Promise.all([G.QuizData.load(cid, a.id), G.QuizTries.load(cid, a.id)]).then(function () {
-          var slot = document.querySelector('[data-quiz-line="' + CSS.escape(a.id) + '"]');
-          if (slot) slot.outerHTML = cardLine(cid, a) || '<span data-quiz-line="' + esc(a.id) + '" hidden></span>';
-        });
-      }
-      return '<span data-quiz-line="' + esc(a.id) + '" hidden></span>';
-    }
-    var plan = G.GraderWork.quizConfirmPlan(cid, a.id, confirmRows(m));
-    var text = m.sent ? _n(m.sent, 'Answered', 'Answered') : 'No Answers Yet';
-    if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';
-    else if (m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
-    return (
-      '<button type="button" class="quiz-card-line" data-quiz-line="' +
-      esc(a.id) +
-      '" data-action="openQuizResults" data-aid="' +
-      esc(a.id) +
-      '">' +
-      esc(text) +
-      '</button>'
-    );
+    return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
   }
 
   return { offered: offered, open: open, close: close, model: model, confirmRows: confirmRows, cardLine: cardLine };

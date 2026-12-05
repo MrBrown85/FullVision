@@ -84,8 +84,7 @@ function _quizOnServer(cid) {
  */
 function quizzesOffered(cid) {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
-  if (_quizOnDevice(cid)) return true;
-  return _quizOnServer(cid) && !!_quizProbe[cid] && _quizProbe[cid].state === 'ok';
+  return _quizOnDevice(cid) || (_quizOnServer(cid) && !!_quizProbe[cid] && _quizProbe[cid].state === 'ok');
 }
 
 /**
@@ -989,6 +988,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
 if (typeof window !== 'undefined') {
   /** @type {any} */ (window).QuizData = {
     offered: quizzesOffered,
+    onServer: _quizOnServer,
     probe: probeQuizzes,
     get: getQuiz,
     load: loadQuiz,
