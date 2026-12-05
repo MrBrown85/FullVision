@@ -22,11 +22,9 @@ var QuizCreatorShort = (function () {
   /** @type {Record<string, string[]>} */
   const RESULT = { right: ['is-range', 'Right'], waiting: ['is-wait', 'To Assess'], wrong: ['is-wrong', 'Wrong'] };
 
-  /** @param {any} readers @param {any} icons @param {any} pieces */
-  function bind(readers, icons, pieces) {
-    api = readers;
-    I = icons;
-    P = pieces;
+  /** @param {{ api: any, I: any, P: any }} kit */
+  function bind(kit) {
+    ({ api, I, P } = kit);
   }
 
   /* A new Short Answer: one accepted answer to write, and Spelling and Other Answers as the board sets them first. */
@@ -44,13 +42,12 @@ var QuizCreatorShort = (function () {
     return 'Ignores ' + (on.length > 1 ? on.slice(0, -1).join(', ') + ' and ' + on[on.length - 1] : on[0]);
   }
 
-  /* Test an Answer's chip: how the key marks what was typed, or nothing while nothing is. */
-  // html-safe: fixed words only
-  /** @param {any} q @param {string} said */
+  /* Test an Answer's chip, its class and its word: how the key marks what was typed, or none while nothing is. */
+  /** @param {any} q @param {string} said @returns {string[]} */
   function _result(q, said) {
-    if (!said.trim()) return '';
+    if (!said.trim()) return ['qz-try-result', ''];
     let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said)];
-    return '<span class="qz-chip ' + r[0] + '">' + r[1] + '</span>';
+    return ['qz-try-result qz-chip ' + r[0], r[1]];
   }
 
   /* The open Short Answer, below its question. */
@@ -62,6 +59,7 @@ var QuizCreatorShort = (function () {
     let U = QuizCreator.ui();
     let open = U.spelling === k;
     let tried = U.test && U.test.k === k ? U.test.text : '';
+    let chip = _result(q, tried);
     let rows = q.answers
       .map(
         (/** @type {string} */ a, /** @type {number} */ j) =>
@@ -100,7 +98,7 @@ var QuizCreatorShort = (function () {
       `<div class="qz-try"><label class="qz-fld"><span class="qz-label">Test an Answer</span>` +
       `<input type="text" class="qz-field qz-test" maxlength="${L.short}" data-quiz-f="test" data-k="${k}" ` +
       `value="${esc(tried)}"></label>` +
-      `<span class="qz-try-result" id="qz-try-${k}" role="status">${_result(q, tried)}</span></div>`
+      `<span class="${chip[0]}" id="qz-try-${k}" role="status">${chip[1]}</span></div>`
     );
   }
 
@@ -135,8 +133,8 @@ var QuizCreatorShort = (function () {
     let U = QuizCreator.ui();
     if (f === 'test') U.test = { k: q.k, text: v };
     let out = document.getElementById('qz-try-' + q.k);
-    // html-safe: _result draws fixed words only
-    if (out) out.innerHTML = _result(q, U.test && U.test.k === q.k ? U.test.text : '');
+    if (!out) return;
+    [out.className, out.textContent] = _result(q, U.test && U.test.k === q.k ? U.test.text : '');
   }
 
   return { bind: bind, fresh: fresh, body: body, edit: edit, typed: typed };

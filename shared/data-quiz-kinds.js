@@ -3,16 +3,16 @@
    False, Text, and the kinds 2026120506 added, docs/decisions/2026-12-05-quiz-type-storage.md; Short Answer first,
    Quiz Answers Board, Stage 4, T1), and as it is saved. */
 
-var QUIZ_SHORT_MAX = 200;
-var QUIZ_SHORT_ANSWERS_MAX = 20;
+const QUIZ_SHORT_MAX = 200;
+const QUIZ_SHORT_ANSWERS_MAX = 20;
 
 /** What is wrong with a question's key for its kind: 'answer', 'rules', or nothing. @param {any} q */
 function quizKeyProblem(q) {
-  var key = q.key;
+  const key = q.key;
   if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
   if (q.kind === 'text' && key.answer != null) return 'answer';
   if (q.kind !== 'short') return key.rules == null ? null : 'rules';
-  var said = key.answer;
+  const said = key.answer;
   if (
     !Array.isArray(said) ||
     !said.length ||
@@ -25,7 +25,7 @@ function quizKeyProblem(q) {
   ) {
     return 'answer';
   }
-  var rules = key.rules;
+  const rules = key.rules;
   if (
     !_plainObject(rules) ||
     Object.keys(rules).sort().join() !== 'ignore_accents,ignore_caps,ignore_spaces,others' ||
@@ -42,9 +42,9 @@ function quizKeyProblem(q) {
 /** A question's key as it is saved: rules only on a kind that has them, as save_quiz before 2026120506 refuses
    the field. @param {any} q @returns {QuizKey} */
 function _quizKeyOf(q) {
-  var key = q.key || {};
+  const key = q.key || {};
   /** @type {QuizKey} */
-  var out = {
+  const out = {
     answer: key.answer == null ? null : JSON.parse(JSON.stringify(key.answer)),
     tolerance: q.kind === 'number' && key.tolerance != null ? key.tolerance : null,
     why: _quizText(key.why) || null,

@@ -272,7 +272,7 @@ function quizPayloadProblem(p, tagIds) {
       if (!_quizNum(key.answer) || Math.abs(key.answer) > QUIZ_NUMBER_MAX) return bad(at + 'answer');
       if (tol != null && (!_quizNum(tol) || tol < 0 || tol > QUIZ_NUMBER_MAX)) return bad(at + 'tolerance');
     } else if (tol != null) return bad(at + 'tolerance');
-    var wrong = quizKeyProblem(q);
+    const wrong = quizKeyProblem(q);
     if (wrong) return bad(at + wrong);
     if (q.kind === 'choice') {
       var ans = key.answer;

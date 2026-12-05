@@ -358,7 +358,7 @@ var QuizCreatorDraw = (function () {
     QuizCreatorSide.bind(readers, I);
     let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu };
     QuizCreatorEdit.bind(readers, I, pieces);
-    QuizCreatorShort.bind(readers, I, pieces);
+    QuizCreatorShort.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();
