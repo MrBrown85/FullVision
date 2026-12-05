@@ -1882,8 +1882,8 @@ window.PageAssignments = (function () {
       },
       openQuizResults: function () {
         var cid = pageState.activeCourse;
-        // The page behind is drawn again as it closes, so confirmed levels show.
-        if (window.QuizResults && cid)
+        // The card grades it behind the quizCard switch; else the results screen, and the page behind is drawn again as it closes.
+        if (window.QuizResults && cid && !QuizCardGrade.open(cid, el.dataset.aid, toggleAssess))
           QuizResults.open(cid, el.dataset.aid, {
             onClose: function () {
               if (pageState.activeCourse === cid) render();
