@@ -435,14 +435,15 @@ window.ReportOnePanel = (function () {
     });
     return out;
   }
-  /* Each row that moved slides from where it was to where it is. */
+  /* Each row that moved slides from where it was to where it is (with Reduce Motion it fades up where it is). */
   function _glide(root, before) {
-    if (!before || _reduced()) return;
+    if (!before) return;
     _items(root).forEach(function (el) {
       var was = before[el.dataset.part];
       if (was == null) return;
       var dy = was - el.offsetTop;
       if (Math.abs(dy) < 1) return;
+      if (_reduced()) return void (window.MotionSafety && window.MotionSafety.fade(el));
       el.style.transition = 'none';
       el.style.transform = 'translateY(' + dy + 'px)';
       void el.offsetHeight;

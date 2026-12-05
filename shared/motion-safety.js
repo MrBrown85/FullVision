@@ -15,8 +15,10 @@
    the clock has not moved since it was seen, the animation is finished
    (Animation.finish), so the element lands exactly where the animation would
    have left it. A clock that is moving is left alone, however slow the page
-   (the timer waits again); a paused animation, an endless animation and
-   Reduce Motion are never touched. Nothing here throws. CSS transitions count
+   (the timer waits again); a paused animation and an endless animation are
+   never touched. Reduce Motion turns slides into fades, and a fade from
+   opacity 0 can hide a screen as a slide can, so it is watched like any other.
+   Nothing here throws. CSS transitions count
    too: a phone sheet that slides up by a transition is held off screen the
    same way.
 
@@ -45,6 +47,17 @@ window.MotionSafety = (function () {
       return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (e) {
       return false;
+    }
+  }
+
+  /** What stands in for a glide under Reduce Motion: the part that would have moved fades up where it is
+   * (150 ms, --motion-fast on --motion-ease; docs/design.md, "Motion"). @param {Element | null} el */
+  function fade(el) {
+    try {
+      if (el && typeof el.animate === 'function')
+        el.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    } catch (e) {
+      /* decoration: never throws */
     }
   }
 
@@ -96,7 +109,7 @@ window.MotionSafety = (function () {
       if (seen.has(a)) return;
       seen.add(a);
       var left = remaining(a);
-      if (left < 0 || reduced()) return;
+      if (left < 0) return;
       stats.watched++;
       setTimeout(check, left + MARGIN, a, clock(), 0, false);
     } catch (e) {
@@ -147,6 +160,8 @@ window.MotionSafety = (function () {
 
   return {
     scan: scan,
+    reduced: reduced,
+    fade: fade,
     get watched() {
       return stats.watched;
     },

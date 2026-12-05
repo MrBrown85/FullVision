@@ -1,0 +1,12 @@
+# Reduce Motion Fades Instead of Switching Motion Off (2026-12-05)
+
+Colin, Dec 5 2026: "the reduce-motion handling really puts a dampener on the app when on windows pcs. it doesn't even look the same as it does on my mac." Many school Windows PCs have "Animation effects" off by policy, and Remote Desktop turns it off, so browsers report `prefers-reduced-motion: reduce` for teachers who never asked for it. Until now that turned every animation and transition off (`teacher/styles.css`: one rule setting every duration to 0.01 ms). He approved the change to "reduced motion fades instead of switching everything off", as Apple's Reduce Motion does.
+
+1. **Motion goes; animation stays.** With Reduce Motion on, nothing slides, zooms, glides, parallaxes or springs. Each of those becomes an opacity fade of about 150 ms on the app's own timing (`--motion-fast`, `--motion-ease`), in place. Opacity, colour, background, border, shadow and hover transitions run at their normal durations. A spinner or progress that shows state keeps a form that does not move.
+2. **With Reduce Motion off, nothing changes**: the same pixels and the same timing as before.
+3. **One dial.** `--move` is 1, and 0 under Reduce Motion. A keyframe or a `transform` transition multiplies its distance or its duration by it, so the fade half of the same animation is what is left. A script's glide skips its transform and calls `MotionSafety.fade(el)`. The blanket rule is gone. `docs/design.md`, "Motion", says how to build one.
+4. **Covered:** the teacher app, the phone app (it loads `teacher/styles.css`) and the student page. The Help panel and the student list fade in and out where they stand; the phone's screens and sheets fade; the student page's screens and sheets crossfade (`s/motion.js`) and a swipe does not move the page; a card or row that changes place fades up where it is.
+5. **A change of size just changes:** a fold, a reveal by height, a zoom or a pane dragged wider has nothing to fade, so it is instant as before. A control's own small change (a switch's knob, a chevron's turn, a hover lift of a pixel or two, a bar filling) keeps running; it is not what Reduce Motion is about.
+6. **The safety net watches the fades.** `shared/motion-safety.js` used to skip everything under Reduce Motion; a fade from opacity 0 can hold a screen invisible on a stalled clock as a slide can, so it watches them too.
+
+Does not change: any grade, any saved data, print, or the landing page (`index.html`, which already gates its own motion).

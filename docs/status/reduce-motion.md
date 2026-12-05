@@ -1,0 +1,3 @@
+# Reduce Motion
+
+Reduce Motion fades instead of switching animation off (`docs/decisions/2026-12-05-reduce-motion-fades.md`; `docs/design.md`, "Motion"). The blanket rule that set every duration to 0.01 ms is gone; `--move` (1, and 0 under Reduce Motion) scales the distance and the duration of slides, scales and glides, so each is its opacity fade, and scripts that glide call `MotionSafety.fade`. Opacity, colour and hover transitions run as always. Teacher app, phone app and student page. With it off, nothing differs. Browser spec `e2e/reduce-motion-fades.spec.js`. Built Dec 5 2026; not released.

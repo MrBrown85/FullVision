@@ -481,7 +481,7 @@ var QuizBuilder = (function () {
     typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* Draw the mount again; the questions glide from where they were (FLIP,
-     200 ms; none under Reduce Motion). focusSel: what takes focus after. */
+     200 ms; under Reduce Motion they fade up where they are). focusSel: what takes focus after. */
   /** @param {string} [focusSel] */
   function _draw(focusSel) {
     var mount = $('quiz-mount');
@@ -494,23 +494,22 @@ var QuizBuilder = (function () {
     // html-safe: built by _mountInner
     mount.innerHTML = D.mountInner();
     _syncPoints();
-    if (!(_reduce && _reduce.matches)) {
-      mount.querySelectorAll('.quiz-item').forEach(function (li) {
-        var el = /** @type {HTMLElement} */ (li);
-        var t = before[el.dataset.k || ''];
-        if (t == null) return;
-        var dy = t - el.getBoundingClientRect().top;
-        if (!dy) return;
-        el.style.transition = 'none';
-        el.style.transform = 'translateY(' + dy + 'px)';
+    mount.querySelectorAll('.quiz-item').forEach(function (li) {
+      var el = /** @type {HTMLElement} */ (li);
+      var t = before[el.dataset.k || ''];
+      if (t == null) return;
+      var dy = t - el.getBoundingClientRect().top;
+      if (!dy) return;
+      if (_reduce && _reduce.matches) return void (window.MotionSafety && window.MotionSafety.fade(el));
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + dy + 'px)';
+      requestAnimationFrame(function () {
         requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            el.style.transition = 'transform 200ms cubic-bezier(.2,.7,.2,1)';
-            el.style.transform = '';
-          });
+          el.style.transition = 'transform 200ms cubic-bezier(.2,.7,.2,1)';
+          el.style.transform = '';
         });
       });
-    }
+    });
     S.sig = _sig();
     if (focusSel) {
       var to = /** @type {HTMLElement | null} */ (mount.querySelector(focusSel));

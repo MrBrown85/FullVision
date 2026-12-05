@@ -1612,7 +1612,7 @@ window.ClassResults = (function () {
     if (title) title.focus({ preventScroll: true });
   }
 
-  // The panel slides as the Help panel does, unless Reduce Motion or print says not to.
+  // The panel slides as the Help panel does (it fades in place with Reduce Motion); print says not to.
   function _slides() {
     const ui = /** @type {any} */ (window);
     return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());

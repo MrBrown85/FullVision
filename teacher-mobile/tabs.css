@@ -228,13 +228,6 @@ button.m-tabbar-class {
   width: 24px;
   height: 24px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .m-fab,
-  .m-obs-face-dot {
-    transition: none;
-  }
-}
-
 /* ── Observation Cards ─────────────────────────────────────── */
 /* The desktop card's vocabulary (teacher/observations.css): a solid type
    block in a fixed width so names line up, a meta line, and a faint chevron;
@@ -960,13 +953,6 @@ button.m-tabbar-class {
   margin-top: 8px;
   color: var(--danger, #c62828);
 }
-@media (prefers-reduced-motion: reduce) {
-  .m-bulletin-switch input,
-  .m-bulletin-switch input::after {
-    transition: none;
-  }
-}
-
 /* The Settings sheet from the top bar's ⋯: Done at the right, the account,
    rows in the form-row shape, Sign Out as a filled button. */
 .m-set-sheet {

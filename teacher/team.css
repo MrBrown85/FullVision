@@ -480,11 +480,6 @@
     min-height: 44px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tt-member.is-gliding {
-    transition: none;
-  }
-}
 /* An opened stack takes the row: the Inbox card waits. */
 .dash-inbox-stacks.has-open .tt-ask-card {
   display: none;
