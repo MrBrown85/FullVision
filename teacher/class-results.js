@@ -1489,13 +1489,13 @@ window.ClassResults = (function () {
       var cc = completionCounts(cid, students, a);
       return html + _summaryComplete(cid, a, students, avg, cc) + _completeBody(cid, a, students, byId, cc);
     }
-    if (mode === 'points') {
-      html += _summaryPoints(cid, a, students, avg, st) + _scoreSpread(cid, a, students);
-    } else {
-      html += _summaryLevel(cid, a, students, avg, st) + _resultsGrid(cid, a, students);
-    }
+    html +=
+      mode === 'points'
+        ? _summaryPoints(cid, a, students, avg, st) + _scoreSpread(cid, a, students)
+        : _summaryLevel(cid, a, students, avg, st) + _resultsGrid(cid, a, students);
     return (
       html +
+      ClassResultsQuiz.html(cid, a) +
       _columns(
         [_studentList(cid, a, students, byId), _missingList(cid, st, byId)],
         [_feedbackSection(cid, a, students, byId), _obsSection(cid, a, byId)],
