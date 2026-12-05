@@ -9,17 +9,17 @@ with want(sig, after_md5) as (values
     ('student_submit._session_class(text,uuid)', '1ae94981ff32f804d12079a24bd7b41a'),
     ('student_submit._quiz_window(uuid,uuid)', '10572e581a47d50642bad04d30cc1717'),
     ('student_submit.quiz(text,uuid,uuid,text,boolean)', '0746b4af4f1cadd75b86cc20f49931d3'),
-    ('student_submit.quiz_result(text,uuid,uuid,text)', 'cc857da0800cce5904b570e291db03a4'),
-    ('public.save_quiz(uuid,jsonb,uuid)', '9e33af424986e7cf5c0e058232340412'),
-    ('student_submit._quiz_new_order(uuid)', '956d51ea1a5234c91cb20fd855fecb57'),
+    ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22'),
+    ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4'),
+    ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929'),
     ('fv_private.quiz_json(uuid)', 'dba6b553b4da4593c86be7f712101ea2'),
-    ('student_submit._quiz_questions(uuid,jsonb)', 'c67e15211574aa6dfb3acb9506448aef'),
+    ('student_submit._quiz_questions(uuid,jsonb)', 'c2695cc7d4f7a6f3f595388fdb36eaa0'),
     ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '54ac030fb8bc5a774f70d5a29a6387c3'),
     ('public.mark_quiz_answer(uuid,uuid,numeric,text,uuid)', '820c0e796b988a98e6a4a1f4918c369e'),
     ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f'),
     ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e'),
     ('public.level_quiz_answer(uuid,uuid,integer,uuid)', '2eb83e0132ab87da65451793aad0bae5'),
-    ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '786247cc090c7bcabcbc31c50025a2e4')
+    ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96')
     -- FINGERPRINTS-END
 )
 select 'fingerprint ' || sig as check,

@@ -19,8 +19,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             and items may move, and each answer still names its own.
   student   the student's quiz carries body and passage and never the key or its rules; a passage's questions stay
             together and in order when shuffled; matches and ordering items are shuffled even with Shuffle Choices off,
-            and never start in the teacher's order; a matching and an ordering question added after a try started show
-            the same choices each time, never in the teacher's order, mixed by each try's seed; each new answer shape
+            uniformly, so any can come first; a matching and an ordering question added after a try started show the
+            same choices each time, mixed by each try's seed; each new answer shape
             saves, and each wrong one is bad_answer; text on a number only with a unit or Fractions; a short answer is
             200 characters at most; a new answer clears given_level.
   marking   mark_quiz_answer takes a short answer and a number and still refuses a choice; level_quiz_answer gives and
@@ -29,7 +29,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             matching, an order and a number typed as text, trimmed, and refuses a wrong shape and Text.
   result    a returned view carries body, passage and the accepted answers, and no reply at any stage carries rules.
   released  what the app in teachers' browsers sends still works the same: a save of the four first kinds (list_quiz
-            gives the same, with the new fields null), the student's answers to them, Text points.
+            gives the same, with the new fields null), the student's answers to them, Text points; a question a note names,
+            left out, is archived (2026120505's rule).
   apply     the fingerprint check returns no rows; the pre-check only count rows; each guard stops with the catalog
             unchanged; only what the header names changes; no row changes; a second run changes nothing; the
             post-check; plain ASCII, no backslash, size.
@@ -39,7 +40,7 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
   collations On ICU en-US and on C: pre-check, apply, second run, post-check, a passage kept together, undo, apply
             again; the same md5s and post-check rows under both.
 """
-import json, os, sys
+import hashlib, json, os, sys
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -307,8 +308,8 @@ def scen_student():
     ch = {q['id']: [c['id'] for c in q['choices']] for q in qq if q['choices']}
     m, o_, c_ = qq[2]['id'], qq[3]['id'], qq[6]['id']
     ok('student: matches are shuffled with Shuffle Choices off', len({tuple(o['choices'][m]) for o in orders}) > 1)
-    ok('student: an ordering never starts in the right order', all(o['choices'][o_] != ch[o_] for o in orders))
-    ok('student: matches never start in the teacher\'s order', all(o['choices'][m] != ch[m] for o in orders))
+    ok('student: any match and any ordering item can come first (a uniform shuffle)',
+       all({o['choices'][x][0] for o in orders} == set(ch[x]) for x in (m, o_)), [{o['choices'][x][0] for o in orders} for x in (m, o_)])
     ok('student: an ordering is shuffled', len({tuple(o['choices'][o_]) for o in orders}) > 1)
     ok('student: a choice question keeps the teacher\'s order with Shuffle Choices off', all(o['choices'][c_] == ch[c_] for o in orders))
     r = Q(w, a=a)
@@ -331,6 +332,9 @@ def scen_student():
         ok('student: %s %s' % (label, 'saves' if good else 'is bad_answer'), x['ok'] if good else x.get('error') == 'bad_answer', x)
     saves('a short answer', s, '  Bibliotheque  ', True)
     ok('student: a short answer is trimmed', d.one('select answer #>> \'{}\' from quiz_answer where question_id = :q', q=s['id']) == 'Bibliotheque')
+    saves('a short answer between no-break spaces', s, '\u00a0Bibliotheque\u202f\t', True)
+    ok('student: no-break spaces at either end are trimmed too, as the Quiz Creator trims',
+       d.one('select answer #>> \'{}\' from quiz_answer where question_id = :q', q=s['id']) == 'Bibliotheque')
     saves('a short answer of 200 characters', s, 'x' * 200, True)
     saves('a short answer of 201 characters', s, 'x' * 201, False)
     saves('a list for a short answer', s, ['a'], False)
@@ -372,8 +376,11 @@ def scen_student():
         ok('student: a question added later shows the same choices each time it opens',
            all(views[0][x['id']]['choices'] == views[1][x['id']]['choices'] for x in added))
         seen.append([[c['id'] for c in views[0][x['id']]['choices']] for x in added])
-    ok('student: its matches and items are never in the teacher\'s order, so never the key\'s',
-       all(s[i] != [c['id'] for c in added[i]['choices']] for s in seen for i in (0, 1)), seen)
+    seeds = [d.one('select question_order->>\'seed\' from quiz_attempt where enrollment_id = :e and assessment_id = :a', e=e, a=a)
+             for e in (w.cece, w.dev)]
+    ok('student: its matches and items are in the order of md5(the try\'s seed and each id)',
+       all(seen[k][i] == sorted((c['id'] for c in added[i]['choices']), key=lambda x: hashlib.md5((seeds[k] + x).encode()).hexdigest())
+           for k in (0, 1) for i in (0, 1)), (seeds, seen))
     ok('student: each try mixes them by its own seed', seen[0] != seen[1], seen)
     d.close()
 
@@ -494,6 +501,13 @@ def scen_released():
     SD(w, e=w.dev, a=a)
     t = qr.try_id(d, a, w.dev)
     ok('released: Text points as before', MK(w, t, qq[3]['id'], 2)['answer']['given_points'] == 2)
+    # 2026120505's rule, kept in the whole save_quiz: a note the student was given keeps its question.
+    d.run('delete from quiz_answer where question_id = :q', q=qq[1]['id'])
+    T(d, 'note_quiz_answer(:t, :q, :n, false, null)', t=t, q=qq[1]['id'], n='On the one left blank.')
+    p = as_read(T(d, 'list_quiz(:a)', a=a)); p['questions'] = [x for x in p['questions'] if x['id'] != qq[1]['id']]
+    tsave(w, a, p)
+    ok('released: a question with a note and no answer, left out of the quiz, is archived, not deleted',
+       d.one('select archived_at is not null from quiz_question where id = :q', q=qq[1]['id']) is True)
     d.close()
 
 # == apply ==

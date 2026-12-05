@@ -715,7 +715,11 @@
   font-weight: 500;
 }
 .qz .qz-quiet.qz-ans-add {
+  height: 32px;
   color: var(--text);
+}
+.qz-rule-body .qz-line {
+  min-height: 40px;
 }
 
 /* Foot of the open question */

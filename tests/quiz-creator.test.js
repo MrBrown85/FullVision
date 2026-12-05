@@ -857,6 +857,8 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     click(edit(k).querySelector('[data-qc="spell"][data-v="ignore_spaces"]'));
     type(box(), 'chlorophyll ');
     expect(chip()).toBe('Right');
+    type(box(), '\u00a0chlorophyll\u202f');
+    expect(chip()).toBe('Right');
     click(edit(k).querySelector('[data-qc="others"][data-v="wrong"]'));
     type(box(), 'chlorophyl');
     expect(chip()).toBe('Wrong');

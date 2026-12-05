@@ -14,10 +14,9 @@
 -- list_quiz_tries. Not changed: quiz_result, confirm_quiz, review_quiz_answer, _grade_copy.
 -- Existing rows: none change. Every new column reads null; the kind and choices checks are widened, never narrowed.
 --
--- Order: deploy the student-submit edge function first, then apply this. The app in teachers' browsers sends only the
--- four first kinds, built from named fields, so it saves as before.
--- quiz_result is only relied on (md5 guard). If 2026120505 replaces it first, retake its md5 from 0505's after-state and
--- rerun the harness's result scenario on top before applying this.
+-- Order: 2026120505 first (save_quiz and quiz_result as it leaves them; save_quiz keeps its note rule), then deploy
+-- the student-submit edge function, then apply this. The app in teachers' browsers sends only the four first kinds,
+-- built from named fields, so it saves as before.
 --
 -- Guards: PostgreSQL 17; the running role owns the quiz tables and functions; every function relied on, replaced or
 -- patched is the one tested, or as this file leaves it; the new names are missing or this file's; the tables have
@@ -57,7 +56,7 @@ begin
             ('student_submit._session_class(text,uuid)', '1ae94981ff32f804d12079a24bd7b41a'),
             ('student_submit._quiz_window(uuid,uuid)', '10572e581a47d50642bad04d30cc1717'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '0746b4af4f1cadd75b86cc20f49931d3'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'cc857da0800cce5904b570e291db03a4')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -70,10 +69,10 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('public.save_quiz(uuid,jsonb,uuid)', 'b171e71680cf637a0a3631dea8af73e7', '9e33af424986e7cf5c0e058232340412'),
-            ('student_submit._quiz_new_order(uuid)', '60094583822902bdafa8b0623942e9ef', '956d51ea1a5234c91cb20fd855fecb57'),
+            ('public.save_quiz(uuid,jsonb,uuid)', '412d387d0faec274502ac7100ef9180e', '120f34d32d38203d2259d8df0078afe4'),
+            ('student_submit._quiz_new_order(uuid)', '60094583822902bdafa8b0623942e9ef', '8303f7bac78e3026473a56e7e9de7929'),
             ('fv_private.quiz_json(uuid)', '1c8599062880527b4a8ad9abd4bb7b2b', 'dba6b553b4da4593c86be7f712101ea2'),
-            ('student_submit._quiz_questions(uuid,jsonb)', '774274b707ad660b1d3f2d023edf13be', 'c67e15211574aa6dfb3acb9506448aef'),
+            ('student_submit._quiz_questions(uuid,jsonb)', '774274b707ad660b1d3f2d023edf13be', 'c2695cc7d4f7a6f3f595388fdb36eaa0'),
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '106de8942ce40ccc9d51c35d2e4e328a', '54ac030fb8bc5a774f70d5a29a6387c3'),
             ('public.mark_quiz_answer(uuid,uuid,numeric,text,uuid)', '1222e55ae9915bc81c6194abb8b9050e', '820c0e796b988a98e6a4a1f4918c369e'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', '53bb673558885d4e7ac2208637275e97', 'a8480533e9755f21fcfd3c099206d16f'),
@@ -91,7 +90,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN new
             ('public.level_quiz_answer(uuid,uuid,integer,uuid)', '2eb83e0132ab87da65451793aad0bae5'),
-            ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '786247cc090c7bcabcbc31c50025a2e4')
+            ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -507,7 +506,7 @@ begin
                 else
                     _ans := _k->'answer';
                 end if;
-            -- Ordering: the items are kept in the right order, so a try's starting order can be kept from it.
+            -- Ordering: the items are saved in the right order, which is the key.
             elsif _q->>'kind' = 'order' then
                 if _k->'answer' is distinct from (select jsonb_agg(c->'id' order by o) from jsonb_array_elements(_choices) with ordinality x(c, o)) then
                     _bad := 'its right order (its items'' ids, in the order the items are listed)';
@@ -560,10 +559,12 @@ begin
         _keep := _keep || _id;
     end loop;
 
-    -- Left out: archived when an answer names it, else deleted with its key.
+    -- Left out: archived when an answer or a note names it (2026120505: a note the student was given stays in
+    -- their grade's copy), else deleted with its key.
     update quiz_question q set archived_at = now(), position = null, updated_at = now()
      where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
-       and exists (select 1 from quiz_answer a where a.question_id = q.id);
+       and (exists (select 1 from quiz_answer a where a.question_id = q.id)
+            or exists (select 1 from quiz_review v where v.question_id = q.id and v.note is not null));
     delete from quiz_question q where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep);
     delete from quiz_passage p where p.assessment_id = p_assessment_id
        and not exists (select 1 from jsonb_array_elements(_passages) e where e->>'id' = p.id::text);
@@ -582,10 +583,10 @@ create or replace function student_submit._quiz_new_order(p_assessment_id uuid)
 AS $function$
     -- Every active question, shuffled when the quiz says so, else in position order, a passage's questions together
     -- in their order; each choice question's choices, shuffled when the quiz says so, else in the teacher's order. A
-    -- matching question's matches and an ordering question's items are always shuffled and never start in the
-    -- teacher's order (there the matches may line up with their items, and the items are the right order).
-    -- seed orders what a question added later brings (_quiz_questions). Made once, when a try starts. random() is drawn
-    -- in the innermost select: a window function would draw it again for every row it reads.
+    -- matching question's matches and an ordering question's items are always shuffled (in the teacher's order the
+    -- matches may line up with their items, and the items are the right order). seed mixes what a question added
+    -- later brings (_quiz_questions). Made once, when a try starts. random() is drawn in the innermost select: a window
+    -- function would draw it again for every row it reads.
     select jsonb_build_object(
         'seed', gen_random_uuid(),
         'questions', coalesce((select jsonb_agg(x.id order by x.r, x.first, x.position, x.id)
@@ -593,13 +594,10 @@ AS $function$
                                          from (select y.*, case when z.shuffle_questions then random() end as r
                                                  from quiz_question y where y.assessment_id = z.assessment_id and y.archived_at is null) y
                                        window u as (partition by coalesce(y.passage_id, y.id))) x), '[]'::jsonb),
-        'choices', coalesce((select jsonb_object_agg(x.id::text, case when x.kind in ('match', 'order') and s.mixed = s.given then s.back else s.mixed end)
+        'choices', coalesce((select jsonb_object_agg(x.id::text,
+                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t)
+                                           from jsonb_array_elements(x.choices) with ordinality c(e, t)))
                                from quiz_question x
-                               cross join lateral (
-                                   select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t) as mixed,
-                                          jsonb_agg(e->'id' order by t) as given,
-                                          jsonb_agg(e->'id' order by t desc) as back
-                                     from jsonb_array_elements(x.choices) with ordinality c(e, t)) s
                               where x.assessment_id = z.assessment_id and x.archived_at is null
                                 and x.kind in ('choice', 'match', 'order')), '{}'::jsonb))
       from quiz z where z.assessment_id = p_assessment_id;
@@ -662,10 +660,11 @@ create or replace function fv_private.quiz_answer_of(p_kind text, p_choices json
 AS $function$
     -- A student's answer to a short answer, fill in the blanks, matching or ordering question, or to a number with a
     -- unit or Fractions typed as text, as it is kept; null when it is not of the question's shape. Text is trimmed of
-    -- white space at either end (ASCII's). quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
+    -- ASCII white space and the no-break spaces (160, 8239) a French keyboard puts before punctuation, as the Quiz
+    -- Creator's Test an Answer trims. quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
     select case
         when p_kind in ('short', 'number') then
-            (select to_jsonb(s) from regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g') s
+            (select to_jsonb(s) from btrim(p_answer #>> '{}', w.edges) s
               where jsonb_typeof(p_answer) = 'string' and (p_kind = 'short' or p_body ? 'unit' or p_body ? 'fractions')
                 and char_length(s) between 1 and (case when p_kind = 'short' then 200 else 100 end))
         -- Each blank's id to its text, a blank left empty left out; each item's id to its match's id, one left out
@@ -673,7 +672,7 @@ AS $function$
         when p_kind in ('blanks', 'match') and jsonb_typeof(p_answer) = 'object' then
             (select jsonb_object_agg(r.key, r.v) filter (where r.v <> '""'::jsonb)
                from (select e.key, case when p_kind = 'match' then e.value
-                                        else to_jsonb(regexp_replace((e.value #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g')) end as v,
+                                        else to_jsonb(btrim(e.value #>> '{}', w.edges)) end as v,
                             exists (select 1 from jsonb_array_elements(case when p_kind = 'match' then p_body->'items' else p_body->'parts' end) x
                                      where x->>'id' = e.key)
                             and case when p_kind = 'match' then exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = e.value)
@@ -686,7 +685,8 @@ AS $function$
                       and not exists (select 1 from jsonb_array_elements(p_answer) r
                                        where not exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = r))
                       and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then p_answer end
-    end;
+    end
+      from (select chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239) as edges) w;
 $function$;
 revoke all on function fv_private.quiz_answer_of(text, jsonb, jsonb, jsonb) from public, anon, authenticated, service_role;
 
@@ -717,23 +717,12 @@ declare
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),$a$, '1'],
     array['student_submit._quiz_questions(uuid,jsonb)',
-          $a$               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
-                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last, t)
-                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))$a$,
-          $a$               -- 2026120506: a matching or ordering question's choices the try's order does not name (it came
-               -- later) are mixed by the try's seed and never shown in the teacher's order, which for an ordering is
-               -- its right order (save_quiz keeps the items in it).
-               'choices', (select case when k.kind in ('match', 'order') and s.ids = s.given then s.back else s.mixed end
-                             from (select jsonb_agg(m.v order by m.n nulls last, m.h, m.t) as mixed,
-                                          jsonb_agg(m.v order by m.n desc nulls first, m.h desc, m.t desc) as back,
-                                          jsonb_agg(m.v->'id' order by m.n nulls last, m.h, m.t) as ids, jsonb_agg(m.v->'id' order by m.t) as given
-                                     from (select jsonb_build_object('id', e->'id', 'text', e->'text') as v, t,
-                                                  (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                   with ordinality o(id, n) where o.id = (e->>'id') collate "C") as n,
-                                                  case when k.kind in ('match', 'order')
-                                                       then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end as h
-                                             from jsonb_array_elements(k.choices) with ordinality c(e, t)) m) s))$a$, '1'],
+          $a$with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last, t)$a$,
+          $a$with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last,
+                                                     -- 2026120506: the matches or items of a question added after
+                                                     -- the try started, mixed by its seed.
+                                                     case when k.kind in ('match', 'order')
+                                                          then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end, t)$a$, '1'],
     array['student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)',
           $a$        elsif _q.kind = 'number' then
             if jsonb_typeof(p_answer) = 'number' then$a$,
@@ -806,16 +795,16 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('public.save_quiz(uuid,jsonb,uuid)', '9e33af424986e7cf5c0e058232340412'),
-            ('student_submit._quiz_new_order(uuid)', '956d51ea1a5234c91cb20fd855fecb57'),
+            ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4'),
+            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929'),
             ('fv_private.quiz_json(uuid)', 'dba6b553b4da4593c86be7f712101ea2'),
-            ('student_submit._quiz_questions(uuid,jsonb)', 'c67e15211574aa6dfb3acb9506448aef'),
+            ('student_submit._quiz_questions(uuid,jsonb)', 'c2695cc7d4f7a6f3f595388fdb36eaa0'),
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '54ac030fb8bc5a774f70d5a29a6387c3'),
             ('public.mark_quiz_answer(uuid,uuid,numeric,text,uuid)', '820c0e796b988a98e6a4a1f4918c369e'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e'),
             ('public.level_quiz_answer(uuid,uuid,integer,uuid)', '2eb83e0132ab87da65451793aad0bae5'),
-            ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '786247cc090c7bcabcbc31c50025a2e4')
+            ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

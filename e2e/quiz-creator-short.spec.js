@@ -47,6 +47,12 @@ test.describe('the Quiz Creator’s Short Answer', () => {
     await expect(open.locator('.qz-rule-val')).toHaveText('Ignores Capitals and Extra Spaces');
     await open.locator('[data-qc="spelling"]').click();
     await expect(open.locator('[data-qc="spell"]')).toHaveCount(3);
+    // The board's sizes: a Spelling switch row is 40px, Add Accepted Answer 32px.
+    const heights = await page.evaluate(() => [
+      ...Array.from(document.querySelectorAll('.qz-rule-body .qz-line'), el => el.getBoundingClientRect().height),
+      document.querySelector('.qz-ans-add').getBoundingClientRect().height,
+    ]);
+    expect(heights).toEqual([40, 40, 40, 32]);
     await open.locator('.qz-test').fill('Chlorophyl');
     await expect(open.locator('.qz-try-result')).toHaveText('Right');
     await open.locator('.qz-test').fill('chloroplast');

@@ -564,10 +564,11 @@ CREATE OR REPLACE FUNCTION fv_private.quiz_answer_of(p_kind text, p_choices json
 AS $function$
     -- A student's answer to a short answer, fill in the blanks, matching or ordering question, or to a number with a
     -- unit or Fractions typed as text, as it is kept; null when it is not of the question's shape. Text is trimmed of
-    -- white space at either end (ASCII's). quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
+    -- ASCII white space and the no-break spaces (160, 8239) a French keyboard puts before punctuation, as the Quiz
+    -- Creator's Test an Answer trims. quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
     select case
         when p_kind in ('short', 'number') then
-            (select to_jsonb(s) from regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g') s
+            (select to_jsonb(s) from btrim(p_answer #>> '{}', w.edges) s
               where jsonb_typeof(p_answer) = 'string' and (p_kind = 'short' or p_body ? 'unit' or p_body ? 'fractions')
                 and char_length(s) between 1 and (case when p_kind = 'short' then 200 else 100 end))
         -- Each blank's id to its text, a blank left empty left out; each item's id to its match's id, one left out
@@ -575,7 +576,7 @@ AS $function$
         when p_kind in ('blanks', 'match') and jsonb_typeof(p_answer) = 'object' then
             (select jsonb_object_agg(r.key, r.v) filter (where r.v <> '""'::jsonb)
                from (select e.key, case when p_kind = 'match' then e.value
-                                        else to_jsonb(regexp_replace((e.value #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g')) end as v,
+                                        else to_jsonb(btrim(e.value #>> '{}', w.edges)) end as v,
                             exists (select 1 from jsonb_array_elements(case when p_kind = 'match' then p_body->'items' else p_body->'parts' end) x
                                      where x->>'id' = e.key)
                             and case when p_kind = 'match' then exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = e.value)
@@ -588,7 +589,8 @@ AS $function$
                       and not exists (select 1 from jsonb_array_elements(p_answer) r
                                        where not exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = r))
                       and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then p_answer end
-    end;
+    end
+      from (select chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239) as edges) w;
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.quiz_json(p_assessment_id uuid)
@@ -1366,7 +1368,13 @@ AS $function$
     || coalesce((select jsonb_build_object('out_of', s.out_of)
                    from score s join assessment a on a.id = s.assessment_id and a.score_mode = 'points'
                   where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
-                    and s.value is not null and s.out_of > 0), '{}'::jsonb);
+                    and s.value is not null and s.out_of > 0), '{}'::jsonb)
+    -- 2026120505: a quiz's confirmed try, its marking and its For the Student notes: what the student is shown.
+    || coalesce((select jsonb_build_object('quiz', jsonb_build_object('try', t.id, 'marked', t.marked, 'notes',
+                        coalesce((select jsonb_object_agg(v.question_id::text, v.note) from quiz_review v
+                                   where v.attempt_id = t.id and v.note is not null and not v.note_only_me), '{}'::jsonb)))
+                   from quiz_attempt t
+                  where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment_id and t.marked is not null), '{}'::jsonb);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_copy_entry(p_value integer, p_modifier integer, p_comment text, p_beyond text, p_criterion boolean, p_own text DEFAULT NULL::text)
@@ -1481,7 +1489,9 @@ AS $function$
         (select coalesce(jsonb_agg(coalesce(p_check_map->>x, x)), '[]'::jsonb)
            from jsonb_array_elements_text(coalesce(p_copy->'checks', '[]'::jsonb)) x))
         -- 2026120504: the own total stays.
-        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end end;
+        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end
+        -- 2026120505: and the quiz.
+        || case when p_copy ? 'quiz' then jsonb_build_object('quiz', p_copy->'quiz') else '{}'::jsonb end end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_return_apply(p_enrollment_id uuid, p_assessment_id uuid, p_before jsonb, _now jsonb)
@@ -5118,6 +5128,8 @@ begin
     perform 1 from assessment where id = p_assessment_id for key share;
     perform 1 from quiz where assessment_id = p_assessment_id for key share;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- The shape, all of it, before anything is written. Writes no score.
     if jsonb_typeof(p_marks) is distinct from 'array' or jsonb_array_length(p_marks) not between 1 and 200 then
         _bad := 'Marks must be a list of 1 to 200 tries.';
@@ -5185,6 +5197,10 @@ begin
         update quiz_attempt set marked = _m, marked_at = case when _m is null then null else now() end
          where id = _t.id returning * into _t;
         _done := _done || jsonb_build_object('attempt_id', _t.id, 'enrollment_id', _t.enrollment_id, 'try', _t.try, 'marked_at', _t.marked_at);
+    end loop;
+    -- 2026120505: what each student is shown of the quiz is in their grade's copy.
+    for _e in select distinct t.enrollment_id from quiz_attempt t where t.id = any(_ids) order by 1 loop
+        perform _grade_return_settle(_e, p_assessment_id);
     end loop;
     perform fv_idem_store(p_idempotency_key, 'confirm_quiz', jsonb_build_object('confirmed', _done));
     return jsonb_build_object('confirmed', _done);
@@ -10785,13 +10801,15 @@ begin
     if _cached is not null then
         return _cached;
     end if;
-    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+    select t.assessment_id, t.sent_at, t.enrollment_id, e.course_id into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
      where t.id = p_attempt_id and e.withdrawn_at is null;
     if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
     perform 1 from assessment where id = _t.assessment_id for key share;
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first(_t.course_id);
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
@@ -10813,6 +10831,8 @@ begin
         on conflict (attempt_id, question_id) do update set note = excluded.note, note_only_me = excluded.note_only_me, updated_at = now()
         returning * into _r;
     end if;
+    -- 2026120505: a For the Student note is in the grade's copy.
+    perform _grade_return_settle(_t.enrollment_id, _t.assessment_id);
     _out := jsonb_build_object('review', case when _r.attempt_id is null then null else jsonb_build_object(
                 'attempt_id', _r.attempt_id, 'question_id', _r.question_id, 'reason', _r.reason, 'points', _r.points,
                 'note', _r.note, 'note_only_me', _r.note_only_me, 'updated_at', _r.updated_at) end);
@@ -12493,7 +12513,7 @@ begin
                 else
                     _ans := _k->'answer';
                 end if;
-            -- Ordering: the items are kept in the right order, so a try's starting order can be kept from it.
+            -- Ordering: the items are saved in the right order, which is the key.
             elsif _q->>'kind' = 'order' then
                 if _k->'answer' is distinct from (select jsonb_agg(c->'id' order by o) from jsonb_array_elements(_choices) with ordinality x(c, o)) then
                     _bad := 'its right order (its items'' ids, in the order the items are listed)';
@@ -12546,10 +12566,12 @@ begin
         _keep := _keep || _id;
     end loop;
 
-    -- Left out: archived when an answer names it, else deleted with its key.
+    -- Left out: archived when an answer or a note names it (2026120505: a note the student was given stays in
+    -- their grade's copy), else deleted with its key.
     update quiz_question q set archived_at = now(), position = null, updated_at = now()
      where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
-       and exists (select 1 from quiz_answer a where a.question_id = q.id);
+       and (exists (select 1 from quiz_answer a where a.question_id = q.id)
+            or exists (select 1 from quiz_review v where v.question_id = q.id and v.note is not null));
     delete from quiz_question q where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep);
     delete from quiz_passage p where p.assessment_id = p_assessment_id
        and not exists (select 1 from jsonb_array_elements(_passages) e where e->>'id' = p.id::text);
@@ -15980,10 +16002,10 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_new_order(p_assessment_id uuid)
 AS $function$
     -- Every active question, shuffled when the quiz says so, else in position order, a passage's questions together
     -- in their order; each choice question's choices, shuffled when the quiz says so, else in the teacher's order. A
-    -- matching question's matches and an ordering question's items are always shuffled and never start in the
-    -- teacher's order (there the matches may line up with their items, and the items are the right order).
-    -- seed orders what a question added later brings (_quiz_questions). Made once, when a try starts. random() is drawn
-    -- in the innermost select: a window function would draw it again for every row it reads.
+    -- matching question's matches and an ordering question's items are always shuffled (in the teacher's order the
+    -- matches may line up with their items, and the items are the right order). seed mixes what a question added
+    -- later brings (_quiz_questions). Made once, when a try starts. random() is drawn in the innermost select: a window
+    -- function would draw it again for every row it reads.
     select jsonb_build_object(
         'seed', gen_random_uuid(),
         'questions', coalesce((select jsonb_agg(x.id order by x.r, x.first, x.position, x.id)
@@ -15991,13 +16013,10 @@ AS $function$
                                          from (select y.*, case when z.shuffle_questions then random() end as r
                                                  from quiz_question y where y.assessment_id = z.assessment_id and y.archived_at is null) y
                                        window u as (partition by coalesce(y.passage_id, y.id))) x), '[]'::jsonb),
-        'choices', coalesce((select jsonb_object_agg(x.id::text, case when x.kind in ('match', 'order') and s.mixed = s.given then s.back else s.mixed end)
+        'choices', coalesce((select jsonb_object_agg(x.id::text,
+                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t)
+                                           from jsonb_array_elements(x.choices) with ordinality c(e, t)))
                                from quiz_question x
-                               cross join lateral (
-                                   select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t) as mixed,
-                                          jsonb_agg(e->'id' order by t) as given,
-                                          jsonb_agg(e->'id' order by t desc) as back
-                                     from jsonb_array_elements(x.choices) with ordinality c(e, t)) s
                               where x.assessment_id = z.assessment_id and x.archived_at is null
                                 and x.kind in ('choice', 'match', 'order')), '{}'::jsonb))
       from quiz z where z.assessment_id = p_assessment_id;
@@ -16023,19 +16042,14 @@ AS $function$
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
-               -- 2026120506: a matching or ordering question's choices the try's order does not name (it came
-               -- later) are mixed by the try's seed and never shown in the teacher's order, which for an ordering is
-               -- its right order (save_quiz keeps the items in it).
-               'choices', (select case when k.kind in ('match', 'order') and s.ids = s.given then s.back else s.mixed end
-                             from (select jsonb_agg(m.v order by m.n nulls last, m.h, m.t) as mixed,
-                                          jsonb_agg(m.v order by m.n desc nulls first, m.h desc, m.t desc) as back,
-                                          jsonb_agg(m.v->'id' order by m.n nulls last, m.h, m.t) as ids, jsonb_agg(m.v->'id' order by m.t) as given
-                                     from (select jsonb_build_object('id', e->'id', 'text', e->'text') as v, t,
-                                                  (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                   with ordinality o(id, n) where o.id = (e->>'id') collate "C") as n,
-                                                  case when k.kind in ('match', 'order')
-                                                       then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end as h
-                                             from jsonb_array_elements(k.choices) with ordinality c(e, t)) m) s))
+               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
+                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last,
+                                                     -- 2026120506: the matches or items of a question added after
+                                                     -- the try started, mixed by its seed.
+                                                     case when k.kind in ('match', 'order')
+                                                          then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end, t)
+                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
@@ -18627,7 +18641,7 @@ declare
     _z     quiz%rowtype;
     _t     quiz_attempt%rowtype;
     _at    timestamptz;
-    _draft boolean;
+    _q     jsonb;
     _left  int;
 begin
     if _s ? 'error' then
@@ -18639,11 +18653,13 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     select * into _z from quiz z where z.assessment_id = p_assessment_id;
-    select g.returned_at, g.is_draft into _at, _draft
+    -- 2026120505: the confirmed try, its marking and its notes as the grade's copy holds them: the returned copy
+    -- while a draft waits, else the grade as it is (as _returned_grade reads the grade).
+    select g.returned_at, (case when g.is_draft then g.returned_copy else public._grade_copy(p_enrollment_id, p_assessment_id) end)->'quiz'
+      into _at, _q
       from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id;
-    -- The one confirmed try (quiz_attempt_one_marked_idx).
-    select * into _t from quiz_attempt t
-     where t.assessment_id = p_assessment_id and t.enrollment_id = p_enrollment_id and t.marked is not null;
+    select * into _t from quiz_attempt t where t.id = (_q->>'try')::uuid;
+    _t.marked := _q->'marked';
     _left := case when _z.tries = 0 then null
                   else greatest(_z.tries - (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
                                               and t.enrollment_id = p_enrollment_id and t.reopened_at is null), 0)::int end;
@@ -18658,9 +18674,8 @@ begin
                              and t.enrollment_id = p_enrollment_id and t.sent_at is null
                              and (t.reopened_at is not null or (_w->>'open')::boolean))
            and (not (_w->>'open')::boolean or _left = 0)
-           -- 3. One try confirmed, and returned since: by the time where saves wait for Return, else no draft waiting.
-           and _t.id is not null
-           and case when public._grade_return_holds(p_enrollment_id) then _t.marked_at <= _at else not _draft end,
+           -- 3. A confirmed try in that copy.
+           and _t.id is not null,
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
@@ -18676,11 +18691,7 @@ begin
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
-                          || jsonb_build_object('note', (select v.note from quiz_review v
-                                                          where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                                                            and not v.note_only_me
-                                                            -- 2026120503: where grades wait for Return, a note waits too.
-                                                            and (v.updated_at <= _at or not public._grade_return_holds(p_enrollment_id))))
+                          || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
