@@ -31,7 +31,7 @@ test('switch off: the quiz is not in the Inbox and adds nothing to To Grade', as
 
 for (const font of FONTS) {
   test(
-    'switch on, ' + font + ' font: a quiz stack counts, says what to assess and opens the results',
+    'switch on, ' + font + ' font: a quiz stack counts, says what to assess and opens it in its card',
     async ({ page }) => {
       await open(page, true);
       await useFont(page, font);
@@ -60,9 +60,8 @@ for (const font of FONTS) {
       if (process.env.FV_SHOTS)
         await page.locator('#dash-inbox').screenshot({ path: process.env.FV_SHOTS + '/quiz-stack-' + font + '.png' });
       await stack.click();
-      await expect(page.locator('.quiz-results-overlay')).toBeVisible();
-      await expect(page.locator('#quiz-results-title')).toHaveText('Plant Growth Quick Check');
-      await page.keyboard.press('Escape');
+      await expect(page).toHaveURL(/\/assignments/);
+      await expect(page.locator('#ac-' + AID + ' .quiz-grade')).toBeVisible();
       await expect(page.locator('.quiz-results-overlay')).toHaveCount(0);
     },
   );
