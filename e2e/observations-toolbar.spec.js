@@ -681,12 +681,12 @@ test.describe('point to preview', () => {
     await expect.poll(() => opacity(page, open)).toBe(1);
   });
 
-  test('with reduced motion the dim is not eased', async ({ page }) => {
+  test('with reduced motion the dim is still eased (opacity is not movement)', async ({ page }) => {
     await openDemo(page);
     const t = await page
       .locator('#obs-feed .obs-card')
       .first()
       .evaluate(el => getComputedStyle(el).transitionProperty);
-    expect(t).not.toContain('opacity');
+    expect(t).toContain('opacity');
   });
 });

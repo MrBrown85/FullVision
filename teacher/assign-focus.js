@@ -173,11 +173,7 @@
       sc.scrollTop = 0;
       // The next student comes in with a short fade. A script-driven fade
       // leaves no class or attribute behind in the page's markup.
-      if (
-        sc.animate &&
-        /** @type {any} */ (window).matchMedia &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ) {
+      if (sc.animate) {
         sc.animate([{ opacity: 0.45 }, { opacity: 1 }], { duration: 150, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
       }
     }
