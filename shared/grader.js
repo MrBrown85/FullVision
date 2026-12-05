@@ -741,10 +741,10 @@ window.Grader = (function () {
     if (revision === 'revised') return 'tograde';
     if (revision === 'grading') return 'toreturn';
     var state = GradeState.stateOf(cid, sid, aid);
-    if (state === GradeState.RETURNED) return 'returned';
-    // A quiz is To Grade while an answer waits, even over a draft grade (shared/grader-quiz.js, G6).
+    // A quiz is To Grade while an answer waits, even over a draft or returned grade (shared/grader-quiz.js, G6).
     const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
     if (quiz && quiz.waiting[sid]) return 'tograde';
+    if (state === GradeState.RETURNED) return 'returned';
     if (state === GradeState.DRAFT) return 'toreturn';
     if (quiz) return null;
     if (!workOn(cid, _piece(cid, aid))) return null;
