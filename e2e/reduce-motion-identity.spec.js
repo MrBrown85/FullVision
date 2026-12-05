@@ -73,11 +73,44 @@ const sampleAnimations = () => {
       const tm = a.effect.getComputedTiming();
       const el = a.effect.target;
       const d = Number(tm.duration) || 0;
-      const looks = [0, 0.25, 0.5, 0.75, 0.99].map(f => {
+      const frames = [0, 0.25, 0.5, 0.75, 0.99].map(f => {
         a.currentTime = (tm.delay || 0) + d * f;
         const s = getComputedStyle(el);
-        return props.map(p => s[p]).join(',');
+        return props.map(p => s[p]);
       });
+      // A length depends on the fonts (a label is wider on CI's Linux than on a Mac), so a length or a matrix's
+      // translation is kept as how far along its own move it is (0 to 1), or "=" when it doesn't move. Opacity,
+      // scale, colours and timing are kept exactly.
+      const nums = v => {
+        const out = [];
+        const isMatrix = /^matrix/.test(v);
+        let i = 0;
+        v.replace(/-?\d*\.?\d+(px)?/g, (m, px) => {
+          out.push({ n: parseFloat(m), len: !!px || (isMatrix && (i === 4 || i === 5)) });
+          i++;
+          return m;
+        });
+        return out;
+      };
+      const looks = frames.map(vals =>
+        vals
+          .map((v, j) => {
+            const a0 = nums(frames[0][j]);
+            const aN = nums(frames[frames.length - 1][j]);
+            const toks = nums(v);
+            let i = 0;
+            return v.replace(/-?\d*\.?\d+(px)?/g, m => {
+              const tok = toks[i];
+              const from = a0[i];
+              const to = aN[i];
+              i++;
+              if (!tok.len || !from || !to) return m;
+              const span = to.n - from.n;
+              return Math.abs(span) < 0.01 ? '=' : String(Math.round(((tok.n - from.n) / span) * 1000) / 1000);
+            });
+          })
+          .join(','),
+      );
       return {
         target: lab(el),
         name: a.animationName || a.transitionProperty || '',
