@@ -395,7 +395,7 @@
       var lv = Math.max(1, Math.min(4, cell.level));
       return { text: PROF_LABELS[lv] + ' (' + cell.text + ')', tone: 'l' + lv };
     }
-    if (cell.kind === 'points') return { text: cell.text + ' of ' + (a.maxPoints || 100), tone: 'ink' };
+    if (cell.kind === 'points') return { text: cell.text + ' of ' + (cell.outOf || a.maxPoints || 100), tone: 'ink' };
     return { text: 'Not Graded', tone: 'muted' };
   }
 

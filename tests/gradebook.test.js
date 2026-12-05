@@ -647,7 +647,8 @@ describe('gradebook-status-range-average', () => {
     it('warns only above the extra-credit cap', () => {
       // The Scores view reads the flag from assessmentCellValue (calc.js).
       const calc = readFileSync(resolve(root, 'shared/calc.js'), 'utf-8');
-      expect(calc).toContain('isScoreOutOfRange(a, val)');
+      // With the student's own total, when they have one (2026120502).
+      expect(calc).toContain('isScoreOutOfRange(a, val, out.outOf)');
       expect(src).toContain('cell.outOfRange');
       expect(src).not.toContain('if (val > maxVal)');
     });

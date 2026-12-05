@@ -64,7 +64,7 @@
       return { text: cell.mark === 'complete' ? 'Complete' : 'Incomplete', tone: cell.mark === 'complete' ? '3' : '1' };
     if (cell.kind === 'points')
       return {
-        text: formatPoints(cell.value) + ' / ' + formatPoints(a.maxPoints || 100),
+        text: formatPoints(cell.value) + ' / ' + formatPoints(cell.outOf || a.maxPoints || 100),
         tone: String(cell.level || 0),
       };
     if (cell.kind === 'level' || (cell.kind === 'dibels' && cell.text !== '—'))

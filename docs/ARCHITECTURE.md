@@ -185,6 +185,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
 - `shared/data-scoring.js` (points-mode helpers, assignment statuses (excused, not submitted) and group grading)
+- `shared/score-own-total.js` (a points score's own total, `score.out_of`: a student's score out of their own smaller total when a quiz question does not count for them; the data layer's and the grader's helpers for it)
 - `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
@@ -235,6 +236,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
 - `shared/calc.js`
+- `shared/calc-quiz.js` (a quiz's suggestions, `quizSuggestions`: the quiz grade math, beside calc.js)
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
 - `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
@@ -242,7 +244,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
-The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`;
+The phone loads the same list with these differences: it leaves out `shared/link-nav.js`, `shared/reporting-term-presets.js` and `shared/calc-quiz.js`;
 it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list;
 and it adds `shared/sign-in.js` right after `shared/supabase.js`.
 It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).

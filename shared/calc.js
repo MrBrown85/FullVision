@@ -9,6 +9,7 @@
  * @property {string} tagId - Learning tag ID
  * @property {string} assessmentId - Assessment ID
  * @property {number} [rawPoints] - Original points if converted from points mode
+ * @property {number | null} [outOf] - A points score's own total for this student (a question that doesn't count for them), or none: the piece's total
  */
 
 /**
@@ -716,6 +717,32 @@ function _pieceScoreEntry(cid, sid, piece, holds) {
   return best;
 }
 
+/* A student's own total on a points piece (Colin, Dec 5: "that student,
+   yes, has a different total than the rest of the class"): the total their
+   score is out of when a question doesn't count for them, or null when it
+   is the piece's. Only a points piece (not Complete/Incomplete) with a
+   score entered has one. */
+function pointsOwnTotal(cid, sid, assessment) {
+  if (!assessment || !isPointsScored(assessment) || isCompletionScored(assessment)) return null;
+  var entry = _pieceScoreEntry(cid, sid, assessment, _holdsPoints);
+  return _ownOutOf(entry);
+}
+
+// An entry's own total, when it is a number above 0; null otherwise.
+function _ownOutOf(entry) {
+  var n = entry && entry.outOf != null && entry.outOf !== '' ? Number(entry.outOf) : NaN;
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+/* The total a student's points score is out of: their own total when they
+   have one, else the piece's (COMPLETE_MAX_POINTS for Complete/Incomplete).
+   0 when the piece has no total. */
+function pointsPossibleFor(cid, sid, assessment) {
+  if (!assessment) return 0;
+  if (isCompletionScored(assessment)) return COMPLETE_MAX_POINTS;
+  return pointsOwnTotal(cid, sid, assessment) || Number(assessment.maxPoints) || 0;
+}
+
 /** Convert a raw point score to a proficiency level using percentage boundaries.
  * @param {number} rawScore - Raw points earned
  * @param {number} maxPoints - Maximum possible points
@@ -737,177 +764,6 @@ function pointsToProf(rawScore, maxPoints, scale) {
   return 1;
 }
 
-/* A quiz's sums, on paper, and a question's points as a number. */
-/** @param {any[]} l @param {(x: any) => number} f */
-const _quizSum = (l, f) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
-/** @param {any} q */
-const _quizWorth = q => Number(q.points) || 0;
-
-/** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper; or
-   one of the key's accepted answers (2026120501), that answer exactly.
-   @param {any} q @param {any} ans @param {any} k */
-function _quizRightAnswer(q, ans, k) {
-  const sorted = (/** @type {any} */ x) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
-  const same = (/** @type {any} */ want, /** @type {number} */ within) => {
-    if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
-    if (q.kind === 'true_false') return typeof ans === 'boolean' && ans === want;
-    if (q.kind !== 'number' || typeof ans !== 'number' || typeof want !== 'number') return false;
-    return _onPaper(Math.abs(ans - want)) <= _onPaper(within);
-  };
-  const accepted = /** @type {any[]} */ (Array.isArray(k.accepted) ? k.accepted : []);
-  return same(k.answer, Number(k.tolerance) || 0) || accepted.some(x => same(x, 0));
-}
-
-/** One answer's mark, { earned, result }. The first that applies (the Quiz Answers Board, Overrides; G2 of
-   docs/plans/quiz-board-build-plan.md): the question Dropped for everyone, or Doesn't Count for this student
-   (result out: earns 0 and is out of the student's possible); Change Points for this student, or Count As Right
-   (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
-   Points for This Answer (the answer's group); on any other kind Points for This Answer, then the key and its
-   accepted answers. No answer earns 0, and a Text answer with no points waits. Points never go above what the
-   question is worth now.
-   @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
-function _quizMarkAnswer(q, a, v, k) {
-  const worth = _quizWorth(q);
-  const r = (/** @type {number} */ earned, /** @type {string} */ result) => ({ earned, result });
-  const given = (/** @type {any} */ p) => {
-    const e = Math.min(Number(p), worth);
-    return r(e, e >= worth ? 'right' : e > 0 ? 'partly' : 'wrong');
-  };
-  const why = v ? v.reason : null;
-  if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
-  if (why === 'changed' && v.points != null) return given(v.points);
-  if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
-  if (q.kind === 'text' && a && a.given_points != null) return given(a.given_points);
-  if (why === 'answer' && v.points != null) return given(v.points);
-  if (!a) return r(0, 'wrong');
-  if (q.kind === 'text') return r(0, 'waiting');
-  return _quizRightAnswer(q, a.answer, k) ? r(worth, 'right') : r(0, 'wrong');
-}
-
-/** An answer left blank: none, or nothing in it. @param {any} a */
-function _quizBlank(a) {
-  const x = a ? a.answer : null;
-  return x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length);
-}
-
-/** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
-   every question that does not count for this student.
-   @param {any[]} qs @param {any} key @param {any} t */
-function _quizMarkTry(qs, key, t) {
-  const by = /** @type {Record<string, any>} */ ({});
-  const said = /** @type {Record<string, any>} */ ({});
-  const got = /** @type {Record<string, any>} */ ({});
-  (t.answers || []).forEach((/** @type {any} */ a) => (by[a.question_id] = a));
-  (t.reviews || []).forEach((/** @type {any} */ v) => (said[v.question_id] = v));
-  qs.forEach(q => (got[q.id] = _quizMarkAnswer(q, by[q.id], said[q.id], (key && key[q.id]) || q.key || {})));
-  const live = qs.filter(q => got[q.id].result !== 'out');
-  const m = /** @type {any} */ ({
-    attempt_id: t.attempt_id,
-    try: t.try,
-    sent_at: t.sent_at,
-    possible: _quizSum(live, _quizWorth),
-    questions: got,
-  });
-  m.earned = _quizSum(live, q => got[q.id].earned);
-  m.waiting = live.filter(q => got[q.id].result === 'waiting').length;
-  m.blank = live.filter(q => _quizBlank(by[q.id])).length;
-  return m;
-}
-
-/** Competencies: each one's questions that count for this student give a whole level by the table, from three
-   questions (decision 4); a 0-point question carries no evidence and counts toward none. Points and
-   Complete/Incomplete: every competency reads the total's level. s is quizSuggestions' { counted, held, last,
-   state, total, complete }.
-   @param {any[]} qs @param {any} set @param {any} s @param {any} [scale] */
-function _quizCompetencies(qs, set, s, scale) {
-  const counted = s.counted;
-  const counts = (/** @type {any} */ q) =>
-    counted ? counted.questions[q.id].result !== 'out' : q.for_everyone !== 'dropped';
-  return (set.tagIds || []).map((/** @type {string} */ tagId) => {
-    const mine = qs.filter(q => q.tag_id === tagId && _quizWorth(q) > 0 && counts(q));
-    const earned = counted ? _quizSum(mine, q => counted.questions[q.id].earned) : 0;
-    const c = { tagId, questions: mine.length, earned, possible: _quizSum(mine, _quizWorth), state: '', level: 0 };
-    const waits = s.held || (!!counted && mine.some(q => counted.questions[q.id].result === 'waiting'));
-    if (set.scoring === 'points' || s.complete) c.state = s.state === 'level' ? 'total' : s.state;
-    else
-      c.state = !s.last ? 'not_sent' : mine.length < 3 || !(c.possible > 0) ? 'too_few' : waits ? 'waiting' : 'level';
-    c.level = c.state === 'total' ? s.total.level : c.state === 'level' ? pointsToProf(earned, c.possible, scale) : 0;
-    return c;
-  });
-}
-
-/** A quiz's suggestions for one student, by the plan's rules (docs/plans/
-   quizzes-plan.md, "Grade math"; the overrides, docs/plans/quiz-board-build-
-   plan.md, G2). Never a grade: only the quiz results screen reads them,
-   nothing is written, and only Grader.confirmQuiz makes one a score.
-   questions (list_quiz's active ones, each with its for_everyone), key (by
-   question id, or each question's own, with its accepted answers), tries
-   (the student's sent ones, list_quiz_tries, each with its reviews),
-   settings { tries, counts, scoring (competencies, points or complete),
-   tagIds, maxPoints }, scale (the class's Points to Proficiency table).
-   score is what Points scoring writes: the earned points, or, when a
-   question does not count for this student, the earned points scaled back
-   to the whole quiz's (8 of 9 on a quiz of 10 is 8.889). complete is
-   Complete/Incomplete scoring's: Complete when the try that counts left no
-   answer blank (Best: any sent try).
-   @param {any[]} questions @param {any} key @param {any[]} tries @param {any} settings @param {any} [scale] */
-function quizSuggestions(questions, key, tries, settings, scale) {
-  const qs = (questions || []).filter(q => q && q.id && !q.archived_at);
-  const set = settings || {};
-  const worth = _quizWorth;
-  // full: every active question, as written; possible: without the dropped ones.
-  const full = _quizSum(qs, worth);
-  const possible = _quizSum(
-    qs.filter(q => q.for_everyone !== 'dropped'),
-    worth,
-  );
-  const marks = (tries || [])
-    .filter(t => t && t.sent_at)
-    .sort((a, b) => a.try - b.try)
-    .map(t => _quizMarkTry(qs, key, t));
-  // One whole try counts: the last sent (Latest, and a one-try quiz), or the higher total, the later on a tie (Best,
-  // which waits while any try has a Text answer waiting). Complete/Incomplete: the last, or under Best the last
-  // with no blank answer; it never waits.
-  const mode = set.tries !== 1 && set.counts === 'best' ? 'best' : 'latest';
-  const complete = set.scoring === 'complete';
-  const held = !complete && mode === 'best' && marks.length > 1 && marks.some(m => m.waiting);
-  const last = marks[marks.length - 1];
-  const best = () =>
-    complete
-      ? marks.filter(m => !m.blank).pop() || last
-      : marks.reduce((b, m) =>
-          _onPaper(m.earned / (m.possible || 1)) >= _onPaper(b.earned / (b.possible || 1)) ? m : b,
-        );
-  const counted = held || !last ? null : mode === 'latest' ? last : best();
-  let state = !last ? 'not_sent' : !counted || (counted.waiting && !complete) ? 'waiting' : 'level';
-  if (state === 'level' && !complete && !(counted.possible > 0)) state = 'none';
-  const total = {
-    earned: counted ? counted.earned : 0,
-    possible: counted ? counted.possible : possible,
-    state,
-    level: 0,
-  };
-  let score = /** @type {number | null} */ (null);
-  if (state === 'level' && complete) score = counted.blank ? 0 : COMPLETE_MAX_POINTS;
-  else if (state === 'level')
-    score = counted.possible === full ? counted.earned : _onPaper((counted.earned * full) / counted.possible);
-  if (score !== null) total.level = pointsToProf(score, complete ? COMPLETE_MAX_POINTS : +set.maxPoints || full, scale);
-  const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale);
-  const waiting = held ? _quizSum(marks, m => m.waiting) : counted ? counted.waiting : 0;
-  // marked: what confirm_quiz stores for the try that counts, and what a returned student is shown.
-  const marked = counted ? { earned: counted.earned, possible: counted.possible, questions: counted.questions } : null;
-  return {
-    mode,
-    tries: marks,
-    counted,
-    waiting,
-    total,
-    competencies,
-    marked,
-    score,
-    complete: complete && score !== null ? score > 0 : null,
-  };
-}
 /** Get the summative/formative category weights for a course.
  * @param {string} cid - Course ID
  * @returns {{summative: number, formative: number}} Category weight object
@@ -946,13 +802,15 @@ function courseShowsLetterGrades(course) {
 /* A score entry's value on the 0–4 scale. Points and Complete/Incomplete
    work read as the level the class's Points to Proficiency table gives
    (72% is Developing on the default table), the same level its competency
-   and its gradebook cell show; a proficiency level is itself. */
-function _normalizeAssessmentEntryValue(cid, assessment, rawScore) {
+   and its gradebook cell show; a proficiency level is itself. `outOf` is a
+   points score's own total for the student (pointsOwnTotal), when it has one. */
+function _normalizeAssessmentEntryValue(cid, assessment, rawScore, outOf) {
   if (rawScore == null || rawScore === '') return null;
   var num = Number(rawScore);
   if (!isFinite(num)) return null;
   if (isPointsScored(assessment)) {
-    var max = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : Number(assessment.maxPoints) || 0;
+    var own = Number(outOf) > 0 ? Number(outOf) : 0;
+    var max = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : own || Number(assessment.maxPoints) || 0;
     if (max > 0) return pointsToProf(Math.max(0, num), max, _scaleOf(cid));
   }
   return num;
@@ -1182,7 +1040,7 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
     .map(function (entry) {
       // A proficiency level counts with its + or − (3+ = 3.33).
       var raw = isPointsScored(assessment) ? entry.score : entry.score > 0 ? scoreModValue(entry) : entry.score;
-      return _normalizeAssessmentEntryValue(cid, assessment, raw);
+      return _normalizeAssessmentEntryValue(cid, assessment, raw, points ? _ownOutOf(entry) : null);
     })
     .filter(function (value) {
       return value != null;
@@ -1337,11 +1195,13 @@ function courseHasEnded(cid) {
 
 /* A points-scored assessment's points for one student, or null when it
    doesn't count: excused, or not graded yet. Not submitted counts as 0.
-   Points work can earn extra credit up to twice its maximum. */
+   Points work can earn extra credit up to twice its maximum. Possible is
+   the student's own total when they have one (pointsPossibleFor), so 8 of
+   their 9 counts as 8 / 9. */
 function _assessmentPoints(cid, studentId, assessment) {
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
-  var possible = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : Number(assessment.maxPoints) || 0;
+  var possible = pointsPossibleFor(cid, studentId, assessment);
   if (!(possible > 0)) return null;
   if (status === 'NS') return { earned: 0, possible: possible };
   var entry = _pieceScoreEntry(cid, studentId, assessment, _holdsPoints);
@@ -1454,10 +1314,15 @@ function getClassPointsAverage(cid, students, assessment) {
 
 /* Whether a score is above what its assessment allows: 4 on proficiency
    work, Complete (1) on Complete/Incomplete work, and twice the maximum on
-   points work, which can earn extra credit. */
-function isScoreOutOfRange(assessment, value) {
+   points work, which can earn extra credit. `outOf` is the student's own
+   total on points work (pointsOwnTotal), when they have one. */
+function isScoreOutOfRange(assessment, value, outOf) {
   if (isCompletionScored(assessment)) return value > COMPLETE_MAX_POINTS;
-  if (isPointsScored(assessment)) return value > (Number(assessment.maxPoints) || 100) * POINTS_EXTRA_CREDIT_FACTOR;
+  if (isPointsScored(assessment))
+    return (
+      value >
+      ((Number(outOf) > 0 ? Number(outOf) : 0) || Number(assessment.maxPoints) || 100) * POINTS_EXTRA_CREDIT_FACTOR
+    );
   return value > 4;
 }
 
@@ -2452,7 +2317,7 @@ function getTagScores(cid, studentId, tagId) {
     if (status === 'EXC' || status === 'NS') return;
     filtered.push(entry);
   });
-  // Convert points-mode scores to proficiency
+  // Convert points-mode scores to proficiency, out of the student's own total when they have one
   const scale = _scaleOf(cid);
   var result = filtered.map(s => {
     const assess = assessMap.get(s.assessmentId);
@@ -2460,7 +2325,7 @@ function getTagScores(cid, studentId, tagId) {
       // A points 0 is a score (0% is the lowest level, like Incomplete); an
       // entry with no score, which only carries a comment, is no score.
       if (!isScoreEntered(assess, s)) return null;
-      return { ...s, rawPoints: s.score, score: pointsToProf(s.score, assess.maxPoints, scale) };
+      return { ...s, rawPoints: s.score, score: pointsToProf(s.score, _ownOutOf(s) || assess.maxPoints, scale) };
     }
     // A + or − counts in every calculation (3+ = 3.33). `level` keeps the
     // whole-number level for display.
@@ -3162,6 +3027,12 @@ function formatLevelAs(cid, value, as, empty) {
   return _figureText(value);
 }
 
+/* A points score with the total it is out of, "8 / 9" (a student's own total, pointsOwnTotal); the score alone
+   with no total. */
+function formatPointsOutOf(points, outOf) {
+  return formatPoints(points) + (Number(outOf) > 0 ? ' / ' + formatPoints(outOf) : '');
+}
+
 /* A points score as a % of the assessment's most, "90%". */
 function formatPointsPercent(points, maxPoints) {
   var max = Number(maxPoints) || 100;
@@ -3186,7 +3057,8 @@ function formatPointsPercent(points, maxPoints) {
      criteria's percents by weight (Colin, 2026-11-03), other work the % its
      level counts as. text uses that %.
    - kind 'none': no score yet, text '—'.
-   `late` is true when the cell is marked Late (it keeps its score). */
+   `late` is true when the cell is marked Late (it keeps its score). `outOf` is a points score's own total for
+   the student (pointsOwnTotal; 8 / 9), or null for the piece's: its level and outOfRange use it. */
 function assessmentCellValue(cid, sid, assessment) {
   var a = assessment;
   var entries = _scoreRead.scores(cid)[sid] || [];
@@ -3226,6 +3098,7 @@ function assessmentCellValue(cid, sid, assessment) {
     late: status === 'LATE',
     mark: /** @type {string | null} */ (null),
     outOfRange: false,
+    outOf: pointsVal != null ? pointsOwnTotal(cid, sid, a) : null,
   };
   if (status === 'NS' || status === 'EXC') {
     out.kind = 'status';
@@ -3262,8 +3135,8 @@ function assessmentCellValue(cid, sid, assessment) {
   if (val > 0 || pointsVal != null) {
     out.kind = isPoints ? 'points' : 'level';
     out.value = val;
-    out.level = pointsVal != null ? pointsToProf(val, a.maxPoints || 100, _scaleOf(cid)) : roundLevel(val);
-    out.outOfRange = isScoreOutOfRange(a, val);
+    out.level = pointsVal != null ? pointsToProf(val, out.outOf || a.maxPoints || 100, _scaleOf(cid)) : roundLevel(val);
+    out.outOfRange = isScoreOutOfRange(a, val, out.outOf);
     if (isPoints) {
       out.text = formatPoints(val);
       return out;
@@ -4689,7 +4562,6 @@ window.Calc = {
   isScoreOutOfRange,
   courseShowsLetterGrades,
   pointsToProf,
-  quizSuggestions,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

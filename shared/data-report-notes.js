@@ -373,7 +373,7 @@ function _scoreEntryRemoteChanged(a, b) {
   if (!a || !b) return true;
   return (
     (a.score || 0) !== (b.score || 0) ||
-    (a.mod || 0) !== (b.mod || 0) ||
+    _modAndOwnTotal(a) !== _modAndOwnTotal(b) ||
     (a.note || '') !== (b.note || '') ||
     (a.critNote || '') !== (b.critNote || '') ||
     (a.critBeyond || '') !== (b.critBeyond || '') ||

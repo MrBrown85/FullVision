@@ -88,16 +88,20 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     expect(m.sent).toBe(17);
   });
 
-  it('by points: the score is scaled back to the whole quiz when a question is out', () => {
+  // Colin, Dec 5: the score is out of the student's own total (12 / 12), not
+  // scaled back to the whole quiz (13 / 13), which this case first pinned.
+  it('by points: the score is out of the student’s own total when a question is out', () => {
     const m = model('sci8-quiz-points-check');
     expect(m.points).toBe(true);
     const qs = m.questions;
     expect(qs[2].for_everyone).toBe('dropped');
-    // Liam answered everything right: 12 of 12, scored 13 of 13.
+    // Liam answered everything right: 12 of 12, scored 12 out of his own 12.
     expect(who(m, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12, state: 'level', level: 4 });
-    expect(who(m, 'Liam').sug.score).toBe(13);
-    // Ines: question 5 doesn't count for her as well, so 11 possible.
+    expect(who(m, 'Liam').sug.score).toBe(12);
+    expect(who(m, 'Liam').sug.outOf).toBe(12);
+    // Ines: question 5 doesn't count for her as well, so 11 possible, and her own total is 11.
     expect(who(m, 'Ines').sug.total.possible).toBe(11);
+    expect(who(m, 'Ines').sug.outOf).toBe(11);
     // Raj: question 6 changed to half a point.
     expect(who(m, 'Raj').sug.counted.questions[qs[5].id]).toEqual({ earned: 0.5, result: 'partly' });
     expect(who(m, 'Olivia').status).toBe('EXC');

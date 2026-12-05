@@ -78,6 +78,10 @@ const ALLOWED = {
     how: 'callers',
     why: "local ids swapped for the server's; only saveScores runs it, after raising _scoresApart",
   },
+  'shared/score-own-total.js: _ownTotalPass': {
+    how: 'callers',
+    why: "a points score's own total (2026120502); _setPointsScoreOne saves the list after it",
+  },
   'shared/data-report-notes.js: clearScoreEntries': {
     how: 'callers',
     why: 'Clear Score; Grader.clearScore saves the list after it',

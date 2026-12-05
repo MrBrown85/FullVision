@@ -245,6 +245,7 @@ load('shared/reporting-term-presets.js');
 load('shared/data-utilities.js');
 load('shared/data-report-notes.js');
 load('shared/data-scoring.js');
+load('shared/score-own-total.js');
 load('shared/data-shape-upgrades.js');
 load('shared/data-draft-returned.js');
 load('shared/data-server-rows.js');
@@ -310,6 +311,7 @@ load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 load('shared/overwrite-count.js');
 load('shared/calc.js');
+load('shared/calc-quiz.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');

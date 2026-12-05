@@ -522,6 +522,8 @@ describe('restore class from backup', () => {
       comment: 'Clear question',
       modifier: 0,
       report_note: 'Strong start',
+      // A points score's own total (2026120502): none here.
+      out_of: null,
     });
     expect(score(E2, A1)).toMatchObject({ value: null, status: 'LATE', comment: null });
     expect(score(E1, A3)).toMatchObject({ value: 17, modifier: 0 });
