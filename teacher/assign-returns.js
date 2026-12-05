@@ -416,17 +416,17 @@
     }, 0);
   }
 
-  /* Return the drafts `sids` hold on `aid`, and their partners': the
-     grader is handed each one's whole pair or group, as the dialog's
-     Return hands it, and returns the drafts among them. The drafts are
-     counted again here, so a question answered late returns what is
-     waiting now. True when any was returned. */
+  /* Return the drafts `sids` hold on `aid`, and their partners': the grader is handed each one's whole pair or
+     group, as the dialog's Return hands it, and returns the drafts among them. The drafts are counted again here,
+     so a question answered late returns what is waiting now. A quiz's open card is drawn again, so its Undo of
+     Confirm goes. True when any was returned. */
   function _returnDrafts(cid, aid, sids) {
     if (!_holdsGrades(cid)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, sids);
     if (!waiting.length) return false;
     Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
     clearProfCache();
+    QuizCardGrade.redraw(aid);
     return true;
   }
 
