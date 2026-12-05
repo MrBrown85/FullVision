@@ -1919,8 +1919,6 @@
     // To the top for a move; something closed goes back to where its list was (s/student.js).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
-    // Reflect opened: its list asked again (at most every 20 s), so one turned on mid-class shows.
-    if (act === 'tab' && pageState.S.tab === 'questionnaires' && Date.now() - pageState.formsAt >= 20000) loadForms();
   }
 
   /* ── Reflections (S4-F4; the Questionnaires tab until 2026-11-14) ── */
@@ -2353,6 +2351,7 @@
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
   var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {
+    page: 1, // read again when the student looks back (s/page-reread.js); its first read is openPage's
     work: 1,
     'send-start': 1,
     replace: 1,
@@ -2709,8 +2708,9 @@
   StudentPage.formSessionOver = formSessionOver;
   // A send route that says the session or the class is over: as `page` saying it.
   StudentPage.sessionRefused = pageRefused;
+  /** @type {any} */ (StudentPage).reread = { rows: watchRows, forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
-  StudentPage.iconCount = function (on) {
+  StudentPage.iconCount = function (/** @type {boolean | undefined} */ on) {
     if (pageState.session && typeof on === 'boolean') {
       pageState.session.badge = on;
       keepSize();

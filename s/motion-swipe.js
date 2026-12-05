@@ -194,6 +194,8 @@
       g.main.style.transform = '';
       g.stage.remove();
       M.fromDrag(g.dx);
+      // A swipe just before this one is still eating its lift's click; this tab's press is not that click.
+      stopEating();
       /** @type {HTMLElement} */ (btn).click();
       M.fromDrag(0);
       eatClick();
@@ -219,16 +221,27 @@
     setTimeout(done, opts.duration + 250);
   }
 
-  // The lift after a swipe is not a tap on what was under the finger.
+  // The lift after a swipe is not a tap on what was under the finger. One eater at a time: a second swipe inside
+  // the 400 ms ends the first's, so its own tab press goes through (two quick swipes, two tabs).
+  /** @type {null | (() => void)} */
+  let eating = null;
+  function stopEating() {
+    if (eating) eating();
+  }
   function eatClick() {
+    stopEating();
     let eat = function (/** @type {Event} */ ev) {
       ev.stopPropagation();
       ev.preventDefault();
     };
     document.addEventListener('click', eat, true);
-    setTimeout(function () {
+    let timer = setTimeout(stop, 400);
+    function stop() {
+      clearTimeout(timer);
       document.removeEventListener('click', eat, true);
-    }, 400);
+      eating = null;
+    }
+    eating = stop;
   }
 
   document.addEventListener('pointerdown', down, { passive: true });
