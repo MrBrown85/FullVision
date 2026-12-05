@@ -41,6 +41,8 @@ const PIECE_TOTAL = {
   'teacher/page-gradebook.js': 10,
   'teacher/page-student.js': 2,
   'teacher/quiz-results.js': 4,
+  // The quiz card shows each student's own total beside the quiz's possible total, and the percent.
+  'teacher/quiz-card-grade-draw.js': 3,
   'teacher-mobile/student-card.js': 1,
   'teacher-mobile/student-detail.js': 1,
   'teacher-mobile/tab-grade.js': 2,
