@@ -45,6 +45,8 @@ const PIECE_TOTAL = {
   'teacher/quiz-card-grade-draw.js': 3,
   // Drop This Question lowers the piece total (and Put It Back restores it).
   'teacher/quiz-card-override.js': 3,
+  // Update to: the piece's total, for the line that says what a level would move to.
+  'teacher/quiz-card-update.js': 1,
   'teacher-mobile/student-card.js': 1,
   'teacher-mobile/student-detail.js': 1,
   'teacher-mobile/tab-grade.js': 2,

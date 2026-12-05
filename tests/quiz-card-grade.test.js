@@ -29,7 +29,6 @@ describe('A quiz graded in its own card', () => {
     doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
-    globalThis.DOMParser = doc.defaultView.DOMParser;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     runInThisContext(readFileSync('teacher/quiz-card-grade.js', 'utf-8'), { filename: 'teacher/quiz-card-grade.js' });
     wasDemo = window.isDemoMode;
@@ -44,7 +43,6 @@ describe('A quiz graded in its own card', () => {
   afterAll(() => {
     globalThis.document = stubDocument;
     delete globalThis.CSS;
-    delete globalThis.DOMParser;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;
@@ -88,10 +86,10 @@ describe('A quiz graded in its own card', () => {
     expect(v.confirm).toBe(QuizCardGrade.read(cid, LEVELS).plan.students);
   });
 
-  it('draws the students, a dashed suggestion in each competency, By Competency not yet', () => {
+  it('draws the students, a dashed suggestion in each competency, and the three views', () => {
     const mount = open(LEVELS);
     expect(mount.querySelectorAll('.quiz-grade-row').length).toBe(getStudents(cid).length);
-    expect([...mount.querySelectorAll('.quiz-grade-views .seg-btn')].filter(b => !b.disabled)).toHaveLength(2);
+    expect([...mount.querySelectorAll('.quiz-grade-views .seg-btn')].filter(b => !b.disabled)).toHaveLength(3);
     expect(mount.querySelectorAll('.rsg-levels')).toHaveLength(QuizCardGrade.read(cid, LEVELS).m.tags.length);
     expect(mount.querySelector('.rsg-level.is-suggested')).not.toBeNull();
     expect(mount.querySelector('.rsg-level.active')).toBeNull();

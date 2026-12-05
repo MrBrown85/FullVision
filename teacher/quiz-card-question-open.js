@@ -127,6 +127,12 @@ window.QuizCardQuestionOpen = (function () {
     return (
       (take ? '<div class="qq-takeout">' + take + '</div>' : '') +
       _note(z, r) +
+      _btn(
+        'quiz-grade-link qq-obs',
+        'data-qu="observe" data-q="' + esc(q.id) + '" data-row="' + esc(r.id) + '"',
+        'pencil',
+        'Record an Observation for These ' + r.who.length,
+      ) +
       '<ul class="qq-names">' +
       names +
       '</ul>'

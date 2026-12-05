@@ -263,6 +263,7 @@ window.QuizCardQuestionDraw = (function () {
       '<div class="quiz-grade-body">' +
       meter +
       _acts(z) +
+      G.QuizCardOverride.undoBar(z.aid, q.id) +
       (l.rows.length
         ? '<ul class="qq-groups">' + l.rows.map((/** @type {any} */ r) => _group(z, r)).join('') + '</ul>'
         : '') +
