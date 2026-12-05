@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signIn, recycleSession } from '../helpers/auth.js';
-import { archiveTestCourses, createTestCourse, makeCourseName } from '../helpers/course.js';
+import { cleanupTestCourses, createTestCourse, makeCourseName } from '../helpers/course.js';
 import { readCourseRowCounts, queryRow } from '../helpers/db.js';
 import { makeAssessment } from '../helpers/fixtures.js';
 
@@ -26,7 +26,7 @@ test.describe('Assignments — persistence across sign-out', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await archiveTestCourses(page);
+    await cleanupTestCourses(page);
   });
 
   test('creates and persists across sign-out', async ({ page }) => {

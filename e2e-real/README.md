@@ -20,7 +20,7 @@ e2e-real/
 
 These tests are skipped automatically when env vars are missing. To run them locally you need:
 
-1. **A disposable test account in `gradebook-prod`.** Sign up at https://fullvision.ca/login.html with an email like `fv-tests+1@example.com`. This account will accumulate test courses (the suite archives them at the start of each run, but they aren't hard-deleted).
+1. **A disposable test account in `gradebook-prod`.** Sign up at https://fullvision.ca/login.html with an email like `fv-tests+1@example.com`. Before each test the suite deletes the account's test classes (names starting `FV-PERSIST-TEST`), so they don't pile up.
 
 2. **A `.env` at repo root** with the following (gitignored — do not commit):
 
@@ -68,6 +68,6 @@ The app's Sign Out stays signed in when a write is still queued or has failed, a
 
 ## What these tests don't do
 
-- **They don't reset the test account between runs.** Courses get archived (not deleted), so the auth.users row + accumulated archived courses persist. If the test user account drifts into a weird state, sign in via the UI and clean up manually.
+- **They don't reset the test account between runs.** Test classes are deleted before each test; the auth.users row and teacher-level rows (comment bank lines, observation starters) persist. If the test user account drifts into a weird state, sign in via the UI and clean up manually.
 - **They don't run in CI without further work.** CI would need the `TEST_USER_*` and `SUPABASE_*` secrets configured. Until then, run locally before merging anything that touches the persistence layer.
 - **They run serially (one worker).** The tests share a test user and would race on cleanup if parallelized.

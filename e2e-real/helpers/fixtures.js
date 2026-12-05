@@ -32,11 +32,19 @@ export function makeStudent(overrides = {}) {
   };
 }
 
+// Today in the test classes' timezone (createTestCourse sets America/Vancouver).
+// The UTC date runs a day ahead from 4 or 5 pm Pacific, and the student page
+// hides a piece dated after the class's today, so Send Answer failed in the
+// evening (Dec 4).
+export function classToday() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+}
+
 export function makeAssessment(overrides = {}) {
   return {
     id: uid('asmt'),
     title: 'Probe Assignment',
-    date: new Date().toISOString().slice(0, 10),
+    date: classToday(),
     type: 'summative',
     categoryId: null,
     tagIds: [],

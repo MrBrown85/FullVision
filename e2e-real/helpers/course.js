@@ -46,26 +46,35 @@ export async function getCourseIdByName(page, name) {
 }
 
 /**
- * Archive every open course owned by the test user that starts with the test
- * prefix. archive_course is a soft-delete; the RLS-gated function leaves
- * rows in the table but flags them archived. Idempotent — safe to call
- * before every test.
+ * Delete every course owned by the test user whose name starts with the test
+ * prefix. Run before each test, so each starts with no test classes left
+ * from the one before. Idempotent — safe to call before every test.
+ * delete_course marks the class deleted (deleted_at); list_teacher_courses
+ * and the app stop showing it.
  *
- * Only courses not yet archived: list_teacher_courses returns archived ones
- * too, and every test leaves one behind. On Dec 4 the account held 785, so
- * re-archiving them all, one call at a time, took most of each test's setup
- * and pushed rubric-scoring's beforeEach past the 90 s timeout.
+ * It used to archive them instead. Archived classes stay in the account and
+ * list_teacher_courses returns them, so they piled up (785 by Dec 4, about
+ * 127 more per full run): re-archiving them took about a minute per test,
+ * and the app drawing all of them in the class list made the wizard miss its
+ * 5 s waits. Colin agreed Dec 4 that the suite deletes its own test classes.
+ * Only this throwaway account's classes with the prefix are touched. A class
+ * the server won't delete is archived instead, so the test still starts clean.
  */
-export async function archiveTestCourses(page) {
+export async function cleanupTestCourses(page) {
   await page.evaluate(async prefix => {
     const sb = window._supabase;
     if (!sb) return;
     const res = await sb.rpc('list_teacher_courses');
     if (res.error || !Array.isArray(res.data)) return;
-    for (const c of res.data) {
-      if (c && !c.is_archived && c.name && c.name.startsWith(prefix)) {
-        await sb.rpc('archive_course', { p_course_id: c.id, p_archived: true });
-      }
+    const targets = res.data.filter(c => c && c.name && c.name.startsWith(prefix));
+    // Ten at a time: one by one, a large leftover pile takes longer than a test may.
+    for (let i = 0; i < targets.length; i += 10) {
+      await Promise.all(
+        targets.slice(i, i + 10).map(async c => {
+          const del = await sb.rpc('delete_course', { p_course_id: c.id });
+          if (del.error && !c.is_archived) await sb.rpc('archive_course', { p_course_id: c.id, p_archived: true });
+        }),
+      );
     }
   }, TEST_PREFIX);
 }

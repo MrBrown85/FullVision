@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signIn, recycleSession } from '../helpers/auth.js';
-import { archiveTestCourses, createTestCourse, makeCourseName, openClass } from '../helpers/course.js';
+import { cleanupTestCourses, createTestCourse, makeCourseName, openClass } from '../helpers/course.js';
 import { makeStudent, makeAssessment } from '../helpers/fixtures.js';
 
 /**
@@ -40,7 +40,7 @@ test.describe('Attendance, DIBELS, self-assessment and answers — persistence a
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await archiveTestCourses(page);
+    await cleanupTestCourses(page);
   });
 
   async function cycle(page, courseId) {
@@ -235,7 +235,7 @@ test.describe('Attendance, DIBELS, self-assessment and answers — persistence a
     const ctx = await setup(page, 'answer');
     const question = 'Why is my conclusion not enough?';
     const reflection = await studentAsks(page, ctx, { makes_sense: 'not_sure', question });
-    expect(reflection.ok, 'the student page sent the question').toBe(true);
+    expect(reflection.ok, 'the student page sent the question: ' + JSON.stringify(reflection)).toBe(true);
 
     await cycle(page, ctx.courseId);
     const id = await waitForReflection(page, ctx);
