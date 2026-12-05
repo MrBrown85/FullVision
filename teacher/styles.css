@@ -785,27 +785,38 @@ body.offline-active #app-dock {
   .page-layout.help-sliding {
     overflow-x: clip;
   }
-  .help-panel.help-sliding {
+  .help-panel.help-sliding,
+  .cr-panel.help-sliding {
     margin-right: 0;
     transition: margin-right var(--motion-panel) var(--motion-ease);
   }
-  .help-panel.help-sliding.help-out {
+  .help-panel.help-sliding.help-out,
+  .cr-panel.help-sliding.help-out {
     margin-right: -400px;
     transition-duration: 200ms;
     transition-timing-function: var(--motion-ease-in);
   }
 }
+/* Class Results (teacher/class-results.js) slides the same way; it is wider. */
+@media (prefers-reduced-motion: no-preference) {
+  .cr-panel.help-sliding.help-out {
+    margin-right: calc(-1 * min(680px, 100vw));
+  }
+}
 /* Reduce Motion: the panel is in its place from the first frame and fades in or out (ui.js, _helpSlide). */
 @media (prefers-reduced-motion: reduce) {
-  .help-panel.help-out {
+  .help-panel.help-out,
+  .cr-panel.help-out {
     opacity: 0;
   }
-  .help-panel.help-sliding {
+  .help-panel.help-sliding,
+  .cr-panel.help-sliding {
     transition: opacity var(--motion-fast) var(--motion-ease);
   }
 }
 @media print {
-  .help-panel.help-sliding {
+  .help-panel.help-sliding,
+  .cr-panel.help-sliding {
     transition: none;
   }
 }
