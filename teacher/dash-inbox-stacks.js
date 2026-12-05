@@ -82,6 +82,7 @@ window.DashInboxStacks = (function () {
 
   /** @param {string} cid @param {any} s */
   function _stackHtml(cid, s) {
+    if (s.quiz) return DashInboxQuiz.html(s);
     var layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
     var back = '';
     for (var k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
@@ -273,7 +274,7 @@ window.DashInboxStacks = (function () {
     var open = _st.open;
     var cards = q.stacks
       .map(function (/** @type {any} */ s) {
-        return s.aid === open ? _spreadHtml(cid, s) : _stackHtml(cid, s);
+        return s.aid === open && !s.quiz ? _spreadHtml(cid, s) : _stackHtml(cid, s);
       })
       .join('');
     var solo = !q.stacks.length;
@@ -435,6 +436,7 @@ window.DashInboxStacks = (function () {
     }
     _fill(root, cid);
     _glide(root);
+    DashInboxQuiz.load(cid, _redrawNow);
 
     var focus = _st.focus;
     var tiles = el;
@@ -521,7 +523,11 @@ window.DashInboxStacks = (function () {
    * @returns {boolean} */
   function start(cid, redraw) {
     var first = DashInboxQueue.order(cid)[0];
-    if (!first || !first.studentIds.length) return false;
+    if (!first || !first.studentIds.length) {
+      // Only quizzes wait: the first one's results (G6).
+      const quiz = DashInboxQuiz.first(DashInboxQueue.build(cid, {}));
+      return !!quiz && DashInboxQuiz.open(cid, quiz.aid, redraw);
+    }
     _grade(cid, first.aid, first.studentIds[0], redraw);
     return true;
   }
@@ -540,6 +546,7 @@ window.DashInboxStacks = (function () {
       _set(cid, _st.open === aid ? null : aid, ctx.redrawTile || ctx.redraw);
       return true;
     }
+    if (kind === 'stack-quiz') return DashInboxQuiz.open(cid, aid, ctx.redraw);
     if (kind === 'stack-close') {
       _set(cid, null, ctx.redrawTile || ctx.redraw);
       return true;
