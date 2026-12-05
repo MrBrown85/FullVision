@@ -911,7 +911,6 @@ window.PageGradebook = (function () {
     });
     var out = { total: 0, byAid: {}, bySid: {}, n: {} };
     assessments.forEach(function (a) {
-      if (!GraderWork.workOn(cid, a)) return;
       var c = GraderWork.workCounts(cid, a.id, ids);
       out.total += c.tograde;
       out.n[a.id] = c.tograde;
