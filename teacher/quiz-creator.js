@@ -32,8 +32,8 @@ var QuizCreator = (function () {
   /* The creator's state on the builder's model. */
   function ui() {
     let S = _S();
-    if (!S) return { menu: '', undo: null, was: null, changed: {} };
-    if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {} };
+    if (!S) return { menu: '', undo: null, was: null, changed: {}, ev: '', set: '' };
+    if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {}, ev: '', set: '' };
     return S.ui;
   }
   /** @param {string} k */
@@ -191,6 +191,7 @@ var QuizCreator = (function () {
     S.qs.push(q);
     S.open = q.k;
     ui().undo = null;
+    ui().ev = '';
     _draw('.quiz-edit[data-k="' + q.k + '"] .quiz-prompt');
   }
   /* A copy just after: new choices, the key following them by place. */

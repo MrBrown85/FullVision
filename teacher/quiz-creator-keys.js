@@ -115,6 +115,21 @@ var QuizCreatorKeys = (function () {
     if (qc === 'remove') return C.remove(k);
     if (qc === 'undo') return C.undo();
     if (qc === 'done') return _done();
+    if (qc === 'ev' || qc === 'evAll') {
+      let U = C.ui();
+      let was = U.ev;
+      U.ev = qc === 'ev' && U.ev !== v ? v : '';
+      // Show All: back to the table's row that picked them.
+      return C.draw('.qz-ev[data-v="' + (qc === 'ev' ? v : was) + '"]');
+    }
+    if (qc === 'set') {
+      C.ui().set = C.ui().set === v ? '' : v;
+      return C.draw('.qz-set-row[data-v="' + v + '"]');
+    }
+    if (qc === 'sees') {
+      S.settings.shows = QuizCreatorSide.sees(S.settings.shows, v);
+      return C.draw('[data-qc="sees"][data-v="' + v + '"]');
+    }
     if (qc === 'preview') {
       C.commit();
       S.preview = !S.preview;
