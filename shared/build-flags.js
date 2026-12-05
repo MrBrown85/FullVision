@@ -70,7 +70,7 @@
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
-  var DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
+  const DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {
