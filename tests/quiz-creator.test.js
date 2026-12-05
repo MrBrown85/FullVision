@@ -53,7 +53,8 @@ function seed() {
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   // The page's mount clears localStorage: the switches are set after it.
-  FLAGS.forEach(f => localStorage.setItem('fv-build-' + f, '1'));
+  // '!name': the switch turned off on this device.
+  FLAGS.forEach(f => localStorage.setItem('fv-build-' + f.replace('!', ''), f[0] === '!' ? '0' : '1'));
 }
 
 const settled = () => new Promise(r => setTimeout(r, 10));
@@ -267,6 +268,7 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
   it('the round trip: saved, closed and opened again, every field is as written', async () => {
     await newQuiz();
     writeQuiz();
+    click(mount().querySelector('.qz-set-row[data-v="tries"]'));
     click(mount().querySelector('[data-quiz-act="set"][data-quiz-set="tries"][data-value="2"]'));
     const sent = QuizBuilder._payload();
     await save();
@@ -482,6 +484,24 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(mount().querySelector('.qz-undo')).toBeNull();
   });
 
+  it('points changed on an answered question apply on Done, the Undo naming how many scores change', async () => {
+    await answeredQuiz();
+    const k = q(0).k;
+    const was = q(0).points;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Ava is right (her score rises), Ben is wrong (his stays 0).
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 1 points changed. 1 score changes.Undo');
+    expect(mount().querySelector('.quiz-row[data-k="' + k + '"] .qz-chip.is-changed').textContent).toBe(
+      'Points Changed',
+    );
+    click(mount().querySelector('.qz-undo button'));
+    expect(q(0).points).toBe(was);
+    expect(mount().querySelector('.qz-chip.is-changed')).toBeNull();
+  });
+
   it('a key change that moves nobody says so; a locked control changes nothing', async () => {
     // Both picked Hawk, and Grass is right: Fox right instead leaves both wrong.
     await answeredQuiz(['hawk', 'hawk']);
@@ -533,14 +553,196 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(q(0).tag).toBe(T2);
     expect(btn().textContent).toBe('Data Patterns');
     expect(document.activeElement).toBe(btn());
-    expect(mount().querySelector('#quiz-evidence').textContent).toContain('PA4 Data Patterns1 question');
+    const row = mount().querySelector('#quiz-evidence .qz-ev[data-v="' + T2 + '"]');
+    expect(Array.from(row.querySelectorAll('.qz-ev-num')).map(n => n.textContent)).toEqual(['1', '1']);
   });
 
-  it('with the switch off the card is today’s', async () => {
-    FLAGS = ['quizzes'];
+  it('with the switch off on the device the card is today’s', async () => {
+    FLAGS = ['quizzes', '!quizCreator2'];
     await newQuiz();
     expect(mount().querySelector('.quiz-card')).not.toBeNull();
     expect(mount().querySelector('.qz')).toBeNull();
     expect(mount().querySelector('#quiz-head').textContent).toBe('Quiz · 1 Question · 1 Point');
+  });
+});
+
+/* Slice C2: the side column. Evidence by Competency as a table that shows one competency's questions, and Quiz
+   Settings as rows that open one at a time, each changing the setting the quiz is saved with. */
+describe('the Quiz Creator’s side column, with quizCreator2 on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const ev = v => mount().querySelector('#quiz-evidence .qz-ev[data-v="' + v + '"]');
+  const nums = el => Array.from(el.querySelectorAll('.qz-ev-num')).map(n => n.textContent);
+  const setRow = v => mount().querySelector('.qz-set-row[data-v="' + v + '"]');
+  const value = v => setRow(v).querySelector('.qz-set-val').textContent;
+  const shownKs = () => Array.from(mount().querySelectorAll('.qz-item')).map(li => li.dataset.k);
+
+  it('Evidence by Competency: questions worth points on each competency, Needs N More under three, and the total', async () => {
+    await newQuiz();
+    writeQuiz();
+    const on = t => model().qs.filter(x => x.tag === t && Number(x.points) > 0);
+    [T1, T2].forEach(t => {
+      const n = on(t).length;
+      expect(nums(ev(t))).toEqual([String(n), String(on(t).reduce((a, x) => a + Number(x.points), 0))]);
+      const need = ev(t).querySelector('.qz-ev-need');
+      if (n < 3) {
+        expect(need.textContent).toBe('Needs ' + (3 - n) + ' More');
+        expect(need.querySelector('svg')).not.toBeNull();
+      } else expect(need).toBeNull();
+    });
+    expect(nums(ev('none'))).toEqual(['1', '2']);
+    expect(ev('none').textContent).toContain('No Competency');
+    const total = mount().querySelector('.qz-evt-total');
+    expect(Array.from(total.querySelectorAll('.qz-ev-num')).map(n => n.textContent)).toEqual(['4', '5']);
+    // The old card's grey hints are gone.
+    expect(mount().querySelector('#quiz-evidence .cm-hint')).toBeNull();
+  });
+
+  it('a row of the table shows only its questions; Show All brings them back, the focus back on the row', async () => {
+    await newQuiz();
+    writeQuiz();
+    click(open().querySelector('[data-qc="done"]'));
+    const all = shownKs();
+    click(ev('none'));
+    expect(ev('none').getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(ev('none'));
+    expect(shownKs()).toEqual([q(2).k]);
+    expect(mount().querySelector('.qz-filter').textContent).toBe('Showing Questions With No CompetencyShow All');
+    // The row keeps its number in the whole quiz.
+    expect(mount().querySelector('.qz-row-main .qz-num').textContent).toBe('3');
+    click(mount().querySelector('.qz-filter [data-qc="evAll"]'));
+    expect(shownKs()).toEqual(all);
+    expect(mount().querySelector('.qz-filter')).toBeNull();
+    expect(document.activeElement).toBe(ev('none'));
+    // Pressing the row again shows all too; adding a question shows all.
+    click(ev(T1));
+    expect(mount().querySelector('.qz-filter').textContent).toContain('Showing Questioning');
+    click(ev(T1));
+    expect(mount().querySelector('.qz-filter')).toBeNull();
+    click(ev(T1));
+    add('text');
+    expect(mount().querySelector('.qz-filter')).toBeNull();
+    expect(shownKs()).toHaveLength(5);
+  });
+
+  it('Quiz Settings: each row says its setting, and opens alone', async () => {
+    await newQuiz();
+    expect(['tries', 'order', 'returned', 'after'].map(value)).toEqual([
+      'One',
+      'Shuffled',
+      'Grade, Right and Wrong, Answers',
+      'Closed',
+    ]);
+    expect(mount().querySelector('.qz-set-body')).toBeNull();
+    click(setRow('tries'));
+    expect(setRow('tries').getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(setRow('tries'));
+    click(setRow('order'));
+    expect(setRow('tries').getAttribute('aria-expanded')).toBe('false');
+    expect(mount().querySelectorAll('.qz-set-body')).toHaveLength(1);
+    click(setRow('order'));
+    expect(mount().querySelector('.qz-set-body')).toBeNull();
+    // The old card's settings are not drawn beside them.
+    expect(mount().querySelector('[data-quiz-sees]')).toBeNull();
+    expect(mount().querySelector('#quiz-closes')).toBeNull();
+  });
+
+  it('Tries, Try Counted and Question Order change what is saved', async () => {
+    await newQuiz();
+    click(setRow('tries'));
+    expect(mount().querySelector('#quiz-settings .qz-sub')).toBeNull();
+    click(mount().querySelector('[data-quiz-set="tries"][data-value="2"]'));
+    expect(value('tries')).toBe('Two, Best Counts');
+    click(mount().querySelector('[data-quiz-set="counts"][data-value="latest"]'));
+    expect(value('tries')).toBe('Two, Latest Counts');
+    expect(document.activeElement).toBe(mount().querySelector('[data-quiz-set="counts"][data-value="latest"]'));
+    click(mount().querySelector('[data-quiz-set="tries"][data-value="u"]'));
+    expect(value('tries')).toBe('Unlimited, Latest Counts');
+    click(setRow('order'));
+    click(mount().querySelector('[data-quiz-set="shuffle_choices"]'));
+    expect(value('order')).toBe('Questions Shuffled');
+    click(mount().querySelector('[data-quiz-set="shuffle_questions"]'));
+    expect(value('order')).toBe('Not Shuffled');
+    expect(QuizBuilder._payload()).toMatchObject({
+      tries: 0,
+      counts: 'latest',
+      shuffle_questions: false,
+      shuffle_choices: false,
+    });
+  });
+
+  it('Shown on Return: Grade always, Total Points, and two switches onto what students see', async () => {
+    await newQuiz();
+    click(setRow('returned'));
+    const sw = v => mount().querySelector('[data-qc="sees"][data-v="' + v + '"]');
+    const shows = () => QuizBuilder._payload().shows;
+    expect(mount().querySelector('.qz-line-fixed').textContent).toBe('Always');
+    click(sw('answers'));
+    expect(shows()).toBe('right');
+    expect(document.activeElement).toBe(sw('answers'));
+    click(sw('right'));
+    expect(shows()).toBe('grade');
+    expect(sw('answers').getAttribute('aria-checked')).toBe('false');
+    click(sw('answers'));
+    expect(shows()).toBe('answers');
+    expect(sw('right').getAttribute('aria-checked')).toBe('true');
+    click(mount().querySelector('[data-quiz-set="add_total"]'));
+    expect(QuizBuilder._payload().add_total).toBe(true);
+    click(setRow('returned'));
+    expect(value('returned')).toBe('Grade, Right and Wrong, Answers, Total');
+  });
+
+  it('After Due Date: Closed, Open Until a Last Day or Open; a save with no Last Day opens the row at its error', async () => {
+    await newQuiz();
+    writeQuiz();
+    click(setRow('after'));
+    const opt = v => mount().querySelector('[data-action="quizAfterDue"][data-value="' + v + '"]');
+    expect(opt('stop').getAttribute('aria-checked')).toBe('true');
+    click(opt('keep'));
+    expect(QuizBuilder._payload().after_due).toBe('keep');
+    expect(document.activeElement).toBe(opt('keep'));
+    click(opt('until'));
+    const day = mount().querySelector('#quiz-accept-until');
+    expect(day.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    day.value = '';
+    fire(day, 'change');
+    click(setRow('after'));
+    expect(mount().querySelector('.qz-set-body')).toBeNull();
+    const n = getAssessments(CID).length;
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    expect(setRow('after').getAttribute('aria-expanded')).toBe('true');
+    expect(mount().querySelector('#quiz-until-err').textContent).toBe('Choose the last day it stays open.');
+    const back = mount().querySelector('#quiz-accept-until');
+    back.value = '2026-12-20';
+    fire(back, 'change');
+    expect(QuizBuilder._payload()).toMatchObject({ after_due: 'until', accept_until: '2026-12-20' });
+  });
+
+  it('with no due date, After Due Date says the quiz stays open and does not open', async () => {
+    await newQuiz();
+    const due = form().querySelector('#af-due');
+    due.value = '';
+    fire(due, 'input');
+    fire(due, 'change');
+    // The card is drawn again once the form has moved.
+    await settled();
+    expect(mount().querySelector('.qz-set-row[data-v="after"]')).toBeNull();
+    expect(mount().querySelector('.qz-set-row.is-still').textContent).toBe('After Due DateOpen, No Due Date');
   });
 });

@@ -793,6 +793,8 @@ Each of the four: `security definer`, `search_path public, pg_temp`, run by `aut
 
 Order for one answer, the first that applies (the board's own order, Overrides.dc.html): the question `dropped` or the review `out` (earns 0, out of the student's earned and possible) > `changed` (those points) or `right` (full points) > the question's `full_points` > on a Text question its `given_points` (`mark_quiz_answer`), then `answer` (Points for This Answer) > on any other kind `answer`, then the key and its `accepted` answers. A `dropped` question is out of every student's earned and possible and of every competency's count. A competency still needs 3 or more questions worth more than 0, counting only questions that still count.
 
+On Points scoring the score is the points earned, never scaled. When less than the whole quiz counts for a student, the score has its own total: the piece's total less the points that do not count (`score.out_of`, `2026120502_score_out_of.sql`; `upsert_score`'s `p_out_of`, sent only when there is one). Colin, Dec 5: `docs/decisions/2026-12-05-quiz-grading-math.md`.
+
 ## Limits (the author's, easy to change, listed for Colin)
 
 100 questions; a prompt 1000 characters; 2 to 20 choices of 300; a "why" 500; points 0 to 100 a question; a number ±10¹²; a Text answer 5000; a teacher's note 1000; 200 tries in one `confirm_quiz`; tries one, two or unlimited; 600 student quiz writes an hour per card (MQ2).

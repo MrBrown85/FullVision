@@ -1955,7 +1955,7 @@ window.ReportBlocks = (function () {
     }
     if (cv.kind === 'dibels') return { score: cv.text, percent: '', word: '' };
     if (cv.kind === 'points') {
-      const max = Number(a.maxPoints) || 100;
+      const max = cv.outOf || Number(a.maxPoints) || 100;
       return {
         score: formatPoints(cv.value) + ' / ' + formatPoints(max),
         percent: formatPointsPercent(cv.value, max),

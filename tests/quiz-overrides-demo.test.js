@@ -88,16 +88,20 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     expect(m.sent).toBe(17);
   });
 
-  it('by points: the score is scaled back to the whole quiz when a question is out', () => {
+  // Colin, Dec 5: the score is out of the student's own total (12 / 12), not
+  // scaled back to the whole quiz (13 / 13), which this case first pinned.
+  it('by points: the score is out of the student’s own total when a question is out', () => {
     const m = model('sci8-quiz-points-check');
     expect(m.points).toBe(true);
     const qs = m.questions;
     expect(qs[2].for_everyone).toBe('dropped');
-    // Liam answered everything right: 12 of 12, scored 13 of 13.
+    // Liam answered everything right: 12 of 12, scored 12 out of his own 12.
     expect(who(m, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12, state: 'level', level: 4 });
-    expect(who(m, 'Liam').sug.score).toBe(13);
-    // Ines: question 5 doesn't count for her as well, so 11 possible.
+    expect(who(m, 'Liam').sug.score).toBe(12);
+    expect(who(m, 'Liam').sug.outOf).toBe(12);
+    // Ines: question 5 doesn't count for her as well, so 11 possible, and her own total is 11.
     expect(who(m, 'Ines').sug.total.possible).toBe(11);
+    expect(who(m, 'Ines').sug.outOf).toBe(11);
     // Raj: question 6 changed to half a point.
     expect(who(m, 'Raj').sug.counted.questions[qs[5].id]).toEqual({ earned: 0.5, result: 'partly' });
     expect(who(m, 'Olivia').status).toBe('EXC');
@@ -119,5 +123,36 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     // Five sample pieces with no score: each student's level and percent on each is nothing.
     expect(newPieces).toHaveLength(getStudents(cid).length * 2 * 5);
     expect(diffs.filter(d => newPieces.indexOf(d) < 0)).toEqual([]);
+  });
+
+  // Colin, Dec 5 (docs/decisions/2026-12-05-quiz-grading-math.md): Confirm writes each student's own total with
+  // the score; Demo Mode keeps it; the gradebook reads 12 / 12; Undo takes both back.
+  it('Confirm writes the score with the student’s own total, Demo Mode keeps it, and Undo takes it back', () => {
+    const aid = 'sci8-quiz-points-check';
+    const a = getAssessments(cid).find(x => x.id === aid);
+    const m = model(aid);
+    const liam = who(m, 'Liam');
+    const ines = who(m, 'Ines');
+    const plan = GraderWork.quizConfirmPlan(cid, aid, QuizResults.confirmRows(m));
+    const done = Grader.confirmQuiz(cid, aid, plan);
+    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([12, 12]);
+    expect([getPointsScore(cid, ines.sid, aid), pointsOwnTotal(cid, ines.sid, a)]).toEqual([ines.sug.score, 11]);
+    expect(assessmentCellValue(cid, liam.sid, a)).toMatchObject({ kind: 'points', value: 12, outOf: 12, level: 4 });
+    // Every entry for the piece holds it, in this device's saved copy too.
+    const saved = JSON.parse(localStorage.getItem('gb-scores-' + cid));
+    const mine = saved[liam.sid].filter(e => e.assessmentId === aid);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.every(e => e.outOf === 12)).toBe(true);
+    // The screen reads it back as what Confirm wrote: nothing is Newer.
+    const again = model(aid);
+    expect(who(again, 'Liam').heldPoints).toEqual({ value: 12, outOf: 12 });
+    expect(who(again, 'Liam').cells.every(c => !c.newer)).toBe(true);
+    // A score typed by hand afterwards keeps the own total.
+    Grader.setPoints(cid, liam.sid, aid, 11);
+    expect(pointsOwnTotal(cid, liam.sid, a)).toBe(12);
+    Grader.setPoints(cid, liam.sid, aid, 12);
+    Grader.undoConfirmQuiz(cid, aid, done);
+    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([null, null]);
+    expect([getPointsScore(cid, ines.sid, aid), pointsOwnTotal(cid, ines.sid, a)]).toEqual([null, null]);
   });
 });

@@ -491,7 +491,7 @@
     else if (cell.kind === 'none') out.mark = '—';
     var as = opts.scoresAs || defaultScoresAs(cid);
     if (cell.kind === 'points' && as === 'percent') {
-      out.text = formatPointsPercent(cell.value, col.outOf);
+      out.text = formatPointsPercent(cell.value, cell.outOf || col.outOf);
     } else if (cell.kind === 'points' && as === 'proficiency') {
       out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id), 'proficiency');
     } else if (cell.kind === 'level' && as !== 'points') {

@@ -185,6 +185,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
 - `shared/data-scoring.js` (points-mode helpers, assignment statuses (excused, not submitted) and group grading)
+- `shared/score-own-total.js` (a points score's own total, `score.out_of`: a student's score out of their own smaller total when a quiz question does not count for them; the data layer's and the grader's helpers for it)
 - `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
@@ -235,6 +236,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
 - `shared/calc.js`
+- `shared/calc-quiz.js` (a quiz's suggestions, `quizSuggestions`: the quiz grade math, beside calc.js)
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
 - `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
@@ -242,7 +244,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
-The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`;
+The phone loads the same list with these differences: it leaves out `shared/link-nav.js`, `shared/reporting-term-presets.js` and `shared/calc-quiz.js`;
 it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list;
 and it adds `shared/sign-in.js` right after `shared/supabase.js`.
 It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
@@ -263,7 +265,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   an old `fv-build-quizzes` key changes nothing).
   The sent tries are `shared/data-quiz-tries.js`; the teacher's overrides on one answer or one question (Change Points, Doesn't Count, a note's switch, Full Points, Drop This Question, Count As Right; migration 2026120501) are `shared/data-quiz-overrides.js`.
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
-  Behind the `quizCreator2` build switch (off) the card is redrawn as the Quiz Creator (`docs/plans/quiz-board-build-plan.md`, slice C1): `teacher/quiz-creator.js` (a key change on Done, its Undo and how many scores it moves, Copy, Move, Remove), `teacher/quiz-creator-keys.js` (its clicks, menus and Escape), `teacher/quiz-creator-edit.js` (the open question and Preview as a Student), `teacher/quiz-creator-draw.js` (rows, head and the switch between the two drawings) and `teacher/quiz-creator.css`.
+  With the `quizCreator2` build switch (on since C2; a device can turn it off, which draws the card as before) the card is the Quiz Creator (`docs/plans/quiz-board-build-plan.md`, slices C1 and C2): `teacher/quiz-creator.js` (a key change on Done, its Undo and how many scores it moves, Copy, Move, Remove), `teacher/quiz-creator-keys.js` (its clicks, menus and Escape), `teacher/quiz-creator-edit.js` (the open question and Preview as a Student), `teacher/quiz-creator-side.js` (Evidence by Competency and Quiz Settings, slice C2), `teacher/quiz-creator-draw.js` (rows, head and the switch between the two drawings) and `teacher/quiz-creator.css`.
   A quiz's results and Confirm are `teacher/quiz-results.js`; the line on its card that opens them ("12 Answered · Confirm Levels") is `teacher/quiz-card-line.js`, which asks a signed-in class's server whether it keeps quizzes before it draws, then reads each card's quiz four at a time.
   Behind the `quizCard` build switch (off, quiz board slice G3) the card's body is that quiz graded in place, By Student: `teacher/quiz-card-grade.js` (the state, what a click writes, the keys; it reads `QuizResults.model` and writes a level, mark or status through `Grader`, a Text answer's points through `QuizTries.mark` and a comment through `QuizOverrides.note`), `teacher/quiz-card-grade-draw.js` (the bar, the students, the level control, Score, Complete and Incomplete), `teacher/quiz-card-grade-answers.js` (the answers, the points box, the comment and its switch) and `teacher/quiz-card-grade.css`. The results screen stays, opened by Results Screen on the card.
   A quiz starts only from New Quiz; Remove Quiz on the Quiz card takes it off. The form's Student Work card is `teacher/assign-form-work.js` with its rows in `teacher/assign-form-card.js`, its answers in `teacher/assign-form-rec.js`, "<First Name> Sees" in `teacher/assign-form-peek.js`, the Students row's group switches in `teacher/assign-form-groups.js`, Grade Individually under each row of pair and group work in `teacher/assign-form-each.js` (its Save question, writes and Undo in `teacher/assign-form-each-save.js`, through `Grader.gradeRowIndividually`), and their styles in `teacher/assign-form-card.css` (`docs/plans/student-work-card-plan.md`).

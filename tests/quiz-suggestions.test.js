@@ -377,7 +377,7 @@ describe('it writes nothing and keeps what it is handed', () => {
 });
 
 describe('a suggestion is never a grade: who calls quizSuggestions', () => {
-  it('no file but calc.js (its home) and the quiz results screen names it', () => {
+  it('no file but calc-quiz.js (its home, moved out of calc.js on Dec 5) and the quiz results screen names it', () => {
     const DIRS = ['shared', 'teacher', 'teacher-mobile', 's', 'supabase', 'netlify'];
     const found = [];
     const walk = dir => {
@@ -392,6 +392,6 @@ describe('a suggestion is never a grade: who calls quizSuggestions', () => {
     ['index.html', 'login.html', 'sw.js'].forEach(f => {
       if (/quizSuggestions/.test(readFileSync(join(ROOT, f), 'utf-8'))) found.push(f);
     });
-    expect(found.sort()).toEqual(['shared/calc.js', 'teacher/quiz-results.js']);
+    expect(found.sort()).toEqual(['shared/calc-quiz.js', 'teacher/quiz-results.js']);
   });
 });

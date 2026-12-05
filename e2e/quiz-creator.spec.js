@@ -260,6 +260,33 @@ test('the sample quiz students answered: locked, a key change with its Undo, and
   expect(errors).toEqual([]);
 });
 
+test('points changed on an answered question show Points Changed and how many scores move; the segmented controls are 44 px to hit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await demo(page);
+  await openSample(page, 'sci8-quiz-plant-growth');
+  await page.locator('.quiz-row').nth(0).click();
+  await page.locator(open + ' [data-qc="step"][data-v="1"]').click({ clickCount: 2 });
+  // A segmented control's hit area, the button and the strip it spills into, is at least 44 px tall.
+  const seg = await page
+    .locator(open + ' .qz-seg-btn')
+    .first()
+    .evaluate(b => {
+      const r = b.getBoundingClientRect();
+      const a = getComputedStyle(b, '::after');
+      return r.height + Math.abs(parseFloat(a.top)) + Math.abs(parseFloat(a.bottom));
+    });
+  expect(seg).toBeGreaterThanOrEqual(44);
+  await page.locator(open + ' [data-qc="done"]').click();
+  await expect(page.locator('.qz-undo')).toHaveText(
+    /^Question 1 points changed\. (\d+ scores? change|No scores change)\.Undo$/,
+  );
+  await expect(page.locator('.quiz-row').nth(0).locator('.qz-chip.is-changed')).toHaveText('Points Changed');
+  await page.locator('.qz-undo button').click();
+  await expect(page.locator('.qz-chip.is-changed')).toHaveCount(0);
+});
+
 /* Nothing in the card runs out of its box, in the page's font and in a wider stand-in, at 1280 and 769. */
 const MEASURED = [
   '.qz-head',
@@ -300,6 +327,73 @@ test.describe('fit', () => {
         expect(await overflow(), width + ' in the ' + font + ' font').toEqual([]);
       }
     }
+  });
+});
+
+/* The side column (slice C2): the table, and Quiz Settings with each row open, at 1280 and 769 (under the questions
+   at both: the card is under 1080 px), and beside them at 1600. QUIZ_SHOTS=<folder> keeps a picture of each. */
+const SIDE = [
+  '.qz-side',
+  '.qz-evt-head',
+  '.qz-ev',
+  '.qz-evt-total',
+  '.qz-set-row',
+  '.qz-line',
+  '.qz-sub',
+  '.qz-seg',
+  '.qz-opt',
+]
+  .map(c => '#quiz-mount ' + c)
+  .join(', ');
+
+test.describe('fit, the side column', () => {
+  test.use({ bypassCSP: true });
+  test('Evidence by Competency and Quiz Settings fit in the page font and a wide font, at 1280 and 769', async ({
+    page,
+  }) => {
+    await demo(page);
+    await openSample(page, 'sci8-quiz-data-patterns');
+    await page.locator('.qz-set-row[data-v="tries"]').click();
+    await page.locator('[data-quiz-set="tries"][data-value="2"]').click();
+    await expect(page.locator('#quiz-settings .qz-sub')).toBeVisible();
+    const overflow = () =>
+      page.evaluate(
+        sel =>
+          Array.from(document.querySelectorAll(sel))
+            .filter(el => el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.className + ' ' + el.scrollWidth + ' > ' + el.clientWidth),
+        SIDE,
+      );
+    for (const width of [1280, 769]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const row of ['tries', 'returned', 'after']) {
+        if ((await page.locator('.qz-set-row[data-v="' + row + '"]').getAttribute('aria-expanded')) !== 'true')
+          await page.locator('.qz-set-row[data-v="' + row + '"]').click();
+        for (const font of FONTS) {
+          await useFont(page, font);
+          expect(await overflow(), width + ', ' + row + ' open, in the ' + font + ' font').toEqual([]);
+          if (process.env.QUIZ_SHOTS && font === 'page') {
+            await page.locator('.qz-side').evaluate(el => el.scrollIntoView({ block: 'start' }));
+            await page.screenshot({ path: process.env.QUIZ_SHOTS + '/side-' + width + '-' + row + '.png' });
+          }
+        }
+      }
+    }
+    // Beside the questions on a wide screen, under them when the card is under 1080 px.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    const beside = await page.evaluate(() => {
+      const a = document.querySelector('.qz-main').getBoundingClientRect();
+      const b = document.querySelector('.qz-side').getBoundingClientRect();
+      return b.left >= a.right - 1;
+    });
+    expect(beside).toBe(true);
+    await page.setViewportSize({ width: 769, height: 900 });
+    const under = await page.evaluate(() => {
+      const a = document.querySelector('.qz-main').getBoundingClientRect();
+      const b = document.querySelector('.qz-side').getBoundingClientRect();
+      return b.top >= a.bottom - 1;
+    });
+    expect(under).toBe(true);
   });
 });
 

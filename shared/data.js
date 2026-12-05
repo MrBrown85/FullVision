@@ -3112,11 +3112,8 @@ async function _hydrateAssessmentDetails(cid) {
           ((tagScores.length === 0 && rubricScores.length === 0) || isPointsScored(merged))
         ) {
           var fallbackTag = cell.score.value == null ? _noteOnlyScoreKey(cid, merged) : scoreTagIds(merged)[0];
-          _pushHydratedScore(
-            scores,
-            sid,
-            _scoreEntryFromCanonical(cid, merged, fallbackTag, cell.score.value, comment),
-          );
+          var fromRow = _scoreEntryFromCanonical(cid, merged, fallbackTag, cell.score.value, comment);
+          _pushHydratedScore(scores, sid, _withOwnTotal(merged, cell.score, fromRow));
         }
       });
     });
@@ -3215,21 +3212,19 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
       // on points and Complete/Incomplete work, where a 0 is a score).
       var noteOnly = !!(comment || reportNote);
       if (cell.score && (cell.score.value != null || noteOnly) && !hasAssessmentEntry) {
-        _pushHydratedScore(
-          scores,
-          sid,
-          _scoreEntryFromCanonical(
-            cid,
-            assessment,
-            cell.score.value == null ? _noteOnlyScoreKey(cid, assessment) : scoreTagIds(assessment)[0],
-            cell.score.value,
-            comment,
-            isPointsScored(assessment) ? 0 : cell.score.modifier,
-            null,
-            null,
-            reportNote,
-          ),
+        var made = _scoreEntryFromCanonical(
+          cid,
+          assessment,
+          cell.score.value == null ? _noteOnlyScoreKey(cid, assessment) : scoreTagIds(assessment)[0],
+          cell.score.value,
+          comment,
+          isPointsScored(assessment) ? 0 : cell.score.modifier,
+          null,
+          null,
+          reportNote,
         );
+        // With the score's own total (score.out_of): score-own-total.js.
+        _pushHydratedScore(scores, sid, _withOwnTotal(assessment, cell.score, made));
       }
     });
   });

@@ -145,8 +145,8 @@ function _setCompletionMarkOne(cid, sid, aid, mark) {
   if (scores[sid].length !== before) saveScores(cid, scores);
   return scores;
 }
-// rawScore null clears the cell; 0 is a score of 0.
-function _setPointsScoreOne(cid, sid, aid, rawScore) {
+// rawScore null clears the cell; 0 is a score of 0. outOf, its own total: _ownTotalPass.
+function _setPointsScoreOne(cid, sid, aid, rawScore, outOf) {
   const assess = getAssessments(cid).find(a => a.id === aid);
   if (!assess) return;
   const tagIds = scoreTagIds(assess);
@@ -181,8 +181,8 @@ function _setPointsScoreOne(cid, sid, aid, rawScore) {
       changed = true;
     }
   });
-  // saveScores' diff sends the one upsert_score for this cell.
-  if (changed) saveScores(cid, scores);
+  // saveScores' diff sends the one upsert_score for this cell, with its own total.
+  if (_ownTotalPass(scores[sid], aid, outOf) || changed) saveScores(cid, scores);
   return scores;
 }
 
@@ -548,7 +548,7 @@ function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
   if (isScoreLocked(cid, sid, aid) && isScoreEntered(_assessmentById(cid, aid), { score: scoreVal })) return false;
   return _groupWrite(cid, sid, aid, _upsertScoreOne, arguments);
 }
-function setPointsScore(cid, sid, aid, rawScore) {
+function setPointsScore(cid, sid, aid, rawScore, outOf) {
   if (isScoreLocked(cid, sid, aid) && rawScore != null && rawScore !== '') return false;
   return _groupWrite(cid, sid, aid, _setPointsScoreOne, arguments);
 }
