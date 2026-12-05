@@ -789,16 +789,7 @@ var QuizResults = (function () {
             esc(right + ' of ' + of + ' right') +
             '</span></div>' +
             (topChoice && of - right
-              ? '<p class="quiz-hint">' +
-                esc(
-                  _n(of - right, 'student', 'students') +
-                    ' missed it. ' +
-                    picks[top] +
-                    ' of them picked “' +
-                    topChoice.text +
-                    '”.',
-                ) +
-                '</p>'
+              ? '<p class="quiz-hint">' + esc(picks[top] + ' picked “' + topChoice.text + '”') + '</p>'
               : '');
           if (q.kind === 'text')
             body +=
@@ -847,17 +838,16 @@ var QuizResults = (function () {
       (m.a.isDraft || !n ? ' disabled' : '') +
       '>' +
       esc(n ? 'Confirm ' + _n(n, unit[0], unit[1]) : 'Nothing to Confirm Yet') +
-      '</button><span class="quiz-hint">' +
-      esc(
-        (plan.waiting
-          ? _n(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
-            ' for a short answer to be assessed. '
-          : '') +
-          (m.points
-            ? 'Each total becomes the student’s points on this piece.'
-            : 'Pick any level first to step it up or down.'),
-      ) +
-      '</span></div>'
+      '</button>' +
+      (plan.waiting
+        ? '<span class="quiz-hint">' +
+          esc(
+            _n(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
+              ' for a short answer to be assessed.',
+          ) +
+          '</span>'
+        : '') +
+      '</div>'
     );
   }
 

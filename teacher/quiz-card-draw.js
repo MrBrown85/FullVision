@@ -178,9 +178,6 @@ var QuizCardDraw = (function () {
         '"' +
         (q.answered ? ' disabled' : '') +
         '><span></span></button></span>' +
-        (q.multiple
-          ? '<span class="cm-hint">Several are right. A student gets the points only by choosing every right answer and no other.</span>'
-          : '') +
         '</div>'
       );
     }
@@ -273,9 +270,6 @@ var QuizCardDraw = (function () {
       if (q.kind === 'choice') body = _choiceEditor(q);
       else if (q.kind === 'true_false') body = _tfEditor(q);
       else if (q.kind === 'number') body = _numberEditor(q);
-      else
-        body =
-          '<p class="cm-hint">You assess this answer and give its points. Students see them when you return it.</p>';
       if (q.kind !== 'text') {
         body +=
           '<label class="quiz-field quiz-field-why"><span class="af-label">Why the Right Answer Is Right</span>' +
@@ -286,13 +280,9 @@ var QuizCardDraw = (function () {
           '" value="' +
           esc(q.why) +
           '"></label>' +
-          '<p class="cm-hint">' +
-          esc(
-            S.settings.shows === 'answers'
-              ? 'Students see this when the quiz is returned.'
-              : 'Students see this only when When Returned, Students See includes the answers.',
-          ) +
-          '</p>';
+          (S.settings.shows === 'answers'
+            ? ''
+            : '<p class="cm-hint">Students see this only when When Returned, Students See includes the answers.</p>');
       }
       var picker = QuestionCards.kindPicker({ kind: q.kind }, i, { kinds: api.kinds(), actions: api.act });
       if (q.answered) picker = picker.replace('<select ', '<select disabled ');
@@ -428,9 +418,7 @@ var QuizCardDraw = (function () {
         rows +=
           '<div class="quiz-ev-row"><span class="quiz-ev-what is-none">No Competency</span><span class="quiz-ev-count">' +
           esc(_plural(none.length, 'question', 'questions')) +
-          '</span>' +
-          (comps ? '<span class="quiz-ev-thin">These count toward no competency.</span>' : '') +
-          '</div>';
+          '</span></div>';
       }
       if (!api.tags().length) rows += '<p class="cm-hint">Tick the competencies this assessment covers, above.</p>';
       if (!comps && api.mode() === 'points') {
@@ -491,18 +479,11 @@ var QuizCardDraw = (function () {
       { value: 'right', label: 'Grade and Which Were Right' },
       { value: 'answers', label: 'Grade, Which Were Right and the Answers' },
     ];
-    var SEES_HINT = {
-      grade: 'Students see their grade and your comment.',
-      right: 'Students see their grade, your comment and which questions were right.',
-      answers: 'Students see their grade, your comment, which were right and the right answers.',
-    };
-
     // html-safe: fixed labels and esc'd text; the page's own Student Work row escapes its dates
     function _settingsHtml() {
       var s = S.settings;
       var tries = s.tries === 0 ? 'u' : String(s.tries);
       var many = s.tries !== 1;
-      var shuffled = s.shuffle_questions || s.shuffle_choices;
       return (
         '<h4 class="quiz-side-title">Quiz Settings</h4>' +
         _switch('shuffle_questions', 'Shuffle Questions', s.shuffle_questions) +
@@ -532,9 +513,6 @@ var QuizCardDraw = (function () {
             ) +
             '</div>'
           : '') +
-        '<p class="cm-hint">' +
-        esc((many && shuffled ? 'Each try is a fresh shuffle. ' : '') + 'You can reopen it for one student.') +
-        '</p>' +
         '<fieldset class="quiz-sees"><legend class="af-label">When Returned, Students See</legend>' +
         SEES.map(function (o) {
           return (
@@ -549,18 +527,12 @@ var QuizCardDraw = (function () {
         }).join('') +
         '</fieldset>' +
         _switch('add_total', 'Add a Total', s.add_total) +
-        '<p class="cm-hint">' +
-        esc(
-          /** @type {Record<string, string>} */ (SEES_HINT)[s.shows] +
-            (s.add_total ? ' A total in points shows beside it.' : ''),
-        ) +
-        '</p>' +
         api.afterDueRow() +
         (S.tried && !api.untilOk()
           ? '<p class="quiz-err" id="quiz-until-err" tabindex="-1">Choose the last day it stays open.</p>'
           : '') +
         '<p class="cm-hint" id="quiz-closes">' +
-        esc('Students see it once you assign it. ' + _closesText()) +
+        esc(_closesText()) +
         '</p>'
       );
     }
@@ -603,14 +575,8 @@ var QuizCardDraw = (function () {
           '</span></li>'
         );
       });
-      var note = S.settings.shuffle_questions
-        ? 'Each student gets the questions in an order of their own.'
-        : 'Students get the questions in this order.';
       return (
         '<div class="quiz-preview" aria-label="Preview as a Student">' +
-        '<p class="cm-hint">' +
-        esc(note + ' Nothing here is sent.') +
-        '</p>' +
         '<div class="quiz-pv-phone"><ol class="quiz-pv-list">' +
         (parts.join('') || '<li class="cm-hint">No questions yet.</li>') +
         '</ol></div></div>'
@@ -645,14 +611,6 @@ var QuizCardDraw = (function () {
             (S.qs.length >= api.limits().questions ? ' disabled' : '') +
             '>Add Question</button>') +
         _removeHtml();
-      var lead =
-        '<p class="cm-hint quiz-lead">' +
-        esc(
-          'Students answer on their own page. ' +
-            (api.mode() === 'points' ? 'You confirm each score' : 'You confirm each level') +
-            ' before it counts.',
-        ) +
-        '</p>';
       var msg = S.stale
         ? '<div class="quiz-stale"><p class="quiz-err quiz-msg" id="quiz-stale-msg">' +
           esc(S.msg) +
@@ -689,12 +647,11 @@ var QuizCardDraw = (function () {
             })
             .join('') +
           '</ol>' +
-          (S.qs.length ? '' : '<p class="cm-hint">No questions yet. Add Question starts one.</p>') +
+          (S.qs.length ? '' : '<p class="cm-hint">No questions yet.</p>') +
           (S.qs.length >= api.limits().questions ? '<p class="cm-hint">A quiz can have up to 100 questions.</p>' : '');
       return (
         '<section class="af-card quiz-card" aria-labelledby="quiz-head">' +
         head +
-        lead +
         msg +
         whyLine +
         '<div class="quiz-body"><div class="quiz-main">' +
