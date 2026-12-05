@@ -96,9 +96,8 @@ window.DashInboxQueue = (function () {
       returns: [],
       taking: [],
     };
-    if (!cid || !GW) return out;
     // A quiz with an answer waiting shows even where Send Work is off (G6, behind the quizCard switch).
-    if (!GW.workOnInClass(cid) && !(GW.quizWaitingInClass && GW.quizWaitingInClass(cid))) return out;
+    if (!cid || !GW || (!GW.workOnInClass(cid) && !GraderQuiz.waitingInClass(cid))) return out;
     out.on = true;
     out.holds = _holds(cid);
     var seen = (opts && opts.seen) || null;
@@ -149,21 +148,9 @@ window.DashInboxQueue = (function () {
     }
 
     (cc.pieces || []).forEach(function (/** @type {any} */ c) {
-      var quiz = c.tograde > 0 && GW.quizWork ? GW.quizWork(cid, c.aid) : null;
-      if (quiz) {
-        // A quiz has no pages: its stack opens the quiz's results (G6).
-        out.stacks.push({
-          aid: c.aid,
-          title: titleOf(c.aid),
-          tograde: c.tograde,
-          notin: 0,
-          late: false,
-          isNew: false,
-          at: quiz.at,
-          top: null,
-          quiz: { sent: quiz.sent, toAssess: quiz.toAssess, waiting: quiz.sids.length },
-        });
-      } else if (c.tograde > 0) {
+      var quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid));
+      if (quiz) out.stacks.push(quiz);
+      else if (c.tograde > 0) {
         var subs = (subsByPiece()[c.aid] || []).filter(function (/** @type {any} */ s) {
           return GW.workStateOf(cid, c.aid, s.enrollment_id) === 'tograde';
         });

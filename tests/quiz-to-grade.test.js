@@ -132,7 +132,7 @@ describe('a quiz in To Grade', () => {
   it('counts nothing while the quizCard switch is off', () => {
     seed(false);
     expect(waiting()).toBe(0);
-    expect(GraderWork.quizWork(CID, QZ)).toBe(null);
+    expect(GraderQuiz.work(CID, QZ)).toBe(null);
   });
 
   it('counts a sent try that is not confirmed or has a Text answer waiting, and no one else', () => {
@@ -140,7 +140,7 @@ describe('a quiz in To Grade', () => {
     // Ava (assessed, unconfirmed), Ben (Text waiting), Eli (unconfirmed). Not Cara (Missing), Dev (Excused), Gus (sent nothing).
     expect(waitingIds()).toEqual([sid('Ava'), sid('Ben'), sid('Eli')]);
     expect(waiting()).toBe(3);
-    const w = GraderWork.quizWork(CID, QZ);
+    const w = GraderQuiz.work(CID, QZ);
     expect(w.sent).toBe(3);
     expect(w.toAssess).toBe(1);
     expect(counts().pieces).toEqual([{ aid: QZ, tograde: 3, toreturn: 0, notin: 0 }]);
@@ -193,7 +193,7 @@ describe('the Inbox quiz stack', () => {
   it('draws as a quiz stack that opens the results, with the answers to assess in its caption', () => {
     seed(true);
     const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}));
-    expect(html).toContain('data-dash-inbox="quiz-open"');
+    expect(html).toContain('data-dash-inbox="stack-quiz"');
     expect(html).toContain('qz-sheet');
     expect(html).toContain('1 to Assess');
     expect(html).toContain('Light Check, 3 to grade, 1 to assess. Open the results.');

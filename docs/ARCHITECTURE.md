@@ -42,6 +42,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     `calc-scale.js` works grades out under a draft scale for one call (`withGradingScale`).
     Its middle row is `rowHtml` in `dash-overview.js`, fitted to the screen by `dash-row-fit.js` (the sizing rules, pure) and `dash-row-size.js` (reads the page and writes the sizes;
     `DashOverview.sizeRow` calls it), with how far a long bulletin's note grows in `dash-notes-need.js`, with Coming Up in `dash-coming-up.js`: the Competencies tile (Curricular | Core) is `dash-competencies.js` and the left tile is the Inbox (`dash-inbox.js`;
+    a quiz's stack, `dash-inbox-quiz.js`;
     the queue it draws, `dash-inbox-queue.js`;
     its two views, To Grade stacks `dash-inbox-stacks.js` and Roll Call `dash-inbox-rollcall.js`;
     the nothing-waiting line and the scan targets `dash-inbox-targets.js`;
@@ -236,6 +237,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/calc.js`
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+- `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
 - `shared/rubric-draft.js`
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)

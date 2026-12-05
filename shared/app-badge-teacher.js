@@ -87,7 +87,7 @@
       if (typeof w.isClassLoaded === 'function' && !w.isClassLoaded(cid)) return;
       counted++;
       // Signed in, a quiz counts once its answers are read (quizCard switch); sync() runs again as they land.
-      if (typeof GW.loadQuizWork === 'function') GW.loadQuizWork(cid, soon);
+      if (w.GraderQuiz) w.GraderQuiz.load(cid, soon);
       total += Number(GW.classWorkCounts(cid).tograde) || 0;
     });
     return counted ? total : null;

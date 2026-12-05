@@ -731,175 +731,6 @@ window.Grader = (function () {
     return _withWork.ids;
   }
 
-  /* ── Quizzes in To Grade (Quiz Answers Board, G6; call 2) ──────────
-     A quiz counts in To Grade, the Inbox and the app icon while any answer
-     waits: a sent try with a Text answer not assessed yet, or a sent try
-     whose levels are not confirmed (or whose counted try moved since they
-     were). Students marked Missing or Excused do not count. The marking is
-     calc.js's quizSuggestions, read from the quiz and tries this page has
-     already loaded (QuizData.get, QuizTries.get); nothing here is a rule of
-     its own and nothing writes a score. Behind the quizCard build flag. */
-  function quizCardOn() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizCard') && BuildFlags.on('quizzes');
-  }
-
-  // The same marking two ways round: the one confirm_quiz stored and calc.js's.
-  function _quizSameMarked(x, y) {
-    if (!x || !y) return !x && !y;
-    if (Number(x.earned) !== Number(y.earned) || Number(x.possible) !== Number(y.possible)) return false;
-    var qx = x.questions || {};
-    var qy = y.questions || {};
-    return Object.keys(Object.assign({}, qx, qy)).every(function (id) {
-      return !!qx[id] && !!qy[id] && Number(qx[id].earned) === Number(qy[id].earned) && qx[id].result === qy[id].result;
-    });
-  }
-
-  // One pass (a draw, a count) reads each quiz once: the answers are kept until the page is next idle.
-  var _quizWorkSeen = {};
-  var _quizWorkClear = false;
-
-  /* { waiting: { sid: true }, sids: [sid] (class-list order), sent, toAssess,
-     at (when the newest waiting try was sent) }
-     for a quiz piece whose quiz and tries are read, or null (not a quiz, not
-     read yet, a Draft, or the switch off). sent: students who sent a try (not Missing or Excused);
-     toAssess: Text answers not assessed. */
-  function quizWork(cid, aid) {
-    if (!cid || !aid || !quizCardOn() || typeof QuizData === 'undefined' || typeof QuizTries === 'undefined') {
-      return null;
-    }
-    var key = cid + '|' + aid;
-    if (key in _quizWorkSeen) return _quizWorkSeen[key];
-    if (!_quizWorkClear) {
-      _quizWorkClear = true;
-      Promise.resolve().then(function () {
-        _quizWorkSeen = {};
-        _quizWorkClear = false;
-      });
-    }
-    return (_quizWorkSeen[key] = _quizWorkRead(cid, aid));
-  }
-
-  function _quizWorkRead(cid, aid) {
-    var a = _piece(cid, aid);
-    if (!a || a.isDraft || isDibelsScored(a)) return null;
-    var reply = QuizData.get(cid, aid);
-    var tries = reply && reply.quiz ? QuizTries.get(cid, aid) : null;
-    if (!tries) return null;
-    var points = isPointsScored(a);
-    var settings = {
-      tries: reply.quiz.tries,
-      counts: reply.quiz.counts,
-      scoring: points ? 'points' : 'competencies',
-      tagIds: (points ? a.tagIds || [] : scoreTagIds(a, cid)).filter(function (id) {
-        return !isUnlinkedTag(id);
-      }),
-      maxPoints: a.maxPoints,
-    };
-    var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
-    var by = {};
-    (tries.students || []).forEach(function (s) {
-      by[s.enrollment_id] = s;
-    });
-    var out = { waiting: {}, sids: [], sent: 0, toAssess: 0, at: '' };
-    sortStudents((getStudents(cid) || []).slice(), 'lastName').forEach(function (st) {
-      var row = by[st.id];
-      if (!row || !(row.tries || []).length) return;
-      var sug = quizSuggestions(reply.questions || [], null, row.tries, settings, scale);
-      if (!sug.tries.length) return;
-      var status = getAssignmentStatus(cid, st.id, aid);
-      if (status === 'NS' || status === 'EXC' || isScoreLocked(cid, st.id, aid)) return;
-      out.sent++;
-      var text = 0;
-      sug.tries.forEach(function (t) {
-        text += t.waiting;
-      });
-      var confirmed =
-        row.tries.find(function (t) {
-          return !!t.marked;
-        }) || null;
-      var moved = !confirmed || !sug.counted || !_quizSameMarked(confirmed.marked, sug.marked);
-      out.toAssess += text;
-      if (text > 0 || moved) {
-        out.waiting[st.id] = true;
-        out.sids.push(st.id);
-        sug.tries.forEach(function (t) {
-          if (t.sent_at && String(t.sent_at) > out.at) out.at = String(t.sent_at);
-        });
-      }
-    });
-    return out;
-  }
-
-  /* Whether any quiz of the class has an answer waiting (the Inbox shows it
-     where Send Work is off). */
-  function quizWaitingInClass(cid) {
-    return (getAssessments(cid) || []).some(function (a) {
-      var w = a && a.id ? quizWork(cid, a.id) : null;
-      return !!w && w.sids.length > 0;
-    });
-  }
-
-  /* Read what a signed-in class's quizzes need to be counted: each piece
-     that takes no Send Work asks list_quiz, and a piece with a quiz asks
-     list_quiz_tries, a few at a time, once for each piece every two minutes
-     on a page. `changed` is called after each quiz read. Demo Mode keeps
-     both here and reads nothing. No server function beyond the two the
-     Assignments card already uses. */
-  var _quizLoadAt = {};
-  var _quizLoadQueue = [];
-  var _quizLoading = 0;
-  var QUIZ_LOAD_AT_ONCE = 3;
-  var QUIZ_LOAD_EVERY_MS = 120000;
-  function _quizLoadPump() {
-    while (_quizLoading < QUIZ_LOAD_AT_ONCE && _quizLoadQueue.length) {
-      var next = _quizLoadQueue.shift();
-      _quizLoading++;
-      Promise.resolve()
-        .then(function () {
-          return QuizData.load(next.cid, next.aid);
-        })
-        .then(function (reply) {
-          if (!reply || !reply.quiz) return false;
-          return Promise.resolve(QuizTries.load(next.cid, next.aid)).then(function () {
-            return true;
-          });
-        })
-        .then(null, function () {
-          return false;
-        })
-        .then(function (had) {
-          _quizLoading--;
-          if (had && next.changed) next.changed();
-          _quizLoadPump();
-        });
-    }
-  }
-  function loadQuizWork(cid, changed) {
-    if (!cid || !quizCardOn() || typeof QuizData === 'undefined' || typeof QuizTries === 'undefined') return;
-    if (!QuizData.onServer || !QuizData.onServer(cid)) return;
-    var now = Date.now();
-    var todo = (getAssessments(cid) || []).filter(function (a) {
-      if (!a || !a.id || a.isDraft || isDibelsScored(a)) return false;
-      if (getAssessmentStudentWork(cid, a.id).students_send !== 'nothing') return false;
-      var k = cid + '|' + a.id;
-      if (_quizLoadAt[k] && now - _quizLoadAt[k] < QUIZ_LOAD_EVERY_MS) return false;
-      _quizLoadAt[k] = now;
-      return true;
-    });
-    if (!todo.length) return;
-    Promise.resolve(QuizData.probe(cid))
-      .then(null, function () {
-        return false;
-      })
-      .then(function (ok) {
-        if (!ok) return;
-        todo.forEach(function (a) {
-          _quizLoadQueue.push({ cid: cid, aid: a.id, changed: changed });
-        });
-        _quizLoadPump();
-      });
-  }
-
   /* 'toreturn', 'returned', 'tograde', 'notin' or null, for one student. */
   function workStateOf(cid, aid, sid) {
     // A revision first (S11): one sent in is work to grade again; one being
@@ -911,9 +742,8 @@ window.Grader = (function () {
     if (revision === 'grading') return 'toreturn';
     var state = GradeState.stateOf(cid, sid, aid);
     if (state === GradeState.RETURNED) return 'returned';
-    // A quiz piece takes no Send Work: it is To Grade while an answer of the student's waits, even over
-    // a draft grade (a counted try that moved after Confirm); a returned one is Changed Since Returned (G6).
-    var quiz = quizWork(cid, aid);
+    // A quiz is To Grade while an answer waits, even over a draft grade (shared/grader-quiz.js, G6).
+    var quiz = typeof GraderQuiz === 'undefined' ? null : GraderQuiz.work(cid, aid);
     if (quiz && quiz.waiting[sid]) return 'tograde';
     if (state === GradeState.DRAFT) return 'toreturn';
     if (quiz) return null;
@@ -1341,10 +1171,6 @@ window.Grader = (function () {
     deleteWork: deleteWork,
     unsubmitAsk: unsubmitAsk,
     quizConfirmPlan: quizConfirmPlan,
-    quizWork: quizWork,
-    quizWaitingInClass: quizWaitingInClass,
-    loadQuizWork: loadQuizWork,
-    quizCardOn: quizCardOn,
   };
 
   return {

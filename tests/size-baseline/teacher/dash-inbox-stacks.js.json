@@ -1,7 +1,7 @@
 {
-  "lines": 604,
+  "lines": 611,
   "functions": {
     "_spreadHtml": 56,
-    "mount": 75
+    "mount": 76
   }
 }
