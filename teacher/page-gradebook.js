@@ -2859,7 +2859,7 @@ window.PageGradebook = (function () {
 
   /* A points Class Average on screen, in both views: "6/10". */
   function _pointsAverageText(a, stats) {
-    return formatPoints(oneDecimal(stats.avg)) + '/' + formatPoints(Number(a.maxPoints) || 100);
+    return classPointsAverageText(a, stats);
   }
 
   /* A points Class Average in the Scores grid's 48px column: four
@@ -2880,7 +2880,7 @@ window.PageGradebook = (function () {
   function _csvAverageText(cid, a, stats) {
     if (!stats) return '';
     if (isCompletionScored(a)) return wholePercent(stats.pct) + '%';
-    if (isPointsScored(a)) return formatPoints(oneDecimal(stats.avg));
+    if (isPointsScored(a)) return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
     return formatColumnAverageLevel(cid, stats.avg, 'proficiency');
   }
 

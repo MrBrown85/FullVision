@@ -1469,28 +1469,35 @@ function columnCountedValue(cid, sid, col) {
 
 /* The Class Average of one column: the mean of what each student counts
    for (columnCountedValue). Points work read as points returns
-   { avg (points), pct, count }, extra credit up to its cap; everything else
+   { avg (points), pct, count, mixed }, extra credit up to its cap; pct is
+   pooled (all earned over all possible, each student's own total counted),
+   and mixed says some student's total is not the piece's, so avg over the
+   piece's total is not the class's % (classColumnAverageText then gives the
+   pooled %); everything else
    returns { avg (a level), count }. Null when nobody counts. */
 function classColumnAverage(cid, students, col) {
   var asPoints = col.assessment && isPointsScored(col.assessment) && col.measure !== 'level';
   var total = 0;
   var possible = 0;
   var count = 0;
+  let mixed = false;
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col);
     if (!v) return;
     if (asPoints) {
       total += v.earned;
       possible += v.possible;
+      if (_onPaper(/** @type {any} */ (v).possible) !== _onPaper(Number(col.assessment.maxPoints) || 100)) mixed = true;
     } else {
       total += v.value;
     }
     count++;
   });
   if (!count) return null;
-  return asPoints
-    ? { avg: total / count, pct: (total / possible) * 100, count: count }
-    : { avg: total / count, count: count };
+  if (!asPoints) return { avg: total / count, count: count };
+  const res = /** @type {any} */ ({ avg: total / count, pct: (total / possible) * 100, count: count });
+  if (mixed) res.mixed = true;
+  return res;
 }
 
 /* The class average on one points or Complete/Incomplete assessment, as
@@ -3220,6 +3227,20 @@ function formatPointsOutOf(points, outOf) {
   return formatPoints(points) + (Number(outOf) > 0 ? ' / ' + formatPoints(outOf) : '');
 }
 
+/* One student's points score as the class reads it, out of their own total: { score: '8', outOf: '9',
+   percent: '89%', text: '8 / 9 · 89%' }. points is what they earned. */
+/** @param {string} cid @param {string} sid @param {any} assessment @param {number} points */
+function studentPointsReading(cid, sid, assessment, points) {
+  const total = pointsPossibleFor(cid, sid, assessment) || 100;
+  const percent = formatPointsPercent(points, total);
+  return {
+    score: formatPoints(points),
+    outOf: formatPoints(total),
+    percent: percent,
+    text: formatPointsOutOf(points, total) + ' \u00B7 ' + percent,
+  };
+}
+
 /* A points score as a % of the assessment's most, "90%". */
 function formatPointsPercent(points, maxPoints) {
   var max = Number(maxPoints) || 100;
@@ -3935,7 +3956,7 @@ function levelMoveText(cid, first, last) {
 function classColumnAverageText(cid, assessment, res) {
   if (!res) return '\u2014';
   if (res.pct != null) {
-    if (isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
+    if (isCompletionScored(assessment) || res.mixed) return _wholePercent(res.pct) + '%';
     return (
       formatPoints(_oneDecimal(res.avg)) +
       '/' +
@@ -4248,13 +4269,17 @@ function medianOf(list) {
    level, 0 for a Letter class's Missing); points work read as points gives
    { value: earned, possible, pct }. Null when nobody counts. */
 function classColumnSpread(cid, students, col) {
+  const pctOf = (/** @type {any} */ v) => v.pct;
   var a = col && col.assessment;
   if (!a) return null;
   var asPoints = isPointsScored(a) && col.measure !== 'level';
+  /** @type {any[]} */
   var values = [];
+  let mixed = false;
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col);
     if (!v) return;
+    if (asPoints && _onPaper(/** @type {any} */ (v).possible) !== _onPaper(Number(a.maxPoints) || 100)) mixed = true;
     if (asPoints)
       values.push({
         sid: s.id,
@@ -4268,7 +4293,7 @@ function classColumnSpread(cid, students, col) {
   values.sort(function (x, y) {
     return x.value - y.value;
   });
-  return {
+  const res = /** @type {any} */ ({
     values: values,
     median: medianOf(
       values.map(function (v) {
@@ -4279,7 +4304,15 @@ function classColumnSpread(cid, students, col) {
     high: values[values.length - 1].value,
     count: values.length,
     points: asPoints,
-  };
+  });
+  // Some student's total is not the piece's: points then read as each one's % (classSpreadFigureText).
+  if (mixed) {
+    res.mixed = true;
+    res.lowPct = Math.min.apply(null, values.map(pctOf));
+    res.highPct = Math.max.apply(null, values.map(pctOf));
+    res.medianPct = medianOf(values.map(pctOf));
+  }
+  return res;
 }
 
 // A counted value's band, 1–4: a level rounded, or points through the
@@ -4511,7 +4544,9 @@ function pointsBands(cid, students, assessment, bandSize) {
   }
   var spread = classColumnSpread(cid, students, { assessment: assessment });
   ((spread && spread.values) || []).forEach(function (v) {
-    var at = Math.min(count - 1, Math.max(0, Math.floor(v.value / size)));
+    // Banded at the points the student's % comes to on the piece's total (their own total is not the piece's).
+    const onPiece = v.possible > 0 ? (v.value / v.possible) * max : v.value;
+    const at = Math.min(count - 1, Math.max(0, Math.floor(onPiece / size)));
     bands[at].ids.push(v.sid);
     bands[at].byLevel[_spreadBand(cid, v, true)].push(v.sid);
   });
@@ -4683,11 +4718,36 @@ function classSpreadText(cid, assessment, value, points) {
   return formatColumnAverageLevel(cid, value);
 }
 
+/* A Class Average short enough for a narrow row: points work as its pooled %, the rest as classColumnAverageText. */
+/** @param {string} cid @param {any} assessment @param {any} res */
+function classColumnAverageShortText(cid, assessment, res) {
+  if (res && isPointsScored(assessment) && !isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
+  return classColumnAverageText(cid, assessment, res);
+}
+
+/* A points Class Average (classColumnAverage's result) as "6/10", or its pooled % ("76%") when some student's
+   total is not the piece's. */
+/** @param {any} assessment @param {any} stats */
+function classPointsAverageText(assessment, stats) {
+  if (stats.mixed) return _wholePercent(stats.pct) + '%';
+  return formatPoints(_oneDecimal(stats.avg)) + '/' + formatPoints(Number(assessment.maxPoints) || 100);
+}
+
+/* The median, lowest or highest (`which`) of a points spread as the class reads it: "38/50", or its % ("76%")
+   when some student's total is not the piece's, since points out of different totals cannot be lined up. */
+/** @param {string} cid @param {any} assessment @param {any} spread @param {'median' | 'low' | 'high'} which */
+function classSpreadFigureText(cid, assessment, spread, which) {
+  if (!spread) return '—';
+  if (spread.mixed) return _wholePercent(spread[which + 'Pct']) + '%';
+  return classSpreadText(cid, assessment, spread[which], true);
+}
+
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
    Letter class, "1.0–4.0" in a Proficiency or Both class, "18–50/50" for
    points. */
 function classSpreadRangeText(cid, assessment, spread) {
   if (!spread) return '—';
+  if (spread.points && spread.mixed) return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
   if (spread.points)
     return (
       formatPoints(_oneDecimal(spread.low)) +
@@ -4721,6 +4781,10 @@ window.Calc = {
   completionCounts,
   dibelsClassResults,
   classSpreadText,
+  classSpreadFigureText,
+  classPointsAverageText,
+  classColumnAverageShortText,
+  studentPointsReading,
   classSpreadRangeText,
   assessmentCourseShare,
   calcMethodExample,
