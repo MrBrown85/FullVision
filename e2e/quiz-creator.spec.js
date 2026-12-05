@@ -260,6 +260,33 @@ test('the sample quiz students answered: locked, a key change with its Undo, and
   expect(errors).toEqual([]);
 });
 
+test('points changed on an answered question show Points Changed and how many scores move; the segmented controls are 44 px to hit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await demo(page);
+  await openSample(page, 'sci8-quiz-plant-growth');
+  await page.locator('.quiz-row').nth(0).click();
+  await page.locator(open + ' [data-qc="step"][data-v="1"]').click({ clickCount: 2 });
+  // A segmented control's hit area, the button and the strip it spills into, is at least 44 px tall.
+  const seg = await page
+    .locator(open + ' .qz-seg-btn')
+    .first()
+    .evaluate(b => {
+      const r = b.getBoundingClientRect();
+      const a = getComputedStyle(b, '::after');
+      return r.height + Math.abs(parseFloat(a.top)) + Math.abs(parseFloat(a.bottom));
+    });
+  expect(seg).toBeGreaterThanOrEqual(44);
+  await page.locator(open + ' [data-qc="done"]').click();
+  await expect(page.locator('.qz-undo')).toHaveText(
+    /^Question 1 points changed\. (\d+ scores? change|No scores change)\.Undo$/,
+  );
+  await expect(page.locator('.quiz-row').nth(0).locator('.qz-chip.is-changed')).toHaveText('Points Changed');
+  await page.locator('.qz-undo button').click();
+  await expect(page.locator('.qz-chip.is-changed')).toHaveCount(0);
+});
+
 /* Nothing in the card runs out of its box, in the page's font and in a wider stand-in, at 1280 and 769. */
 const MEASURED = [
   '.qz-head',

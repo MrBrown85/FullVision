@@ -106,7 +106,7 @@ A quiz needs the class's Student Page to be on in Class Settings.
 
 ![The Quiz card on the assessment form, with its questions, the competency each counts toward and the quiz's settings beside them](img/make-a-quiz.jpg 'A quiz is written on the assessment form. Evidence by Competency counts the questions toward each competency.')
 
-A competency needs at least three questions before a level is suggested for it. **Evidence by Competency** beside the questions shows how many questions and points each competency has, and **Needs** says how many more a competency wants. Select a row to show only its questions. Points on a question are whole numbers.
+A competency needs at least three questions before a level is suggested for it. **Evidence by Competency** beside the questions shows how many questions and points each competency has, and a competency short of three questions says how many more it needs. Select a row to show only its questions. Points on a question are whole numbers.
 
 When students have answered a question, changing its right answer or its points waits for **Done**. The bar below the questions then says how many students' scores change, and **Undo** puts the question back.
 
