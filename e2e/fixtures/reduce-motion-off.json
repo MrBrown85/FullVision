@@ -178,21 +178,6 @@
   ],
   "toast": [
     {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "box-shadow",
-      "type": "CSSTransition",
-      "duration": 150,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 0, 0, 0) = 0 0 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.1) = 0.409 0.409 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.2) = 0.802 0.802 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.24) = 0.961 0.961 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = 1 1 ="
-      ]
-    },
-    {
       "target": "div#undo-toast.undo-toast",
       "name": "toast-in",
       "type": "CSSAnimation",
@@ -209,21 +194,6 @@
     }
   ],
   "sidebar": [
-    {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "box-shadow",
-      "type": "CSSTransition",
-      "duration": 149.9919509218365,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = 0 0 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.15) = 0.409 0.409 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.05) = 0.802 0.802 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.01) = 0.961 0.961 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = 1 1 ="
-      ]
-    },
     {
       "target": "button.tb-btn",
       "name": "background-color",
@@ -253,21 +223,6 @@
         "1,none,0.641,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
         "1,none,1,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
       ]
-    },
-    {
-      "target": "div#undo-toast.undo-toast",
-      "name": "toast-in",
-      "type": "CSSAnimation",
-      "duration": 200,
-      "delay": 0,
-      "easing": "linear",
-      "looks": [
-        "0,matrix(0.96, 0, 0, 0.96, =, 0),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.378138,matrix(0.975126, 0, 0, 0.975126, =, 0.378),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.684643,matrix(0.987386, 0, 0, 0.987386, =, 0.685),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.906535,matrix(0.996261, 0, 0, 0.996261, =, 0.907),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.999813,matrix(0.999993, 0, 0, 0.999993, =, 1),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = ="
-      ]
     }
   ],
   "help": [
@@ -284,51 +239,6 @@
         "1,none,=,0.93,=,=,auto,auto,rgb(238, 239, 242),none",
         "1,none,=,0.987,=,=,auto,auto,rgb(238, 239, 242),none",
         "1,none,=,1,=,=,auto,auto,rgb(238, 239, 242),none"
-      ]
-    },
-    {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "box-shadow",
-      "type": "CSSTransition",
-      "duration": 149.9919509218365,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = 0 0 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.15) = 0.409 0.409 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.05) = 0.802 0.802 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.01) = 0.961 0.961 =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = 1 1 ="
-      ]
-    },
-    {
-      "target": "button.tb-btn",
-      "name": "background-color",
-      "type": "CSSTransition",
-      "duration": 149.9919509218365,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.09),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.055),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.02),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.004),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
-      ]
-    },
-    {
-      "target": "div#undo-toast.undo-toast",
-      "name": "toast-in",
-      "type": "CSSAnimation",
-      "duration": 200,
-      "delay": 0,
-      "easing": "linear",
-      "looks": [
-        "0,matrix(0.96, 0, 0, 0.96, =, 0),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.378138,matrix(0.975126, 0, 0, 0.975126, =, 0.378),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.684643,matrix(0.987386, 0, 0, 0.987386, =, 0.685),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.906535,matrix(0.996261, 0, 0, 0.996261, =, 0.907),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = =",
-        "0.999813,matrix(0.999993, 0, 0, 0.999993, =, 1),=,=,=,=,=,=,rgb(29, 29, 31),rgba(0, 0, 0, 0.25) = = = ="
       ]
     }
   ],

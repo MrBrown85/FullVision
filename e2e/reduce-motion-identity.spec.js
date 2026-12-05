@@ -136,10 +136,25 @@ async function teacherDemo(page, route) {
   await page.waitForTimeout(1500);
 }
 
+/* What opening a surface starts, the same on any runner: the pointer moved off, earlier motion run to its end, then the
+   page's animation clock held still (DevTools' playback rate 0) while the surface opens, so every animation the
+   open starts is caught at its first frame and nothing that follows it starts. */
 async function opened(page, open) {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() =>
+    document.getAnimations().forEach(a => {
+      if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+    }),
+  );
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
   await open();
   await page.waitForTimeout(40);
-  return page.evaluate(sampleAnimations);
+  const out = await page.evaluate(sampleAnimations);
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+  await cdp.detach();
+  return out;
 }
 
 const got = {};
