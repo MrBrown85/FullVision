@@ -2,8 +2,8 @@
 /* rec-glide.js — on Your Recording, a part that changes place glides from
    where it was to where it lands (docs/design.md, Motion: FLIP, about 220 ms,
    transform only, the app's ease, nothing fades; artboard 15: "220 ms for a
-   part gliding to its new place"). Reduce Motion: the parts jump to their
-   places.
+   part gliding to its new place"). Reduce Motion: the parts take their places
+   at once and fade up there (150 ms), none of them moving.
 
    A move is drawn at once in its new order (`moved`), before the server
    answers, so a dragged row is never put back where it started while the
@@ -26,6 +26,7 @@ window.RecGlide = (function () {
   'use strict';
 
   var MS = 220;
+  var FADE_MS = 150; // Reduce Motion: --motion-fast
   var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease, when the page does not say
 
   /** @typedef {{ anim: Animation, dy: number, node: Element }} Run
@@ -105,16 +106,17 @@ window.RecGlide = (function () {
   /** @param {Element} row @param {number} dy @param {Animation | null} from a glide to go on with, on the same clock */
   function glide(row, dy, from) {
     row.classList.add('is-gliding');
-    var a = row.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], {
-      duration: MS,
-      easing: ease(),
-    });
+    var calm = reduced();
+    var a = row.animate(
+      calm ? [{ opacity: 0.45 }, { opacity: 1 }] : [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }],
+      { duration: calm ? FADE_MS : MS, easing: ease() },
+    );
     if (from && from.startTime != null) a.startTime = from.startTime;
     else if (from && typeof from.currentTime === 'number') a.currentTime = from.currentTime;
     var done = () => row.classList.remove('is-gliding');
     a.addEventListener('finish', done);
     a.addEventListener('cancel', done);
-    return { anim: a, dy: dy, node: row };
+    return { anim: a, dy: calm ? 0 : dy, node: row };
   }
 
   /** @param {Run} run */
@@ -130,11 +132,10 @@ window.RecGlide = (function () {
     armed = null;
     var now = measure(list);
     var moved = was ? reordered(was.order, now.order) : {};
-    var calm = reduced();
     (list ? list.querySelectorAll('li[data-part]') : []).forEach(function (row) {
       var id = /** @type {HTMLElement} */ (row).dataset.part || '';
       var run = old[id];
-      if (calm || !was || !(id in was.at)) return;
+      if (!was || !(id in was.at)) return;
       if (run && run.node === row) return void (now.runs[id] = run);
       if (run && running(run) && !moved[id] && Math.abs((last ? last.at[id] : NaN) - now.at[id]) < 0.5) {
         now.runs[id] = glide(row, run.dy, run.anim); // drawn again mid-glide: the same glide goes on

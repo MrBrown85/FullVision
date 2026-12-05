@@ -1069,7 +1069,7 @@ a.dash-ins-name:hover {
 }
 .dash-card.is-sliding {
   transition:
-    transform calc(250ms * var(--move, 1)) var(--ease-out),
+    transform 250ms var(--ease-out),
     border-color 200ms,
     box-shadow 0.18s var(--ease-out);
 }

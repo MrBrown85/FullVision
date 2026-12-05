@@ -75,7 +75,7 @@ window.AssignCollab = (function () {
   /* Moves glide (Colin, Nov 11; board "Assessment Form" 3d): note where each
      student's chip is, change the panel, then slide each chip from its old
      place to its new one in about a fifth of a second. Nothing fades in at
-     the new spot. Reduce Motion skips the slide. */
+     the new spot. Reduce Motion fades the chip up where it is instead. */
   function _capture() {
     /** @type {Object<string, { x: number, y: number }>} */
     var snap = {};
@@ -88,7 +88,8 @@ window.AssignCollab = (function () {
     return snap;
   }
   function _glide(snap) {
-    if (!snap || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!snap) return;
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     /** @type {HTMLElement[]} */
     var moving = [];
     /** @type {NodeListOf<HTMLElement>} */ (
@@ -100,17 +101,20 @@ window.AssignCollab = (function () {
       var dx = was.x - r.left;
       var dy = was.y - r.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-      el.style.transition = 'none';
-      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      el.classList.add('is-gliding');
+      if (!calm) {
+        el.style.transition = 'none';
+        el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      }
+      el.classList.add('is-gliding'); // under Reduce Motion this fades it (assignments.css)
       moving.push(el);
     });
     if (!moving.length) return;
     void document.body.offsetHeight;
-    moving.forEach(function (el) {
-      el.style.transition = '';
-      el.style.transform = '';
-    });
+    if (!calm)
+      moving.forEach(function (el) {
+        el.style.transition = '';
+        el.style.transform = '';
+      });
     setTimeout(function () {
       moving.forEach(function (el) {
         el.classList.remove('is-gliding');

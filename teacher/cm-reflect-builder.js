@@ -559,12 +559,14 @@ var CmReflectBuilder = (function () {
 
   function _glide(before) {
     if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Reduce Motion: a card that moved fades up where it is.
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document.querySelectorAll('.rb-q[data-k]').forEach(function (/** @type {any} */ el) {
       var was = before[el.dataset.k];
       if (was == null) return;
       var dy = was - el.getBoundingClientRect().top;
       if (!dy) return;
+      if (calm) return void (window.MotionSafety && window.MotionSafety.fade(el));
       el.style.transition = 'none';
       el.style.transform = 'translateY(' + dy + 'px)';
       el.getBoundingClientRect();

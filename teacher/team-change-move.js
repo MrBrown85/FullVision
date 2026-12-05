@@ -42,7 +42,7 @@ window.TeamChangeMove = (function () {
 
   /** @param {Element} el @param {Record<string, { x: number, y: number }>} was */
   function glide(el, was) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: fade up where it is
     el.querySelectorAll('[data-team-sid]').forEach(function (node) {
       var m = /** @type {HTMLElement} */ (node);
       var from = was[m.getAttribute('data-team-sid') || ''];
@@ -51,6 +51,7 @@ window.TeamChangeMove = (function () {
       var dx = from.x - r.left;
       var dy = from.y - r.top;
       if (!dx && !dy) return;
+      if (calm) return void (window.MotionSafety && window.MotionSafety.fade(m));
       m.classList.add('is-gliding');
       var a = m.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], {
         duration: GLIDE_MS,

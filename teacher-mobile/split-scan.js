@@ -972,7 +972,8 @@
     });
     change();
     _draw();
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Reduce Motion: a card that moved fades up where it is.
+    var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.root.querySelectorAll('.m-ss-tile').forEach(function (el) {
       var was = before[el.getAttribute('data-no')];
       if (!was || !el.animate) return;
@@ -980,6 +981,7 @@
       var dx = was.left - now.left;
       var dy = was.top - now.top;
       if (!dx && !dy) return;
+      if (calm) return void (window.MotionSafety && window.MotionSafety.fade(el));
       el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], {
         duration: GLIDE_MS,
         easing: 'ease-out',

@@ -668,7 +668,7 @@
 
   // FLIP: each moved piece starts where it was and glides to its new place.
   function _glide(s, before) {
-    if (_reducedMotion()) return;
+    var calm = _reducedMotion(); // Reduce Motion: a piece that moved fades up where it is
     Object.keys(before).forEach(function (pid) {
       var el = s.overlay.querySelector('.awc-chip[data-piece="' + pid + '"]');
       if (!el || !el.getBoundingClientRect || !el.animate) return;
@@ -676,6 +676,7 @@
       var dx = before[pid].left - now.left;
       var dy = before[pid].top - now.top;
       if (!dx && !dy) return;
+      if (calm) return void (window.MotionSafety && window.MotionSafety.fade(el));
       el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], {
         duration: GLIDE_MS,
         easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',

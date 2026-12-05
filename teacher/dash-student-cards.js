@@ -429,9 +429,12 @@ window.DashStudentCards = (function () {
   }
 
   /* FLIP: each card that was on screen starts where it was, then slides to
-     its new place (dashboard.css .is-sliding). New cards just appear. */
+     its new place (dashboard.css .is-sliding). New cards just appear. With
+     Reduce Motion a card that changed place is there at once and fades up
+     (it starts at 45%, and .is-sliding brings it to full). */
   function slideFrom(before) {
     var placed = [];
+    var calm = !!window.MotionSafety && window.MotionSafety.reduced();
     // Every new place is read before any card is moved: a read after a
     // write lays the page out again, once for each card.
     var cards = _cardEls().filter(function (el) {
@@ -447,7 +450,8 @@ window.DashStudentCards = (function () {
       var dy = a.top - b.top;
       if (!dx && !dy) return;
       el.classList.add('is-placing');
-      el.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+      if (calm) el.style.opacity = '0.45';
+      else el.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
       placed.push(el);
     });
     if (!placed.length) return;
@@ -457,6 +461,7 @@ window.DashStudentCards = (function () {
       el.classList.remove('is-placing');
       el.classList.add('is-sliding');
       el.style.transform = '';
+      el.style.opacity = '';
     });
     setTimeout(function () {
       placed.forEach(function (el) {

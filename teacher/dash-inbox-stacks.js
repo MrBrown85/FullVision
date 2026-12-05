@@ -379,7 +379,8 @@ window.DashInboxStacks = (function () {
     var opened = _st.opened;
     _st.flip = null;
     _st.opened = null;
-    if (!was || _reduced()) return;
+    if (!was) return;
+    var calm = _reduced(); // Reduce Motion: what moved, or opened, fades up where it is
     var o = root.getBoundingClientRect();
     root.querySelectorAll('[data-flip]').forEach(function (/** @type {any} */ el) {
       var key = el.getAttribute('data-flip') || '';
@@ -389,6 +390,11 @@ window.DashInboxStacks = (function () {
       var dx = from.x - (r.left - o.left);
       var dy = from.y - (r.top - o.top);
       var opts = { duration: MS, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)' };
+      if (calm) {
+        var spread = opened && key === opened && el.classList.contains('dash-inbox-spread');
+        if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || spread) window.MotionSafety && window.MotionSafety.fade(el);
+        return;
+      }
       if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)
         el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], opts);
       // The stack spreads where it stood: a reveal from its own edge, not a fade.
