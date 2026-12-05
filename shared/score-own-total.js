@@ -6,31 +6,34 @@
    The data layer's and the grader's helpers for it, kept here because the files that call them are at their size
    limits. calc.js reads it itself (pointsOwnTotal, pointsPossibleFor); nothing here works out a grade. */
 
-/* A score's own total: a number over 0, or null for the piece's. */
+/** A score's own total: a number over 0, or null for the piece's. @param {any} v @returns {number | null} */
 function _ownTotal(v) {
   var n = v == null || v === '' ? NaN : Number(v);
   return n > 0 ? n : null;
 }
 
-/* An entry's + / − and own total as one value, so two copies of a cell that differ in either are told apart. */
+/** An entry's + / − and own total as one value, so two copies of a cell that differ in either are told apart.
+   @param {any} e */
 function _modAndOwnTotal(e) {
   return (e && e.mod ? e.mod : 0) + ':' + ((e && _ownTotal(e.outOf)) || '');
 }
 
-/* The own total this device holds for a student's points score on a piece, or null. */
+/** The own total this device holds for a student's points score on a piece, or null.
+   @param {string} cid @param {string} sid @param {string} aid */
 function _ownTotalOf(cid, sid, aid) {
-  var held = (getScores(cid)[sid] || []).find(function (e) {
+  var held = (getScores(cid)[sid] || []).find(function (/** @type {any} */ e) {
     return e && e.assessmentId === aid && _ownTotal(e.outOf) !== null;
   });
   return held ? _ownTotal(held.outOf) : null;
 }
 
-/* After _setPointsScoreOne sets a points score (one entry per competency the piece lists), its own total on each
+/** After _setPointsScoreOne sets a points score (one entry per competency the piece lists), its own total on each
    of the student's entries for the piece. `outOf` is a number, null for the piece's total, or undefined to keep
    the one the score has (a score typed in the gradebook keeps it). True when an entry changed, before the one
-   save. */
+   save.
+   @param {any[]} list @param {string} aid @param {any} outOf */
 function _ownTotalPass(list, aid, outOf) {
-  var mine = (list || []).filter(function (e) {
+  var mine = (list || []).filter(function (/** @type {any} */ e) {
     return e && e.assessmentId === aid;
   });
   var had = mine.find(function (e) {
@@ -47,8 +50,9 @@ function _ownTotalPass(list, aid, outOf) {
   return changed;
 }
 
-/* A points score's own total from the server's score row (get_gradebook, get_assessment_detail, the class
-   bundle's out_of) onto its entry: only on points work with a score. Returns the entry. */
+/** A points score's own total from the server's score row (get_gradebook, get_assessment_detail, the class
+   bundle's out_of) onto its entry: only on points work with a score. Returns the entry.
+   @param {any} assessment @param {any} row @param {any} entry */
 function _withOwnTotal(assessment, row, entry) {
   var own = _ownTotal(row && row.out_of);
   if (own !== null && entry.score != null && isPointsScored(assessment) && !isCompletionScored(assessment))
@@ -56,16 +60,18 @@ function _withOwnTotal(assessment, row, entry) {
   return entry;
 }
 
-/* A class bundle score row as a cell's score: [enrollment, assessment, value, status, comment, + / −, Note for
-   the Report, own total]. A row from before a value was added has none of it. */
+/** A class bundle score row as a cell's score: [enrollment, assessment, value, status, comment, + / −, Note for
+   the Report, own total]. A row from before a value was added has none of it. @param {any[]} r */
 function _bundleScoreOf(r) {
   var own = r[7] == null ? null : r[7];
   return { value: r[2], status: r[3], comment: r[4], modifier: r[5] || 0, report_note: r[6] || null, out_of: own };
 }
 
-/* upsert_score's last parameters for a score with a value: the + / − on proficiency work; on points work the
+/** upsert_score's last parameters for a score with a value: the + / − on proficiency work; on points work the
    score's own total, only when it has one, so a call without it is the piece's total as the server has always
-   read it. Returns `params`. */
+   read it. Returns `params`.
+   @param {any} params @param {string} cid @param {string} sid @param {string} aid @param {boolean} isPoints
+   @param {number} modifier */
 function _addScoreParams(params, cid, sid, aid, isPoints, modifier) {
   var own = isPoints ? _ownTotalOf(cid, sid, aid) : null;
   if (!isPoints) params.p_modifier = modifier;
@@ -73,25 +79,27 @@ function _addScoreParams(params, cid, sid, aid, isPoints, modifier) {
   return params;
 }
 
-/* A backup's points cell's own total: the first entry's that has one, as restore takes it (0 < n <= 100000), or
-   null without a score. */
+/** A backup's points cell's own total: the first entry's that has one, as restore takes it (0 < n <= 100000), or
+   null without a score.
+   @param {any[]} entries @param {boolean} isPoints @param {number | null} cellValue */
 function _backupOwnTotal(entries, isPoints, cellValue) {
   if (!isPoints || cellValue == null) return null;
-  var held = (entries || []).find(function (e) {
+  var held = (entries || []).find(function (/** @type {any} */ e) {
     var n = _ownTotal(e && e.outOf);
     return n !== null && n <= 100000;
   });
   return held ? _ownTotal(held.outOf) : null;
 }
 
-/* Grader.quizConfirmPlan's points cells: `cell` with its own total when it has one, as it was otherwise. */
+/** Grader.quizConfirmPlan's points cells: `cell` with its own total when it has one, as it was otherwise.
+   @param {any} cell @param {number | null | undefined} own */
 function _quizWithOwn(cell, own) {
-  if (own !== null) cell.outOf = own;
+  if (own != null) cell.outOf = own;
   return cell;
 }
 
-/* What Confirm records for a points row: its score and suggestion, and its own total (and the suggestion's) when
-   it has one. */
+/** What Confirm records for a points row: its score and suggestion, and its own total (and the suggestion's) when
+   it has one. @param {any} row */
 function _quizWant(row) {
   var own = _ownTotal(row.outOf);
   var want = /** @type {any} */ ({ score: row.points, mod: 0, sugg: row.points });
@@ -99,8 +107,8 @@ function _quizWant(row) {
   return want;
 }
 
-/* Whether the suggestion a cell was confirmed from (`rec`) has moved from `sugg` (a score or level) and its own
-   total `suggOutOf`. */
+/** Whether the suggestion a cell was confirmed from (`rec`) has moved from `sugg` (a score or level) and its own
+   total `suggOutOf`. @param {any} rec @param {any} sugg @param {any} suggOutOf */
 function _quizSuggMoved(rec, sugg, suggOutOf) {
   return Number(rec.sugg) !== Number(sugg) || _ownTotal(rec.suggOutOf) !== _ownTotal(suggOutOf);
 }

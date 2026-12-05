@@ -104,7 +104,7 @@ function _quizCompetencies(qs, set, s, scale) {
   });
 }
 
-/* What Points or Complete/Incomplete scoring writes for the try that counts: score, and outOf, the student's own
+/** What Points or Complete/Incomplete scoring writes for the try that counts: score, and outOf, the student's own
    total (null for the piece's): the piece's total less the points that don't count for them, so 8 of their 9 is
    8 / 9 (Colin, Dec 5), never scaled back to the piece's. `of` is the total the suggested level reads against.
    @param {any} counted @param {boolean} complete @param {number} full @param {number} piece */
