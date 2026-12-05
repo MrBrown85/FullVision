@@ -1,0 +1,131 @@
+/* By Question on the Class Results panel (teacher/class-results-quiz.js). */
+.crq-key {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+.crq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.crq-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(60px, 1fr) auto auto minmax(0, 1.4fr) 14px;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-top: 1px solid var(--divider-subtle);
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.crq-row:hover {
+  background: var(--hover-fill, rgba(0, 0, 0, 0.04));
+}
+.crq-row:focus-visible {
+  outline: 2px solid var(--active-fill);
+  outline-offset: -2px;
+}
+.crq-q {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.crq-stem {
+  min-width: 0;
+  flex: 1 1 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crq-tag {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+.crq-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--divider-subtle);
+}
+.crq-bar i {
+  display: block;
+  min-width: 3px;
+}
+.crq-bar .is-right {
+  background: var(--score-3);
+}
+.crq-bar .is-partly {
+  background: var(--score-2);
+}
+.crq-bar .is-wrong {
+  background: var(--score-1);
+}
+.crq-bar .is-waiting {
+  background: var(--text-3);
+}
+.crq-nums {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.crq-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.crq-fig,
+.crq-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.crq-wait {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.crq-top {
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.crq-go {
+  color: var(--text-3);
+}
+@media (max-width: 640px), (max-width: 900px) {
+  .crq-row {
+    grid-template-columns: minmax(0, 1fr) auto 14px;
+  }
+  .crq-q {
+    grid-column: 1 / -1;
+  }
+  .crq-bar {
+    grid-column: 1 / -1;
+  }
+  .crq-top {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crq-row {
+    transition: background-color 0.12s;
+  }
+}

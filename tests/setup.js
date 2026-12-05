@@ -408,6 +408,7 @@ load('teacher/quiz-creator-draw.js');
 load('teacher/quiz-builder.js');
 load('teacher/quiz-results.js');
 load('teacher/quiz-card-line.js');
+load('teacher/class-results-quiz.js');
 load('teacher/cm-questionnaires.js');
 load('teacher/card-show.js');
 load('teacher/student-cards.js');
