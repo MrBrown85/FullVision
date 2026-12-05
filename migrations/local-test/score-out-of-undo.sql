@@ -62,7 +62,7 @@ begin
   for _f in select * from (values
       -- FINGERPRINTS-BEGIN undo-upsert
       ('public.upsert_score(uuid,uuid,numeric,smallint)', '4422dd90a27fea0e5f50ec2425d07bf3'),
-      ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a3c481c373dc119704359008675d175f')
+      ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a2e5ab43d2362db70a03794c1e167557')
       -- FINGERPRINTS-END
   ) as v(fn, md5) loop
     _md5 := coalesce(md5(pg_get_functiondef(to_regprocedure(_f.fn))), 'absent');

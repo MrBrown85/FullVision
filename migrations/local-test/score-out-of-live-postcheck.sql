@@ -8,7 +8,7 @@ with want(sig, after_md5) as (values
     ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831'),
     ('public.get_gradebook(uuid)', '7c685561e2564210b3737d241e16d754'),
     ('public.import_json_restore(jsonb,uuid)', '5d3591e474fc32ad82af4258b87b6932'),
-    ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a3c481c373dc119704359008675d175f')
+    ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a2e5ab43d2362db70a03794c1e167557')
     -- FINGERPRINTS-END
 )
 select 'fingerprint ' || sig as check,
