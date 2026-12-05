@@ -977,7 +977,7 @@
         card.addEventListener('animationend', function (/** @type {any} */ e) {
           if (e.currentTarget) e.currentTarget.classList.remove('bulletin-glide');
         });
-        // Under Reduce Motion there is no animation to end: the class goes anyway.
+        // A stalled clock never ends the animation: the class goes anyway.
         window.setTimeout(card.classList.remove.bind(card.classList, 'bulletin-glide'), 400);
       }
     }

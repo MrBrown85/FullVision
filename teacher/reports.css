@@ -4869,7 +4869,7 @@ body.qn-roster #gb-sidebar .student-row-note {
 
 /* Approve and Next with something still waiting (an IE's deadline, a
    sentence that no longer matches): pressing it goes to the box, which
-   draws this ring once. No motion under Reduce Motion. */
+   draws this ring once. It does not move, so Reduce Motion leaves it. */
 .qn-attn {
   outline: 2px solid var(--active);
   outline-offset: 3px;
