@@ -27,7 +27,6 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     const doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
-    globalThis.DOMParser = doc.defaultView.DOMParser;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update'].forEach(f =>
       runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
@@ -50,7 +49,6 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     globalThis.document = stubDocument;
     globalThis.showConfirm = realConfirm;
     delete globalThis.CSS;
-    delete globalThis.DOMParser;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;
@@ -162,7 +160,14 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     const mount = open(LEVELS);
     const btn = mount.querySelector('[data-qu="update"]');
     expect(btn.textContent).toMatch(/Update and Return \d+/);
+    // Warm the proficiency caches, as a screen would have, so a stale read after the update shows.
+    const was = getTagProficiency(cid, mover.sid, mover.key);
     btn.click();
+    // The score writes clear the caches themselves (data-write-scores.js), so the read after reflects the update.
+    const now = getTagProficiency(cid, mover.sid, mover.key);
+    clearProfCache();
+    expect(now).toEqual(getTagProficiency(cid, mover.sid, mover.key));
+    expect(now).not.toEqual(was);
     expect(asked.title).toMatch(/^Update and Return \d+ Student/);
     expect(asked.message).toContain(' to ');
     expect(asked.message).toContain('Levels you picked yourself stay as they are.');

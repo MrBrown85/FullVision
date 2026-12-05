@@ -114,12 +114,9 @@ window.QuizCardGrade = (function () {
     return /** @type {HTMLElement | null} */ (document.querySelector('.quiz-grade[data-aid="' + _cssq(aid) + '"]'));
   }
 
-  /** Put markup this file's builders made (every text through esc) in place of what `el` holds. @param {Element} el @param {string} html */
+  /** Put markup this file's builders made in place of what `el` holds. @param {Element} el @param {string} html */
   function _put(el, html) {
-    el.replaceChildren(
-      ...new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + html + '</body></html>', 'text/html').body
-        .childNodes,
-    );
+    el.innerHTML = html; // html-safe: built by QuizCardGradeDraw / bodyHtml, every text through esc
   }
 
   /* Draw the card's body again where it is, keeping the scroll of the list and the student, and the focus. */
