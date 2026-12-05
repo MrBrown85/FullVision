@@ -126,7 +126,7 @@ var QuizCreatorSide = (function () {
   }
   /** @param {string} id @param {string} name @param {boolean} on @param {string} attrs */
   // html-safe: fixed names
-  function _switch(id, name, on, attrs) {
+  function _switchLine(id, name, on, attrs) {
     return (
       `<div class="qz-line"><span class="qz-line-name" id="qz-l-${id}">${name}</span><button type="button" ` +
       `class="qz-switch" role="switch" aria-checked="${!!on}" aria-labelledby="qz-l-${id}" ${attrs}><span></span></button></div>`
@@ -163,13 +163,13 @@ var QuizCreatorSide = (function () {
     );
   }
   /** @param {any} s */
-  function _returned(s) {
+  function _shownOnReturn(s) {
     return (
       '<div class="qz-line"><span class="qz-line-name">Grade</span><span class="qz-line-fixed">Always</span></div>' +
-      _switch('addTotal', 'Total Points', s.add_total, 'data-quiz-act="toggle" data-quiz-set="add_total"') +
+      _switchLine('addTotal', 'Total Points', s.add_total, 'data-quiz-act="toggle" data-quiz-set="add_total"') +
       '<div class="qz-group">' +
-      _switch('showRight', 'Right and Wrong', s.shows !== 'grade', 'data-qc="sees" data-v="right"') +
-      _switch('showAns', 'Right Answers', s.shows === 'answers', 'data-qc="sees" data-v="answers"') +
+      _switchLine('showRight', 'Right and Wrong', s.shows !== 'grade', 'data-qc="sees" data-v="right"') +
+      _switchLine('showAns', 'Right Answers', s.shows === 'answers', 'data-qc="sees" data-v="answers"') +
       '</div>'
     );
   }
@@ -236,13 +236,13 @@ var QuizCreatorSide = (function () {
       ) +
       _row(U, 'order', 'Question Order', order, () =>
         [
-          _switch(
+          _switchLine(
             'shufQ',
             'Shuffle Questions',
             s.shuffle_questions,
             'data-quiz-act="toggle" data-quiz-set="shuffle_questions"',
           ),
-          _switch(
+          _switchLine(
             'shufC',
             'Shuffle Choices',
             s.shuffle_choices,
@@ -250,7 +250,7 @@ var QuizCreatorSide = (function () {
           ),
         ].join(''),
       ) +
-      _row(U, 'returned', 'Shown on Return', sees + (s.add_total ? ', Total' : ''), () => _returned(s)) +
+      _row(U, 'returned', 'Shown on Return', sees + (s.add_total ? ', Total' : ''), () => _shownOnReturn(s)) +
       (api.due()
         ? _row(U, 'after', 'After Due Date', _afterValue(s), () => _after(S), S.tried && !api.untilOk())
         : '<div class="qz-set"><div class="qz-set-row is-still"><span class="qz-set-text"><span class="qz-set-name">' +
