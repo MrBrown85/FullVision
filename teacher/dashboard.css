@@ -351,7 +351,7 @@ body.cm-open #app-dock [data-action='toggleSidebar'] {
 @keyframes dash-view-in {
   from {
     opacity: 0;
-    transform: translateY(-3px);
+    transform: translateY(calc(-3px * var(--move, 1)));
   }
 }
 .dash-view-item {
@@ -531,23 +531,21 @@ a.dash-ins-name:hover {
   :is(.dash-card:not(.flagged), .dash-sg tbody tr:not(.is-flagged)) {
   opacity: 0.35;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #main .dash-card,
-  #main .dash-sg tbody tr {
-    transition:
-      box-shadow 0.18s var(--ease-out),
-      transform 0.18s var(--ease-out),
-      border-color 200ms,
-      opacity 150ms ease;
-  }
-  #main:has(.dash-show [data-show='flagged']:is(:hover, :focus-visible):not([aria-pressed='true']))
-    :is(.dash-card:not(.flagged), .dash-sg tbody tr:not(.is-flagged)) {
-    transition:
-      box-shadow 0.18s var(--ease-out),
-      transform 0.18s var(--ease-out),
-      border-color 200ms,
-      opacity 150ms ease 120ms;
-  }
+#main .dash-card,
+#main .dash-sg tbody tr {
+  transition:
+    box-shadow 0.18s var(--ease-out),
+    transform 0.18s var(--ease-out),
+    border-color 200ms,
+    opacity 150ms ease;
+}
+#main:has(.dash-show [data-show='flagged']:is(:hover, :focus-visible):not([aria-pressed='true']))
+  :is(.dash-card:not(.flagged), .dash-sg tbody tr:not(.is-flagged)) {
+  transition:
+    box-shadow 0.18s var(--ease-out),
+    transform 0.18s var(--ease-out),
+    border-color 200ms,
+    opacity 150ms ease 120ms;
 }
 .dash-students-title {
   margin: 0 6px 0 0;
@@ -1071,20 +1069,14 @@ a.dash-ins-name:hover {
 }
 .dash-card.is-sliding {
   transition:
-    transform 250ms var(--ease-out),
+    transform calc(250ms * var(--move, 1)) var(--ease-out),
     border-color 200ms,
     box-shadow 0.18s var(--ease-out);
 }
-/* Less motion asked for: nothing slides, fades or grows. */
+/* Less motion asked for: the card does not slide; it fades (page-dashboard.js). */
 @media (prefers-reduced-motion: reduce) {
-  .dash-card,
-  .dash-card.is-sliding,
-  .dash-card-seg,
-  .dash-outcome-bar-fill {
-    transition: none;
-  }
-  .dash-view-menu:not([hidden]) {
-    animation: none;
+  .dash-card.is-sliding {
+    transition: opacity 250ms var(--ease-out);
   }
 }
 
@@ -6527,7 +6519,7 @@ label.cm-cr-row {
 }
 @media (prefers-reduced-motion: reduce) {
   .sps-panel-in {
-    animation: none;
+    animation: fv-fade-in var(--motion-base) var(--motion-ease);
   }
 }
 .sps-head {
@@ -7000,7 +6992,7 @@ label.cm-cr-row {
   box-shadow: var(--shadow-lg);
 }
 .rb-q-shift {
-  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: transform calc(160ms * var(--move, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 body.rb-dragging,
 body.rb-dragging * {
@@ -7018,7 +7010,7 @@ body.rb-dragging * {
 /* Adding between two cards: the + on the line between them; pointing at
    it parts the cards and offers its two choices in the gap. */
 .rb-q {
-  transition: margin-top 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: margin-top calc(160ms * var(--move, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .rb-q-parted {
   margin-top: 20px;
@@ -7036,7 +7028,7 @@ body.rb-dragging * {
   height: 2px;
   background: var(--active);
   border-radius: 1px;
-  transition: top 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: top calc(160ms * var(--move, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .rb-ins-plus {
   position: absolute;
@@ -7053,7 +7045,7 @@ body.rb-dragging * {
   text-align: center;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: top 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: top calc(160ms * var(--move, 1)) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .rb-ins-acts {
   position: absolute;
@@ -7099,14 +7091,6 @@ body.rb-dragging * {
   right: 0;
   top: -12px;
   height: 44px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rb-q-shift,
-  .rb-q,
-  .rb-ins-line,
-  .rb-ins-plus {
-    transition: none;
-  }
 }
 .rb-q-bad {
   border-color: var(--danger);
@@ -8227,7 +8211,7 @@ button.rb-v-prompt {
   display: flex;
   width: 200%;
   height: 100%;
-  transition: transform 220ms var(--ease-out);
+  transition: transform calc(220ms * var(--move, 1)) var(--ease-out);
 }
 .dash-comp-tile[data-page='core'] .dash-comp-track {
   transform: translateX(-50%);
@@ -8246,10 +8230,17 @@ button.rb-v-prompt {
   visibility: visible;
   transition-delay: 0s;
 }
+/* Reduce Motion: the pages swap in place and the one that comes on fades in. */
 @media (prefers-reduced-motion: reduce) {
-  .dash-comp-track,
   .dash-comp-page {
-    transition: none;
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) var(--motion-ease),
+      visibility 0s linear var(--motion-fast);
+  }
+  .dash-comp-page.is-on {
+    opacity: 1;
+    transition-delay: 0s;
   }
 }
 

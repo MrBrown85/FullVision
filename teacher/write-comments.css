@@ -795,17 +795,6 @@
 .wc-act.qn-copy:hover {
   background: var(--overlay-hover);
 }
-@media (prefers-reduced-motion: reduce) {
-  .wc-box,
-  .wc-head,
-  .wc-chev,
-  .wc-line,
-  .wc-sent,
-  .wc-btn {
-    transition: none;
-  }
-}
-
 /* The student list: why a student needs a look */
 body.qn-roster #gb-sidebar .student-row-note {
   color: var(--score-2-text);

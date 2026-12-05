@@ -91,9 +91,6 @@
     border-right-color: currentColor;
     opacity: 0.6;
   }
-  .sp-trh-bar i {
-    transition: none;
-  }
 }
 
 /* 36: making it */

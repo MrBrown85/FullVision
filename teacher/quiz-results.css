@@ -482,10 +482,8 @@ table.quiz-rt tr.is-selected > * {
     padding: 16px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .quiz-lv {
-    transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
-  }
+.quiz-lv {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }

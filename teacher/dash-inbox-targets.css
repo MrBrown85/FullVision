@@ -218,9 +218,6 @@
   color: var(--link);
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-inbox-target {
-    transition: none;
-  }
   .dash-inbox-target.is-over {
     transform: none;
   }
