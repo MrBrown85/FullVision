@@ -200,12 +200,10 @@ function setQuizAccepted(cid, aid, questionId, answer, accept) {
   return _qtWrite('set_quiz_accepted', { p_question_id: questionId, p_answer: answer, p_accept: accept === true }, aid);
 }
 
-if (typeof window !== 'undefined') {
-  /** @type {any} */ (window).QuizOverrides = {
-    review: reviewQuizAnswer,
-    note: noteQuizAnswer,
-    forEveryone: setQuizForEveryone,
-    accept: setQuizAccepted,
-    REVIEW_REASONS: QUIZ_REVIEW_REASONS,
-  };
-}
+/** @type {any} */ (window).QuizOverrides = {
+  review: reviewQuizAnswer,
+  note: noteQuizAnswer,
+  forEveryone: setQuizForEveryone,
+  accept: setQuizAccepted,
+  REVIEW_REASONS: QUIZ_REVIEW_REASONS,
+};

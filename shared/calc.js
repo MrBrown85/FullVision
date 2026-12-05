@@ -743,7 +743,7 @@ const _quizSum = (l, f) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
 /** @param {any} q */
 const _quizWorth = q => Number(q.points) || 0;
 
-/* Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper; or
+/** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper; or
    one of the key's accepted answers (2026120501), that answer exactly.
    @param {any} q @param {any} ans @param {any} k */
 function _quizRightAnswer(q, ans, k) {
@@ -754,11 +754,11 @@ function _quizRightAnswer(q, ans, k) {
     if (q.kind !== 'number' || typeof ans !== 'number' || typeof want !== 'number') return false;
     return _onPaper(Math.abs(ans - want)) <= _onPaper(within);
   };
-  const accepted = Array.isArray(k.accepted) ? k.accepted : [];
+  const accepted = /** @type {any[]} */ (Array.isArray(k.accepted) ? k.accepted : []);
   return same(k.answer, Number(k.tolerance) || 0) || accepted.some(x => same(x, 0));
 }
 
-/* One answer's mark, { earned, result }. The first that applies (the Quiz Answers Board, Overrides; G2 of
+/** One answer's mark, { earned, result }. The first that applies (the Quiz Answers Board, Overrides; G2 of
    docs/plans/quiz-board-build-plan.md): the question Dropped for everyone, or Doesn't Count for this student
    (result out: earns 0 and is out of the student's possible); Change Points for this student, or Count As Right
    (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
@@ -784,13 +784,13 @@ function _quizMarkAnswer(q, a, v, k) {
   return _quizRightAnswer(q, a.answer, k) ? r(worth, 'right') : r(0, 'wrong');
 }
 
-/* An answer left blank: none, or nothing in it. @param {any} a */
+/** An answer left blank: none, or nothing in it. @param {any} a */
 function _quizBlank(a) {
   const x = a ? a.answer : null;
   return x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length);
 }
 
-/* One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
+/** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
    every question that does not count for this student.
    @param {any[]} qs @param {any} key @param {any} t */
 function _quizMarkTry(qs, key, t) {
@@ -814,7 +814,7 @@ function _quizMarkTry(qs, key, t) {
   return m;
 }
 
-/* Competencies: each one's questions that count for this student give a whole level by the table, from three
+/** Competencies: each one's questions that count for this student give a whole level by the table, from three
    questions (decision 4); a 0-point question carries no evidence and counts toward none. Points and
    Complete/Incomplete: every competency reads the total's level. s is quizSuggestions' { counted, held, last,
    state, total, complete }.
@@ -836,7 +836,7 @@ function _quizCompetencies(qs, set, s, scale) {
   });
 }
 
-/* A quiz's suggestions for one student, by the plan's rules (docs/plans/
+/** A quiz's suggestions for one student, by the plan's rules (docs/plans/
    quizzes-plan.md, "Grade math"; the overrides, docs/plans/quiz-board-build-
    plan.md, G2). Never a grade: only the quiz results screen reads them,
    nothing is written, and only Grader.confirmQuiz makes one a score.

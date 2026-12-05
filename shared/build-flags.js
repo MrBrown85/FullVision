@@ -39,6 +39,10 @@
    is on since B4 (Dec 2 2026) and nothing asks for it any more; the name
    stays for the same reason as the others.
 
+   quizCard (grading a quiz in its own card, Stage 1 of
+   docs/plans/quiz-board-build-plan.md) is off until G8 turns it on. Until
+   then it shows Demo Mode's sample quizzes with overrides (G2).
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -61,6 +65,7 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
+    quizCard: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
