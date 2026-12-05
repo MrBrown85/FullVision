@@ -151,13 +151,15 @@ test('Confirm asks first, naming what moves; Cancel sends nothing; Undo puts bac
   const n = Number((await confirm.textContent()).match(/\d+/)[0]);
   await confirm.click();
   await expect(page.locator('#confirm-title')).toHaveText('Confirm ' + n + ' Levels');
-  await expect(page.locator('.confirm-message')).toHaveText(
-    new RegExp(
-      '^Confirm ' +
-        n +
-        ' levels for 18 students on Plant Growth Quick Check\\? They count toward each student’s grade\\. ',
-    ),
+  // A student with a short answer still to assess is left out whole, and the message names how many.
+  const ask = new RegExp(
+    '^Confirm ' +
+      n +
+      ' levels for (\\d+) students on Plant Growth Quick Check\\? They count toward each student’s grade\\. .* (\\d+) students wait for a short answer to be assessed and are left out\\.$',
   );
+  await expect(page.locator('.confirm-message')).toHaveText(ask);
+  const [, sure, wait] = (await page.locator('.confirm-message').textContent()).match(ask);
+  expect(Number(sure) + Number(wait)).toBe(18);
   await expect(page.locator('.confirm-card')).toBeVisible();
   if (process.env.QUIZ_SHOTS) console.log('ASK: ' + (await page.locator('.confirm-message').textContent()));
   await shot(page, 'results-ask');

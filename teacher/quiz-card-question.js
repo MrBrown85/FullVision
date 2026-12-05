@@ -118,17 +118,11 @@ window.QuizCardQuestion = (function () {
   /** A selector for the control that stands where this one does after a redraw. @param {HTMLElement} el */
   const _same = el => G.QuizCardGrade.same(el);
 
-  /** Points as a number in range, '' as none; else null and a note on the box. @param {HTMLInputElement} el */
+  /** Points typed, kept to the question's points; '' as none; anything else undefined. @param {HTMLInputElement} el */
   function _typed(el) {
     const text = el.value.trim().replace(',', '.');
-    const n = text === '' ? NaN : Number(text);
-    if (text !== '' && !(n >= 0 && n <= Number(el.dataset.max))) {
-      el.setCustomValidity('Points are 0 to ' + el.dataset.max + ' on this question.');
-      el.reportValidity();
-      return undefined;
-    }
-    el.setCustomValidity('');
-    return text === '' ? null : Math.round(n * 2) / 2;
+    if (text !== '' && !isFinite(Number(text))) return undefined;
+    return text === '' ? null : G.quizGivenPoints(Number(text), el.dataset.max);
   }
 
   /** Ask first, then do. `at` keeps the box clear of the click. @param {string} title @param {string} message @param {string} ok @param {() => void} go @param {MouseEvent} e */
@@ -210,7 +204,7 @@ window.QuizCardQuestion = (function () {
       const to = now === null ? (by > 0 ? 0.5 : 0) : now + by;
       return _then(
         mount,
-        O.points(z.m, q, row.who, Math.min(Number(q.points), Math.max(0, to))),
+        O.points(z.m, q, row.who, G.quizGivenPoints(to, q.points)),
         '[data-row="' + _id(row.id) + '"][data-qq="typed"]',
       );
     }
@@ -241,7 +235,7 @@ window.QuizCardQuestion = (function () {
     const to = now === null ? (by > 0 ? 0.5 : 0) : now + by;
     return _then(
       mount,
-      O.review(v.m, a.q, x, 'changed', Math.min(Number(a.q.points), Math.max(0, to))),
+      O.review(v.m, a.q, x, 'changed', G.quizGivenPoints(to, a.q.points)),
       '.quiz-grade-pts-box[data-q="' + _id(d.q || '') + '"]',
     );
   }
@@ -340,7 +334,8 @@ window.QuizCardQuestion = (function () {
     const O = G.QuizCardOverride;
     if (act === 'typed' || act === 'ctyped') {
       const to = _typed(/** @type {HTMLInputElement} */ (el));
-      if (to === undefined) return;
+      // Not a number: the saved points come back.
+      if (to === undefined) return _then(mount, null, _same(el));
       if (act === 'ctyped') {
         const a = v.answers.find((/** @type {any} */ x) => x.q.id === el.dataset.q);
         if (a)

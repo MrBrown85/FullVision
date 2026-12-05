@@ -1033,7 +1033,7 @@ window.PageGradebook = (function () {
     button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting),
+      GradeState.draftsSentence(cid, waiting) + GraderQuiz.leftOut(cid, aid, _rowIds()),
       GradeState.returnNGraded(n),
       'primary',
       function () {

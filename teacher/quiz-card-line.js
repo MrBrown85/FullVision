@@ -126,7 +126,7 @@
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';
     else if (sp && sp.changed.length) text += ' · ' + sp.changed.length + ' Changed';
-    else if (m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
+    if (!plan.cells.length && m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
     return (
       '<button type="button" class="quiz-card-line" data-quiz-line="' +
       esc(a.id) +

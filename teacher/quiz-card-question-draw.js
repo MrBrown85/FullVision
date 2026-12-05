@@ -11,13 +11,11 @@ window.QuizCardQuestionDraw = (function () {
   const { btn: _btn, pts, icons, plural } = G.QuizCardGradeDraw.kit;
   const ICONS = icons;
 
-  /** @param {number | null} e @param {number} max */
-  const _result = (e, max) => (e == null ? 'waiting' : e >= max ? 'right' : e > 0 ? 'partly' : 'wrong');
   /** The mark of a row: what its answers share, or a dash when none of them counts. @param {any} r @param {number} max */
   function _mark(r, max) {
     return r.out
       ? '<span class="quiz-mk is-waiting" role="img" aria-label="Doesn’t count">–</span>'
-      : G.QuizResults.parts.mark(_result(r.e, max));
+      : G.QuizResults.parts.mark(G.quizResult(r.e, max));
   }
 
   /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is. @param {string} attrs @param {any} e @param {number} max @param {string} label */
@@ -124,7 +122,8 @@ window.QuizCardQuestionDraw = (function () {
     const open = !!z.open[q.id + '|' + r.id];
     const total = z.total || 1;
     const sids = r.who.map((/** @type {any} */ x) => x.s.sid).join(' ');
-    const cls = r.out ? '' : r.e == null ? ' is-wait' : r.e >= max ? ' is-right' : r.e > 0 ? ' is-partly' : '';
+    const res = G.quizResult(r.e, max);
+    const cls = r.out || res === 'wrong' ? '' : res === 'waiting' ? ' is-wait' : ' is-' + res;
     const fixed = r.fixed ? (q.for_everyone === 'full_points' ? pts(max) + ' / ' + pts(max) : 'Dropped') : '';
     const control =
       r.other || r.fixed

@@ -416,17 +416,17 @@
     }, 0);
   }
 
-  /* Return the drafts `sids` hold on `aid`, and their partners': the
-     grader is handed each one's whole pair or group, as the dialog's
-     Return hands it, and returns the drafts among them. The drafts are
-     counted again here, so a question answered late returns what is
-     waiting now. True when any was returned. */
+  /* Return the drafts `sids` hold on `aid`, and their partners': the grader is handed each one's whole pair or
+     group, as the dialog's Return hands it, and returns the drafts among them. The drafts are counted again here,
+     so a question answered late returns what is waiting now. A quiz's open card is drawn again, so its Undo of
+     Confirm goes. True when any was returned. */
   function _returnDrafts(cid, aid, sids) {
     if (!_holdsGrades(cid)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, sids);
     if (!waiting.length) return false;
     Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting));
     clearProfCache();
+    QuizCardGrade.redraw(aid);
     return true;
   }
 
@@ -437,18 +437,17 @@
     else _refreshReturns();
   }
 
-  /* A Return that returns more than the one grade on screen, or names
-     nobody, asks first (Colin, 2026-11-10): "Return 3 Grades Now?", who
-     is waiting, Return 3 Graded and Cancel. Cancel returns nothing and
-     gives `button` the focus back. */
-  function _askReturn(cid, waiting, button, then) {
+  /** A Return that returns more than the one grade on screen, or names nobody, asks first (Colin, 2026-11-10):
+     "Return 3 Grades Now?", who is waiting and `more`, Return 3 Graded and Cancel. Cancel returns nothing and
+     gives `button` the focus back. @param {string} [more] */
+  function _askReturn(cid, waiting, button, then, more) {
     var n = waiting.length;
     // The dialog gives the focus back to what had it when it opened. Safari
     // does not focus a button it clicks, so the button takes it first.
     if (button && button.focus) button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting),
+      GradeState.draftsSentence(cid, waiting) + (more || ''),
       GradeState.returnNGraded(n),
       'primary',
       then,
@@ -462,7 +461,7 @@
     if (!_holdsGrades(cid) || pageState.focusStudentId) return;
     var waiting = GraderWork.draftsReturned(cid, aid, _returnShownIds(cid));
     if (!waiting.length) return _refreshReturns();
-    _askReturn(cid, waiting, button, function () {
+    const then = function () {
       if (pageState.activeCourse !== cid || pageState._grader) return;
       _returnDrafts(cid, aid, _returnShownIds(cid));
       _afterPageReturn();
@@ -470,7 +469,8 @@
       var next = /** @type {any} */ (card && card.querySelector('.assess-header-actions button'));
       if (!next) next = document.querySelector('.atb-show [data-show="toreturn"], .assess-search-input');
       if (next) next.focus({ preventScroll: true });
-    });
+    };
+    _askReturn(cid, waiting, button, then, GraderQuiz.leftOut(cid, aid, _returnShownIds(cid)));
   }
 
   /* Return under one student's grader on the page. It returns the grade

@@ -421,6 +421,7 @@ load('teacher/quiz-card-question-open.js');
 load('teacher/quiz-card-question.js');
 load('teacher/quiz-card-question-pointer.js');
 load('teacher/quiz-card-update.js');
+load('teacher/quiz-card-undo.js');
 load('teacher/quiz-card-competency.js');
 load('teacher/quiz-card-observe.js');
 load('teacher/class-results-quiz.js');

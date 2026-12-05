@@ -212,6 +212,8 @@ export function cssFiles(root) {
 
 export function strictTypeErrors(root) {
   const tsc = path.join(ROOT, 'node_modules', '.bin', 'tsc');
+  // Without tsc every count would be 0 on both sides of --compare, and a rise would pass unseen.
+  if (!fs.existsSync(tsc)) throw new Error(tsc + ' not found: run npm ci first');
   let output = '';
   try {
     output = execFileSync(tsc, ['-p', 'tsconfig.json', '--noEmit', '--strict'], {
