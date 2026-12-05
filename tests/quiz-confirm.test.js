@@ -526,7 +526,7 @@ describe('Confirm again (decision 14)', () => {
     const plan = planOf(QP);
     expect(plan.cells.map(c => [c.sid.slice(3), c.points, c.replaces])).toEqual([['fay', 8, { score: 6, mod: 0 }]]);
     expect(plan.ask.message).toBe(
-      'Confirm 1 score for 1 student on Growth Points Check, replacing what you confirmed before? It counts toward the student’s grade. It stays a draft until you return it. 1 score you set on this piece stays as it is. 2 students are marked Missing or Excused and left out. 1 score waits for a short answer to be assessed and is not included.',
+      'Confirm 1 score for 1 student on Growth Points Check, replacing what you confirmed before? It counts toward the student’s grade. It stays a draft until you return it. 1 score you set on this piece stays as it is. 2 students are marked Missing or Excused and left out. 1 student waits for a short answer to be assessed and is left out.',
     );
     const done = Grader.confirmQuiz(CID, QP, plan);
     expect([done.set, done.replaced]).toEqual([1, 1]);

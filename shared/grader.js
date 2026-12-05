@@ -496,10 +496,10 @@ window.Grader = (function () {
       );
     if (plan.waiting)
       parts.push(
-        _n(plan.waiting, plan.points ? 'score waits' : 'level waits', plan.points ? 'scores wait' : 'levels wait') +
+        _n(plan.waiting, 'student waits', 'students wait') +
           ' for a short answer to be assessed and ' +
           (plan.waiting === 1 ? 'is' : 'are') +
-          ' not included.',
+          ' left out.',
       );
     return {
       title: 'Confirm ' + _n(n, unit[2], unit[3]),
@@ -630,18 +630,17 @@ window.Grader = (function () {
     return typeof revisionsOn === 'function' && revisionsOn(cid);
   }
 
-  /* GradeState.draftsIn and draftsReturned, less the pieces held for a
-     revision: who a Return N Graded returns, and its N. With no revision
-     open they are GradeState's exactly. */
+  /* GradeState.draftsIn and draftsReturned, less the pieces held for a revision and a quiz's students with an
+     answer still to assess (GraderQuiz.work): who a Return N Graded returns, and its N. */
+  function _returnable(cid, aid) {
+    const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
+    return (/** @type {string} */ sid) => !heldForRevision(cid, sid, aid) && !(quiz && quiz.assessing[sid]);
+  }
   function draftsIn(cid, aid, studentIds) {
-    return GradeState.draftsIn(cid, aid, studentIds).filter(function (sid) {
-      return !heldForRevision(cid, sid, aid);
-    });
+    return GradeState.draftsIn(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
   function draftsReturned(cid, aid, studentIds) {
-    return GradeState.draftsReturned(cid, aid, studentIds).filter(function (sid) {
-      return !heldForRevision(cid, sid, aid);
-    });
+    return GradeState.draftsReturned(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
 
   /* ── Student work: what is in, and the counts (S6-F3) ──────────────

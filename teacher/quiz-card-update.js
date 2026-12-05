@@ -216,7 +216,7 @@ window.QuizCardUpdate = (function () {
       ? 'Update ' + plural(mine.length, 'Level', 'Levels')
       : G.isCompletionScored(m.a)
         ? 'Update to ' + (mine[0].points > 0 ? 'Complete' : 'Incomplete')
-        : 'Update to ' + G.QuizCardGradeDraw.kit.outOf(mine[0].points, m.a.maxPoints);
+        : 'Update to ' + G.studentPointsReading(m.cid, v.s.sid, m.a, mine[0].points, mine[0].want.outOf || null).text;
     return (
       '<div class="quiz-grade-update">' +
       G.QuizCardGradeDraw.kit.btn('quiz-grade-btn', 'data-qu="mine" data-sid="' + esc(v.s.sid) + '"', 'check', word) +
@@ -234,7 +234,7 @@ window.QuizCardUpdate = (function () {
       _narrow(plan, () => true, sid),
     );
     done.word = 'updated';
-    G.QuizCardGrade.state(v.m.aid).done = done;
+    G.QuizCardUndo.keep(v.m, done);
     G.QuizCardGrade.redraw(v.m.aid, focus || '[data-qg="undo"]');
   }
 
@@ -243,13 +243,21 @@ window.QuizCardUpdate = (function () {
   function _askText(v, sp, back) {
     const m = v.m;
     const moves = sp.update.cells.map((/** @type {any} */ c) => _move(m, c));
+    if (!moves.length)
+      return (
+        _unit(m)[1] +
+        ' stay as they are; only the marks on each question change. ' +
+        (_holds(m.cid)
+          ? 'Students see the new marks the next time you return their grade.'
+          : 'Students see them at once.')
+      );
     const list =
       moves.length > 4
         ? moves.slice(0, 4).join('. ') + '. And ' + (moves.length - 4) + ' more.'
         : moves.join('. ') + '.';
-    const tail = moves.length ? list + ' ' : 'Nothing visible moves. ';
     return (
-      tail +
+      list +
+      ' ' +
       (back
         ? 'Then return ' + m.a.title + ' to ' + plural(back, 'student', 'students') + '?'
         : 'Students see the update at once.') +
@@ -288,9 +296,8 @@ window.QuizCardUpdate = (function () {
             )
           : [];
         if (waiting.length && n) G.Grader.returnGrades(m.cid, m.aid, waiting);
-        const f = _f(m.aid);
-        f.said =
-          (m.points ? 'Scores' : 'Levels') +
+        const said =
+          (n ? _unit(m)[1] : 'Marks') +
           ' updated for ' +
           plural(
             new Set(plan.cells.map((/** @type {any} */ c) => c.sid)).size || sp.changed.length,
@@ -298,7 +305,9 @@ window.QuizCardUpdate = (function () {
             'students',
           ) +
           (waiting.length && n ? ', and ' + plural(waiting.length, 'student', 'students') + ' returned.' : '.');
-        G.QuizCardGrade.state(m.aid).done = n ? null : done;
+        // One bar: the words alone after an update that moved a grade, else with the Undo of the marks.
+        if (n) _f(m.aid).said = said;
+        G.QuizCardUndo.keep(m, n ? null : Object.assign(done, { said: said }));
         G.QuizCardGrade.redraw(m.aid, '.quiz-grade-views [aria-pressed="true"]');
       },
     );
@@ -387,12 +396,5 @@ window.QuizCardUpdate = (function () {
   document.addEventListener('click', _line);
   document.addEventListener('click', _click, true);
 
-  /** The words by the Undo after Confirm or an update: "3 levels confirmed." @param {any} v */
-  const undoText = v =>
-    plural(v.undo.set, v.kind === 'levels' ? 'level' : 'score', v.kind === 'levels' ? 'levels' : 'scores') +
-    ' ' +
-    (v.undo.word || 'confirmed') +
-    '.';
-
-  return { undoText: undoText, quizPlan: quizPlan, bar: bar, only: only, shown: shown, cell: cell, student: student };
+  return { quizPlan: quizPlan, bar: bar, only: only, shown: shown, cell: cell, student: student };
 })();

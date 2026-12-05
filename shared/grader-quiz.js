@@ -27,12 +27,12 @@ window.GraderQuiz = (function () {
   let _clear = false;
 
   /**
-   * { waiting: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at } for a quiz piece
-   * whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
-   * Counted students only (the ones To Grade counts): sent: how many; toAssess: their Text answers not
-   * assessed; at: when the newest waiting try was sent.
+   * { waiting: { sid: true }, assessing: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at } for
+   * a quiz piece whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
+   * Counted students only (the ones To Grade counts): sent: how many; assessing: who has a Text answer not
+   * assessed, so no Return gives their grade; toAssess: those answers; at: when the newest waiting try was sent.
    * @param {string} cid @param {string} aid
-   * @returns {{ waiting: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string } | null}
+   * @returns {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string } | null}
    */
   function quizWork(cid, aid) {
     if (!cid || !aid || !on() || !window.QuizData || !window.QuizTries) return null;
@@ -54,9 +54,8 @@ window.GraderQuiz = (function () {
     // null until the quiz and its tries are read.
     const m = QR ? QR.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
-    const GS = /** @type {any} */ (window).GradeState;
-    /** @type {{ waiting: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string }} */
-    const out = { waiting: {}, sids: [], sent: 0, toAssess: 0, at: '' };
+    /** @type {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string }} */
+    const out = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '' };
     m.students.forEach(function (/** @type {any} */ s) {
       if (!s.sug.tries.length || s.locked || s.status === 'NS' || s.status === 'EXC') return;
       // Text answers not assessed, on any sent try: the results screen's own toAssess (call 2: every sent answer).
@@ -68,13 +67,13 @@ window.GraderQuiz = (function () {
       // marking on a newer try does not hide it (the stored marking would compare equal).
       const counted = s.sug.counted;
       const fresh = !s.confirmed || !counted || counted.attempt_id !== s.confirmed.attempt_id;
-      // The same try marked differently since Confirm: the teacher's Changed Since, kept for a returned grade
-      // (it goes back to "to return", not to grade).
-      const returned = !!GS && GS.stateOf(m.cid, s.sid, aid) === GS.RETURNED;
-      const moved = !fresh && s.changedSince && !returned;
+      // The same try marked differently since Confirm: the teacher's Changed Since, a returned grade too, until the
+      // card's Update writes it (a draft, then, in a class that holds grades).
+      const moved = !fresh && s.changedSince;
       if (!(text > 0 || fresh || moved)) return;
       out.sent++;
       out.toAssess += text;
+      if (text > 0) out.assessing[s.sid] = true;
       out.waiting[s.sid] = true;
       out.sids.push(s.sid);
       s.sug.tries.forEach(function (/** @type {any} */ t) {
@@ -82,6 +81,22 @@ window.GraderQuiz = (function () {
       });
     });
     return out;
+  }
+
+  /** What a Return of `sids` says of the drafts it leaves out because an answer waits to be assessed: " Not
+   * returned: Fatima and Mateo, with an answer still to assess.", or ''. @param {string} cid @param {string} aid
+   * @param {string[]} sids */
+  function leftOut(cid, aid, sids) {
+    const w = quizWork(cid, aid);
+    const names = w
+      ? GradeState.draftNames(
+          cid,
+          GradeState.draftsIn(cid, aid, sids).filter(sid => w.assessing[sid]),
+        )
+      : [];
+    if (!names.length) return '';
+    const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+    return ' Not returned: ' + who + ', with an answer still to assess.';
   }
 
   /** Whether any quiz of the class has an answer waiting (the Inbox shows it where Send Work is off).
@@ -248,5 +263,12 @@ window.GraderQuiz = (function () {
     _queue = [];
   }
 
-  return { on: on, work: quizWork, waitingInClass: waitingInClass, load: loadQuizzes, forget: _forget };
+  return {
+    on: on,
+    work: quizWork,
+    leftOut: leftOut,
+    waitingInClass: waitingInClass,
+    load: loadQuizzes,
+    forget: _forget,
+  };
 })();

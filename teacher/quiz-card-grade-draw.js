@@ -80,7 +80,7 @@ window.QuizCardGradeDraw = (function () {
       '</button>';
     const undo = v.undo
       ? '<div class="quiz-undo" role="status"><span>' +
-        esc(G.QuizCardUpdate.undoText(v)) +
+        esc(G.QuizCardUndo.text(v)) +
         '</span><button type="button" data-qg="undo">Undo</button></div>'
       : '';
     const confirm = v.confirm
@@ -106,13 +106,15 @@ window.QuizCardGradeDraw = (function () {
   }
 
   /** What a student's total reads, or null while a Text answer waits: the counted try's points, and on a points quiz
-   * the score (saved, or suggested) out of the piece's points. @param {any} v @param {any} s */
+   * the score (saved, or suggested) out of the student's own total, as calc.js reads it. @param {any} v @param {any} s */
   function _total(v, s) {
     if (!s.sug.counted || s.sug.total.state === 'waiting') return null;
-    if (v.kind !== 'score') return { text: outOf(s.sug.total.earned, s.sug.total.possible), value: 0, held: false };
+    if (v.kind !== 'score') return { text: outOf(s.sug.total.earned, s.sug.total.possible), held: false };
     const held = s.heldPoints != null;
-    const value = held ? s.heldPoints : s.sug.score;
-    return value == null ? null : { text: outOf(value, v.m.a.maxPoints), value: value, held: held };
+    const value = held ? s.heldPoints.value : s.sug.score;
+    if (value == null) return null;
+    const r = G.studentPointsReading(v.m.cid, s.sid, v.m.a, value, held ? undefined : s.sug.outOf);
+    return { text: r.score + ' / ' + r.outOf, score: r.score, outOf: r.outOf, percent: r.percent, held: held };
   }
 
   /** The words on a student's row in the list. @param {any} v @param {any} s */
@@ -137,7 +139,7 @@ window.QuizCardGradeDraw = (function () {
     const held = s.heldPoints;
     if (held == null && s.sug.counted && s.sug.counted.blank)
       return '<span class="quiz-grade-chip">' + esc(plural(s.sug.counted.blank, 'Blank', 'Blanks')) + '</span>';
-    const done = held == null ? s.sug.complete : held > 0;
+    const done = held == null ? s.sug.complete : held.value > 0;
     return '<span class="quiz-grade-fig">' + (done ? 'Complete' : 'Incomplete') + '</span>';
   }
 
@@ -174,10 +176,7 @@ window.QuizCardGradeDraw = (function () {
     const sent = s.sug.tries.length > 0 && s.status !== 'EXC';
     const t = sent && v.kind !== 'mark' ? _total(v, s) : null;
     const total = t
-      ? '<span class="quiz-grade-total">' +
-        esc(t.text) +
-        (v.kind === 'score' ? ' · ' + esc(G.formatPointsPercent(t.value, v.m.a.maxPoints)) : '') +
-        '</span>'
+      ? '<span class="quiz-grade-total">' + esc(t.text) + (v.kind === 'score' ? ' · ' + esc(t.percent) : '') + '</span>'
       : '';
     const tries =
       s.sug.tries.length > 1
@@ -317,16 +316,15 @@ window.QuizCardGradeDraw = (function () {
   /** The one Score box of a points quiz: dashed until it is confirmed. @param {any} v */
   function _score(v) {
     const t = _total(v, v.s);
-    const max = v.m.a.maxPoints;
     const box = t
       ? '<span class="quiz-grade-scorebox' +
         (t.held ? '' : ' is-suggested') +
         '">' +
-        esc(pts(t.value)) +
+        esc(t.score) +
         '</span><span class="quiz-grade-of">/ ' +
-        esc(pts(max)) +
+        esc(t.outOf) +
         '</span><span class="quiz-grade-pct">' +
-        esc(G.formatPointsPercent(t.value, max)) +
+        esc(t.percent) +
         '</span>'
       : _jump(v);
     return '<span class="quiz-grade-label">Score</span>' + box;
@@ -337,7 +335,7 @@ window.QuizCardGradeDraw = (function () {
     const s = v.s;
     const held = s.heldPoints;
     const mark = (/** @type {string} */ k, /** @type {string} */ word, /** @type {string} */ path) => {
-      const on = held != null && held > 0 === (k === 'complete');
+      const on = held != null && held.value > 0 === (k === 'complete');
       const sugg = held == null && s.sug.complete === (k === 'complete');
       return (
         '<button type="button" class="cmp-btn cmp-' +

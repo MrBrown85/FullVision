@@ -769,6 +769,14 @@ function pointsToProf(rawScore, maxPoints, scale) {
 const _quizSum = (l, f) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
 /** @param {any} q */
 const _quizWorth = q => Number(q.points) || 0;
+/** An answer's mark from its points: right at what the question is worth, partly above 0, wrong at 0, none waits. */
+function quizResult(/** @type {number | null} */ earned, /** @type {number} */ worth) {
+  return earned == null ? 'waiting' : earned >= worth ? 'right' : earned > 0 ? 'partly' : 'wrong';
+}
+/** Points a teacher gives an answer: to the nearest half point, from 0 to what the question is worth. */
+function quizGivenPoints(/** @type {number} */ n, /** @type {any} */ worth) {
+  return Math.min(Number(worth) || 0, Math.max(0, Math.round(n * 2) / 2));
+}
 
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper; or
    one of the key's accepted answers (2026120501), that answer exactly.
@@ -798,7 +806,7 @@ function _quizMarkAnswer(q, a, v, k) {
   const r = (/** @type {number} */ earned, /** @type {string} */ result) => ({ earned, result });
   const given = (/** @type {any} */ p) => {
     const e = Math.min(Number(p), worth);
-    return r(e, e >= worth ? 'right' : e > 0 ? 'partly' : 'wrong');
+    return r(e, quizResult(e, worth));
   };
   const why = v ? v.reason : null;
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
@@ -818,9 +826,9 @@ function _quizBlank(a) {
 }
 
 /** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
-   every question that does not count for this student.
-   @param {any[]} qs @param {any} key @param {any} t */
-function _quizMarkTry(qs, key, t) {
+   every question that does not count for this student. Complete/Incomplete marks no answer, so none waits.
+   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete */
+function _quizMarkTry(qs, key, t, complete) {
   const by = /** @type {Record<string, any>} */ ({});
   const said = /** @type {Record<string, any>} */ ({});
   const got = /** @type {Record<string, any>} */ ({});
@@ -836,7 +844,7 @@ function _quizMarkTry(qs, key, t) {
     questions: got,
   });
   m.earned = _quizSum(live, q => got[q.id].earned);
-  m.waiting = live.filter(q => got[q.id].result === 'waiting').length;
+  m.waiting = complete ? 0 : live.filter(q => got[q.id].result === 'waiting').length;
   m.blank = live.filter(q => _quizBlank(by[q.id])).length;
   return m;
 }
@@ -864,9 +872,9 @@ function _quizCompetencies(qs, set, s, scale) {
 }
 
 /** What Points or Complete/Incomplete scoring writes for the try that counts: score, and outOf, the student's own
-   total (null for the piece's): the piece's total less the points that don't count for them, so 8 of their 9 is
-   8 / 9 (Colin, Dec 5), never scaled back to the piece's. `of` is the total the suggested level reads against.
-   @param {any} counted @param {boolean} complete @param {number} full what every question that is not dropped is worth @param {number} piece */
+   total (null for the piece's): the piece's total less the points that don't count for them, dropped ones too, so
+   8 of their 9 is 8 / 9 (Colin, Dec 5), never scaled back. `of` is the total the suggested level reads against.
+   @param {any} counted @param {boolean} complete @param {number} full what every question is worth, dropped or not @param {number} piece */
 function _quizScore(counted, complete, full, piece) {
   if (complete) return { score: counted.blank ? 0 : COMPLETE_MAX_POINTS, outOf: null, of: COMPLETE_MAX_POINTS };
   const own = counted.possible === full ? null : _onPaper(piece - (full - counted.possible));
@@ -874,45 +882,37 @@ function _quizScore(counted, complete, full, piece) {
   return { score: counted.earned, outOf, of: outOf || piece };
 }
 
-/** A quiz's suggestions for one student, by the plan's rules (docs/plans/
-   quizzes-plan.md, "Grade math"; the overrides, docs/plans/quiz-board-build-
-   plan.md, G2). Never a grade: only the quiz results screen reads them,
-   nothing is written, and only Grader.confirmQuiz makes one a score.
-   questions (list_quiz's active ones, each with its for_everyone), key (by
-   question id, or each question's own, with its accepted answers), tries
-   (the student's sent ones, list_quiz_tries, each with its reviews),
-   settings { tries, counts, scoring (competencies, points or complete),
-   tagIds, maxPoints }, scale (the class's Points to Proficiency table).
-   score is what Points scoring writes: the earned points, as earned.
-   outOf is the student's own total, written with it (score.out_of,
-   2026120502), or null when it is the piece's: when a question does not
-   count for this student (Doesn't Count, or Dropped for everyone), their
-   score is out of what still counts, 8 / 9 on a 10-point quiz, never scaled
-   back to 10 (Colin, Dec 5: docs/decisions/2026-12-05-quiz-grading-math.md).
-   The level reads the same percent either way. complete is
-   Complete/Incomplete scoring's: Complete when the try that counts left no
-   answer blank (Best: any sent try).
+/** A quiz's suggestions for one student, by the plan's rules (docs/plans/quizzes-plan.md, "Grade math"; the
+   overrides, docs/plans/quiz-board-build-plan.md, G2). Never a grade: only the quiz results screen reads them,
+   nothing is written, and only Grader.confirmQuiz makes one a score. questions (list_quiz's active ones, each with
+   its for_everyone), key (by question id, or each question's own, with its accepted answers), tries (the student's
+   sent ones, list_quiz_tries, each with its reviews), settings { tries, counts, scoring (competencies, points or
+   complete), tagIds, maxPoints }, scale (the class's Points to Proficiency table). score is what Points scoring
+   writes, the points earned. outOf is the student's own total, written with it (score.out_of, 2026120502), or null
+   when it is the piece's: when a question does not count for this student (Doesn't Count, or Dropped for everyone),
+   their score is out of what still counts, 8 / 9 on a 10-point quiz, never scaled back to 10 (Colin, Dec 5:
+   docs/decisions/2026-12-05-quiz-grading-math.md). The level reads the same percent either way. complete is
+   Complete/Incomplete scoring's: Complete when the try that counts left no answer blank (Best: any sent try).
    @param {any[]} questions @param {any} key @param {any[]} tries @param {any} settings @param {any} [scale] */
 function quizSuggestions(questions, key, tries, settings, scale) {
   const qs = (questions || []).filter(q => q && q.id && !q.archived_at);
   const set = settings || {};
-  const worth = _quizWorth;
   // full: every active question, as written; possible: without the dropped ones.
-  const full = _quizSum(qs, worth);
+  const full = _quizSum(qs, _quizWorth);
   const possible = _quizSum(
     qs.filter(q => q.for_everyone !== 'dropped'),
-    worth,
+    _quizWorth,
   );
+  const complete = set.scoring === 'complete';
   const marks = (tries || [])
     .filter(t => t && t.sent_at)
     .sort((a, b) => a.try - b.try)
-    .map(t => _quizMarkTry(qs, key, t));
+    .map(t => _quizMarkTry(qs, key, t, complete));
   // One whole try counts: the last sent (Latest, and a one-try quiz), or the higher total, the later on a tie (Best,
   // which waits while any try has a Text answer waiting). Complete/Incomplete: the last, or under Best the last
   // with no blank answer; it never waits.
   const mode = set.tries !== 1 && set.counts === 'best' ? 'best' : 'latest';
-  const complete = set.scoring === 'complete';
-  const held = !complete && mode === 'best' && marks.length > 1 && marks.some(m => m.waiting);
+  const held = mode === 'best' && marks.length > 1 && marks.some(m => m.waiting);
   const last = marks[marks.length - 1];
   const best = () =>
     complete
@@ -921,7 +921,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
           _onPaper(m.earned / (m.possible || 1)) >= _onPaper(b.earned / (b.possible || 1)) ? m : b,
         );
   const counted = held || !last ? null : mode === 'latest' ? last : best();
-  let state = !last ? 'not_sent' : !counted || (counted.waiting && !complete) ? 'waiting' : 'level';
+  let state = !last ? 'not_sent' : !counted || counted.waiting ? 'waiting' : 'level';
   if (state === 'level' && !complete && !(counted.possible > 0)) state = 'none';
   const total = {
     earned: counted ? counted.earned : 0,
@@ -930,7 +930,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
     level: 0,
   };
   // The piece's total (the form keeps it the quiz's) is +set.maxPoints.
-  const own = state === 'level' ? _quizScore(counted, complete, possible, +set.maxPoints || possible) : null;
+  const own = state === 'level' ? _quizScore(counted, complete, full, +set.maxPoints || full) : null;
   const score = own ? own.score : null;
   if (own) total.level = pointsToProf(own.score, own.of, scale);
   const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale);
@@ -3227,11 +3227,11 @@ function formatPointsOutOf(points, outOf) {
   return formatPoints(points) + (Number(outOf) > 0 ? ' / ' + formatPoints(outOf) : '');
 }
 
-/* One student's points score as the class reads it, out of their own total: { score: '8', outOf: '9',
-   percent: '89%', text: '8 / 9 · 89%' }. points is what they earned. */
-/** @param {string} cid @param {string} sid @param {any} assessment @param {number} points */
-function studentPointsReading(cid, sid, assessment, points) {
-  const total = pointsPossibleFor(cid, sid, assessment) || 100;
+/* One student's points score as the class reads it, out of their own total, or `outOf` when given (a quiz's
+   suggestion's own total, null for the piece's): { score: '8', outOf: '9', percent: '89%', text: '8 / 9 · 89%' }. */
+/** @param {string} cid @param {string} sid @param {any} assessment @param {number} points @param {number | null} [outOf] */
+function studentPointsReading(cid, sid, assessment, points, outOf) {
+  const total = (outOf === undefined ? pointsPossibleFor(cid, sid, assessment) : outOf || +assessment.maxPoints) || 100;
   const percent = formatPointsPercent(points, total);
   return {
     score: formatPoints(points),
