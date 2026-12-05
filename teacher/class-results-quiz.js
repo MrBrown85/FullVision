@@ -4,7 +4,7 @@
    number and stem, competency, how many had it Right, Partly Right and Not Right (a small stacked bar
    and the numbers), the share right, and the wrong answer picked most. A Text answer not assessed yet
    is "N to Assess". A row opens the quiz on that question: the quiz card's By Question when the
-   quizCard build switch is on and the card is there, else the results screen (teacher/quiz-results.js).
+   quizCard build switch is on, else the results screen (teacher/quiz-results.js).
    Reads the quiz through QuizResults.model, so a student's counted try (Best or Latest) is the one the
    results screen counts. Grades nothing and writes nothing. Text reaches the HTML only through esc. */
 window.ClassResultsQuiz = (function () {
@@ -14,70 +14,39 @@ window.ClassResultsQuiz = (function () {
   /** @type {Record<string, boolean>} */
   const asked = {};
 
-  /** A wrong answer as words, or '' when it has none to show.
-   * @param {any} q @param {any} raw */
-  function _wrongKey(q, raw) {
-    if (!raw || raw.answer == null) return [];
-    if (q.kind === 'choice') return Array.isArray(raw.answer) ? raw.answer.map(String) : [];
-    if (q.kind === 'true_false')
-      return [raw.answer === true ? 'True' : raw.answer === false ? 'False' : ''].filter(Boolean);
-    if (q.kind === 'number' || q.kind === 'short') return [String(raw.answer)];
-    return [];
-  }
-
-  /** The wrong answers this student's counted try gave to one question, by choice id, true or false, or number.
-   * @param {any} q @param {any} s */
-  function _wrongOf(q, s) {
-    const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
-    const raw = (s.row.tries || []).find(function (/** @type {any} */ x) {
-      return x.attempt_id === t.attempt_id;
-    });
-    const a =
-      raw &&
-      (raw.answers || []).find(function (/** @type {any} */ x) {
-        return x.question_id === q.id;
-      });
-    const keyed = (q.key || {}).answer || [];
-    return _wrongKey(q, a).filter(function (/** @type {string} */ k) {
-      return q.kind !== 'choice' || keyed.indexOf(k) < 0;
-    });
-  }
-
-  /** How the students' counted tries answered one question.
+  /** How the students' counted tries answered one question, from the card's own grouping (QuizCardGroups): the
+   * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most (the first
+   * named wins a tie; a Text question names none). An answer left out of the quiz counts for no one.
    * @param {any} m @param {any} q */
   function _tally(m, q) {
-    /** @type {Record<string, number>} */
-    const picks = {};
+    const lay = G.QuizCardGroups.layout(m, q);
     const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
-    m.students.forEach(function (/** @type {any} */ s) {
-      const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
-      const r = t && t.questions[q.id];
-      if (!r) return;
-      const kind = /** @type {'right' | 'partly' | 'wrong' | 'waiting'} */ (
-        r.result === 'right' || r.result === 'partly' || r.result === 'waiting' ? r.result : 'wrong'
-      );
-      n[kind]++;
-      if (kind === 'wrong' || kind === 'partly')
-        _wrongOf(q, s).forEach(function (/** @type {string} */ k) {
-          picks[k] = (picks[k] || 0) + 1;
-        });
+    lay.es.forEach(function (/** @type {any} */ x) {
+      const r = /** @type {string} */ (x.r.result);
+      if (r === 'out') return;
+      n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
-    const topId = Object.keys(picks).sort(function (x, y) {
-      return picks[y] - picks[x];
-    })[0];
-    const choice =
-      topId && q.kind === 'choice'
-        ? (q.choices || []).find(function (/** @type {any} */ c) {
-            return c.id === topId;
-          })
-        : null;
-    return { n: n, top: topId ? { text: choice ? choice.text : topId, count: picks[topId] } : null };
+    if (q.kind === 'text') return { n: n, top: null };
+    /** @type {any[]} */
+    const wrong = [];
+    lay.rows.forEach(function (/** @type {any} */ r) {
+      (r.other ? r.others : [r]).forEach(function (/** @type {any} */ o) {
+        const said = o.who.some(function (/** @type {any} */ x) {
+          return x.r.result !== 'right' && x.r.result !== 'out';
+        });
+        if (said && o.id !== 'none') wrong.push(o);
+      });
+    });
+    wrong.sort(function (x, y) {
+      return y.who.length - x.who.length;
+    });
+    return { n: n, top: wrong.length ? { text: wrong[0].text, count: wrong[0].who.length } : null };
   }
 
   /**
    * One row a question, from a QuizResults model: Right, Partly Right and Not Right counts of the
    * students' counted tries, Text answers waiting, the share right of those assessed, and the wrong
-   * answer picked most (the first named wins a tie).
+   * answer picked most.
    * @param {any} m
    */
   function stats(m) {
@@ -232,12 +201,13 @@ window.ClassResultsQuiz = (function () {
     );
   }
 
-  /** Open the quiz on one question.
+  /** Open the quiz on one question: its card on Assignments, turned to By Question with that question picked, when
+   * the quizCard build switch is on; else the results screen on By Question.
    * @param {string} cid @param {string} aid @param {string} qid */
   function open(cid, aid, qid) {
-    const card = G.QuizCardView;
-    if (G.BuildFlags && G.BuildFlags.on('quizCard') && card && card.openQuestion) {
-      card.openQuestion(cid, aid, qid);
+    if (G.QuizCardGrade && G.QuizCardGrade.on() && G.Router) {
+      G.QuizCardGrade.show(aid, qid);
+      G.Router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
       return;
     }
     if (!G.QuizResults || !G.QuizResults.open(cid, aid)) return;
