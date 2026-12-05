@@ -1,8 +1,8 @@
 // @ts-check
 /* dash-inbox-quiz.js — a quiz in the Dashboard Inbox (Quiz Answers Board, slice G6; Inbox.dc.html).
    A quiz with an answer waiting is one To Grade stack: marks and lines on its top sheet, the number
-   of students waiting on its corner, and "N to Assess" under its title. It opens the quiz's results
-   (QuizResults.open); a later slice points it at the quiz's card. Behind the quizCard build switch:
+   of students waiting on its corner, and "N to Assess" under its title. It opens the quiz's card on
+   Assignments (G3; QuizCardGrade). Behind the quizCard build switch:
    GraderQuiz.work answers null with it off, so no stack is made.
    The hooks are in dash-inbox-queue.js (stack) and dash-inbox-stacks.js (html, open, load).
    Nothing here counts or grades: the numbers are GraderWork's; text reaches the HTML only through esc. */
@@ -95,9 +95,15 @@ window.DashInboxQuiz = (function () {
     );
   }
 
-  /** Open the quiz's results; the Inbox is drawn again as they close. True when they opened.
+  /** Open the quiz in its card on Assignments, or its results where the card is not drawn; the Inbox is drawn
+   * again as they close. True when it opened.
    * @param {string} cid @param {string} aid @param {() => void} redraw */
   function openResults(cid, aid, redraw) {
+    let router = /** @type {any} */ (window).Router;
+    if (router && /** @type {any} */ (window).QuizCardGrade) {
+      router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
+      return true;
+    }
     let QR = /** @type {any} */ (window).QuizResults;
     if (!QR || !QR.open) return false;
     QR.open(cid, aid, { onClose: redraw });

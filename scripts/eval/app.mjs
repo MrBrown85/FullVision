@@ -47,6 +47,7 @@ const FILES = [
   'shared/data-utilities.js',
   'shared/data-report-notes.js',
   'shared/data-scoring.js',
+  'shared/score-own-total.js',
   'shared/data-shape-upgrades.js',
   'shared/data-draft-returned.js',
   'shared/data-server-rows.js',

@@ -640,7 +640,7 @@
     );
   }
   function _pointsCardHtml(cid, a, st) {
-    var max = Number(a.maxPoints) || 100;
+    var max = pointsPossibleFor(cid, st.id, a) || 100;
     var raw = getPointsScore(cid, st.id, a.id);
     var status = getAssignmentStatus(cid, st.id, a.id);
     var locked = status === 'NS' || status === 'EXC';
@@ -717,6 +717,8 @@
   // An open card's body: its description and its grading controls.
   // html-safe: the description goes through esc; the grading builders are reviewed
   function _cardBodyHtml(cid, a, focusSt, students, scores) {
+    const graded = window.QuizCardGrade && QuizCardGrade.bodyHtml(cid, a);
+    if (graded) return graded;
     students = AssignShow.students(cid, a, students);
     var tagObjs = _scoreTagObjs(cid, a);
     return (

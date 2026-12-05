@@ -1,0 +1,521 @@
+/* A quiz graded in its own card, By Student (quiz board G3; Overrides, Letter and Careers8 of the board).
+   Drawn by teacher/quiz-card-grade-draw.js. The level control, Complete and Incomplete buttons, status control,
+   answer list and Undo bar are the app's own (teacher/assignments.css, teacher/quiz-results.css); this adds the
+   layout and the dashed suggestion. Controls are 44 px high, inline links 24 px. */
+.quiz-grade {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+.quiz-grade-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quiz-grade :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+/* The bar */
+.quiz-grade-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.quiz-grade-views .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+.quiz-grade-views .seg-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.quiz-grade-bar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.quiz-grade-bar .quiz-undo {
+  padding: 0 var(--space-3);
+}
+.quiz-grade-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+/* The buttons of the panel */
+.quiz-grade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--active-light);
+  color: var(--link);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quiz-grade-btn:hover {
+  background: rgba(0, 122, 255, 0.16);
+}
+.quiz-grade-btn.is-quiet {
+  background: rgba(118, 118, 128, 0.12);
+  color: var(--text);
+}
+.quiz-grade-btn.is-quiet:hover {
+  background: rgba(118, 118, 128, 0.2);
+}
+.quiz-grade-btn.is-icon {
+  width: 44px;
+  padding: 0;
+}
+.quiz-grade-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.quiz-grade-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.quiz-grade-link:hover {
+  text-decoration: underline;
+}
+.quiz-grade-link .quiz-grade-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* The students and the one student */
+.quiz-grade-split {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: var(--space-3);
+  height: 528px;
+}
+.quiz-grade-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+.quiz-grade-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.quiz-grade-row:hover {
+  background: rgba(118, 118, 128, 0.12);
+}
+.quiz-grade-row[aria-current='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+}
+.quiz-grade-row.is-off {
+  color: var(--text-2);
+}
+.quiz-grade-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quiz-grade-fig,
+.quiz-grade-of {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.quiz-grade-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: 10px;
+  background: var(--active-light);
+  color: var(--link);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.quiz-grade-panel {
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--divider-subtle);
+}
+.quiz-grade-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--divider-subtle);
+}
+.quiz-grade-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.quiz-grade-total {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.quiz-grade-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.quiz-grade-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+/* Each competency's level control. A suggested level is dashed until it counts. */
+.quiz-grade-crits {
+  display: grid;
+  gap: var(--space-2);
+}
+.quiz-grade-crit {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: var(--space-3);
+}
+.quiz-grade-crit-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.quiz-grade-crit .rsg-levels {
+  margin-top: 0;
+}
+.quiz-grade-crit .rsg-level {
+  height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text);
+}
+.quiz-grade-crit .rsg-level.active {
+  color: #fff;
+  font-weight: 700;
+}
+.quiz-grade-crit .rsg-level.l1.active {
+  background: var(--score-1);
+}
+.quiz-grade-crit .rsg-level.l2.active {
+  background: var(--score-2);
+}
+.quiz-grade-crit .rsg-level.l3.active {
+  background: var(--score-3);
+}
+.quiz-grade-crit .rsg-level.l4.active {
+  background: var(--score-4);
+}
+.quiz-grade-crit .rsg-level:hover:not(.active) {
+  background: rgba(118, 118, 128, 0.12);
+}
+.quiz-grade-crit .rsg-level.is-suggested {
+  outline: 1.5px dashed currentColor;
+  outline-offset: -4px;
+  background: var(--surface);
+  font-weight: 700;
+}
+.quiz-grade-crit .rsg-level.is-suggested.l1 {
+  color: var(--score-1-text);
+}
+.quiz-grade-crit .rsg-level.is-suggested.l2 {
+  color: var(--score-2-text);
+}
+.quiz-grade-crit .rsg-level.is-suggested.l3 {
+  color: var(--score-3-text);
+}
+.quiz-grade-crit .rsg-level.is-suggested.l4 {
+  color: var(--score-4-text);
+}
+.quiz-grade-crit .rsg-level.is-suggested + .rsg-level-sep,
+.quiz-grade-crit .rsg-level-sep:has(+ .rsg-level.is-suggested) {
+  background: transparent;
+}
+.quiz-grade-of {
+  text-align: right;
+}
+.quiz-grade-waitbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.06);
+  box-shadow: inset 0 0 0 1px var(--divider-subtle);
+}
+.quiz-grade-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: var(--active-light);
+  color: var(--link);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* One Score, or Complete and Incomplete, and the status */
+.quiz-grade-score {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.quiz-grade-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.quiz-grade-score .quiz-grade-waitbar {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0 var(--space-3);
+}
+.quiz-grade-scorebox {
+  display: inline-grid;
+  place-items: center;
+  min-width: 60px;
+  height: 44px;
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: rgba(118, 118, 128, 0.12);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.quiz-grade-scorebox.is-suggested {
+  background: var(--surface);
+  outline: 1.5px dashed var(--text-2);
+  outline-offset: -2px;
+}
+.quiz-grade-pct {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--link);
+}
+.quiz-grade-score .cmp-btn {
+  min-height: 44px;
+  border-radius: 22px;
+}
+.quiz-grade-score .cmp-btn.is-suggested {
+  background: var(--surface);
+  outline: 1.5px dashed currentColor;
+  outline-offset: -3px;
+  font-weight: 700;
+}
+.quiz-grade-score .cmp-btn.cmp-complete.is-suggested {
+  color: var(--score-3-text);
+}
+.quiz-grade-score .cmp-btn.cmp-incomplete.is-suggested {
+  color: var(--score-1-text);
+}
+.quiz-grade-status .grader-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+}
+.quiz-grade-status .quiz-grade-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* The answers */
+.quiz-grade-answers {
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-subtle);
+}
+.quiz-grade-ask {
+  padding: var(--space-3);
+  margin: 0 calc(-1 * var(--space-3));
+  border-radius: 14px;
+  background: rgba(0, 122, 255, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.22);
+}
+.quiz-grade-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+.quiz-grade-qline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.quiz-grade-qtext {
+  flex: 1;
+  min-width: 0;
+}
+.quiz-grade-qscore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: 20px;
+}
+.quiz-grade-qfig {
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.quiz-grade-rlabel {
+  font-weight: 600;
+}
+.quiz-grade-atools {
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* Points: one box, typed or stepped by half a point; dashed until assessed. */
+.quiz-grade-pts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.12);
+}
+.quiz-grade-pts-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.quiz-grade-pts-btn:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--text);
+}
+.quiz-grade-pts-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.quiz-grade-pts-box {
+  width: 48px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.quiz-grade-pts-box:placeholder-shown {
+  outline: 1.5px dashed var(--active);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+.quiz-grade-pts-max {
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A comment on an answer, and who sees it */
+.quiz-grade-note {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.quiz-grade-note textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.quiz-grade-note .seg-btn {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quiz-grade-btn,
+  .quiz-grade-row {
+    transition: background 150ms var(--ease-out);
+  }
+}

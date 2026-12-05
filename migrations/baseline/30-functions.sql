@@ -7204,9 +7204,9 @@ begin
         'tag_index', coalesce((select jsonb_agg(tg.id order by tg.ix) from tg), '[]'::jsonb),
         'criterion_index', coalesce((select jsonb_agg(cr.id order by cr.ix) from cr), '[]'::jsonb),
         'check_index', coalesce((select jsonb_agg(ck.id order by ck.ix) from ck), '[]'::jsonb),
-        -- [student, assessment, value, status, comment, modifier, report_note]
+        -- [student, assessment, value, status, comment, modifier, report_note, out_of]
         'score_rows', coalesce((
-            select jsonb_agg(jsonb_build_array(enr.ix, asm.ix, s.value, s.status, s.comment, s.modifier, s.report_note))
+            select jsonb_agg(jsonb_build_array(enr.ix, asm.ix, s.value, s.status, s.comment, s.modifier, s.report_note, s.out_of))
               from public.score s
               join enr on enr.id = s.enrollment_id
               join asm on asm.id = s.assessment_id), '[]'::jsonb),
@@ -7827,7 +7827,7 @@ begin
                                select jsonb_build_object(
                                           'id', sc.id,
                                           'value', sc.value,
-                                          'status', sc.status,
+                                          'status', sc.status, 'out_of', sc.out_of,
                                           'comment', sc.comment,
                                           'scored_at', sc.scored_at,
                                           'updated_at', sc.updated_at
@@ -9198,18 +9198,19 @@ begin
 
     if p_payload ? 'scores' then
       insert into score (id, enrollment_id, assessment_id, value, status, comment, scored_at,
-                         modifier, report_note)
+                         modifier, report_note, out_of)
       select distinct on ((r->>'enrollment_id')::uuid, (r->>'assessment_id')::uuid)
              coalesce(nullif(r->>'id','')::uuid, gen_random_uuid()),
              (r->>'enrollment_id')::uuid, (r->>'assessment_id')::uuid,
              nullif(r->>'value','')::numeric, r->>'status', r->>'comment',
              coalesce(nullif(r->>'scored_at','')::timestamptz, now()),
              coalesce((r->>'modifier')::smallint, 0),
-             nullif(r->>'report_note','')
+             nullif(r->>'report_note',''),
+             case when jsonb_typeof(r->'out_of') = 'number' and (r->>'out_of')::numeric > 0 and (r->>'out_of')::numeric <= 100000 then (r->>'out_of')::numeric end
         from jsonb_array_elements(case when jsonb_typeof(p_payload->'scores') = 'array' then p_payload->'scores' else '[]'::jsonb end) r
       on conflict (enrollment_id, assessment_id) do update set
         value=excluded.value, status=excluded.status, comment=excluded.comment,
-        modifier=excluded.modifier, report_note=excluded.report_note, updated_at=now();
+        modifier=excluded.modifier, report_note=excluded.report_note, out_of=excluded.out_of, updated_at=now();
       get diagnostics _n_scr = row_count;
     end if;
 
@@ -14818,19 +14819,26 @@ begin
     return _id;
 end; $function$;
 
-CREATE OR REPLACE FUNCTION public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint DEFAULT NULL::smallint)
+CREATE OR REPLACE FUNCTION public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint DEFAULT NULL::smallint, p_out_of numeric DEFAULT NULL::numeric)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
 declare
-    _id uuid; _old_v numeric; _old_s text; _old_m smallint;
+    _id uuid; _old_v numeric; _old_s text; _old_m smallint; _old_o numeric;
     _m smallint := coalesce(p_modifier, 0);
+    _o numeric;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
+        raise exception 'bad_out_of' using errcode = '22023',
+            detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
+    end if;
+    -- A new row: its total is the one given (0 and a cleared score have none).
+    _o := case when p_value is null or p_out_of = 0 then null else p_out_of end;
 
-    insert into score (enrollment_id, assessment_id, value, modifier)
-    values (p_enrollment_id, p_assessment_id, p_value, _m)
+    insert into score (enrollment_id, assessment_id, value, modifier, out_of)
+    values (p_enrollment_id, p_assessment_id, p_value, _m, _o)
     on conflict (enrollment_id, assessment_id) do nothing
     returning id into _id;
 
@@ -14839,12 +14847,15 @@ begin
         return _id;
     end if;
 
-    select id, value, status, modifier into _id, _old_v, _old_s, _old_m
+    select id, value, status, modifier, out_of into _id, _old_v, _old_s, _old_m, _old_o
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
 
-    if _old_v is distinct from p_value or _old_m is distinct from _m then
-        update score set value = p_value, modifier = _m, scored_at = now(), updated_at = now()
+    -- Null keeps the row's total; 0 and a cleared score clear it; a number sets it.
+    _o := case when p_value is null or p_out_of = 0 then null when p_out_of is null then _old_o else p_out_of end;
+
+    if _old_v is distinct from p_value or _old_m is distinct from _m or _old_o is distinct from _o then
+        update score set value = p_value, modifier = _m, out_of = _o, scored_at = now(), updated_at = now()
          where id = _id;
         if _old_v is distinct from p_value then
             perform _score_audit_diff(_id, _old_v, p_value, _old_s, _old_s);

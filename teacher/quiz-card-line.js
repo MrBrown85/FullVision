@@ -72,6 +72,7 @@
       })
       .then(function () {
         _fill(cid, a);
+        if (G.QuizCardGrade) G.QuizCardGrade.refresh(cid, a);
       });
   }
 
@@ -134,5 +135,5 @@
     );
   }
 
-  G.QuizCardLine = { html: quizLineHtml };
+  G.QuizCardLine = { html: quizLineHtml, fill: _fill };
 })();

@@ -358,7 +358,9 @@ function restoreScoreCells(cid, before, after) {
   var cur = _scoreEntriesByKey(next);
   var value = function (x) {
     if (!x || !isScoreEntered(_assessmentById(cid, x.entry.assessmentId), x.entry)) return '';
-    return String(Number(x.entry.score)) + ':' + (x.entry.mod || 0);
+    // A points score's own total is part of it (a quiz's Confirm writes it, 2026120502).
+    var own = Number(x.entry.outOf) > 0 ? Number(x.entry.outOf) : '';
+    return String(Number(x.entry.score)) + ':' + (x.entry.mod || 0) + ':' + own;
   };
   var removed = 0;
   var same = function (x, y) {
@@ -385,6 +387,8 @@ function restoreScoreCells(cid, before, after) {
       entry.score = was[key] ? was[key].entry.score : 0;
       if (was[key] && was[key].entry.mod) entry.mod = was[key].entry.mod;
       else delete entry.mod;
+      if (was[key] && Number(was[key].entry.outOf) > 0) entry.outOf = Number(was[key].entry.outOf);
+      else delete entry.outOf;
     }
   });
   saveScores(cid, next, removed);
