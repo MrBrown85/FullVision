@@ -142,7 +142,8 @@ window.QuizCardGrade = (function () {
   function refresh(cid, a) {
     const card = document.getElementById('ac-' + a.id);
     const body = card && card.classList.contains('open') ? card.querySelector('.assess-body') : null;
-    if (body && !body.querySelector('.quiz-grade')) _put(body, bodyHtml(cid, a) || body.innerHTML); // html-safe: bodyHtml
+    const html = body && !body.querySelector('.quiz-grade') ? bodyHtml(cid, a) : '';
+    if (body && html) _put(body, html);
   }
 
   /** Open a quiz's card on its grading when quizzes are graded in their cards, drawing it first with `toggle` if it is
