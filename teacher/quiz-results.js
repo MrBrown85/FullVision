@@ -126,7 +126,7 @@ var QuizResults = (function () {
     var settings = {
       tries: quiz.quiz.tries,
       counts: quiz.quiz.counts,
-      scoring: points ? 'points' : 'competencies',
+      scoring: points ? (isCompletionScored(a) ? 'complete' : 'points') : 'competencies',
       tagIds: tagIds,
       maxPoints: a.maxPoints,
     };
@@ -172,7 +172,7 @@ var QuizResults = (function () {
             !!written[key] &&
             Number(written[key].score) === Number(points ? pointsHeld : hold.level) &&
             (written[key].mod || 0) === (points ? 0 : hold.mod || 0);
-          var now = points ? (sug.total.state === 'level' ? sug.total.earned : null) : sugg ? sugg.level : null;
+          var now = points ? sug.score : sugg ? sugg.level : null;
           var newer = now != null && ours && Number(written[key].sugg) !== Number(now);
           return Object.assign({}, c, {
             held: hold,
@@ -199,7 +199,7 @@ var QuizResults = (function () {
     );
     var toAssess = 0;
     students.forEach(function (/** @type {any} */ s) {
-      s.sug.tries.forEach(function (/** @type {any} */ t) {
+      (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (/** @type {any} */ t) {
         toAssess += t.waiting;
       });
     });
@@ -213,7 +213,7 @@ var QuizResults = (function () {
       tags: tags,
       students: students,
       sent: students.filter(function (/** @type {any} */ s) {
-        return s.sug.tries.length > 0;
+        return s.sug.tries.length > 0 && s.status !== 'EXC';
       }).length,
       toAssess: toAssess,
     };
@@ -248,7 +248,7 @@ var QuizResults = (function () {
           marked: s.sug.marked,
           prior: s.confirmed ? { attempt_id: s.confirmed.attempt_id, marked: s.confirmed.marked } : null,
           levels: levels,
-          points: m.points && s.sug.total.state === 'level' ? s.sug.total.earned : null,
+          points: m.points ? s.sug.score : null,
           waiting: waiting,
         };
       });
@@ -284,7 +284,7 @@ var QuizResults = (function () {
         (s.sug.tries.length ? figure : '') +
         (c.newer
           ? '<span class="quiz-sub">' +
-            esc(m.points ? 'Now ' + _pts(s.sug.total.earned) + ' points' : 'Now ' + _word(c.suggested)) +
+            esc(m.points ? 'Now ' + _pts(s.sug.score) + ' points' : 'Now ' + _word(c.suggested)) +
             '</span>'
           : '') +
         '</span>'

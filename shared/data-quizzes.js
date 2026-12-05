@@ -38,7 +38,7 @@ var _QUIZ_PROBE_ID = '00000000-0000-4000-8000-000000000000';
 var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
 var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** @typedef {{ answer: any, tolerance: number | null, why: string | null }} QuizKey */
+/** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[] }} QuizKey */
 /** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey }} QuizQuestion */
 /** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[] }} QuizReply */
 
@@ -309,7 +309,7 @@ function _quizKeysLoad(cid) {
 }
 
 /**
- * The quiz in the shape list_quiz answers, from Demo Mode's store.
+ * The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
  * @param {string} cid @param {string} aid @returns {QuizReply}
  */
 function _quizDemoReply(cid, aid) {
@@ -327,7 +327,7 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  return { quiz: Object.assign({ assessment_id: aid }, one.quiz), questions: questions, archived: [] };
+  return { quiz: Object.assign({ assessment_id: aid }, one.quiz), questions: _qoExtras(cid, questions), archived: [] };
 }
 
 /**

@@ -398,6 +398,7 @@ load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
+load('shared/data-quiz-overrides.js');
 load('teacher/quiz-card-draw.js');
 load('teacher/quiz-builder.js');
 load('teacher/quiz-results.js');

@@ -3,7 +3,8 @@
    (docs/plans/quizzes-plan.md, slice Q4; migrations/local-test/
    quizzes-contract.md, "Teacher functions").
 
-   Server: list_quiz_tries (sent tries only, every active student),
+   Server: list_quiz_tries (sent tries only, every active student, each try
+   with the teacher's reviews, shared/data-quiz-overrides.js),
    mark_quiz_answer (a Text answer's points and note), reopen_quiz (one more
    try for one student) and confirm_quiz (what the teacher confirmed for each
    try; it writes no score). In Demo Mode the tries are kept on this device in
@@ -55,7 +56,7 @@ function _qtDemoReply(cid, aid) {
         sent: sent.length,
         in_progress: !!open && open.started === true,
         reopened: !!open && open.reopened === true,
-        tries: JSON.parse(JSON.stringify(sent)),
+        tries: JSON.parse(JSON.stringify(sent)).map((/** @type {any} */ t) => Object.assign({ reviews: [] }, t)),
       };
     }),
   };
