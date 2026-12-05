@@ -315,6 +315,7 @@ create table score (
   status        text,                                                -- null | 'NS' | 'EXC' | 'LATE' | 'ABS' …
   comment       text,
   report_note   text        check (report_note is null or char_length(report_note) between 1 and 300), -- Note for the Report: one line about what the student did, for the comment's best-piece sentence; null = none, 1..300 chars (20261031_score_report_note)
+  out_of        numeric     check (out_of > 0 and out_of <= 100000), -- a student's own total on a points piece (a quiz question that doesn't count for them); null = the piece's max_points. Set by upsert_score's p_out_of (2026120502_score_out_of)
   scored_at     timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
   unique (enrollment_id, assessment_id),

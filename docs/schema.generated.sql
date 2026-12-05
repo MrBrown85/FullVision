@@ -1520,10 +1520,12 @@ table public.score (rls on)
   modifier smallint not null default 0
   report_note text
   course_id uuid
+  out_of numeric
   constraint score_assessment_id_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) MATCH FULL ON DELETE CASCADE
   constraint score_enrollment_id_assessment_id_key UNIQUE (enrollment_id, assessment_id)
   constraint score_enrollment_id_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) MATCH FULL ON DELETE CASCADE
   constraint score_modifier_check CHECK (((modifier >= '-1'::integer) AND (modifier <= 1)))
+  constraint score_out_of_range CHECK (((out_of > (0)::numeric) AND (out_of <= (100000)::numeric)))
   constraint score_pkey PRIMARY KEY (id)
   constraint score_report_note_length CHECK (((report_note IS NULL) OR ((char_length(report_note) >= 1) AND (char_length(report_note) <= 300))))
   constraint score_status_check CHECK ((status = ANY (ARRAY['NS'::text, 'EXC'::text, 'LATE'::text])))
@@ -2500,7 +2502,7 @@ function public.upsert_questionnaire(p_course_id uuid, p_kind text, p_title text
 function public.upsert_reflection(p_enrollment_id uuid, p_section_id uuid, p_body text, p_confidence integer) returns uuid
 function public.upsert_rubric(p_id uuid, p_course_id uuid, p_name text, p_criteria jsonb, p_copy_group uuid, p_idempotency_key uuid, p_style text, p_linked_tag_ids jsonb, p_scale jsonb, p_overall_comments jsonb) returns uuid
 function public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) returns uuid
-function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint) returns uuid
+function public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) returns uuid
 function public.upsert_section(p_id uuid, p_subject_id uuid, p_name text, p_color text, p_competency_group_id uuid, p_display_order integer, p_idempotency_key uuid) returns uuid
 function public.upsert_section_override(p_enrollment_id uuid, p_section_id uuid, p_level integer, p_reason text) returns uuid
 function public.upsert_subject(p_id uuid, p_course_id uuid, p_name text, p_color text, p_display_order integer, p_idempotency_key uuid) returns uuid
