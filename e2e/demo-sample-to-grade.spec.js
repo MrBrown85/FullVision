@@ -10,6 +10,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { jumpTo } from './phone-jump.js';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 const LIGHT = 'sci8a21'; // Light Refraction Lab
 // Recordings and Keep Pages and .doc are on by default since Dec 1 2026, so Demo Mode also holds three recordings

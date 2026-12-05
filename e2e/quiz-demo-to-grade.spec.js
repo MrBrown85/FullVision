@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { quizCardOff } from './quiz-card-off.js';
 
 /* Demo Mode with the quizCard switch on (Quiz Answers Board, batch D): most sample quizzes are already confirmed
    and returned, so To Grade is the class's 7 plus Plant Growth's 18 and the Growth Journal's 5, and the Dashboard,
@@ -10,7 +11,7 @@ const dock = (page, name) =>
   page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name, exact: true }).click();
 
 async function demo(page, on) {
-  if (on) await page.addInitScript(() => localStorage.setItem('fv-build-quizCard', '1'));
+  if (!on) await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance-tograde .dash-glance-value').waitFor();

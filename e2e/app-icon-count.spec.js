@@ -14,6 +14,9 @@
 import { test, expect } from '@playwright/test';
 import { installedApp, lastOnIcon, WIDE_FONT } from './installed-app.js';
 import { mockAuth, seedCourse, seedStudents, seedAssessments, gotoApp } from './helpers.js';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 // The build switch and Send Work on, as Class Settings › Student Page turns them on.
 const sendWorkOn = () => {

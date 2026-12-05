@@ -5,6 +5,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 const PIECE = 'sci8a21';
 const SHOTS = process.env.FV_SHOTS || '';

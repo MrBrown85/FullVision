@@ -15,7 +15,6 @@ async function openQuestions(page) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true);
   });
   await page.goto('/assignments?course=sci8');

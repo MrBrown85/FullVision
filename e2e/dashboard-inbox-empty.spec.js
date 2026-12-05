@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -53,6 +54,7 @@ const EXPIRING = () => {
 // Everything assessed and returned; with `tile: false` no Bulletins slot is drawn.
 async function open(page, { tile = true } = {}) {
   await page.addInitScript(EXPIRING);
+  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();

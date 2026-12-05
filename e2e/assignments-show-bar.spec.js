@@ -8,6 +8,9 @@
  * each keeps what the teacher gave it.
  */
 import { test, expect } from '@playwright/test';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 test.use({ viewport: { width: 1366, height: 900 } });
 

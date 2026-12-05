@@ -6,8 +6,10 @@
  */
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 async function open(page) {
+  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();

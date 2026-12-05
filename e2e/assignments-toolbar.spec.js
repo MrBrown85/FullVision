@@ -11,6 +11,9 @@
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
 import { openToolbarMenu, chipsWhole, openView } from './helpers.js';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 // The wide stand-in is a style the page's own CSP would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });

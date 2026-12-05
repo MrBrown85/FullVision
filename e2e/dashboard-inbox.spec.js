@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { settleNewDemo } from './demo-settled.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -42,6 +43,7 @@ async function open(page, { oldFlag = null, tile = true, sendWork = true, dark =
     [oldFlag],
   );
   if (dark) await page.emulateMedia({ colorScheme: 'dark' });
+  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 /* A quiz graded in its own card on Assignments, By Student (Quiz Answers Board, slice G3), in Demo Mode with
    the quizCard switch on and the sample quizzes: Plant Growth Quick Check (by competencies), Measuring Growth
@@ -15,14 +16,11 @@ const POINTS = 'sci8-quiz-points-check';
 const COMPLETE = 'sci8-quiz-journal-check';
 
 async function demo(page, card) {
+  if (!card) await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
-  await page.evaluate(on => {
-    if (on) localStorage.setItem('fv-build-quizCard', '1');
-    else localStorage.removeItem('fv-build-quizCard');
-    setStudentPageSwitch('sci8', true);
-  }, card);
+  await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');
   await page.waitForSelector('[data-action="showNewForm"]');
 }
@@ -146,16 +144,24 @@ test('Next Student moves down the students who sent it', async ({ page }) => {
   await expect(card.getByRole('button', { name: 'Previous Student' })).toBeEnabled();
 });
 
-test('a points quiz has one Score, dashed, and Excused and Late', async ({ page }) => {
+test('a points quiz has one Score, confirmed in Demo Mode, and a returned grade cannot be Excused', async ({
+  page,
+}) => {
   await demo(page, true);
   const card = await openCard(page, POINTS);
-  await expect(card.locator('.quiz-grade-scorebox.is-suggested')).toBeVisible();
+  await expect(card.locator('.quiz-grade-scorebox:not(.is-suggested)')).toBeVisible();
   await expect(card.locator('.rsg-levels')).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'By Competency' })).toHaveCount(0);
-  await card.locator('[data-qg="status"][data-status="EXC"]').click();
-  await expect(card.locator('.quiz-grade-row').first()).toContainText('Excused');
-  await card.locator('[data-qg="status"][data-status="EXC"]').click();
-  await expect(card.locator('.quiz-grade-row').first()).not.toContainText('Excused');
+  await expect(card.locator('[data-qg="status"][data-status="EXC"]')).toBeDisabled();
+});
+
+test('a student can be Excused and put back on a quiz still waiting', async ({ page }) => {
+  await demo(page, true);
+  const waiting = await openCard(page, COMPLETE);
+  await waiting.locator('[data-qg="status"][data-status="EXC"]').click();
+  await expect(waiting.locator('.quiz-grade-row').first()).toContainText('Excused');
+  await waiting.locator('[data-qg="status"][data-status="EXC"]').click();
+  await expect(waiting.locator('.quiz-grade-row').first()).not.toContainText('Excused');
 });
 
 test('Complete/Incomplete: the real buttons, a dashed suggestion, and the C and I keys', async ({ page }) => {
@@ -178,7 +184,6 @@ test('the Inbox stack opens the quiz in its card', async ({ page }) => {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true, 'on_return');
     PageDashboard.render();
   });

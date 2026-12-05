@@ -18,6 +18,9 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { openView } from './helpers.js';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 // No script error anywhere in this file: each page's errors are kept and checked when its test ends.
 const ERRORS = new WeakMap();

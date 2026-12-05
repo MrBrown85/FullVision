@@ -227,8 +227,10 @@ test('a page that opens on Assignments draws the quiz card’s line and opens it
   expect((await asked(page, 'list_quiz')).filter(a => a === PROBE)).toHaveLength(1);
   expect(await asked(page, 'list_quiz_tries')).toEqual([QUIZ]);
 
+  // The card grades it in place (quizCard is on); its Results Screen button opens the results.
   await line.click();
-  await expect(page.locator('.quiz-results-overlay')).toBeVisible();
+  await expect(page.locator('#ac-' + QUIZ + ' .quiz-grade')).toBeVisible();
+  await page.getByRole('button', { name: 'Results Screen' }).click();
   await expect(page.locator('#quiz-results-title')).toHaveText('Charter Basics Quiz');
   expect(errors).toEqual([]);
 });

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { quizCardOff } from './quiz-card-off.js';
+
+test.beforeEach(({ page }) => quizCardOff(page));
 
 /* A quiz's results and Confirm (docs/plans/quizzes-plan.md, slice Q4; board
    "Quizzes Artboard", Board 3), in Demo Mode with the quizzes switch on and

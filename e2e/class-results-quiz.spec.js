@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 /* Results by Question on the Class Results panel (Quiz Answers Board, slice G9), in Demo Mode with the sample
    quiz (Plant Growth Quick Check, seeded answers): one row a question in quiz order with its counts, share
@@ -9,12 +10,12 @@ test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 
 const AID = 'sci8-quiz-plant-growth';
 
-async function openPanel(page, aid) {
+async function openPanel(page, aid, card = false) {
+  if (!card) await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.removeItem('fv-build-quizCard');
     setStudentPageSwitch('sci8', true);
     window.Router.navigate('/gradebook?course=sci8');
   });
@@ -62,8 +63,7 @@ for (const font of FONTS) {
 }
 
 test('with the quizCard switch on, a row opens the card on that question', async ({ page }) => {
-  await openPanel(page, AID);
-  await page.evaluate(() => localStorage.setItem('fv-build-quizCard', '1'));
+  await openPanel(page, AID, true);
   await page.locator('.crq-row').nth(1).click();
   await expect(page).toHaveURL(/\/assignments/);
   await expect(page.locator('#ac-' + AID + ' [data-qq="view"][data-view="question"]')).toHaveAttribute(
