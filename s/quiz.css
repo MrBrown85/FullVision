@@ -454,6 +454,9 @@
 .sp-quiz-mk-t {
   background: #636366;
 }
+.sp-quiz-mk-o {
+  background: #636366;
+}
 .sp-quiz-mk-none {
   background: transparent;
 }
@@ -495,5 +498,15 @@
 }
 .sp-quiz-ra-why {
   font-size: 13px;
+  color: var(--sp-text-2, #636366);
+}
+.sp-quiz-ra-note {
+  font-size: 13px;
+  color: var(--sp-text, #1d1d1f);
+}
+.sp-quiz-ra-by {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--sp-text-2, #636366);
 }

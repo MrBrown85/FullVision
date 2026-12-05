@@ -381,7 +381,9 @@ window.StudentView = (function () {
       }
       out.level = num(cell.level) || 0;
     } else if (cell.kind === 'points') {
-      var max = num(a.max_points) || 100;
+      // Out of the student's own total when a question didn't count for them (calc.js's cell: pointsOwnTotal), else the
+      // piece's: 8 / 9, never 8 / 10.
+      const max = num(cell.outOf) || num(a.max_points) || 100;
       var fp = (a.students_see_factored && factoredPoints(a, cell.value, max)) || { points: cell.value, outOf: max };
       out.kind = 'points';
       out.text = formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf);
@@ -576,7 +578,8 @@ window.StudentView = (function () {
     var then = '';
     if (res.kind === 'complete' && v != null) then = v > 0 ? 'Complete' : 'Incomplete';
     else if (res.kind === 'points' && v != null && typeof formatPoints === 'function') {
-      then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + res.outOf;
+      const sawOf = num(previous.out_of) || row.max_points || 100; // never today's own total
+      then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + formatPoints(sawOf * (res.factor || 1));
     }
     if (then && res.text && then !== res.text) res.was = then;
   }

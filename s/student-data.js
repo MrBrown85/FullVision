@@ -343,6 +343,8 @@ var StudentData = (function () {
     }
     var grade = {
       value: num(copy.value),
+      // A points score's own total (score.out_of): 8 / 9, never 8 / 10.
+      outOf: (num(copy.out_of) || 0) > 0 ? num(copy.out_of) : null,
       comment: str(copy.comment),
       tagScores: levels(copy.tags),
       rubricScores: levels(copy.criteria),
@@ -370,7 +372,12 @@ var StudentData = (function () {
       if (mod) e.mod = mod;
       return e;
     }
-    if (isPointsScored(a)) return grade.value == null ? [] : [entry(scoreTagIds(a)[0], grade.value)];
+    if (isPointsScored(a)) {
+      if (grade.value == null) return [];
+      const scored = /** @type {any} */ (entry(scoreTagIds(a)[0], grade.value));
+      if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
+      return [scored];
+    }
     var rubric = a.rubricId
       ? p.rubrics.filter(function (r) {
           return r.id === a.rubricId;

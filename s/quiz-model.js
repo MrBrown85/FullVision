@@ -446,12 +446,13 @@ var StudentQuizModel = (function () {
      `returned: true` with a `shows` this page knows is a result; anything else
      (a missing route, `returned: false`, a reply of another shape) is null and
      the screen shows what it did before. With `grade` no question is read even
-     if one was sent; a question's right answer and "why" line are read only
-     with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
+     if one was sent; a question's right answer, other accepted answers and
+     "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
      and lets it go at every way out. */
   var SHOWS = { grade: 1, right: 1, answers: 1 };
-  var RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1 };
+  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1 };
   var WHY_MAX = 500;
+  const NOTE_MAX = 1000;
 
   /** The key's answer for a question, or undefined. @param {any} q @param {unknown} v */
   function keyKept(q, v) {
@@ -499,6 +500,12 @@ var StudentQuizModel = (function () {
         var q = questionFrom(raw);
         if (!q) return null;
         var key = shows === 'answers' ? keyKept(q, raw.answer) : undefined;
+        const also =
+          shows === 'answers' && Array.isArray(raw.accepted)
+            ? raw.accepted.map(function (/** @type {unknown} */ a) {
+                return keyKept(q, a);
+              })
+            : [];
         questions.push({
           id: q.id,
           number: i + 1,
@@ -510,6 +517,10 @@ var StudentQuizModel = (function () {
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
           answer: key,
+          accepted: also.filter(function (/** @type {unknown} */ a) {
+            return a !== undefined;
+          }),
+          note: typeof raw.note === 'string' ? raw.note.trim().slice(0, NOTE_MAX) : '',
           why: shows === 'answers' && typeof raw.why === 'string' ? raw.why.trim().slice(0, WHY_MAX) : '',
         });
       }

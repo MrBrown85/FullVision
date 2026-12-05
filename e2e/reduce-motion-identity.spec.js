@@ -9,7 +9,7 @@
  * panel, a phone tab and a student tab), each animation's timing and its look
  * at five points along it. Any difference fails.
  *
- * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity.
+ * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync, existsSync } from 'fs';

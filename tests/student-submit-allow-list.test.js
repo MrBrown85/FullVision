@@ -692,7 +692,10 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
 
   it('a note reaches the student only when it is For the Student', () => {
     const note = text.slice(text.indexOf("jsonb_build_object('note'"));
-    expect(note.slice(0, note.indexOf("jsonb_build_object('answer'"))).toMatch(/and not v\.note_only_me\)/);
+    const noteQuery = note.slice(0, note.indexOf("jsonb_build_object('answer'"));
+    expect(noteQuery).toMatch(/and not v\.note_only_me\s/);
+    // Where grades wait for Return a note waits too (2026120503): only as it stood at the student's last return.
+    expect(noteQuery).toMatch(/and \(v\.updated_at <= _at or not public\._grade_return_holds\(p_enrollment_id\)\)\)\)/);
     // The note is shown with which were right; accepted answers only with the answers, like the key's own.
     expect(text).toMatch(
       /when _z\.shows = 'answers' then jsonb_build_object\('answer', k\.answer, 'why', k\.why\)\s*\|\| jsonb_build_object\('accepted', k\.accepted\)/,
