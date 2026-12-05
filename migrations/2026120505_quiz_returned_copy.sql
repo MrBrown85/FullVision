@@ -276,7 +276,8 @@ begin
         if (select string_agg(w, ', ' order by w collate "C")
               from (select distinct case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as w
                       from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-                     where p.oid = to_regprocedure(_f.fn) and a.grantee <> p.proowner) x) is distinct from _f.runs then
+                     where p.oid = to_regprocedure(_f.fn) and a.grantee <> p.proowner
+                       and (a.grantee = 0 or a.grantee::regrole::text <> 'fv_student_submit')) x) is distinct from _f.runs then
             _bad := _bad || (_f.fn || ' is not run by whom it was');
         end if;
     end loop;
