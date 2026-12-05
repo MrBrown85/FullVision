@@ -380,7 +380,7 @@ window.DashInboxStacks = (function () {
     _st.flip = null;
     _st.opened = null;
     if (!was) return;
-    var calm = _reduced(); // Reduce Motion: what moved, or opened, fades up where it is
+    const calm = _reduced(); // Reduce Motion: what moved, or opened, fades up where it is
     var o = root.getBoundingClientRect();
     root.querySelectorAll('[data-flip]').forEach(function (/** @type {any} */ el) {
       var key = el.getAttribute('data-flip') || '';

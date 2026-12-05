@@ -748,7 +748,7 @@
     var from = _glideFrom;
     _glideFrom = null;
     if (!from || typeof matchMedia !== 'function') return;
-    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: a row that moved fades up
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: a row that moved fades up
     // Read every row first, then write: one layout, not one per row.
     /** @type {{ row: HTMLElement, dy: number }[]} */
     var moved = [];

@@ -89,7 +89,7 @@ window.AssignCollab = (function () {
   }
   function _glide(snap) {
     if (!snap) return;
-    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     /** @type {HTMLElement[]} */
     var moving = [];
     /** @type {NodeListOf<HTMLElement>} */ (

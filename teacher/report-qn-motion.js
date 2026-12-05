@@ -52,7 +52,7 @@ window.ReportQnMotion = (function () {
      dragged). */
   function play(card, before, skip) {
     if (!card || !before || !card.animate || typeof card.querySelectorAll !== 'function') return;
-    var calm = still();
+    const calm = still();
     var now = measure(card);
     var fresh = [];
     var ease = { duration: GLIDE, easing: EASE };

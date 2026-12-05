@@ -26,7 +26,7 @@ window.RecGlide = (function () {
   'use strict';
 
   var MS = 220;
-  var FADE_MS = 150; // Reduce Motion: --motion-fast
+  const FADE_MS = 150; // Reduce Motion: --motion-fast
   var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease, when the page does not say
 
   /** @typedef {{ anim: Animation, dy: number, node: Element }} Run
@@ -106,8 +106,8 @@ window.RecGlide = (function () {
   /** @param {Element} row @param {number} dy @param {Animation | null} from a glide to go on with, on the same clock */
   function glide(row, dy, from) {
     row.classList.add('is-gliding');
-    var calm = reduced();
-    var a = row.animate(
+    const calm = reduced();
+    const a = row.animate(
       calm ? [{ opacity: 0.45 }, { opacity: 1 }] : [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }],
       { duration: calm ? FADE_MS : MS, easing: ease() },
     );

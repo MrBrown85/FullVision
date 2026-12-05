@@ -973,7 +973,7 @@
     change();
     _draw();
     // Reduce Motion: a card that moved fades up where it is.
-    var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.root.querySelectorAll('.m-ss-tile').forEach(function (el) {
       var was = before[el.getAttribute('data-no')];
       if (!was || !el.animate) return;

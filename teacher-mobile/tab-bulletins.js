@@ -354,7 +354,7 @@ window.MBulletins = (function () {
         was[n.getAttribute('data-id') || ''] = n.getBoundingClientRect().top;
       },
     );
-    var calm = _calm();
+    const calm = _calm();
     /** @type {HTMLElement[]} */
     var fresh = [];
     cards.forEach(function (c) {
@@ -387,7 +387,7 @@ window.MBulletins = (function () {
       feed.querySelectorAll(':scope > .m-bulletin-card'),
       function (/** @type {HTMLElement} */ n) {
         var id = n.getAttribute('data-id') || '';
-        var from = id in was ? was[id] - n.getBoundingClientRect().top : fresh.indexOf(n) >= 0 ? -12 : 0;
+        const from = id in was ? was[id] - n.getBoundingClientRect().top : fresh.indexOf(n) >= 0 ? -12 : 0;
         if (!from) return;
         if (calm) return void (W.MotionSafety && W.MotionSafety.fade(n));
         n.style.transition = 'none';

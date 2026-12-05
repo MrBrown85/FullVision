@@ -42,7 +42,7 @@ window.TeamChangeMove = (function () {
 
   /** @param {Element} el @param {Record<string, { x: number, y: number }>} was */
   function glide(el, was) {
-    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: fade up where it is
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: fade up where it is
     el.querySelectorAll('[data-team-sid]').forEach(function (node) {
       var m = /** @type {HTMLElement} */ (node);
       var from = was[m.getAttribute('data-team-sid') || ''];

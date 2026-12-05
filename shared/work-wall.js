@@ -934,6 +934,7 @@ window.WorkWall = (function () {
   }
 
   // A card that stays starts where it was (dx, dy away); with Reduce Motion it is in its place and fades up.
+  /** @param {HTMLElement} el @param {number} dx @param {number} dy */
   function _tabFrom(el, dx, dy) {
     var mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     if (mq && mq.matches) el.style.opacity = dx || dy ? '0.45' : '';

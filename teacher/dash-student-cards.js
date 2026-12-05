@@ -434,7 +434,7 @@ window.DashStudentCards = (function () {
      (it starts at 45%, and .is-sliding brings it to full). */
   function slideFrom(before) {
     var placed = [];
-    var calm = !!window.MotionSafety && window.MotionSafety.reduced();
+    const calm = !!window.MotionSafety && window.MotionSafety.reduced();
     // Every new place is read before any card is moved: a read after a
     // write lays the page out again, once for each card.
     var cards = _cardEls().filter(function (el) {

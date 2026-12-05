@@ -668,7 +668,7 @@
 
   // FLIP: each moved piece starts where it was and glides to its new place.
   function _glide(s, before) {
-    var calm = _reducedMotion(); // Reduce Motion: a piece that moved fades up where it is
+    const calm = _reducedMotion(); // Reduce Motion: a piece that moved fades up where it is
     Object.keys(before).forEach(function (pid) {
       var el = s.overlay.querySelector('.awc-chip[data-piece="' + pid + '"]');
       if (!el || !el.getBoundingClientRect || !el.animate) return;

@@ -560,7 +560,7 @@ var CmReflectBuilder = (function () {
   function _glide(before) {
     if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
     // Reduce Motion: a card that moved fades up where it is.
-    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     document.querySelectorAll('.rb-q[data-k]').forEach(function (/** @type {any} */ el) {
       var was = before[el.dataset.k];
       if (was == null) return;

@@ -111,77 +111,92 @@ const record = (k, v) => {
   got[k] = v;
 };
 
-test.describe('Reduce Motion off: the same as before', () => {
-  test.describe.configure({ mode: 'serial' });
+/* A page of its own for each surface, so one run takes the whole fingerprint (a test per surface would be split
+   across the browser shards, each with its own `got`). */
+async function fresh(browser, viewport) {
+  const context = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+  return context.newPage();
+}
 
+async function teacherPages(browser) {
   for (const route of ['/dashboard', '/assignments', '/gradebook', '/observations']) {
-    test(`teacher ${route}: every transition and animation`, async ({ page }) => {
-      await teacherDemo(page, route);
-      record('styles ' + route, await page.evaluate(dumpStyles));
-    });
+    const page = await fresh(browser, { width: 1440, height: 900 });
+    await teacherDemo(page, route);
+    record('styles ' + route, await page.evaluate(dumpStyles));
+    await page.context().close();
   }
+}
 
-  test('teacher: dialog, toast, panels', async ({ page }) => {
-    await teacherDemo(page, '/assignments');
-    record(
-      'dialog',
-      await opened(page, () =>
-        page
-          .getByRole('button', { name: /^(\+ )?New Assessment$/ })
-          .first()
-          .click(),
-      ),
-    );
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    record(
-      'toast',
-      await opened(page, () => page.evaluate(() => window.showUndoToast && window.showUndoToast('Moved', () => {}))),
-    );
-    await page.waitForTimeout(300);
-    record('sidebar', await opened(page, () => page.click('[data-action="toggleSidebar"]')));
-    await page.waitForTimeout(600);
-    record('help', await opened(page, () => page.click('[data-action="toggleHelp"]')));
-    await page.waitForTimeout(600);
-    record('styles after panels', await page.evaluate(dumpStyles));
-  });
-
-  test('phone: styles and a tab', async ({ page }) => {
-    await page.setViewportSize({ width: 393, height: 852 });
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
-    await page.waitForURL(/teacher-mobile\//);
-    await page.waitForTimeout(1500);
-    record('phone styles', await page.evaluate(dumpStyles));
-    const tabs = page.locator('.m-tab-bar [data-tab], .m-tabbar [data-tab], nav [data-tab]');
-    if ((await tabs.count()) > 1) record('phone tab', await opened(page, () => tabs.nth(1).click()));
-  });
-
-  test('student page: styles and a tab', async ({ page }) => {
-    await page.goto('/s/#demo-card-send');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByLabel('Student Number').fill('1234567');
-    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
-    const tab = id =>
+async function teacherSurfaces(browser) {
+  const page = await fresh(browser, { width: 1440, height: 900 });
+  await teacherDemo(page, '/assignments');
+  record(
+    'dialog',
+    await opened(page, () =>
       page
-        .locator('.sp-tab[data-tab="' + id + '"]')
-        .locator('visible=true')
-        .first();
-    await tab('assignments').click();
-    await page.locator('.sp-deck .sp-piece').first().waitFor();
-    await page.waitForTimeout(1200);
-    record('student styles', await page.evaluate(dumpStyles));
-    record('student tab', await opened(page, () => tab('learning').click()));
-  });
+        .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+        .first()
+        .click(),
+    ),
+  );
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  record(
+    'toast',
+    await opened(page, () => page.evaluate(() => window.showUndoToast && window.showUndoToast('Moved', () => {}))),
+  );
+  await page.waitForTimeout(300);
+  record('sidebar', await opened(page, () => page.click('[data-action="toggleSidebar"]')));
+  await page.waitForTimeout(600);
+  record('help', await opened(page, () => page.click('[data-action="toggleHelp"]')));
+  await page.waitForTimeout(600);
+  record('styles after panels', await page.evaluate(dumpStyles));
+  await page.context().close();
+}
 
-  test('matches the fingerprint taken before the change', async () => {
-    if (process.env.FV_WRITE_FP) {
-      writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n');
-      return;
-    }
-    expect(existsSync(FILE)).toBe(true);
-    const want = JSON.parse(readFileSync(FILE, 'utf8'));
-    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
-    for (const k of Object.keys(want)) expect(got[k], k).toEqual(want[k]);
-  });
+async function phone(browser) {
+  const page = await fresh(browser, { width: 393, height: 852 });
+  await page.goto('/login.html');
+  await page.locator('#demo-mode-btn').click();
+  await page.waitForURL(/teacher-mobile\//);
+  await page.waitForTimeout(1500);
+  record('phone styles', await page.evaluate(dumpStyles));
+  const tabs = page.locator('.m-tab-bar [data-tab], .m-tabbar [data-tab], nav [data-tab]');
+  if ((await tabs.count()) > 1) record('phone tab', await opened(page, () => tabs.nth(1).click()));
+  await page.context().close();
+}
+
+async function student(browser) {
+  const page = await fresh(browser, { width: 1440, height: 900 });
+  await page.goto('/s/#demo-card-send');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Student Number').fill('1234567');
+  await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  const tab = id =>
+    page
+      .locator('.sp-tab[data-tab="' + id + '"]')
+      .locator('visible=true')
+      .first();
+  await tab('assignments').click();
+  await page.locator('.sp-deck .sp-piece').first().waitFor();
+  await page.waitForTimeout(1200);
+  record('student styles', await page.evaluate(dumpStyles));
+  record('student tab', await opened(page, () => tab('learning').click()));
+  await page.context().close();
+}
+
+test('Reduce Motion off: the same as the fingerprint taken before the change', async ({ browser }) => {
+  test.setTimeout(180_000);
+  await teacherPages(browser);
+  await teacherSurfaces(browser);
+  await phone(browser);
+  await student(browser);
+  if (process.env.FV_WRITE_FP) {
+    writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n');
+    return;
+  }
+  expect(existsSync(FILE)).toBe(true);
+  const want = JSON.parse(readFileSync(FILE, 'utf8'));
+  expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+  for (const k of Object.keys(want)) expect(got[k], k).toEqual(want[k]);
 });

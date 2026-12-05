@@ -790,7 +790,7 @@
 
   // FLIP: a page that moved to another piece starts where it was and glides.
   function _glide(s, before) {
-    var calm = _reducedMotion(); // Reduce Motion: a page that moved fades up where it is
+    const calm = _reducedMotion(); // Reduce Motion: a page that moved fades up where it is
     Object.keys(before).forEach(function (no) {
       var el = s.overlay.querySelector('.aws-tile[data-no="' + no + '"]');
       if (!el || !el.animate) return;
