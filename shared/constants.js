@@ -458,7 +458,7 @@ function parsePointsInput(text, max, saved) {
 function pointsPctHtml(v, max, digits) {
   if (v == null || !(max > 0)) return '';
   var pct = (v / max) * 100;
-  var html = (digits ? oneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
+  var html = (digits ? toOneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
   return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 

@@ -52,7 +52,7 @@ async function watch(page) {
       'printedLevel',
       'roundLevel',
       'wholePercent',
-      'oneDecimal',
+      'toOneDecimal',
       'nearestScoreLevelName',
       // A level it is given, as a student reads it (calc.js; DECISIONS, "Student-facing levels are proficiencies").
       'studentLevelText',

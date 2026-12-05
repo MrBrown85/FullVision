@@ -161,7 +161,7 @@ describe('grade-format-guard', () => {
    * A level reads as it is printed (DECISIONS, 2026-11-11): 2.47 prints 2.5
    * and is Proficient. So outside calc.js nothing rounds or compares a level
    * or a % itself; it calls roundLevel, printedLevel, levelWord, levelCode,
-   * nearestScoreLevel, wholePercent, oneDecimal or formatPointsPercent. The
+   * nearestScoreLevel, wholePercent, toOneDecimal or formatPointsPercent. The
    * second half of this file fails on:
    * - a Math.round, Math.floor or Math.ceil of anything that looks like a
    *   level or a % (its argument names a level, prof, avg, score, pct, …)
@@ -178,7 +178,7 @@ describe('grade-format-guard', () => {
   const OWN_WORDS = new Set(['s/student.js']);
 
   const TO_FIXED_1 = {
-    // A points score's % in a cell's title, through calc.js oneDecimal.
+    // A points score's % in a cell's title, through calc.js toOneDecimal.
     'teacher/page-gradebook.js': 1,
   };
   const PROF_LABELS_USES = {
@@ -270,7 +270,7 @@ describe('grade-format-guard', () => {
   const LEVELISH =
     /level|lvl|prof|avg|overall|score|mean|median|pct|percent|grade|current|\bsp\b|\bgp\b|\bv\b|value|\bnow\b|\bstart\b|\bthen\b|\bval\b|\bR\b|\*\s*100\b/i;
   // Rounding what a calc.js reader gave (tenths of a printed figure) is fine.
-  const READ_FIRST = /^(printedLevel|roundLevel|oneDecimal|wholePercent)\(/;
+  const READ_FIRST = /^(printedLevel|roundLevel|toOneDecimal|wholePercent)\(/;
 
   /* The Math.round / floor / ceil calls outside calc.js whose argument looks
    like a level or a % and is not one: 'file kind argument' → why. */
@@ -325,12 +325,12 @@ describe('grade-format-guard', () => {
   };
 
   /* `.toFixed(` per file today, none of them a level or a %: SVG and CSS
-   positions, a zoom, a points %'s title through oneDecimal, and the CSV's
+   positions, a zoom, a points %'s title through toOneDecimal, and the CSV's
    two decimals of the level as stored (data, not a reading). */
   const TO_FIXED = {
-    'shared/constants.js': 1, // pointsPctHtml, through oneDecimal
+    'shared/constants.js': 1, // pointsPctHtml, through toOneDecimal
     'teacher/gradebook-csv.js': 3, // the CSV's stored levels to two decimals
-    'teacher/page-gradebook.js': 1, // a title through oneDecimal
+    'teacher/page-gradebook.js': 1, // a title through toOneDecimal
     'teacher/page-student.js': 12, // chart coordinates
     'teacher/rubric-bank.js': 2, // gradient stops
     'teacher/student-evidence.js': 1, // positions
@@ -413,13 +413,13 @@ describe('grade-format-guard', () => {
       expect(over).toEqual([]);
     });
 
-    it('prints a one-decimal figure only from calc.js (oneDecimal(…).toFixed(1))', () => {
+    it('prints a one-decimal figure only from calc.js (toOneDecimal(…).toFixed(1))', () => {
       const hits = [];
       files.forEach(({ rel, src }) => {
         let at = src.indexOf('.toFixed(1)');
         while (at >= 0) {
           const line = src.slice(src.lastIndexOf('\n', at) + 1, at);
-          if (!/oneDecimal\([^;]*\)$/.test(line)) hits.push(rel + ': ' + line.trim());
+          if (!/toOneDecimal\([^;]*\)$/.test(line)) hits.push(rel + ': ' + line.trim());
           at = src.indexOf('.toFixed(1)', at + 1);
         }
       });

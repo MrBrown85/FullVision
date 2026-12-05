@@ -327,7 +327,7 @@ window.PageGradebook = (function () {
     var letterData = _getStudentLetterData(cid, sid);
     if (letterData.R != null) return letterData.R;
     var overall = getOverallProficiency(cid, sid);
-    return overall > 0 ? oneDecimal(levelToPercent(cid, overall)) : null;
+    return overall > 0 ? toOneDecimal(levelToPercent(cid, overall)) : null;
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -1653,7 +1653,7 @@ window.PageGradebook = (function () {
     } else if (col.isPointsCol) {
       var max = assess.maxPoints || 100;
       var score = getPointsScore(cid, s.id, col.assessmentId);
-      var pct = score != null ? oneDecimal((score / max) * 100).toFixed(1) : '0.0';
+      var pct = score != null ? toOneDecimal((score / max) * 100).toFixed(1) : '0.0';
       var title = score != null ? formatPoints(score) + '/' + max + ' (' + pct + '%)' : '';
       var cellContent =
         score != null
@@ -2859,7 +2859,7 @@ window.PageGradebook = (function () {
 
   /* A points Class Average on screen, in both views: "6/10". */
   function _pointsAverageText(a, stats) {
-    return formatPoints(oneDecimal(stats.avg)) + '/' + formatPoints(Number(a.maxPoints) || 100);
+    return formatPoints(toOneDecimal(stats.avg)) + '/' + formatPoints(Number(a.maxPoints) || 100);
   }
 
   /* A points Class Average in the Scores grid's 48px column: four
@@ -2880,7 +2880,7 @@ window.PageGradebook = (function () {
   function _csvAverageText(cid, a, stats) {
     if (!stats) return '';
     if (isCompletionScored(a)) return wholePercent(stats.pct) + '%';
-    if (isPointsScored(a)) return formatPoints(oneDecimal(stats.avg));
+    if (isPointsScored(a)) return formatPoints(toOneDecimal(stats.avg));
     return formatColumnAverageLevel(cid, stats.avg, 'proficiency');
   }
 

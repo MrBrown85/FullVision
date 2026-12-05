@@ -980,7 +980,7 @@ window.ClassResults = (function () {
       '</div></div>';
     var medianX = (Math.min(max, spread.median) / max) * 100;
     if (desc) medianX = 100 - medianX;
-    var medianLabel = 'Median ' + formatPoints(oneDecimal(spread.median));
+    var medianLabel = 'Median ' + formatPoints(toOneDecimal(spread.median));
     if (chart === 'bars') {
       var list = desc ? pb.bands.slice().reverse() : pb.bands;
       var tallest = 1;

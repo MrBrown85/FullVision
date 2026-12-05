@@ -1907,7 +1907,7 @@ function _oneDecimal(v) {
 
 /* The same, for pages outside calc.js that print a % or a points average
    they have worked out to one decimal, so it prints as calc.js prints it. */
-function oneDecimal(v) {
+function toOneDecimal(v) {
   return _oneDecimal(v);
 }
 
@@ -4596,7 +4596,6 @@ window.Calc = {
   isScoreOutOfRange,
   courseShowsLetterGrades,
   pointsToProf,
-  quizSuggestions,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,
@@ -4612,7 +4611,7 @@ window.Calc = {
   printedLevel,
   roundLevel,
   wholePercent,
-  oneDecimal,
+  toOneDecimal,
   assessmentCellValue,
   levelWord,
   studentLevelText,

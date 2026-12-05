@@ -127,10 +127,10 @@ describe('calc.js agrees with itself on the values under test', () => {
     expect(wholePercent(57.49999999999999)).toBe(58);
     expect(wholePercent(57.4)).toBe(57);
     expect(wholePercent(62.5)).toBe(63);
-    expect(oneDecimal(2.9499999999999997)).toBe(3);
-    expect(oneDecimal(2.94)).toBe(2.9);
-    expect(oneDecimal(85.95)).toBe(86);
-    ['printedLevel', 'roundLevel', 'wholePercent', 'oneDecimal', 'nearestScoreLevelName'].forEach(name =>
+    expect(toOneDecimal(2.9499999999999997)).toBe(3);
+    expect(toOneDecimal(2.94)).toBe(2.9);
+    expect(toOneDecimal(85.95)).toBe(86);
+    ['printedLevel', 'roundLevel', 'wholePercent', 'toOneDecimal', 'nearestScoreLevelName'].forEach(name =>
       expect(typeof Calc[name]).toBe('function'),
     );
   });
@@ -269,7 +269,7 @@ describe('a % prints as calc.js prints it', () => {
     expect(pointsPctHtml(23, 40, 0)).toBe('58%');
     expect(pointsPctHtml(23, 40, 0)).toBe(formatPointsPercent(23, 40));
     expect(pointsPctHtml(171.9, 200, 1)).toBe('86.0%');
-    expect(pointsPctHtml(17.19, 20, 1)).toBe(oneDecimal(85.95).toFixed(1) + '%');
+    expect(pointsPctHtml(17.19, 20, 1)).toBe(toOneDecimal(85.95).toFixed(1) + '%');
   });
 
   it('under a column on the printed grade sheet, as the gradebook’s Class Average', () => {
