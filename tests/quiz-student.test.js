@@ -58,7 +58,7 @@ function world(opts = {}) {
     sent_tries: db.sent ? 1 : 0,
     can_answer: !db.sent && !db.closed,
     can_try_again: false,
-    questions: Q,
+    questions: opts.questions || Q,
     answers: db.answers,
   });
   const server = async body => {
@@ -212,6 +212,27 @@ describe('answering', () => {
       ['q2', 3.5],
     ]);
     expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('2 of 2 answered');
+  });
+  it('a Short Answer is one line the phone does not correct, saved as typed with its ends trimmed', async () => {
+    const short = { id: 'q4', number: 3, kind: 'short', prompt: 'The green pigment?', points: 1, multiple: false };
+    const w = world({ questions: Q.concat({ ...short, choices: null }) });
+    const page = await open(w);
+    const box = page.root().querySelector('input[data-kind="short"]');
+    expect(box.getAttribute('maxlength')).toBe('200');
+    expect(box.getAttribute('autocorrect')).toBe('off');
+    expect(box.getAttribute('autocapitalize')).toBe('off');
+    expect(box.getAttribute('spellcheck')).toBe('false');
+    expect(page.root().querySelector('label[for="' + box.id + '"], #' + box.id + '-p').textContent).toBe(
+      'The green pigment?',
+    );
+    page.type('input[data-kind="short"]', '  Chlorophyll ');
+    page.runTimers();
+    await page.settle();
+    page.advance(2000);
+    page.runTimers();
+    await page.settle();
+    expect(w.db.saves).toEqual([['q4', 'Chlorophyll']]);
+    expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('1 of 3 answered');
   });
   it('Send asks first, then sends, and says Sent', async () => {
     const w = world();

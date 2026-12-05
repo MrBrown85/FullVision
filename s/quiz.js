@@ -158,11 +158,11 @@
     },
     {
       id: 'dq6',
-      kind: 'choice',
+      kind: BuildFlags.on('quizTypes') ? 'short' : 'choice',
       prompt: 'Which unit is plant height measured in?',
       points: 1,
       multiple: false,
-      choices: choice('dq6', ['Centimetres', 'Grams', 'Litres']),
+      choices: BuildFlags.on('quizTypes') ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
   ];
 
@@ -178,7 +178,7 @@
     },
     dq4: { answer: 10, tolerance: 0, why: 'Add 2.5, 3.5 and 4.' },
     dq5: { answer: null, tolerance: null, why: null },
-    dq6: { answer: ['dq6-a'], tolerance: null, why: null },
+    dq6: { answer: BuildFlags.on('quizTypes') ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -334,7 +334,7 @@
       dq3: true,
       dq4: 10,
       dq5: 'The plants with more light grew taller each week.',
-      dq6: ['dq6-a'],
+      dq6: BuildFlags.on('quizTypes') ? 'Centimetres' : ['dq6-a'],
     },
     earned: 6,
     possible: 10,

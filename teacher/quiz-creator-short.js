@@ -2,8 +2,8 @@
 /* The Quiz Creator's Short Answer (docs/plans/quiz-board-build-plan.md, Stage 4, slice T1; board Types2): its
    accepted answers, the Spelling row (Ignore Capitals, Ignore Extra Spaces, Ignore Accents), Other Answers (Wrong
    or To Assess) and Test an Answer, which asks calc.js how the key marks what is typed. Part of the open question
-   (teacher/quiz-creator-edit.js). Its clicks come through teacher/quiz-creator-keys.js, the accepted answers' typing
-   through the builder, and Test an Answer's here. Typed words reach the HTML only through esc. */
+   (teacher/quiz-creator-edit.js). Its clicks come through teacher/quiz-creator-keys.js and its typing through the builder
+   (teacher/quiz-builder.js). Typed words reach the HTML only through esc. */
 var QuizCreatorShort = (function () {
   'use strict';
 
@@ -46,10 +46,10 @@ var QuizCreatorShort = (function () {
 
   /* Test an Answer's chip: how the key marks what was typed, or nothing while nothing is. */
   // html-safe: fixed words only
-  /** @param {any} q @param {string} typed */
-  function _result(q, typed) {
-    if (!typed.trim()) return '';
-    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, typed)];
+  /** @param {any} q @param {string} said */
+  function _result(q, said) {
+    if (!said.trim()) return '';
+    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said)];
     return '<span class="qz-chip ' + r[0] + '">' + r[1] + '</span>';
   }
 
@@ -61,7 +61,7 @@ var QuizCreatorShort = (function () {
     let k = q.k;
     let U = QuizCreator.ui();
     let open = U.spelling === k;
-    let typed = U.test && U.test.k === k ? U.test.text : '';
+    let tried = U.test && U.test.k === k ? U.test.text : '';
     let rows = q.answers
       .map(
         (/** @type {string} */ a, /** @type {number} */ j) =>
@@ -98,8 +98,9 @@ var QuizCreatorShort = (function () {
       `<div class="qz-line"><span class="qz-line-name" id="qz-o-${k}">Other Answers</span>` +
       `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-o-${k}">${others}</div></div></div>` +
       `<div class="qz-try"><label class="qz-fld"><span class="qz-label">Test an Answer</span>` +
-      `<input type="text" class="qz-field qz-test" maxlength="${L.short}" data-k="${k}" value="${esc(typed)}"></label>` +
-      `<span class="qz-try-result" id="qz-try-${k}" role="status">${_result(q, typed)}</span></div>`
+      `<input type="text" class="qz-field qz-test" maxlength="${L.short}" data-quiz-f="test" data-k="${k}" ` +
+      `value="${esc(tried)}"></label>` +
+      `<span class="qz-try-result" id="qz-try-${k}" role="status">${_result(q, tried)}</span></div>`
     );
   }
 
@@ -127,17 +128,16 @@ var QuizCreatorShort = (function () {
     return true;
   }
 
-  /* Test an Answer, as it is typed: its chip only, so the box keeps the focus. */
-  document.addEventListener('input', e => {
-    let t = /** @type {HTMLInputElement} */ (e.target);
-    if (!api || !t.classList || !t.classList.contains('qz-test')) return;
-    let q = api.state().qs.find((/** @type {any} */ x) => x.k === t.dataset.k);
-    let out = document.getElementById('qz-try-' + t.dataset.k);
-    if (!q || !out) return;
-    QuizCreator.ui().test = { k: q.k, text: t.value };
+  /* Typing in an accepted answer or in Test an Answer (the builder's input): Test an Answer's chip only, so the box
+     keeps the focus. */
+  /** @param {any} q @param {string} f @param {string} v */
+  function typed(q, f, v) {
+    let U = QuizCreator.ui();
+    if (f === 'test') U.test = { k: q.k, text: v };
+    let out = document.getElementById('qz-try-' + q.k);
     // html-safe: _result draws fixed words only
-    out.innerHTML = _result(q, t.value);
-  });
+    if (out) out.innerHTML = _result(q, U.test && U.test.k === q.k ? U.test.text : '');
+  }
 
-  return { bind: bind, fresh: fresh, body: body, edit: edit };
+  return { bind: bind, fresh: fresh, body: body, edit: edit, typed: typed };
 })();

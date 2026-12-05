@@ -746,3 +746,159 @@ describe('the Quiz Creator’s side column, with quizCreator2 on', () => {
     expect(mount().querySelector('.qz-set-row.is-still').textContent).toBe('After Due DateOpen, No Due Date');
   });
 });
+
+/* Stage 4, slice T1: Short Answer (board Types2), behind the quizTypes build switch. */
+describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const accepted = () => Array.from(open().querySelectorAll('[data-quiz-f="accepted"]'));
+  /* The four kinds as writeQuiz writes them, then a Short Answer with its accepted answers typed. */
+  async function shortQuiz(words) {
+    await newQuiz();
+    writeQuiz();
+    add('short');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Which gas do plants take in?');
+    words.forEach((w, i) => {
+      if (i) click(edit(k).querySelector('[data-qc="addAnswer"]'));
+      type(accepted()[i], w);
+    });
+    return k;
+  }
+
+  it('is on the Add Question bar and the type menu, with its icon, only with the switch on', async () => {
+    await newQuiz();
+    const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
+    expect(adds.map(b => b.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text', 'Short Answer']);
+    expect(adds[4].querySelector('svg')).not.toBeNull();
+    kind(q(0).k, 'short');
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Short Answer');
+    closePages();
+    clearClass(CID);
+    FLAGS = ['quizzes', 'quizCreator2'];
+    await newQuiz();
+    expect(mount().querySelector('.qz-add [data-v="short"]')).toBeNull();
+  });
+
+  it('its accepted answers, Spelling and Other Answers go into the key as the contract sets it', async () => {
+    const k = await shortQuiz([' carbon dioxide ', 'CO2', 'carbon dioxide']);
+    expect(accepted().map(i => i.value)).toEqual([' carbon dioxide ', 'CO2', 'carbon dioxide']);
+    // Spelling, closed: what it does in words; open: the three switches.
+    const row = edit(k).querySelector('[data-qc="spelling"]');
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(row.querySelector('.qz-rule-val').textContent).toBe('Ignores Capitals and Extra Spaces');
+    click(row);
+    const sw = v => edit(k).querySelector('[data-qc="spell"][data-v="' + v + '"]');
+    expect(['ignore_caps', 'ignore_spaces', 'ignore_accents'].map(v => sw(v).getAttribute('aria-checked'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
+    click(sw('ignore_accents'));
+    click(sw('ignore_spaces'));
+    expect(edit(k).querySelector('.qz-rule-val').textContent).toBe('Ignores Capitals and Accents');
+    expect(document.activeElement).toBe(sw('ignore_spaces'));
+    // Other Answers: To Assess first, then Wrong.
+    const others = v => edit(k).querySelector('[data-qc="others"][data-v="' + v + '"]');
+    expect(others('assess').getAttribute('aria-checked')).toBe('true');
+    click(others('wrong'));
+    expect(others('wrong').getAttribute('aria-checked')).toBe('true');
+    const p = QuizBuilder._payload();
+    expect(p.questions[4]).toMatchObject({ kind: 'short', prompt: 'Which gas do plants take in?', points: 1 });
+    expect(p.questions[4].key).toEqual({
+      answer: ['carbon dioxide', 'CO2'],
+      tolerance: null,
+      why: null,
+      rules: { ignore_caps: true, ignore_spaces: false, ignore_accents: true, others: 'wrong' },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+  });
+
+  it('Add Accepted Answer and its trash: the focus on the new box, and one box always left', async () => {
+    const k = await shortQuiz(['chlorophyll']);
+    const addBtn = () => edit(k).querySelector('[data-qc="addAnswer"]');
+    expect(addBtn().textContent).toBe('Add Accepted Answer');
+    expect(addBtn().querySelector('svg')).not.toBeNull();
+    click(addBtn());
+    expect(accepted()).toHaveLength(2);
+    expect(document.activeElement).toBe(accepted()[1]);
+    click(edit(k).querySelector('[data-qc="rmAnswer"][data-v="1"]'));
+    expect(accepted()).toHaveLength(1);
+    expect(edit(k).querySelector('[data-qc="rmAnswer"]').disabled).toBe(true);
+  });
+
+  it('Test an Answer says how the key marks what is typed, and keeps the focus', async () => {
+    const k = await shortQuiz(['chlorophyll']);
+    const chip = () => mount().querySelector('#qz-try-' + k).textContent;
+    const box = () => edit(k).querySelector('.qz-test');
+    box().focus();
+    type(box(), '  CHLOROPHYLL');
+    expect(chip()).toBe('Right');
+    type(box(), 'chlorophyl');
+    expect(chip()).toBe('To Assess');
+    expect(document.activeElement).toBe(box());
+    click(edit(k).querySelector('[data-qc="others"][data-v="wrong"]'));
+    expect(box().value).toBe('chlorophyl');
+    expect(chip()).toBe('Wrong');
+    type(box(), '');
+    expect(chip()).toBe('');
+  });
+
+  it('a save with no accepted answer stops at it and says so beside it', async () => {
+    const k = await shortQuiz(['   ']);
+    const n = getAssessments(CID).length;
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    const e = edit(k);
+    expect(e.querySelector('.quiz-err').textContent).toBe('Write an accepted answer.');
+    expect(e.querySelector('[data-quiz-f="accepted"]').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('the round trip: saved and opened again, its answers and rules are as written', async () => {
+    await shortQuiz(['chlorophyll', 'Chlorophyll']);
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    expect(back.questions[4].key.answer).toEqual(['chlorophyll', 'Chlorophyll']);
+  });
+
+  it('no grey helper sentences, Title Case labels, and an icon on every worded button', async () => {
+    const k = await shortQuiz(['chlorophyll']);
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(
+      Array.from(e.querySelectorAll('[data-quiz-f="accepted"], .qz-test')).some(x => x.hasAttribute('placeholder')),
+    ).toBe(false);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Accepted Answers', 'Spelling', 'Other Answers', 'Test an Answer', 'Ignore Accents']),
+    );
+    const worded = Array.from(e.querySelectorAll('.qz-ans-list button, [data-qc="addAnswer"], [data-qc="spelling"]'));
+    expect(worded.map(b => b.textContent.trim())).toEqual([
+      '',
+      'Add Accepted Answer',
+      'SpellingIgnores Capitals and Extra Spaces',
+    ]);
+    worded.forEach(b => expect(b.querySelector('svg') !== null).toBe(true));
+  });
+});

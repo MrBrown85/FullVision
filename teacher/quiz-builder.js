@@ -875,6 +875,7 @@ var QuizBuilder = (function () {
         );
     }
     if (f === 'points') _drawCounts();
+    if (q.kind === 'short') QuizCreatorShort.typed(q, f, v);
     if (q.kind === 'number' && (f === 'answer' || f === 'within')) {
       var line = $('quiz-range-' + q.k);
       if (line) {
