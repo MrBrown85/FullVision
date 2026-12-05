@@ -161,7 +161,7 @@
           sc.date || a.dueDate || a.date || '',
           a.title || '',
           t.label || '',
-          _cmRecordScoreText(a.scoreMode || a.score_mode || 'proficiency', sc.score, a.maxPoints, sc.mod),
+          _cmRecordScoreText(a.scoreMode || a.score_mode || 'proficiency', sc.score, sc.outOf || a.maxPoints, sc.mod),
           status || '',
           sc.comment || '',
         ];
@@ -192,7 +192,7 @@
           day(r.date),
           r.assessment || '',
           '',
-          _cmRecordScoreText(r.score_mode || 'proficiency', r.value, r.max_points, r.modifier),
+          _cmRecordScoreText(r.score_mode || 'proficiency', r.value, r.out_of || r.max_points, r.modifier),
           r.status || '',
           r.comment || '',
         ]);

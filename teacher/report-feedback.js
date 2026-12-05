@@ -168,10 +168,10 @@ window.ReportFeedback = (function () {
       } else {
         item.kind = 'points';
         var points = off ? null : ReportScores.getPointsScore(cid, sid, a.id);
-        var max = Number(a.maxPoints) || 100;
-        item.score = points == null ? '' : formatPoints(points);
-        item.outOf = formatPoints(max);
-        item.percent = points == null ? '' : formatPointsPercent(points, max);
+        const reading = studentPointsReading(cid, sid, a, points == null ? 0 : points);
+        item.score = points == null ? '' : reading.score;
+        item.outOf = reading.outOf;
+        item.percent = points == null ? '' : reading.percent;
       }
       item.grade = off ? null : _grade(cid, sid, a);
       return item;

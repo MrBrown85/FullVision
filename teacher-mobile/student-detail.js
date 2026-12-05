@@ -210,7 +210,7 @@ window.MStudentDetail = (function () {
   /* One assessment's score as the gradebook shows it: 65/80 · 81%, 3.3. */
   function _cellText(cell, a) {
     if (cell.kind === 'points') {
-      var max = a.maxPoints || 100;
+      var max = cell.outOf || a.maxPoints || 100;
       return formatPoints(cell.value) + '/' + formatPoints(max) + ' · ' + formatPointsPercent(cell.value, max);
     }
     return cell.text;

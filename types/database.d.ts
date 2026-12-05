@@ -3336,6 +3336,7 @@ export type Database = {
           enrollment_id: string
           id: string
           modifier: number
+          out_of: number | null
           report_note: string | null
           scored_at: string
           status: string | null
@@ -3350,6 +3351,7 @@ export type Database = {
           enrollment_id: string
           id?: string
           modifier?: number
+          out_of?: number | null
           report_note?: string | null
           scored_at?: string
           status?: string | null
@@ -3363,6 +3365,7 @@ export type Database = {
           enrollment_id?: string
           id?: string
           modifier?: number
+          out_of?: number | null
           report_note?: string | null
           scored_at?: string
           status?: string | null
@@ -6175,6 +6178,7 @@ export type Database = {
           p_assessment_id: string
           p_enrollment_id: string
           p_modifier?: number
+          p_out_of?: number
           p_value: number
         }
         Returns: string

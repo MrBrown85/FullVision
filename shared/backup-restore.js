@@ -619,6 +619,7 @@
         comment: orNull(comment),
         modifier: isPoints ? 0 : cellMod,
         report_note: orNull(reportNote),
+        out_of: _backupOwnTotal(entries, isPoints, cellValue),
       });
     });
 
