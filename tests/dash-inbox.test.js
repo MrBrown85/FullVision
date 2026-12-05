@@ -6,13 +6,13 @@
  * Grade, the chosen view and an open stack kept through a redraw.
  */
 import './setup.js';
-import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { answerDemoGroups } from './helpers/demo-groups-answered.js';
+import { dropSampleQuizzes } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -63,6 +63,7 @@ beforeEach(async () => {
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
+  dropSampleQuizzes('sci8');
   sendWorkOn();
   await answerDemoGroups();
 });

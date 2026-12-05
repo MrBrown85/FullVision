@@ -5,7 +5,6 @@
  * functions are tests/teacher-work.test.js's.
  */
 import './setup-mobile.js';
-import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
 import { runInThisContext } from 'vm';
@@ -13,6 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { quizToGrade } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -196,12 +196,16 @@ describe('with the student page and Send Work on', () => {
 
   it('the red count goes when nothing waits', () => {
     // The sample's Light Refraction Lab has 6 to grade; graded, nothing waits.
-    expect(MGradePhotos.classToGrade(CID)).toBe(6);
+    expect(MGradePhotos.classToGrade(CID) - quizToGrade(CID)).toBe(6);
     GraderWork.workCounts(CID, LIGHT).ids.tograde.forEach(sid => Grader.setOverallComment(CID, sid, LIGHT, 'Done.'));
-    expect(MGradePhotos.classToGrade(CID)).toBe(0);
+    expect(MGradePhotos.classToGrade(CID)).toBe(quizToGrade(CID));
+    // The phone shows no quizzes yet, so the badge is tried with the sample quizzes off.
+    const realOn = BuildFlags.on;
+    BuildFlags.on = name => name !== 'quizCard' && realOn(name);
     const tab = document.querySelector('.m-tab-item[data-tab="grade"]');
     tab.insertAdjacentHTML('beforeend', '<span class="m-tab-badge">3</span>');
     MGradePhotos.syncTabBadge(CID);
+    BuildFlags.on = realOn;
     expect(document.querySelector('.m-tab-badge')).toBeNull();
   });
 

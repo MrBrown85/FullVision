@@ -4,13 +4,13 @@
  * (slice I4 of docs/plans/inbox-redesign-plan.md).
  */
 import './setup.js';
-import './helpers/quiz-card-off.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { answerDemoGroups } from './helpers/demo-groups-answered.js';
+import { dropSampleQuizzes } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -33,6 +33,7 @@ beforeEach(async () => {
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
+  dropSampleQuizzes('sci8');
   setStudentPageSwitch(CID, true, 'on_return');
   const work = getCourseSubmissions(CID);
   work.course.send_work = true;
