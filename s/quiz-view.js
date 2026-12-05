@@ -342,13 +342,15 @@ var StudentQuizView = (function () {
      (s/page-view.js, drawn from calc.js's words), handed in as `top`: nothing here
      works out or formats a grade. Under it, with Look Again, the student's own
      numbering, each question marked with a word and a mark (never colour alone),
-     the right answer and the "why" line only where the quiz shows them. "Grade
+     the teacher's comment on an answer, the right answer, any other answer that
+     counts and the "why" line only where the quiz shows them. "Grade
      Only" stops after the comment. */
   var MARKS = {
     right: { word: 'Right', mark: '✓', cls: 'y' },
     partly: { word: 'Partly Right', mark: '½', cls: 'p' },
     wrong: { word: 'Not Right', mark: '✗', cls: 'n' },
     waiting: { word: 'Not Assessed Yet', mark: '…', cls: 't' },
+    out: { word: 'Doesn’t Count', mark: '–', cls: 'o' },
   };
 
   /** The first question that is not right, or 0. @param {any[]} questions */
@@ -372,7 +374,17 @@ var StudentQuizView = (function () {
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right answer: ' + right) + '</p>';
+      const also = (q.accepted || [])
+        .map(function (/** @type {unknown} */ a) {
+          return M.describe(q, a);
+        })
+        .filter(Boolean);
+      if (also.length) lines += '<p class="sp-quiz-ra-key">' + esc('Also accepted: ' + also.join('; ')) + '</p>';
       if (q.why) lines += '<p class="sp-quiz-ra-why">' + esc(q.why) + '</p>';
+    }
+    if (q.note) {
+      lines +=
+        '<p class="sp-quiz-ra-note"><span class="sp-quiz-ra-by">From Your Teacher</span> ' + esc(q.note) + '</p>';
     }
     return (
       '<li class="sp-quiz-ra' +
