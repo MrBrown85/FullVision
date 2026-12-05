@@ -80,6 +80,14 @@ test('Return leaves out and names a student with an answer still to assess', asy
   // Mateo's Question 8 waits to be assessed: Confirm left him out, so a level is picked for him by hand.
   await row(card, 'Mateo Cruz').click();
   await card.locator('.quiz-grade-crit').first().locator('.rsg-level.l3').click();
+  // The Gradebook's Return under the Competencies header names him the same way; Cancel returns nothing.
+  await page.goto('/gradebook');
+  await page.locator('[data-action="setView"][data-mode="detailed"]').click();
+  await page.locator('.gb-return-drafts[data-aid="' + LEVELS + '"]').click();
+  await expect(page.locator('.confirm-message')).toContainText('Not returned: Mateo, with an answer still to assess.');
+  await page.locator('#confirm-cancel-btn').click();
+  await page.goto('/assignments?course=sci8');
+  await openCard(page, LEVELS);
   const back = page.locator('[data-action="returnDrafts"][data-aid="' + LEVELS + '"]');
   const n = Number((await back.textContent()).match(/\d+/)[0]);
   await back.click();
