@@ -102,7 +102,7 @@ window.QuizCardQuestionDraw = (function () {
   function _count(r, open, total) {
     return (
       '<span class="qq-gbar" aria-hidden="true"><span style="width: ' +
-      Math.round((100 * r.who.length) / total) +
+      (100 * r.who.length) / total +
       '%"></span></span><span class="qq-gn-wrap"><button type="button" class="qq-gn" data-qq="toggle" data-row="' +
       esc(r.id) +
       '" aria-expanded="' +

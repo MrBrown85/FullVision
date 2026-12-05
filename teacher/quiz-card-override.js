@@ -66,7 +66,7 @@ window.QuizCardOverride = (function () {
         const list = G.getAssessments(m.cid);
         const a = list.find((/** @type {any} */ x) => x.id === m.aid);
         if (a && Number(a.maxPoints) > 0) {
-          a.maxPoints = Math.max(0, Math.round((Number(a.maxPoints) + (now ? -pts : pts)) * 1000) / 1000);
+          a.maxPoints = Math.max(0, Number(a.maxPoints) + (now ? -pts : pts));
           G.saveAssessments(m.cid, list);
         }
       }

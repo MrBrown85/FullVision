@@ -32,8 +32,8 @@
     if (!wrap || !card) return;
     const r = wrap.getBoundingClientRect();
     const h = card.offsetHeight || 160;
-    card.style.left = Math.max(8, Math.round(r.right - 320)) + 'px';
-    card.style.top = Math.round(r.bottom + h < window.innerHeight - 8 ? r.bottom : Math.max(8, r.top - h)) + 'px';
+    card.style.left = Math.max(8, r.right - 320) + 'px';
+    card.style.top = (r.bottom + h < window.innerHeight - 8 ? r.bottom : Math.max(8, r.top - h)) + 'px';
   }
 
   ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(type => document.addEventListener(type, _light));
