@@ -69,6 +69,7 @@ export const OWNERS = {
   'public.quiz_attempt': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.quiz_key':
     '(select rls_test.of_assessment(q.assessment_id) from public.quiz_question q where q.id = t.question_id)',
+  'public.quiz_passage': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_question': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_review': 'rls_test.of_assessment(t.assessment_id)',
   'public.questionnaire': 'rls_test.of_course(t.course_id)',
