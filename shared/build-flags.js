@@ -43,6 +43,10 @@
    docs/plans/quiz-board-build-plan.md) is off until slice G8 turns it on:
    a quiz counts in To Grade and the Inbox draws its stack only behind it.
 
+   quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
+   Stage 2) is off until C2 turns it on; with it off the Quiz card is drawn
+   as before.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -66,6 +70,7 @@
     keepFile: true,
     assignCalendar: true,
     quizCard: false,
+    quizCreator2: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
