@@ -1,0 +1,45 @@
+-- Read-only pre-check, before the apply for migrations/2026120507_quiz_bundle_dropped.sql (2026-12-05).
+-- SELECTs only. It returns the rows that differ from what the file was written and tested against, and the count
+-- rows (what the file meets; it changes none of them). Only count rows means ready. Run it with public on the
+-- search path, as Supabase's SQL tools do.
+with want(sig, md5) as (values
+    -- FINGERPRINTS-BEGIN precheck
+    ('public._touch_course_sync_cursor(uuid,text)', 'b0b9eb6dbbe09e9edc5640cde262248d'),
+    ('public._touch_course_sync_cursor_from_trigger()', '225aac90e5534c2826298d084e77991c'),
+    ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831')
+    -- FINGERPRINTS-END
+),
+checks(check_name, value) as (
+    select 'fingerprint ' || w.sig, coalesce(md5(pg_get_functiondef(to_regprocedure(w.sig))), 'absent')
+      from want w
+     where md5(pg_get_functiondef(to_regprocedure(w.sig))) is distinct from w.md5
+    union all
+    select 'a trigger the file makes is already there', t.tgname::text
+      from pg_trigger t
+     where not t.tgisinternal
+       and t.tgname in ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_answer_gradebook',
+                        'course_sync_cursor_quiz_review_gradebook')
+    union all
+    select 'PostgreSQL major version', current_setting('server_version_num')
+     where current_setting('server_version_num')::int / 10000 <> 17
+    union all
+    select 'the role running this does not own get_class_bundle and the quiz tables', current_user::text
+     where (select proowner from pg_proc where oid = to_regprocedure('public.get_class_bundle(uuid,bigint)'))
+               is distinct from (select oid from pg_roles where rolname = current_user)
+        or exists (select 1 from pg_class c
+                    where c.oid in (to_regclass('public.quiz_question'), to_regclass('public.quiz_answer'), to_regclass('public.quiz_review'))
+                      and c.relowner is distinct from (select oid from pg_roles where rolname = current_user))
+    union all
+    -- What the file meets. It changes none of these rows.
+    select 'count: quiz questions dropped for everyone', (select count(*) from public.quiz_question
+                                                            where for_everyone = 'dropped' and archived_at is null)::text
+    union all
+    select 'count: Text answers on a sent try still to assess', (
+        select count(*) from public.quiz_answer an
+          join public.quiz_attempt t on t.id = an.attempt_id and t.sent_at is not null
+          join public.quiz_question q on q.id = an.question_id
+          left join public.quiz_review v on v.attempt_id = an.attempt_id and v.question_id = an.question_id
+         where q.kind = 'text' and q.archived_at is null and q.for_everyone is null
+           and an.given_points is null and v.reason is null)::text
+)
+select * from checks order by check_name collate "C", value collate "C";
