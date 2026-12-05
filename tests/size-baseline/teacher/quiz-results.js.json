@@ -1,11 +1,11 @@
 {
-  "lines": 1285,
+  "lines": 1275,
   "functions": {
     "_assessHtml": 57,
     "_byCompetency": 92,
     "_byCompetency > map callback 2": 72,
-    "_byQuestion": 91,
-    "_byQuestion > map callback 1": 83,
+    "_byQuestion": 82,
+    "_byQuestion > map callback 1": 74,
     "_cellHtml": 55,
     "_click": 89,
     "_draw": 62,

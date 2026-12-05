@@ -276,7 +276,6 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
   await expect(page.locator('[data-quiz-set="tries"][aria-checked="true"]')).toHaveText('One');
   await expect(page.locator('[data-quiz-set="counts"]')).toHaveCount(0);
   await expect(page.locator('[data-quiz-sees="answers"]')).toBeChecked();
-  await expect(page.locator('#quiz-settings')).toContainText('You can reopen it for one student.');
   await shot(page, 'q2b-built');
   await tabTo(page, '.quiz-row', true, 3);
   await page.keyboard.press('Enter');
@@ -386,9 +385,7 @@ test('the sample quiz opens on its Draft piece, with the board’s ten questions
   }));
   expect(sample.quiz).toMatchObject({ after_due: 'stop', accept_until: null });
   expect(sample.due > sample.today).toBe(true);
-  await expect(page.locator('#quiz-closes')).toHaveText(
-    'Students see it once you assign it. It closes on the due date unless you keep it open.',
-  );
+  await expect(page.locator('#quiz-closes')).toHaveText('It closes on the due date unless you keep it open.');
   // A Delete on a question with words asks first, and its button is not under the click.
   await page.locator('.quiz-row').first().click();
   const del = page.locator(open + ' [data-action="quizDelete"]');
