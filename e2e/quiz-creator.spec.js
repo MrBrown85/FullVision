@@ -303,6 +303,73 @@ test.describe('fit', () => {
   });
 });
 
+/* The side column (slice C2): the table, and Quiz Settings with each row open, at 1280 and 769 (under the questions
+   at both: the card is under 1080 px), and beside them at 1600. QUIZ_SHOTS=<folder> keeps a picture of each. */
+const SIDE = [
+  '.qz-side',
+  '.qz-evt-head',
+  '.qz-ev',
+  '.qz-evt-total',
+  '.qz-set-row',
+  '.qz-line',
+  '.qz-sub',
+  '.qz-seg',
+  '.qz-opt',
+]
+  .map(c => '#quiz-mount ' + c)
+  .join(', ');
+
+test.describe('fit, the side column', () => {
+  test.use({ bypassCSP: true });
+  test('Evidence by Competency and Quiz Settings fit in the page font and a wide font, at 1280 and 769', async ({
+    page,
+  }) => {
+    await demo(page);
+    await openSample(page, 'sci8-quiz-data-patterns');
+    await page.locator('.qz-set-row[data-v="tries"]').click();
+    await page.locator('[data-quiz-set="tries"][data-value="2"]').click();
+    await expect(page.locator('#quiz-settings .qz-sub')).toBeVisible();
+    const overflow = () =>
+      page.evaluate(
+        sel =>
+          Array.from(document.querySelectorAll(sel))
+            .filter(el => el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.className + ' ' + el.scrollWidth + ' > ' + el.clientWidth),
+        SIDE,
+      );
+    for (const width of [1280, 769]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const row of ['tries', 'returned', 'after']) {
+        if ((await page.locator('.qz-set-row[data-v="' + row + '"]').getAttribute('aria-expanded')) !== 'true')
+          await page.locator('.qz-set-row[data-v="' + row + '"]').click();
+        for (const font of FONTS) {
+          await useFont(page, font);
+          expect(await overflow(), width + ', ' + row + ' open, in the ' + font + ' font').toEqual([]);
+          if (process.env.QUIZ_SHOTS && font === 'page') {
+            await page.locator('.qz-side').evaluate(el => el.scrollIntoView({ block: 'start' }));
+            await page.screenshot({ path: process.env.QUIZ_SHOTS + '/side-' + width + '-' + row + '.png' });
+          }
+        }
+      }
+    }
+    // Beside the questions on a wide screen, under them when the card is under 1080 px.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    const beside = await page.evaluate(() => {
+      const a = document.querySelector('.qz-main').getBoundingClientRect();
+      const b = document.querySelector('.qz-side').getBoundingClientRect();
+      return b.left >= a.right - 1;
+    });
+    expect(beside).toBe(true);
+    await page.setViewportSize({ width: 769, height: 900 });
+    const under = await page.evaluate(() => {
+      const a = document.querySelector('.qz-main').getBoundingClientRect();
+      const b = document.querySelector('.qz-side').getBoundingClientRect();
+      return b.top >= a.bottom - 1;
+    });
+    expect(under).toBe(true);
+  });
+});
+
 test.describe('+ New Quiz', () => {
   test.use({ bypassCSP: true });
   for (const font of FONTS) {
