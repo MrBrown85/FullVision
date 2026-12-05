@@ -167,10 +167,11 @@
     transform: translateY(0);
   }
 }
+/* Reduce Motion: the feed does not slide down, and a new bulletin does not glide; each fades in. */
 @media (prefers-reduced-motion: reduce) {
   .bulletin-compose-opening,
   .bulletin-glide {
-    animation: none;
+    animation: fv-fade-in var(--motion-fast) var(--motion-ease);
   }
 }
 

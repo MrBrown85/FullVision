@@ -1,6 +1,6 @@
 /* Check With a Transcript (s/rec-transcript*.js; artboards 35, 36, 37; values
    from artboard 15). Phone first: 44 px targets, the actions pinned at the
-   bottom. The only motion is the small spinner on the status chip (Dec 4 2026), off with Reduce Motion. */
+   bottom. The only motion is the small spinner on the status chip (Dec 4 2026), held still with Reduce Motion. */
 .sp-rec-tr {
   display: contents;
 }
@@ -90,9 +90,6 @@
     animation: none;
     border-right-color: currentColor;
     opacity: 0.6;
-  }
-  .sp-trh-bar i {
-    transition: none;
   }
 }
 

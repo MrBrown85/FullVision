@@ -880,13 +880,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .aws-fill,
-  .aws-switch-track,
-  .aws-switch-knob {
-    transition: none;
-  }
-}
 .aws-stk-pending {
   color: var(--text-3);
   font-weight: 600;

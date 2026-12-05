@@ -164,7 +164,7 @@
   /* A card handed in folds into its Handed In card (the board, Dec 4 2026): its height goes from what it was to
      what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
      Assignments was last drawn is kept here, so the fold plays when the student comes back from sending. With
-     Reduce Motion it does not play. page-view.css has the transition. */
+     Reduce Motion the card fades up in its new size instead. page-view.css has the transition. */
   /** @type {Record<string, { h: number, handed: boolean }>} */ var drawnAs = {};
   /** @param {Element} root */
   function fold(root) {
@@ -180,7 +180,8 @@
       let h = card.getBoundingClientRect().height;
       let was = drawnAs[id];
       now[id] = { h: h, handed: handed };
-      if (still || !was || was.handed === handed || !was.h || !h || was.h === h) return;
+      if (!was || was.handed === handed || !was.h || !h || was.h === h) return;
+      if (still) return void (window.MotionSafety && window.MotionSafety.fade(card));
       card.style.height = was.h + 'px';
       card.classList.add('sp-folding');
       void card.offsetHeight;

@@ -220,12 +220,7 @@
 @keyframes qz-pop {
   from {
     opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .qz-menu {
-    animation: none;
+    transform: translateY(calc(-4px * var(--move, 1)));
   }
 }
 .qz-mi {
@@ -1040,16 +1035,6 @@
 .qz-opt[aria-checked='true'] .qz-radio {
   box-shadow: inset 0 0 0 6px var(--active);
 }
-@media (prefers-reduced-motion: reduce) {
-  .qz-field,
-  .qz-key-mark,
-  .qz-set-row .qz-chev,
-  .qz-switch,
-  .qz-switch span {
-    transition: none;
-  }
-}
-
 /* Preview as a Student */
 .qz-pv {
   display: flex;

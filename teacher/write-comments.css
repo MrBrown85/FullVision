@@ -3,7 +3,7 @@
    Comment, which stays in view. Sizes and colours follow the approved
    artboard (Term Questionnaire · The Ideal). The app's own controls and
    tokens: 32 px controls, 8 px corners, the .seg slider. Motion is 150 to
-   250 ms and Reduce Motion turns it off. */
+   250 ms; with Reduce Motion it fades and does not move. */
 .qn.wc {
   --wc-card: var(--surface);
   --wc-line: rgba(0, 0, 0, 0.06);
@@ -795,17 +795,6 @@
 .wc-act.qn-copy:hover {
   background: var(--overlay-hover);
 }
-@media (prefers-reduced-motion: reduce) {
-  .wc-box,
-  .wc-head,
-  .wc-chev,
-  .wc-line,
-  .wc-sent,
-  .wc-btn {
-    transition: none;
-  }
-}
-
 /* The student list: why a student needs a look */
 body.qn-roster #gb-sidebar .student-row-note {
   color: var(--score-2-text);

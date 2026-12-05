@@ -886,7 +886,7 @@
 @keyframes overrideSlideIn {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(calc(-6px * var(--move, 1)));
   }
   to {
     opacity: 1;

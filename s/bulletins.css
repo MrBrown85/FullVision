@@ -529,9 +529,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sp-view .sp-bulletin-glide {
-    animation: none;
-  }
-  .sp-view .sp-bulletin-react {
-    transition: none;
+    animation: sp-fade-in 150ms var(--motion-ease, ease-out);
   }
 }

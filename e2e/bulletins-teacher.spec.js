@@ -360,7 +360,7 @@ test('focus leaving an open menu closes it', async ({ page }) => {
   await expect(card.locator('.bulletin-more-btn')).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('a new bulletin glides in (not under Reduce Motion), and nothing fades', async ({ page }) => {
+test('a new bulletin glides in, and fades up in place under Reduce Motion', async ({ page }) => {
   await open(page);
   await write(page, 'Glide in.');
   await page.locator('#bulletin-post').click();
@@ -379,7 +379,7 @@ test('a new bulletin glides in (not under Reduce Motion), and nothing fades', as
     });
   expect(await rule()).toEqual({ name: 'bulletin-glide', duration: '0.2s' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect((await rule()).name).toBe('none');
+  expect(await rule()).toEqual({ name: 'fv-fade-in', duration: '0.15s' });
 });
 
 test('a photo added in Demo Mode shows its pages, and its thumbnails never link to a data: address', async ({
