@@ -159,7 +159,7 @@ describe('the returned view', () => {
     expect(t).toContain('Question 4 · Partly Right');
     expect(t).toContain('Question 5 · Not Assessed Yet');
     expect(t).toContain('You chose: Hawk');
-    expect(t).not.toContain('Right answer');
+    expect(t).not.toContain('Right Answer');
     expect(t).not.toContain('Grass makes its own food');
     // A question the marking has no result for carries no word.
     expect(t).toContain('Question 6 Prompt q8');
@@ -168,14 +168,14 @@ describe('the returned view', () => {
 
   it('Grade, Which Were Right and the Answers: the right answer and the why, for a question not right only', () => {
     const t = text(draw('answers'));
-    expect(t).toContain('Right answer: Grass');
+    expect(t).toContain('Right Answer: Grass');
     expect(t).toContain('Grass makes its own food.');
-    expect(t).toContain('Right answer: True');
+    expect(t).toContain('Right Answer: True');
     expect(t).toContain('It held for every tray.');
-    expect(t).toContain('Right answer: 4'); // the question with no result is not "right"
+    expect(t).toContain('Right Answer: 4'); // the question with no result is not "right"
     // The right question shows no key line.
     const two = text(draw('answers')).split('Question 2')[1].split('Question 3')[0];
-    expect(two).not.toContain('Right answer');
+    expect(two).not.toContain('Right Answer');
   });
 
   it('an unanswered question says so, in the student’s own numbering', () => {
@@ -286,7 +286,7 @@ describe('the teacher’s word on an answer (2026120501)', () => {
 
   it('shows the other answers that count beside the right answer, when the quiz shows answers only', () => {
     const t = text(drawn('answers'));
-    expect(t).toContain('Right answer: Grass Also accepted: Hawk');
+    expect(t).toContain('Right Answer: Grass Also accepted: Hawk');
     expect(t).toContain('Also accepted: False');
     // A question marked right shows no key lines.
     expect(text(drawn('right'))).not.toContain('Also accepted');

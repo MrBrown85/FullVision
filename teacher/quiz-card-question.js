@@ -17,8 +17,7 @@ window.QuizCardQuestion = (function () {
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
 
   const _z = (/** @type {string} */ aid) => Z[aid] || (Z[aid] = { n: 0, open: {}, only: {} });
-  /** @param {string} s */
-  const _id = s => CSS.escape(s);
+  const _id = (/** @type {string} */ s) => CSS.escape(s);
 
   /** What By Question draws for one card: the questions with their counts, and the one open, folded into rows.
    * @param {any} v the card's view (QuizCardGrade.read) */
@@ -26,8 +25,10 @@ window.QuizCardQuestion = (function () {
     const m = v.m;
     const z = _z(m.aid);
     const qs = m.questions.filter((/** @type {any} */ q) => !q.archived_at);
-    const at = Math.min(Math.max(z.n, 0), qs.length - 1);
     const grade = G.QuizCardGrade.state(m.aid);
+    if (grade.qid) z.n = qs.findIndex((/** @type {any} */ q) => q.id === grade.qid);
+    grade.qid = '';
+    const at = Math.min(Math.max(z.n, 0), qs.length - 1);
     const questions = qs.map((/** @type {any} */ q) => {
       const es = G.QuizCardGroups.entries(m, q);
       const done = es.filter((/** @type {any} */ x) => x.r.result !== 'waiting' && x.r.result !== 'out');
@@ -41,8 +42,7 @@ window.QuizCardQuestion = (function () {
     });
     const q = qs[at];
     const lay = G.QuizCardGroups.layout(m, q);
-    /** @param {any} r */
-    const key = r => q.id + '|' + r.id;
+    const key = (/** @type {any} */ r) => q.id + '|' + r.id;
     return {
       aid: m.aid,
       m: m,

@@ -36,6 +36,18 @@ for (const font of FONTS) {
     for (const box of await rows.evaluateAll(els => els.map(e => e.getBoundingClientRect().height)))
       expect(box).toBeGreaterThanOrEqual(44);
     expect(await page.locator('#class-results').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    // The competency stays beside the prompt, and Most Picked Wrong takes at most two lines.
+    const beside = await page.locator('.crq-q').evaluateAll(els =>
+      els.every(q => {
+        const tag = q.querySelector('.crq-tag');
+        return !tag || tag.getBoundingClientRect().top < q.querySelector('.crq-stem').getBoundingClientRect().bottom;
+      }),
+    );
+    expect(beside).toBe(true);
+    const lines = await page
+      .locator('.crq-top')
+      .evaluateAll(els => els.map(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+    for (const n of lines) expect(n).toBeLessThanOrEqual(2.05);
     // The numbers are the results screen's own: the first row's Right count and share.
     const want = await page.evaluate(aid => ClassResultsQuiz.stats(QuizResults.model('sci8', aid))[0], AID);
     const label = await rows.first().getAttribute('aria-label');
@@ -48,6 +60,21 @@ for (const font of FONTS) {
     await expect(page.locator('.quiz-q-list > li').nth(1)).toBeFocused();
   });
 }
+
+test('with the quizCard switch on, a row opens the card on that question', async ({ page }) => {
+  await openPanel(page, AID);
+  await page.evaluate(() => localStorage.setItem('fv-build-quizCard', '1'));
+  await page.locator('.crq-row').nth(1).click();
+  await expect(page).toHaveURL(/\/assignments/);
+  await expect(page.locator('#ac-' + AID + ' [data-qq="view"][data-view="question"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#ac-' + AID + ' [data-qq="question"][data-n="1"]')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
 
 test('a piece that is not a quiz has no Results by Question', async ({ page }) => {
   await openPanel(page, 'sci8a4');

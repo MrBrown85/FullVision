@@ -210,6 +210,7 @@ window.GraderAudioPlay = (function () {
   function paintTransport(s) {
     var on = s.player.playing();
     if (s.shown.play === on) return;
+    if (s.shown.play && !on) remember(s, s.player.time());
     s.shown.play = on;
     var b = q('[data-gra="play"]', s.root);
     if (!b) return;
