@@ -500,3 +500,64 @@ describe('what the preview reads from the teacher’s side', () => {
     expect(asked).toEqual([AID]);
   });
 });
+
+/* The teacher's word on each answer (2026120501, 2026120503): the preview shows what quiz_result would send. */
+describe('the teacher’s comments, as quiz_result sends them', () => {
+  const review = (question_id, more) => ({
+    question_id,
+    reason: null,
+    points: null,
+    note: 'ZQX-NOTE ' + question_id,
+    note_only_me: false,
+    updated_at: BEFORE,
+    ...more,
+  });
+  const seeNotes = opts => {
+    teacher(opts);
+    openFeedback();
+    click(seeQuiz());
+    return words(screen().querySelector('.sp-quiz'));
+  };
+
+  it('shows a For the Student comment under its answer, never an Only Me one', () => {
+    const t = seeNotes({
+      tries: [try1({ reviews: [review('q1'), review('q2', { note_only_me: true }), review('q3', { note: null })] })],
+    });
+    expect(t).toContain('From Your Teacher ZQX-NOTE q1');
+    expect(t).not.toContain('ZQX-NOTE q2');
+  });
+
+  it('where grades wait for Return, a comment written or changed after the return waits', () => {
+    const t = seeNotes({ tries: [try1({ reviews: [review('q1'), review('q3', { updated_at: AFTER })] })] });
+    expect(t).toContain('ZQX-NOTE q1');
+    expect(t).not.toContain('ZQX-NOTE q3');
+    // A comment written at the return is sent with it.
+    expect(seeNotes({ tries: [try1({ reviews: [review('q3', { updated_at: RETURNED })] })] })).toContain('ZQX-NOTE q3');
+  });
+
+  it('where grades are not held, a comment written after the return shows at once', () => {
+    seed({ student_page_enabled: true, return_grades: 'on_save' });
+    expect(seeNotes({ tries: [try1({ reviews: [review('q3', { updated_at: AFTER })] })] })).toContain('ZQX-NOTE q3');
+  });
+
+  it('shows a Doesn’t Count answer as that, and the other answers that count with the answers only', () => {
+    const marked = { ...TRY.marked, questions: { ...TRY.marked.questions, q2: { earned: 0, result: 'out' } } };
+    const questions = structuredClone(QUESTIONS);
+    questions[0].key.accepted = [['b']];
+    const run = shows => {
+      teacher({ quiz: { shows }, tries: [try1({ marked })] });
+      globalThis.getQuiz = () => ({
+        quiz: { tries: 1, counts: 'best', shows, add_total: false, after_due: 'keep', accept_until: null },
+        questions: structuredClone(questions),
+      });
+      openFeedback();
+      click(seeQuiz());
+      const t = words(screen().querySelector('.sp-quiz'));
+      PreviewStudent.close();
+      return t;
+    };
+    expect(run('answers')).toContain('Question 3 · Doesn’t Count Half of 7?');
+    expect(run('answers')).toContain('Right answer: Grass Also accepted: Hawk');
+    expect(run('right')).not.toContain('Also accepted');
+  });
+});

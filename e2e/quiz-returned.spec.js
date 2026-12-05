@@ -108,6 +108,9 @@ test('the quiz comes back: the grade, each question right or not, the right answ
   const text = await view.innerText();
   expect(text).toContain('Right answer: Light, Water, Air');
   expect(text).toContain('Plants need light, water and air to grow.');
+  // The teacher's comment under its answer, For the Student.
+  expect(text).toContain('From Your Teacher');
+  expect(text).toContain('You found two of the three. Read the list again.');
   // Nothing about an answer key anywhere in the HTML but what was shown.
   expect(await view.innerHTML()).not.toMatch(/data-key|tolerance/i);
   expect(posts).toEqual([]);
@@ -124,6 +127,7 @@ test('Grade and Which Were Right shows no right answer; Look Again goes to the f
   await openReturned(page);
   const text = await page.locator('.sp-quiz').innerText();
   expect(text).not.toMatch(/Right answer:/);
+  expect(text).toContain('You found two of the three. Read the list again.');
   expect(text).not.toContain('A line graph shows how something changes over time');
   expect(await page.locator('.sp-quiz-total').count()).toBe(0);
   const look = page.locator('[data-act="quiz-look"]');

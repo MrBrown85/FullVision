@@ -782,7 +782,7 @@ Each of the four: `security definer`, `search_path public, pg_temp`, run by `aut
 - `list_quiz` (through `fv_private.quiz_json`): each question's `for_everyone` (it already sent every column) and, on its key, `accepted`.
 - `list_quiz_tries`: each try gains `reviews`, `[{ question_id, reason, points, note, note_only_me, updated_at }]` by question id, `[]` with none. Only Me notes are here: this is the teacher's.
 - `confirm_quiz`: a question's result may be `out`, with `earned` 0 (`out` with other points is refused); every marking it took before it still takes.
-- `student_submit.quiz_result`: each question shown (`right` and `answers`) gains `note`, the For the Student note on this try's answer or null; an Only Me note is never read. With `answers` it also gains `accepted`, read as `answer` is (only for a question in the marking). `result` may be `out`. The note and the key are read live, so a note changed after the return shows as it is now.
+- `student_submit.quiz_result`: each question shown (`right` and `answers`) gains `note`, the For the Student note on this try's answer or null; an Only Me note is never read. With `answers` it also gains `accepted`, read as `answer` is (only for a question in the marking). `result` may be `out`. The key is read live. The note is too, until `2026120503_quiz_notes_wait.sql`: from then on, in a class that holds grades until Return, a note is sent only if its row was last written at or before the student's last return (`docs/decisions/2026-12-05-quiz-comments-wait-for-return.md`).
 - No other student function reads `quiz_key` or `quiz_review` (the post-check proves it).
 
 ### The route (`quiz-routes.ts`)

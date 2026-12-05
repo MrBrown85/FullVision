@@ -180,6 +180,11 @@
     dq5: { answer: null, tolerance: null, why: null },
     dq6: { answer: ['dq6-a'], tolerance: null, why: null },
   };
+  /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
+  var DEMO_NOTES = {
+    dq2: 'You found two of the three. Read the list again.',
+    dq5: 'Good pattern. Name the weeks you compared.',
+  };
   var DEMO_COMMENT =
     'Your pattern is clear and you explained it well. Look again at the question about cause and effect.';
 
@@ -393,6 +398,7 @@
         choices: q.choices,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
+        note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
       if (r.shows === 'answers') {
         item.answer = DEMO_ANSWERS[id].answer;

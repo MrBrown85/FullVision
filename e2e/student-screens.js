@@ -463,6 +463,58 @@ SCREENS.push(
     marker: '.sp-quiz-gradeonly',
     go: (p, c) => quizReturned(p, c, { shows: 'grade', addTotal: true }),
   },
+  {
+    // The teacher's word on each answer (2026120501): a long comment, an answer that Doesn't Count, other answers
+    // that count. The reply is what quiz-result sends, drawn by the page's own reader and view.
+    name: 'quiz, returned with comments and an answer that does not count',
+    quizzes: true,
+    returned: true,
+    marker: '.sp-quiz-ra-note',
+    go: async (p, c) => {
+      await quizReturned(p, c, { shows: 'answers' });
+      await p.evaluate(() => {
+        const q = (id, kind, more) => ({
+          id,
+          kind,
+          prompt: 'Which unit measures how tall a plant grows after four weeks in the window?',
+          points: 1,
+          multiple: false,
+          choices: null,
+          your_answer: null,
+          why: null,
+          ...more,
+        });
+        const reply = {
+          ok: true,
+          returned: true,
+          shows: 'answers',
+          questions: [
+            q('x1', 'number', {
+              your_answer: 9,
+              result: 'wrong',
+              answer: 10,
+              accepted: [10.5, 11, 12345678.5],
+              why: 'Add 2.5, 3.5 and 4.',
+              note: 'Check the addition again, then write the total with its unit: centimetres, not millimetres.',
+            }),
+            q('x2', 'true_false', {
+              your_answer: true,
+              result: 'out',
+              answer: false,
+              note: 'Photosynthesis was not on the sheet, so this does not count.',
+            }),
+            q('x3', 'text', { your_answer: 'More light.', result: 'right', note: 'Good.' }),
+          ],
+        };
+        const back = StudentQuizModel.resultFrom(reply);
+        document.querySelector('.sp-quiz').outerHTML = StudentQuizView.html({
+          mode: 'returned',
+          title: 'Data Patterns Quick Check',
+          back,
+        });
+      });
+    },
+  },
 );
 
 // Go to `screen` and wait for its mark, and for motion (sheets slide in for about 220 ms).
