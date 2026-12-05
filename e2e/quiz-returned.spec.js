@@ -214,7 +214,7 @@ for (const font of FONTS)
       const out = page.locator('.sp-quiz-ra-is-o');
       await expect(out).toHaveCount(1);
       await expect(out).toContainText(/Question \d · Doesn’t Count/);
-      await expect(out).toContainText('This question is not counted in your total.');
+      await expect(out).not.toContainText('not counted in your total');
       await expect(page.locator('.sp-quiz-ra-is-y').first()).not.toContainText('not counted');
       for (const width of [390, 246]) {
         await page.setViewportSize({ width, height: 844 });
