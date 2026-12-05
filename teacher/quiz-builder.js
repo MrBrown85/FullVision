@@ -40,7 +40,9 @@ var QuizBuilder = (function () {
       { kind: 'true_false', label: 'True or False' },
       { kind: 'number', label: 'Number' },
       { kind: 'text', label: name('text', 'Text') },
-    ];
+    ].concat(
+      BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2') ? [{ kind: 'short', label: 'Short Answer' }] : [],
+    );
   }
 
   /** @type {any} */
@@ -75,6 +77,12 @@ var QuizBuilder = (function () {
   /** @param {unknown} v */
   function _trim(v) {
     return String(v == null ? '' : v).replace(_BLANK_ENDS, '');
+  }
+  /** A Short Answer's accepted answers as saved: trimmed, each once, the empty ones left out.
+   * @param {any} q @returns {string[]} */
+  function _accepted(q) {
+    let all = /** @type {string[]} */ (q.answers.map(_trim));
+    return all.filter((a, i) => a && all.indexOf(a) === i);
   }
   /** @param {number} n @param {string} one @param {string} many */
   function _plural(n, one, many) {
@@ -156,6 +164,7 @@ var QuizBuilder = (function () {
       else q.answer = null;
     }
     if (q.kind !== 'number') q.within = '';
+    if (q.kind === 'short' && !q.answers) QuizCreatorShort.fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -180,7 +189,9 @@ var QuizBuilder = (function () {
         multiple: r.multiple === true,
         points: String(r.points == null ? 1 : r.points),
         tag: r.tag_id || null,
-        answer: r.kind === 'text' ? null : answer,
+        answer: r.kind === 'text' || r.kind === 'short' ? null : answer,
+        answers: r.kind === 'short' ? answer.slice() : null,
+        rules: r.kind === 'short' ? Object.assign({}, key.rules) : null,
         within: r.kind === 'number' && key.tolerance != null ? String(key.tolerance) : '',
         why: key.why || '',
         answered: r.answered === true,
@@ -221,7 +232,8 @@ var QuizBuilder = (function () {
       settings: S.picked ? S.settings : null,
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
-            return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag, q.answer, q.within, q.why];
+            let key = [q.answer, q.within, q.why, q.answers, q.rules];
+            return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
     });
@@ -393,6 +405,8 @@ var QuizBuilder = (function () {
           text: q.multiple ? 'Choose the right answers.' : 'Choose the right answer.',
         });
       }
+    } else if (q.kind === 'short') {
+      if (!_accepted(q).length) out.push({ field: 'answers', text: 'Write an accepted answer.' });
     } else if (q.kind === 'true_false') {
       if (q.answer !== true && q.answer !== false) out.push({ field: 'answer', text: 'Choose True or False.' });
     } else if (q.kind === 'number') {
@@ -440,6 +454,7 @@ var QuizBuilder = (function () {
     draw: _draw,
     newQ: _newQ,
     shapeFor: _shapeFor,
+    accepted: _accepted,
     kinds: _kinds,
     tags: _tags,
     tagOn: _tagOn,
@@ -635,6 +650,7 @@ var QuizBuilder = (function () {
           }))) ||
       (q.kind === 'true_false' && q.answer != null) ||
       (q.kind === 'number' && String(q.answer).trim() !== '') ||
+      (q.kind === 'short' && _accepted(q).length > 0) ||
       !!_trim(q.why)
     );
   }
@@ -845,6 +861,7 @@ var QuizBuilder = (function () {
     var v = /** @type {HTMLInputElement} */ (t).value;
     if (f === 'prompt' || f === 'why' || f === 'within' || f === 'points') q[f] = v;
     else if (f === 'answer' && q.kind === 'number') q.answer = v;
+    else if (f === 'accepted') q.answers[Number(t.dataset.j)] = v;
     else if (f === 'choice') {
       var c = q.choices[Number(t.dataset.j)];
       if (!c) return;
@@ -1315,39 +1332,45 @@ var QuizBuilder = (function () {
       after_due: s.after_due || 'keep',
       accept_until: s.after_due === 'until' ? s.accept_until || null : null,
       questions: S.qs.map(function (/** @type {any} */ q) {
-        /** @type {Record<string, any>} */
-        var out = {
-          kind: q.kind,
-          prompt: _trim(q.prompt),
-          multiple: q.kind === 'choice' && !!q.multiple,
-          points: _pts(q),
-          tag_id: tags.indexOf(q.tag) >= 0 ? q.tag : null,
-          key: { answer: null, tolerance: null, why: q.kind === 'text' ? null : _trim(q.why) || null },
-        };
-        if (q.id) out.id = q.id;
-        if (q.kind === 'choice') {
-          out.choices = q.choices.map(function (/** @type {any} */ c) {
-            return { id: c.id, text: _trim(c.text) };
-          });
-          var ids = out.choices.map(function (/** @type {any} */ c) {
-            return c.id;
-          });
-          out.key.answer = q.answer
-            .filter(function (/** @type {string} */ id) {
-              return ids.indexOf(id) >= 0;
-            })
-            .sort(function (/** @type {string} */ a, /** @type {string} */ b) {
-              return a < b ? -1 : a > b ? 1 : 0;
-            });
-        } else if (q.kind === 'true_false') out.key.answer = q.answer;
-        else if (q.kind === 'number') {
-          out.key.answer = Number(String(q.answer).trim());
-          var w = String(q.within).trim();
-          out.key.tolerance = w ? Number(w) : null;
-        }
-        return out;
+        return _questionOut(q, tags);
       }),
     };
+  }
+
+  /** One question of p_quiz. @param {any} q @param {string[]} tags */
+  function _questionOut(q, tags) {
+    /** @type {Record<string, any>} */
+    var out = {
+      kind: q.kind,
+      prompt: _trim(q.prompt),
+      multiple: q.kind === 'choice' && !!q.multiple,
+      points: _pts(q),
+      tag_id: tags.indexOf(q.tag) >= 0 ? q.tag : null,
+      key: { answer: null, tolerance: null, why: q.kind === 'text' ? null : _trim(q.why) || null },
+    };
+    if (q.id) out.id = q.id;
+    if (q.kind === 'choice') {
+      out.choices = q.choices.map(function (/** @type {any} */ c) {
+        return { id: c.id, text: _trim(c.text) };
+      });
+      var ids = out.choices.map(function (/** @type {any} */ c) {
+        return c.id;
+      });
+      out.key.answer = q.answer
+        .filter(function (/** @type {string} */ id) {
+          return ids.indexOf(id) >= 0;
+        })
+        .sort(function (/** @type {string} */ a, /** @type {string} */ b) {
+          return a < b ? -1 : a > b ? 1 : 0;
+        });
+    } else if (q.kind === 'true_false') out.key.answer = q.answer;
+    else if (q.kind === 'short') Object.assign(out.key, { answer: _accepted(q), rules: q.rules });
+    else if (q.kind === 'number') {
+      out.key.answer = Number(String(q.answer).trim());
+      var w = String(q.within).trim();
+      out.key.tolerance = w ? Number(w) : null;
+    }
+    return out;
   }
 
   /**

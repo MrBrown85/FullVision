@@ -502,7 +502,7 @@ var QuizResults = (function () {
         .join('; ');
     if (q.kind === 'true_false') return k.answer ? 'True' : 'False';
     if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
-    return '';
+    return q.kind === 'short' ? k.answer.join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {string} result */
@@ -682,7 +682,7 @@ var QuizResults = (function () {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
         var extra = '';
-        if (q.kind === 'text')
+        if (q.kind === 'text' || (q.kind === 'short' && a && (r.result === 'waiting' || a.given_points != null)))
           extra =
             '<div class="quiz-yours">' +
             esc(a ? String(a.answer) : 'No answer') +

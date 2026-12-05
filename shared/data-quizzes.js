@@ -38,7 +38,7 @@ var _QUIZ_PROBE_ID = '00000000-0000-4000-8000-000000000000';
 var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
 var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[] }} QuizKey */
+/** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[], rules?: Record<string, any> | null }} QuizKey */
 /** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey }} QuizQuestion */
 /** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[] }} QuizReply */
 
@@ -231,7 +231,7 @@ function quizPayloadProblem(p, tagIds) {
       if (typeof q.id !== 'string' || seen[q.id]) return bad(at + 'id');
       seen[q.id] = true;
     }
-    if (['choice', 'true_false', 'number', 'text'].indexOf(q.kind) < 0) return bad(at + 'kind');
+    if (['choice', 'true_false', 'number', 'text', 'short'].indexOf(q.kind) < 0) return bad(at + 'kind');
     var prompt = _quizText(q.prompt);
     if (typeof q.prompt !== 'string' || !prompt || prompt.length > QUIZ_PROMPT_MAX) return bad(at + 'prompt');
     if (q.multiple != null && !_quizBool(q.multiple)) return bad(at + 'multiple');
@@ -261,7 +261,7 @@ function quizPayloadProblem(p, tagIds) {
     var key = q.key;
     if (!_plainObject(key)) return bad(at + 'key');
     var keyMore = Object.keys(key).filter(function (x) {
-      return ['answer', 'tolerance', 'why'].indexOf(x) < 0;
+      return ['answer', 'tolerance', 'why', 'rules'].indexOf(x) < 0;
     });
     if (keyMore.length || !('answer' in key)) return bad(at + 'key');
     if (key.why != null && (typeof key.why !== 'string' || _quizText(key.why).length > QUIZ_WHY_MAX)) {
@@ -272,8 +272,8 @@ function quizPayloadProblem(p, tagIds) {
       if (!_quizNum(key.answer) || Math.abs(key.answer) > QUIZ_NUMBER_MAX) return bad(at + 'answer');
       if (tol != null && (!_quizNum(tol) || tol < 0 || tol > QUIZ_NUMBER_MAX)) return bad(at + 'tolerance');
     } else if (tol != null) return bad(at + 'tolerance');
-    if (q.kind === 'true_false' && !_quizBool(key.answer)) return bad(at + 'answer');
-    if (q.kind === 'text' && key.answer != null) return bad(at + 'answer');
+    var wrong = quizKeyProblem(q);
+    if (wrong) return bad(at + wrong);
     if (q.kind === 'choice') {
       var ans = key.answer;
       if (!Array.isArray(ans) || !ans.length || (!q.multiple && ans.length !== 1)) return bad(at + 'answer');
@@ -323,7 +323,12 @@ function _quizDemoReply(cid, aid) {
         position: i + 1,
         answered: quizDemoAnswered(cid, aid, q.id),
         archived_at: null,
-        key: { answer: key.answer, tolerance: key.tolerance == null ? null : key.tolerance, why: key.why || null },
+        key: {
+          answer: key.answer,
+          tolerance: key.tolerance == null ? null : key.tolerance,
+          why: key.why || null,
+          rules: key.rules || null,
+        },
       });
     },
   );
@@ -361,11 +366,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
       quiz: Object.assign(settings, { updated_at: _quizNextStamp(storedAt) }),
       questions: payload.questions.map(function (/** @type {any} */ q) {
         var id = typeof q.id === 'string' && q.id ? q.id : quizNewId();
-        keys[id] = {
-          answer: q.key.answer == null ? null : q.key.answer,
-          tolerance: q.kind === 'number' && q.key.tolerance != null ? q.key.tolerance : null,
-          why: _quizText(q.key.why) || null,
-        };
+        keys[id] = _quizKeyOf(q);
         return {
           id: id,
           kind: q.kind,
@@ -949,7 +950,6 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
           var tag = q.tag_id ? mapTag(q.tag_id) : null;
           if (tag && tags.indexOf(tag) < 0) tag = null;
           if (q.tag_id && !tag) unmatched += 1;
-          var key = q.key || {};
           /** @type {Record<string, any>} */
           var out = {
             kind: q.kind,
@@ -957,11 +957,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
             multiple: q.multiple === true,
             points: q.points,
             tag_id: tag,
-            key: {
-              answer: key.answer == null ? null : JSON.parse(JSON.stringify(key.answer)),
-              tolerance: q.kind === 'number' && key.tolerance != null ? key.tolerance : null,
-              why: key.why || null,
-            },
+            key: _quizKeyOf(q),
           };
           if (q.kind === 'choice') {
             out.choices = (q.choices || []).map(function (/** @type {any} */ c) {
@@ -1015,6 +1011,8 @@ if (typeof window !== 'undefined') {
       why: QUIZ_WHY_MAX,
       points: QUIZ_POINTS_MAX,
       number: QUIZ_NUMBER_MAX,
+      short: QUIZ_SHORT_MAX,
+      shortAnswers: QUIZ_SHORT_ANSWERS_MAX,
     },
   };
 }

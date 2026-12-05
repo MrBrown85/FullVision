@@ -1,8 +1,7 @@
 {
-  "lines": 1020,
+  "lines": 1018,
   "functions": {
-    "_quizDemoSave": 52,
-    "copyQuiz": 61,
+    "copyQuiz": 56,
     "quizPayloadProblem": 108,
     "saveQuiz": 61
   }

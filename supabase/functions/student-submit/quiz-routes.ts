@@ -92,8 +92,10 @@ export const MAX_TEXT = 5000;
 export const MAX_TEXT_SENT = 20_000;
 /** A number answer is -10^12 to 10^12. */
 export const MAX_NUMBER = 1e12;
-/** The kinds a question may be. */
-export const KINDS = ['choice', 'true_false', 'number', 'text'];
+/** The kinds a question may be; short since 2026120506. A short answer's key is 1 to 20 answers of 1 to 200 characters. */
+export const KINDS = ['choice', 'true_false', 'number', 'text', 'short'];
+export const MAX_SHORT = 200;
+export const MAX_SHORT_ANSWERS = 20;
 
 // The caller's hashed address comes after the ids, as every student_submit function takes it; quiz's new_try after it.
 // The answer goes as JSON text typed as text and then cast to jsonb: typed as jsonb straight away, postgres.js would
@@ -221,19 +223,23 @@ function question(q: unknown): Json {
   };
 }
 
-/* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, or null (a text
-   question). Anything else is left out as null. */
-function keyAnswer(v: unknown): unknown {
+/* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, a short answer's accepted
+   answers, or null (a text question). Anything else is left out as null. */
+function keyAnswer(v: unknown, kind: unknown): unknown {
+  if (kind === 'short') {
+    const words = Array.isArray(v) && v.length <= MAX_SHORT_ANSWERS ? v : [];
+    return words.length && words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT) ? words : null;
+  }
   if (v === null || typeof v === 'string') return null;
   const a = sentAnswer(v);
   return a === undefined ? null : a;
 }
 
-/* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number), at most
-   MAX_ACCEPTED; anything else is left out, and none is null. */
-function acceptedAnswers(v: unknown): unknown[] | null {
+/* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number, a short
+   answer's words), at most MAX_ACCEPTED; anything else is left out, and none is null. */
+function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
   if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
-  const out = v.map(sentAnswer).filter(a => a !== undefined && typeof a !== 'string');
+  const out = v.map(sentAnswer).filter(a => a !== undefined && (kind === 'short') === (typeof a === 'string'));
   return out.length ? out : null;
 }
 
@@ -262,9 +268,9 @@ export function resultReply(r: Json): Json {
       note: noteText(x.note),
     };
     if (shows === 'answers') {
-      one.answer = keyAnswer(x.answer);
+      one.answer = keyAnswer(x.answer, one.kind);
       one.why = text(x.why);
-      one.accepted = acceptedAnswers(x.accepted);
+      one.accepted = acceptedAnswers(x.accepted, one.kind);
     }
     return one;
   });

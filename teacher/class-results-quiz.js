@@ -21,7 +21,7 @@ window.ClassResultsQuiz = (function () {
     if (q.kind === 'choice') return Array.isArray(raw.answer) ? raw.answer.map(String) : [];
     if (q.kind === 'true_false')
       return [raw.answer === true ? 'True' : raw.answer === false ? 'False' : ''].filter(Boolean);
-    if (q.kind === 'number') return [String(raw.answer)];
+    if (q.kind === 'number' || q.kind === 'short') return [String(raw.answer)];
     return [];
   }
 

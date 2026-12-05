@@ -90,6 +90,7 @@ var QuizCreator = (function () {
       x.kind,
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
       String(x.within).trim(),
+      x.kind === 'short' ? [api.accepted(x).sort(), x.rules] : null,
     ]);
   }
   /* What a score is read from: the key and what the question is worth. */
@@ -100,7 +101,8 @@ var QuizCreator = (function () {
   /* A card question in list_quiz's shape, for calc.js. */
   /** @param {any} x */
   function _asSaved(x) {
-    let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null) };
+    let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null), rules: x.rules };
+    if (x.kind === 'short') key.answer = api.accepted(x);
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;

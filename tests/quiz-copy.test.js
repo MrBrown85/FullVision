@@ -208,7 +208,8 @@ describe('in Demo Mode', () => {
       expect(q.prompt).toBe(was[i].prompt);
       expect(q.points).toBe(was[i].points);
       expect(q.multiple).toBe(was[i].multiple);
-      expect(q.key).toEqual(was[i].key);
+      // The key carries its rules, as quiz_json does since 2026120506: none on these four kinds.
+      expect(q.key).toEqual({ ...was[i].key, rules: null });
       if (was[i].choices) expect(q.choices).toEqual(was[i].choices);
       // A new question: never the source's id.
       expect(q.id).toBeTruthy();

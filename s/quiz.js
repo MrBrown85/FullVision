@@ -1020,7 +1020,7 @@
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
     var kind = el.getAttribute('data-kind');
-    if (kind !== 'text' && kind !== 'number') return;
+    if (kind !== 'text' && kind !== 'number' && kind !== 'short') return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {

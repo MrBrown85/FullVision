@@ -27,6 +27,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
     if (q.kind === 'number') return typeof x === 'number' ? x : null;
+    if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
     return null;
   }
 

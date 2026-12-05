@@ -113,10 +113,13 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer
-   question), true or false, or a number; null when it is not one for this question (a Text question has none). */
+   question), true or false, a number, or a short answer as the student gave it; null when it is not one for this
+   question (a Text question has none). */
 /** @param {any} q @param {any} answer */
 function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
+  if (q.kind === 'short')
+    return typeof answer === 'string' && answer && [...answer].length <= QUIZ_SHORT_MAX ? answer : null;
   if (q.kind === 'number')
     return typeof answer === 'number' && isFinite(answer) && Math.abs(answer) <= QUIZ_NUMBER_MAX ? answer : null;
   if (q.kind !== 'choice' || !Array.isArray(answer) || !answer.length) return null;
@@ -179,8 +182,8 @@ function setQuizForEveryone(cid, aid, questionId, value) {
 }
 
 /**
- * Count As Right (accept true) or Stop Counting (false) for one answer to a Choice, True or False or Number
- * question (set_quiz_accepted): kept with the answer key, never sent to a student before the return; at most 50
+ * Count As Right (accept true) or Stop Counting (false) for one answer to a Choice, True or False, Number or Short
+ * Answer question (set_quiz_accepted): kept with the answer key, never sent to a student before the return; at most 50
  * a question. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} questionId @param {any} answer @param {boolean} accept
  */
