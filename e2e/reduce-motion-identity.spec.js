@@ -80,16 +80,15 @@ const sampleAnimations = () => {
         const s = getComputedStyle(el);
         return props.map(p => s[p]);
       });
-      // A length depends on the fonts (a label is wider on CI's Linux than on a Mac), so a length or a matrix's
-      // translation is kept as how far along its own move it is (0 to 1), or "=" when it doesn't move. Opacity,
-      // scale, colours and timing are kept exactly.
+      // A length depends on the fonts (a label is wider on CI's Linux than on a Mac), and so does a transform
+      // measured from the layout (a pill gliding from one tab's width to another's), so a length or any number in
+      // a matrix is kept as how far along its own move it is (0 to 1), or "=" when it doesn't move. Opacity,
+      // colours and timing are kept exactly.
       const nums = v => {
         const out = [];
         const isMatrix = /^matrix/.test(v);
-        let i = 0;
         v.replace(/-?\d*\.?\d+(px)?/g, (m, px) => {
-          out.push({ n: parseFloat(m), len: !!px || (isMatrix && (i === 4 || i === 5)) });
-          i++;
+          out.push({ n: parseFloat(m), len: !!px || isMatrix });
           return m;
         });
         return out;
