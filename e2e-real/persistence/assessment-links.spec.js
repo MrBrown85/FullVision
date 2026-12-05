@@ -136,7 +136,10 @@ test.describe('Assessment links — persistence across sign-out', () => {
       status: 'ready',
     });
     const app = await listedByApp(page, ctx);
-    expect(app.map(r => r.id), 'the app read lists it too').toEqual([got[0].id]);
+    expect(
+      app.map(r => r.id),
+      'the app read lists it too',
+    ).toEqual([got[0].id]);
   });
 
   test('link with no name — named by its address, and a bare address gets https', async ({ page }) => {
