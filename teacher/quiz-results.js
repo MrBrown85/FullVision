@@ -84,20 +84,6 @@ var QuizResults = (function () {
 
   /* ── The model ─────────────────────────────────────────────── */
 
-  /* The same marking two ways round: the stored one (jsonb, keys in its own
-     order) and calc.js's. */
-  /** @param {any} a @param {any} b */
-  function _sameMarked(a, b) {
-    if (!a || !b) return !a && !b;
-    if (Number(a.earned) !== Number(b.earned) || Number(a.possible) !== Number(b.possible)) return false;
-    var qa = a.questions || {};
-    var qb = b.questions || {};
-    var ids = Object.keys(Object.assign({}, qa, qb));
-    return ids.every(function (id) {
-      return !!qa[id] && !!qb[id] && Number(qa[id].earned) === Number(qb[id].earned) && qa[id].result === qb[id].result;
-    });
-  }
-
   /**
    * Everything the screen draws, from the data layer and calc.js: the quiz,
    * its questions and competencies, and each student with their tries,
@@ -193,7 +179,7 @@ var QuizResults = (function () {
           cells: cells,
           heldPoints: pointsCell && { value: pointsHeld, outOf: pointsCell.outOf },
           confirmed: confirmed,
-          changedSince: !!confirmed && (!sug.counted || !_sameMarked(confirmed.marked, sug.marked)),
+          changedSince: !!confirmed && G.QuizResultsSame.changed(confirmed, sug),
         };
       },
     );
@@ -1271,6 +1257,16 @@ var QuizResults = (function () {
     return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
   }
 
-  return { offered: offered, open: open, close: close, model: model, confirmRows: confirmRows, cardLine: cardLine };
+  /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
+  const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
+  return {
+    offered: offered,
+    open: open,
+    close: close,
+    model: model,
+    confirmRows: confirmRows,
+    cardLine: cardLine,
+    parts: p,
+  };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizResults = QuizResults;

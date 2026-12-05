@@ -120,7 +120,7 @@ afterEach(() => {
 });
 
 describe('two tries', () => {
-  it('Latest: a newer try with the same marking is still unconfirmed (the stored marking compares equal)', async () => {
+  it('Latest: a newer try with the same marking is still unconfirmed, and reads Changed until its own Confirm', async () => {
     seed({ tries: 0, counts: 'latest' });
     seedTries({ Ava: [tryOf(1, 2)] });
     confirm();
@@ -128,14 +128,15 @@ describe('two tries', () => {
     expect(waitingIds()).toEqual([]);
     addTry('Ava', tryOf(2, 2));
     await idle();
-    // The results screen's own Changed Since is blind to it: both markings are the same.
-    expect(QuizResults.model(CID, QZ).students[0].changedSince).toBe(false);
+    // Confirmed means the try that counts was confirmed: both markings are the same, but try 1 is not the try that counts.
+    expect(QuizResults.model(CID, QZ).students[0].changedSince).toBe(true);
     // Confirm marks only the counted try, so try 2 waits for its own Confirm.
     expect(waitingIds()).toEqual([sid('Ava')]);
     confirm();
     await idle();
     expect(waitingIds()).toEqual([]);
     expect(QuizTries.get(CID, QZ).students[0].tries.map(t => !!t.marked)).toEqual([false, true]);
+    expect(QuizResults.model(CID, QZ).students[0].changedSince).toBe(false);
   });
 
   it('Best: a Text answer waiting on either try holds the student', async () => {

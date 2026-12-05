@@ -1,0 +1,190 @@
+// @ts-check
+/* A quiz's answers to one question, folded into rows (Quiz Answers Board, slice G4; Overrides, Math10 and French9 of
+   the board). The same answer is one row: a Choice by its set of choices, True or False, a Number by its value, a
+   Text answer by its words with capitals and extra spaces ignored and accents never (French: Éte and été are one
+   answer, ete is another). Right answers fold into one row, a wrong answer only one student gave folds into Other
+   Answers, and on a Text question the answers given once stand apart as Answers Given Once. It reads the model
+   QuizResults.model builds and draws and writes nothing. */
+window.QuizCardGroups = (function () {
+  'use strict';
+
+  const G = /** @type {any} */ (window);
+
+  /** What two answers must share to be one row. @param {any} q @param {any} a */
+  function keyOf(q, a) {
+    const x = a ? a.answer : null;
+    if (x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length)) return 'none';
+    if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
+    if (q.kind === 'true_false') return 't:' + x;
+    if (q.kind === 'number') return 'n:' + Number(x);
+    return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  /** The answer as set_quiz_accepted stores it, or null when a question has none to count (Text, or no answer).
+   * @param {any} q @param {any} a */
+  function formOf(q, a) {
+    const x = a ? a.answer : null;
+    if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
+    if (q.kind === 'true_false') return x === true || x === false ? x : null;
+    if (q.kind === 'number') return typeof x === 'number' ? x : null;
+    return null;
+  }
+
+  /** @param {any} q @param {any} a */
+  const wordsOf = (q, a) => (a ? String(G.QuizResults.parts.answerText(q, a)).replace(/\s+/g, ' ').trim() : '');
+
+  /** One question's answers from every student whose sent try counts and who is not Excused: each with the student, the
+   * try, the answer, the teacher's review of it and how it was marked. @param {any} m @param {any} q */
+  function entries(m, q) {
+    /** @type {any[]} */
+    const out = [];
+    m.students.forEach((/** @type {any} */ s) => {
+      if (!s.sug.tries.length || s.status === 'EXC') return;
+      const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
+      const raw = s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
+      if (!raw) return;
+      out.push({
+        s: s,
+        attempt: raw.attempt_id,
+        a: (raw.answers || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
+        v: (raw.reviews || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
+        r: t.questions[q.id] || { earned: 0, result: 'wrong' },
+      });
+    });
+    return out;
+  }
+
+  /** What a row's answers say, the most common wording first. @param {Record<string, number>} texts */
+  const _said = texts =>
+    Object.keys(texts)
+      .sort((x, y) => texts[y] - texts[x])
+      .join(' · ');
+
+  /** One row from the answers it holds: the points they share (null when they differ or one waits), and what changed.
+   * @param {string} id @param {any} q @param {any[]} who @param {Record<string, number>} texts @param {any} [extra] */
+  function _answerRow(id, q, who, texts, extra) {
+    const live = who.filter(x => x.r.result !== 'out');
+    const got = live.map(x => (x.r.result === 'waiting' ? null : Number(x.r.earned)));
+    const same = got.length > 0 && got.every(e => e === got[0]);
+    const why = who.map(x => (x.v && x.v.reason) || '');
+    const given = (/** @type {string} */ r) => why.every(w => w === r);
+    const chg = !live.length
+      ? ''
+      : !same && got.some(e => e !== null)
+        ? 'Changed for Some'
+        : given('answer') || given('changed')
+          ? 'Changed for This Answer'
+          : given('right')
+            ? 'Counted As Right'
+            : '';
+    return Object.assign(
+      { id: id, who: who, text: _said(texts), texts: texts, e: same ? got[0] : null, chg: chg, out: !live.length },
+      extra || {},
+    );
+  }
+
+  /** What the question's key counts as right besides its answer, as the stored forms. @param {any} q */
+  const _accepted = q => /** @type {any[]} */ ((q.key && q.key.accepted) || []);
+
+  /** The one row the right answers fold into, and the answers the teacher counted as right among them. @param {any} q @param {any[]} rights @param {(f: any) => boolean} has */
+  function _rightRow(q, rights, has) {
+    const texts = /** @type {Record<string, number>} */ ({});
+    rights.forEach(b => Object.assign(texts, b.texts));
+    const added = rights.filter(b => b.form !== null && has(b.form));
+    const who = rights.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
+    return _answerRow('right', q, who, texts, {
+      chg: added.length ? (added.length === 1 ? 'Counted As Right' : added.length + ' Counted As Right') : '',
+      take: added.map(b => ({ raw: _said(b.texts), form: b.form })),
+      right: true,
+    });
+  }
+
+  /** The folding of a Choice, True or False or Number question's answers, into out.rows. @param {any} q @param {any[]} buckets @param {any} out @param {(b: any, extra?: any) => any} row */
+  function _fold(q, buckets, out, row) {
+    const plain = (/** @type {any} */ b) => !b.who.some((/** @type {any} */ x) => x.v && x.v.reason);
+    const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
+    const count = (/** @type {any} */ b) =>
+      b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
+    const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
+    const rights = buckets.filter(key);
+    const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
+    const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
+    if (rights.length) out.rows.push(_rightRow(q, rights, has));
+    rest
+      .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
+      .forEach(b =>
+        out.rows.push(
+          row(b, {
+            accept: count(b),
+            take: b.form !== null && has(b.form) ? [{ raw: _said(b.texts), form: b.form }] : [],
+          }),
+        ),
+      );
+    if (once.length > 1) {
+      const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
+      out.rows.push(
+        _answerRow(
+          'other',
+          q,
+          who,
+          { [once.length + ' Other Answers']: 1 },
+          {
+            other: true,
+            others: once.map(b => {
+              b.who[0].text = _said(b.texts);
+              return row(b, { accept: count(b) });
+            }),
+          },
+        ),
+      );
+    }
+  }
+
+  /**
+   * One question's rows. rows: a Text question's answers given more than once, or every other kind's answers folded
+   * (the right ones in one row, the wrong ones each in their own, those only one student gave in Other Answers);
+   * once: a Text question's answers given once. done and right count the answers that are assessed, for the
+   * question's meter.
+   * @param {any} m @param {any} q
+   */
+  function layout(m, q) {
+    const es = entries(m, q);
+    const done = es.filter(x => x.r.result !== 'waiting' && x.r.result !== 'out');
+    const out = {
+      es: es,
+      done: done.length,
+      right: done.filter(x => x.r.result === 'right').length,
+      rows: /** @type {any[]} */ ([]),
+      once: /** @type {any[]} */ ([]),
+    };
+    /** @type {Record<string, any>} */
+    const by = {};
+    /** @type {any[]} */
+    const buckets = [];
+    es.forEach(x => {
+      const k = keyOf(q, x.a);
+      const b =
+        by[k] ||
+        (by[k] = (buckets.push({ k: k, who: [], texts: {}, form: formOf(q, x.a) }), buckets[buckets.length - 1]));
+      const w = wordsOf(q, x.a) || 'No Answer';
+      b.texts[w] = (b.texts[w] || 0) + 1;
+      b.who.push(x);
+    });
+    const row = (/** @type {any} */ b, /** @type {any} */ extra) =>
+      _answerRow(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
+    if (q.kind === 'text') {
+      buckets.sort((x, y) => y.who.length - x.who.length);
+      out.rows = buckets.filter(b => b.who.length > 1).map(b => row(b, null));
+      out.once = buckets.filter(b => b.who.length === 1).map(b => row(b, null));
+      return out;
+    }
+    if (q.for_everyone) {
+      out.rows = buckets.map(b => row(b, { fixed: true }));
+      return out;
+    }
+    _fold(q, buckets, out, row);
+    return out;
+  }
+
+  return { keyOf: keyOf, formOf: formOf, entries: entries, layout: layout };
+})();

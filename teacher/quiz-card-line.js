@@ -72,6 +72,7 @@
       })
       .then(function () {
         _fill(cid, a);
+        if (G.QuizCardGrade) G.QuizCardGrade.refresh(cid, a);
       });
   }
 
@@ -119,20 +120,26 @@
       }
       return _quizSlotHtml(a.id);
     }
-    const plan = G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
+    // On the card, a grade whose suggestion moved reads Changed, apart from what Confirm still has to confirm.
+    const sp = G.QuizCardGrade && G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
+    const plan = sp ? sp.confirm : G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';
+    else if (sp && sp.changed.length) text += ' · ' + sp.changed.length + ' Changed';
     else if (m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
     return (
       '<button type="button" class="quiz-card-line" data-quiz-line="' +
       esc(a.id) +
       '" data-action="openQuizResults" data-aid="' +
       esc(a.id) +
+      '" data-cid="' +
+      esc(cid) +
+      (sp && !plan.cells.length && sp.changed.length ? '" data-changed="1' : '') +
       '">' +
       esc(text) +
       '</button>'
     );
   }
 
-  G.QuizCardLine = { html: quizLineHtml };
+  G.QuizCardLine = { html: quizLineHtml, fill: _fill };
 })();
