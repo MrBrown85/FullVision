@@ -36,6 +36,18 @@ for (const font of FONTS) {
     for (const box of await rows.evaluateAll(els => els.map(e => e.getBoundingClientRect().height)))
       expect(box).toBeGreaterThanOrEqual(44);
     expect(await page.locator('#class-results').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    // The competency stays beside the prompt, and Most Picked Wrong takes at most two lines.
+    const beside = await page.locator('.crq-q').evaluateAll(els =>
+      els.every(q => {
+        const tag = q.querySelector('.crq-tag');
+        return !tag || tag.getBoundingClientRect().top < q.querySelector('.crq-stem').getBoundingClientRect().bottom;
+      }),
+    );
+    expect(beside).toBe(true);
+    const lines = await page
+      .locator('.crq-top')
+      .evaluateAll(els => els.map(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+    for (const n of lines) expect(n).toBeLessThanOrEqual(2.05);
     // The numbers are the results screen's own: the first row's Right count and share.
     const want = await page.evaluate(aid => ClassResultsQuiz.stats(QuizResults.model('sci8', aid))[0], AID);
     const label = await rows.first().getAttribute('aria-label');

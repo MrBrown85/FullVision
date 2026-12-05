@@ -106,7 +106,7 @@ test('the quiz comes back: the grade, each question right or not, the right answ
   // A question not right shows the right answer; the short answer the teacher gave 2 of 3 is Partly Right.
   await expect(view).toContainText('Partly Right');
   const text = await view.innerText();
-  expect(text).toContain('Right answer: Light, Water, Air');
+  expect(text).toContain('Right Answer: Light, Water, Air');
   expect(text).toContain('Plants need light, water and air to grow.');
   // The teacher's comment under its answer, For the Student.
   expect(text).toContain('From Your Teacher');
@@ -126,7 +126,7 @@ test('Grade and Which Were Right shows no right answer; Look Again goes to the f
   await takenAndReturned(page, { shows: 'right' });
   await openReturned(page);
   const text = await page.locator('.sp-quiz').innerText();
-  expect(text).not.toMatch(/Right answer:/);
+  expect(text).not.toMatch(/Right Answer:/);
   expect(text).toContain('You found two of the three. Read the list again.');
   expect(text).not.toContain('A line graph shows how something changes over time');
   expect(await page.locator('.sp-quiz-total').count()).toBe(0);
