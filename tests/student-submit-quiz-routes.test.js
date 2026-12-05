@@ -723,6 +723,21 @@ describe('quiz-result', () => {
     );
   });
 
+  it('a comment the database holds back until the next return reaches the phone as none, whatever else the reply carries', async () => {
+    const held = {
+      ...VIEW,
+      questions: VIEW.questions.map(q => ({
+        ...q,
+        note: null,
+        review: { note: 'ZQX-LATER', updated_at: '2026-12-05T20:00:00Z' },
+        note_updated_at: '2026-12-05T20:00:00Z',
+      })),
+    };
+    const r = await setup(() => held).send(ASK);
+    expect(r.body.questions.map(q => q.note)).toEqual(VIEW.questions.map(() => null));
+    expect(JSON.stringify(r.body)).not.toContain('ZQX-LATER');
+  });
+
   it('values are copied only as their kind', async () => {
     const odd = {
       ...VIEW,

@@ -180,6 +180,12 @@
     dq5: { answer: null, tolerance: null, why: null },
     dq6: { answer: ['dq6-a'], tolerance: null, why: null },
   };
+  /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
+  /** @type {Record<string, string>} */
+  const DEMO_NOTES = {
+    dq2: 'You found two of the three. Read the list again.',
+    dq5: 'Good pattern. Name the weeks you compared.',
+  };
   var DEMO_COMMENT =
     'Your pattern is clear and you explained it well. Look again at the question about cause and effect.';
 
@@ -342,6 +348,15 @@
       dq6: { earned: 1, result: 'right' },
     },
   };
+  /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
+  function demoMarked(out) {
+    const qs = JSON.parse(JSON.stringify(DEMO_TRY.questions));
+    const gone = DEMO_QUESTIONS.filter(function (/** @type {any} */ x) {
+      return x.id === out;
+    })[0];
+    if (gone) qs[out || ''] = { earned: 0, result: 'out' };
+    return { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible - (gone ? gone.points : 0), questions: qs };
+  }
   function demoReturn(opts) {
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
@@ -357,7 +372,7 @@
       shows: o.shows === 'grade' || o.shows === 'right' ? o.shows : 'answers',
       add_total: o.addTotal === true,
       level: DEMO_TRY.level,
-      marked: { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible, questions: DEMO_TRY.questions },
+      marked: demoMarked(o.out),
       counted_try: counted.number,
       at: new Date().toISOString(),
     };
@@ -393,6 +408,7 @@
         choices: q.choices,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
+        note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
       if (r.shows === 'answers') {
         item.answer = DEMO_ANSWERS[id].answer;

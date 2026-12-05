@@ -221,6 +221,14 @@ window.PreviewStudent = (function () {
     });
   }
 
+  /* The For the Student note on an answer, as quiz_result sends it (2026120503): where grades wait for Return, only
+     if it was last written at or before the last return. */
+  /** @param {any} review @param {boolean} holds @param {string} returnedAt */
+  function _noteSent(review, holds, returnedAt) {
+    if (!review || !review.note || review.note_only_me) return null;
+    return !holds || Date.parse(review.updated_at) <= Date.parse(returnedAt) ? review.note : null;
+  }
+
   /* What `quiz-result` would answer this student, worked out from the teacher's own quiz, tries and confirmed
      marking (nothing is asked of a server), and read by the student page's own reader. Null while it would answer
      `returned: false`: no confirmed try, a try or tries still open to the student, or the grade not back. The
@@ -285,6 +293,11 @@ window.PreviewStudent = (function () {
     (counted.answers || []).forEach(function (a) {
       by[a.question_id] = a.answer;
     });
+    /** @type {Record<string, any>} */
+    const said = {};
+    (counted.reviews || []).forEach(function (/** @type {any} */ r) {
+      said[r.question_id] = r;
+    });
     var marked = counted.marked;
     var shows = q.shows;
     var out = { ok: true, returned: true, shows: shows };
@@ -310,11 +323,13 @@ window.PreviewStudent = (function () {
           choices: choices,
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
+          note: _noteSent(said[qu.id], holds, row.returned_at),
         };
         // A question the marking never saw (added since) was never returned: no answer, no why.
         if (shows === 'answers') {
           item.answer = m && qu.key ? qu.key.answer : null;
           item.why = m && qu.key ? qu.key.why : null;
+          /** @type {any} */ (item).accepted = m && qu.key ? /** @type {any} */ (qu.key).accepted || null : null;
         }
         return item;
       });
