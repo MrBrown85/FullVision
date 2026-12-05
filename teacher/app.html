@@ -66,6 +66,7 @@
     <link rel="stylesheet" href="/teacher/qr-slips.css" media="print" />
     <link rel="stylesheet" href="/teacher/cm-reflect-answers.css" />
     <link rel="stylesheet" href="/teacher/quiz.css" />
+    <link rel="stylesheet" href="/teacher/quiz-creator.css" />
     <link rel="stylesheet" href="/teacher/quiz-results.css" />
     <link rel="stylesheet" href="/teacher/preview-student.css" />
     <link rel="stylesheet" href="/s/page-view.css" />
@@ -187,6 +188,7 @@
     <script src="/teacher/calc-scale.js"></script>
     <script src="/shared/grade-state.js"></script>
     <script src="/shared/grader.js"></script>
+    <script src="/shared/grader-quiz.js"></script>
     <script src="/shared/rubric-draft.js"></script>
     <script src="/shared/rubric-checks.js"></script>
     <script src="/shared/rubric-comments.js"></script>
@@ -285,6 +287,11 @@
     <!-- Quizzes (Q2b): the Quiz card on the assessment form, behind the quizzes build switch -->
     <script src="/shared/data-quizzes.js"></script>
     <script src="/teacher/quiz-card-draw.js"></script>
+    <!-- The Quiz Creator redrawn (quiz board, Stage 2), behind the quizCreator2 build switch -->
+    <script src="/teacher/quiz-creator.js"></script>
+    <script src="/teacher/quiz-creator-keys.js"></script>
+    <script src="/teacher/quiz-creator-edit.js"></script>
+    <script src="/teacher/quiz-creator-draw.js"></script>
     <script src="/teacher/quiz-builder.js"></script>
     <!-- Quizzes (Q4): a quiz's results and Confirm, behind the quizzes build switch -->
     <script src="/shared/data-quiz-tries.js"></script>
@@ -367,6 +374,8 @@
     <!-- The Inbox's All Caught Up and file drop (D5); calls AddWorkClass at click and drop time -->
     <script src="/teacher/dash-inbox-drop.js"></script>
     <!-- The redrawn Inbox: the queue and the To Grade stacks -->
+    <!-- A quiz's stack in the Inbox (Quiz Answers Board, G6) -->
+    <script src="/teacher/dash-inbox-quiz.js"></script>
     <script src="/teacher/dash-inbox-queue.js"></script>
     <script src="/teacher/dash-inbox-stacks.js"></script>
     <!-- Nothing waiting, and a scan held over the tile -->
