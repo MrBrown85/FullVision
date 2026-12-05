@@ -504,8 +504,8 @@ var QuizResults = (function () {
   function _mark(result) {
     var M = {
       right: ['is-right', '✓', 'Right'],
-      wrong: ['is-wrong', '✗', 'Not right'],
-      partly: ['is-partly', '½', 'Partly right'],
+      wrong: ['is-wrong', '✗', 'Not Right'],
+      partly: ['is-partly', '½', 'Partly Right'],
       waiting: ['is-waiting', '?', 'Not assessed yet'],
     };
     var x = M[/** @type {'right'} */ (result)] || M.wrong;
@@ -1252,6 +1252,13 @@ var QuizResults = (function () {
     return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
   }
 
+  /** How a question marks one try's answers when it is not Dropped or given Full Points for everyone: its mark, { earned, result }.
+   * @param {any} q @param {any[]} tries */
+  function _markPlain(q, tries) {
+    return quizSuggestions([Object.assign({}, q, { for_everyone: null })], null, tries, { tries: 1, scoring: 'points' })
+      .counted.questions[q.id];
+  }
+
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
   const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
   return {
@@ -1262,6 +1269,7 @@ var QuizResults = (function () {
     confirmRows: confirmRows,
     cardLine: cardLine,
     parts: p,
+    markPlain: _markPlain,
   };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizResults = QuizResults;
