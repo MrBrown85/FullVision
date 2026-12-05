@@ -16,10 +16,19 @@ window.ClassResultsQuiz = (function () {
 
   /** How the students' counted tries answered one question, from the card's own grouping (QuizCardGroups): the
    * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most (the first
-   * named wins a tie; a Text question names none). An answer left out of the quiz counts for no one.
+   * named wins a tie; a Text question names none). An answer that does not count for a student, or any answer on a
+   * question Dropped for everyone, counts for no one. On a question given Full Points the answers are marked again
+   * without that, so the counts are what the students really answered.
    * @param {any} m @param {any} q */
   function _tally(m, q) {
     const lay = G.QuizCardGroups.layout(m, q);
+    if (q.for_everyone === 'full_points') {
+      lay.es.forEach(function (/** @type {any} */ x) {
+        if (x.r.result === 'out') return;
+        const tries = x.s.row.tries.filter((/** @type {any} */ t) => t.attempt_id === x.attempt);
+        x.r = G.QuizResults.markPlain(q, tries);
+      });
+    }
     const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
     lay.es.forEach(function (/** @type {any} */ x) {
       const r = /** @type {string} */ (x.r.result);
@@ -27,20 +36,19 @@ window.ClassResultsQuiz = (function () {
       n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
     if (q.kind === 'text') return { n: n, top: null };
-    /** @type {any[]} */
+    /** @type {{ text: string, count: number }[]} */
     const wrong = [];
     lay.rows.forEach(function (/** @type {any} */ r) {
       (r.other ? r.others : [r]).forEach(function (/** @type {any} */ o) {
-        const said = o.who.some(function (/** @type {any} */ x) {
-          return x.r.result !== 'right' && x.r.result !== 'out';
-        });
-        if (said && o.id !== 'none') wrong.push(o);
+        const live = o.who.filter((/** @type {any} */ x) => x.r.result !== 'out');
+        if (o.id !== 'none' && live.some((/** @type {any} */ x) => x.r.result !== 'right'))
+          wrong.push({ text: o.text, count: live.length });
       });
     });
     wrong.sort(function (x, y) {
-      return y.who.length - x.who.length;
+      return y.count - x.count;
     });
-    return { n: n, top: wrong.length ? { text: wrong[0].text, count: wrong[0].who.length } : null };
+    return { n: n, top: wrong[0] || null };
   }
 
   /**
@@ -60,7 +68,9 @@ window.ClassResultsQuiz = (function () {
         id: q.id,
         n: i + 1,
         prompt: String(q.prompt || ''),
-        tag: tag ? tag.code || tag.name : 'No Competency',
+        tag: tag ? tag.name : '',
+        dropped: q.for_everyone === 'dropped',
+        full: q.for_everyone === 'full_points',
         right: t.n.right,
         partly: t.n.partly,
         wrong: t.n.wrong,
@@ -88,12 +98,13 @@ window.ClassResultsQuiz = (function () {
 
   /** @param {any} r @param {string} top */
   function _say(r, top) {
+    if (r.dropped) return 'Question ' + r.n + ', ' + r.prompt + '. Dropped. Open this question';
     return (
       'Question ' +
       r.n +
       ', ' +
       r.prompt +
-      '. ' +
+      (r.full ? '. Full Points for everyone. ' : '. ') +
       r.right +
       ' Right, ' +
       r.partly +
@@ -143,21 +154,26 @@ window.ClassResultsQuiz = (function () {
       esc(r.prompt) +
       '">' +
       esc(r.prompt) +
-      '</span><span class="crq-tag">' +
-      esc(r.tag) +
-      '</span></span>' +
-      _bar(r) +
-      '<span class="crq-nums" aria-hidden="true">' +
-      _count('is-right', '✓', r.right, 'Right') +
-      _count('is-partly', '½', r.partly, 'Partly Right') +
-      _count('is-wrong', '✗', r.wrong, 'Not Right') +
-      (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
-      '</span><span class="crq-pct" aria-hidden="true">' +
-      (r.pct != null ? r.pct + '%' : '–') +
       '</span>' +
-      '<span class="crq-top" aria-hidden="true">' +
-      (top ? esc(top) : '') +
+      (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
+      (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
       '</span>' +
+      (r.dropped
+        ? '<span class="crq-off">Dropped</span>'
+        : _bar(r) +
+          '<span class="crq-nums" aria-hidden="true">' +
+          _count('is-right', '✓', r.right, 'Right') +
+          _count('is-partly', '½', r.partly, 'Partly Right') +
+          _count('is-wrong', '✗', r.wrong, 'Not Right') +
+          (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
+          '</span><span class="crq-pct" aria-hidden="true">' +
+          (r.pct != null ? r.pct + '%' : '–') +
+          '</span>' +
+          '<span class="crq-top" title="' +
+          esc(top) +
+          '" aria-hidden="true">' +
+          esc(top) +
+          '</span>') +
       '<svg class="crq-go" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" ' +
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"></path></svg>' +
       '</button></li>'
