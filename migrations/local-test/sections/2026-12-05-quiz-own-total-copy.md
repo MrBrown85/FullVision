@@ -13,3 +13,5 @@ Scenarios: `copy`, `returned` (the own total changed alone makes a draft; before
 Live read on 2026-12-05 (SELECT only): the four functions match `migrations/baseline/`; `score.out_of` exists; no score has an own total, so no copy changes.
 
 Result on 2026-12-05, PostgreSQL 17 (Postgres.app), on databases rebuilt from this branch's baseline (`--check`: both match): 89 of 89 ok (ICU en-US and C in one run). The baseline printed from a database with the file applied (`scripts/db-baseline.sql`, `--import`; `checks.txt` kept) is in this pull request. Never run against `gradebook-prod`.
+
+Since the repo's baseline (`migrations/baseline/`) now carries this file, a database rebuilt from it already has it. The harness then runs `quiz-own-total-copy-undo.sql` first (its `world` setup) to put the template back as live had it before the file, and checks that; no step by hand.

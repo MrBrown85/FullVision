@@ -371,9 +371,6 @@ var StudentQuizView = (function () {
     lines += said
       ? '<p class="sp-quiz-ra-yours">' + esc(mineWords + said) + '</p>'
       : '<p class="sp-quiz-ra-yours">' + esc('You didn’t answer this question.') + '</p>';
-    // Dropped for everyone and Doesn't Count for this student both read out: not in the total. Full Points reads right.
-    if (q.result === 'out')
-      lines += '<p class="sp-quiz-ra-key">' + esc('This question is not counted in your total.') + '</p>';
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right answer: ' + right) + '</p>';

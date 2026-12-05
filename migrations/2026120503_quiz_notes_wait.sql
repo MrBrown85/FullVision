@@ -1,4 +1,4 @@
--- Quiz notes wait for Return (2026-12-05). NOT APPLIED.
+-- Quiz notes wait for Return (2026-12-05). Applied to live Dec 5 2026.
 -- Slice G7 of the Quiz Answers Board build (docs/plans/quiz-board-build-plan.md). Colin, Dec 5 2026: "yes, comments
 -- wait for Return." Follows 2026120501_quiz_overrides.sql (G1) and DECISIONS, "A Note for the Report waits with its
 -- grade": in a class that holds grades until Return, a note shows to the student only as of the last return, as the

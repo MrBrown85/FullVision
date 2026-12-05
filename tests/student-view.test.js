@@ -1530,6 +1530,13 @@ describe('a student’s own total on a points piece', () => {
     const sent = sentWith('proficiency', copy({ value: 8, out_of: 9 }), copy({ value: 8 }));
     const r = quickOf(studentSide().view(sent));
     expect(r.text).toBe('8 / 9');
+    expect(r.was).toBe('8 / 10');
+  });
+
+  it("Updated falls back to the piece's own total, never today's: 6 / 10 to 8 / 9, and 8 / 10 to 8 / 9", () => {
+    seed('proficiency');
+    const sent = sentWith('proficiency', copy({ value: 8, out_of: 9 }), copy({ value: 6 }));
+    expect(quickOf(studentSide().view(sent)).was).toBe('6 / 10');
   });
 
   it('GradeState: the total is in a copy only when there is one, with a score, and a change of it alone is a change', () => {

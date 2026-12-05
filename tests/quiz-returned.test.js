@@ -308,7 +308,7 @@ describe('a question dropped, one that does not count for the student, and Full 
   it('a question out of the total says so, whether it was dropped for everyone or for this student', () => {
     const out = html('out');
     expect(out).toContain('Question 1 · Doesn’t Count');
-    expect(out).toContain('This question is not counted in your total.');
+    expect(out).not.toContain('not counted in your total');
   });
   it('Full Points reads as Right, full marks, and never says not counted', () => {
     const right = html('right');

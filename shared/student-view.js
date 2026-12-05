@@ -578,8 +578,8 @@ window.StudentView = (function () {
     var then = '';
     if (res.kind === 'complete' && v != null) then = v > 0 ? 'Complete' : 'Incomplete';
     else if (res.kind === 'points' && v != null && typeof formatPoints === 'function') {
-      const thenOutOf = (num(previous.out_of) || 0) > 0 ? formatPoints(previous.out_of * (res.factor || 1)) : res.outOf;
-      then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + thenOutOf;
+      const sawOf = num(previous.out_of) || row.max_points || 100; // never today's own total
+      then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + formatPoints(sawOf * (res.factor || 1));
     }
     if (then && res.text && then !== res.text) res.was = then;
   }

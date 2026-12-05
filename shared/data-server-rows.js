@@ -191,9 +191,8 @@ function _gradeReturnsLoaded(cid) {
   return !_writesEnabled() || _gradeReturnsLoadedFor[cid] === true;
 }
 
-/* One student's grade on one assessment, from their score entries and
-   ticks, in the parts of a copy (GradeState.copyOf tidies it). Points and
-   Complete/Incomplete work keeps one score however many entries carry it. */
+/* One student's grade on one assessment, from their score entries and ticks, in the parts of a copy
+   (GradeState.copyOf tidies it). Points and Complete/Incomplete work keeps one score; out_of is points only. */
 function _gradeOf(a, entries, checks) {
   /** @type {{ value: number | null, out_of?: number, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
   var grade = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
@@ -205,7 +204,7 @@ function _gradeOf(a, entries, checks) {
     var part = { value: level, modifier: level ? e.mod || 0 : 0, comment: e.critNote || null };
     if (points) {
       if (grade.value == null && e.score != null && e.score !== '') grade.value = Number(e.score);
-      if (grade.out_of == null && Number(e.outOf) > 0) grade.out_of = Number(e.outOf);
+      if (grade.out_of == null && Number(e.outOf) > 0 && a.scoreMode === 'points') grade.out_of = Number(e.outOf);
     } else if (isUnlinkedTag(e.tagId)) {
       grade.value = part.value;
       grade.modifier = part.modifier;

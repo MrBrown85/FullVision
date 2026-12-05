@@ -1,4 +1,4 @@
--- A student's own total in a returned grade's copy (2026-12-05). NOT APPLIED.
+-- A student's own total in a returned grade's copy (2026-12-05). Applied to live Dec 5 2026.
 -- Slice G7 of the Quiz Answers Board build (docs/plans/quiz-board-build-plan.md), second file, after 2026120502
 -- (G2, score.out_of) and 2026120503 (notes wait for Return). Colin, Dec 5: a student's score is out of their own
 -- total (8 / 9, never 8 / 10): docs/decisions/2026-12-05-quiz-grading-math.md.

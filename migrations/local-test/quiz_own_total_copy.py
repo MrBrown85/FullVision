@@ -70,6 +70,8 @@ def world(tag, with_file=False, template=None):
     w.pts = piece('Quiz', 'points'); w.prof = piece('Lab', 'proficiency')
     d.run("update course set student_page_enabled = true, return_grades = 'on_return' where id = :c", c=w.c)
     ok('(setup %s) the class holds grades until Return' % tag, d.one('select public._grade_return_holds(:e)', e=w.cece) is True)
+    if applied(d):  # migrations/baseline now carries this file: put the four functions back first, as the undo does
+        r = d.file(UNDO); ok('(setup %s) the baseline has this file: its undo runs first' % tag, r == 'ok', r)
     ok('(setup %s) the template is as live has it, not this file' % tag, not applied(d), md5(d, COPY))
     if with_file:
         r = d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
