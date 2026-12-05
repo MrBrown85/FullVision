@@ -1,0 +1,187 @@
+/**
+ * With Reduce Motion off, the app moves exactly as it did before Reduce Motion
+ * learned to fade (Colin, Dec 5 2026: reduced motion fades; everything else is
+ * untouched; docs/decisions/2026-12-05-reduce-motion-fades.md). The fingerprint
+ * in e2e/fixtures/reduce-motion-off.json was taken from the code before that
+ * change: every element's computed transition and animation on four teacher
+ * pages, the phone and the student page, and, for the surfaces that animate
+ * when opened (the New Assessment dialog, a toast, the student list, the Help
+ * panel, a phone tab and a student tab), each animation's timing and its look
+ * at five points along it. Any difference fails.
+ *
+ * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity.
+ */
+import { test, expect } from '@playwright/test';
+import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { resolve } from 'path';
+
+const FILE = resolve('e2e/fixtures/reduce-motion-off.json');
+test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block', reducedMotion: 'no-preference' });
+
+/* Every element's transition and animation, one line each. */
+const dumpStyles = () => {
+  const out = {};
+  const lab = el => {
+    const c = typeof el.className === 'string' ? el.className.trim().split(/\s+/).sort().join('.') : '';
+    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (c ? '.' + c : '');
+  };
+  const add = (el, pseudo) => {
+    const s = getComputedStyle(el, pseudo || null);
+    const t = [s.transitionProperty, s.transitionDuration, s.transitionDelay, s.transitionTimingFunction].join(' | ');
+    const a = [
+      s.animationName,
+      s.animationDuration,
+      s.animationDelay,
+      s.animationTimingFunction,
+      s.animationFillMode,
+    ].join(' | ');
+    if (t === 'all | 0s | 0s | ease' && a.startsWith('none | 0s')) return;
+    out[lab(el) + (pseudo || '')] = 'T ' + t + ' A ' + a;
+  };
+  document.querySelectorAll('body, body *').forEach(el => {
+    add(el);
+    add(el, '::before');
+    add(el, '::after');
+  });
+  return out;
+};
+
+/* Each running animation: its target, timing and its look at 0, 25, 50, 75 and 99%. */
+const sampleAnimations = () => {
+  const lab = el =>
+    el.tagName.toLowerCase() +
+    (el.id ? '#' + el.id : '') +
+    '.' +
+    String(el.className).trim().split(/\s+/).sort().join('.');
+  const props = [
+    'opacity',
+    'transform',
+    'width',
+    'marginRight',
+    'marginLeft',
+    'height',
+    'top',
+    'left',
+    'backgroundColor',
+    'boxShadow',
+  ];
+  return document
+    .getAnimations()
+    .filter(a => a.effect && a.effect.target)
+    .map(a => {
+      a.pause();
+      const tm = a.effect.getComputedTiming();
+      const el = a.effect.target;
+      const d = Number(tm.duration) || 0;
+      const looks = [0, 0.25, 0.5, 0.75, 0.99].map(f => {
+        a.currentTime = (tm.delay || 0) + d * f;
+        const s = getComputedStyle(el);
+        return props.map(p => s[p]).join(',');
+      });
+      return {
+        target: lab(el),
+        name: a.animationName || a.transitionProperty || '',
+        type: a.constructor.name,
+        duration: d,
+        delay: tm.delay,
+        easing: tm.easing,
+        looks,
+      };
+    })
+    .sort((x, y) => JSON.stringify(x).localeCompare(JSON.stringify(y)));
+};
+
+async function teacherDemo(page, route) {
+  await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  await page.goto('/login.html?demo=1');
+  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
+  await page.locator('.page-main').waitFor();
+  await page.waitForTimeout(1500);
+}
+
+async function opened(page, open) {
+  await open();
+  await page.waitForTimeout(40);
+  return page.evaluate(sampleAnimations);
+}
+
+const got = {};
+const record = (k, v) => {
+  got[k] = v;
+};
+
+test.describe('Reduce Motion off: the same as before', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  for (const route of ['/dashboard', '/assignments', '/gradebook', '/observations']) {
+    test(`teacher ${route}: every transition and animation`, async ({ page }) => {
+      await teacherDemo(page, route);
+      record('styles ' + route, await page.evaluate(dumpStyles));
+    });
+  }
+
+  test('teacher: dialog, toast, panels', async ({ page }) => {
+    await teacherDemo(page, '/assignments');
+    record(
+      'dialog',
+      await opened(page, () =>
+        page
+          .getByRole('button', { name: /^(\+ )?New Assessment$/ })
+          .first()
+          .click(),
+      ),
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    record(
+      'toast',
+      await opened(page, () => page.evaluate(() => window.showUndoToast && window.showUndoToast('Moved', () => {}))),
+    );
+    await page.waitForTimeout(300);
+    record('sidebar', await opened(page, () => page.click('[data-action="toggleSidebar"]')));
+    await page.waitForTimeout(600);
+    record('help', await opened(page, () => page.click('[data-action="toggleHelp"]')));
+    await page.waitForTimeout(600);
+    record('styles after panels', await page.evaluate(dumpStyles));
+  });
+
+  test('phone: styles and a tab', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/login.html');
+    await page.locator('#demo-mode-btn').click();
+    await page.waitForURL(/teacher-mobile\//);
+    await page.waitForTimeout(1500);
+    record('phone styles', await page.evaluate(dumpStyles));
+    const tabs = page.locator('.m-tab-bar [data-tab], .m-tabbar [data-tab], nav [data-tab]');
+    if ((await tabs.count()) > 1) record('phone tab', await opened(page, () => tabs.nth(1).click()));
+  });
+
+  test('student page: styles and a tab', async ({ page }) => {
+    await page.goto('/s/#demo-card-send');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Student Number').fill('1234567');
+    await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+    const tab = id =>
+      page
+        .locator('.sp-tab[data-tab="' + id + '"]')
+        .locator('visible=true')
+        .first();
+    await tab('assignments').click();
+    await page.locator('.sp-deck .sp-piece').first().waitFor();
+    await page.waitForTimeout(1200);
+    record('student styles', await page.evaluate(dumpStyles));
+    record('student tab', await opened(page, () => tab('learning').click()));
+  });
+
+  test('matches the fingerprint taken before the change', async () => {
+    if (process.env.FV_WRITE_FP) {
+      writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n');
+      return;
+    }
+    expect(existsSync(FILE)).toBe(true);
+    const want = JSON.parse(readFileSync(FILE, 'utf8'));
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+    for (const k of Object.keys(want)) expect(got[k], k).toEqual(want[k]);
+  });
+});
