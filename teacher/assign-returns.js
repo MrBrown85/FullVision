@@ -437,9 +437,9 @@
     else _refreshReturns();
   }
 
-  /* A Return that returns more than the one grade on screen, or names nobody, asks first (Colin, 2026-11-10):
+  /** A Return that returns more than the one grade on screen, or names nobody, asks first (Colin, 2026-11-10):
      "Return 3 Grades Now?", who is waiting and `more`, Return 3 Graded and Cancel. Cancel returns nothing and
-     gives `button` the focus back. */
+     gives `button` the focus back. @param {string} [more] */
   function _askReturn(cid, waiting, button, then, more) {
     var n = waiting.length;
     // The dialog gives the focus back to what had it when it opened. Safari

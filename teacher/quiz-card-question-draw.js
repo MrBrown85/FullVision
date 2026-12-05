@@ -122,9 +122,8 @@ window.QuizCardQuestionDraw = (function () {
     const open = !!z.open[q.id + '|' + r.id];
     const total = z.total || 1;
     const sids = r.who.map((/** @type {any} */ x) => x.s.sid).join(' ');
-    const cls = r.out
-      ? ''
-      : { waiting: ' is-wait', right: ' is-right', partly: ' is-partly', wrong: '' }[G.quizResult(r.e, max)];
+    const res = G.quizResult(r.e, max);
+    const cls = r.out || res === 'wrong' ? '' : res === 'waiting' ? ' is-wait' : ' is-' + res;
     const fixed = r.fixed ? (q.for_everyone === 'full_points' ? pts(max) + ' / ' + pts(max) : 'Dropped') : '';
     const control =
       r.other || r.fixed

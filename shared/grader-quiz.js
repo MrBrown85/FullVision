@@ -91,7 +91,7 @@ window.GraderQuiz = (function () {
     const names = w
       ? GradeState.draftNames(
           cid,
-          GradeState.draftsIn(cid, aid, sids).filter(sid => w.assessing[sid]),
+          GradeState.draftsIn(cid, aid, sids).filter((/** @type {string} */ sid) => w.assessing[sid]),
         )
       : [];
     if (!names.length) return '';
