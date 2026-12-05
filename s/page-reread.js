@@ -39,7 +39,7 @@
 
   // Typing in a box: a redraw would take the caret away.
   function typing() {
-    const el = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.activeElement) : null;
+    const el = /** @type {HTMLElement | null} */ (document.activeElement);
     return !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
   }
 
@@ -50,7 +50,7 @@
   /* Asked again if the student is on Assignments or My Learning and what is there is old. */
   function look() {
     if (!onPage() || asking || typing()) return;
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (document.visibilityState === 'hidden') return;
     if (S.page === readPage && Date.now() - at < api.FRESH_MS) return;
     if (!SP || typeof SP.askClass !== 'function') return;
     const state = S;
@@ -103,7 +103,7 @@
 
   /* The focused button found again in the new drawing, by its id, or its act and the attribute that names it. */
   function focusOf() {
-    const el = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.activeElement) : null;
+    const el = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!el || el === document.body || !el.closest('#app')) return '';
     if (el.id) return '#' + CSS.escape(el.id);
     const act = el.getAttribute('data-act');
@@ -125,15 +125,11 @@
     if (S.tab === 'questionnaires' && R && Date.now() - R.formsAt() >= api.FRESH_MS) R.forms();
   }
 
-  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') look();
-    });
-  }
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    // A Chromebook's window clicked back into, which can leave the tab visible the whole time.
-    window.addEventListener('focus', look);
-  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') look();
+  });
+  // A Chromebook's window clicked back into, which can leave the tab visible the whole time.
+  window.addEventListener('focus', look);
 
   if (SP && SP.addScreens) {
     SP.addScreens({
