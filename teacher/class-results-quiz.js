@@ -22,7 +22,7 @@ window.ClassResultsQuiz = (function () {
     const lay = G.QuizCardGroups.layout(m, q);
     const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
     lay.es.forEach(function (/** @type {any} */ x) {
-      const r = x.r.result;
+      const r = /** @type {string} */ (x.r.result);
       if (r === 'out') return;
       n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
