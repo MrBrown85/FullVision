@@ -56,6 +56,8 @@ function seedWith(config, extra) {
     });
     // The page's mount clears localStorage: the switch is set after it.
     if (SWITCH_ON) localStorage.setItem('fv-build-quizzes', '1');
+    // Today's Quiz card, which a device can still choose (the redrawn one is tests/quiz-creator.test.js's).
+    localStorage.setItem('fv-build-quizCreator2', '0');
   };
 }
 let SWITCH_ON = false;

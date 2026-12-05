@@ -53,7 +53,8 @@ function seed() {
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   // The page's mount clears localStorage: the switches are set after it.
-  FLAGS.forEach(f => localStorage.setItem('fv-build-' + f, '1'));
+  // '!name': the switch turned off on this device.
+  FLAGS.forEach(f => localStorage.setItem('fv-build-' + f.replace('!', ''), f[0] === '!' ? '0' : '1'));
 }
 
 const settled = () => new Promise(r => setTimeout(r, 10));
@@ -538,8 +539,8 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(Array.from(row.querySelectorAll('.qz-ev-num')).map(n => n.textContent)).toEqual(['1', '1']);
   });
 
-  it('with the switch off the card is today’s', async () => {
-    FLAGS = ['quizzes'];
+  it('with the switch off on the device the card is today’s', async () => {
+    FLAGS = ['quizzes', '!quizCreator2'];
     await newQuiz();
     expect(mount().querySelector('.quiz-card')).not.toBeNull();
     expect(mount().querySelector('.qz')).toBeNull();
