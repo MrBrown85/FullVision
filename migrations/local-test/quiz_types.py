@@ -12,23 +12,28 @@ The database named by PGDATABASE is only a template: every scenario runs on its 
 Never against gradebook-prod: a throwaway PostgreSQL 17 only.
 
   kinds     save_quiz takes each new kind with its body and rules, and a passage; list_quiz gives them back and a save
-            of what it gives back changes nothing; each wrong shape is refused with its question's number; a passage
+            of what it gives back changes nothing; each wrong shape is refused with its question's number (answers by
+            position, an id used twice, an Ordering key saved reversed); a picture's id is kept on every kind; a passage
             left out goes, and a question that had answers keeps its row with no passage.
-  locked    once answered, a blank, an item to match or a choice cannot be added or removed.
+  locked    once answered, a blank, an item to match or a choice cannot be added, removed or given a new id; blanks
+            and items may move, and each answer still names its own.
   student   the student's quiz carries body and passage and never the key or its rules; a passage's questions stay
             together and in order when shuffled; matches and ordering items are shuffled even with Shuffle Choices off,
-            and an ordering never starts in the right order; each new answer shape saves, and each wrong one is
-            bad_answer; a short answer is 200 characters at most; a new answer clears given_level.
+            and never start in the teacher's order; a matching and an ordering question added after a try started show
+            the same choices each time, never in the teacher's order, mixed by each try's seed; each new answer shape
+            saves, and each wrong one is bad_answer; text on a number only with a unit or Fractions; a short answer is
+            200 characters at most; a new answer clears given_level.
   marking   mark_quiz_answer takes a short answer and a number and still refuses a choice; level_quiz_answer gives and
             clears a level on a text answer assessed by level only, refuses the rest, replays its key, and is a
-            teacher's only; list_quiz_tries carries given_level; set_quiz_accepted takes a short answer.
+            teacher's only; list_quiz_tries carries given_level; set_quiz_accepted takes a short answer, blanks, a
+            matching, an order and a number typed as text, trimmed, and refuses a wrong shape and Text.
   result    a returned view carries body, passage and the accepted answers, and no reply at any stage carries rules.
   released  what the app in teachers' browsers sends still works the same: a save of the four first kinds (list_quiz
             gives the same, with the new fields null), the student's answers to them, Text points.
   apply     the fingerprint check returns no rows; the pre-check only count rows; each guard stops with the catalog
             unchanged; only what the header names changes; no row changes; a second run changes nothing; the
             post-check; plain ASCII, no backslash, size.
-  undo      PART 0 puts every function back at live's md5 and drops level_quiz_answer, keeping every row; PART 1 alone
+  undo      PART 0 puts every function back at live's md5 and drops the two new ones, keeping every row; PART 1 alone
             stops until PART 0 has run; the full removal refuses while a new type is kept, then leaves the catalog and
             every row as before; a second run; the file applies again after it.
   collations On ICU en-US and on C: pre-check, apply, second run, post-check, a passage kept together, undo, apply
