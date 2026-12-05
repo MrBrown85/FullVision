@@ -103,15 +103,15 @@ var QuizResults = (function () {
    * its questions and competencies, and each student with their tries,
    * suggestions and what the gradebook holds. null when the quiz or its
    * tries are not read yet.
-   * @param {string} cid @param {string} aid @param {Record<string, any>} [changes]
+   * @param {string} cid @param {string} aid @param {Record<string, any>} [changes] @param {any[]} [swap] questions in their place
    */
-  function model(cid, aid, changes) {
+  function model(cid, aid, changes, swap) {
     var a = _piece(cid, aid);
     var quiz = !!G.QuizData ? G.QuizData.get(cid, aid) : null;
     var tries = !!G.QuizTries ? G.QuizTries.get(cid, aid) : null;
     if (!a || !quiz || !quiz.quiz || !tries) return null;
     var points = isPointsScored(a);
-    var questions = quiz.questions || [];
+    var questions = swap || quiz.questions || [];
     var tagIds = (points ? a.tagIds || [] : scoreTagIds(a, cid)).filter(function (/** @type {string} */ id) {
       return !isUnlinkedTag(id);
     });

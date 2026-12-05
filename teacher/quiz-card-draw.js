@@ -27,6 +27,15 @@ var QuizCardDraw = (function () {
     return (v < 0 ? '-' : '') + text.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   }
   var NUM_RE = /^-?(\d+(\.\d+)?|\.\d+)$/;
+  /* The right answer's range as typed (trimmed), low and high in the teacher's figures, or null: no number yet. */
+  /** @param {string} a @param {string} w @returns {string[] | null} */
+  function range(a, w) {
+    if (!NUM_RE.test(a) || (w && !/^(\d+(\.\d+)?|\.\d+)$/.test(w))) return null;
+    const dp = Math.max((a.split('.')[1] || '').length, (w.split('.')[1] || '').length);
+    const n = _scaled(a, dp);
+    const t = w ? _scaled(w, dp) : 0;
+    return [_unscaled(n - t, dp), _unscaled(n + t, dp)];
+  }
 
   /** @param {any} api */
   function make(api) {
@@ -182,26 +191,14 @@ var QuizCardDraw = (function () {
       );
     }
 
-    /** @param {string} s */
-    function _places(s) {
-      var m = /\.(\d+)$/.exec(String(s).trim());
-      return m ? m[1].length : 0;
-    }
-
     // html-safe: the typed numbers are esc'd; the range line is built from them
     /** @param {any} q */
     function _numberEditor(q) {
       var a = String(q.answer).trim();
       var w = String(q.within).trim();
-      var line = '';
-      if (NUM_RE.test(a) && (!w || /^(\d+(\.\d+)?|\.\d+)$/.test(w))) {
-        var dp = Math.max(_places(a), _places(w));
-        var n = _scaled(a, dp);
-        var t = w ? _scaled(w, dp) : 0;
-        line = t
-          ? 'Any answer from ' + _unscaled(n - t, dp) + ' to ' + _unscaled(n + t, dp) + ' is right.'
-          : 'Only ' + _unscaled(n, dp) + ' is right.';
-      }
+      var r = range(a, w);
+      var line = !r ? '' : r[0] !== r[1] ? 'Any answer from ' + r[0] + ' to ' + r[1] + ' is right.' : '';
+      if (r && r[0] === r[1]) line = 'Only ' + r[0] + ' is right.';
       return (
         '<div class="quiz-number">' +
         '<label class="quiz-field"><span class="af-label">Right Answer</span>' +
@@ -687,6 +684,9 @@ var QuizCardDraw = (function () {
       evidenceHtml: function () {
         return withState(_evidenceHtml);
       },
+      settingsHtml: function () {
+        return withState(_settingsHtml);
+      },
       /** @param {any} q */
       numberEditor: function (q) {
         return withState(function () {
@@ -696,6 +696,6 @@ var QuizCardDraw = (function () {
     };
   }
 
-  return { make: make };
+  return { make: make, range: range, plural: _plural };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizCardDraw = QuizCardDraw;
