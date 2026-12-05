@@ -1,8 +1,8 @@
 # Quiz Answers Board build plan (2026-12-05)
 
-**Status (Dec 5, 2026).** Planned. Nothing built. Colin's ten calls are `docs/decisions/2026-12-05-quiz-board-calls.md`.
+**Status (Dec 5, 2026).** Building. G1, G2, G6, G9, C1 and C2 merged; G3–G5 and G7 in pull requests. Colin's ten calls are `docs/decisions/2026-12-05-quiz-board-calls.md`; blocks are not linked (`docs/decisions/2026-12-05-quiz-no-linked-blocks.md`).
 
-**What it is.** The Quiz Answers Board (https://claude.ai/artifact/8oKeRDFRQpzNBCXm2Bgvth) built in the app, apart from the paper copy and scanning. Grading moves into the quiz's own card with By Student / By Question / By Competency, every override on the board, the redrawn Quiz Creator, eight new question types, then blocks, late writers and corrections. It builds on the released quizzes (`docs/plans/quizzes-plan.md`, DECISIONS "Quizzes").
+**What it is.** The Quiz Answers Board (https://claude.ai/artifact/8oKeRDFRQpzNBCXm2Bgvth) built in the app, apart from the paper copy and scanning. Grading moves into the quiz's own card with By Student / By Question / By Competency, every override on the board, the redrawn Quiz Creator, eight new question types, then late writers and corrections. It builds on the released quizzes (`docs/plans/quizzes-plan.md`, DECISIONS "Quizzes").
 
 **The board is the brief.** Its source files are in `/Users/brown_colin/FullVision/.claude/quiz-board-src/project/` (gitignored, on Colin's Mac): one `*.dc.html` per artboard with the drawn markup, its CSS and its working logic, and `canvas.json` for the rows. Every builder's brief names the artboards it builds and is written from them as they stand that day, not from this plan's summary. Serve them with `python3 -m http.server 8394` inside that folder. Sample names on the boards are made up; Demo Mode keeps its own sample class.
 
@@ -33,6 +33,7 @@ Artboards: Inbox, Overrides, Letter, Math10, French9, Careers8 (the "Also in Blo
 - **G5 By Competency, Confirm and Update and Return.** Confirm asks with the count and offers Undo; Update N Levels and Use It after a confirmed grade's suggestion changes; Update and Return N lists each move; Changed Since Returned and re-return; the card line's "· N Changed" filters By Student; Record an Observation for These N.
 - **G6 To Grade and the Inbox.** A quiz counts in To Grade and the app icon while any answer waits (call 2; `GraderWork.workOn` in `shared/grader.js`). The Inbox's quiz stack ("N to Assess") opens the card.
 - **G7 The student page.** For the Student comments under each answer on a returned quiz (`s/quiz-view.js`), the overridden results, and the same in the teacher's Preview as a Student.
+- **G9 Results by Question on Class Results.** A quiz's Class Results panel lists each question with Right / Partly Right / Not Right counts, % right and the most common wrong answer, like Schoology's Item Analysis (Colin, Dec 5). Read only; no migration.
 - **G8 Turn it on.** `quizCard` on, help article, status.
 
 Order: G1 → G2 → G3 → G4 → G5 → G8. G6 runs beside them from the start (it reads only what quizzes record today). G7 runs beside G3–G5 once G2 has merged. G3–G5 are one builder, one area (`teacher/quiz-card-*.js`), one pull request at a time.
@@ -42,7 +43,7 @@ Order: G1 → G2 → G3 → G4 → G5 → G8. G6 runs beside them from the start
 Artboard: Creator2. No migration.
 
 - **C1 Questions and the editor.** Numbered rows with competency and points, one open editor (type menu, Type and Choices Locked once answered, Single Answer / Multiple Answers, right marks, Explanation, Competency menu, Points stepper, Done), Add a Question bar, the key-change Undo bar naming how many scores change, removing an answered question asks, Remove Quiz hides once answered, Preview as a Student. Wording as drawn (call 8). The live form's tests ported, never deleted.
-- **C2 The right column and settings.** Evidence by Competency table (Needs N More under 3), the Quiz Settings rows (Shown on Return as switches mapped onto today's `shows` and `add_total`, After Due Date, Tries, Counts). Hold for Other Classes and Corrections rows arrive with Stage 3. Under 1080 px of card width the column moves below. Turns `quizCreator2` on.
+- **C2 The right column and settings.** Evidence by Competency table (Needs N More under 3), the Quiz Settings rows (Shown on Return as switches mapped onto today's `shows` and `add_total`, After Due Date, Tries, Counts). The Corrections row arrives with Stage 3. Under 1080 px of card width the column moves below. Turns `quizCreator2` on.
 
 C1 → C2, one builder. Stage 2 runs beside Stage 1 from the start: its files (`teacher/quiz-builder.js`, `teacher/quiz-card-draw.js`, `teacher/quiz.css`) are not Stage 1's. It merges in order behind no Stage 1 slice.
 
@@ -61,11 +62,10 @@ Artboards: Types, Types2. Each slice is one type end to end: its migration, `cal
 
 Turns `quizTypes` on after T8, or earlier per type if Colin asks.
 
-## Stage 3: Blocks, Late Writers and Corrections
+## Stage 3: Late Writers and Corrections
 
-Artboards: Hold, Corrections, PhoneHeld, PhoneFix, PhoneChanged, and the Stage 3 rows of Creator2. Asked before it starts: how blocks are linked to one quiz.
+Artboards: Corrections, PhoneHeld, PhoneFix, PhoneChanged, and the Corrections rows of Creator2. Hold for Other Classes is not built: each class's quiz stands alone, as in Teams (`docs/decisions/2026-12-05-quiz-no-linked-blocks.md`).
 
-- **H1 Hold for Other Classes** (answers wait until every linked block has written it; the chip; the "Also in Block B / Block D" checklists on Drop, Full Points and Count As Right).
 - **H2 Writes Later** (a date per student; their answers count when they write).
 - **H3 Corrections** (Corrections switch, Points Back None / Half / All, default Half (call 6); right answers hidden until fixes are sent (call 7); the student's Fix Your Answers with What Went Wrong and Send Fixes; Half Back / Fix Not Right in the card; Update and Return).
 
