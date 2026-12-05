@@ -746,7 +746,7 @@
         ? { value: active.value, a: active.selectionStart, b: active.selectionEnd }
         : null;
     var before = {};
-    if (opts.glide && !_reducedMotion())
+    if (opts.glide)
       s.overlay.querySelectorAll('.aws-tile[data-no]').forEach(function (el) {
         before[el.getAttribute('data-no')] = el.getBoundingClientRect();
       });
@@ -790,6 +790,7 @@
 
   // FLIP: a page that moved to another piece starts where it was and glides.
   function _glide(s, before) {
+    const calm = _reducedMotion(); // Reduce Motion: a page that moved fades up where it is
     Object.keys(before).forEach(function (no) {
       var el = s.overlay.querySelector('.aws-tile[data-no="' + no + '"]');
       if (!el || !el.animate) return;
@@ -797,6 +798,7 @@
       var dx = before[no].left - now.left;
       var dy = before[no].top - now.top;
       if ((!dx && !dy) || Math.abs(dy) > 900) return;
+      if (calm) return void (window.MotionSafety && window.MotionSafety.fade(el));
       el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], {
         duration: GLIDE_MS,
         easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',

@@ -251,12 +251,6 @@
   border-color: var(--border-2);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dash-inbox {
-    transition: none;
-  }
-}
-
 /* Under 600 px the tiles stack and the header (title, switch, link, button)
    wraps to a second line rather than run past the tile. */
 @media (max-width: 600px) {

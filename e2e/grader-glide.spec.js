@@ -102,7 +102,7 @@ test('with Reduce Motion on, a zoom lands at once and the point at the centre ho
   const before = await sheet.evaluate(el => parseFloat(el.style.width));
   await dialog.locator('[data-grader="work-zoom"][data-step="1"]').click();
   await expect(scroll).not.toHaveClass(/zoom-glide/);
-  // On screen at once, though the app's Reduce Motion rule leaves every property a 0.01 ms transition.
+  // On screen at once: a zoom changes a size, and with Reduce Motion it does not glide.
   const now = await sheet.evaluate(el => [parseFloat(el.style.width), el.getBoundingClientRect().width]);
   expect(Math.abs(now[0] - before * 1.25)).toBeLessThan(2);
   expect(Math.abs(now[1] - now[0])).toBeLessThan(2);

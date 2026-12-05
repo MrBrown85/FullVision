@@ -463,7 +463,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cm-pts-scroll,
   .cm-pts-ruler.is-gliding .cm-pts-marker,
   .cm-pts-ruler.is-gliding .cm-pts-edge,
   .cm-pts-ruler.is-gliding .cm-pts-band,

@@ -1096,7 +1096,8 @@
   }
 
   /* Each row of a ranking glides from where it was to its new place
-     (about 200 ms); nothing fades. Read before the page is drawn again. */
+     (about 200 ms); nothing fades. With Reduce Motion the rows that moved fade
+     up in their new places instead. Read before the page is drawn again. */
   function rankTops(q) {
     var out = {};
     var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
@@ -1113,7 +1114,7 @@
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
-    if (still || !list) return;
+    if (!list) return;
     var moved = [];
     list.querySelectorAll('li[data-rank]').forEach(function (/** @type {HTMLElement} */ li) {
       var was = before[/** @type {string} */ (li.getAttribute('data-rank'))];
@@ -1124,6 +1125,7 @@
       var scale = li.offsetHeight > 0 && now.height > 0 ? now.height / li.offsetHeight : 1;
       var dy = (was - now.top) / scale;
       if (!dy) return;
+      if (still) return void (window.MotionSafety && window.MotionSafety.fade(li));
       li.style.transition = 'none';
       li.style.transform = 'translateY(' + dy + 'px)';
       moved.push(li);

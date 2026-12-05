@@ -179,12 +179,16 @@
   --duration-fast: 0.25s;
   --duration-normal: 0.35s;
   /* Motion (one set for every screen; see "Motion" below). Nothing moves
-     under reduced motion, on a page draw, or in print. */
+     under Reduce Motion (it fades), on a page draw, or in print. */
   --motion-fast: 150ms;
   --motion-base: 220ms;
   --motion-panel: 240ms;
   --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* How far things move: 1, and 0 under Reduce Motion (below). A slide's distance, a pop's scale and a
+     glide's length are multiplied by it, so with it at 0 the opacity half of the same animation is all
+     that is left: a fade. */
+  --move: 1;
 
   /* ── Letter Spacing ──────────────────────────────────────── */
   --tracking-tight: -0.01em;
@@ -797,6 +801,17 @@ body.offline-active #app-dock {
 @media (prefers-reduced-motion: no-preference) {
   .cr-panel.help-sliding.help-out {
     margin-right: calc(-1 * min(680px, 100vw));
+  }
+}
+/* Reduce Motion: the panel is in its place from the first frame and fades in or out (ui.js, _helpSlide). */
+@media (prefers-reduced-motion: reduce) {
+  .help-panel.help-out,
+  .cr-panel.help-out {
+    opacity: 0;
+  }
+  .help-panel.help-sliding,
+  .cr-panel.help-sliding {
+    transition: opacity var(--motion-fast) var(--motion-ease);
   }
 }
 @media print {
@@ -2201,6 +2216,23 @@ body.offline-active #app-dock {
     display: flex;
   }
 }
+/* Reduce Motion: the column keeps its width and the list fades in or out; the page beside it takes or gives
+   up the room when the fade is over (ui.js, _slideSidebar). */
+@media (prefers-reduced-motion: reduce) {
+  .page-layout.sidebar-hidden #sidebar-mount {
+    opacity: 0;
+  }
+  .page-layout.sidebar-sliding #sidebar-mount {
+    display: flex;
+    justify-content: flex-end;
+    width: var(--sidebar-w);
+    overflow: hidden;
+    transition: opacity var(--motion-fast) var(--motion-ease);
+  }
+  .page-layout.sidebar-sliding #sidebar-mount #gb-sidebar {
+    display: flex;
+  }
+}
 @media print {
   .page-layout.sidebar-sliding #sidebar-mount {
     transition: none;
@@ -3160,7 +3192,7 @@ body.offline-active #app-dock {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(12px) scale(0.96);
+    transform: translateX(-50%) translateY(calc(12px * var(--move, 1))) scale(calc(1 - 0.04 * var(--move, 1)));
   }
   to {
     opacity: 1;
@@ -3429,7 +3461,7 @@ body.offline-active #app-dock {
 @keyframes slide-up {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.96);
+    transform: translateY(calc(12px * var(--move, 1))) scale(calc(1 - 0.04 * var(--move, 1)));
   }
   to {
     opacity: 1;
@@ -3903,21 +3935,25 @@ html.fv-windows {
   }
 }
 
-/* ── Accessibility — reduced motion ────────────────────────── */
+/* ── Accessibility — Reduce Motion ─────────────────────────
+   Reduce Motion takes away movement, not animation (WCAG 2.3.3; docs/design.md, "Motion"). Anything that
+   would slide, zoom, glide or spring fades instead, over the same time; opacity, colour, shadow and hover
+   transitions run as always. --move is the dial: 0 here, so every distance, scale and glide length that
+   multiplies by it is nothing, and what is left of the animation is its fade. Windows turns "Animation
+   effects" off by policy and over Remote Desktop, so a browser often reports Reduce Motion to a teacher who
+   never asked for it: switching all animation off made the app look broken there. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  :root {
+    --move: 0;
+  }
+  * {
     scroll-behavior: auto !important;
   }
 }
 
 /* ── Motion ────────────────────────────────────────────────────
-   Quick, ease-out, no bounce. Screen only and never under reduced motion, so
-   print and the reduced-motion rule above are untouched. Each effect plays
+   Quick, ease-out, no bounce. Screen only, so print is untouched; under Reduce
+   Motion each one fades instead of moving (the rule above). Each effect plays
    when something is shown (a menu opens, a dialog appears), never on a
    keystroke and never on numbers or grades. */
 @keyframes fv-fade-in {
@@ -3933,19 +3969,18 @@ html.fv-windows {
 @keyframes fv-pop-in {
   from {
     opacity: 0;
-    scale: 0.98;
+    scale: calc(1 - 0.02 * var(--move, 1));
   }
 }
 @keyframes fv-menu-in {
   from {
     opacity: 0;
-    translate: 0 -4px;
+    translate: 0 calc(-4px * var(--move, 1));
   }
 }
-@media screen and (prefers-reduced-motion: no-preference) {
-  :root {
-    interpolate-size: allow-keywords;
-  }
+/* Under Reduce Motion the dialog and the menu still fade in: --move (above) takes the settle and the drop out of
+   their keyframes. */
+@media screen {
   /* Dialogs: the backdrop fades, the dialog settles in from 98%. */
   .modal-overlay.open,
   .pp-overlay,
@@ -3976,6 +4011,20 @@ html.fv-windows {
   .grader-setto-menu {
     animation: fv-menu-in var(--motion-fast) var(--motion-ease);
   }
+  /* Class picker: gone while the list slides, then fades in. */
+  .page-layout.sidebar-sliding .assess-course-select,
+  .page-layout.sidebar-sliding .dash-course-select {
+    display: none;
+  }
+  .page-layout.sidebar-settled .assess-course-select,
+  .page-layout.sidebar-settled .dash-course-select {
+    animation: fv-fade-in var(--motion-base) var(--motion-ease);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
   /* Sections that open and close (details): the height runs. */
   details.gl-rest::details-content,
   details.lp-calib-more::details-content {
@@ -4000,15 +4049,6 @@ html.fv-windows {
     transition:
       background var(--duration-micro),
       transform var(--motion-fast) var(--motion-ease);
-  }
-  /* Class picker: gone while the list slides, then fades in. */
-  .page-layout.sidebar-sliding .assess-course-select,
-  .page-layout.sidebar-sliding .dash-course-select {
-    display: none;
-  }
-  .page-layout.sidebar-settled .assess-course-select,
-  .page-layout.sidebar-settled .dash-course-select {
-    animation: fv-fade-in var(--motion-base) var(--motion-ease);
   }
 }
 

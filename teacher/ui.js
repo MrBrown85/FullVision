@@ -751,12 +751,17 @@ function _helpPanelHTML() {
    The student list and the Help panel slide when the teacher presses their
    button, and the page beside them follows their edge frame by frame, in
    the same motion (styles.css, "Panel motion"). Nothing slides on a page
-   draw, under reduced motion, or in print. */
+   draw or in print. Under Reduce Motion the panel fades in or out in place
+   instead, so what settles is its opacity, not its margin or width. */
 const PANEL_SLIDE_MS = 240;
 function _panelMotionOK() {
   if (!window.matchMedia) return false;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   return !window.matchMedia('print').matches;
+}
+/** The property a slide ends on: the one the CSS moves, or opacity when it fades.
+ * @param {string} moving */
+function _panelProp(moving) {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'opacity' : moving;
 }
 // Runs done() once el's transition of prop settles, or after a fallback so
 // it never sticks.
@@ -789,7 +794,7 @@ function _helpSlide(layout, panel, open, then) {
   panel.classList.add('help-sliding');
   layout.classList.add('help-sliding');
   void panel.offsetWidth;
-  _panelOnSettled(panel, 'margin-right', function () {
+  _panelOnSettled(panel, _panelProp('margin-right'), function () {
     panel.classList.remove('help-sliding');
     layout.classList.remove('help-sliding');
     if (then) then();
@@ -2329,7 +2334,7 @@ function _slideSidebar() {
   }
   layout.classList.add('sidebar-sliding'); // draws the list even while hidden
   void mount.offsetWidth;
-  _panelOnSettled(mount, 'width', () => {
+  _panelOnSettled(mount, _panelProp('width'), () => {
     layout.classList.remove('sidebar-sliding');
     // The toolbar's own class picker takes the list's place: it fades in
     // now, not while the list is still sliding out.

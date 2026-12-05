@@ -321,12 +321,6 @@
   font-size: 15px;
   font-weight: 600;
 }
-@media (prefers-reduced-motion: reduce) {
-  .af-peek-btn {
-    transition: none;
-  }
-}
-
 /* Students make their own groups: switch rows beside Individual, Pair, Group. */
 .af-students-controls:has(.af-own) {
   align-items: start;

@@ -497,9 +497,3 @@
   font-size: 13px;
   color: var(--sp-text-2, #636366);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-quiz-bar i {
-    transition: none;
-  }
-}

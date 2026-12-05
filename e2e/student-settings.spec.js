@@ -202,12 +202,22 @@ for (const size of [
 test.describe('Settings with reduced motion', () => {
   test.use({ ...PHONE_390, reducedMotion: 'reduce' });
 
-  test('the sheet is simply there, with no slide', async ({ page }) => {
+  test('the sheet fades in where it is, with no slide', async ({ page }) => {
     await serve(page, twoClasses());
     await signIn(page);
     await page.getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-    expect(await page.locator('.sp-set').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+    // A fade (150 ms) whose keyframes hold opacity and nothing else: nothing moves.
+    const fade = await page.locator('.sp-set').evaluate(el => {
+      const name = getComputedStyle(el).animationName;
+      const props = new Set();
+      for (const sheet of document.styleSheets)
+        for (const rule of sheet.cssRules)
+          if (rule.type === CSSRule.KEYFRAMES_RULE && rule.name === name)
+            for (const k of rule.cssRules) for (const p of Array.from(k.style)) props.add(p);
+      return { name, duration: getComputedStyle(el).animationDuration, props: [...props] };
+    });
+    expect(fade).toEqual({ name: 'sp-fade-in', duration: '0.15s', props: ['opacity'] });
   });
 });
 
