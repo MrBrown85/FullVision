@@ -236,7 +236,6 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
 - `shared/calc.js`
-- `shared/calc-quiz.js` (a quiz's suggestions, `quizSuggestions`: the quiz grade math, beside calc.js)
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
 - `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
@@ -244,7 +243,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
 
-The phone loads the same list with these differences: it leaves out `shared/link-nav.js`, `shared/reporting-term-presets.js` and `shared/calc-quiz.js`;
+The phone loads the same list with these differences: it leaves out `shared/link-nav.js` and `shared/reporting-term-presets.js`;
 it loads `shared/rubric-draft.js` later, after `shared/student-voice.js` and before `shared/competency-wording.js` (`teacher-mobile/index.html`), not in its place in the list;
 and it adds `shared/sign-in.js` right after `shared/supabase.js`.
 It also loads `shared/data-bulletins-queue.js` after the Bulletins files (the phone's Bulletins tab, slice B1f: a post with a photo waits in the photo queue).
@@ -269,6 +268,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   A quiz's results and Confirm are `teacher/quiz-results.js`; the line on its card that opens them ("12 Answered · Confirm Levels") is `teacher/quiz-card-line.js`, which asks a signed-in class's server whether it keeps quizzes before it draws, then reads each card's quiz four at a time.
   Behind the `quizCard` build switch (off, quiz board slice G3) the card's body is that quiz graded in place, By Student: `teacher/quiz-card-grade.js` (the state, what a click writes, the keys; it reads `QuizResults.model` and writes a level, mark or status through `Grader`, a Text answer's points through `QuizTries.mark` and a comment through `QuizOverrides.note`), `teacher/quiz-card-grade-draw.js` (the bar, the students, the level control, Score, Complete and Incomplete), `teacher/quiz-card-grade-answers.js` (the answers, the points box, the comment and its switch) and `teacher/quiz-card-grade.css`. The results screen stays, opened by Results Screen on the card.
   The card's By Question (quiz board slice G4) and the overrides on one answer: `teacher/quiz-card-groups.js` (one question's answers folded into rows; French ignores case and extra spaces, never accents), `teacher/quiz-card-override.js` (what Change Points, Points for This Answer, Back to the Key, Count As Right, Doesn't Count, Give Everyone Full Points, Drop This Question and a comment for everyone write, through `QuizOverrides` and `QuizTries`), `teacher/quiz-card-question-draw.js` and `teacher/quiz-card-question.js` (the drawing, the clicks and keys) and `teacher/quiz-card-question.css`.
+  Results by Question on the Class Results panel for a quiz piece (slice G9) is `teacher/class-results-quiz.js` (styles `teacher/class-results-quiz.css`): one row a question from `QuizResults.model`'s counted tries; a row opens the quiz on that question.
   A quiz starts only from New Quiz; Remove Quiz on the Quiz card takes it off. The form's Student Work card is `teacher/assign-form-work.js` with its rows in `teacher/assign-form-card.js`, its answers in `teacher/assign-form-rec.js`, "<First Name> Sees" in `teacher/assign-form-peek.js`, the Students row's group switches in `teacher/assign-form-groups.js`, Grade Individually under each row of pair and group work in `teacher/assign-form-each.js` (its Save question, writes and Undo in `teacher/assign-form-each-save.js`, through `Grader.gradeRowIndividually`), and their styles in `teacher/assign-form-card.css` (`docs/plans/student-work-card-plan.md`).
 - `teacher/preview-send.js`: Hand In My Work inside Preview as Student.
   It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, `s/send-ways.js`, `s/send-ways-held.js`, loaded in the teacher app;

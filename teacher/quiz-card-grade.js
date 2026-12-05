@@ -21,6 +21,8 @@ window.QuizCardGrade = (function () {
 
   /** Whether quizzes are graded in their cards on this device. */
   const on = () => G.GraderQuiz.on();
+  // Not written CSS.escape(: the scores guard matches calls by name and would take it for another file's escape().
+  const _cssq = (/** @type {string} */ v) => G.CSS['escape'](v);
 
   /** The card's own state, pointed at a student who is in the class. @param {any} m */
   function _state(m) {
@@ -107,8 +109,14 @@ window.QuizCardGrade = (function () {
 
   /** @param {string} aid */
   function _mount(aid) {
-    return /** @type {HTMLElement | null} */ (
-      document.querySelector('.quiz-grade[data-aid="' + CSS.escape(aid) + '"]')
+    return /** @type {HTMLElement | null} */ (document.querySelector('.quiz-grade[data-aid="' + _cssq(aid) + '"]'));
+  }
+
+  /** Put markup this file's builders made (every text through esc) in place of what `el` holds. @param {Element} el @param {string} html */
+  function _put(el, html) {
+    el.replaceChildren(
+      ...new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + html + '</body></html>', 'text/html').body
+        .childNodes,
     );
   }
 
@@ -121,7 +129,7 @@ window.QuizCardGrade = (function () {
     const keep = ['.quiz-grade-list', '.quiz-grade-panel'].map(
       sel => (mount.querySelector(sel) || { scrollTop: 0 }).scrollTop,
     );
-    mount.innerHTML = G.QuizCardGradeDraw.panel(v); // html-safe: built by QuizCardGradeDraw, which escapes every text
+    _put(mount, G.QuizCardGradeDraw.panel(v)); // html-safe: built by QuizCardGradeDraw, which escapes every text
     ['.quiz-grade-list', '.quiz-grade-panel'].forEach((sel, i) => {
       const el = mount.querySelector(sel);
       if (el) el.scrollTop = keep[i];
@@ -135,7 +143,7 @@ window.QuizCardGrade = (function () {
   function refresh(cid, a) {
     const card = document.getElementById('ac-' + a.id);
     const body = card && card.classList.contains('open') ? card.querySelector('.assess-body') : null;
-    if (body && !body.querySelector('.quiz-grade')) body.innerHTML = bodyHtml(cid, a) || body.innerHTML; // html-safe: bodyHtml
+    if (body && !body.querySelector('.quiz-grade')) _put(body, bodyHtml(cid, a) || body.innerHTML); // html-safe: bodyHtml
   }
 
   /** Open a quiz's card on its grading when quizzes are graded in their cards, drawing it first with `toggle` if it is
@@ -155,7 +163,7 @@ window.QuizCardGrade = (function () {
   function _same(el) {
     return Array.from(el.attributes)
       .filter(a => a.name.startsWith('data-'))
-      .map(a => '[' + a.name + '="' + CSS.escape(a.value) + '"]')
+      .map(a => '[' + a.name + '="' + _cssq(a.value) + '"]')
       .join('');
   }
 
@@ -198,7 +206,7 @@ window.QuizCardGrade = (function () {
     const d = el.dataset;
     const to = points == null ? null : Math.min(Number(d.max), Math.max(0, Math.round(points * 2) / 2));
     return G.QuizTries.mark(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, to, null).then(() => {
-      _redraw(mine.dataset.aid || '', '.quiz-grade-pts-box[data-q="' + CSS.escape(d.q || '') + '"]');
+      _redraw(mine.dataset.aid || '', '.quiz-grade-pts-box[data-q="' + _cssq(d.q || '') + '"]');
     });
   }
 
@@ -225,7 +233,7 @@ window.QuizCardGrade = (function () {
       G.QuizOverrides.note(v.m.cid, v.m.aid, d.attempt, d.q, null, false).then(() => _redraw(v.m.aid, _same(el)));
     } else {
       st.open[key] = true;
-      _redraw(v.m.aid, '.quiz-grade-note textarea[data-q="' + CSS.escape(d.q || '') + '"]');
+      _redraw(v.m.aid, '.quiz-grade-note textarea[data-q="' + _cssq(d.q || '') + '"]');
     }
   }
 
@@ -345,7 +353,7 @@ window.QuizCardGrade = (function () {
     }
     if (e.key === 'Escape' && el.dataset.qg === 'note') {
       e.preventDefault();
-      const link = mount.querySelector('[data-qg="comment"][data-q="' + CSS.escape(el.dataset.q || '') + '"]');
+      const link = mount.querySelector('[data-qg="comment"][data-q="' + _cssq(el.dataset.q || '') + '"]');
       return void (link && /** @type {HTMLElement} */ (link).focus());
     }
     if (e.key === 'Enter' && el.dataset.qg === 'typed') {

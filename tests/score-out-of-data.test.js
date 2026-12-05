@@ -2,8 +2,8 @@
  * A points score's own total in the data layer (score.out_of,
  * migrations/2026120502_score_out_of.sql; shared/score-own-total.js): it is
  * kept on every entry of the score, a typed score keeps it, it goes to
- * upsert_score as p_out_of only when the score has one (so a call is what the
- * released app sends otherwise), and it comes back from the class bundle,
+ * upsert_score as p_out_of when the score has one, or as 0 to take the server's off
+ * (null keeps it, so a call without it is what the released app sends), and it comes back from the class bundle,
  * get_gradebook and get_assessment_detail, and through Undo.
  */
 import './setup.js';
@@ -143,11 +143,28 @@ describe('upsert_score and the reads', () => {
     expect(send({ [ENR]: [row(7)] }, { [ENR]: [row(8)] })).toEqual([
       { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 8 },
     ]);
-    // Taking it off is a call without it: the server puts the piece's total back.
+    // Without a saved baseline there is nothing to take off: null keeps the server's total.
     calls.length = 0;
     expect(send({ [ENR]: [row(8, 9)] }, { [ENR]: [row(8)] })).toEqual([
       { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 8 },
     ]);
+  });
+
+  it('sends p_out_of 0 to take a total the server has off (Undo of a Confirm that set one)', () => {
+    _serverState.scores = { [CID]: { [ENR]: [row(8, 9)] } };
+    try {
+      expect(send({ [ENR]: [row(8, 9)] }, { [ENR]: [row(8)] })).toEqual([
+        { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 8, p_out_of: 0 },
+      ]);
+      // A score the server has with no total, typed over: nothing to say.
+      calls.length = 0;
+      _serverState.scores[CID][ENR] = [row(7)];
+      expect(send({ [ENR]: [row(7)] }, { [ENR]: [row(8)] })).toEqual([
+        { p_enrollment_id: ENR, p_assessment_id: AID, p_value: 8 },
+      ]);
+    } finally {
+      delete _serverState.scores;
+    }
   });
 
   it('never sends one for proficiency work', () => {

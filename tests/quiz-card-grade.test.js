@@ -29,6 +29,7 @@ describe('A quiz graded in its own card', () => {
     doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
+    globalThis.DOMParser = doc.defaultView.DOMParser;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     runInThisContext(readFileSync('teacher/quiz-card-grade.js', 'utf-8'), { filename: 'teacher/quiz-card-grade.js' });
     wasDemo = window.isDemoMode;
@@ -43,6 +44,7 @@ describe('A quiz graded in its own card', () => {
   afterAll(() => {
     globalThis.document = stubDocument;
     delete globalThis.CSS;
+    delete globalThis.DOMParser;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;

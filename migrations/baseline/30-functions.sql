@@ -14827,14 +14827,15 @@ AS $function$
 declare
     _id uuid; _old_v numeric; _old_s text; _old_m smallint; _old_o numeric;
     _m smallint := coalesce(p_modifier, 0);
-    -- The score's own total: only with a score; null is the piece's total.
-    _o numeric := case when p_value is null then null else p_out_of end;
+    _o numeric;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if _o is not null and not (_o > 0 and _o <= 100000) then
+    if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
         raise exception 'bad_out_of' using errcode = '22023',
-            detail = 'A score''s own total is more than 0 and at most 100000, or null for the piece''s total.';
+            detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
     end if;
+    -- A new row: its total is the one given (0 and a cleared score have none).
+    _o := case when p_value is null or p_out_of = 0 then null else p_out_of end;
 
     insert into score (enrollment_id, assessment_id, value, modifier, out_of)
     values (p_enrollment_id, p_assessment_id, p_value, _m, _o)
@@ -14849,6 +14850,9 @@ begin
     select id, value, status, modifier, out_of into _id, _old_v, _old_s, _old_m, _old_o
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
+
+    -- Null keeps the row's total; 0 and a cleared score clear it; a number sets it.
+    _o := case when p_value is null or p_out_of = 0 then null when p_out_of is null then _old_o else p_out_of end;
 
     if _old_v is distinct from p_value or _old_m is distinct from _m or _old_o is distinct from _o then
         update score set value = p_value, modifier = _m, out_of = _o, scored_at = now(), updated_at = now()

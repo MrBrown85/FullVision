@@ -314,9 +314,9 @@ window.ClassResults = (function () {
         var pts = spread.points;
         var cells = pts
           ? [
-              ['Median', classSpreadText(cid, a, spread.median, true)],
-              ['Lowest', classSpreadText(cid, a, spread.low, true)],
-              ['Highest', classSpreadText(cid, a, spread.high, true)],
+              ['Median', classSpreadFigureText(cid, a, spread, 'median')],
+              ['Lowest', classSpreadFigureText(cid, a, spread, 'low')],
+              ['Highest', classSpreadFigureText(cid, a, spread, 'high')],
             ]
           : [
               ['Median', classSpreadText(cid, a, spread.median)],
@@ -500,8 +500,7 @@ window.ClassResults = (function () {
   }
   // A Class Average short enough for the Earlier row: points work as its %.
   function _shortAvgText(cid, a, avg) {
-    if (isPointsScored(a) && !isCompletionScored(a)) return formatPointsPercent(avg.avg, a.maxPoints);
-    return classColumnAverageText(cid, a, avg);
+    return classColumnAverageShortText(cid, a, avg);
   }
   function _dateOf(a) {
     return (a && (a.date || a.dateAssigned || a.date_assigned)) || '';
@@ -577,15 +576,16 @@ window.ClassResults = (function () {
     var spread = classColumnSpread(cid, students, { assessment: a });
     var lvl = avg ? pointsToProf(avg.pct, 100, getGradingScale(cid)) : 0;
     var avgText = avg
-      ? esc(classSpreadText(cid, a, avg.avg, true)) + ' <small>· ' + esc(wholePercent(avg.pct) + '%') + '</small>'
+      ? esc(classPointsAverageText(a, avg)) +
+        (avg.mixed ? '' : ' <small>· ' + esc(wholePercent(avg.pct) + '%') + '</small>')
       : '—';
     return (
       '<div class="cr-band">' +
       '<div class="cr-stats cr-stats-pts">' +
       _stat('Class Average', avgText, avg ? PROF_COLORS[lvl] : '') +
-      _stat('Median', esc(spread ? classSpreadText(cid, a, spread.median, true) : '—')) +
-      _stat('Lowest', esc(spread ? classSpreadText(cid, a, spread.low, true) : '—')) +
-      _stat('Highest', esc(spread ? classSpreadText(cid, a, spread.high, true) : '—')) +
+      _stat('Median', esc(spread ? classSpreadFigureText(cid, a, spread, 'median') : '—')) +
+      _stat('Lowest', esc(spread ? classSpreadFigureText(cid, a, spread, 'low') : '—')) +
+      _stat('Highest', esc(spread ? classSpreadFigureText(cid, a, spread, 'high') : '—')) +
       '</div>' +
       _chipsRow(
         st,
@@ -704,7 +704,7 @@ window.ClassResults = (function () {
         var fig =
           cell.kind === 'status'
             ? _statusChip(cell.status)
-            : esc(cell.kind === 'points' ? classSpreadText(cid, a, cell.value, true) : cell.text);
+            : esc(cell.kind === 'points' ? studentPointsReading(cid, sid, a, cell.value).text : cell.text);
         return (
           '<div class="cr-li cr-li-3">' +
           _nameCell(cid, byId[sid]) +
@@ -1113,7 +1113,7 @@ window.ClassResults = (function () {
             return st.id === v.sid;
           });
           var lvl = pointsToProf(v.value, v.possible, getGradingScale(cid)) || 1;
-          var t = (s ? displayName(s) : '') + ', ' + classSpreadText(cid, a, v.value, true);
+          const t = (s ? displayName(s) : '') + ', ' + formatPointsOutOf(v.value, v.possible);
           return (
             '<a class="cr-dotp" role="link" tabindex="0" data-href="/student?id=' +
             encodeURIComponent(v.sid) +
@@ -1489,13 +1489,13 @@ window.ClassResults = (function () {
       var cc = completionCounts(cid, students, a);
       return html + _summaryComplete(cid, a, students, avg, cc) + _completeBody(cid, a, students, byId, cc);
     }
-    if (mode === 'points') {
-      html += _summaryPoints(cid, a, students, avg, st) + _scoreSpread(cid, a, students);
-    } else {
-      html += _summaryLevel(cid, a, students, avg, st) + _resultsGrid(cid, a, students);
-    }
+    html +=
+      mode === 'points'
+        ? _summaryPoints(cid, a, students, avg, st) + _scoreSpread(cid, a, students)
+        : _summaryLevel(cid, a, students, avg, st) + _resultsGrid(cid, a, students);
     return (
       html +
+      ClassResultsQuiz.html(cid, a) +
       _columns(
         [_studentList(cid, a, students, byId), _missingList(cid, st, byId)],
         [_feedbackSection(cid, a, students, byId), _obsSection(cid, a, byId)],
@@ -1593,28 +1593,52 @@ window.ClassResults = (function () {
       showDone: false,
     };
     var panel = _panel();
+    const slide = _slides();
     if (!panel) {
       panel = document.createElement('aside');
       panel.id = 'class-results';
-      panel.className = 'cr-panel';
+      // out: it slides in from the edge, as the Help panel does (ui.js _helpSlide)
+      panel.className = slide ? 'cr-panel help-out' : 'cr-panel';
       panel.setAttribute('role', 'region');
       panel.setAttribute('aria-labelledby', 'cr-title');
       panel.addEventListener('click', _onPanelClick);
       layout.appendChild(panel);
+      if (slide) _helpSlide(layout, panel, true, null);
+    } else if (slide && panel.classList.contains('help-out')) {
+      _helpSlide(layout, panel, true, null); // opened again mid-slide: turn round from where it is
     }
     _draw(false);
     var title = document.getElementById('cr-title');
     if (title) title.focus({ preventScroll: true });
   }
 
-  function close(restoreFocus) {
+  // The panel slides as the Help panel does, unless Reduce Motion or print says not to.
+  function _slides() {
+    const ui = /** @type {any} */ (window);
+    return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());
+  }
+
+  /** @param {boolean} [restoreFocus] @param {boolean} [animate] slide out (close button, Escape, a second click); a page change or Help removes it at once */
+  function close(restoreFocus, animate) {
     _dismissMenu();
     var panel = _panel();
     var from = _state && _state.from;
     var aid = _state && _state.aid;
     _state = null;
     _otherToken++;
-    if (panel) panel.remove();
+    if (panel) {
+      const layout = document.getElementById('page-layout');
+      const shut = panel;
+      const anyPanel = /** @type {any} */ (panel);
+      if (animate && layout && _slides()) {
+        _helpSlide(layout, panel, false, function () {
+          if (!_state) shut.remove();
+        });
+      } else {
+        if (anyPanel._fvSettle) anyPanel._fvSettle();
+        panel.remove();
+      }
+    }
     _markOpener();
     // A redraw replaces the cell that opened the panel: its new copy takes the focus.
     if (restoreFocus && from && !from.isConnected && aid)
@@ -1766,7 +1790,7 @@ window.ClassResults = (function () {
     var aid = _state.aid;
     var a = _assessment(cid, aid);
     if (!a) return;
-    if (what === 'close') close(true);
+    if (what === 'close') close(true, true);
     else if (what === 'grade') {
       var grade = _state.opts.grade;
       if (typeof grade === 'function') grade(aid);
@@ -1868,7 +1892,7 @@ window.ClassResults = (function () {
     if (!hit) return;
     e.preventDefault();
     if (_state && _state.cid === hit.cid && _state.aid === hit.aid && _panel()) {
-      close(true);
+      close(true, true);
       return;
     }
     open(hit.cid, hit.aid, { from: hit.el });
@@ -1898,7 +1922,7 @@ window.ClassResults = (function () {
     var onOpener = active && active.matches && active.matches('[data-action="classResults"]');
     if (!inPanel && !onOpener && active && active !== document.body) return;
     e.preventDefault();
-    close(true);
+    close(true, true);
   });
 
   return {

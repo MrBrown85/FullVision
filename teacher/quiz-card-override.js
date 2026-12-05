@@ -3,7 +3,7 @@
    Overrides of the board; docs/decisions/2026-12-05-quiz-grading-math.md, point 6). Each is a call to the data
    wrappers (QuizOverrides, QuizTries), every one idempotent, and returns a Promise. A group is the answers
    teacher/quiz-card-groups.js folds into one row: a list of { attempt, v (the review), ... }. Nothing here works
-   out a grade: calc-quiz.js reads what these keep, and only Confirm writes a score. */
+   out a grade: calc.js reads what these keep, and only Confirm writes a score. */
 window.QuizCardOverride = (function () {
   'use strict';
 
