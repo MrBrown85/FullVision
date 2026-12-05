@@ -1593,28 +1593,52 @@ window.ClassResults = (function () {
       showDone: false,
     };
     var panel = _panel();
+    const slide = _slides();
     if (!panel) {
       panel = document.createElement('aside');
       panel.id = 'class-results';
-      panel.className = 'cr-panel';
+      // out: it slides in from the edge, as the Help panel does (ui.js _helpSlide)
+      panel.className = slide ? 'cr-panel help-out' : 'cr-panel';
       panel.setAttribute('role', 'region');
       panel.setAttribute('aria-labelledby', 'cr-title');
       panel.addEventListener('click', _onPanelClick);
       layout.appendChild(panel);
+      if (slide) _helpSlide(layout, panel, true, null);
+    } else if (slide && panel.classList.contains('help-out')) {
+      _helpSlide(layout, panel, true, null); // opened again mid-slide: turn round from where it is
     }
     _draw(false);
     var title = document.getElementById('cr-title');
     if (title) title.focus({ preventScroll: true });
   }
 
-  function close(restoreFocus) {
+  // The panel slides as the Help panel does, unless Reduce Motion or print says not to.
+  function _slides() {
+    const ui = /** @type {any} */ (window);
+    return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());
+  }
+
+  /** @param {boolean} [restoreFocus] @param {boolean} [animate] slide out (close button, Escape, a second click); a page change or Help removes it at once */
+  function close(restoreFocus, animate) {
     _dismissMenu();
     var panel = _panel();
     var from = _state && _state.from;
     var aid = _state && _state.aid;
     _state = null;
     _otherToken++;
-    if (panel) panel.remove();
+    if (panel) {
+      const layout = document.getElementById('page-layout');
+      const shut = panel;
+      const anyPanel = /** @type {any} */ (panel);
+      if (animate && layout && _slides()) {
+        _helpSlide(layout, panel, false, function () {
+          if (!_state) shut.remove();
+        });
+      } else {
+        if (anyPanel._fvSettle) anyPanel._fvSettle();
+        panel.remove();
+      }
+    }
     _markOpener();
     // A redraw replaces the cell that opened the panel: its new copy takes the focus.
     if (restoreFocus && from && !from.isConnected && aid)
@@ -1766,7 +1790,7 @@ window.ClassResults = (function () {
     var aid = _state.aid;
     var a = _assessment(cid, aid);
     if (!a) return;
-    if (what === 'close') close(true);
+    if (what === 'close') close(true, true);
     else if (what === 'grade') {
       var grade = _state.opts.grade;
       if (typeof grade === 'function') grade(aid);
@@ -1868,7 +1892,7 @@ window.ClassResults = (function () {
     if (!hit) return;
     e.preventDefault();
     if (_state && _state.cid === hit.cid && _state.aid === hit.aid && _panel()) {
-      close(true);
+      close(true, true);
       return;
     }
     open(hit.cid, hit.aid, { from: hit.el });
@@ -1898,7 +1922,7 @@ window.ClassResults = (function () {
     var onOpener = active && active.matches && active.matches('[data-action="classResults"]');
     if (!inPanel && !onOpener && active && active !== document.body) return;
     e.preventDefault();
-    close(true);
+    close(true, true);
   });
 
   return {
