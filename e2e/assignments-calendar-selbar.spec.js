@@ -32,6 +32,10 @@ const WIDE =
    due the Monday after, Late Work until 12 days later: the longest set of fields (a long title, Late Work
    and its Until day). */
 async function demo(page) {
+  // A fixed day, Friday 4 Dec 2026, before the pieces below: Demo Mode's dates and the calendar are built
+  // around today, so on other days a piece is past (no handles to drag) or one day wide at the week's edge
+  // (a draft's name cut where on other days it is not). The real date never decides this spec.
+  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });

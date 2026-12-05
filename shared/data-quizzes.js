@@ -321,7 +321,7 @@ function _quizDemoReply(cid, aid) {
       var key = keys[q.id] || { answer: null, tolerance: null, why: null };
       return Object.assign({}, JSON.parse(JSON.stringify(q)), {
         position: i + 1,
-        answered: false,
+        answered: quizDemoAnswered(cid, aid, q.id),
         archived_at: null,
         key: { answer: key.answer, tolerance: key.tolerance == null ? null : key.tolerance, why: key.why || null },
       });

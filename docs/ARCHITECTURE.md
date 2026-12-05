@@ -42,6 +42,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     `calc-scale.js` works grades out under a draft scale for one call (`withGradingScale`).
     Its middle row is `rowHtml` in `dash-overview.js`, fitted to the screen by `dash-row-fit.js` (the sizing rules, pure) and `dash-row-size.js` (reads the page and writes the sizes;
     `DashOverview.sizeRow` calls it), with how far a long bulletin's note grows in `dash-notes-need.js`, with Coming Up in `dash-coming-up.js`: the Competencies tile (Curricular | Core) is `dash-competencies.js` and the left tile is the Inbox (`dash-inbox.js`;
+    a quiz's stack, `dash-inbox-quiz.js`;
     the queue it draws, `dash-inbox-queue.js`;
     its two views, To Grade stacks `dash-inbox-stacks.js` and Roll Call `dash-inbox-rollcall.js`;
     the nothing-waiting line and the scan targets `dash-inbox-targets.js`;
@@ -236,6 +237,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/calc.js`
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+- `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
 - `shared/rubric-draft.js`
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
@@ -260,6 +262,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   Demo Mode keeps the key apart from the questions), on since Q6 (the `quizzes` build switch;
   an old `fv-build-quizzes` key changes nothing).
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
+  Behind the `quizCreator2` build switch (off) the card is redrawn as the Quiz Creator (`docs/plans/quiz-board-build-plan.md`, slice C1): `teacher/quiz-creator.js` (a key change on Done, its Undo and how many scores it moves, Copy, Move, Remove), `teacher/quiz-creator-keys.js` (its clicks, menus and Escape), `teacher/quiz-creator-edit.js` (the open question and Preview as a Student), `teacher/quiz-creator-draw.js` (rows, head and the switch between the two drawings) and `teacher/quiz-creator.css`.
   A quiz's results and Confirm are `teacher/quiz-results.js`; the line on its card that opens them ("12 Answered · Confirm Levels") is `teacher/quiz-card-line.js`, which asks a signed-in class's server whether it keeps quizzes before it draws, then reads each card's quiz four at a time.
   A quiz starts only from New Quiz; Remove Quiz on the Quiz card takes it off. The form's Student Work card is `teacher/assign-form-work.js` with its rows in `teacher/assign-form-card.js`, its answers in `teacher/assign-form-rec.js`, "<First Name> Sees" in `teacher/assign-form-peek.js`, the Students row's group switches in `teacher/assign-form-groups.js`, Grade Individually under each row of pair and group work in `teacher/assign-form-each.js` (its Save question, writes and Undo in `teacher/assign-form-each-save.js`, through `Grader.gradeRowIndividually`), and their styles in `teacher/assign-form-card.css` (`docs/plans/student-work-card-plan.md`).
 - `teacher/preview-send.js`: Hand In My Work inside Preview as Student.
