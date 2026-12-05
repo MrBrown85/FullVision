@@ -181,6 +181,16 @@ describe('Quiz card fixes (batch A)', () => {
     expect(QuizPiece.leftOut(cid, LEVELS, sent(LEVELS))).toBe(
       ' Not returned: ' + GradeState.draftNames(cid, [mateo.sid])[0] + ', with an answer still to assess.',
     );
+    // Demo Mode has no bundle: the reading is kept on the piece, so a page that reads no quiz (the phone) has it too.
+    expect(piece(LEVELS).quizAssessing).toContain(mateo.sid);
+    const work = GraderQuiz.work;
+    GraderQuiz.work = () => null;
+    try {
+      expect(GraderWork.draftsIn(cid, LEVELS, sent(LEVELS))).not.toContain(mateo.sid);
+      expect(QuizPiece.leftOut(cid, LEVELS, sent(LEVELS))).toContain('with an answer still to assess.');
+    } finally {
+      GraderQuiz.work = work;
+    }
     Grader.setLevel(cid, mateo.sid, LEVELS, tag, 0, 0);
   });
 

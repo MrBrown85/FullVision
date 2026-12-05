@@ -6,7 +6,8 @@
      the piece's total for everyone (decision 8 of docs/decisions/2026-12-05-quiz-grading-math.md): 13 less 1 is 12.
      shared/data-class-bundle.js puts the bundle's on the piece; keepDropped keeps it in step with the quiz as this
      page holds it (a read, a drop or a put back here, and every read in Demo Mode, which has no bundle).
-   - quizAssessing: the students with a Text answer still to assess, whom no Return gives a grade (assessing). */
+   - quizAssessing: the students with a Text answer still to assess, whom no Return gives a grade (assessing, leftOut);
+     keepAssessing keeps it in step with this page's own reading of the quiz (GraderQuiz.work). */
 window.QuizPiece = (function () {
   'use strict';
 
@@ -51,6 +52,21 @@ window.QuizPiece = (function () {
   }
 
   /**
+   * The piece's quizAssessing from this page's own reading of the quiz (GraderQuiz.work), saved with the class's
+   * pieces when it changed, so a page that reads no quiz has it too: the phone in Demo Mode, which has no bundle.
+   * @param {string} cid @param {string} aid @param {Record<string, boolean>} who
+   */
+  function keepAssessing(cid, aid, who) {
+    const list = getAssessments(cid) || [];
+    const a = list.find((/** @type {any} */ x) => x && x.id === aid);
+    const ids = Object.keys(who || {}).sort();
+    if (!a || (a.quizAssessing || []).slice().sort().join() === ids.join()) return;
+    if (ids.length) a.quizAssessing = ids;
+    else delete a.quizAssessing;
+    _persistLoadedField(cid, 'assessments', list);
+  }
+
+  /**
    * Who has a quiz answer still to assess, { sid: true }: this page's own reading of the quiz when it has read it
    * (GraderQuiz.work), else the class bundle's. None with the build switches off.
    * @param {string} cid @param {string} aid @returns {Record<string, boolean>}
@@ -82,5 +98,5 @@ window.QuizPiece = (function () {
     return ' Not returned: ' + who + ', with an answer still to assess.';
   }
 
-  return { on: on, fromBundle: fromBundle, keepDropped: keepDropped, assessing: assessing, leftOut: leftOut };
+  return { on, fromBundle, keepDropped, keepAssessing, assessing, leftOut };
 })();

@@ -80,6 +80,8 @@ window.GraderQuiz = (function () {
         if (t.sent_at && String(t.sent_at) > out.at) out.at = String(t.sent_at);
       });
     });
+    // Kept on the piece for a page that reads no quiz (QuizPiece.keepAssessing).
+    if (/** @type {any} */ (window).QuizPiece) QuizPiece.keepAssessing(cid, aid, out.assessing);
     return out;
   }
 

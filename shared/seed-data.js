@@ -5501,7 +5501,8 @@ function _demoQuizOverride(sample, tags, today) {
 
 function seedDemoQuizOverrides() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
-  if (!COURSES.sci8) return false;
+  // The phone loads no quiz modules (shared/data-quizzes.js): its Demo Mode has no sample quizzes.
+  if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
     if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
