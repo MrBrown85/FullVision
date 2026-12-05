@@ -65,10 +65,11 @@ window.QuizCardOverride = (function () {
   function undoBar(aid, qid) {
     const l = _last[aid];
     if (!l || l.qid !== qid) return '';
+    const who = l.n === 1 ? '1 student who' : 'all ' + l.n + ' who';
     const said =
       l.to == null
-        ? 'Points taken away for ' + l.n + ' who gave this answer.'
-        : G.formatPoints(l.to) + ' of ' + G.formatPoints(l.max) + ' for all ' + l.n + ' who wrote “' + l.text + '”.';
+        ? 'Points taken away for ' + who + ' gave this answer.'
+        : G.formatPoints(l.to) + ' of ' + G.formatPoints(l.max) + ' for ' + who + ' wrote “' + l.text + '”.';
     return (
       '<div class="quiz-undo qq-state qq-gundo" role="status"><span>' +
       esc(said) +
@@ -103,32 +104,25 @@ window.QuizCardOverride = (function () {
     return who.every(x => ((x.v && x.v.note) || '') === first) ? first : '';
   }
 
-  /** Give Everyone Full Points, Drop This Question, or null to put it back. @param {any} m @param {any} q @param {string | null} value */
+  /** Give Everyone Full Points, Drop This Question, or null to put it back. A dropped question comes off each
+   * student's own total in calc.js. @param {any} m @param {any} q @param {string | null} value */
   function everyone(m, q, value) {
-    const held = (G.QuizData.get(m.cid, m.aid) || { questions: [] }).questions.find(
-      (/** @type {any} */ x) => x.id === q.id,
-    );
-    const was = (held || q).for_everyone === 'dropped';
-    const now = value === 'dropped';
-    const pts = Number(q.points) || 0;
-    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value).then((/** @type {any} */ r) => {
-      // A dropped question lowers the quiz's total for everyone, as Schoology and Teams do; putting it back restores it.
-      if (r && r.ok && was !== now && pts > 0 && m.points && !G.isCompletionScored(m.a)) {
-        const list = G.getAssessments(m.cid);
-        const a = list.find((/** @type {any} */ x) => x.id === m.aid);
-        if (a && Number(a.maxPoints) > 0) {
-          a.maxPoints = Math.max(0, Number(a.maxPoints) + (now ? -pts : pts));
-          G.saveAssessments(m.cid, list);
-        }
-      }
-      return r;
-    });
+    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value);
   }
 
   /** Count As Right (true) or Stop Counting (false) for one answer to the question's key. @param {any} m @param {any} q @param {any} form @param {boolean} on */
   function accept(m, q, form, on) {
     return G.QuizOverrides.accept(m.cid, m.aid, q.id, form, on);
   }
+
+  let _typing = 0;
+  /* A comment on the card, By Student or By Question, saves a moment after the last key as well as when it is left. */
+  document.addEventListener('input', e => {
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (el.tagName !== 'TEXTAREA' || !el.closest('.quiz-grade')) return;
+    clearTimeout(_typing);
+    _typing = window.setTimeout(() => el.dispatchEvent(new Event('change', { bubbles: true })), 500);
+  });
 
   return {
     undo: undo,

@@ -211,38 +211,35 @@ describe('By Question in the card', () => {
     expect(box).not.toBeNull();
   });
 
-  describe('Drop This Question lowers the quiz’s total for everyone', () => {
+  describe('Drop This Question takes its points off every student’s own total', () => {
     const total = () => getAssessments(cid).find(a => a.id === POINTS).maxPoints;
     const who = (m, first) => m.students.find(s => s.first === first);
 
-    it('a 13-point quiz with a 1-point question dropped is out of 12 for everyone; put back, it is 13 again', async () => {
+    it('a 13-point quiz with a 1-point question dropped is out of 12 for every student; the piece stays 13', async () => {
       const m = QuizResults.model(cid, POINTS);
       const q = m.questions.find(x => x.for_everyone === 'dropped');
-      expect(total()).toBe(12); // the sample has Question 3 dropped
+      expect(total()).toBe(13); // the sample has Question 3 dropped
+      expect(who(m, 'Liam').sug).toMatchObject({ score: 12, outOf: 12 });
+      expect(who(m, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12 });
+      // Her own Doesn't Count comes off too: 11.
+      expect(who(m, 'Ines').sug.outOf).toBe(11);
       await QuizCardOverride.everyone(m, q, null);
       expect(total()).toBe(13);
       const back = QuizResults.model(cid, POINTS);
       expect(who(back, 'Liam').sug.outOf).toBeNull();
-      expect(who(back, 'Ines').sug.outOf).toBe(12); // her own Doesn't Count alone
-      await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, 'dropped');
-      expect(total()).toBe(12);
-      const now = QuizResults.model(cid, POINTS);
-      expect(who(now, 'Liam')).toMatchObject({ sug: { score: 12, outOf: null } });
-      expect(who(now, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12 });
-      // Only a student's own Doesn't Count gives an own total: Ines, 11.
-      expect(who(now, 'Ines').sug.outOf).toBe(11);
-      // Dropping it again changes nothing.
-      await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, 'dropped');
-      expect(total()).toBe(12);
+      expect(who(back, 'Ines').sug.outOf).toBe(12);
+      await QuizCardOverride.everyone(back, q, 'dropped');
+      expect(total()).toBe(13);
+      expect(who(QuizResults.model(cid, POINTS), 'Liam').sug).toMatchObject({ score: 12, outOf: 12 });
     });
 
     it('Give Everyone Full Points leaves the piece’s total alone', async () => {
       const m = QuizResults.model(cid, POINTS);
       const q = m.questions.find(x => x.for_everyone !== 'dropped');
       await QuizCardOverride.everyone(m, q, 'full_points');
-      expect(total()).toBe(12);
+      expect(total()).toBe(13);
       await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, null);
-      expect(total()).toBe(12);
+      expect(total()).toBe(13);
     });
   });
 });

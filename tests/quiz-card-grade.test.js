@@ -131,14 +131,21 @@ describe('A quiz graded in its own card', () => {
     box.dispatchEvent(new doc.defaultView.Event('change', { bubbles: true }));
     await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
     expect(spy.mock.calls[0].slice(3)).toEqual([box.dataset.q, 1.5, null]);
-    // A box left out of range is not saved.
-    const again = document.querySelector('.quiz-grade-pts-box[data-q="' + box.dataset.q + '"]');
-    again.value = '9';
-    again.dispatchEvent(new doc.defaultView.Event('change', { bubbles: true }));
-    expect(spy).toHaveBeenCalledTimes(1);
-    document.querySelector('[data-qg="points"][data-by="0.5"][data-q="' + box.dataset.q + '"]').click();
+    // Over the question's points saves its points; words put the saved points back and save nothing.
+    const box2 = () => document.querySelector('.quiz-grade-pts-box[data-q="' + box.dataset.q + '"]');
+    const max = Number(box.dataset.max);
+    box2().value = '9';
+    change(box2());
     await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
-    expect(spy.mock.calls[1].slice(3)).toEqual([box.dataset.q, 2, null]);
+    expect(spy.mock.calls[1].slice(3)).toEqual([box.dataset.q, max, null]);
+    await vi.waitFor(() => expect(box2().value).toBe(String(max)));
+    box2().value = 'two';
+    change(box2());
+    expect(box2().value).toBe(String(max));
+    expect(spy).toHaveBeenCalledTimes(2);
+    document.querySelector('[data-qg="points"][data-by="-0.5"][data-q="' + box.dataset.q + '"]').click();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(3));
+    expect(spy.mock.calls[2].slice(3)).toEqual([box.dataset.q, max - 0.5, null]);
     spy.mockRestore();
   });
 
@@ -193,8 +200,13 @@ describe('A quiz graded in its own card', () => {
       'By Student',
       'By Question',
     ]);
+    // Out of the student's own total: the piece's, less the question dropped for everyone.
     const v = QuizCardGrade.read(cid, POINTS);
-    expect(mount.querySelector('.quiz-grade-total').textContent).toContain(String(v.m.a.maxPoints));
+    const own = v.m.a.maxPoints - Number(v.m.questions.find(q => q.for_everyone === 'dropped').points);
+    expect(v.s.sug.outOf).toBe(own);
+    expect(mount.querySelector('.quiz-grade-total').textContent).toBe(
+      formatPoints(v.s.sug.score) + ' / ' + own + ' · ' + formatPointsPercent(v.s.sug.score, own),
+    );
   });
 
   it('Complete or Incomplete is saved through Grader, and C and I mark and move on', () => {

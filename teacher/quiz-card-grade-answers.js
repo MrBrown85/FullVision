@@ -130,10 +130,11 @@ window.QuizCardGradeAnswers = (function () {
     return '<div class="quiz-yours">' + esc(P.answerText(q, a)) + right + '</div>';
   }
 
-  /** Change Points on an answer: the points box while it is open or set, with Back to the Key. @param {any} v @param {any} x */
+  /** Change Points on an answer: the points box while it is open or set, with Back to the Key. On a Text answer it
+   * takes the place of the answer's own box, as it counts first. @param {any} v @param {any} x */
   function _changed(v, x) {
     const set = !!x.review && x.review.reason === 'changed';
-    if (v.kind === 'mark' || _byHand(x) || x.r.result === 'out' || !(x.edit || set)) return '';
+    if (v.kind === 'mark' || x.r.result === 'out' || !(x.edit || set)) return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     const back = set ? _btn('quiz-grade-link', 'data-qq="cback"' + key, 'back', 'Back to the Key') : '';
     return _points(v, x, true).replace('</div>', back + '</div>');
@@ -141,7 +142,7 @@ window.QuizCardGradeAnswers = (function () {
 
   /** Change Points and Doesn't Count on one answer. @param {any} v @param {any} x */
   function _own(v, x) {
-    if (v.kind === 'mark' || !x.a) return '';
+    if (v.kind === 'mark' || !x.a || x.q.for_everyone === 'dropped') return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     const out = x.r.result === 'out';
     const change =
@@ -192,7 +193,9 @@ window.QuizCardGradeAnswers = (function () {
       m.fig +
       '</span></div>' +
       _said(v, x) +
-      (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' ? _points(v, x) : '') +
+      (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' && !(x.review && x.review.reason === 'changed')
+        ? _points(v, x)
+        : '') +
       _changed(v, x) +
       _note(v, x) +
       '<div class="quiz-grade-atools">' +
