@@ -20,7 +20,7 @@ var QuizCreatorShort = (function () {
     ['ignore_accents', 'Ignore Accents', 'Accents'],
   ];
   /** @type {Record<string, string[]>} */
-  const RESULT = { right: ['is-range', 'Right'], waiting: ['is-wait', 'To Assess'], wrong: ['is-wrong', 'Wrong'] };
+  const RESULT = { right: ['is-range', 'Right'], waiting: ['is-wait', 'To Assess'], wrong: ['is-none', 'Wrong'] };
 
   /** @param {{ api: any, I: any, P: any }} kit */
   function bind(kit) {
@@ -46,7 +46,7 @@ var QuizCreatorShort = (function () {
   /** @param {any} q @param {string} said @returns {string[]} */
   function _result(q, said) {
     if (!said.trim()) return ['qz-try-result', ''];
-    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said)];
+    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said.trim())];
     return ['qz-try-result qz-chip ' + r[0], r[1]];
   }
 
@@ -72,7 +72,7 @@ var QuizCreatorShort = (function () {
       .join('');
     let add =
       q.answers.length < L.shortAnswers
-        ? `<button type="button" class="qz-quiet" data-qc="addAnswer" data-k="${k}">${I.plus}Add Accepted Answer</button>`
+        ? `<button type="button" class="qz-quiet qz-ans-add" data-qc="addAnswer" data-k="${k}">${I.plus}Add Accepted Answer</button>`
         : '';
     let switches = SPELLING.map(
       x =>

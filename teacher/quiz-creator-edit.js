@@ -264,7 +264,7 @@ var QuizCreatorEdit = (function () {
             : q.kind === 'short'
               ? QuizCreatorShort.body(q)
               : '';
-    if (q.kind !== 'text') {
+    if (q.kind !== 'text' && q.kind !== 'short') {
       body +=
         '<label class="qz-fld"><span class="qz-label">Explanation</span><input type="text" class="qz-field" maxlength="' +
         L.why +

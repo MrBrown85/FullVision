@@ -17,7 +17,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
     if (q.kind === 'number') return 'n:' + Number(x);
-    if (q.kind === 'short') return 's:' + _quizSpelled(x, (q.key || {}).rules || {});
+    if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 

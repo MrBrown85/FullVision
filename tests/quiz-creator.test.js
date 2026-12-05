@@ -852,9 +852,16 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     type(box(), 'chlorophyl');
     expect(chip()).toBe('To Assess');
     expect(document.activeElement).toBe(box());
+    // Trimmed as the student's page and the server trim it, even with Ignore Extra Spaces off.
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    click(edit(k).querySelector('[data-qc="spell"][data-v="ignore_spaces"]'));
+    type(box(), 'chlorophyll ');
+    expect(chip()).toBe('Right');
     click(edit(k).querySelector('[data-qc="others"][data-v="wrong"]'));
-    expect(box().value).toBe('chlorophyl');
+    type(box(), 'chlorophyl');
     expect(chip()).toBe('Wrong');
+    // Wrong is a plain outline, as on the board; To Assess is amber.
+    expect(mount().querySelector('#qz-try-' + k).className).toBe('qz-try-result qz-chip is-none');
     type(box(), '');
     expect(chip()).toBe('');
   });
@@ -879,6 +886,13 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     back.questions.forEach(x => delete x.id);
     expect({ ...back, updated_at: null }).toEqual(sent);
     expect(back.questions[4].key.answer).toEqual(['chlorophyll', 'Chlorophyll']);
+  });
+
+  it('has no Explanation, as the board draws it, and saves none', async () => {
+    const k = await shortQuiz(['chlorophyll']);
+    expect(edit(k).textContent).not.toContain('Explanation');
+    expect(edit(k).querySelector('[data-quiz-f="why"]')).toBeNull();
+    expect(QuizBuilder._payload().questions[4].key.why).toBeNull();
   });
 
   it('no grey helper sentences, Title Case labels, and an icon on every worded button', async () => {

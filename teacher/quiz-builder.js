@@ -1364,7 +1364,7 @@ var QuizBuilder = (function () {
           return a < b ? -1 : a > b ? 1 : 0;
         });
     } else if (q.kind === 'true_false') out.key.answer = q.answer;
-    else if (q.kind === 'short') Object.assign(out.key, { answer: _accepted(q), rules: q.rules });
+    else if (q.kind === 'short') Object.assign(out.key, { answer: _accepted(q), why: null, rules: q.rules });
     else if (q.kind === 'number') {
       out.key.answer = Number(String(q.answer).trim());
       var w = String(q.within).trim();

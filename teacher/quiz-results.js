@@ -502,7 +502,7 @@ var QuizResults = (function () {
         .join('; ');
     if (q.kind === 'true_false') return k.answer ? 'True' : 'False';
     if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
-    return q.kind === 'short' ? k.answer.join('; ') : '';
+    return q.kind === 'short' ? (k.answer || []).join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {string} result */

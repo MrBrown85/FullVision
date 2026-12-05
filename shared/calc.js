@@ -772,7 +772,7 @@ const _quizWorth = q => Number(q.points) || 0;
 
 /** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces and accents ignored
    when they say so. @param {string} s @param {any} rules */
-function _quizSpelled(s, rules) {
+function quizSpelled(s, rules) {
   let x = String(s).normalize('NFC');
   if (rules.ignore_spaces) x = x.trim().replace(/\s+/g, ' ');
   if (rules.ignore_caps) x = x.toLowerCase();
@@ -789,8 +789,8 @@ function _quizRightAnswer(q, ans, k) {
   const same = (/** @type {any} */ want, /** @type {number} */ within) => {
     if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
     if (q.kind === 'short') {
-      const typed = typeof ans === 'string' ? _quizSpelled(ans, k.rules || {}) : null;
-      return (Array.isArray(want) ? want : [want]).some(w => _quizSpelled(w, k.rules || {}) === typed);
+      const typed = typeof ans === 'string' ? quizSpelled(ans, k.rules || {}) : null;
+      return (Array.isArray(want) ? want : [want]).some(w => quizSpelled(w, k.rules || {}) === typed);
     }
     if (q.kind === 'true_false') return typeof ans === 'boolean' && ans === want;
     if (q.kind !== 'number' || typeof ans !== 'number' || typeof want !== 'number') return false;
@@ -828,10 +828,9 @@ function _quizMarkAnswer(q, a, v, k) {
   return q.kind === 'short' && (k.rules || {}).others !== 'wrong' ? r(0, 'waiting') : r(0, 'wrong');
 }
 
-/** Test an Answer, in the Quiz Creator's Short Answer: how the key would mark it, 'right', 'waiting' (To Assess) or
-   'wrong'. @param {any} key @param {string} answer */
-function quizShortResult(key, answer) {
-  return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: answer }, null, key).result;
+/** Test an Answer: right, waiting or wrong, as a Short Answer's key marks it. @param {any} key @param {string} a */
+function quizShortResult(key, a) {
+  return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
 }
 
 /** An answer left blank: none, or nothing in it. @param {any} a */
@@ -4838,6 +4837,7 @@ window.Calc = {
   pointsToProf,
   quizSuggestions,
   quizShortResult,
+  quizSpelled,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,
