@@ -164,6 +164,10 @@ export const VALUES = {
     },
   },
   confirm_quiz: { p_marks: [{ attempt_id: '${quiz_attempt}', marked: null }] },
+  // The quiz overrides (2026120501). The seed's quiz question is Text, so set_quiz_accepted is refused (not_offered).
+  review_quiz_answer: { p_reason: "'out'" },
+  set_quiz_question_for_everyone: { p_for_everyone: "'dropped'" },
+  set_quiz_accepted: { p_answer: "'true'::jsonb", p_accept: 'true' },
   update_course: { p_patch: { name: 'rls test' } },
   update_assessment: { p_patch: { title: 'rls test' } },
   update_enrollment: { p_patch: { is_flagged: true } },
