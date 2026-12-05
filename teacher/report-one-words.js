@@ -1250,9 +1250,8 @@ window.ReportOneWords = (function () {
     var t = tr.querySelector('[data-wt]');
     return (tr.hasAttribute('data-whead') ? 'h:' : 'r:') + (t ? t.textContent.trim() : '');
   }
-  /* FLIP: each row starts where it was and glides to where it is, ~200 ms. */
+  /* FLIP: each row starts where it was and glides to where it is, ~200 ms (with Reduce Motion it fades up). */
   function _glide(preview, key, from) {
-    if (_reduced()) return;
     _cells(preview, key).forEach(function (cell) {
       _each(cell.querySelectorAll('tr[data-wrow], tr[data-whead]'), function (tr) {
         var was = from[_rowKey(tr)];
@@ -1260,6 +1259,7 @@ window.ReportOneWords = (function () {
         var zoom = _zoomOf(tr.closest('.report-sheet'));
         var dy = (was - tr.getBoundingClientRect().top) / zoom;
         if (!dy) return;
+        if (_reduced()) return void (window.MotionSafety && window.MotionSafety.fade(tr));
         tr.style.transition = 'none';
         tr.style.transform = 'translateY(' + dy + 'px)';
         requestAnimationFrame(function () {

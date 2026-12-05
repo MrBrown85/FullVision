@@ -5,7 +5,8 @@
    new sentence opens downward, a menu grows from its button, and a sentence
    is lifted and dragged by its handle with the pointer. It keeps no
    comment state: the caller hands in what a drag needs (configure) and
-   decides what a drop saves. Prefers-reduced-motion turns every glide off. */
+   decides what a drop saves. With Reduce Motion nothing glides: what would have
+   moved fades up where it is. */
 window.ReportQnMotion = (function () {
   'use strict';
 
@@ -50,7 +51,8 @@ window.ReportQnMotion = (function () {
      its button. skip: a key that must not glide (the sentence being
      dragged). */
   function play(card, before, skip) {
-    if (!card || !before || still() || !card.animate || typeof card.querySelectorAll !== 'function') return;
+    if (!card || !before || !card.animate || typeof card.querySelectorAll !== 'function') return;
+    const calm = still();
     var now = measure(card);
     var fresh = [];
     var ease = { duration: GLIDE, easing: EASE };
@@ -70,11 +72,15 @@ window.ReportQnMotion = (function () {
       // A sentence inside a box that also glides moves with it: only what
       // it moved within the box is its own.
       var d = !isBox && cur.box && live(cur.box) && was.box === cur.box ? was.rel - cur.rel : was.top - cur.top;
-      if (Math.abs(d) > 0.5) el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], ease);
+      if (Math.abs(d) > 0.5) {
+        if (calm) window.MotionSafety && window.MotionSafety.fade(el);
+        else el.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], ease);
+      }
     });
     // A new sentence or two opens downward; a whole card redrawn does not.
     if (fresh.length && fresh.length <= 2)
       fresh.forEach(function (el) {
+        if (calm) return window.MotionSafety && window.MotionSafety.fade(el);
         el.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], ease);
       });
     card.querySelectorAll('.qn-menu, .qn-cal').forEach(function (el) {
@@ -82,6 +88,7 @@ window.ReportQnMotion = (function () {
       if (before.menus[id]) return;
       var up = el.classList.contains('up');
       /** @type {HTMLElement} */ (el).style.transformOrigin = 'right ' + (up ? 'bottom' : 'top');
+      if (calm) return window.MotionSafety && window.MotionSafety.fade(el);
       el.animate([{ transform: 'scale(.95)' }, { transform: 'none' }], { duration: GROW, easing: EASE });
     });
   }
@@ -216,7 +223,8 @@ window.ReportQnMotion = (function () {
     if (el) {
       el.classList.remove('lifted');
       el.style.transform = '';
-      if (el.animate && !still())
+      if (el.animate && still()) window.MotionSafety && window.MotionSafety.fade(el);
+      else if (el.animate)
         el.animate([{ transform: 'translateY(' + ty + 'px) scale(1.012)' }, { transform: 'none' }], {
           duration: GLIDE,
           easing: EASE,

@@ -747,7 +747,8 @@
     }
     var from = _glideFrom;
     _glideFrom = null;
-    if (!from || typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!from || typeof matchMedia !== 'function') return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // Reduce Motion: a row that moved fades up
     // Read every row first, then write: one layout, not one per row.
     /** @type {{ row: HTMLElement, dy: number }[]} */
     var moved = [];
@@ -759,6 +760,7 @@
       if (dy) moved.push({ row: row, dy: dy });
     });
     if (!moved.length) return;
+    if (calm) return moved.forEach(m => window.MotionSafety && window.MotionSafety.fade(m.row));
     moved.forEach(function (m) {
       m.row.style.transition = 'none';
       m.row.style.transform = 'translateY(' + m.dy + 'px)';

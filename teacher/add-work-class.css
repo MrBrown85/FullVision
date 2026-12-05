@@ -1043,9 +1043,3 @@ button.awt-pic {
   font-size: 12px;
   color: var(--text-3);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .awc-two-knob {
-    transition: none;
-  }
-}

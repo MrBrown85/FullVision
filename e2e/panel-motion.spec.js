@@ -549,22 +549,63 @@ test.describe('every slider', () => {
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('both panels change at once', async ({ page }) => {
+  /* Reduce Motion fades instead of switching motion off (docs/design.md "Motion"): the panel keeps its place and
+     its width the whole time, and its opacity runs; the page takes or gives up the room when the fade is over. */
+  /* The fade looked at in five places along it, the same on any runner: the page's animation clock is held still
+     (DevTools' playback rate 0) while the panel opens or closes, each of the panel's animations is set to 10%, 30%,
+     50%, 70% and 90% of its run, and then the clock runs again so the fade finishes and the page takes the room. */
+  async function fadeFrames(page, action, id) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+    await page.click(`[data-action="${action}"]`);
+    const frames = await page.evaluate(id => {
+      const el = document.getElementById(id);
+      const anims = el ? el.getAnimations() : [];
+      return [0.1, 0.3, 0.5, 0.7, 0.9].map(f => {
+        anims.forEach(a => {
+          const t = a.effect.getComputedTiming();
+          a.currentTime = (t.delay || 0) + Number(t.duration) * f;
+        });
+        const r = el && el.getBoundingClientRect();
+        return {
+          opacity: el ? Number(getComputedStyle(el).opacity) : null,
+          width: r ? r.width : 0,
+          left: r ? r.left : 0,
+        };
+      });
+    }, id);
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await cdp.detach();
+    return frames;
+  }
+  // Never wider or narrower than at its widest, and never off its place, while its opacity is part-way.
+  const heldWhileFading = frames => {
+    const part = frames.filter(f => f.opacity !== null && f.opacity > 0.02 && f.opacity < 0.98);
+    expect(part.length).toBeGreaterThan(0);
+    const widest = Math.max(...frames.map(f => f.width));
+    for (const f of part) {
+      expect(f.width).toBeCloseTo(widest, 0);
+      expect(f.left).toBeCloseTo(part[0].left, 0);
+    }
+  };
+
+  test('both panels fade in place and then the page takes the room', async ({ page }) => {
     await openDemo(page);
     const full = await sidebarWidth(page);
-    await page.click('[data-action="toggleSidebar"]');
-    expect(await sidebarWidth(page)).toBe(0);
-    await page.click('[data-action="toggleSidebar"]');
-    expect(await sidebarWidth(page)).toBe(full);
-    await page.click('[data-action="toggleHelp"]');
-    expect(await helpWidth(page)).toBe(400);
+    heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
+    await expect.poll(() => sidebarWidth(page)).toBe(0);
+    heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
+    await expect.poll(() => sidebarWidth(page)).toBe(full);
+    heldWhileFading(await fadeFrames(page, 'toggleHelp', 'help-panel'));
+    await expect.poll(() => helpWidth(page)).toBe(400);
     await page.click('[data-action="toggleHelp"]');
     await expect(page.locator('#help-panel')).toHaveCount(0);
     await page.evaluate(() => window.ClassResults.open('sci8', 'sci8a4', {}));
     await expect(page.locator('#class-results')).not.toHaveClass(/help-out|help-sliding/);
     expect(await page.evaluate(() => document.getElementById('class-results').getBoundingClientRect().width)).toBe(680);
     await page.click('#class-results [data-cr="close"]');
-    expect(await page.locator('#class-results').count()).toBe(0);
+    await expect(page.locator('#class-results')).toHaveCount(0);
   });
 
   test('the lit tab changes at once', async ({ page }) => {

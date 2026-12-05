@@ -560,7 +560,7 @@
 @keyframes collabSlideIn {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(calc(-6px * var(--move, 1)));
   }
   to {
     opacity: 1;
@@ -768,14 +768,9 @@
   cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
-  .collab-panel.is-opening,
-  .collab-group-member.just-moved {
-    animation: none;
-  }
-  .collab-group-member.is-gliding,
-  .collab-choose-chip,
-  .af-students-caret {
-    transition: none;
+  /* A student who moves fades in place; the chip is not moved first (assign-collab.js). */
+  .collab-group-member.is-gliding {
+    animation: fv-fade-in-soft var(--motion-fast) var(--motion-ease);
   }
 }
 
@@ -2408,7 +2403,7 @@ body.af-comp-open #gb-tooltip {
     transform: scale(1);
   }
   100% {
-    transform: scale(0.985);
+    transform: scale(calc(1 - 0.015 * var(--move, 1)));
   }
 }
 .assess-card.merge-target {
@@ -3414,7 +3409,7 @@ body.af-comp-open #gb-tooltip {
 @keyframes rubricSlideIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(calc(12px * var(--move, 1)));
   }
   to {
     opacity: 1;
@@ -4848,7 +4843,7 @@ body.af-comp-open #gb-tooltip {
 @keyframes commentPopIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(8px);
+    transform: scale(calc(1 - 0.05 * var(--move, 1))) translateY(calc(8px * var(--move, 1)));
   }
   to {
     opacity: 1;
@@ -5692,8 +5687,10 @@ body.af-comp-open #gb-tooltip {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rsg-crit-edit {
-    animation: none;
+  /* The row grows in by its height: under Reduce Motion it fades in instead. */
+  .rsg-crit-edit,
+  .rsg-crit-edit.has-bank {
+    animation: af-ease-in var(--motion-fast) var(--motion-ease);
   }
 }
 .rsg-crit-edit-box {
@@ -7719,20 +7716,18 @@ button.grader-member-name {
   .assess-card:not([data-has~='notin']) {
   opacity: 0.4;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .assess-card {
-    transition: opacity 150ms ease;
-  }
-  .page-layout:has(.atb-show [data-show='submitted']:is(:hover, :focus-visible):not([aria-pressed='true']))
-    .assess-card:not([data-has~='submitted']),
-  .page-layout:has(.atb-show [data-show='tograde']:is(:hover, :focus-visible):not([aria-pressed='true']))
-    .assess-card:not([data-has~='tograde']),
-  .page-layout:has(.atb-show [data-show='toreturn']:is(:hover, :focus-visible):not([aria-pressed='true']))
-    .assess-card:not([data-has~='toreturn']),
-  .page-layout:has(.atb-show [data-show='notin']:is(:hover, :focus-visible):not([aria-pressed='true']))
-    .assess-card:not([data-has~='notin']) {
-    transition: opacity 150ms ease 120ms;
-  }
+.assess-card {
+  transition: opacity 150ms ease;
+}
+.page-layout:has(.atb-show [data-show='submitted']:is(:hover, :focus-visible):not([aria-pressed='true']))
+  .assess-card:not([data-has~='submitted']),
+.page-layout:has(.atb-show [data-show='tograde']:is(:hover, :focus-visible):not([aria-pressed='true']))
+  .assess-card:not([data-has~='tograde']),
+.page-layout:has(.atb-show [data-show='toreturn']:is(:hover, :focus-visible):not([aria-pressed='true']))
+  .assess-card:not([data-has~='toreturn']),
+.page-layout:has(.atb-show [data-show='notin']:is(:hover, :focus-visible):not([aria-pressed='true']))
+  .assess-card:not([data-has~='notin']) {
+  transition: opacity 150ms ease 120ms;
 }
 .assess-meta .score-badge {
   display: inline-flex;
@@ -8377,11 +8372,6 @@ button.grader-member-name {
 #gb-tooltip.af-tip {
   animation: af-ease-in 160ms ease-out;
 }
-@media (prefers-reduced-motion: reduce) {
-  #gb-tooltip.af-tip {
-    animation: none;
-  }
-}
 
 /* ── Rubric starts in place (rubric starts plan, PR 3) ──────────
    The open start runs into its card's grey head; the others step back.
@@ -8849,11 +8839,6 @@ button.grader-member-name {
   background: var(--surface);
   box-shadow: 0 0 0 2px var(--active);
 }
-@media (prefers-reduced-motion: reduce) {
-  .af-ge-text {
-    transition: none;
-  }
-}
 .af-ge-checks {
   display: grid;
   gap: 4px;
@@ -8984,12 +8969,6 @@ button.grader-member-name {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--space-2);
   margin-top: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .af-cm,
-  .af-cm-field {
-    transition: none;
-  }
 }
 @media (prefers-color-scheme: dark) {
   .af-cm-n {
@@ -10049,7 +10028,7 @@ button.grader-member-name {
 @keyframes af-res-in {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    transform: translateY(calc(3px * var(--move, 1)));
   }
 }
 .af-res-icon {
@@ -10168,11 +10147,6 @@ button.grader-member-name {
 @media (max-width: 640px) {
   .af-res-list {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .af-res-in {
-    animation: none;
   }
 }
 

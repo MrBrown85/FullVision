@@ -4869,7 +4869,7 @@ body.qn-roster #gb-sidebar .student-row-note {
 
 /* Approve and Next with something still waiting (an IE's deadline, a
    sentence that no longer matches): pressing it goes to the box, which
-   draws this ring once. No motion under Reduce Motion. */
+   draws this ring once. It does not move, so Reduce Motion leaves it. */
 .qn-attn {
   outline: 2px solid var(--active);
   outline-offset: 3px;
@@ -5536,14 +5536,6 @@ body.qn-roster #gb-sidebar .student-row-note {
     box-shadow 0.16s ease,
     background-color 0.16s ease;
 }
-@media (prefers-reduced-motion: reduce) {
-  .qn-box,
-  .qn-card[data-lit],
-  .qn-fact[data-lit],
-  .qn-grade[data-lit] {
-    transition: none;
-  }
-}
 .qn-box[data-part='notHandedIn'] {
   background: var(--qn-missing-bg);
 }
@@ -5776,8 +5768,6 @@ body.qn-roster #gb-sidebar .student-row-note {
 .qn-box .qn-srow,
 .qn-box .qn-req-row.flag {
   transition: background-color 150ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
 }
 @media (prefers-color-scheme: dark) {
 }

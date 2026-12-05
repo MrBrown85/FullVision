@@ -571,11 +571,3 @@
   font-size: 15px;
   color: var(--text-2);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .m-ss-fill,
-  .m-ss-switch-track,
-  .m-ss-switch-knob {
-    transition: none;
-  }
-}
