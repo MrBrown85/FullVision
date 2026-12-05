@@ -198,7 +198,7 @@ var QuizCreatorDraw = (function () {
       '</span><span class="qz-prompt-text">' +
       esc(words || 'New Question') +
       '</span>' +
-      (U.changed[q.k] ? '<span class="qz-chip is-changed">Key Changed</span>' : '') +
+      (U.changed[q.k] ? '<span class="qz-chip is-changed">' + esc(U.changed[q.k]) + '</span>' : '') +
       end +
       '</button>' +
       _qMenu('row', q, i) +

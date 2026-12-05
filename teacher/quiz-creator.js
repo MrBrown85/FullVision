@@ -20,7 +20,8 @@ var QuizCreator = (function () {
   /** @type {Document | null} */
   let wired = null;
   /** @type {Record<string, boolean>} */
-  let asked = {}; // tries asked for, by assessment, on this page
+  /** @type {WeakSet<object>} */
+  let asked = new WeakSet(); // the quizzes, as opened, whose tries were asked for
 
   function _on() {
     let flags = /** @type {any} */ (window).BuildFlags;
@@ -61,7 +62,8 @@ var QuizCreator = (function () {
   }
 
   /* Before each drawing: what the open question was when it opened (its key
-     is compared on Done), and the tries read once for a quiz with answers. */
+     and points are compared on Done), and the tries read again each time a
+     quiz with answers is opened. Until they are read, no count is given. */
   function prepare() {
     _wire();
     let S = _S();
@@ -71,9 +73,13 @@ var QuizCreator = (function () {
     else if (!U.was || U.was.k !== S.open) U.was = { k: S.open, q: structuredClone(_q(S.open)) };
     let T = /** @type {any} */ (window).QuizTries;
     let answered = S.qs.some((/** @type {any} */ x) => x.answered);
-    if (answered && T && S.aid && !asked[S.aid] && !T.get(S.cid, S.aid)) {
-      asked[S.aid] = true;
-      T.load(S.cid, S.aid);
+    if (answered && T && S.aid && !asked.has(S)) {
+      asked.add(S);
+      U.reading = true;
+      T.load(S.cid, S.aid).then((/** @type {any} */ reply) => {
+        U.reading = false;
+        U.unread = !reply;
+      });
     }
   }
 
@@ -86,6 +92,11 @@ var QuizCreator = (function () {
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
       String(x.within).trim(),
     ]);
+  }
+  /* What a score is read from: the key and what the question is worth. */
+  /** @param {any} x */
+  function _scoredBy(x) {
+    return _keyOf(x) + '|' + api.pts(x);
   }
   /* A card question in list_quiz's shape, for calc.js. */
   /** @param {any} x */
@@ -104,7 +115,7 @@ var QuizCreator = (function () {
   function _moved(was, now) {
     let S = _S();
     let R = /** @type {any} */ (window).QuizResults;
-    if (!R || !now.id) return null;
+    if (!R || !now.id || ui().reading || ui().unread) return null;
     let saved = (/** @type {any[]} */ qs) => qs.map(_asSaved).filter(x => !!x.id);
     let before = R.model(S.cid, S.aid, null, saved(S.qs.map((/** @type {any} */ x) => (x.k === now.k ? was : x))));
     let after = R.model(S.cid, S.aid, null, saved(S.qs));
@@ -139,14 +150,16 @@ var QuizCreator = (function () {
     U.was = null;
     if (!now) return k;
     now.left = true;
-    if (!now.answered || !was || _keyOf(was) === _keyOf(now)) return k;
+    if (!now.answered || !was || _scoredBy(was) === _scoredBy(now)) return k;
     let n = _moved(was, now);
     let prev = structuredClone(S.qs);
     prev[_ix(k)] = was;
-    U.changed[k] = true;
+    let key = _keyOf(was) !== _keyOf(now);
+    U.changed[k] = key ? 'Key Changed' : 'Points Changed';
     let moved =
       n == null ? '' : n ? ' ' + QuizCardDraw.plural(n, 'score changes.', 'scores change.') : ' No scores change.';
-    U.undo = { text: 'Question ' + (_ix(k) + 1) + ' key changed.' + moved, qs: prev, k: k, unchange: k };
+    let what = key ? ' key changed.' : ' points changed.';
+    U.undo = { text: 'Question ' + (_ix(k) + 1) + what + moved, qs: prev, k: k, unchange: k };
     return k;
   }
   /** @param {string} text @param {any[]} prev @param {string} k */
