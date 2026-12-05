@@ -121,7 +121,7 @@
       return _quizSlotHtml(a.id);
     }
     // On the card, a grade whose suggestion moved reads Changed, apart from what Confirm still has to confirm.
-    const sp = G.QuizCardGrade && G.QuizCardGrade.on() ? G.QuizCardUpdate.split(m) : null;
+    const sp = G.QuizCardGrade && G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
     const plan = sp ? sp.confirm : G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';

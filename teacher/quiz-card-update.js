@@ -21,8 +21,7 @@ window.QuizCardUpdate = (function () {
   /** @type {Record<string, { only: boolean, said: string }>} */
   const F = {}; // aid → what this page has on that card: the Changed filter, and the words after an Update and Return
   const _f = (/** @type {string} */ aid) => F[aid] || (F[aid] = { only: false, said: '' });
-  /** @param {number} n @param {string} one @param {string} many */
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const plural = G.QuizCardGradeDraw.kit.plural;
   /** @param {any} c a plan cell */
   const _key = c => c.sid + '|' + c.key;
 
@@ -41,7 +40,7 @@ window.QuizCardUpdate = (function () {
    * try is not the one that counts (a later identical try under Latest) is changed too, until it is confirmed.
    * @param {any} m QuizResults.model
    */
-  function split(m) {
+  function quizPlan(m) {
     const rows = G.QuizResults.confirmRows(m);
     const full = G.GraderWork.quizConfirmPlan(m.cid, m.aid, rows);
     const stale = new Set(),
@@ -139,7 +138,7 @@ window.QuizCardUpdate = (function () {
 
   /** @param {any} v the card's view (QuizCardGrade.read) */
   const split_ = v => {
-    if (!_made.has(v)) _made.set(v, v.split || split(v.m));
+    if (!_made.has(v)) _made.set(v, v.split || quizPlan(v.m));
     return _made.get(v);
   };
 
@@ -289,7 +288,6 @@ window.QuizCardUpdate = (function () {
             )
           : [];
         if (waiting.length && n) G.Grader.returnGrades(m.cid, m.aid, waiting);
-        if (typeof clearProfCache === 'function') clearProfCache();
         const f = _f(m.aid);
         f.said =
           (m.points ? 'Scores' : 'Levels') +
@@ -396,5 +394,5 @@ window.QuizCardUpdate = (function () {
     (v.undo.word || 'confirmed') +
     '.';
 
-  return { undoText: undoText, split: split, bar: bar, only: only, shown: shown, cell: cell, student: student };
+  return { undoText: undoText, quizPlan: quizPlan, bar: bar, only: only, shown: shown, cell: cell, student: student };
 })();

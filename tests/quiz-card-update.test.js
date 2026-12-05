@@ -27,6 +27,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     const doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
+    globalThis.DOMParser = doc.defaultView.DOMParser;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update'].forEach(f =>
       runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
@@ -49,6 +50,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     globalThis.document = stubDocument;
     globalThis.showConfirm = realConfirm;
     delete globalThis.CSS;
+    delete globalThis.DOMParser;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;
@@ -73,7 +75,7 @@ describe('Update, Update and Return, By Competency and Observations in the card'
     const v = read(aid);
     for (const q of v.m.questions.filter(x => Number(x.points) > 0)) {
       await QuizCardOverride.everyone(v.m, q, 'full_points');
-      if (QuizCardUpdate.split(read(aid).m).update.cells.length) return q;
+      if (QuizCardUpdate.quizPlan(read(aid).m).update.cells.length) return q;
       await QuizCardOverride.everyone(read(aid).m, q, null);
     }
     return null;

@@ -18,6 +18,21 @@ window.QuizCardObserve = (function () {
       .length;
   }
 
+  /** The dialog's markup: every text goes through esc. @param {number} n @param {string} text */
+  function _html(n, text) {
+    return (
+      '<div class="confirm-card quiz-obs-card"><div class="confirm-title" id="quiz-obs-title">Record an Observation</div>' +
+      '<div class="confirm-message">' +
+      esc('For the ' + n + (n === 1 ? ' student' : ' students') + ' who gave this answer.') +
+      '</div><textarea class="confirm-input quiz-obs-text" rows="3" aria-label="Observation">' +
+      esc(text) +
+      '</textarea><div class="confirm-actions"><button type="button" class="confirm-cancel" data-obs="cancel">Cancel</button>' +
+      '<button type="button" class="confirm-ok primary" data-obs="ok">Record for ' +
+      esc(n + (n === 1 ? ' Student' : ' Students')) +
+      '</button></div></div>'
+    );
+  }
+
   /** Open the dialog. @param {string} cid @param {any} a @param {any} q @param {string[]} sids @param {string} text @param {(n: number) => void} done */
   function open(cid, a, q, sids, text, done) {
     const back = FocusBack.from(document.activeElement);
@@ -27,16 +42,7 @@ window.QuizCardObserve = (function () {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'quiz-obs-title');
-    overlay.innerHTML =
-      '<div class="confirm-card quiz-obs-card"><div class="confirm-title" id="quiz-obs-title">Record an Observation</div>' +
-      '<div class="confirm-message">' +
-      esc('For the ' + n + (n === 1 ? ' student' : ' students') + ' who gave this answer.') +
-      '</div><textarea class="confirm-input quiz-obs-text" rows="3" aria-label="Observation">' +
-      esc(text) +
-      '</textarea><div class="confirm-actions"><button type="button" class="confirm-cancel" data-obs="cancel">Cancel</button>' +
-      '<button type="button" class="confirm-ok primary" data-obs="ok">Record for ' +
-      esc(n + (n === 1 ? ' Student' : ' Students')) +
-      '</button></div></div>';
+    G.QuizCardGrade.put(overlay, _html(n, text));
     document.body.appendChild(overlay);
     const field = /** @type {HTMLTextAreaElement} */ (overlay.querySelector('textarea'));
     const ok = /** @type {HTMLButtonElement} */ (overlay.querySelector('[data-obs="ok"]'));

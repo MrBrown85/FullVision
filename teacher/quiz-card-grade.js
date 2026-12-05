@@ -75,7 +75,7 @@ window.QuizCardGrade = (function () {
     const raw = t ? s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id) : null;
     const answers = raw ? _answers(m, st, t, raw) : [];
     const waits = answers.find((/** @type {any} */ x) => x.r.result === 'waiting');
-    const split = G.QuizCardUpdate.split(m);
+    const split = G.QuizCardUpdate.quizPlan(m);
     const plan = split.confirm;
     return {
       split: split,
@@ -388,6 +388,7 @@ window.QuizCardGrade = (function () {
     refresh: refresh,
     open: open,
     redraw: _redraw,
+    put: _put,
     same: _same,
     state: (/** @type {string} */ aid) => S[aid],
   };
