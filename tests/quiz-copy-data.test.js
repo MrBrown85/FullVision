@@ -4,7 +4,8 @@
  * migrations/local-test/quiz_returned_copy.py runs the server's: where grades wait for Return, a changed marking or
  * For the Student note waits as a draft that keeps the quiz as returned; put back, the draft ends; an Only Me note,
  * or the same marking again, is no change; a score changed keeps the returned quiz; a class that returns at once
- * returns it.
+ * returns it. Two quiz parts with their keys in another order are the same copy; while a quiz's tries are not read on
+ * the page, a score write keeps the quiz a draft holds.
  */
 import './setup.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,13 @@ describe('GradeState.copyOf', () => {
     expect(GradeState.copyOf({ ...grade }).quiz).toBeUndefined();
     expect(GradeState.copyOf({ tags: {}, quiz })).toBeNull();
     expect(GradeState.sameCopy({ ...grade, quiz }, { ...grade, quiz: { ...quiz, notes: {} } })).toBe(false);
+  });
+  it('is the same copy with the keys of a quiz in any order, at any depth', () => {
+    const reordered = { marked: { questions: {}, possible: 2, earned: 1 }, notes: { q1: 'Look again.' }, try: 'a1' };
+    expect(GradeState.sameCopy({ ...grade, quiz }, { ...grade, quiz: reordered })).toBe(true);
+    expect(JSON.stringify(GradeState.copyOf({ ...grade, quiz: reordered }).quiz)).toBe(
+      JSON.stringify(GradeState.copyOf({ ...grade, quiz }).quiz),
+    );
   });
 });
 
@@ -100,6 +108,20 @@ describe('in Demo Mode, where grades wait for Return', () => {
     Grader.setLevel(cid, cece(), AID, getAssessments(cid).find(a => a.id === AID).tagIds[0], 4, 0);
     expect(row().is_draft).toBe(true);
     expect(row().returned_copy.quiz.marked).toEqual(marking(1));
+  });
+
+  it('tries not read on the page: a level put back ends the draft, the quiz it keeps standing in', async () => {
+    await returned();
+    const tag = getAssessments(cid).find(a => a.id === AID).tagIds[0];
+    Grader.setLevel(cid, cece(), AID, tag, 4, 0);
+    expect(row().is_draft).toBe(true);
+    const notRead = vi.spyOn(globalThis, 'getQuizTries').mockReturnValue(null);
+    try {
+      Grader.setLevel(cid, cece(), AID, tag, 3, 0);
+    } finally {
+      notRead.mockRestore();
+    }
+    expect(row().is_draft).toBe(false);
   });
 
   it('a class that returns at once: a note is returned with no draft', async () => {

@@ -239,14 +239,14 @@ window.PreviewStudent = (function () {
     // the student is given: the returned copy while a draft waits, else the grade as it is. Never a time.
     var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
     if (!row || !row.returned_at) return null;
-    var given = row.is_draft ? (row.returned_copy || {}).quiz : (_quizCopies(cid, aid)[sid] || {}).quiz;
+    var given = row.is_draft ? (row.returned_copy || {}).quiz : ((_quizCopies(cid, aid) || {})[sid] || {}).quiz;
     var counted = given
       ? (mine.tries || []).filter(function (t) {
           return t.attempt_id === given.try;
         })[0]
       : null;
     if (!counted) return null;
-    /* The server's rules (migrations/2026112407_quiz_returned.sql, quiz_result), one for one. */
+    /* Rule 2 and the rest of quiz_result (migrations/2026112407_quiz_returned.sql), one for one. */
     var q = held.quiz;
     var piece = ((view && view.work) || []).filter(function (p) {
       return p.id === aid;

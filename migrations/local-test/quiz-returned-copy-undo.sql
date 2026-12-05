@@ -1,10 +1,11 @@
 -- Undo for migrations/2026120505_quiz_returned_copy.sql (2026-12-05). Not applied anywhere but a throwaway database.
 --
--- Puts the five functions back word for word as live has them (each edit reversed, then checked against live's md5),
+-- Puts the six functions back word for word as live has them (each edit reversed, then checked against live's md5),
 -- and takes "quiz" out of every stored copy. A draft that differs from its returned copy only in "quiz" is returned
--- again, as it was before the file: a quiz's marking or note alone is then no change to a grade. quiz_result goes
--- back to comparing times. No score, try, note or time changes. On a database without the file it changes nothing;
--- a second run changes nothing. It stops with nothing changed if a function is neither live's nor the file's.
+-- again, as it was before the file: a quiz's marking or note alone is then no change to a grade. An open revision's
+-- grade mark moves back with its working copy. quiz_result goes back to comparing times. No score, try, note or time
+-- changes. On a database without the file it changes nothing; a second run changes nothing. It stops with nothing
+-- changed if a function is neither live's nor the file's.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -25,8 +26,9 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('public._grade_copy(uuid,uuid)', '77f76bb180db844fc54aaa93b3cfde2c', 'bdb136d271ad936d633d7029fae91642'),
             ('public._grade_copy_remap(jsonb,jsonb,jsonb,jsonb)', 'bf620b383ca4d2137a7a079cf49cdf5e', '0cc63b6bf2c7144b6ecc26309dc09530'),
-            ('public.confirm_quiz(uuid,jsonb,uuid)', 'f7eb9fca29dfd3780aa1eb63d39ba25e', '89af92648ae27e06c17e44a5c43c4846'),
-            ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)', '4fa22174eb40a48a0630e1b2f05f662a', '29aa242c09d10f1389fa6240dded8329'),
+            ('public.confirm_quiz(uuid,jsonb,uuid)', 'f7eb9fca29dfd3780aa1eb63d39ba25e', '33a12ff2fb7aedb0174eb78a951365ce'),
+            ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)', '4fa22174eb40a48a0630e1b2f05f662a', '73b473a7f17623ea414865efb339c461'),
+            ('public.save_quiz(uuid,jsonb,uuid)', 'b171e71680cf637a0a3631dea8af73e7', '412d387d0faec274502ac7100ef9180e'),
             ('student_submit.quiz_result(text,uuid,uuid,text)', 'cc857da0800cce5904b570e291db03a4', '214618207d5f941083f2661864e69d22')
             -- FINGERPRINTS-END
         ) as v(fn, before, after)
@@ -45,6 +47,11 @@ begin
     loop
         perform _grade_return_lock(_c);
     end loop;
+    update revision_request r
+       set grade_mark = md5(coalesce((g.working_copy - 'quiz')::text, ''))
+      from grade_return g
+     where g.enrollment_id = r.enrollment_id and g.assessment_id = r.assessment_id and r.state = 'open'
+       and g.working_copy ? 'quiz' and r.grade_mark = md5(g.working_copy::text);
     update grade_return g
        set is_draft = g.is_draft and g.returned_copy - 'quiz' is distinct from g.working_copy - 'quiz',
            returned_copy = case when g.is_draft and g.returned_copy - 'quiz' is not distinct from g.working_copy - 'quiz'
@@ -71,9 +78,11 @@ begin
         -- 2026120505: and the quiz.
         || case when p_copy ? 'quiz' then jsonb_build_object('quiz', p_copy->'quiz') else '{}'::jsonb end end;$a$),
             ('public.confirm_quiz(uuid,jsonb,uuid)',
-             $a$    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;$a$,
-             $a$    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
-    -- 2026120505: the class's lock first, as every grade_return writer takes it.
+             $a$    perform 1 from quiz where assessment_id = p_assessment_id for key share;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;$a$,
+             $a$    perform 1 from quiz where assessment_id = p_assessment_id for key share;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
     perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));$a$),
             ('public.confirm_quiz(uuid,jsonb,uuid)',
              $a$    perform fv_idem_store(p_idempotency_key, 'confirm_quiz', jsonb_build_object('confirmed', _done));$a$,
@@ -86,15 +95,28 @@ begin
              $a$    select t.assessment_id, t.sent_at into _t from quiz_attempt t$a$,
              $a$    select t.assessment_id, t.sent_at, t.enrollment_id, e.course_id into _t from quiz_attempt t$a$),
             ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)',
-             $a$    if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;$a$,
-             $a$    if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
-    -- 2026120505: the class's lock first, as every grade_return writer takes it.
+             $a$    perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;$a$,
+             $a$    perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
     perform _grade_return_lock_first(_t.course_id);$a$),
             ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)',
              $a$    _out := jsonb_build_object('review',$a$,
              $a$    -- 2026120505: a For the Student note is in the grade's copy.
     perform _grade_return_settle(_t.enrollment_id, _t.assessment_id);
     _out := jsonb_build_object('review',$a$),
+            ('public.save_quiz(uuid,jsonb,uuid)',
+             $a$    -- Left out: archived when an answer names it, else deleted with its key.
+    update quiz_question q set archived_at = now(), position = null, updated_at = now()
+     where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
+       and exists (select 1 from quiz_answer a where a.question_id = q.id);$a$,
+             $a$    -- Left out: archived when an answer or a note names it (2026120505: a note the student was given stays in
+    -- their grade's copy), else deleted with its key.
+    update quiz_question q set archived_at = now(), position = null, updated_at = now()
+     where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
+       and (exists (select 1 from quiz_answer a where a.question_id = q.id)
+            or exists (select 1 from quiz_review v where v.question_id = q.id and v.note is not null));$a$),
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $a$    _draft boolean;$a$,
              $a$    _q     jsonb;$a$),
@@ -148,6 +170,7 @@ begin
             ('public._grade_copy_remap(jsonb,jsonb,jsonb,jsonb)', 'bf620b383ca4d2137a7a079cf49cdf5e'),
             ('public.confirm_quiz(uuid,jsonb,uuid)', 'f7eb9fca29dfd3780aa1eb63d39ba25e'),
             ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)', '4fa22174eb40a48a0630e1b2f05f662a'),
+            ('public.save_quiz(uuid,jsonb,uuid)', 'b171e71680cf637a0a3631dea8af73e7'),
             ('student_submit.quiz_result(text,uuid,uuid,text)', 'cc857da0800cce5904b570e291db03a4')
             -- FINGERPRINTS-END
         ) as v(fn, md5)

@@ -67,11 +67,12 @@ function _revisionsOf(stored) {
   return stored && _plainObject(stored.revisions) ? stored.revisions : {};
 }
 
-// The working copy of one cell, as the rule keeps it (GradeState.copyOf), or null.
+// The working copy of one cell, as the rule keeps it (GradeState.copyOf), its quiz part included, or null.
 function _revisionWorking(cid, sid, aid) {
   var a = _assessmentById(cid, aid);
   var cell = (_gradeCells(getScores(cid), getRubricChecks(cid))[aid] || {})[sid];
-  return a && cell ? GradeState.copyOf(_gradeOf(a, cell.entries, cell.checks)) : null;
+  var quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
+  return a && cell ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries, cell.checks), quiz)) : null;
 }
 
 /* How a piece is scored now, as GradeState.partInUse takes it: the same

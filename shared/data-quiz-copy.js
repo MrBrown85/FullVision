@@ -8,14 +8,15 @@
    (GradeState), so the copies it works out carry it too, and Confirm and a note run the rule as a score write does.
    Nothing here works out a grade. */
 
-/* Each student's quiz part on piece `aid`, as _grade_copy writes it (its keys in jsonb's order): { sid: { quiz } },
-   a student with no confirmed try left out. */
-/** @param {string} cid @param {string} aid @returns {Record<string, { quiz: any }>} */
+/* Each student's quiz part on piece `aid`, as _grade_copy writes it: { sid: { quiz } }, a student with no confirmed
+   try left out. Null while the piece's tries are not read on this page. */
+/** @param {string} cid @param {string} aid @returns {Record<string, { quiz: any }> | null} */
 function _quizCopies(cid, aid) {
   const reply = typeof getQuizTries === 'function' ? getQuizTries(cid, aid) : null;
+  if (!reply) return null;
   /** @type {Record<string, { quiz: any }>} */
   const out = {};
-  ((reply && reply.students) || []).forEach((/** @type {any} */ s) => {
+  (reply.students || []).forEach((/** @type {any} */ s) => {
     const t = (s.tries || []).find((/** @type {any} */ x) => x.marked);
     if (!t) return;
     /** @type {Record<string, string>} */
@@ -28,6 +29,17 @@ function _quizCopies(cid, aid) {
   return out;
 }
 
+/* One student's quiz part on piece `aid`, `memo` keeping each piece's _quizCopies for the caller. While the tries are
+   not read on this page, the quiz a draft keeps (its returned copy) stands in, so a copy worked out here does not drop
+   it; the server's rows, read again after the save, settle the rest. */
+/** @param {Record<string, any>} memo @param {string} cid @param {string} aid @param {string} sid @param {any} row */
+function _quizPart(memo, cid, aid, sid, row) {
+  if (!(aid in memo)) memo[aid] = _quizCopies(cid, aid);
+  if (memo[aid]) return memo[aid][sid];
+  const kept = row && row.is_draft && row.returned_copy && row.returned_copy.quiz;
+  return kept ? { quiz: kept } : undefined;
+}
+
 /* A write that changes piece `aid`'s tries (Confirm, a note), then the Draft and Returned rule for each student
    whose quiz part it changed, as the server settles each one. Returns what `write` returns; the rule never throws. */
 /** @template T @param {string} cid @param {string} aid @param {() => T} write @returns {T} */
@@ -36,7 +48,7 @@ function _quizGradeWrite(cid, aid, write) {
   const out = write();
   if (!was) return out;
   try {
-    const now = _quizCopies(cid, aid);
+    const now = _quizCopies(cid, aid) || {};
     const a = _assessmentById(cid, aid);
     if (!a || isDibelsScored(a)) return out;
     const cells = /** @type {Record<string, any>} */ (_gradeCells(getScores(cid), getRubricChecks(cid)))[aid] || {};

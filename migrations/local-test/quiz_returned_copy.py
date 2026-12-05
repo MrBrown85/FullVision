@@ -16,19 +16,23 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only.
             the result and its notes stay as returned and nothing waits; a note added, changed, removed or switched to
             Only Me, a changed marking and an undone Confirm each wait as a draft while the student sees what was last
             returned; put back, the draft ends; an Only Me note makes none; a grade changed keeps the returned quiz;
-            Return sends it as it is.
+            Return sends it as it is; a question left out of the quiz with a note is archived, and nothing waits.
   atonce    A class that returns every save at once: a note and a new marking show at once; never a draft.
   race      On two connections, each order: Return and a note, Return and a review, Return and a Confirm, a Confirm
             and a score, a score and a note. The later one waits for the class's lock (a review takes none), none
-            deadlocks, and what the student sees is what was last returned.
-  backfill  States made before the file (each live bug, a draft over a returned grade, never returned, at once): after
-            it every student's quiz_result is the same, byte for byte; the rows the header says become to return; a
+            deadlocks, and what the student sees is what was last returned. Deleting the piece, or a withdrawn
+            student, against a Confirm and a note: the deleter stalled partway by a held row (the third connection),
+            and the other way round; none deadlocks.
+  backfill  States made before the file (each live bug, a draft over a returned grade, a grade cleared since Return,
+            never returned, at once, an open revision): the pre-check's counts; after it every student's quiz_result
+            is the same, byte for byte; the rows the header says become to return; the revision still reads Sent; a
             Return then sends the quiz as it is.
   apply     the fingerprint check returns no rows, the pre-check only count rows; each guard stops with nothing
-            changed; only the five functions change; only grade_return rows change; the md5s; a second run changes
+            changed; only the six functions change; only grade_return rows change; the md5s; a second run changes
             nothing; the post-check; plain ASCII, no backslash.
-  undo      puts the five functions back at live's md5s and grade_return as it was before the file; a second run, and
-            a database without the file, change nothing; a changed function stops it; the file applies again.
+  undo      puts the six functions back at live's md5s, and grade_return and an open revision's grade mark as they
+            were before the file; a second run, and a database without the file, change nothing; a changed function
+            stops it; the file applies again.
   collations ICU en-US and C: the same md5s, post-check rows and held view.
 """
 import json, os, sys, threading, time
@@ -74,6 +78,14 @@ def settled(d):
     return d.one('select count(*) from grade_return g join quiz_attempt t on t.enrollment_id = g.enrollment_id '
                  'and t.assessment_id = g.assessment_id and t.marked is not null '
                  'where g.working_copy is distinct from public._grade_copy(g.enrollment_id, g.assessment_id)') == 0
+def revision_in(w, a, e):
+    """An open revision request on e's grade with its revision in, as revision_start leaves one: its id."""
+    w.d.run("insert into submission (course_id, assessment_id, enrollment_id, version, state, sent_by, sent_at) "
+            "values (:c, :a, :e, 2, 'sent', 'student', now())", c=w.c, a=a, e=e)
+    return w.d.one("insert into revision_request (course_id, assessment_id, enrollment_id, what_to_fix, grade_mark, revision_in_at, in_returned_at) "
+                   "select :c, :a, :e, 'Fix it.', md5(coalesce(g.working_copy::text, '')), now(), g.returned_at from grade_return g "
+                   "where g.enrollment_id = :e and g.assessment_id = :a returning id::text", c=w.c, a=a, e=e)
+def revision_state(d, r): return d.one('select public._revision_state(:r)->>\'state\'', r=r)
 def grade_rows(d):
     return d.all('select enrollment_id::text, assessment_id::text, is_draft, returned_at, working_copy, returned_copy, '
                  'previous_copy, updated_at, seen_at from grade_return order by 1, 2')
@@ -138,6 +150,13 @@ def scen_held():
     qr.give_back(w, a, w.cece)
     ok('held: returned with no marking: returned false', qr.R(w, a=a) == qr.NOT_RETURNED)
     ok('held: every working copy is the copy', settled(d))
+    a, qq, q, t = confirmed(w)
+    NT(w, t, q[1], 'On the one left blank.'); qr.give_back(w, a, w.cece)
+    p = qo.as_sent(T(d, 'list_quiz(:a)', a=a)); p['questions'] = [x for x in p['questions'] if x['id'] != q[1]]; qo.tsave(w, a, p)
+    ok('held: a question with a note, left out of the quiz, is archived, not deleted',
+       d.one('select archived_at is not null from quiz_question where id = :q', q=q[1]) is True)
+    NT(w, t, q[2], 'Only me.', True)
+    ok('held: so the copy keeps its note, and nothing waits', qr.gr(w, a, w.cece) == (False, True) and settled(d), qr.gr(w, a, w.cece))
     d.close()
 
 # == atonce ==
@@ -170,10 +189,10 @@ def in_thread(fn):
         try: box['c'] = fn()
         except Exception as e: box['e'] = message(e)
     t = threading.Thread(target=go); t.start(); return t, box
-def waiting(d, seconds=5):
+def waiting(d, seconds=5, n=1):
     end = time.time() + seconds
     while time.time() < end:
-        if d.one("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'") >= 1: return True
+        if d.one("select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'") >= n: return True
         time.sleep(0.05)
     return False
 def race(d, first, then):
@@ -184,6 +203,21 @@ def race(d, first, then):
     c1.run('commit'); c1.close(); t.join(30)
     if 'c' in box: box['c'].run('commit'); box['c'].close()
     return blocked, box.get('e')
+def stalled(d, hold, first, then):
+    """first stalled by a row lock (hold) partway through, as a long one would be; then started; hold let go. Each
+    one's error or None: (first's, then's)."""
+    c0 = d.other(); c0.run('begin'); c0.run(hold[0], **hold[1])
+    t1, b1 = in_thread(lambda: side(d, first[0], **first[1])); waiting(d, 3, 1)
+    t2, b2 = in_thread(lambda: side(d, then[0], **then[1])); waiting(d, 3, 2)
+    c0.run('commit'); c0.close()
+    # Each committed as it finishes: either may be waiting on the other's open transaction.
+    left, end = [(t1, b1), (t2, b2)], time.time() + 30
+    while left and time.time() < end:
+        for t, box in [x for x in left if not x[0].is_alive()]:
+            if 'c' in box: box['c'].run('commit'); box['c'].close()
+            left.remove((t, box))
+        time.sleep(0.05)
+    return b1.get('e'), b2.get('e')
 
 def scen_race():
     w = world('race'); d = w.d
@@ -211,6 +245,29 @@ def scen_race():
     go('a score, then a note', SCORE, note('Mine.'), True, True, 'Mine.', 'right')
     qr.give_back(w, a, w.cece)
     ok('race: Return after them sends the grade as it is', qr.gr(w, a, w.cece) == (False, True) and result0(w, a) == 'right')
+    # Deleting the piece, or a withdrawn student, takes the piece's or student's row and then the class's lock, as
+    # Confirm and a note now do: stalled partway (holding the row, not yet the lock), neither deadlocks.
+    def gone(label, errs, want):
+        ok('race: %s: no deadlock' % label, not any('deadlock' in str(x) for x in errs), errs)
+        ok('race: %s: %s' % (label, want[1]), want[0](errs), errs)
+    def held(e, a): return ('select 1 from tag_score where enrollment_id = :e and assessment_id = :a for update', dict(e=e, a=a))
+    def DEL(a): return ('delete_assessment(:a)', dict(a=a))
+    for label, write in (('a Confirm', lambda a, qq, q, t: mark(qr.M2(qq))), ('a note', lambda a, qq, q, t: note('Late.'))):
+        a, qq, q, t = confirmed(w); qr.give_back(w, a, w.cece)
+        errs = stalled(d, held(w.cece, a), DEL(a), write(a, qq, q, t))
+        gone('deleting the piece, then %s' % label, errs, (lambda x: x[0] is None and x[1] == 'not found'
+             and d.one('select count(*) from assessment where id = :a', a=a) == 0, 'the piece goes; the other finds nothing'))
+        a, qq, q, t = confirmed(w); qr.give_back(w, a, w.cece)
+        blocked, err = race(d, write(a, qq, q, t), DEL(a))
+        gone('%s, then deleting the piece' % label, (None, err), (lambda x: blocked and x[1] is None
+             and d.one('select count(*) from assessment where id = :a', a=a) == 0, 'the delete waits, then the piece goes'))
+    a, qq, q, t = confirmed(w); qr.give_back(w, a, w.cece)
+    for e, label, write in ((w.dev, 'a Confirm', mark(qr.M2(qq))), (w.eli, 'a note', note('Later.'))):
+        a2, _, _, _ = confirmed(w, e); T(d, 'withdraw_student(:e, null)', e=e)
+        errs = stalled(d, held(e, a2), ('delete_withdrawn_student(:e, null)', dict(e=e)), write)
+        gone('deleting a withdrawn student, then %s for another' % label, errs, (lambda x: x == (None, None)
+             and d.one('select count(*) from enrollment where id = :e', e=e) == 0, 'both land'))
+    ok('race: after them every working copy is the copy', settled(d))
     d.close()
 
 # == backfill ==
@@ -224,21 +281,31 @@ def scen_backfill():
     RV(w, t, q[0], 'right'); NT(w, t, q[1], 'Late.'); cases['reviewed, a note since'] = (a, w.dev, (True, True))
     a, qq, q, t = confirmed(w, w.eli); NT(w, t, q[0], 'Kept.'); pause(d); qr.give_back(w, a, w.eli)
     cases['returned, nothing since'] = (a, w.eli, (False, True))
+    rev = revision_in(w, a, w.eli)
+    a, qq, q, t = confirmed(w, w.eli); NT(w, t, q[0], 'Kept.'); pause(d); qr.give_back(w, a, w.eli); pause(d)
+    T(d, 'clear_score(:e, :a)', e=w.eli, a=a); cases['the grade cleared since'] = (a, w.eli, (True, True))
     a, qq, q, t = confirmed(w, w.cece); pause(d); qr.give_back(w, a, w.cece); pause(d); qr.levels(w, a, w.cece, [4, 4, 4])
     cases['a grade changed since'] = (a, w.cece, (True, True))
     a, qq, q, t = confirmed(w, w.dev); cases['never returned'] = (a, w.dev, (True, False))
     before = {k: qr.R(w, e=e, a=a) for k, (a, e, _) in cases.items()}
     r = d.file(PRE)
     got = dict(d.rows)
-    ok('backfill: the pre-check counts the five, the two to return and the one draft',
+    ok('backfill: the pre-check counts the five, the two to return, the two drafts, the one cleared and the revision',
        got.get('count: grades with a confirmed try (each gets the quiz in its working copy)') == '5'
        and got.get('count: returned, held for Return, confirmed again or a note written since (each becomes to return)') == '2'
-       and got.get('count: drafts held for Return whose returned copy gains the quiz') == '1', d.rows)
+       and got.get('count: drafts held for Return whose returned copy gains the quiz') == '2'
+       and got.get('count: of those drafts, grades cleared since Return (their quiz is read from the try)') == '1'
+       and got.get('count: open revisions on these grades that read Sent (their grade mark moves with the copy, so each still does)') == '1', d.rows)
+    ok('backfill: the revision reads Sent before', revision_state(d, rev) == 'sent')
     r = d.file(FILE); ok('backfill: the file applies', r == 'ok', r)
     for k, (a, e, state) in cases.items():
         ok('backfill: %s: quiz_result is the same' % k, qr.R(w, e=e, a=a) == before[k], (qr.R(w, e=e, a=a), before[k]))
         ok('backfill: %s: the row is %s' % (k, state), qr.gr(w, a, e) == state, qr.gr(w, a, e))
     ok('backfill: every working copy is the copy', settled(d))
+    ok('backfill: the revision still reads Sent', revision_state(d, rev) == 'sent', revision_state(d, rev))
+    a, e, _ = cases['the grade cleared since']
+    ok('backfill: the grade cleared since keeps the quiz in its returned copy', 'quiz' in d.one(
+       'select returned_copy from grade_return where enrollment_id = :e and assessment_id = :a', e=e, a=a))
     rows = grade_rows(d)
     r = d.file(FILE); ok('backfill: a second run changes no row', r == 'ok' and grade_rows(d) == rows, r)
     a, e, _ = cases['confirmed again']; qr.give_back(w, a, e)
@@ -273,7 +340,7 @@ def scen_apply():
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = quiet(differences(cat0, catalog(d.c)))
     names = [s.split('.')[1].split('(')[0] for s in FUNCS]
-    ok('apply: only the five functions change', gone and came and all(any(n + '(' in l for n in names) for l in gone + came), gone + came)
+    ok('apply: only the six functions change', gone and came and all(any(n + '(' in l for n in names) for l in gone + came), gone + came)
     rows1 = row_checksums(d.c, cols0)
     ok('apply: only grade_return rows change', [k for k in rows0 if rows1.get(k) != rows0[k] and k != 'public.fv_idempotency'] == ['public.grade_return'],
        [k for k in rows0 if rows1.get(k) != rows0[k]])
@@ -294,12 +361,14 @@ def scen_undo():
     r = d.file(UNDO); ok('undo: on a database without the file it changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
     a, qq, q, t = confirmed(w); NT(w, t, q[0], 'Note.'); pause(d); qr.give_back(w, a, w.cece); pause(d); qr.confirm(w, a, [(t, qr.M1(qq))])
     a2, qq2, q2, t2 = confirmed(w, w.dev); pause(d); qr.give_back(w, a2, w.dev)
-    rows0 = grade_rows(d)
+    rev = revision_in(w, a2, w.dev)
+    rows0 = grade_rows(d); mark0 = d.one('select grade_mark from revision_request where id = :r', r=rev)
     r = d.file(FILE); ok('undo: the file applies', r == 'ok', r)
     ok('undo: the file made one to return', qr.gr(w, a, w.cece) == (True, True))
     r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
-    ok("undo: the five functions are live's again, byte for byte", all(md5(d, s) == LIVE[s] for s in FUNCS), [md5(d, s) for s in FUNCS])
+    ok("undo: the six functions are live's again, byte for byte", all(md5(d, s) == LIVE[s] for s in FUNCS), [md5(d, s) for s in FUNCS])
     ok('undo: grade_return is as it was before the file', grade_rows(d) == rows0, (grade_rows(d), rows0))
+    ok("undo: the revision's grade mark is as it was", d.one('select grade_mark from revision_request where id = :r', r=rev) == mark0)
     ok('undo: the catalog is as before the file', quiet(differences(cat0, catalog(d.c))) == ([], []), quiet(differences(cat0, catalog(d.c))))
     r = d.file(UNDO); ok('undo: a second run changes nothing', r == 'ok' and grade_rows(d) == rows0, r)
     r = d.file(FILE); ok('undo: the file applies again after it', r == 'ok' and applied(d), r)

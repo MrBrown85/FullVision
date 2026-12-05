@@ -113,6 +113,15 @@ window.GradeState = (function () {
     return out;
   }
 
+  // A value with every object's keys in order, at every depth (a quiz's marking and notes).
+  function _sorted(v) {
+    if (Array.isArray(v)) return v.map(_sorted);
+    if (!v || typeof v !== 'object') return v;
+    var out = {};
+    for (var k of Object.keys(v).sort()) out[k] = _sorted(v[k]);
+    return out;
+  }
+
   /* A copy in its one written form: keys in order, blanks as null, empty
      rows left out. null when nothing is in it. On the score row a 0 is a
      score (0 points, Incomplete), so `value` keeps it. */
@@ -137,7 +146,7 @@ window.GradeState = (function () {
     // is one, with a grade, as the server writes them (_grade_copy), so a copy with none is the copy it always was.
     const own = _number(grade.out_of);
     if (value != null && own != null && own > 0) /** @type {any} */ (copy).out_of = own;
-    if (grade.quiz) /** @type {any} */ (copy).quiz = grade.quiz;
+    if (grade.quiz) /** @type {any} */ (copy).quiz = _sorted(grade.quiz);
     var empty =
       copy.value == null &&
       !copy.comment &&

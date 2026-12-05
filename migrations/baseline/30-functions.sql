@@ -5085,11 +5085,11 @@ begin
         return _cached;
     end if;
     if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
-    -- 2026120505: the class's lock first, as every grade_return writer takes it.
-    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     perform 1 from assessment where id = p_assessment_id for key share;
     perform 1 from quiz where assessment_id = p_assessment_id for key share;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- The shape, all of it, before anything is written. Writes no score.
     if jsonb_typeof(p_marks) is distinct from 'array' or jsonb_array_length(p_marks) not between 1 and 200 then
         _bad := 'Marks must be a list of 1 to 200 tries.';
@@ -10718,12 +10718,12 @@ begin
     select t.assessment_id, t.sent_at, t.enrollment_id, e.course_id into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
      where t.id = p_attempt_id and e.withdrawn_at is null;
     if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
-    -- 2026120505: the class's lock first, as every grade_return writer takes it.
-    perform _grade_return_lock_first(_t.course_id);
     perform 1 from assessment where id = _t.assessment_id for key share;
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first(_t.course_id);
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
@@ -12335,10 +12335,12 @@ begin
         _keep := _keep || _id;
     end loop;
 
-    -- Left out: archived when an answer names it, else deleted with its key.
+    -- Left out: archived when an answer or a note names it (2026120505: a note the student was given stays in
+    -- their grade's copy), else deleted with its key.
     update quiz_question q set archived_at = now(), position = null, updated_at = now()
      where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
-       and exists (select 1 from quiz_answer a where a.question_id = q.id);
+       and (exists (select 1 from quiz_answer a where a.question_id = q.id)
+            or exists (select 1 from quiz_review v where v.question_id = q.id and v.note is not null));
     delete from quiz_question q where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep);
 
     perform fv_idem_store(p_idempotency_key, 'save_quiz', '{"saved": true}'::jsonb);

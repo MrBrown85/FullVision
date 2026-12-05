@@ -10,10 +10,13 @@ select 'fingerprint ' || v.sig as check,
     ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
     ('public._grade_return_lock(uuid)', '530dca441198b1546a4ec4967cd83b9f'),
     ('public._grade_return_holds(uuid)', '51d6525109333424405e826bbc303b90'),
+    ('public._grade_copy_in_use(jsonb,uuid)', '98aa8e4848203cde71dd22c9ecd48870'),
+    ('student_submit._returned_grade(uuid,uuid)', '21706ae9eec783107d9da24e52e1855a'),
     ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
     ('public._grade_copy_remap(jsonb,jsonb,jsonb,jsonb)', '0cc63b6bf2c7144b6ecc26309dc09530'),
-    ('public.confirm_quiz(uuid,jsonb,uuid)', '89af92648ae27e06c17e44a5c43c4846'),
-    ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)', '29aa242c09d10f1389fa6240dded8329'),
+    ('public.confirm_quiz(uuid,jsonb,uuid)', '33a12ff2fb7aedb0174eb78a951365ce'),
+    ('public.note_quiz_answer(uuid,uuid,text,boolean,uuid)', '73b473a7f17623ea414865efb339c461'),
+    ('public.save_quiz(uuid,jsonb,uuid)', '412d387d0faec274502ac7100ef9180e'),
     ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22')
     -- FINGERPRINTS-END
   ) as v(sig, after_md5)
