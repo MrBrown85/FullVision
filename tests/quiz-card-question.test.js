@@ -51,6 +51,7 @@ describe('By Question in the card', () => {
     const doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
+    globalThis.DOMParser = doc.defaultView.DOMParser;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question'].forEach(f =>
       runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
@@ -69,6 +70,7 @@ describe('By Question in the card', () => {
     globalThis.document = stubDocument;
     globalThis.showConfirm = realConfirm;
     delete globalThis.CSS;
+    delete globalThis.DOMParser;
     vi.useRealTimers();
     BuildFlags.on = realOn;
     window.isDemoMode = wasDemo;

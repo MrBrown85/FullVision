@@ -62,7 +62,7 @@ window.QuizCardGroups = (function () {
 
   /** One row from the answers it holds: the points they share (null when they differ or one waits), and what changed.
    * @param {string} id @param {any} q @param {any[]} who @param {Record<string, number>} texts @param {any} [extra] */
-  function _row(id, q, who, texts, extra) {
+  function _answerRow(id, q, who, texts, extra) {
     const live = who.filter(x => x.r.result !== 'out');
     const got = live.map(x => (x.r.result === 'waiting' ? null : Number(x.r.earned)));
     const same = got.length > 0 && got.every(e => e === got[0]);
@@ -92,7 +92,7 @@ window.QuizCardGroups = (function () {
     rights.forEach(b => Object.assign(texts, b.texts));
     const added = rights.filter(b => b.form !== null && has(b.form));
     const who = rights.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
-    return _row('right', q, who, texts, {
+    return _answerRow('right', q, who, texts, {
       chg: added.length ? (added.length === 1 ? 'Counted As Right' : added.length + ' Counted As Right') : '',
       take: added.map(b => ({ raw: _said(b.texts), form: b.form })),
       right: true,
@@ -123,7 +123,7 @@ window.QuizCardGroups = (function () {
     if (once.length > 1) {
       const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
       out.rows.push(
-        _row(
+        _answerRow(
           'other',
           q,
           who,
@@ -171,7 +171,7 @@ window.QuizCardGroups = (function () {
       b.who.push(x);
     });
     const row = (/** @type {any} */ b, /** @type {any} */ extra) =>
-      _row(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
+      _answerRow(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
     if (q.kind === 'text') {
       buckets.sort((x, y) => y.who.length - x.who.length);
       out.rows = buckets.filter(b => b.who.length > 1).map(b => row(b, null));

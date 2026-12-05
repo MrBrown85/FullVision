@@ -8,14 +8,11 @@ window.QuizCardQuestionDraw = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const { btn: _btn, pts, icons } = G.QuizCardGradeDraw.kit;
+  const { btn: _btn, pts, icons, plural } = G.QuizCardGradeDraw.kit;
   const ICONS = icons;
 
   /** @param {number | null} e @param {number} max */
   const _result = (e, max) => (e == null ? 'waiting' : e >= max ? 'right' : e > 0 ? 'partly' : 'wrong');
-  /** @param {number} n @param {string} one @param {string} many */
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
-
   /** The mark of a row: what its answers share, or a dash when none of them counts. @param {any} r @param {number} max */
   function _mark(r, max) {
     return r.out

@@ -16,7 +16,7 @@ window.QuizCardQuestion = (function () {
   const Z = {}; // aid → what this page has open on that card's By Question
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
 
-  const _z = aid => Z[aid] || (Z[aid] = { n: 0, open: {}, only: {} });
+  const _z = (/** @type {string} */ aid) => Z[aid] || (Z[aid] = { n: 0, open: {}, only: {} });
   /** @param {string} s */
   const _id = s => CSS.escape(s);
 
