@@ -259,14 +259,17 @@ function confirmQuizMarks(cid, aid, marks) {
       });
     });
   };
-  if (_qtOnDevice(cid)) {
-    _qtDemoChange(cid, aid, function (one) {
-      apply(Object.keys(one).map(sid => one[sid]));
-    });
-    return Promise.resolve({ ok: true });
-  }
-  if (_qtHeld[aid]) apply(_qtHeld[aid].students || []);
-  return _qtWrite('confirm_quiz', { p_assessment_id: aid, p_marks: marks }, aid);
+  // A marking is in the grade's copy (data-quiz-copy.js): the Draft and Returned rule runs on it.
+  return _quizGradeWrite(cid, aid, function () {
+    if (_qtOnDevice(cid)) {
+      _qtDemoChange(cid, aid, function (one) {
+        apply(Object.keys(one).map(sid => one[sid]));
+      });
+      return Promise.resolve({ ok: true });
+    }
+    if (_qtHeld[aid]) apply(_qtHeld[aid].students || []);
+    return _qtWrite('confirm_quiz', { p_assessment_id: aid, p_marks: marks }, aid);
+  });
 }
 
 /* What Confirm wrote, cell by cell, so a later Confirm of the same quiz can

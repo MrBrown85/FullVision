@@ -221,18 +221,11 @@ window.PreviewStudent = (function () {
     });
   }
 
-  /* The For the Student note on an answer, as quiz_result sends it (2026120503): where grades wait for Return, only
-     if it was last written at or before the last return. */
-  /** @param {any} review @param {boolean} holds @param {string} returnedAt */
-  function _noteSent(review, holds, returnedAt) {
-    if (!review || !review.note || review.note_only_me) return null;
-    return !holds || Date.parse(review.updated_at) <= Date.parse(returnedAt) ? review.note : null;
-  }
-
-  /* What `quiz-result` would answer this student, worked out from the teacher's own quiz, tries and confirmed
-     marking (nothing is asked of a server), and read by the student page's own reader. Null while it would answer
-     `returned: false`: no confirmed try, a try or tries still open to the student, or the grade not back. The
-     piece being a returned grade is the view's own (`back`); the key's answers are read only as `shows` allows. */
+  /* What `quiz-result` would answer this student, worked out from the teacher's own quiz, tries and grade rows
+     (nothing is asked of a server), and read by the student page's own reader. Null while it would answer
+     `returned: false`: no confirmed try in the grade the student is given, a try or tries still open to the student,
+     or the grade not back. The piece being a returned grade is the view's own (`back`); the key's answers are read
+     only as `shows` allows. */
   function _quizResult(cid, sid, aid, view) {
     if (typeof getQuiz !== 'function' || typeof getQuizTries !== 'function') return null;
     var held = getQuiz(cid, aid);
@@ -242,9 +235,16 @@ window.PreviewStudent = (function () {
       return s.enrollment_id === sid;
     })[0];
     if (!mine) return null;
-    var counted = (mine.tries || []).filter(function (t) {
-      return t.marked;
-    })[0];
+    // Rule 1 and 3 (2026120505): returned with a grade shown (the view's own 'back'), and a confirmed try in the copy
+    // the student is given: the returned copy while a draft waits, else the grade as it is. Never a time.
+    var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
+    if (!row || !row.returned_at) return null;
+    var given = row.is_draft ? (row.returned_copy || {}).quiz : (_quizCopies(cid, aid)[sid] || {}).quiz;
+    var counted = given
+      ? (mine.tries || []).filter(function (t) {
+          return t.attempt_id === given.try;
+        })[0]
+      : null;
     if (!counted) return null;
     /* The server's rules (migrations/2026112407_quiz_returned.sql, quiz_result), one for one. */
     var q = held.quiz;
@@ -265,21 +265,6 @@ window.PreviewStudent = (function () {
     if (mine.in_progress === true && mine.reopened !== true) ordinary += 1;
     var left = q.tries === 0 ? null : Math.max((q.tries === 2 ? 2 : 1) - ordinary, 0);
     if (!(closed || left === 0)) return null;
-    // Rule 1 and 3: returned with a grade shown (the view's own 'back'), and the confirmed try returned since: where
-    // saves wait for Return, its marked_at is not after returned_at; else no draft is waiting.
-    var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
-    if (!row || !row.returned_at) return null;
-    var holds =
-      typeof GradeState !== 'undefined' && typeof getReturnSettings === 'function'
-        ? GradeState.holds(getReturnSettings(cid))
-        : false;
-    if (holds) {
-      var markedAt = Date.parse(counted.marked_at || '');
-      var returnedAt = Date.parse(row.returned_at);
-      if (!isFinite(markedAt) || !isFinite(returnedAt) || markedAt > returnedAt) return null;
-    } else if (row.is_draft) {
-      return null;
-    }
     var order = counted.question_order || {};
     var all = (held.questions || []).slice();
     var rank = (order.questions || []).slice();
@@ -293,12 +278,7 @@ window.PreviewStudent = (function () {
     (counted.answers || []).forEach(function (a) {
       by[a.question_id] = a.answer;
     });
-    /** @type {Record<string, any>} */
-    const said = {};
-    (counted.reviews || []).forEach(function (/** @type {any} */ r) {
-      said[r.question_id] = r;
-    });
-    var marked = counted.marked;
+    var marked = given.marked;
     var shows = q.shows;
     var out = { ok: true, returned: true, shows: shows };
     if (q.add_total && marked) out.total = { earned: marked.earned, possible: marked.possible };
@@ -323,7 +303,7 @@ window.PreviewStudent = (function () {
           choices: choices,
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
-          note: _noteSent(said[qu.id], holds, row.returned_at),
+          note: given.notes[qu.id] || null,
         };
         // A question the marking never saw (added since) was never returned: no answer, no why.
         if (shows === 'answers') {

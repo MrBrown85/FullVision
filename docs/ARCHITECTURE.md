@@ -189,6 +189,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
+- `shared/data-quiz-copy.js` (a quiz in a grade's copy: each student's confirmed try, marking and For the Student notes, and the Draft and Returned rule run on Confirm and a note; migration 2026120505)
 - `shared/data-resources.js` (handouts and links on an assignment: adding and removing them, reading the server's list, and a handout's upload)
 - `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
 - `shared/data-dibels.js` (DIBELS benchmark scores: reading, saving and loading a class's raw scores; the period and field lists stay in data.js)

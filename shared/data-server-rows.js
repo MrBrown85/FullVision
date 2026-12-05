@@ -318,10 +318,12 @@ function _gradeRule(cid, was, next) {
   var out = Object.assign({}, rows);
   var at = new Date().toISOString();
   var changed = false;
+  var quizzes = {}; // aid → each student's quiz part (_quizCopies), read once
   // One cell of work `a`: `b` is the cell as it was, `n` as it is now.
   var cell = function (a, aid, sid, b, n) {
-    var copyWas = b ? _gradeOf(a, b.entries, b.checks) : null;
-    var copyNow = n ? _gradeOf(a, n.entries, n.checks) : null;
+    var quiz = (quizzes[aid] = quizzes[aid] || _quizCopies(cid, aid))[sid];
+    var copyWas = b ? Object.assign(_gradeOf(a, b.entries, b.checks), quiz) : null;
+    var copyNow = n ? Object.assign(_gradeOf(a, n.entries, n.checks), quiz) : null;
     if (GradeState.sameCopy(copyWas, copyNow)) return;
     var kept = GradeState.afterWrite(klass, (out[aid] || {})[sid] || null, copyWas, copyNow, at);
     out[aid] = Object.assign({}, out[aid]);

@@ -333,27 +333,37 @@ const offered = () => {
 };
 const try1 = more => ({ ...structuredClone(TRY), ...more });
 
-describe('rule 3: confirmed, and returned since', () => {
-  it('keeping changes until Return: the marking must not be after the return', () => {
+/* Rule 3 since 2026120505: the confirmed try, its marking and its notes are in the grade's copy; the student is
+   shown the returned copy's while a draft waits, else the grade's as it is. Never chosen by a time. */
+const GRADE = { v: 1, value: null, modifier: 0, comment: null, tags: { t1: lv(3) }, criteria: {}, checks: [] };
+const waiting = quiz => ({ is_draft: true, returned_at: RETURNED, returned_copy: { ...GRADE, ...(quiz && { quiz }) } });
+const given = (marked, notes = {}) => ({ try: 't1', notes, marked });
+
+describe('rule 3: a confirmed try in the copy the student is given', () => {
+  it('with nothing waiting, the confirmed try as it is, whenever it was confirmed', () => {
     teacher({ tries: [try1({ marked_at: BEFORE })] });
     expect(offered()).toBe(true);
-    teacher({ tries: [try1({ marked_at: RETURNED })] });
-    expect(offered()).toBe(true); // equal is not after
+    // Confirmed again since the last Return with the same marking: nothing waits, so it still shows (finding 1).
     teacher({ tries: [try1({ marked_at: AFTER })] });
-    expect(offered()).toBe(false); // confirmed since the last Return: waits for the next
-    teacher({ tries: [try1({ marked_at: null })] });
+    expect(offered()).toBe(true);
+    teacher({ tries: [try1({ marked: null, marked_at: null })] });
     expect(offered()).toBe(false);
   });
 
-  it('keeping changes until Return: a draft over a returned grade still shows the returned marking', () => {
-    seed(HELD, {
-      is_draft: true,
-      returned_at: RETURNED,
-      returned_copy: { v: 1, value: null, modifier: 0, comment: null, tags: { t1: lv(3) }, criteria: {}, checks: [] },
-    });
-    teacher({ tries: [try1({ marked_at: BEFORE })] });
-    expect(offered()).toBe(true);
+  it('keeping changes until Return: a draft shows the returned copy’s marking, or nothing if it had none', () => {
+    const was = { ...TRY.marked, questions: { ...TRY.marked.questions, q1: { earned: 1, result: 'right' } } };
+    seed(HELD, waiting(given(was)));
     teacher({ tries: [try1({ marked_at: AFTER })] });
+    openFeedback();
+    click(seeQuiz());
+    expect(words(screen().querySelector('.sp-quiz'))).toContain('Question 2 · Right Which is a producer?');
+    PreviewStudent.close();
+    // A Confirm undone since: the returned marking still shows until the next Return.
+    teacher({ tries: [try1({ marked: null, marked_at: null })] });
+    expect(offered()).toBe(true);
+    // First confirmed after the last Return: it waits.
+    seed(HELD, waiting(null));
+    teacher();
     expect(offered()).toBe(false);
   });
 
@@ -372,7 +382,7 @@ describe('rule 3: confirmed, and returned since', () => {
     expect(offered()).toBe(true); // the scores landed first, the marking after
     seed({ student_page_enabled: true, return_grades: 'on_save' }, { is_draft: true, returned_at: RETURNED });
     teacher({ tries: [try1({ marked_at: BEFORE })] });
-    expect(offered()).toBe(false); // a draft is waiting
+    expect(offered()).toBe(false); // a draft is waiting, from before the class returned at once, with no quiz
   });
 });
 
@@ -527,12 +537,21 @@ describe('the teacher’s comments, as quiz_result sends them', () => {
     expect(t).not.toContain('ZQX-NOTE q2');
   });
 
-  it('where grades wait for Return, a comment written or changed after the return waits', () => {
-    const t = seeNotes({ tries: [try1({ reviews: [review('q1'), review('q3', { updated_at: AFTER })] })] });
-    expect(t).toContain('ZQX-NOTE q1');
+  it('where grades wait for Return, a comment written, changed, removed or made Only Me since waits', () => {
+    seed(HELD, waiting(given(TRY.marked, { q1: 'ZQX-NOTE q1 as returned', q2: 'ZQX-NOTE q2 as returned' })));
+    const now = [review('q1'), review('q2', { note_only_me: true }), review('q3')];
+    const t = seeNotes({ tries: [try1({ reviews: now })] });
+    expect(t).toContain('ZQX-NOTE q1 as returned');
+    expect(t).toContain('ZQX-NOTE q2 as returned');
     expect(t).not.toContain('ZQX-NOTE q3');
-    // A comment written at the return is sent with it.
-    expect(seeNotes({ tries: [try1({ reviews: [review('q3', { updated_at: RETURNED })] })] })).toContain('ZQX-NOTE q3');
+    PreviewStudent.close();
+    // Returned (no draft): the comments as they are now.
+    seed();
+    const after = seeNotes({ tries: [try1({ reviews: now })] });
+    expect(after).toContain('ZQX-NOTE q1');
+    expect(after).toContain('ZQX-NOTE q3');
+    expect(after).not.toContain('as returned');
+    expect(after).not.toContain('ZQX-NOTE q2');
   });
 
   it('where grades are not held, a comment written after the return shows at once', () => {

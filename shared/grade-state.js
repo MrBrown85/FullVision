@@ -21,7 +21,8 @@
  *     out_of:                                  a points score's own total, only when it has one
  *     tags:     { id: { value, modifier, comment } },           competencies
  *     criteria: { id: { value, modifier, comment, beyond } },   rubric rows
- *     checks:   [ id, … ] }                    ticked boxes, sorted
+ *     checks:   [ id, … ],                     ticked boxes, sorted
+ *     quiz:     { try, marked, notes } }       a quiz's confirmed try, its marking and its For the Student notes
  * A blank comment is null. A row with no level and no note is left out. A
  * grade with nothing in it is null, never an empty copy. A status (Missing,
  * Excused, Late) and the Note for the Report are not in a copy, so neither
@@ -132,10 +133,11 @@ window.GradeState = (function () {
         })
         .sort(),
     };
-    // A student's own total on a points score (score.out_of): in a copy only when there is one, with a score, as
-    // the server writes it (_grade_copy), so a copy with none is the copy it always was.
+    // A student's own total on a points score (score.out_of) and a quiz (2026120505) are in a copy only when there
+    // is one, with a grade, as the server writes them (_grade_copy), so a copy with none is the copy it always was.
     const own = _number(grade.out_of);
     if (value != null && own != null && own > 0) /** @type {any} */ (copy).out_of = own;
+    if (grade.quiz) /** @type {any} */ (copy).quiz = grade.quiz;
     var empty =
       copy.value == null &&
       !copy.comment &&

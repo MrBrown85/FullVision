@@ -1,5 +1,7 @@
 # A Quiz Comment Waits for Return (2026-12-05)
 
+Point 3 superseded by `2026-12-05-quiz-returned-copy.md`.
+
 Colin, Dec 5 2026, asked whether a For the Student comment on a quiz answer (call 4 of `2026-12-05-quiz-board-calls.md`) should follow the class's Return setting: "yes, comments wait for Return."
 
 ## What was decided
