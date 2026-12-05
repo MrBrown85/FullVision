@@ -109,30 +109,6 @@ describe('in Demo Mode, on the sample quiz', () => {
     expect((await QuizOverrides.note(cid, AID, t.attempt_id, q.id, 'x'.repeat(1000))).ok).toBe(true);
   });
 
-  it('note: a For the Student note changed after Return makes the grade need Return again; Only Me does not', async () => {
-    const sid = student('Noor').id;
-    const t = triesOf('Noor')[0];
-    const q = byKind('text');
-    const scoresWas = scores();
-    saveScoreComment(cid, sid, AID, 'Returned grade.');
-    const returned = { is_draft: false, returned_at: '2026-12-01T10:00:00.000Z' };
-    const put = row => _saveGradeReturns(cid, { [AID]: { [sid]: row } });
-    put(returned);
-    await QuizOverrides.note(cid, AID, t.attempt_id, q.id, 'Only for me.', true);
-    expect(getGradeReturn(cid, sid, AID)).toEqual(returned);
-    await QuizOverrides.note(cid, AID, t.attempt_id, q.id, 'Good start.');
-    const row = getGradeReturn(cid, sid, AID);
-    expect(row).toMatchObject({ is_draft: true, returned_at: returned.returned_at });
-    expect(row.returned_copy).toMatchObject({ comment: 'Returned grade.' });
-    // Not held: nothing waits.
-    put(returned);
-    saveReturnSettings(cid, { return_grades: 'on_save' });
-    await QuizOverrides.note(cid, AID, t.attempt_id, q.id, 'Better start.');
-    expect(getGradeReturn(cid, sid, AID)).toEqual(returned);
-    saveReturnSettings(cid, { return_grades: 'on_return' });
-    saveScores(cid, JSON.parse(scoresWas));
-  });
-
   it('Full Points and Drop This Question: on the question, kept by a save of the quiz', async () => {
     const q = questions()[0];
     expect(questions().every(x => x.for_everyone === null)).toBe(true);

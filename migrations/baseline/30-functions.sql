@@ -1328,7 +1328,13 @@ AS $function$
     || coalesce((select jsonb_build_object('out_of', s.out_of)
                    from score s join assessment a on a.id = s.assessment_id and a.score_mode = 'points'
                   where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
-                    and s.value is not null and s.out_of > 0), '{}'::jsonb);
+                    and s.value is not null and s.out_of > 0), '{}'::jsonb)
+    -- 2026120505: a quiz's confirmed try, its marking and its For the Student notes: what the student is shown.
+    || coalesce((select jsonb_build_object('quiz', jsonb_build_object('try', t.id, 'marked', t.marked, 'notes',
+                        coalesce((select jsonb_object_agg(v.question_id::text, v.note) from quiz_review v
+                                   where v.attempt_id = t.id and v.note is not null and not v.note_only_me), '{}'::jsonb)))
+                   from quiz_attempt t
+                  where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment_id and t.marked is not null), '{}'::jsonb);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_copy_entry(p_value integer, p_modifier integer, p_comment text, p_beyond text, p_criterion boolean, p_own text DEFAULT NULL::text)
@@ -1443,7 +1449,9 @@ AS $function$
         (select coalesce(jsonb_agg(coalesce(p_check_map->>x, x)), '[]'::jsonb)
            from jsonb_array_elements_text(coalesce(p_copy->'checks', '[]'::jsonb)) x))
         -- 2026120504: the own total stays.
-        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end end;
+        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end
+        -- 2026120505: and the quiz.
+        || case when p_copy ? 'quiz' then jsonb_build_object('quiz', p_copy->'quiz') else '{}'::jsonb end end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_return_apply(p_enrollment_id uuid, p_assessment_id uuid, p_before jsonb, _now jsonb)
@@ -5077,6 +5085,8 @@ begin
         return _cached;
     end if;
     if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock first, as every grade_return writer takes it.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     perform 1 from assessment where id = p_assessment_id for key share;
     perform 1 from quiz where assessment_id = p_assessment_id for key share;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
@@ -5147,6 +5157,10 @@ begin
         update quiz_attempt set marked = _m, marked_at = case when _m is null then null else now() end
          where id = _t.id returning * into _t;
         _done := _done || jsonb_build_object('attempt_id', _t.id, 'enrollment_id', _t.enrollment_id, 'try', _t.try, 'marked_at', _t.marked_at);
+    end loop;
+    -- 2026120505: what each student is shown of the quiz is in their grade's copy.
+    for _e in select distinct t.enrollment_id from quiz_attempt t where t.id = any(_ids) order by 1 loop
+        perform _grade_return_settle(_e, p_assessment_id);
     end loop;
     perform fv_idem_store(p_idempotency_key, 'confirm_quiz', jsonb_build_object('confirmed', _done));
     return jsonb_build_object('confirmed', _done);
@@ -10701,9 +10715,11 @@ begin
     if _cached is not null then
         return _cached;
     end if;
-    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+    select t.assessment_id, t.sent_at, t.enrollment_id, e.course_id into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
      where t.id = p_attempt_id and e.withdrawn_at is null;
     if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock first, as every grade_return writer takes it.
+    perform _grade_return_lock_first(_t.course_id);
     perform 1 from assessment where id = _t.assessment_id for key share;
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
@@ -10717,16 +10733,6 @@ begin
     if char_length(_note) > 1000 then
         raise exception 'bad_note' using errcode = '22023', detail = 'A note is 1000 characters at most.';
     end if;
-    -- 2026120505: a For the Student note changed after Return makes the grade need Return again (a draft that keeps
-    -- the copy the student has), where grades wait for Return. Only Me, or no change to what the student sees, does not.
-    update grade_return g set is_draft = true, returned_copy = g.working_copy
-     where g.assessment_id = _t.assessment_id
-       and g.enrollment_id = (select a.enrollment_id from quiz_attempt a where a.id = p_attempt_id)
-       and not g.is_draft and g.returned_at is not null and g.working_copy is not null
-       and _grade_return_holds(g.enrollment_id)
-       and (select case when not v.note_only_me then v.note end from quiz_review v
-             where v.attempt_id = p_attempt_id and v.question_id = p_question_id)
-           is distinct from case when p_only_me then null else _note end;
     if _note is null then
         -- No note: the row goes unless it holds a reason, which stays.
         delete from quiz_review where attempt_id = p_attempt_id and question_id = p_question_id and reason is null;
@@ -10739,6 +10745,8 @@ begin
         on conflict (attempt_id, question_id) do update set note = excluded.note, note_only_me = excluded.note_only_me, updated_at = now()
         returning * into _r;
     end if;
+    -- 2026120505: a For the Student note is in the grade's copy.
+    perform _grade_return_settle(_t.enrollment_id, _t.assessment_id);
     _out := jsonb_build_object('review', case when _r.attempt_id is null then null else jsonb_build_object(
                 'attempt_id', _r.attempt_id, 'question_id', _r.question_id, 'reason', _r.reason, 'points', _r.points,
                 'note', _r.note, 'note_only_me', _r.note_only_me, 'updated_at', _r.updated_at) end);
@@ -18376,7 +18384,7 @@ declare
     _z     quiz%rowtype;
     _t     quiz_attempt%rowtype;
     _at    timestamptz;
-    _draft boolean;
+    _q     jsonb;
     _left  int;
 begin
     if _s ? 'error' then
@@ -18388,11 +18396,13 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     select * into _z from quiz z where z.assessment_id = p_assessment_id;
-    select g.returned_at, g.is_draft into _at, _draft
+    -- 2026120505: the confirmed try, its marking and its notes as the grade's copy holds them: the returned copy
+    -- while a draft waits, else the grade as it is (as _returned_grade reads the grade).
+    select g.returned_at, (case when g.is_draft then g.returned_copy else public._grade_copy(p_enrollment_id, p_assessment_id) end)->'quiz'
+      into _at, _q
       from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id;
-    -- The one confirmed try (quiz_attempt_one_marked_idx).
-    select * into _t from quiz_attempt t
-     where t.assessment_id = p_assessment_id and t.enrollment_id = p_enrollment_id and t.marked is not null;
+    select * into _t from quiz_attempt t where t.id = (_q->>'try')::uuid;
+    _t.marked := _q->'marked';
     _left := case when _z.tries = 0 then null
                   else greatest(_z.tries - (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
                                               and t.enrollment_id = p_enrollment_id and t.reopened_at is null), 0)::int end;
@@ -18407,9 +18417,8 @@ begin
                              and t.enrollment_id = p_enrollment_id and t.sent_at is null
                              and (t.reopened_at is not null or (_w->>'open')::boolean))
            and (not (_w->>'open')::boolean or _left = 0)
-           -- 3. One try confirmed, and returned since: by the time where saves wait for Return, else no draft waiting.
-           and _t.id is not null
-           and case when public._grade_return_holds(p_enrollment_id) then _t.marked_at <= _at else not _draft end,
+           -- 3. A confirmed try in that copy.
+           and _t.id is not null,
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
@@ -18425,11 +18434,7 @@ begin
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
-                          || jsonb_build_object('note', (select v.note from quiz_review v
-                                                          where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                                                            and not v.note_only_me
-                                                            -- 2026120503: where grades wait for Return, a note waits too.
-                                                            and (v.updated_at <= _at or not public._grade_return_holds(p_enrollment_id))))
+                          || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end

@@ -48,14 +48,8 @@ ONLY_ME = 'ZQX-ONLY-ME-MARKER'
 def applied(d): return md5(d, RESULT) != G1_MD5
 
 def world(tag, with_file=False, template=None):
-    """quiz_overrides.py's world on a template that has G1, as live will; then this file."""
-    w = qo.world('nw_' + tag, with_file=False, template=template)
-    if applied(w.d):  # migrations/baseline now carries this file: put G1's quiz_result back first, as the undo does
-        r = w.d.file(UNDO); ok('(setup %s) the baseline has this file: its undo runs first' % tag, r == 'ok', r)
-    ok('(setup %s) the template has G1 and not this file' % tag, not applied(w.d), md5(w.d, RESULT))
-    if with_file:
-        r = w.d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
-    return w
+    """quiz_overrides.py's world on the template as live had it before this file, with G1; then this file."""
+    return qo.world('nw_' + tag, with_file, template, UNDO, FILE)
 
 def notes(w, a):
     """question id -> the note the student is sent, or None while the quiz is not returned."""

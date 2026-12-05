@@ -136,18 +136,27 @@ def scen_fingerprints():
     finally:
         d.close()
 
+# == The template as live had it before a quiz file ==
+# Each quiz file's undo, newest first. An undo changes nothing on a database without its file.
+UNDOS = ['quiz-returned-copy-undo.sql', 'quiz-own-total-copy-undo.sql', 'quiz-notes-wait-undo.sql', UNDO]
+def rewind(d, undo, tag):
+    """The template as live had it before the file whose undo is `undo`: that undo and each later file's, newest first."""
+    for u in UNDOS[:UNDOS.index(undo) + 1]:
+        r = d.file(u); ok('(setup %s) %s runs' % (tag, u), r == 'ok', r)
+
 # == The world ==
-def world(tag, with_file=True, template=None):
+def world(tag, with_file=True, template=None, undo=UNDO, file=FILE):
     """quiz_returned.py's world (quizzes_student.py's: Science 8 with Cece, Dev, Eli, Wes withdrawn; Bravo 10 of
-    teacher B) on the template as live has it; then this file."""
+    teacher B) on the template as live had it before `file` (rewind); then `file`."""
     keep = qr.applied
     qr.applied = lambda d: False
     try:
         w = qr.world('qo_' + tag, with_file=False, template=template)
     finally:
         qr.applied = keep
+    rewind(w.d, undo, tag)
     if with_file:
-        r = w.d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
+        r = w.d.file(file); ok('(setup %s) %s applies' % (tag, file), r == 'ok', r)
     return w
 
 def as_sent(r):
