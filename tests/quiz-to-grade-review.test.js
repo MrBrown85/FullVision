@@ -162,6 +162,20 @@ describe('two tries', () => {
   });
 });
 
+describe('a reopened try', () => {
+  it('sent again with a Text answer waiting counts, even when the earlier try was confirmed', async () => {
+    seed({ tries: 1, counts: 'best' });
+    seedTries({ Ava: [tryOf(1, 2)] });
+    confirm();
+    await idle();
+    expect(waitingIds()).toEqual([]);
+    addTry('Ava', Object.assign(tryOf(2, null), { reopened_at: '2026-11-12T08:00:00.000Z' }));
+    await idle();
+    expect(waitingIds()).toEqual([sid('Ava')]);
+    expect(GraderQuiz.work(CID, QZ)).toMatchObject({ sent: 1, toAssess: 1, sids: [sid('Ava')] });
+  });
+});
+
 describe('a returned student', () => {
   async function returned() {
     seed({ tries: 0, counts: 'latest' });
@@ -316,6 +330,12 @@ describe('GraderQuiz.load', () => {
     expect(loads).toBe(0);
     QuizData.probe.mockResolvedValue(true);
     QuizData.onServer.mockReturnValue(false);
+    await sweep();
+    expect(loads).toBe(0);
+  });
+
+  it('asks nothing when the probe fails', async () => {
+    QuizData.probe.mockRejectedValue(new Error('down'));
     await sweep();
     expect(loads).toBe(0);
   });
