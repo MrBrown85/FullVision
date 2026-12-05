@@ -51,11 +51,11 @@ public._fv_date(p text) 0dcf865b5254cf0f9535df0fac1cb8a4 308
 public._fv_release_orphan_teacher_email() d1786f4b0205b700167758f4bb61e32e 762
 public._fv_teacher_sign_in_deleted() f81c14dec41dcf6d95377905e08ed58d 304
 public._fv_timezone(p_tz text) 028dfb6cb7ab9cf43e29b0267a65d8d6 381
-public._grade_copy(p_enrollment_id uuid, p_assessment_id uuid) d6ae115df5d072e442a2a2a686e694f2 1453
+public._grade_copy(p_enrollment_id uuid, p_assessment_id uuid) 77f76bb180db844fc54aaa93b3cfde2c 1861
 public._grade_copy_entry(p_value integer, p_modifier integer, p_comment text, p_beyond text, p_criterion boolean, p_own text) 2826ff58262f52c9ac9103a8ef6138fc 1191
-public._grade_copy_in_use(p_copy jsonb, p_assessment_id uuid) befe9f034ce927b2abdf8c8825c402bd 2775
+public._grade_copy_in_use(p_copy jsonb, p_assessment_id uuid) 98aa8e4848203cde71dd22c9ecd48870 3207
 public._grade_copy_of(p_value numeric, p_modifier integer, p_comment text, p_tags jsonb, p_criteria jsonb, p_checks jsonb) c19affb3ec09f6782c41139a44208ac8 1075
-public._grade_copy_remap(p_copy jsonb, p_criterion_map jsonb, p_check_map jsonb, p_tag_map jsonb) 9c161107ce8c9b37c7f7b785f8359d2d 925
+public._grade_copy_remap(p_copy jsonb, p_criterion_map jsonb, p_check_map jsonb, p_tag_map jsonb) bf620b383ca4d2137a7a079cf49cdf5e 1105
 public._grade_return_apply(p_enrollment_id uuid, p_assessment_id uuid, p_before jsonb, _now jsonb) 89899f9dbc1569f7f1cc4216e252eb32 4542
 public._grade_return_gone() c39a4a4e4f2033714819736f9aef78cf 436
 public._grade_return_holds(p_enrollment_id uuid) 51d6525109333424405e826bbc303b90 420
@@ -260,7 +260,7 @@ public.get_report_issue(p_issue_id uuid) a81afb37f669ca3f3247322aa868e468 1086
 public.get_student_profile(p_enrollment_id uuid) 32fdc89e09de01707c290d60ee3fed64 5257
 public.get_submission_writing(p_submission_id uuid) ee84838d33a1add2cc9e61877b63045d 1783
 public.get_term_rating(p_enrollment_id uuid, p_term integer) a121736eebd08a499bf11341fbd967df 5829
-public.get_withdrawn_student_records(p_enrollment_id uuid) c0938a84a84fbff35e983a2138f69414 2707
+public.get_withdrawn_student_records(p_enrollment_id uuid) f0fcd70ecf38d2fdfd8dae40c60cdabf 2728
 public.grade_return_repair_nightly() 42936da9b8bbf1d25eca30d1267cd099 1452
 public.import_json_restore(p_payload jsonb, p_idempotency_key uuid) 5d3591e474fc32ad82af4258b87b6932 38921
 public.import_roster_csv(p_course_id uuid, p_rows jsonb, p_idempotency_key uuid) 58e0720ca12c8f09bbec775496cf67b1 3749

@@ -1323,7 +1323,12 @@ AS $function$
             and _grade_copy_entry(r.value, r.modifier, r.comment, r.beyond, true, r.own_comment) is not null),
         (select jsonb_agg(k.check_id::text)
            from rubric_check_score k
-          where k.enrollment_id = p_enrollment_id and k.assessment_id = p_assessment_id));
+          where k.enrollment_id = p_enrollment_id and k.assessment_id = p_assessment_id))
+    -- 2026120504: a points score's own total, only when it has one.
+    || coalesce((select jsonb_build_object('out_of', s.out_of)
+                   from score s join assessment a on a.id = s.assessment_id and a.score_mode = 'points'
+                  where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
+                    and s.value is not null and s.out_of > 0), '{}'::jsonb);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_copy_entry(p_value integer, p_modifier integer, p_comment text, p_beyond text, p_criterion boolean, p_own text DEFAULT NULL::text)
@@ -1392,7 +1397,12 @@ AS $function$
                  where exists (select 1 from criterion_check ck join criterion c on c.id = ck.criterion_id
                                 where ck.id::text = k and c.rubric_id = a.rubric_id)) end)
           from assessment a
-         where a.id = p_assessment_id) end;
+         where a.id = p_assessment_id)
+        -- 2026120504: the own total, where the value is kept (points, no rubric).
+        || coalesce((select jsonb_build_object('out_of', (p_copy->>'out_of')::numeric)
+                       from assessment a
+                      where a.id = p_assessment_id and a.rubric_id is null and a.score_mode = 'points'
+                        and jsonb_typeof(p_copy->'out_of') = 'number' and p_copy->>'value' is not null), '{}'::jsonb) end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_copy_of(p_value numeric, p_modifier integer, p_comment text, p_tags jsonb, p_criteria jsonb, p_checks jsonb)
@@ -1431,7 +1441,9 @@ AS $function$
         (select coalesce(jsonb_object_agg(coalesce(p_criterion_map->>e.key, e.key), e.value), '{}'::jsonb)
            from jsonb_each(coalesce(p_copy->'criteria', '{}'::jsonb)) e),
         (select coalesce(jsonb_agg(coalesce(p_check_map->>x, x)), '[]'::jsonb)
-           from jsonb_array_elements_text(coalesce(p_copy->'checks', '[]'::jsonb)) x)) end;
+           from jsonb_array_elements_text(coalesce(p_copy->'checks', '[]'::jsonb)) x))
+        -- 2026120504: the own total stays.
+        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_return_apply(p_enrollment_id uuid, p_assessment_id uuid, p_before jsonb, _now jsonb)
@@ -8756,7 +8768,7 @@ begin
     'scores', coalesce((
       select jsonb_agg(jsonb_build_object(
                'assessment', a.title, 'date', coalesce(a.due_date, a.date_assigned),
-               'score_mode', a.score_mode, 'max_points', a.max_points,
+               'score_mode', a.score_mode, 'max_points', a.max_points, 'out_of', sc.out_of,
                'value', sc.value, 'modifier', sc.modifier, 'status', sc.status, 'comment', sc.comment)
              order by coalesce(a.due_date, a.date_assigned), a.title)
         from public.score sc
