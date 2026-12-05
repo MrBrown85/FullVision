@@ -14,11 +14,6 @@ window.ClassResultsQuiz = (function () {
   /** @type {Record<string, boolean>} */
   const asked = {};
 
-  /** @param {number} n @param {string} one @param {string} many */
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /** A wrong answer as words, or '' when it has none to show.
    * @param {any} q @param {any} raw */
   function _wrongKey(q, raw) {
@@ -187,7 +182,7 @@ window.ClassResultsQuiz = (function () {
       _count('is-right', '✓', r.right, 'Right') +
       _count('is-partly', '½', r.partly, 'Partly Right') +
       _count('is-wrong', '✗', r.wrong, 'Not Right') +
-      (r.waiting ? '<span class="crq-wait">' + _n(r.waiting, 'to Assess', 'to Assess') + '</span>' : '') +
+      (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
       '</span><span class="crq-pct" aria-hidden="true">' +
       (r.pct != null ? r.pct + '%' : '–') +
       '</span>' +
@@ -223,7 +218,8 @@ window.ClassResultsQuiz = (function () {
     if (!rows.length) return '';
     return (
       '<section class="cr-sec crq"><div class="cr-sh"><h3>Results by Question <span>' +
-      _n(rows.length, 'Question', 'Questions') +
+      rows.length +
+      (rows.length === 1 ? ' Question' : ' Questions') +
       '</span></h3><span class="crq-key" aria-hidden="true"><span class="quiz-mk is-right">✓</span> Right ' +
       '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right</span></div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
@@ -245,8 +241,19 @@ window.ClassResultsQuiz = (function () {
       return;
     }
     if (!G.QuizResults || !G.QuizResults.open(cid, aid)) return;
+    _land(cid, aid, qid);
+    // The results screen draws again when its answers land: the question is found again then.
+    Promise.all([G.QuizData.load(cid, aid), G.QuizTries.load(cid, aid)]).then(function () {
+      _land(cid, aid, qid);
+    });
+  }
+
+  /** Show By Question on the open results screen, with one question in focus.
+   * @param {string} cid @param {string} aid @param {string} qid */
+  function _land(cid, aid, qid) {
     const view = /** @type {HTMLElement | null} */ (document.querySelector('[data-quiz-view="question"]'));
-    if (view) view.click();
+    if (!view) return;
+    if (view.getAttribute('aria-pressed') !== 'true') view.click();
     const m = G.QuizResults.model(cid, aid);
     const at = m
       ? m.questions.findIndex(function (/** @type {any} */ q) {

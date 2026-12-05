@@ -49,9 +49,12 @@
 .crq-stem {
   min-width: 0;
   flex: 1 1 8em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .crq-tag {
   font-size: var(--text-xs);
