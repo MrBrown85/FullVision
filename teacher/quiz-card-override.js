@@ -54,7 +54,24 @@ window.QuizCardOverride = (function () {
 
   /** Give Everyone Full Points, Drop This Question, or null to put it back. @param {any} m @param {any} q @param {string | null} value */
   function everyone(m, q, value) {
-    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value);
+    const held = (G.QuizData.get(m.cid, m.aid) || { questions: [] }).questions.find(
+      (/** @type {any} */ x) => x.id === q.id,
+    );
+    const was = (held || q).for_everyone === 'dropped';
+    const now = value === 'dropped';
+    const pts = Number(q.points) || 0;
+    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value).then((/** @type {any} */ r) => {
+      // A dropped question lowers the quiz's total for everyone, as Schoology and Teams do; putting it back restores it.
+      if (r && r.ok && was !== now && pts > 0 && m.points && !G.isCompletionScored(m.a)) {
+        const list = G.getAssessments(m.cid);
+        const a = list.find((/** @type {any} */ x) => x.id === m.aid);
+        if (a && Number(a.maxPoints) > 0) {
+          a.maxPoints = Math.max(0, Math.round((Number(a.maxPoints) + (now ? -pts : pts)) * 1000) / 1000);
+          G.saveAssessments(m.cid, list);
+        }
+      }
+      return r;
+    });
   }
 
   /** Count As Right (true) or Stop Counting (false) for one answer to the question's key. @param {any} m @param {any} q @param {any} form @param {boolean} on */

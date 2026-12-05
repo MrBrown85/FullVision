@@ -129,12 +129,13 @@ window.QuizCardGroups = (function () {
       return out;
     }
     const plain = (/** @type {any} */ b) => !b.who.some((/** @type {any} */ x) => x.v && x.v.reason);
+    const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
+    const count = (/** @type {any} */ b) =>
+      b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
     const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
-    const count = (/** @type {any} */ b) => (b.form === null ? null : { raw: _said(b.texts), form: b.form });
     const rights = buckets.filter(key);
     const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
     const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
-    const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
     if (rights.length) {
       const texts = /** @type {Record<string, number>} */ ({});
       rights.forEach(b => Object.assign(texts, b.texts));
@@ -150,7 +151,14 @@ window.QuizCardGroups = (function () {
     }
     rest
       .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
-      .forEach(b => out.rows.push(row(b, { accept: count(b) })));
+      .forEach(b =>
+        out.rows.push(
+          row(b, {
+            accept: count(b),
+            take: b.form !== null && has(b.form) ? [{ raw: _said(b.texts), form: b.form }] : [],
+          }),
+        ),
+      );
     if (once.length > 1) {
       const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
       out.rows.push(
