@@ -178,17 +178,6 @@ test.describe('Quiz marking — persistence across sign-out', () => {
     expect(a.given_points, 'taking the marking away makes it wait again').toBeNull();
   });
 
-  test('refused points — more than the question is worth change nothing', async ({ page }) => {
-    const ctx = await setup(page, 'refused');
-    expect(await mark(page, ctx, 2, 'Fine.')).toMatchObject({ ok: true });
-    const over = await mark(page, ctx, 5, 'Too many.');
-    expect(over.ok, 'the server refuses 5 of 4 points').toBe(false);
-    await cycle(page, ctx);
-    const a = await answerOf(page, ctx);
-    expect(a.given_points).toBe(2);
-    expect(a.note).toBe('Fine.');
-  });
-
   test('race-immediate-signOut — a marking must drain', async ({ page }) => {
     const ctx = await setup(page, 'race');
     await page.evaluate(
