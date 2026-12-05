@@ -1618,8 +1618,7 @@ window.ClassResults = (function () {
     return !!(ui._panelMotionOK && ui._helpSlide && ui._panelMotionOK());
   }
 
-  /** animate: slide out (the close button, Escape, a second click); a page change or Help opening takes it away at once.
-   * @param {boolean} [restoreFocus] @param {boolean} [animate] */
+  /** @param {boolean} [restoreFocus] @param {boolean} [animate] slide out (close button, Escape, a second click); a page change or Help removes it at once */
   function close(restoreFocus, animate) {
     _dismissMenu();
     var panel = _panel();
@@ -1632,7 +1631,6 @@ window.ClassResults = (function () {
       const shut = panel;
       const anyPanel = /** @type {any} */ (panel);
       if (animate && layout && _slides()) {
-        // Slide shut, the page taking the room as it goes, then leave the page.
         _helpSlide(layout, panel, false, function () {
           if (!_state) shut.remove();
         });
