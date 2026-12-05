@@ -15,7 +15,7 @@ window.QuizCardGrade = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  /** @type {Record<string, { sid: string, done: any, view: string, open: Record<string, boolean>, only: Record<string, boolean>, edit: Record<string, boolean> }>} */
+  /** @type {Record<string, { sid: string, done: any, view: string, qid?: string, open: Record<string, boolean>, only: Record<string, boolean>, edit: Record<string, boolean> }>} */
   const S = {}; // aid → what this page has open on that card
   const MARK_KEYS = /** @type {Record<string, string>} */ ({ c: 'complete', i: 'incomplete' });
 
@@ -24,9 +24,12 @@ window.QuizCardGrade = (function () {
   // Not written CSS.escape(: the scores guard matches calls by name and would take it for another file's escape().
   const _cssq = (/** @type {string} */ v) => G.CSS['escape'](v);
 
+  const _of = (/** @type {string} */ aid) =>
+    S[aid] || (S[aid] = { sid: '', done: null, view: 'student', open: {}, only: {}, edit: {} });
+
   /** The card's own state, pointed at a student who is in the class. @param {any} m */
   function _state(m) {
-    const st = S[m.aid] || (S[m.aid] = { sid: '', done: null, view: 'student', open: {}, only: {}, edit: {} });
+    const st = _of(m.aid);
     if (!m.students.some((/** @type {any} */ s) => s.sid === st.sid)) {
       const first = m.students.find((/** @type {any} */ s) => s.sug.tries.length) || m.students[0];
       st.sid = first ? first.sid : '';
@@ -389,5 +392,8 @@ window.QuizCardGrade = (function () {
     put: _put,
     same: _same,
     state: (/** @type {string} */ aid) => S[aid],
+    /** Draw this card next on By Question at one question (Class Results by Question). */
+    show: (/** @type {string} */ aid, /** @type {string} */ qid) =>
+      Object.assign(_of(aid), { view: 'question', qid: qid }),
   };
 })();

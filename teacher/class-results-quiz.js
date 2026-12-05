@@ -206,8 +206,8 @@ window.ClassResultsQuiz = (function () {
    * @param {string} cid @param {string} aid @param {string} qid */
   function open(cid, aid, qid) {
     if (G.QuizCardGrade && G.QuizCardGrade.on() && G.Router) {
+      G.QuizCardGrade.show(aid, qid);
       G.Router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
-      _landCard(cid, aid, qid, 0);
       return;
     }
     if (!G.QuizResults || !G.QuizResults.open(cid, aid)) return;
@@ -216,28 +216,6 @@ window.ClassResultsQuiz = (function () {
     Promise.all([G.QuizData.load(cid, aid), G.QuizTries.load(cid, aid)]).then(function () {
       _land(cid, aid, qid);
     });
-  }
-
-  /** Turn the card to By Question once it is drawn (the page and the answers load first) and pick the question.
-   * @param {string} cid @param {string} aid @param {string} qid @param {number} tries */
-  function _landCard(cid, aid, qid, tries) {
-    const find = (/** @type {string} */ sel) => /** @type {HTMLElement | null} */ (document.querySelector(sel));
-    const view = find('.quiz-grade[data-aid="' + CSS.escape(aid) + '"] [data-qq="view"][data-view="question"]');
-    const m = view && G.QuizResults.model(cid, aid);
-    if (m) {
-      if (view.getAttribute('aria-pressed') !== 'true') view.click();
-      const live = m.questions.filter((/** @type {any} */ q) => !q.archived_at);
-      const row = find(
-        '.quiz-grade [data-qq="question"][data-n="' + live.findIndex((/** @type {any} */ q) => q.id === qid) + '"]',
-      );
-      if (row) {
-        row.click();
-        const now = find('.quiz-grade .quiz-grade-row[aria-current="true"]');
-        if (now) now.focus({ preventScroll: true });
-        return;
-      }
-    }
-    if (tries < 40) setTimeout(() => _landCard(cid, aid, qid, tries + 1), 100);
   }
 
   /** Show By Question on the open results screen, with one question in focus.

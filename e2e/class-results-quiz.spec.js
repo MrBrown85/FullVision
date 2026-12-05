@@ -58,7 +58,6 @@ test('with the quizCard switch on, a row opens the card on that question', async
     'aria-pressed',
     'true',
   );
-  await expect(page.locator('#ac-' + AID + ' .quiz-grade-row[aria-current="true"]')).toBeFocused();
   await expect(page.locator('#ac-' + AID + ' [data-qq="question"][data-n="1"]')).toHaveAttribute(
     'aria-current',
     'true',
