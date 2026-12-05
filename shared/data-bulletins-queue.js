@@ -46,8 +46,9 @@ var _bltDevicePictures = {}; // a waiting bulletin's first page, from the device
 
 /** Sign Out has begun (shared/supabase.js): nothing more is written to this device. */
 function _bltSigningOut() {
-  var w = /** @type {any} */ (window);
-  return typeof w.isSigningOut === 'function' && !!w.isSigningOut();
+  return (
+    typeof (/** @type {any} */ (window).isSigningOut) === 'function' && !!(/** @type {any} */ (window).isSigningOut())
+  );
 }
 
 /** The photo queue, told how a bulletin's pages go up and are finished. Signed in only. @returns {any} */
