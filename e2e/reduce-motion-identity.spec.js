@@ -65,6 +65,8 @@ const sampleAnimations = () => {
     'backgroundColor',
     'boxShadow',
   ];
+  // A transition that changes nothing on screen (a focus ring already in its end colour) is left out: it is not
+  // motion, and whether it is still running 40 ms after the click depends on how fast the runner is.
   return document
     .getAnimations()
     .filter(a => a.effect && a.effect.target)
@@ -121,6 +123,7 @@ const sampleAnimations = () => {
         looks,
       };
     })
+    .filter(x => x.looks.some(l => l !== x.looks[0]))
     .sort((x, y) => JSON.stringify(x).localeCompare(JSON.stringify(y)));
 };
 

@@ -174,81 +174,6 @@
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.24) = 0.961 0.961 =",
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = 1 1 ="
       ]
-    },
-    {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "filter",
-      "type": "CSSTransition",
-      "duration": 150,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = ="
-      ]
-    },
-    {
-      "target": "input#af-title.af-input",
-      "name": "border-bottom-color",
-      "type": "CSSTransition",
-      "duration": 120,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = ="
-      ]
-    },
-    {
-      "target": "input#af-title.af-input",
-      "name": "border-left-color",
-      "type": "CSSTransition",
-      "duration": 120,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = ="
-      ]
-    },
-    {
-      "target": "input#af-title.af-input",
-      "name": "border-right-color",
-      "type": "CSSTransition",
-      "duration": 120,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = ="
-      ]
-    },
-    {
-      "target": "input#af-title.af-input",
-      "name": "border-top-color",
-      "type": "CSSTransition",
-      "duration": 120,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(255, 255, 255),rgba(0, 122, 255, 0.15) = = = ="
-      ]
     }
   ],
   "toast": [
@@ -265,21 +190,6 @@
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.2) = 0.802 0.802 =",
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.24) = 0.961 0.961 =",
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = 1 1 ="
-      ]
-    },
-    {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "filter",
-      "type": "CSSTransition",
-      "duration": 150,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.25) = = = ="
       ]
     },
     {
@@ -312,21 +222,6 @@
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.05) = 0.802 0.802 =",
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0.01) = 0.961 0.961 =",
         "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = 1 1 ="
-      ]
-    },
-    {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "filter",
-      "type": "CSSTransition",
-      "duration": 149.9919509218365,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = ="
       ]
     },
     {
@@ -407,21 +302,6 @@
       ]
     },
     {
-      "target": "button.atb-new-main.tb-action-btn",
-      "name": "filter",
-      "type": "CSSTransition",
-      "duration": 149.9919509218365,
-      "delay": 0,
-      "easing": "cubic-bezier(0.25, 0.1, 0.25, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = =",
-        "1,none,=,=,=,=,auto,auto,rgb(0, 102, 204),rgba(0, 122, 255, 0) = = = ="
-      ]
-    },
-    {
       "target": "button.tb-btn",
       "name": "background-color",
       "type": "CSSTransition",
@@ -433,21 +313,6 @@
         "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.055),none",
         "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.02),none",
         "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0.004),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
-      ]
-    },
-    {
-      "target": "div#sidebar-mount.",
-      "name": "width",
-      "type": "CSSTransition",
-      "duration": 200,
-      "delay": 0,
-      "easing": "cubic-bezier(0.4, 0, 1, 1)",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
         "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
       ]
     },
@@ -595,36 +460,6 @@
   },
   "phone tab": [
     {
-      "target": "button.m-tab-active.m-tab-item",
-      "name": "color",
-      "type": "CSSTransition",
-      "duration": 150,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
-      ]
-    },
-    {
-      "target": "button.m-tab-item",
-      "name": "color",
-      "type": "CSSTransition",
-      "duration": 150,
-      "delay": 0,
-      "easing": "ease",
-      "looks": [
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "1,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
-      ]
-    },
-    {
       "target": "div#m-screen-obs-feed.m-screen.m-tab-enter-active",
       "name": "opacity",
       "type": "CSSTransition",
@@ -656,21 +491,6 @@
     "button.sp-btn.sp-btn-big.sp-btn-primary": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none"
   },
   "student tab": [
-    {
-      "target": "main.sp-page",
-      "name": "",
-      "type": "Animation",
-      "duration": 280,
-      "delay": 0,
-      "easing": "cubic-bezier(0.2, 0.7, 0.2, 1)",
-      "looks": [
-        "0,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "0,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "0,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "0,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none",
-        "0,none,=,=,=,=,auto,auto,rgba(0, 0, 0, 0),none"
-      ]
-    },
     {
       "target": "span.seg-glide",
       "name": "",
