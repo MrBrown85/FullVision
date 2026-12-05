@@ -44,13 +44,13 @@ function _qoReview(attempt, questionId, change) {
 /* A review written: in Demo Mode to the store (refused for an unknown try or question, or one not sent); signed in
    to the held copy, then the server. */
 /** @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
-    @param {(row: any) => void} change @param {string} name @param {Record<string, any>} params */
+    @param {(row: any, sid: string) => void} change @param {string} name @param {Record<string, any>} params */
 function _qoWriteReview(cid, aid, attemptId, questionId, change, name, params) {
   /** @param {any} reply */
   const apply = reply => {
     const hit = _qtFindTry(reply, attemptId);
     if (!hit || !hit.attempt.sent_at) return false;
-    _qoReview(hit.attempt, questionId, change);
+    _qoReview(hit.attempt, questionId, (/** @type {any} */ row) => change(row, hit.student.enrollment_id));
     return true;
   };
   if (!_qtOnDevice(cid)) {
@@ -101,15 +101,43 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
   const text = quizTrim(note || '');
   if ([...text].length > QUIZ_NOTE_MAX) return _qoRefused('bad_note');
   const mine = onlyMe === true;
-  /** @param {any} row */
-  const change = row => {
+  const shown = text && !mine ? text : null;
+  /** @type {string | null} */
+  let changedFor = null;
+  /** @param {any} row @param {string} sid */
+  const change = (row, sid) => {
+    if ((row.note_only_me ? null : row.note || null) !== shown) changedFor = sid;
     row.note = text || null;
     row.note_only_me = text ? mine : false;
   };
-  return _qoWriteReview(cid, aid, attemptId, questionId, change, 'note_quiz_answer', {
+  const done = _qoWriteReview(cid, aid, attemptId, questionId, change, 'note_quiz_answer', {
     p_note: text || null,
     p_only_me: mine,
   });
+  // A For the Student note changed after Return: the grade needs Return again (note_quiz_answer, migration 2026120505).
+  if (_qtOnDevice(cid)) {
+    if (changedFor) _qoNeedsReturn(cid, aid, changedFor);
+    return done;
+  }
+  return done.then(r => {
+    _refreshGradeReturnsSoon(cid);
+    return r;
+  });
+}
+
+/* Demo Mode's half of that rule: in a class that holds grades, a returned grade goes back to a draft, keeping the
+   copy the student has. */
+/** @param {string} cid @param {string} aid @param {string} sid */
+function _qoNeedsReturn(cid, aid, sid) {
+  const row = getGradeReturn(cid, sid, aid);
+  const a = _assessmentById(cid, aid);
+  if (!a || !row || row.is_draft || !row.returned_at || !GradeState.holds(getReturnSettings(cid))) return;
+  const cell = _gradeCell(_cellEntries(getScores(cid), sid, aid), getRubricChecks(cid), sid, aid);
+  const copy = cell ? GradeState.copyOf(_gradeOf(a, cell.entries, cell.checks)) : null;
+  if (!copy) return;
+  const rows = Object.assign({}, getGradeReturns(cid));
+  rows[aid] = Object.assign({}, rows[aid], { [sid]: Object.assign({}, row, { is_draft: true, returned_copy: copy }) });
+  _saveGradeReturns(cid, rows);
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer

@@ -10717,6 +10717,16 @@ begin
     if char_length(_note) > 1000 then
         raise exception 'bad_note' using errcode = '22023', detail = 'A note is 1000 characters at most.';
     end if;
+    -- 2026120505: a For the Student note changed after Return makes the grade need Return again (a draft that keeps
+    -- the copy the student has), where grades wait for Return. Only Me, or no change to what the student sees, does not.
+    update grade_return g set is_draft = true, returned_copy = g.working_copy
+     where g.assessment_id = _t.assessment_id
+       and g.enrollment_id = (select a.enrollment_id from quiz_attempt a where a.id = p_attempt_id)
+       and not g.is_draft and g.returned_at is not null and g.working_copy is not null
+       and _grade_return_holds(g.enrollment_id)
+       and (select case when not v.note_only_me then v.note end from quiz_review v
+             where v.attempt_id = p_attempt_id and v.question_id = p_question_id)
+           is distinct from case when p_only_me then null else _note end;
     if _note is null then
         -- No note: the row goes unless it holds a reason, which stays.
         delete from quiz_review where attempt_id = p_attempt_id and question_id = p_question_id and reason is null;
