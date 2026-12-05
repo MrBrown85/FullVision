@@ -248,6 +248,11 @@ begin
            into qa using a_pts, e1, jsonb_build_object('questions', jsonb_build_array(qz), 'choices', '{}'::jsonb);
         execute 'insert into public.quiz_answer (attempt_id, question_id, assessment_id, answer) values ($1, $2, $3, to_jsonb($4::text))'
            using qa, qz, a_pts, p_mark || ' Quiz answer';
+        -- The teacher's word on that answer, once 2026120501 is applied (until then the table is missing).
+        if to_regclass('public.quiz_review') is not null then
+            execute 'insert into public.quiz_review (attempt_id, question_id, assessment_id, reason, note) values ($1, $2, $3, ''out'', $4)'
+               using qa, qz, a_pts, p_mark || ' Quiz note';
+        end if;
     end if;
     -- A bulletin with a file, seen and reacted to, once 2026111801 is applied (until then the tables are missing).
     if to_regclass('public.bulletin') is not null then

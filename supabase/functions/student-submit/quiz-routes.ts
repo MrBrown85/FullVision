@@ -22,11 +22,16 @@
 //           { ok, quizzes: [{ assessment_id, tries_left, can_answer, closed,
 //           has_open_try }] }.
 //   {route: 'quiz-result', session, enrollment_id, assessment_id}
-//        -> student_submit.quiz_result (2026112407): the returned view. Only
-//           once the piece is returned to this student, they can no longer
-//           answer, a try is confirmed and returned since, it says anything
-//           about right and wrong: { ok, returned: true, shows, total?,
-//           questions? }; otherwise exactly { ok: true, returned: false }.
+//        -> student_submit.quiz_result (2026112407, 2026120501): the returned
+//           view. Only once the piece is returned to this student, they can
+//           no longer answer, a try is confirmed and returned since, it says
+//           anything about right and wrong: { ok, returned: true, shows,
+//           total?, questions? }; otherwise exactly { ok: true, returned:
+//           false }. Since 2026120501 each question shown also carries note
+//           (the teacher's For the Student comment on that answer, or null;
+//           the database never sends an Only Me one) and, with the answers,
+//           accepted (the key's other right answers); a result may be out
+//           (the question does not count for this student).
 //
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
@@ -42,9 +47,10 @@
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
 // choices, a choice only its id and text, an answer only a raw answer's
-// shape under a question shown. quiz-result adds your_answer and result
-// only when the quiz shows which were right, and answer and why only when
-// it shows the answers too; with shows grade it passes on no question.
+// shape under a question shown. quiz-result adds your_answer, result and
+// note only when the quiz shows which were right, and answer, why and
+// accepted only when it shows the answers too; with shows grade it passes
+// on no question.
 //
 // Kept free of Deno and database imports, as handler.ts is.
 import {
@@ -114,16 +120,23 @@ export const SENT = {
   listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try'],
   // quiz-result: returned false is exactly ok and returned; a returned view adds shows, total (with Add a Total)
   // and questions (unless shows is grade). Each question is a quiz question with your_answer and result (shows
-  // right), and answer and why (shows answers).
+  // right), and answer and why (shows answers). 2026120501 adds note (shows right) and accepted (shows answers).
   result: ['ok', 'returned', 'shows', 'total', 'questions'],
   total: ['earned', 'possible'],
   right: ['your_answer', 'result'],
+  note: ['note'],
   answers: ['answer', 'why'],
+  accepted: ['accepted'],
 };
 
-/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's four). */
+/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's five: out, a
+    question that does not count for this student, since 2026120501). */
 export const SHOWS = ['grade', 'right', 'answers'];
-export const RESULTS = ['right', 'partly', 'wrong', 'waiting'];
+export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out'];
+/** A question has at most 50 other right answers (quiz_key.accepted, 2026120501). */
+export const MAX_ACCEPTED = 50;
+/** A teacher's note is 1 to 1000 characters (quiz_review.note). */
+export const MAX_NOTE = 1000;
 
 // Refusals each route passes on by name; any other is not_found. bad_answer carries its question_id.
 export const ERRORS = {
@@ -216,6 +229,19 @@ function keyAnswer(v: unknown): unknown {
   return a === undefined ? null : a;
 }
 
+/* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number), at most
+   MAX_ACCEPTED; anything else is left out, and none is null. */
+function acceptedAnswers(v: unknown): unknown[] | null {
+  if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
+  const out = v.map(sentAnswer).filter(a => a !== undefined && typeof a !== 'string');
+  return out.length ? out : null;
+}
+
+/* A teacher's note: text of at most MAX_NOTE characters, or null. */
+function noteText(v: unknown): string | null {
+  return typeof v === 'string' && v.length > 0 && [...v].length <= MAX_NOTE ? v : null;
+}
+
 /* The answer to quiz-result, rebuilt: returned false is exactly that; a returned view only as its shows allows. */
 export function resultReply(r: Json): Json {
   if (r.returned !== true) return { ok: true, returned: false };
@@ -233,10 +259,12 @@ export function resultReply(r: Json): Json {
       ...question(q),
       your_answer: mine === undefined ? null : mine,
       result: typeof x.result === 'string' && RESULTS.includes(x.result) ? x.result : null,
+      note: noteText(x.note),
     };
     if (shows === 'answers') {
       one.answer = keyAnswer(x.answer);
       one.why = text(x.why);
+      one.accepted = acceptedAnswers(x.accepted);
     }
     return one;
   });
