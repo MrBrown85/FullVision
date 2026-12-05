@@ -5514,3 +5514,31 @@ function seedDemoQuizOverrides() {
     .map(s => _demoQuizOverride(s, tags, today))
     .every(Boolean);
 }
+
+/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
+   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
+   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
+   and Complete/Incomplete to open. */
+function seedDemoAfterStudentPage() {
+  seedDemoDrafts();
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
+  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+    QuizTries.get('sci8', aid).students.forEach(s =>
+      s.tries.forEach(t =>
+        t.answers
+          .filter(x => typeof x.answer === 'string' && x.given_points == null)
+          .forEach(x => QuizTries.mark('sci8', aid, t.attempt_id, x.question_id, 1, null)),
+      ),
+    );
+    Grader.confirmQuiz(
+      'sci8',
+      aid,
+      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+    );
+    Grader.returnGrades(
+      'sci8',
+      aid,
+      getStudents('sci8').map(s => s.id),
+    );
+  });
+}

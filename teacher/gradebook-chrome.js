@@ -471,7 +471,7 @@ window.GradebookChrome = (function () {
       }
       _drafts.bySid = mark(_drafts.byAid);
     }
-    if (_work && GraderWork.workOn(cid, a)) {
+    if (_work) {
       var c = GraderWork.workCounts(cid, a.id, ids);
       _work.total += c.tograde - (_work.n[a.id] || 0);
       _work.n[a.id] = c.tograde;
