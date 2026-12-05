@@ -638,7 +638,13 @@ describe('quiz-result', () => {
     expect(Object.keys(r)).toEqual(SENT.result);
     expect(Object.keys(r.total)).toEqual(SENT.total);
     for (const q of r.questions)
-      expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.right, ...SENT.note, ...SENT.answers, ...SENT.accepted]);
+      expect(Object.keys(q)).toEqual([
+        ...SENT.question,
+        ...SENT.right,
+        ...SENT.note,
+        ...SENT.answers,
+        ...SENT.accepted,
+      ]);
     for (const c of r.questions[0].choices) expect(Object.keys(c)).toEqual(SENT.choice);
   });
 
