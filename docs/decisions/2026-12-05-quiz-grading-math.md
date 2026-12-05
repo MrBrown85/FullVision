@@ -14,7 +14,7 @@ Colin, Dec 5 2026, on G2 of the Quiz Answers Board build (`docs/plans/quiz-board
 
 ## What it does not change
 
-- A suggestion is still not a grade until Confirm (DECISIONS, "Quizzes"). Confirm still writes only through `shared/grader.js`, and nothing outside `shared/calc.js` and `shared/calc-quiz.js` works out a grade.
+- A suggestion is still not a grade until Confirm (DECISIONS, "Quizzes"). Confirm still writes only through `shared/grader.js`, and nothing outside `shared/calc.js` works out a grade.
 - The piece's own total ("Out of 10" on the form and the column) is unchanged; only the student whose questions did not all count has a different one.
 - Work with no own total grades exactly as before (`tests/golden-grades.test.js` unchanged). Until the migration is applied, `upsert_score` takes no own total, and the app that teachers' browsers run now writes a score with the piece's total.
 - A returned grade's copy (Draft and Returned) does not yet carry the own total: a change of the own total alone is not a change to a returned grade, and the student page does not show it until G7.

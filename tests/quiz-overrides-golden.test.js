@@ -1,6 +1,6 @@
 /**
  * The quiz overrides' grade math (G2 of docs/plans/quiz-board-build-plan.md;
- * migrations 2026120501 and 2026120502; shared/calc-quiz.js quizSuggestions):
+ * migrations 2026120501 and 2026120502; shared/calc.js quizSuggestions):
  * one golden case per new rule, each worked out by hand on one ten-point quiz.
  *
  * The order for one answer, first that applies: Dropped for everyone or
