@@ -113,6 +113,8 @@ function seed(extra, after) {
       ...(extra || {}),
     });
     localStorage.setItem('fv-build-quizzes', '1');
+    // Today's Quiz card, which a device can still choose (the redrawn one is tests/quiz-creator.test.js's).
+    localStorage.setItem('fv-build-quizCreator2', '0');
     if (after) after();
   };
 }

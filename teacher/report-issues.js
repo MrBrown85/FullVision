@@ -64,7 +64,11 @@ window.ReportIssues = (function () {
         var out = fn(store);
         tx.oncomplete = function () {
           db.close();
-          resolve(out && out.result !== undefined ? out.result : out);
+          // A request (store.get) resolves to its result, which is undefined
+          // for a key the device doesn't hold. Checking the result instead
+          // resolved the request itself there, and load() took it for a
+          // copy and never asked the server (found by the real tests, Dec 5).
+          resolve(out && typeof out === 'object' && 'readyState' in out ? out.result : out);
         };
         tx.onerror = function () {
           db.close();
