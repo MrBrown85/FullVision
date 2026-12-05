@@ -19,7 +19,6 @@ var QuizCreator = (function () {
   let api = null; // the builder's readers
   /** @type {Document | null} */
   let wired = null;
-  /** @type {Record<string, boolean>} */
   /** @type {WeakSet<object>} */
   let asked = new WeakSet(); // the quizzes, as opened, whose tries were asked for
 
@@ -33,8 +32,8 @@ var QuizCreator = (function () {
   /* The creator's state on the builder's model. */
   function ui() {
     let S = _S();
-    if (!S) return { menu: '', undo: null, was: null, changed: {}, ev: '', set: '' };
-    if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {}, ev: '', set: '' };
+    if (!S) return { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
+    if (!S.ui) S.ui = { menu: '', undo: null, was: null, changed: {}, ev: '', set: '', reading: false, unread: false };
     return S.ui;
   }
   /** @param {string} k */
@@ -237,7 +236,7 @@ var QuizCreator = (function () {
     if (i < 0 || j < 0 || j >= S.qs.length) return _draw();
     let prev = structuredClone(S.qs);
     S.qs.splice(j, 0, S.qs.splice(i, 1)[0]);
-    _keep('Question ' + (i + 1) + ' moved ' + (d < 0 ? 'up.' : 'down.'), prev, k);
+    _keep('Question ' + (i + 1) + ' moved ' + (d < 0 ? 'up' : 'down') + ' to ' + (j + 1) + '.', prev, k);
     _draw('.qz-item[data-k="' + k + '"] .qz-more');
   }
   /** @param {string} k */

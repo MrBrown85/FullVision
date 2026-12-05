@@ -8,7 +8,7 @@
 .qz {
   --qz-fill: rgba(118, 118, 128, 0.12);
   --qz-fill-hover: rgba(118, 118, 128, 0.18);
-  --qz-ring: 0 0 0 3px rgba(0, 122, 255, 0.35);
+  --qz-ring: 0 0 0 3px color-mix(in srgb, var(--active) 35%, transparent);
   container-type: inline-size;
   min-width: 0;
   padding: var(--space-5) var(--space-6) var(--space-6);
@@ -562,7 +562,7 @@
 .qz-key[aria-checked='true'] .qz-key-mark {
   background: var(--score-3);
   box-shadow: none;
-  color: #fff;
+  color: var(--surface);
 }
 .qz-right {
   display: inline-flex;
@@ -595,6 +595,7 @@
   background: var(--qz-fill);
 }
 .qz-seg-btn {
+  position: relative;
   width: auto;
   height: auto;
   min-width: 72px;
@@ -607,6 +608,11 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+}
+.qz-seg-btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .qz-seg-btn.is-on {
   background: var(--surface);
@@ -1035,6 +1041,8 @@
   box-shadow: inset 0 0 0 6px var(--active);
 }
 @media (prefers-reduced-motion: reduce) {
+  .qz-field,
+  .qz-key-mark,
   .qz-set-row .qz-chev,
   .qz-switch,
   .qz-switch span {
@@ -1109,4 +1117,12 @@
 }
 .qz-pv-box.is-tall {
   height: 88px;
+}
+
+/* Plain words while the quiz is read: the text colour, not grey helper text. */
+.qz-state {
+  margin: 0;
+  padding: var(--space-6) 0;
+  font-size: var(--text-md);
+  color: var(--text);
 }

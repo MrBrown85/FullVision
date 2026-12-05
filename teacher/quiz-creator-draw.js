@@ -313,8 +313,7 @@ var QuizCreatorDraw = (function () {
       '</ol><div class="qz-add" role="group" aria-labelledby="qz-add-h"><span class="qz-label" id="qz-add-h">Add Question</span>' +
       '<div class="qz-add-btns">' +
       adds +
-      '</div></div>' +
-      (full ? '<p class="cm-hint">A quiz can have up to 100 questions.</p>' : '')
+      '</div></div>'
     );
   }
 
@@ -327,7 +326,7 @@ var QuizCreatorDraw = (function () {
         'Undo</button></div>'
       : '';
     let body = S.loading
-      ? '<p class="cm-hint">Reading the quiz.</p>'
+      ? '<p class="qz-state" role="status">Reading the quiz.</p>'
       : '<div class="qz-body"><div class="qz-main">' +
         _main() +
         undo +

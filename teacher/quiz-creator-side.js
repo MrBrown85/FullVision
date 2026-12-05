@@ -78,7 +78,8 @@ var QuizCreatorSide = (function () {
   /* Whether a question shows in the list: all of them, or only those of the competency picked in the table. */
   /** @param {any} S @param {any} U @param {any} q */
   function shown(S, U, q) {
-    return !U.ev || q.k === S.open || _matches(U.ev)(q);
+    /* A competency's list keeps its 0-point questions (the table counts only those worth points). */
+    return !U.ev || q.k === S.open || (U.ev === 'none' ? _matches('none')(q) : q.tag === U.ev);
   }
 
   /* The line above a list that shows one competency's questions. */

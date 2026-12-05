@@ -484,6 +484,24 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(mount().querySelector('.qz-undo')).toBeNull();
   });
 
+  it('points changed on an answered question apply on Done, the Undo naming how many scores change', async () => {
+    await answeredQuiz();
+    const k = q(0).k;
+    const was = q(0).points;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Ava is right (her score rises), Ben is wrong (his stays 0).
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 1 points changed. 1 score changes.Undo');
+    expect(mount().querySelector('.quiz-row[data-k="' + k + '"] .qz-chip.is-changed').textContent).toBe(
+      'Points Changed',
+    );
+    click(mount().querySelector('.qz-undo button'));
+    expect(q(0).points).toBe(was);
+    expect(mount().querySelector('.qz-chip.is-changed')).toBeNull();
+  });
+
   it('a key change that moves nobody says so; a locked control changes nothing', async () => {
     // Both picked Hawk, and Grass is right: Fox right instead leaves both wrong.
     await answeredQuiz(['hawk', 'hawk']);

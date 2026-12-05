@@ -25,9 +25,10 @@ labels:
   - True or False
   - Number
   - Text
+  - Single Answer
   - Multiple Answers
   - Right Answer
-  - Why the Right Answer Is Right
+  - Explanation
   - Points
   - Competency
   - Counts Toward No Competency
@@ -37,12 +38,13 @@ labels:
   - Shuffle Questions
   - Shuffle Choices
   - Tries
-  - Counts
-  - When Returned, Students See
-  - Grade Only
-  - Grade and Which Were Right
-  - Grade, Which Were Right and the Answers
-  - Add a Total
+  - Try Counted
+  - Question Order
+  - Shown on Return
+  - Total Points
+  - Right and Wrong
+  - Right Answers
+  - After Due Date
   - Within
   - One
   - Two
@@ -97,23 +99,25 @@ A quiz needs the class's Student Page to be on in Class Settings.
 
 1. On the Assignments page, open **More Ways to Add**, the arrow joined to **+ New Assessment** (**+ New** in a narrower window), and choose **New Quiz**. The assessment form opens with the Quiz card open and the title set to Quiz. **New Quiz** is the only way to make a quiz, and it shows once the class's Student Page is on. **Remove Quiz** on the Quiz card makes the form an ordinary assessment again.
 2. Choose **Add Question**. Choose the kind: **Choice**, **True or False**, **Number** or **Text**. Type the question.
-3. Set the **Right Answer**. For a choice question, press the button beside each right choice; turn on **Multiple Answers** when several are right, and a student then gets the points only by choosing every right answer and no other. For a number, **Within** is how far off an answer may be and still be right. A **Text** question has no right answer: the teacher assesses each one.
-4. Add a reason in **Why the Right Answer Is Right** if students are to read it once the quiz comes back.
-5. Set the **Points** and the **Competency** the question counts toward, or choose **Counts Toward No Competency**. Then choose **Done**.
+3. Set the **Right Answer**. For a choice question, press the button beside each right choice; choose **Multiple Answers** instead of **Single Answer** when several are right, and a student then gets the points only by choosing every right answer and no other. For a number, **Within** is how far off an answer may be and still be right. A **Text** question has no right answer: the teacher assesses each one.
+4. Add an **Explanation** if students are to read it once the quiz comes back.
+5. Set the **Competency** the question counts toward, or choose none, and step the **Points**. Then choose **Done**. A question stays open while it is being written; **Done** closes it.
 6. Choose **Preview as a Student** to see the questions as students see them. Nothing in the preview is saved or sent.
 
 ![The Quiz card on the assessment form, with its questions, the competency each counts toward and the quiz's settings beside them](img/make-a-quiz.jpg 'A quiz is written on the assessment form. Evidence by Competency counts the questions toward each competency.')
 
-A competency needs at least three questions before a level is suggested for it. **Evidence by Competency** beside the questions shows how many each has. Points on a question are whole numbers.
+A competency needs at least three questions before a level is suggested for it. **Evidence by Competency** beside the questions shows how many questions and points each competency has, and **Needs** says how many more a competency wants. Select a row to show only its questions. Points on a question are whole numbers.
+
+When students have answered a question, changing its right answer or its points waits for **Done**. The bar below the questions then says how many students' scores change, and **Undo** puts the question back.
 
 ## Settings
 
 **Quiz Settings** has these choices.
 
-- **Shuffle Questions** and **Shuffle Choices** are on to start. Each try is shuffled again.
-- **Tries** is **One**, **Two** or **Unlimited**. With more than one, **Counts** sets whether the **Best** try or the **Latest** one counts. Only one try counts, never a mix of two.
-- **When Returned, Students See** is **Grade Only**, **Grade and Which Were Right**, or **Grade, Which Were Right and the Answers**. **Add a Total** shows the points beside the grade, such as 7 of 10.
-- The Quiz card's row for the due date sets whether a quiz can still be answered after it.
+- **Question Order** has **Shuffle Questions** and **Shuffle Choices**, on to start. Each try is shuffled again.
+- **Tries** is **One**, **Two** or **Unlimited**. With more than one, **Try Counted** sets whether the **Best** try or the **Latest** one counts. Only one try counts, never a mix of two.
+- **Shown on Return** is what students see once the quiz comes back. The grade always shows. **Total Points** adds the points beside it, such as 7 of 10. **Right and Wrong** shows which answers were right, and **Right Answers** shows the answers too.
+- **After Due Date** sets whether a quiz can still be answered after it.
 
 Students do not see a quiz until the assessment is assigned. Choose **Assign** when it is ready. A quiz with answers in keeps its questions' kinds and choices; the words, the points, the competency and the key can still be changed.
 
