@@ -791,7 +791,7 @@ Each of the four: `security definer`, `search_path public, pg_temp`, run by `aut
 
 ### For the grade-math builder (G2, `quizSuggestions`)
 
-Order for one answer: `out` (out of earned and possible) > `changed`, `answer` (those points) > `right` (full points) > the question's `full_points` > the Text answer's `given_points` > the key, then `accepted`. A `dropped` question is out of every student's earned and possible and of every competency's count. A competency still needs 3 or more questions worth more than 0, counting only questions that still count.
+Order for one answer, the first that applies (the board's own order, Overrides.dc.html): the question `dropped` or the review `out` (earns 0, out of the student's earned and possible) > `changed` (those points) or `right` (full points) > the question's `full_points` > on a Text question its `given_points` (`mark_quiz_answer`), then `answer` (Points for This Answer) > on any other kind `answer`, then the key and its `accepted` answers. A `dropped` question is out of every student's earned and possible and of every competency's count. A competency still needs 3 or more questions worth more than 0, counting only questions that still count.
 
 ## Limits (the author's, easy to change, listed for Colin)
 
