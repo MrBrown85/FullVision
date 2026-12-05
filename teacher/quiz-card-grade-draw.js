@@ -393,5 +393,5 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS } };
+  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
 })();

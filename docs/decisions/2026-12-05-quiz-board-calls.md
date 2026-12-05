@@ -19,4 +19,4 @@ Colin, Dec 5 2026, on the Quiz Answers Board (https://claude.ai/artifact/8oKeRDF
 
 - The printed paper copy, entering paper answers and scanning are not built now (Paper.dc.html, PaperSheet.dc.html, Print Paper Copy). They wait while the paper design improves.
 - A suggestion is still not a grade until confirmed (DECISIONS, "Quizzes"). Confirm still writes only through `shared/grader.js`. Re-return stays as decided on Dec 4: a change that moves a returned student's score sends them back to "to return".
-- How blocks are linked to one quiz is still open and is asked before Stage 3 starts.
+- How blocks are linked to one quiz: they are not (`2026-12-05-quiz-no-linked-blocks.md`).

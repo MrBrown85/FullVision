@@ -717,7 +717,7 @@
   // An open card's body: its description and its grading controls.
   // html-safe: the description goes through esc; the grading builders are reviewed
   function _cardBodyHtml(cid, a, focusSt, students, scores) {
-    var graded = window.QuizCardGrade && QuizCardGrade.bodyHtml(cid, a);
+    const graded = window.QuizCardGrade && QuizCardGrade.bodyHtml(cid, a);
     if (graded) return graded;
     students = AssignShow.students(cid, a, students);
     var tagObjs = _scoreTagObjs(cid, a);

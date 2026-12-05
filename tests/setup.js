@@ -311,7 +311,6 @@ load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 load('shared/overwrite-count.js');
 load('shared/calc.js');
-load('shared/calc-quiz.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
@@ -424,6 +423,7 @@ load('teacher/quiz-card-question-pointer.js');
 load('teacher/quiz-card-update.js');
 load('teacher/quiz-card-competency.js');
 load('teacher/quiz-card-observe.js');
+load('teacher/class-results-quiz.js');
 load('teacher/cm-questionnaires.js');
 load('teacher/card-show.js');
 load('teacher/student-cards.js');

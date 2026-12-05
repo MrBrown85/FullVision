@@ -67,15 +67,27 @@ function _bundleScoreOf(r) {
   return { value: r[2], status: r[3], comment: r[4], modifier: r[5] || 0, report_note: r[6] || null, out_of: own };
 }
 
+/** The own total the server last had for a student's points score on a piece (this device's saved baseline), or
+   null. @param {string} cid @param {string} sid @param {string} aid */
+function _sentOwnTotal(cid, sid, aid) {
+  if (!_hasServerState('scores', cid)) return null;
+  var held = (_serverState.scores[cid][sid] || []).find(function (/** @type {any} */ e) {
+    return e && e.assessmentId === aid && _ownTotal(e.outOf) !== null;
+  });
+  return held ? _ownTotal(held.outOf) : null;
+}
+
 /** upsert_score's last parameters for a score with a value: the + / − on proficiency work; on points work the
-   score's own total, only when it has one, so a call without it is the piece's total as the server has always
-   read it. Returns `params`.
+   score's own total. p_out_of null keeps the server's total, so it is sent only to say something: the own total
+   this score has, or 0 (back to the piece's total) when the server had one and this score has none (Undo of a
+   Confirm that set one). Returns `params`.
    @param {any} params @param {string} cid @param {string} sid @param {string} aid @param {boolean} isPoints
    @param {number} modifier */
 function _addScoreParams(params, cid, sid, aid, isPoints, modifier) {
   var own = isPoints ? _ownTotalOf(cid, sid, aid) : null;
   if (!isPoints) params.p_modifier = modifier;
   else if (own !== null) params.p_out_of = own;
+  else if (_sentOwnTotal(cid, sid, aid) !== null) params.p_out_of = 0;
   return params;
 }
 

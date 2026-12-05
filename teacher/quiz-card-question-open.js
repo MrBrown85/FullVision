@@ -187,7 +187,7 @@ window.QuizCardQuestionOpen = (function () {
     const live = z.questions
       .filter((/** @type {any} */ x) => !x.dropped && x.q !== q)
       .map((/** @type {any} */ x) => x.q);
-    const out = live.reduce((n, /** @type {any} */ x) => n + (Number(x.points) || 0), 0);
+    const out = live.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (Number(x.points) || 0), 0);
     const left = live.filter((/** @type {any} */ x) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
     const tag = m.tags.find((/** @type {any} */ t) => t.id === q.tag_id);
     const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;

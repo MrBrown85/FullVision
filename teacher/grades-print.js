@@ -512,7 +512,7 @@
       var stats = getClassPointsAverage(cid, students, a);
       if (!stats) return '—';
       if (col.complete || as === 'percent') return wholePercent(stats.pct) + '%';
-      return formatPoints(oneDecimal(stats.avg));
+      return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
     }
     // Proficiency work, or points work printed as a proficiency: calc.js's
     // one column rule, the same as the gradebook's Class Average.

@@ -1258,7 +1258,7 @@ var QuizResults = (function () {
   }
 
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
-  var parts = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
+  const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
   return {
     offered: offered,
     open: open,
@@ -1266,7 +1266,7 @@ var QuizResults = (function () {
     model: model,
     confirmRows: confirmRows,
     cardLine: cardLine,
-    parts: parts,
+    parts: p,
   };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizResults = QuizResults;
