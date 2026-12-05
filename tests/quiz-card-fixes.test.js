@@ -178,7 +178,7 @@ describe('Quiz card fixes (batch A)', () => {
     await flush();
     expect(GradeState.draftsIn(cid, LEVELS, sent(LEVELS))).toContain(mateo.sid);
     expect(GraderWork.draftsIn(cid, LEVELS, sent(LEVELS))).not.toContain(mateo.sid);
-    expect(GraderQuiz.leftOut(cid, LEVELS, sent(LEVELS))).toBe(
+    expect(QuizPiece.leftOut(cid, LEVELS, sent(LEVELS))).toBe(
       ' Not returned: ' + GradeState.draftNames(cid, [mateo.sid])[0] + ', with an answer still to assess.',
     );
     Grader.setLevel(cid, mateo.sid, LEVELS, tag, 0, 0);

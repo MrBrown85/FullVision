@@ -104,10 +104,13 @@ window.QuizCardOverride = (function () {
     return who.every(x => ((x.v && x.v.note) || '') === first) ? first : '';
   }
 
-  /** Give Everyone Full Points, Drop This Question, or null to put it back. A dropped question comes off each
-   * student's own total in calc.js. @param {any} m @param {any} q @param {string | null} value */
+  /** Give Everyone Full Points, Drop This Question, or null to put it back. A dropped question lowers the piece's
+   * total for everyone (calc.js pieceTotal), on this page at once. @param {any} m @param {any} q @param {string | null} value */
   function everyone(m, q, value) {
-    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value);
+    return G.QuizOverrides.forEveryone(m.cid, m.aid, q.id, value).then((/** @type {any} */ r) => {
+      G.QuizPiece.keepDropped(m.cid, m.aid, G.QuizData.get(m.cid, m.aid));
+      return r;
+    });
   }
 
   /** Count As Right (true) or Stop Counting (false) for one answer to the question's key. @param {any} m @param {any} q @param {any} form @param {boolean} on */

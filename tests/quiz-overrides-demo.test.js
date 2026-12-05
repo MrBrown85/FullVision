@@ -95,13 +95,11 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     expect(m.points).toBe(true);
     const qs = m.questions;
     expect(qs[2].for_everyone).toBe('dropped');
-    // Question 3 is dropped, so every student's own total is the piece's 13 less its point. Liam answered everything
-    // right: 12 of 12, and the piece stays out of 13.
-    expect(m.a.maxPoints).toBe(13);
+    // Question 3 is dropped, so the piece is out of 12 for everyone. Liam answered everything right: 12 of 12, no own total.
     expect(who(m, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12, state: 'level', level: 4 });
     expect(who(m, 'Liam').sug.score).toBe(12);
-    expect(who(m, 'Liam').sug.outOf).toBe(12);
-    // Ines: question 5 doesn't count for her as well, so 11 possible, and her own total is 11.
+    expect(who(m, 'Liam').sug.outOf).toBeNull();
+    // Ines: question 5 doesn't count for her as well, so 11 possible, and her own total is 11, from her own Doesn't Count alone.
     expect(who(m, 'Ines').sug.total.possible).toBe(11);
     expect(who(m, 'Ines').sug.outOf).toBe(11);
     // Raj: question 6 changed to half a point.
@@ -137,21 +135,21 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     const ines = who(m, 'Ines');
     const plan = GraderWork.quizConfirmPlan(cid, aid, QuizResults.confirmRows(m));
     const done = Grader.confirmQuiz(cid, aid, plan);
-    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([12, 12]);
+    expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([12, null]);
     expect([getPointsScore(cid, ines.sid, aid), pointsOwnTotal(cid, ines.sid, a)]).toEqual([ines.sug.score, 11]);
     expect(assessmentCellValue(cid, liam.sid, a)).toMatchObject({ kind: 'points', value: 12, level: 4 });
     // Every entry for the piece holds it, in this device's saved copy too.
     const saved = JSON.parse(localStorage.getItem('gb-scores-' + cid));
     const mine = saved[liam.sid].filter(e => e.assessmentId === aid);
     expect(mine.length).toBeGreaterThan(0);
-    expect(mine.every(e => e.outOf === 12)).toBe(true);
+    expect(mine.every(e => e.outOf == null)).toBe(true);
     // The screen reads it back as what Confirm wrote: nothing is Newer.
     const again = model(aid);
     expect(who(again, 'Liam').heldPoints).toMatchObject({ value: 12 });
     expect(who(again, 'Liam').cells.every(c => !c.newer)).toBe(true);
     // A score typed by hand afterwards keeps the own total.
     Grader.setPoints(cid, liam.sid, aid, 11);
-    expect(pointsOwnTotal(cid, liam.sid, a)).toBe(12);
+    expect(pointsOwnTotal(cid, liam.sid, a)).toBeNull();
     Grader.setPoints(cid, liam.sid, aid, 12);
     Grader.undoConfirmQuiz(cid, aid, done);
     expect([getPointsScore(cid, liam.sid, aid), pointsOwnTotal(cid, liam.sid, a)]).toEqual([null, null]);

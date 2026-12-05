@@ -470,7 +470,7 @@
       if (!next) next = document.querySelector('.atb-show [data-show="toreturn"], .assess-search-input');
       if (next) next.focus({ preventScroll: true });
     };
-    _askReturn(cid, waiting, button, then, GraderQuiz.leftOut(cid, aid, _returnShownIds(cid)));
+    _askReturn(cid, waiting, button, then, QuizPiece.leftOut(cid, aid, _returnShownIds(cid)));
   }
 
   /* Return under one student's grader on the page. It returns the grade

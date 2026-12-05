@@ -171,7 +171,7 @@
     if (cell.kind === 'status') t = cell.status === 'NS' ? 'Missing' : 'Excused';
     else if (cell.kind === 'complete') t = cell.mark === 'complete' ? 'Complete' : 'Incomplete';
     else if (cell.kind === 'points')
-      t = formatPoints(cell.value) + '/' + formatPoints(cell.outOf || (assessment && +assessment.maxPoints) || 100);
+      t = formatPoints(cell.value) + '/' + formatPoints(cell.outOf || pieceTotal(assessment) || 100);
     else if (cell.kind === 'level') t = cell.text;
     else if (cell.kind === 'dibels') t = cell.dibels ? cell.text : '';
     if (cell.late) t = (t ? t + ' ' : '') + '(Late)';

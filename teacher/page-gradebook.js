@@ -1033,7 +1033,7 @@ window.PageGradebook = (function () {
     button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting) + GraderQuiz.leftOut(cid, aid, _rowIds()),
+      GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, _rowIds()),
       GradeState.returnNGraded(n),
       'primary',
       function () {
@@ -1404,7 +1404,7 @@ window.PageGradebook = (function () {
       var badges = '';
       if (isCompletionScored(a)) badges += '<span class="gb-assess-badge">\u2713/\u2717</span>';
       else if (a.scoreMode === 'points')
-        badges += '<span class="gb-assess-badge">/ ' + (a.maxPoints || 100) + '</span>';
+        badges += '<span class="gb-assess-badge">/ ' + (pieceTotal(a) || 100) + '</span>';
       if (getAssessmentWeight(a) !== 1)
         badges += '<span class="gb-assess-badge">' + esc(formatFactor(getAssessmentWeight(a))) + '</span>';
       var _catId = _getAssessmentCategoryId(a);
@@ -1812,8 +1812,8 @@ window.PageGradebook = (function () {
      `text` is what it reads, for the header's height. */
   function _titleMeta(cid, a) {
     var m = { date: formatShortDate(a.date), collab: _collabMetaText(a), needs: assessmentNeedsCategory(cid, a) };
-    m.maxPts =
-      isPointsScored(a) && !isCompletionScored(a) ? (m.date ? ' \u00b7 ' : '') + 'Out of ' + (a.maxPoints || 100) : '';
+    var out = isPointsScored(a) && !isCompletionScored(a) ? 'Out of ' + (pieceTotal(a) || 100) : '';
+    m.maxPts = out && (m.date ? ' \u00b7 ' : '') + out;
     m.sep = m.date || m.maxPts ? ' \u00b7 ' : '';
     m.text = m.date + m.maxPts + (m.collab ? m.sep + m.collab : '') + (m.needs ? m.sep + NEEDS_CATEGORY_LABEL : '');
     return m;
@@ -2152,7 +2152,7 @@ window.PageGradebook = (function () {
             : 'Incomplete'
           : val > 0
             ? cell.kind === 'points'
-              ? cell.text + ' out of ' + (cell.outOf || a.maxPoints || 100)
+              ? cell.text + ' out of ' + (cell.outOf || pieceTotal(a) || 100)
               : cell.text + (levelWord(cid, cell.level) ? ', ' + levelWord(cid, cell.level) : '')
             : 'no score') +
       (cell.late && !statusMark ? ', Late' : '') +
@@ -2626,7 +2626,7 @@ window.PageGradebook = (function () {
     var aid = td.dataset.aid;
     var sid = td.dataset.sid;
     var isPtsCol = td.dataset.pts === '1';
-    var max = (isPtsCol && pointsPossibleFor(cid, sid, assess)) || assess.maxPoints || 100;
+    var max = (isPtsCol && pointsPossibleFor(cid, sid, assess)) || pieceTotal(assess) || 100;
     var current = isPtsCol
       ? getPointsScore(cid, sid, aid)
       : (function () {
@@ -3572,7 +3572,7 @@ window.PageGradebook = (function () {
 
     // A points assessment is edited as its points (33.5 of 40), not a level.
     var isPts = isPointsScored(assess);
-    var maxPts = (isPts && pointsPossibleFor(cid, sid, assess)) || assess.maxPoints || 100;
+    var maxPts = (isPts && pointsPossibleFor(cid, sid, assess)) || pieceTotal(assess) || 100;
     var span = td.querySelector('.gb-scores-val');
     if (span) span.style.display = 'none';
     var inp = document.createElement('input');

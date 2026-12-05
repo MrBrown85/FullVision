@@ -179,13 +179,13 @@ window.MGrade = (function () {
 
     /* A Return that returns more than the one grade on screen, or names
        nobody, asks first (Colin, 2026-11-10), in the desktop's words: "Return
-       3 Grades Now?", who is waiting, Return 3 Graded and Cancel. `then` runs
-       once the drafts are returned. */
+       3 Grades Now?", who is waiting and who a quiz leaves out, Return 3
+       Graded and Cancel. `then` runs once the drafts are returned. */
     function _askReturn(cid, aid, waiting, sids, from, then) {
       var n = waiting.length;
       MC.confirmSheet(
         GradeState.returnQuestion(n),
-        GradeState.draftsSentence(cid, waiting),
+        GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, sids),
         GradeState.returnNGraded(n),
         function () {
           if (_returnDrafts(cid, aid, sids)) MC.haptic();
@@ -1939,7 +1939,7 @@ window.MGrade = (function () {
     // The points control: − 17.5 / 24 +, and the percent under it.
     // html-safe: names go through MC.esc; ids and numbers are ours
     function _pointsHtml(cid, st, assessment, unit, tagLines, tid) {
-      var max = pointsPossibleFor(cid, st.id, assessment) || assessment.maxPoints;
+      var max = pointsPossibleFor(cid, st.id, assessment);
       var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + max + '"';
       var rawScore = getPointsScore(cid, st.id, assessment.id);
       return (

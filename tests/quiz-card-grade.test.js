@@ -200,12 +200,14 @@ describe('A quiz graded in its own card', () => {
       'By Student',
       'By Question',
     ]);
-    // Out of the student's own total: the piece's, less the question dropped for everyone.
+    // Out of the piece's total for everyone: its Out of less the question dropped for everyone (calc.js pieceTotal),
+    // or the student's own total when a question doesn't count for them alone.
     const v = QuizCardGrade.read(cid, POINTS);
-    const own = v.m.a.maxPoints - Number(v.m.questions.find(q => q.for_everyone === 'dropped').points);
-    expect(v.s.sug.outOf).toBe(own);
+    const piece = v.m.a.maxPoints - Number(v.m.questions.find(q => q.for_everyone === 'dropped').points);
+    expect(pieceTotal(v.m.a)).toBe(piece);
+    const of = v.s.sug.outOf || piece;
     expect(mount.querySelector('.quiz-grade-total').textContent).toBe(
-      formatPoints(v.s.sug.score) + ' / ' + own + ' · ' + formatPointsPercent(v.s.sug.score, own),
+      formatPoints(v.s.sug.score) + ' / ' + of + ' · ' + formatPointsPercent(v.s.sug.score, of),
     );
   });
 

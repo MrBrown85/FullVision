@@ -5424,7 +5424,7 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    // The quiz's total; a dropped question comes off it for everyone (calc.js pieceTotal, from keepDropped below).
     if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
@@ -5447,6 +5447,7 @@ function _demoQuizOverride(sample, tags, today) {
       extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
   });
   _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  QuizPiece.keepDropped('sci8', aid, _quizDemoReply('sci8', aid));
   const students = getStudents('sci8') || [];
   const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
   const tries = {};

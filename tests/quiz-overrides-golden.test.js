@@ -99,18 +99,19 @@ describe('quiz overrides: the golden cases', () => {
     expect(out.marked.possible).toBe(9);
     // T1 keeps two questions: too few for a level.
     expect(comp(out, T1)).toMatchObject({ questions: 2, state: 'too_few', level: 0 });
-    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): it comes off each student's own total,
-    // so 9 of 9 on the 10-point piece, whose Out of stays as the teacher set it.
-    expect(run(qs, [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 9, outOf: 9 });
+    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): the piece is now out of 9, so 9 of 9 is
+    // the piece's own total, no own total of the student's.
+    const dropped = { ...POINTS, maxPoints: 9 };
+    expect(run(qs, [sent(ALL_RIGHT())], dropped)).toMatchObject({ score: 9, outOf: null });
     // Wrong on c2 too: 8 / 9 (88.9%, Extending), not 8.889 / 10.
-    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], POINTS);
+    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], dropped);
     expect(wrong.total).toMatchObject({ earned: 8, possible: 9, level: 4 });
-    expect(wrong).toMatchObject({ score: 8, outOf: 9 });
-    // A student's Doesn't Count on top of the drop comes off as well: 7 of the 7 left.
-    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], POINTS);
+    expect(wrong).toMatchObject({ score: 8, outOf: null });
+    // A student's Doesn't Count on top of the drop is the only thing that gives an own total: 8 of the 8 left.
+    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], dropped);
     expect(own).toMatchObject({ score: 7, outOf: 7 });
-    // Put back: 10 of 10, the piece's total, and nothing is out.
-    expect(run(quiz(), [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // Put back: the piece is 10 again and nothing is out.
+    expect(run(quiz(), [sent(ALL_RIGHT())], { ...POINTS, maxPoints: 10 })).toMatchObject({ score: 10, outOf: null });
   });
 
   it('Doesn’t Count for one student: out of that student’s earned and possible only', () => {

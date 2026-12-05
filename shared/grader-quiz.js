@@ -83,22 +83,6 @@ window.GraderQuiz = (function () {
     return out;
   }
 
-  /** What a Return of `sids` says of the drafts it leaves out because an answer waits to be assessed: " Not
-   * returned: Fatima and Mateo, with an answer still to assess.", or ''. @param {string} cid @param {string} aid
-   * @param {string[]} sids */
-  function leftOut(cid, aid, sids) {
-    const w = quizWork(cid, aid);
-    const names = w
-      ? GradeState.draftNames(
-          cid,
-          GradeState.draftsIn(cid, aid, sids).filter((/** @type {string} */ sid) => w.assessing[sid]),
-        )
-      : [];
-    if (!names.length) return '';
-    const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-    return ' Not returned: ' + who + ', with an answer still to assess.';
-  }
-
   /** Whether any quiz of the class has an answer waiting (the Inbox shows it where Send Work is off).
    * @param {string} cid */
   function waitingInClass(cid) {
@@ -266,7 +250,6 @@ window.GraderQuiz = (function () {
   return {
     on: on,
     work: quizWork,
-    leftOut: leftOut,
     waitingInClass: waitingInClass,
     load: loadQuizzes,
     forget: _forget,

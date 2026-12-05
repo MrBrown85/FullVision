@@ -521,7 +521,7 @@
     }
     var points = ReportScores.getPointsScore(cid, sid, assessment.id);
     if (points == null) return null;
-    var max = Number(assessment.maxPoints) || 0;
+    var max = pieceTotal(assessment);
     return {
       value: points,
       text: formatPoints(points) + (max > 0 ? ' / ' + formatPoints(max) : ''),
@@ -1315,7 +1315,7 @@
       sub =
         ((a && a.title) || 'Untitled') +
         ' · ' +
-        (isCompletionScored(a) ? 'Complete or Incomplete' : 'Out of ' + formatPoints(Number(a.maxPoints) || 0));
+        (isCompletionScored(a) ? 'Complete or Incomplete' : 'Out of ' + formatPoints(pieceTotal(a)));
     } else {
       var rubric = _jobRubric(cid, aid, _state.opts);
       var n = rubric ? (rubric.criteria || []).length : 0;
