@@ -194,14 +194,9 @@ test.describe('Issued reports — persistence across sign-out', () => {
     expect(entry.count).toBe(1);
   });
 
-  // BUG (found Dec 5): ReportIssues.load(id, cid) returns the IDBRequest, not
-  // the issue, when the device has no local copy. _tx (teacher/report-issues.js)
-  // resolves `out` itself when `out.result` is undefined, which is what a
-  // missing key gives; load() then sees a truthy `rec` and never asks the
-  // server (getReportIssue). Steps: Issue a report, sign out and in (the
-  // sign-out wipe clears fv-report-issues), call ReportIssues.load. Fixed
-  // when it returns { students: [{ html }] } from the server.
-  test.fixme('the app loads an issue\u2019s sheets from the server when the device has no copy', async ({ page }) => {
+  // Found a bug Dec 5: load() took the IndexedDB request for the copy and
+  // never asked the server. Fixed in #2375.
+  test('the app loads an issue\u2019s sheets from the server when the device has no copy', async ({ page }) => {
     const ctx = await setup(page, 'load', 1);
     await freshDevice(page, ctx, '<p>Loaded back</p>');
     const entry = await page.evaluate(cid => window.ReportIssues.list(cid)[0], ctx.courseId);
