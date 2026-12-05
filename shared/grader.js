@@ -743,7 +743,7 @@ window.Grader = (function () {
     var state = GradeState.stateOf(cid, sid, aid);
     if (state === GradeState.RETURNED) return 'returned';
     // A quiz is To Grade while an answer waits, even over a draft grade (shared/grader-quiz.js, G6).
-    var quiz = typeof GraderQuiz === 'undefined' ? null : GraderQuiz.work(cid, aid);
+    const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
     if (quiz && quiz.waiting[sid]) return 'tograde';
     if (state === GradeState.DRAFT) return 'toreturn';
     if (quiz) return null;

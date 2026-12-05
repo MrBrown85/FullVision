@@ -525,7 +525,7 @@ window.DashInboxStacks = (function () {
     var first = DashInboxQueue.order(cid)[0];
     if (!first || !first.studentIds.length) {
       // Only quizzes wait: the first one's results (G6).
-      var quiz = DashInboxQuiz.first(DashInboxQueue.build(cid, {}));
+      const quiz = DashInboxQuiz.first(DashInboxQueue.build(cid, {}));
       return !!quiz && DashInboxQuiz.open(cid, quiz.aid, redraw);
     }
     _grade(cid, first.aid, first.studentIds[0], redraw);

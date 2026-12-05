@@ -17,22 +17,14 @@ window.GraderQuiz = (function () {
 
   /** Whether quizzes count in To Grade on this device. */
   function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizCard') && BuildFlags.on('quizzes');
-  }
-
-  /** @param {string} cid @param {string} aid @returns {any} */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (/** @type {any} */ a) {
-        return a && a.id === aid;
-      }) || null
-    );
+    const flags = /** @type {any} */ (window).BuildFlags;
+    return !!flags && flags.on('quizCard') && flags.on('quizzes');
   }
 
   // One pass (a draw, a count) reads each quiz once: the answers are kept until the page is next idle.
   /** @type {Record<string, any>} */
-  var _seen = {};
-  var _clear = false;
+  let _seen = {};
+  let _clear = false;
 
   /**
    * { waiting: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at } for a quiz piece
@@ -43,8 +35,8 @@ window.GraderQuiz = (function () {
    * @returns {{ waiting: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string } | null}
    */
   function quizWork(cid, aid) {
-    if (!cid || !aid || !on() || typeof QuizData === 'undefined' || typeof QuizTries === 'undefined') return null;
-    var key = cid + '|' + aid;
+    if (!cid || !aid || !on() || !window.QuizData || !window.QuizTries) return null;
+    let key = cid + '|' + aid;
     if (key in _seen) return _seen[key];
     if (!_clear) {
       _clear = true;
@@ -58,18 +50,16 @@ window.GraderQuiz = (function () {
 
   /** @param {string} cid @param {string} aid */
   function _readQuiz(cid, aid) {
-    var a = _piece(cid, aid);
-    var QR = /** @type {any} */ (window).QuizResults;
-    if (!a || a.isDraft || isDibelsScored(a) || !QR) return null;
+    const QR = /** @type {any} */ (window).QuizResults;
     // null until the quiz and its tries are read.
-    var m = QR.model(cid, aid);
-    if (!m) return null;
+    const m = QR ? QR.model(cid, aid) : null;
+    if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
     /** @type {{ waiting: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string }} */
-    var out = { waiting: {}, sids: [], sent: 0, toAssess: 0, at: '' };
+    let out = { waiting: {}, sids: [], sent: 0, toAssess: 0, at: '' };
     m.students.forEach(function (/** @type {any} */ s) {
       if (!s.sug.tries.length || s.locked || s.status === 'NS' || s.status === 'EXC') return;
       out.sent++;
-      var text = 0;
+      let text = 0;
       s.sug.tries.forEach(function (/** @type {any} */ t) {
         text += t.waiting;
       });
@@ -90,7 +80,7 @@ window.GraderQuiz = (function () {
    * @param {string} cid */
   function waitingInClass(cid) {
     return (getAssessments(cid) || []).some(function (/** @type {any} */ a) {
-      var w = a && a.id ? quizWork(cid, a.id) : null;
+      let w = a && a.id ? quizWork(cid, a.id) : null;
       return !!w && w.sids.length > 0;
     });
   }
@@ -101,16 +91,16 @@ window.GraderQuiz = (function () {
      both here and reads nothing. No server function beyond the two the Assignments card already
      uses. */
   /** @type {Record<string, number>} */
-  var _loadedAt = {};
+  let _loadedAt = {};
   /** @type {{ cid: string, aid: string, changed?: () => void }[]} */
-  var _queue = [];
-  var _loading = 0;
-  var AT_ONCE = 3;
-  var EVERY_MS = 120000;
+  let _queue = [];
+  let _loading = 0;
+  let AT_ONCE = 3;
+  let EVERY_MS = 120000;
 
   function _pump() {
     while (_loading < AT_ONCE && _queue.length) {
-      var next = /** @type {{ cid: string, aid: string, changed?: () => void }} */ (_queue.shift());
+      let next = /** @type {{ cid: string, aid: string, changed?: () => void }} */ (_queue.shift());
       _loading++;
       Promise.resolve()
         .then(function () {
@@ -135,13 +125,13 @@ window.GraderQuiz = (function () {
 
   /** @param {string} cid @param {() => void} [changed] */
   function loadQuizzes(cid, changed) {
-    if (!cid || !on() || typeof QuizData === 'undefined' || typeof QuizTries === 'undefined') return;
+    if (!cid || !on() || !window.QuizData || !window.QuizTries) return;
     if (!QuizData.onServer || !QuizData.onServer(cid)) return;
-    var now = Date.now();
-    var todo = (getAssessments(cid) || []).filter(function (/** @type {any} */ a) {
+    let now = Date.now();
+    let todo = (getAssessments(cid) || []).filter(function (/** @type {any} */ a) {
       if (!a || !a.id || a.isDraft || isDibelsScored(a)) return false;
       if (getAssessmentStudentWork(cid, a.id).students_send !== 'nothing') return false;
-      var k = cid + '|' + a.id;
+      let k = cid + '|' + a.id;
       if (_loadedAt[k] && now - _loadedAt[k] < EVERY_MS) return false;
       _loadedAt[k] = now;
       return true;

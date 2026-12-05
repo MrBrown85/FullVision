@@ -9,14 +9,14 @@
 window.DashInboxQuiz = (function () {
   'use strict';
 
-  var MAX_LAYERS = 4;
+  let MAX_LAYERS = 4;
 
   /** The stack for one piece of the class's To Grade counts, or null when the piece is not a quiz with
    * an answer waiting.
    * @param {string} cid @param {{ aid: string, tograde: number }} c @param {string} title
    * @returns {any} */
   function stack(cid, c, title) {
-    var quiz = c.tograde > 0 ? GraderQuiz.work(cid, c.aid) : null;
+    let quiz = c.tograde > 0 ? GraderQuiz.work(cid, c.aid) : null;
     if (!quiz) return null;
     return {
       aid: c.aid,
@@ -58,18 +58,18 @@ window.DashInboxQuiz = (function () {
    * id through esc.
    * @param {any} s a stack from stack() */
   function stackHtml(s) {
-    var q = s.quiz;
-    var layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
-    var back = '';
-    for (var k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
-    var label =
+    let q = s.quiz;
+    let layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
+    let back = '';
+    for (let k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
+    let label =
       s.title +
       ', ' +
       s.tograde +
       ' to grade' +
       (q.toAssess > 0 ? ', ' + q.toAssess + ' to assess' : ', ready to confirm') +
       '. Open the results.';
-    var open = ' data-dash-inbox="stack-quiz" data-aid="' + esc(s.aid) + '"';
+    let open = ' data-dash-inbox="stack-quiz" data-aid="' + esc(s.aid) + '"';
     return (
       '<div class="dash-inbox-stack-group" data-flip="' +
       esc(s.aid) +
@@ -98,7 +98,7 @@ window.DashInboxQuiz = (function () {
   /** Open the quiz's results; the Inbox is drawn again as they close. True when they opened.
    * @param {string} cid @param {string} aid @param {() => void} redraw */
   function openResults(cid, aid, redraw) {
-    var QR = /** @type {any} */ (window).QuizResults;
+    let QR = /** @type {any} */ (window).QuizResults;
     if (!QR || !QR.open) return false;
     QR.open(cid, aid, { onClose: redraw });
     return true;

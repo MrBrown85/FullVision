@@ -148,7 +148,7 @@ window.DashInboxQueue = (function () {
     }
 
     (cc.pieces || []).forEach(function (/** @type {any} */ c) {
-      var quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid));
+      const quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid));
       if (quiz) out.stacks.push(quiz);
       else if (c.tograde > 0) {
         var subs = (subsByPiece()[c.aid] || []).filter(function (/** @type {any} */ s) {
