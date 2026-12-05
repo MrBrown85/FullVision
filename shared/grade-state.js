@@ -18,6 +18,7 @@
  *   { v: 1, value, modifier, comment,          the score row: points, a mark
  *                                              or the Overall level, its + or
  *                                              −, the Overall Comment
+ *     out_of:                                  a points score's own total, only when it has one
  *     tags:     { id: { value, modifier, comment } },           competencies
  *     criteria: { id: { value, modifier, comment, beyond } },   rubric rows
  *     checks:   [ id, … ] }                    ticked boxes, sorted
@@ -131,6 +132,10 @@ window.GradeState = (function () {
         })
         .sort(),
     };
+    // A student's own total on a points score (score.out_of): in a copy only when there is one, with a score, as
+    // the server writes it (_grade_copy), so a copy with none is the copy it always was.
+    var own = _number(grade.out_of);
+    if (value != null && own != null && own > 0) copy.out_of = own;
     var empty =
       copy.value == null &&
       !copy.comment &&
@@ -394,6 +399,7 @@ window.GradeState = (function () {
     var level = kind === 'overall' || (kind === 'competencies' && bare);
     return copyOf({
       value: kind === 'points' ? copy.value : level ? copy.value || null : null,
+      out_of: kind === 'points' ? copy.out_of : null,
       modifier: copy.modifier,
       comment: copy.comment,
       tags: kind === 'competencies' ? only(copy.tags, scoring.tags) : {},

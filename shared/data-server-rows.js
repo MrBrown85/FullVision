@@ -195,7 +195,7 @@ function _gradeReturnsLoaded(cid) {
    ticks, in the parts of a copy (GradeState.copyOf tidies it). Points and
    Complete/Incomplete work keeps one score however many entries carry it. */
 function _gradeOf(a, entries, checks) {
-  /** @type {{ value: number | null, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
+  /** @type {{ value: number | null, out_of?: number, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
   var grade = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
   var points = isPointsScored(a);
   var onRubric = !points && !!(a.rubricId || a.rubric_id);
@@ -205,6 +205,7 @@ function _gradeOf(a, entries, checks) {
     var part = { value: level, modifier: level ? e.mod || 0 : 0, comment: e.critNote || null };
     if (points) {
       if (grade.value == null && e.score != null && e.score !== '') grade.value = Number(e.score);
+      if (grade.out_of == null && Number(e.outOf) > 0) grade.out_of = Number(e.outOf);
     } else if (isUnlinkedTag(e.tagId)) {
       grade.value = part.value;
       grade.modifier = part.modifier;
@@ -488,7 +489,7 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
   var cells = {};
   cells[sid] = {};
   cells[sid][aid] = {
-    score: { value: copy.value, modifier: copy.modifier, comment: copy.comment },
+    score: { value: copy.value, modifier: copy.modifier, comment: copy.comment, out_of: copy.out_of },
     tag_scores: Object.keys(copy.tags || {}).map(function (id) {
       return Object.assign({ tag_id: id }, copy.tags[id]);
     }),
@@ -527,14 +528,14 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
     var same =
       sameComment &&
       (mine.score == null || mine.score === '' ? null : Number(mine.score)) === e.score &&
-      (mine.mod || 0) === (e.mod || 0) &&
+      _modAndOwnTotal(mine) === _modAndOwnTotal(e) &&
       (mine.critNote || '') === (e.critNote || '') &&
       (mine.critBeyond || '') === (e.critBeyond || '') &&
       (mine.critOwn || '') === (e.critOwn || '');
     if (same) return mine;
     var out = Object.assign({}, mine, { score: e.score });
     if (!sameComment) out.note = e.note;
-    ['mod', 'critNote', 'critBeyond', 'critOwn'].forEach(function (f) {
+    ['mod', 'outOf', 'critNote', 'critBeyond', 'critOwn'].forEach(function (f) {
       if (e[f]) out[f] = e[f];
       else delete out[f];
     });

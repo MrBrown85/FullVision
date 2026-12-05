@@ -299,6 +299,33 @@ describe('the teacher’s word on an answer (2026120501)', () => {
   });
 });
 
+describe('a question dropped, one that does not count for the student, and Full Points', () => {
+  const html = (result, extra = {}) => {
+    const r = reply('answers');
+    r.questions = [{ ...r.questions[0], result, your_answer: ['b'], ...extra }];
+    return V.html(ctx(M.resultFrom(r)));
+  };
+  it('a question out of the total says so, whether it was dropped for everyone or for this student', () => {
+    const out = html('out');
+    expect(out).toContain('Question 1 · Doesn’t Count');
+    expect(out).toContain('This question is not counted in your total.');
+  });
+  it('Full Points reads as Right, full marks, and never says not counted', () => {
+    const right = html('right');
+    expect(right).toContain('Question 1 · Right');
+    expect(right).not.toContain('not counted');
+    expect(right).not.toContain('Doesn’t Count');
+  });
+  it('a wrong answer says nothing about the total', () => {
+    expect(html('wrong')).not.toContain('not counted');
+  });
+  it('the total is the student’s own: 8 of 9 when the piece is 10', () => {
+    const r = reply('answers');
+    r.total = { earned: 8, possible: 9 };
+    expect(V.html(ctx(M.resultFrom(r)))).toContain('8 of 9');
+  });
+});
+
 describe('contrast of the returned view (light; the student page has no dark theme)', () => {
   const css = readFileSync('s/quiz.css', 'utf8');
   const lum = hex => {

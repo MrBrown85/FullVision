@@ -188,6 +188,7 @@ function cellOf(w) {
       modifier: w.modifier || 0,
       comment: w.comment || null,
       status: w.status || null,
+      out_of: w.out_of || null,
     },
     tag_scores: Object.entries(w.tags || {}).map(([tag_id, r]) => Object.assign({ tag_id }, r)),
     rubric_scores: Object.entries(w.criteria || {}).map(([criterion_id, r]) => Object.assign({ criterion_id }, r)),
@@ -1450,5 +1451,98 @@ describe('a skill’s pieces, newest first: same-date work shows the one made la
     const skill = view.learning.groups.flatMap(g => g.skills).find(s => s.id === 'sec1');
     const titles = skill.pieces.map(p => p.title).filter(t => t.startsWith('Tie '));
     expect(titles).toEqual(['Tie Made Later', 'Tie Made First']);
+  });
+});
+
+/* ── A student's own total (G7: 8 / 9 on a 10-point piece, never 8 / 10) ── */
+
+describe('a student’s own total on a points piece', () => {
+  const OWN = { ...WORKING, 'a-quick': { value: 8, out_of: 9 } };
+  const quickOf = view => view.work.find(p => p.id === 'a-quick').result;
+  const sentWith = (system, grade, previous) => {
+    const sent = serverPage(system);
+    const row = sent.assessments.find(a => a.id === 'a-quick');
+    row.grade = grade;
+    if (previous) row.previous = previous;
+    return sent;
+  };
+
+  it('Preview reads 8 / 9: the text, the percent, the bar and the level from the own total', () => {
+    STYLES.forEach(system => {
+      seed(system, OWN);
+      const r = quickOf(StudentView.fromCache(CID, S1).view);
+      expect(r.text).toBe('8 / 9');
+      expect(r.outOf).toBe('9');
+      expect(r.percent).toBe(formatPointsPercent(8, 9));
+      expect(r.bar).toBeCloseTo((8 / 9) * 100, 6);
+      expect(r.level).toBe(pointsToProf(8, 9, getGradingScale(CID)));
+      expect(
+        studentPointsReading(
+          CID,
+          S1,
+          getAssessments(CID).find(a => a.id === 'a-quick'),
+          8,
+        ).text,
+      ).toContain('8 / 9');
+    });
+  });
+
+  it('Preview’s reply carries the own total in the grade, as the server’s copy does', () => {
+    seed('proficiency', OWN);
+    const row = StudentView.reply(CID, S1).assessments.find(a => a.id === 'a-quick');
+    expect(row.grade.out_of).toBe(9);
+    expect(row.grade.value).toBe(8);
+  });
+
+  it('the phone reads 8 / 9 from the server’s copy', () => {
+    STYLES.forEach(system => {
+      seed(system);
+      const side = studentSide();
+      const r = quickOf(side.view(sentWith(system, copy({ value: 8, out_of: 9 }))));
+      expect(r.text).toBe('8 / 9');
+      expect(r.points).toBe('8');
+      expect(r.outOf).toBe('9');
+      expect(r.percent).toBe(formatPointsPercent(8, 9));
+      expect(r.bar).toBeCloseTo((8 / 9) * 100, 6);
+      expect(side.kept(sentWith(system, copy({ value: 8, out_of: 9 }))).grades['a-quick'].outOf).toBe(9);
+    });
+  });
+
+  it('a copy with no total reads out of the piece’s, as before', () => {
+    seed('proficiency');
+    const r = quickOf(studentSide().view(sentWith('proficiency', copy({ value: 8 }))));
+    expect(r.text).toBe('8 / 10');
+    expect(r.bar).toBe(80);
+  });
+
+  it('a Factor multiplies the own total too', () => {
+    seed('proficiency');
+    const sent = sentWith('proficiency', copy({ value: 8, out_of: 9 }));
+    Object.assign(
+      sent.assessments.find(a => a.id === 'a-quick'),
+      { weight: 4, students_see_factored: true },
+    );
+    expect(quickOf(studentSide().view(sent)).text).toBe('32 / 36');
+  });
+
+  it('Updated says what it was out of: a total changed alone reads 8 / 10 to 8 / 9', () => {
+    seed('proficiency');
+    const sent = sentWith('proficiency', copy({ value: 8, out_of: 9 }), copy({ value: 8 }));
+    const r = quickOf(studentSide().view(sent));
+    expect(r.text).toBe('8 / 9');
+  });
+
+  it('GradeState: the total is in a copy only when there is one, with a score, and a change of it alone is a change', () => {
+    const a = GradeState.copyOf({ value: 8 });
+    const b = GradeState.copyOf({ value: 8, out_of: 9 });
+    expect(a).not.toHaveProperty('out_of');
+    expect(b.out_of).toBe(9);
+    expect(GradeState.sameCopy(a, b)).toBe(false);
+    expect(GradeState.sameCopy(b, { v: 1, value: 8, out_of: 9 })).toBe(true);
+    expect(GradeState.copyOf({ value: null, out_of: 9, comment: 'x' })).not.toHaveProperty('out_of');
+    expect(GradeState.copyOf({ value: 8, out_of: 0 })).not.toHaveProperty('out_of');
+    // The part a points piece is given keeps it; a piece scored another way does not.
+    expect(GradeState.partInUse(b, { kind: 'points' }).out_of).toBe(9);
+    expect(GradeState.partInUse(b, { kind: 'overall' })).not.toHaveProperty('out_of');
   });
 });
