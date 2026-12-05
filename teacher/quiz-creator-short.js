@@ -2,8 +2,8 @@
 /* The Quiz Creator's Short Answer (docs/plans/quiz-board-build-plan.md, Stage 4, slice T1; board Types2): its
    accepted answers, the Spelling row (Ignore Capitals, Ignore Extra Spaces, Ignore Accents), Other Answers (Wrong
    or To Assess) and Test an Answer, which asks calc.js how the key marks what is typed. Part of the open question
-   (teacher/quiz-creator-edit.js). Its clicks come through teacher/quiz-creator-keys.js and its typing through the builder
-   (teacher/quiz-builder.js). Typed words reach the HTML only through esc. */
+   (teacher/quiz-creator-edit.js). Its clicks come through teacher/quiz-creator-keys.js and its typing through the
+   builder (teacher/quiz-builder.js). Typed words reach the HTML only through esc. */
 var QuizCreatorShort = (function () {
   'use strict';
 
