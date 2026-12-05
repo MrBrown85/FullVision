@@ -866,7 +866,7 @@ function _quizCompetencies(qs, set, s, scale) {
 /** What Points or Complete/Incomplete scoring writes for the try that counts: score, and outOf, the student's own
    total (null for the piece's): the piece's total less the points that don't count for them, so 8 of their 9 is
    8 / 9 (Colin, Dec 5), never scaled back to the piece's. `of` is the total the suggested level reads against.
-   @param {any} counted @param {boolean} complete @param {number} full @param {number} piece */
+   @param {any} counted @param {boolean} complete @param {number} full what every question that is not dropped is worth @param {number} piece */
 function _quizScore(counted, complete, full, piece) {
   if (complete) return { score: counted.blank ? 0 : COMPLETE_MAX_POINTS, outOf: null, of: COMPLETE_MAX_POINTS };
   const own = counted.possible === full ? null : _onPaper(piece - (full - counted.possible));
@@ -930,7 +930,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
     level: 0,
   };
   // The piece's total (the form keeps it the quiz's) is +set.maxPoints.
-  const own = state === 'level' ? _quizScore(counted, complete, full, +set.maxPoints || full) : null;
+  const own = state === 'level' ? _quizScore(counted, complete, possible, +set.maxPoints || possible) : null;
   const score = own ? own.score : null;
   if (own) total.level = pointsToProf(own.score, own.of, scale);
   const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale);

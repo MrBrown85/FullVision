@@ -15,7 +15,7 @@ window.QuizCardGrade = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  /** @type {Record<string, { sid: string, done: any, open: Record<string, boolean>, only: Record<string, boolean> }>} */
+  /** @type {Record<string, { sid: string, done: any, view: string, open: Record<string, boolean>, only: Record<string, boolean>, edit: Record<string, boolean> }>} */
   const S = {}; // aid → what this page has open on that card
   const MARK_KEYS = /** @type {Record<string, string>} */ ({ c: 'complete', i: 'incomplete' });
 
@@ -26,7 +26,7 @@ window.QuizCardGrade = (function () {
 
   /** The card's own state, pointed at a student who is in the class. @param {any} m */
   function _state(m) {
-    const st = S[m.aid] || (S[m.aid] = { sid: '', done: null, open: {}, only: {} });
+    const st = S[m.aid] || (S[m.aid] = { sid: '', done: null, view: 'student', open: {}, only: {}, edit: {} });
     if (!m.students.some((/** @type {any} */ s) => s.sid === st.sid)) {
       const first = m.students.find((/** @type {any} */ s) => s.sug.tries.length) || m.students[0];
       st.sid = first ? first.sid : '';
@@ -52,6 +52,7 @@ window.QuizCardGrade = (function () {
         a: by[q.id] || null,
         review: review,
         noteOpen: !!st.open[key] || !!(review && review.note),
+        edit: !!st.edit[key],
         onlyMe: !!st.only[key],
       };
     });
@@ -74,11 +75,14 @@ window.QuizCardGrade = (function () {
     const raw = t ? s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id) : null;
     const answers = raw ? _answers(m, st, t, raw) : [];
     const waits = answers.find((/** @type {any} */ x) => x.r.result === 'waiting');
-    const plan = G.GraderWork.quizConfirmPlan(cid, aid, G.QuizResults.confirmRows(m));
+    const split = G.QuizCardUpdate.quizPlan(m);
+    const plan = split.confirm;
     return {
+      split: split,
       m: m,
       s: s,
       kind: m.points ? (G.isCompletionScored(m.a) ? 'mark' : 'score') : 'levels',
+      view: st.view,
       attempt: raw ? raw.attempt_id : '',
       answers: answers,
       firstWait: waits ? waits.n : 0,
@@ -110,12 +114,9 @@ window.QuizCardGrade = (function () {
     return /** @type {HTMLElement | null} */ (document.querySelector('.quiz-grade[data-aid="' + _cssq(aid) + '"]'));
   }
 
-  /** Put markup this file's builders made (every text through esc) in place of what `el` holds. @param {Element} el @param {string} html */
+  /** Put markup this file's builders made in place of what `el` holds. @param {Element} el @param {string} html */
   function _put(el, html) {
-    el.replaceChildren(
-      ...new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + html + '</body></html>', 'text/html').body
-        .childNodes,
-    );
+    el.innerHTML = html; // html-safe: built by QuizCardGradeDraw / bodyHtml, every text through esc
   }
 
   /* Draw the card's body again where it is, keeping the scroll of the list and the student, and the focus. */
@@ -141,7 +142,8 @@ window.QuizCardGrade = (function () {
   function refresh(cid, a) {
     const card = document.getElementById('ac-' + a.id);
     const body = card && card.classList.contains('open') ? card.querySelector('.assess-body') : null;
-    if (body && !body.querySelector('.quiz-grade')) _put(body, bodyHtml(cid, a) || body.innerHTML); // html-safe: bodyHtml
+    const html = body && !body.querySelector('.quiz-grade') ? bodyHtml(cid, a) : '';
+    if (body && html) _put(body, html);
   }
 
   /** Open a quiz's card on its grading when quizzes are graded in their cards, drawing it first with `toggle` if it is
@@ -342,8 +344,8 @@ window.QuizCardGrade = (function () {
     if (!mount || e.defaultPrevented) return;
     const aid = mount.dataset.aid || '';
     const typing = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
-    if (el.classList.contains('quiz-grade-row') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      const rows = Array.from(mount.querySelectorAll('.quiz-grade-row'));
+    if (el.dataset.qg === 'student' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      const rows = Array.from(mount.querySelectorAll('[data-qg="student"]'));
       const to = /** @type {HTMLElement | undefined} */ (rows[rows.indexOf(el) + (e.key === 'ArrowDown' ? 1 : -1)]);
       if (!to) return;
       e.preventDefault();
@@ -377,5 +379,15 @@ window.QuizCardGrade = (function () {
   document.addEventListener('change', _change);
   document.addEventListener('keydown', _keydown);
 
-  return { on: on, read: read, bodyHtml: bodyHtml, refresh: refresh, open: open };
+  return {
+    on: on,
+    read: read,
+    bodyHtml: bodyHtml,
+    refresh: refresh,
+    open: open,
+    redraw: _redraw,
+    put: _put,
+    same: _same,
+    state: (/** @type {string} */ aid) => S[aid],
+  };
 })();

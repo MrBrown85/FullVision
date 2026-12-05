@@ -13,6 +13,7 @@ window.QuizCardGradeDraw = (function () {
     person: LINE_ICONS.student,
     reopen: LINE_ICONS.undo,
     results: LINE_ICONS.results,
+    send: LINE_ICONS.send,
     excused: LINE_ICONS.excused,
     late: LINE_ICONS.late,
     missing: LINE_ICONS.missing,
@@ -24,6 +25,12 @@ window.QuizCardGradeDraw = (function () {
     down: SVG + '<path d="M8 2.5v11M3.5 9L8 13.5 12.5 9"/></svg>',
     comment: SVG + '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg>',
     remove: SVG + '<path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    back: SVG + '<path d="M5.5 3L2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H7"/></svg>',
+    pencil: SVG + '<path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z"/></svg>',
+    chevron: SVG + '<path d="M4 6l4 4 4-4"/></svg>',
+    accept: SVG + '<circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.8 1.8 3.2-3.5"/></svg>',
+    drop: SVG + '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
+    out: SVG + '<circle cx="8" cy="8" r="6"/><path d="M3.8 12.2l8.4-8.4"/></svg>',
   };
   const STATUSES = {
     NS: { word: 'Missing', icon: 'missing', on: 'is-ns' },
@@ -57,21 +64,23 @@ window.QuizCardGradeDraw = (function () {
 
   /** @param {any} v */
   function _bar(v) {
-    const view = (/** @type {string} */ icon, /** @type {string} */ word, /** @type {boolean} */ on) =>
+    const view = (
+      /** @type {string} */ icon,
+      /** @type {string} */ word,
+      /** @type {boolean} */ on,
+      /** @type {string} */ id,
+    ) =>
       '<button type="button" class="seg-btn" aria-pressed="' +
       on +
       '"' +
-      (on ? '' : ' disabled') +
+      (id ? ' data-qq="view" data-view="' + id + '"' : ' disabled') +
       '>' +
       ICONS[icon] +
       esc(word) +
       '</button>';
     const undo = v.undo
       ? '<div class="quiz-undo" role="status"><span>' +
-        esc(
-          plural(v.undo.set, v.kind === 'levels' ? 'level' : 'score', v.kind === 'levels' ? 'levels' : 'scores') +
-            ' confirmed.',
-        ) +
+        esc(G.QuizCardUpdate.undoText(v)) +
         '</span><button type="button" data-qg="undo">Undo</button></div>'
       : '';
     const confirm = v.confirm
@@ -84,12 +93,13 @@ window.QuizCardGradeDraw = (function () {
       : '';
     return (
       '<div class="quiz-grade-bar"><div class="seg quiz-grade-views" role="group" aria-label="Grade this quiz">' +
-      view('person', 'By Student', true) +
-      view('list', 'By Question', false) +
-      (v.kind === 'levels' ? view('tag', 'By Competency', false) : '') +
+      view('person', 'By Student', v.view === 'student', 'student') +
+      view('list', 'By Question', v.view === 'question', 'question') +
+      (v.kind === 'levels' ? view('tag', 'By Competency', v.view === 'competency', 'competency') : '') +
       '</div><div class="quiz-grade-bar-end">' +
       _btn('quiz-grade-btn is-quiet', 'data-qg="results"', 'results', 'Results Screen') +
       undo +
+      G.QuizCardUpdate.bar(v) +
       confirm +
       '</div></div>'
     );
@@ -135,7 +145,8 @@ window.QuizCardGradeDraw = (function () {
   function _list(v) {
     return (
       '<ul class="quiz-grade-list" aria-label="Students">' +
-      v.m.students
+      G.QuizCardUpdate.only(v) +
+      G.QuizCardUpdate.shown(v)
         .map(
           (/** @type {any} */ s) =>
             '<li><button type="button" class="quiz-grade-row' +
@@ -297,7 +308,9 @@ window.QuizCardGradeDraw = (function () {
       control +
       '<span class="quiz-grade-of">' +
       esc(fig) +
-      '</span></div>'
+      '</span>' +
+      G.QuizCardUpdate.cell(v, c) +
+      '</div>'
     );
   }
 
@@ -362,6 +375,8 @@ window.QuizCardGradeDraw = (function () {
 
   /** The card's body: the bar over the list of students and the one student's grade and answers. @param {any} v */
   function panel(v) {
+    if (v.view === 'question') return _bar(v) + G.QuizCardQuestion.panel(v);
+    if (v.view === 'competency') return _bar(v) + G.QuizCardCompetency.panel(v);
     return (
       _bar(v) +
       '<div class="quiz-grade-split">' +
@@ -372,10 +387,11 @@ window.QuizCardGradeDraw = (function () {
       _head(v) +
       '<div class="quiz-grade-body">' +
       _grade(v) +
+      G.QuizCardUpdate.student(v) +
       QuizCardGradeAnswers.list(v) +
       '</div></section></div>'
     );
   }
 
-  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts } };
+  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
 })();

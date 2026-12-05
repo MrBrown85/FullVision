@@ -236,7 +236,7 @@
     /** @type {any} */ var overlay = document.getElementById('comment-popover-overlay');
     if (overlay) {
       overlay.style.display = 'none';
-      overlay.innerHTML = '';
+      overlay.replaceChildren();
       delete overlay.dataset.key;
     }
   }
