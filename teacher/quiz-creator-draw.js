@@ -45,6 +45,7 @@ var QuizCreatorDraw = (function () {
   }
   let DOT = 'r=".9" fill="currentColor"></circle>';
   let I = {
+    warn: _svg('<path d="M8 2.5 14.5 13.5h-13z"></path><path d="M8 6.8v3"></path><path d="M8 11.6v.1"></path>'),
     person: _svg('<circle cx="8" cy="5.25" r="2.75"></circle><path d="M2.5 14a5.5 5.5 0 0 1 11 0"></path>'),
     eye: _svg(
       '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle>',
@@ -197,7 +198,7 @@ var QuizCreatorDraw = (function () {
       '</span><span class="qz-prompt-text">' +
       esc(words || 'New Question') +
       '</span>' +
-      (U.changed[q.k] ? '<span class="qz-chip is-changed">Key Changed</span>' : '') +
+      (U.changed[q.k] ? '<span class="qz-chip is-changed">' + esc(U.changed[q.k]) + '</span>' : '') +
       end +
       '</button>' +
       _qMenu('row', q, i) +
@@ -276,6 +277,7 @@ var QuizCreatorDraw = (function () {
     let full = S.qs.length >= api.limits().questions;
     let list = S.qs
       .map(function (/** @type {any} */ q, /** @type {number} */ i) {
+        if (!QuizCreatorSide.shown(S, U, q)) return '';
         let open = q.k === S.open;
         return (
           '<li class="qz-item quiz-item' +
@@ -305,13 +307,13 @@ var QuizCreatorDraw = (function () {
       })
       .join('');
     return (
+      QuizCreatorSide.filterLine(S, U) +
       '<ol class="qz-list" aria-label="Questions">' +
       list +
       '</ol><div class="qz-add" role="group" aria-labelledby="qz-add-h"><span class="qz-label" id="qz-add-h">Add Question</span>' +
       '<div class="qz-add-btns">' +
       adds +
-      '</div></div>' +
-      (full ? '<p class="cm-hint">A quiz can have up to 100 questions.</p>' : '')
+      '</div></div>'
     );
   }
 
@@ -324,14 +326,14 @@ var QuizCreatorDraw = (function () {
         'Undo</button></div>'
       : '';
     let body = S.loading
-      ? '<p class="cm-hint">Reading the quiz.</p>'
+      ? '<p class="qz-state" role="status">Reading the quiz.</p>'
       : '<div class="qz-body"><div class="qz-main">' +
         _main() +
         undo +
-        '</div><aside class="quiz-side qz-side"><div class="quiz-side-card" id="quiz-evidence">' +
-        old.evidenceHtml() +
-        '</div><div class="quiz-side-card" id="quiz-settings">' +
-        old.settingsHtml() +
+        '</div><aside class="quiz-side qz-side"><div id="quiz-evidence">' +
+        QuizCreatorSide.evidence(S, U) +
+        '</div><div id="quiz-settings">' +
+        QuizCreatorSide.settings(S, U) +
         '</div></aside></div>';
     return '<section class="qz" aria-labelledby="qz-title">' + _head() + _msgs() + body + '</section>';
   }
@@ -352,6 +354,7 @@ var QuizCreatorDraw = (function () {
     api = readers;
     old = QuizCardDraw.make(readers);
     QuizCreator.bind(readers);
+    QuizCreatorSide.bind(readers, I);
     QuizCreatorEdit.bind(readers, I, { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu });
     return {
       mountInner: function () {
@@ -368,7 +371,7 @@ var QuizCreatorDraw = (function () {
         return _on() ? _with(_headText) : old.headText();
       },
       evidenceHtml: function () {
-        return old.evidenceHtml();
+        return _on() ? _with(() => QuizCreatorSide.evidence(S, U)) : old.evidenceHtml();
       },
       /** @param {any} q */
       numberEditor: function (q) {

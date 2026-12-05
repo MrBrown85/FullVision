@@ -26,7 +26,8 @@ describe('build flags from the address', () => {
     plain = run('');
   });
 
-  const FOUR = ['recordings', 'workTogether', 'writingMarks', 'keepFile'];
+  // The four, and quizCreator2 since C2 (the Quiz card's escape hatch): each on by default, and a device can turn it off.
+  const FOUR = ['recordings', 'workTogether', 'writingMarks', 'keepFile', 'quizCreator2'];
 
   it('the four flags are on with nothing set', () => {
     for (const name of FOUR) expect(plain.flags.on(name)).toBe(true);

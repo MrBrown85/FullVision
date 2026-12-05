@@ -403,6 +403,7 @@ load('teacher/quiz-card-draw.js');
 load('teacher/quiz-creator.js');
 load('teacher/quiz-creator-keys.js');
 load('teacher/quiz-creator-edit.js');
+load('teacher/quiz-creator-side.js');
 load('teacher/quiz-creator-draw.js');
 load('teacher/quiz-builder.js');
 load('teacher/quiz-results.js');

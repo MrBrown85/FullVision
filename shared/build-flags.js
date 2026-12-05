@@ -44,14 +44,15 @@
    a quiz counts in To Grade and the Inbox draws its stack only behind it.
 
    quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
-   Stage 2) is off until C2 turns it on; with it off the Quiz card is drawn
-   as before.
+   Stage 2) is on since C2. Like the four above, a device can still turn
+   it OFF ('fv-build-quizCreator2' is '0'), which draws the Quiz card as
+   before: the escape hatch, and how today's card keeps its tests.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for the four above it sets the key to '0', and '0' wins over their
+   key; for those five it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
@@ -70,11 +71,11 @@
     keepFile: true,
     assignCalendar: true,
     quizCard: false,
-    quizCreator2: false,
+    quizCreator2: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
-  var DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true };
+  const DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {
