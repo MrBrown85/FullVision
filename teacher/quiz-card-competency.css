@@ -32,8 +32,11 @@
   color: var(--text-2);
   white-space: nowrap;
 }
-.quiz-grade-crit .quiz-grade-link {
-  margin-left: var(--space-2);
+.quiz-grade-nowrow {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 .quiz-grade-update {
   display: flex;

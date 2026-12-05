@@ -13,6 +13,7 @@ window.QuizCardGradeDraw = (function () {
     person: LINE_ICONS.student,
     reopen: LINE_ICONS.undo,
     results: LINE_ICONS.results,
+    send: LINE_ICONS.send,
     excused: LINE_ICONS.excused,
     late: LINE_ICONS.late,
     missing: LINE_ICONS.missing,

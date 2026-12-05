@@ -17,6 +17,7 @@ window.QuizCardUpdate = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
+  const _made = new WeakMap(); // a card's view → its split, worked out once a draw
   /** @type {Record<string, { only: boolean, said: string }>} */
   const F = {}; // aid → what this page has on that card: the Changed filter, and the words after an Update and Return
   const _f = (/** @type {string} */ aid) => F[aid] || (F[aid] = { only: false, said: '' });
@@ -137,7 +138,10 @@ window.QuizCardUpdate = (function () {
   const _unit = m => (m.points ? ['Score', 'Scores'] : ['Level', 'Levels']);
 
   /** @param {any} v the card's view (QuizCardGrade.read) */
-  const split_ = v => v.split || (v.split = split(v.m));
+  const split_ = v => {
+    if (!_made.has(v)) _made.set(v, v.split || split(v.m));
+    return _made.get(v);
+  };
 
   /* ── What the card draws ───────────────────────────────────── */
 
@@ -189,7 +193,7 @@ window.QuizCardUpdate = (function () {
     const x = sp.update.cells.find((/** @type {any} */ y) => y.sid === v.s.sid && y.key === c.tagId);
     if (!x) return '';
     return (
-      '<span class="quiz-grade-now">Now ' +
+      '<span class="quiz-grade-nowrow"><span class="quiz-grade-now">Now ' +
       esc(_word(x.level, x.mod)) +
       '</span>' +
       G.QuizCardGradeDraw.kit.btn(
@@ -197,7 +201,8 @@ window.QuizCardUpdate = (function () {
         'data-qu="use" data-sid="' + esc(x.sid) + '" data-key="' + esc(x.key) + '"',
         'check',
         'Use It',
-      )
+      ) +
+      '</span>'
     );
   }
 
