@@ -71,7 +71,7 @@ function _revisionsOf(stored) {
 function _revisionWorking(cid, sid, aid) {
   var a = _assessmentById(cid, aid);
   var cell = (_gradeCells(getScores(cid), getRubricChecks(cid))[aid] || {})[sid];
-  var quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
+  const quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
   return a && cell ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries, cell.checks), quiz)) : null;
 }
 

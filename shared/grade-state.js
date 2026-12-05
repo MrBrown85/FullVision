@@ -114,11 +114,13 @@ window.GradeState = (function () {
   }
 
   // A value with every object's keys in order, at every depth (a quiz's marking and notes).
+  /** @param {any} v @returns {any} */
   function _sorted(v) {
     if (Array.isArray(v)) return v.map(_sorted);
     if (!v || typeof v !== 'object') return v;
-    var out = {};
-    for (var k of Object.keys(v).sort()) out[k] = _sorted(v[k]);
+    /** @type {Record<string, any>} */
+    const out = {};
+    for (const k of Object.keys(v).sort()) out[k] = _sorted(v[k]);
     return out;
   }
 
