@@ -21,6 +21,10 @@ declare var GraderWork: {
   returnedThisWeek(...args: any[]): any;
   heldForRevision(...args: any[]): any;
   quizConfirmPlan(...args: any[]): any;
+  quizWork(...args: any[]): any;
+  quizWaitingInClass(...args: any[]): boolean;
+  loadQuizWork(...args: any[]): void;
+  quizCardOn(): boolean;
 };
 interface Window {
   GraderWork?: typeof GraderWork;

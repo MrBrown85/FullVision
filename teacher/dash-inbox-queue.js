@@ -24,7 +24,8 @@
    to grade (a pair or group is one item), oldest send first; notIn is
    { sid, name } in class-list order.
    order(cid) gives [{ aid, studentIds }]: the stacks in the order shown,
-   each with DashInboxModel.gradeOrder.
+   each with DashInboxModel.gradeOrder. A quiz's stack (G6: stack.quiz is
+   { sent, toAssess, waiting }) opens the quiz's results and is not in it.
 
    One pass per draw: the class is counted once (classWorkCounts, shared
    with the top bar), the class's work is read once, and workStateOf is asked
@@ -95,7 +96,9 @@ window.DashInboxQueue = (function () {
       returns: [],
       taking: [],
     };
-    if (!cid || !GW || !GW.workOnInClass(cid)) return out;
+    if (!cid || !GW) return out;
+    // A quiz with an answer waiting shows even where Send Work is off (G6, behind the quizCard switch).
+    if (!GW.workOnInClass(cid) && !(GW.quizWaitingInClass && GW.quizWaitingInClass(cid))) return out;
     out.on = true;
     out.holds = _holds(cid);
     var seen = (opts && opts.seen) || null;
@@ -146,7 +149,21 @@ window.DashInboxQueue = (function () {
     }
 
     (cc.pieces || []).forEach(function (/** @type {any} */ c) {
-      if (c.tograde > 0) {
+      var quiz = c.tograde > 0 && GW.quizWork ? GW.quizWork(cid, c.aid) : null;
+      if (quiz) {
+        // A quiz has no pages: its stack opens the quiz's results (G6).
+        out.stacks.push({
+          aid: c.aid,
+          title: titleOf(c.aid),
+          tograde: c.tograde,
+          notin: 0,
+          late: false,
+          isNew: false,
+          at: quiz.at,
+          top: null,
+          quiz: { sent: quiz.sent, toAssess: quiz.toAssess, waiting: quiz.sids.length },
+        });
+      } else if (c.tograde > 0) {
         var subs = (subsByPiece()[c.aid] || []).filter(function (/** @type {any} */ s) {
           return GW.workStateOf(cid, c.aid, s.enrollment_id) === 'tograde';
         });
@@ -318,9 +335,14 @@ window.DashInboxQueue = (function () {
    * @param {string} cid
    * @returns {{ aid: string, studentIds: string[] }[]} */
   function order(cid) {
-    return _buildQueue(cid, {}).stacks.map(function (/** @type {any} */ s) {
-      return { aid: s.aid, studentIds: DashInboxModel.gradeOrder(cid, s.aid) };
-    });
+    // A quiz stack opens the quiz's results, not the grader: it is not in the grader's queue.
+    return _buildQueue(cid, {})
+      .stacks.filter(function (/** @type {any} */ s) {
+        return !s.quiz;
+      })
+      .map(function (/** @type {any} */ s) {
+        return { aid: s.aid, studentIds: DashInboxModel.gradeOrder(cid, s.aid) };
+      });
   }
 
   return { build: _buildQueue, open: open, order: order };

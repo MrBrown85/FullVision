@@ -80,8 +80,68 @@ window.DashInboxStacks = (function () {
     return '<span class="dash-inbox-stack-lines" aria-hidden="true"></span>';
   }
 
+  /** A quiz's stack (G6): the sheet is marks and lines, the caption says how many answers to assess.
+   * It opens the quiz's results. html-safe: fixed markup, numbers, and the title through esc.
+   * @param {any} s */
+  function _quizStackHtml(s) {
+    var q = s.quiz;
+    var layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
+    var back = '';
+    for (var k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
+    var lines = [
+      ['is-right', '✓', 78],
+      ['is-right', '✓', 56],
+      ['is-wrong', '✗', 70],
+      ['is-waiting', '?', 62],
+    ]
+      .map(function (l) {
+        return (
+          '<span class="qz-line"><span class="quiz-mk ' +
+          l[0] +
+          '">' +
+          l[1] +
+          '</span><i style="width: ' +
+          l[2] +
+          '%"></i></span>'
+        );
+      })
+      .join('');
+    var words = q.toAssess > 0 ? q.toAssess + ' to Assess' : 'Ready to Confirm';
+    var label =
+      s.title +
+      ', ' +
+      s.tograde +
+      ' to grade' +
+      (q.toAssess > 0 ? ', ' + q.toAssess + ' to assess' : ', ready to confirm') +
+      '. Open the results.';
+    return (
+      '<div class="dash-inbox-stack-group" data-flip="' +
+      esc(s.aid) +
+      '"><button type="button" class="dash-inbox-stack" style="--n:' +
+      layers +
+      '" data-dash-inbox="quiz-open" data-aid="' +
+      esc(s.aid) +
+      '" aria-label="' +
+      esc(label) +
+      '">' +
+      back +
+      '<span class="dash-inbox-stack-sheet qz-sheet" aria-hidden="true">' +
+      lines +
+      '</span><span class="dash-inbox-stack-count" aria-hidden="true">' +
+      s.tograde +
+      '</span></button><div class="dash-inbox-stack-cap"><button type="button" class="dash-inbox-stack-title" data-dash-inbox="quiz-open" data-aid="' +
+      esc(s.aid) +
+      '">' +
+      esc(s.title) +
+      '</button><span class="aa-min qz-assess">' +
+      esc(words) +
+      '</span></div></div>'
+    );
+  }
+
   /** @param {string} cid @param {any} s */
   function _stackHtml(cid, s) {
+    if (s.quiz) return _quizStackHtml(s);
     var layers = Math.min(MAX_LAYERS, Math.max(0, s.tograde - 1));
     var back = '';
     for (var k = layers; k >= 1; k--) back += '<span class="dash-inbox-stack-layer" style="--k:' + k + '"></span>';
@@ -273,7 +333,7 @@ window.DashInboxStacks = (function () {
     var open = _st.open;
     var cards = q.stacks
       .map(function (/** @type {any} */ s) {
-        return s.aid === open ? _spreadHtml(cid, s) : _stackHtml(cid, s);
+        return s.aid === open && !s.quiz ? _spreadHtml(cid, s) : _stackHtml(cid, s);
       })
       .join('');
     var solo = !q.stacks.length;
@@ -435,6 +495,9 @@ window.DashInboxStacks = (function () {
     }
     _fill(root, cid);
     _glide(root);
+    // Signed in, the quizzes are read once for the count; the Inbox is drawn again as each lands (G6).
+    var GW = /** @type {any} */ (window).GraderWork;
+    if (GW && GW.loadQuizWork) GW.loadQuizWork(cid, _redrawNow);
 
     var focus = _st.focus;
     var tiles = el;
@@ -515,13 +578,28 @@ window.DashInboxStacks = (function () {
     PA.openGrader(cid, aid, sid, { studentIds: ids, show: 'tograde', onClose: redraw, queue: queue });
   }
 
+  /** A quiz stack's results, as the Assignments card's line opens them; the Inbox is drawn again as they close.
+   * @param {string} cid @param {string} aid @param {() => void} redraw */
+  function _openQuiz(cid, aid, redraw) {
+    var QR = /** @type {any} */ (window).QuizResults;
+    if (!QR || !QR.open) return false;
+    QR.open(cid, aid, { onClose: redraw });
+    return true;
+  }
+
   /** Start Grading, and the top bar's To Grade: the grader on the first work
    * waiting, with the whole Inbox behind it. False when nothing waits.
    * @param {string} cid @param {() => void} redraw
    * @returns {boolean} */
   function start(cid, redraw) {
     var first = DashInboxQueue.order(cid)[0];
-    if (!first || !first.studentIds.length) return false;
+    if (!first || !first.studentIds.length) {
+      // Only quizzes wait: the first one's results (G6).
+      var quiz = DashInboxQueue.build(cid, {}).stacks.filter(function (/** @type {any} */ s) {
+        return !!s.quiz;
+      })[0];
+      return !!quiz && _openQuiz(cid, quiz.aid, redraw);
+    }
     _grade(cid, first.aid, first.studentIds[0], redraw);
     return true;
   }
@@ -540,6 +618,7 @@ window.DashInboxStacks = (function () {
       _set(cid, _st.open === aid ? null : aid, ctx.redrawTile || ctx.redraw);
       return true;
     }
+    if (kind === 'quiz-open') return _openQuiz(cid, aid, ctx.redraw);
     if (kind === 'stack-close') {
       _set(cid, null, ctx.redrawTile || ctx.redraw);
       return true;
