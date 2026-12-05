@@ -3,8 +3,8 @@
    board Creator2): data-qc buttons, the menus (one open at a time; Escape
    closes it and the focus goes back to its button; Up and Down move through
    it; a press elsewhere closes it), and Escape in the open question, which
-   is Done. Escape is taken first (the capture phase), so the assessment
-   form behind it stays open. The builder's own data-quiz-act buttons and
+   is Done. Keys are heard on the quiz's own mount, before the page's
+   document listeners, so the assessment form behind it stays open. The builder's own data-quiz-act buttons and
    typing are left to teacher/quiz-builder.js. */
 var QuizCreatorKeys = (function () {
   'use strict';
@@ -165,6 +165,17 @@ var QuizCreatorKeys = (function () {
     }
   }
 
+  /* The mount is new with each form: it is given its key listener when the
+     focus first comes into it, as it must before any key reaches it. */
+  /** @type {WeakSet<HTMLElement>} */
+  var keyed = new WeakSet();
+  function _onFocus() {
+    var m = _mount();
+    if (!m || keyed.has(m)) return;
+    keyed.add(m);
+    m.addEventListener('keydown', _onKey);
+  }
+
   /** @param {MouseEvent} e */
   function _onDown(e) {
     var t = /** @type {HTMLElement} */ (e.target);
@@ -177,7 +188,7 @@ var QuizCreatorKeys = (function () {
   function wire(doc, creator) {
     C = creator;
     doc.addEventListener('click', _onClick);
-    doc.addEventListener('keydown', _onKey, true);
+    doc.addEventListener('focusin', _onFocus);
     doc.addEventListener('mousedown', _onDown);
   }
 
