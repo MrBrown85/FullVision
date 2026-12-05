@@ -88,10 +88,10 @@ describe('A quiz graded in its own card', () => {
     expect(v.confirm).toBe(QuizCardGrade.read(cid, LEVELS).plan.students);
   });
 
-  it('draws the students, a dashed suggestion in each competency, By Question and By Competency not yet', () => {
+  it('draws the students, a dashed suggestion in each competency, By Competency not yet', () => {
     const mount = open(LEVELS);
     expect(mount.querySelectorAll('.quiz-grade-row').length).toBe(getStudents(cid).length);
-    expect([...mount.querySelectorAll('.quiz-grade-views .seg-btn')].filter(b => !b.disabled)).toHaveLength(1);
+    expect([...mount.querySelectorAll('.quiz-grade-views .seg-btn')].filter(b => !b.disabled)).toHaveLength(2);
     expect(mount.querySelectorAll('.rsg-levels')).toHaveLength(QuizCardGrade.read(cid, LEVELS).m.tags.length);
     expect(mount.querySelector('.rsg-level.is-suggested')).not.toBeNull();
     expect(mount.querySelector('.rsg-level.active')).toBeNull();

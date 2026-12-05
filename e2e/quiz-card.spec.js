@@ -55,8 +55,8 @@ for (const font of FONTS) {
       // A suggestion is dashed and nothing is saved until it is picked or confirmed.
       await expect(card.locator('.rsg-level.is-suggested')).toHaveCount(3);
       await expect(card.locator('.rsg-level.active')).toHaveCount(0);
-      // By Question and By Competency wait for their slices.
-      await expect(card.locator('.quiz-grade-views .seg-btn:disabled')).toHaveCount(2);
+      // By Competency waits for its slice.
+      await expect(card.locator('.quiz-grade-views .seg-btn:disabled')).toHaveCount(1);
       // Everything fits the card, in either font.
       const fit = await page.evaluate(aid => {
         const panel = document.querySelector('#ac-' + aid + ' .quiz-grade-panel').getBoundingClientRect();

@@ -43,6 +43,8 @@ const PIECE_TOTAL = {
   'teacher/quiz-results.js': 4,
   // The quiz card shows each student's own total beside the quiz's possible total, and the percent.
   'teacher/quiz-card-grade-draw.js': 3,
+  // Drop This Question lowers the piece total (and Put It Back restores it).
+  'teacher/quiz-card-override.js': 3,
   'teacher-mobile/student-card.js': 1,
   'teacher-mobile/student-detail.js': 1,
   'teacher-mobile/tab-grade.js': 2,
