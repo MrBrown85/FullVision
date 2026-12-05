@@ -930,8 +930,15 @@ window.WorkWall = (function () {
     if (typeof document !== 'undefined' && document.hidden) return false;
     // Nothing laid out (a hidden panel, or no layout at all): nothing to slide.
     if (!(el.getBoundingClientRect().width > 0)) return false;
+    return true;
+  }
+
+  // A card that stays starts where it was (dx, dy away); with Reduce Motion it is in its place and fades up.
+  /** @param {HTMLElement} el @param {number} dx @param {number} dy */
+  function _tabFrom(el, dx, dy) {
     var mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    return !(mq && mq.matches);
+    if (mq && mq.matches) el.style.opacity = dx || dy ? '0.45' : '';
+    else el.style.transform = dx || dy ? 'translate(' + dx + 'px, ' + dy + 'px)' : '';
   }
 
   function _swKey(el) {
@@ -991,7 +998,8 @@ window.WorkWall = (function () {
      slideFrom): each card that stays starts where it was and slides to its
      new place; a card that comes in fades and grows in; one that goes fades
      out where it was. Cards that stay are moved, not drawn again, so their
-     pictures stay. With Reduce Motion on, everything happens at once. */
+     pictures stay. With Reduce Motion on, a card that stays is in its new
+     place at once and fades up; one that comes in or goes still fades. */
   function _tabRearrange(t, grid, m, before) {
     var old = {};
     Array.prototype.forEach.call(grid.querySelectorAll('.sw-card[data-aid]'), function (el) {
@@ -1052,16 +1060,14 @@ window.WorkWall = (function () {
         el.classList.add('is-entering');
         return;
       }
-      var dx = a.left - now[n].left;
-      var dy = a.top - now[n].top;
-      el.style.transform = dx || dy ? 'translate(' + dx + 'px, ' + dy + 'px)' : '';
+      _tabFrom(el, a.left - now[n].left, a.top - now[n].top);
     });
     // One layout read, so the old places take before the change.
     void grid.offsetHeight;
     cards.concat(leaving).forEach(function (el) {
       el.classList.remove('is-placing', 'is-entering');
       el.classList.add('is-sliding');
-      if (!el.classList.contains('is-leaving')) el.style.transform = '';
+      if (!el.classList.contains('is-leaving')) el.style.transform = el.style.opacity = '';
     });
     leaving.forEach(function (el) {
       el.classList.add('is-gone');

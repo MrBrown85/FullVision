@@ -510,9 +510,3 @@
   font-weight: 700;
   color: var(--sp-text, #1d1d1f);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-quiz-bar i {
-    transition: none;
-  }
-}

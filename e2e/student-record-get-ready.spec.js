@@ -165,11 +165,21 @@ test.describe('in a wide font', () => {
   });
 });
 
-test('Reduce Motion: the rings and the count do not animate', async ({ page }) => {
+test('Reduce Motion: the rings do not pulse and the count fades in without growing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   await expect(page.getByText('We Can Hear You')).toBeVisible({ timeout: 10000 });
+  // The ring keeps no scale (it follows the sound), and its transform has no time to run.
+  expect(await page.locator('.sp-rdy-ring-2').evaluate(el => getComputedStyle(el).transform)).toBe('none');
   expect(await page.locator('.sp-rdy-ring-2').evaluate(el => getComputedStyle(el).transitionDuration)).toBe('0s');
   await start(page).click();
-  expect(await page.locator('#sp-rdy-n').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  // The count fades (opacity), and what it grows from is no smaller than itself.
+  const n = await page.locator('#sp-rdy-n').evaluate(el => {
+    const a = el.getAnimations()[0];
+    const f = a && a.effect.getKeyframes()[0];
+    return { name: getComputedStyle(el).animationName, opacity: f && f.opacity, scale: f && f.transform };
+  });
+  expect(n.name).toBe('sp-rdy-n-in');
+  expect(n.opacity).toBe('0');
+  expect(n.scale).toBe('scale(1)');
 });

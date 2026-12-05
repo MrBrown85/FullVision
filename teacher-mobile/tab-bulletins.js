@@ -305,15 +305,16 @@ window.MBulletins = (function () {
     });
   }
 
-  function _motionOk() {
-    return !(typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /** Reduce Motion is on: a card that moved or came in fades up where it is. */
+  function _calm() {
+    return typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   /**
    * The feed drawn again in place: a card that did not change is left as it
    * is, a changed one changes only its changed parts, and cards that moved
    * glide to their new places (FLIP, 200 ms); a new one glides in. Nothing
-   * fades, and nothing moves under Reduce Motion.
+   * fades, except under Reduce Motion, which moves nothing and fades them.
    */
   function _drawFeed() {
     if (!_cid) return;
@@ -353,7 +354,7 @@ window.MBulletins = (function () {
         was[n.getAttribute('data-id') || ''] = n.getBoundingClientRect().top;
       },
     );
-    var motion = _motionOk();
+    const calm = _calm();
     /** @type {HTMLElement[]} */
     var fresh = [];
     cards.forEach(function (c) {
@@ -382,22 +383,21 @@ window.MBulletins = (function () {
       had[id].remove();
     });
     _drawDays(feed, cards);
-    if (motion) {
-      Array.prototype.forEach.call(
-        feed.querySelectorAll(':scope > .m-bulletin-card'),
-        function (/** @type {HTMLElement} */ n) {
-          var id = n.getAttribute('data-id') || '';
-          var from = id in was ? was[id] - n.getBoundingClientRect().top : fresh.indexOf(n) >= 0 ? -12 : 0;
-          if (!from) return;
-          n.style.transition = 'none';
-          n.style.transform = 'translateY(' + from + 'px)';
-          requestAnimationFrame(function () {
-            n.style.transition = 'transform 200ms ease-out';
-            n.style.transform = '';
-          });
-        },
-      );
-    }
+    Array.prototype.forEach.call(
+      feed.querySelectorAll(':scope > .m-bulletin-card'),
+      function (/** @type {HTMLElement} */ n) {
+        var id = n.getAttribute('data-id') || '';
+        const from = id in was ? was[id] - n.getBoundingClientRect().top : fresh.indexOf(n) >= 0 ? -12 : 0;
+        if (!from) return;
+        if (calm) return void (W.MotionSafety && W.MotionSafety.fade(n));
+        n.style.transition = 'none';
+        n.style.transform = 'translateY(' + from + 'px)';
+        requestAnimationFrame(function () {
+          n.style.transition = 'transform 200ms ease-out';
+          n.style.transform = '';
+        });
+      },
+    );
     _watchPictures();
   }
 

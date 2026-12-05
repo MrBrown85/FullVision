@@ -214,7 +214,7 @@ window.PageDashboard = (function () {
       _studentsHtml(cid, list, allStudents, flags, sections, assessments, allScores) +
       '</div>';
 
-    var before = _slideCards && !_reducedMotion() ? StudentCards.cardsBefore() : null;
+    var before = _slideCards ? StudentCards.cardsBefore() : null;
     _slideCards = false;
     // html-safe: checked builders in dash-overview, dash-insights and dash-student-cards escape every name, title and label; colours are fixed score variables.
     if (window.DashInbox) DashInbox.beforeRender();
@@ -280,7 +280,7 @@ window.PageDashboard = (function () {
     if (typeof setActiveTerm === 'function') setActiveTerm(cid, null);
     var flags = getFlags(cid);
     var list = _shownStudents(cid, flags);
-    var before = _slideCards && !_reducedMotion() ? StudentCards.cardsBefore() : null;
+    var before = _slideCards ? StudentCards.cardsBefore() : null;
     _slideCards = false;
     // html-safe: dash-overview, dash-insights and dash-student-cards escape every name, title and label.
     host.innerHTML = _studentsHtml(
@@ -341,17 +341,6 @@ window.PageDashboard = (function () {
   }
   function _cssKey(key) {
     return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : String(key).replace(/["\\]/g, '\\$&');
-  }
-
-  /* ── Motion (plan B.5) ──────────────────────────────────── */
-  /* Nothing moves when the teacher has asked for less motion; the CSS
-     turns its transitions off under the same media query. */
-  function _reducedMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
   }
 
   /* ── Student Management ─────────────────────────────────── */

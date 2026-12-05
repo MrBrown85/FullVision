@@ -282,11 +282,16 @@ test.describe('motion', () => {
     });
   }
 
-  test('Reduce Motion: the sentence moves with no glide', async ({ page }) => {
+  test('Reduce Motion: the sentence moves with no glide and fades up in its place', async ({ page }) => {
     await takeOut(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const r = await press(page);
-    expect(r.seen).toEqual([]);
+    // Something fades (150 ms) and nothing but opacity animates: no transform, no top.
+    expect(r.seen.length).toBeGreaterThan(0);
+    for (const a of r.seen) {
+      expect(a.keys).toEqual(['opacity']);
+      expect(a.d).toBe(150);
+    }
     expect((await placed(page)).map(a => a[0])).toEqual(['completes', 'ready', 'others']);
   });
 

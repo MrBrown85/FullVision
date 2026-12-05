@@ -258,13 +258,11 @@
   :is(.obs-card:not([data-sentiment='concern']), .obs-card:has(.obs-fu-closed)) {
   opacity: 0.35;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #obs-feed .obs-card {
-    transition:
-      box-shadow 0.12s,
-      border-color 0.12s,
-      opacity 150ms ease 120ms;
-  }
+#obs-feed .obs-card {
+  transition:
+    box-shadow 0.12s,
+    border-color 0.12s,
+    opacity 150ms ease 120ms;
 }
 
 /* ══════════════════════════════════════════════════════════════

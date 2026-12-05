@@ -2,7 +2,7 @@
   "lines": 2270,
   "functions": {
     "_handleClick": 178,
-    "init": 65,
-    "_issueHandlers": 55
+    "_issueHandlers": 55,
+    "init": 65
   }
 }
