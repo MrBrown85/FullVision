@@ -640,7 +640,7 @@
     );
   }
   function _pointsCardHtml(cid, a, st) {
-    var max = Number(a.maxPoints) || 100;
+    var max = pointsPossibleFor(cid, st.id, a) || 100;
     var raw = getPointsScore(cid, st.id, a.id);
     var status = getAssignmentStatus(cid, st.id, a.id);
     var locked = status === 'NS' || status === 'EXC';

@@ -9,6 +9,7 @@
  * @property {string} tagId - Learning tag ID
  * @property {string} assessmentId - Assessment ID
  * @property {number} [rawPoints] - Original points if converted from points mode
+ * @property {number | null} [outOf] - A points score's own total for this student (a question that doesn't count for them), or none: the piece's total
  */
 
 /**
@@ -716,6 +717,32 @@ function _pieceScoreEntry(cid, sid, piece, holds) {
   return best;
 }
 
+/* A student's own total on a points piece (Colin, Dec 5: "that student,
+   yes, has a different total than the rest of the class"): the total their
+   score is out of when a question doesn't count for them, or null when it
+   is the piece's. Only a points piece (not Complete/Incomplete) with a
+   score entered has one. */
+function pointsOwnTotal(cid, sid, assessment) {
+  if (!assessment || !isPointsScored(assessment) || isCompletionScored(assessment)) return null;
+  var entry = _pieceScoreEntry(cid, sid, assessment, _holdsPoints);
+  return _ownOutOf(entry);
+}
+
+// An entry's own total, when it is a number above 0; null otherwise.
+function _ownOutOf(entry) {
+  var n = entry && entry.outOf != null && entry.outOf !== '' ? Number(entry.outOf) : NaN;
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+/* The total a student's points score is out of: their own total when they
+   have one, else the piece's (COMPLETE_MAX_POINTS for Complete/Incomplete).
+   0 when the piece has no total. */
+function pointsPossibleFor(cid, sid, assessment) {
+  if (!assessment) return 0;
+  if (isCompletionScored(assessment)) return COMPLETE_MAX_POINTS;
+  return pointsOwnTotal(cid, sid, assessment) || Number(assessment.maxPoints) || 0;
+}
+
 /** Convert a raw point score to a proficiency level using percentage boundaries.
  * @param {number} rawScore - Raw points earned
  * @param {number} maxPoints - Maximum possible points
@@ -836,6 +863,17 @@ function _quizCompetencies(qs, set, s, scale) {
   });
 }
 
+/** What Points or Complete/Incomplete scoring writes for the try that counts: score, and outOf, the student's own
+   total (null for the piece's): the piece's total less the points that don't count for them, so 8 of their 9 is
+   8 / 9 (Colin, Dec 5), never scaled back to the piece's. `of` is the total the suggested level reads against.
+   @param {any} counted @param {boolean} complete @param {number} full @param {number} piece */
+function _quizScore(counted, complete, full, piece) {
+  if (complete) return { score: counted.blank ? 0 : COMPLETE_MAX_POINTS, outOf: null, of: COMPLETE_MAX_POINTS };
+  const own = counted.possible === full ? null : _onPaper(piece - (full - counted.possible));
+  const outOf = own === null || own > 0 ? own : counted.possible;
+  return { score: counted.earned, outOf, of: outOf || piece };
+}
+
 /** A quiz's suggestions for one student, by the plan's rules (docs/plans/
    quizzes-plan.md, "Grade math"; the overrides, docs/plans/quiz-board-build-
    plan.md, G2). Never a grade: only the quiz results screen reads them,
@@ -845,9 +883,13 @@ function _quizCompetencies(qs, set, s, scale) {
    (the student's sent ones, list_quiz_tries, each with its reviews),
    settings { tries, counts, scoring (competencies, points or complete),
    tagIds, maxPoints }, scale (the class's Points to Proficiency table).
-   score is what Points scoring writes: the earned points, or, when a
-   question does not count for this student, the earned points scaled back
-   to the whole quiz's (8 of 9 on a quiz of 10 is 8.889). complete is
+   score is what Points scoring writes: the earned points, as earned.
+   outOf is the student's own total, written with it (score.out_of,
+   2026120502), or null when it is the piece's: when a question does not
+   count for this student (Doesn't Count, or Dropped for everyone), their
+   score is out of what still counts, 8 / 9 on a 10-point quiz, never scaled
+   back to 10 (Colin, Dec 5: docs/decisions/2026-12-05-quiz-grading-math.md).
+   The level reads the same percent either way. complete is
    Complete/Incomplete scoring's: Complete when the try that counts left no
    answer blank (Best: any sent try).
    @param {any[]} questions @param {any} key @param {any[]} tries @param {any} settings @param {any} [scale] */
@@ -887,11 +929,10 @@ function quizSuggestions(questions, key, tries, settings, scale) {
     state,
     level: 0,
   };
-  let score = /** @type {number | null} */ (null);
-  if (state === 'level' && complete) score = counted.blank ? 0 : COMPLETE_MAX_POINTS;
-  else if (state === 'level')
-    score = counted.possible === full ? counted.earned : _onPaper((counted.earned * full) / counted.possible);
-  if (score !== null) total.level = pointsToProf(score, complete ? COMPLETE_MAX_POINTS : +set.maxPoints || full, scale);
+  // The piece's total (the form keeps it the quiz's) is +set.maxPoints.
+  const own = state === 'level' ? _quizScore(counted, complete, full, +set.maxPoints || full) : null;
+  const score = own ? own.score : null;
+  if (own) total.level = pointsToProf(own.score, own.of, scale);
   const competencies = _quizCompetencies(qs, set, { counted, held, last, state, total, complete }, scale);
   const waiting = held ? _quizSum(marks, m => m.waiting) : counted ? counted.waiting : 0;
   // marked: what confirm_quiz stores for the try that counts, and what a returned student is shown.
@@ -905,9 +946,11 @@ function quizSuggestions(questions, key, tries, settings, scale) {
     competencies,
     marked,
     score,
+    outOf: own ? own.outOf : null,
     complete: complete && score !== null ? score > 0 : null,
   };
 }
+
 /** Get the summative/formative category weights for a course.
  * @param {string} cid - Course ID
  * @returns {{summative: number, formative: number}} Category weight object
@@ -946,13 +989,15 @@ function courseShowsLetterGrades(course) {
 /* A score entry's value on the 0–4 scale. Points and Complete/Incomplete
    work read as the level the class's Points to Proficiency table gives
    (72% is Developing on the default table), the same level its competency
-   and its gradebook cell show; a proficiency level is itself. */
-function _normalizeAssessmentEntryValue(cid, assessment, rawScore) {
+   and its gradebook cell show; a proficiency level is itself. `outOf` is a
+   points score's own total for the student (pointsOwnTotal), when it has one. */
+function _normalizeAssessmentEntryValue(cid, assessment, rawScore, outOf) {
   if (rawScore == null || rawScore === '') return null;
   var num = Number(rawScore);
   if (!isFinite(num)) return null;
   if (isPointsScored(assessment)) {
-    var max = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : Number(assessment.maxPoints) || 0;
+    var own = Number(outOf) > 0 ? Number(outOf) : 0;
+    var max = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : own || Number(assessment.maxPoints) || 0;
     if (max > 0) return pointsToProf(Math.max(0, num), max, _scaleOf(cid));
   }
   return num;
@@ -1182,7 +1227,7 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
     .map(function (entry) {
       // A proficiency level counts with its + or − (3+ = 3.33).
       var raw = isPointsScored(assessment) ? entry.score : entry.score > 0 ? scoreModValue(entry) : entry.score;
-      return _normalizeAssessmentEntryValue(cid, assessment, raw);
+      return _normalizeAssessmentEntryValue(cid, assessment, raw, points ? _ownOutOf(entry) : null);
     })
     .filter(function (value) {
       return value != null;
@@ -1337,11 +1382,13 @@ function courseHasEnded(cid) {
 
 /* A points-scored assessment's points for one student, or null when it
    doesn't count: excused, or not graded yet. Not submitted counts as 0.
-   Points work can earn extra credit up to twice its maximum. */
+   Points work can earn extra credit up to twice its maximum. Possible is
+   the student's own total when they have one (pointsPossibleFor), so 8 of
+   their 9 counts as 8 / 9. */
 function _assessmentPoints(cid, studentId, assessment) {
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
-  var possible = isCompletionScored(assessment) ? COMPLETE_MAX_POINTS : Number(assessment.maxPoints) || 0;
+  var possible = pointsPossibleFor(cid, studentId, assessment);
   if (!(possible > 0)) return null;
   if (status === 'NS') return { earned: 0, possible: possible };
   var entry = _pieceScoreEntry(cid, studentId, assessment, _holdsPoints);
@@ -1422,28 +1469,35 @@ function columnCountedValue(cid, sid, col) {
 
 /* The Class Average of one column: the mean of what each student counts
    for (columnCountedValue). Points work read as points returns
-   { avg (points), pct, count }, extra credit up to its cap; everything else
+   { avg (points), pct, count, mixed }, extra credit up to its cap; pct is
+   pooled (all earned over all possible, each student's own total counted),
+   and mixed says some student's total is not the piece's, so avg over the
+   piece's total is not the class's % (classColumnAverageText then gives the
+   pooled %); everything else
    returns { avg (a level), count }. Null when nobody counts. */
 function classColumnAverage(cid, students, col) {
   var asPoints = col.assessment && isPointsScored(col.assessment) && col.measure !== 'level';
   var total = 0;
   var possible = 0;
   var count = 0;
+  let mixed = false;
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col);
     if (!v) return;
     if (asPoints) {
       total += v.earned;
       possible += v.possible;
+      if (_onPaper(/** @type {any} */ (v).possible) !== _onPaper(Number(col.assessment.maxPoints) || 100)) mixed = true;
     } else {
       total += v.value;
     }
     count++;
   });
   if (!count) return null;
-  return asPoints
-    ? { avg: total / count, pct: (total / possible) * 100, count: count }
-    : { avg: total / count, count: count };
+  if (!asPoints) return { avg: total / count, count: count };
+  const res = /** @type {any} */ ({ avg: total / count, pct: (total / possible) * 100, count: count });
+  if (mixed) res.mixed = true;
+  return res;
 }
 
 /* The class average on one points or Complete/Incomplete assessment, as
@@ -1454,10 +1508,15 @@ function getClassPointsAverage(cid, students, assessment) {
 
 /* Whether a score is above what its assessment allows: 4 on proficiency
    work, Complete (1) on Complete/Incomplete work, and twice the maximum on
-   points work, which can earn extra credit. */
-function isScoreOutOfRange(assessment, value) {
+   points work, which can earn extra credit. `outOf` is the student's own
+   total on points work (pointsOwnTotal), when they have one. */
+function isScoreOutOfRange(assessment, value, outOf) {
   if (isCompletionScored(assessment)) return value > COMPLETE_MAX_POINTS;
-  if (isPointsScored(assessment)) return value > (Number(assessment.maxPoints) || 100) * POINTS_EXTRA_CREDIT_FACTOR;
+  if (isPointsScored(assessment))
+    return (
+      value >
+      ((Number(outOf) > 0 ? Number(outOf) : 0) || Number(assessment.maxPoints) || 100) * POINTS_EXTRA_CREDIT_FACTOR
+    );
   return value > 4;
 }
 
@@ -2452,7 +2511,7 @@ function getTagScores(cid, studentId, tagId) {
     if (status === 'EXC' || status === 'NS') return;
     filtered.push(entry);
   });
-  // Convert points-mode scores to proficiency
+  // Convert points-mode scores to proficiency, out of the student's own total when they have one
   const scale = _scaleOf(cid);
   var result = filtered.map(s => {
     const assess = assessMap.get(s.assessmentId);
@@ -2460,7 +2519,7 @@ function getTagScores(cid, studentId, tagId) {
       // A points 0 is a score (0% is the lowest level, like Incomplete); an
       // entry with no score, which only carries a comment, is no score.
       if (!isScoreEntered(assess, s)) return null;
-      return { ...s, rawPoints: s.score, score: pointsToProf(s.score, assess.maxPoints, scale) };
+      return { ...s, rawPoints: s.score, score: pointsToProf(s.score, _ownOutOf(s) || assess.maxPoints, scale) };
     }
     // A + or − counts in every calculation (3+ = 3.33). `level` keeps the
     // whole-number level for display.
@@ -3162,6 +3221,26 @@ function formatLevelAs(cid, value, as, empty) {
   return _figureText(value);
 }
 
+/* A points score with the total it is out of, "8 / 9" (a student's own total, pointsOwnTotal); the score alone
+   with no total. */
+function formatPointsOutOf(points, outOf) {
+  return formatPoints(points) + (Number(outOf) > 0 ? ' / ' + formatPoints(outOf) : '');
+}
+
+/* One student's points score as the class reads it, out of their own total: { score: '8', outOf: '9',
+   percent: '89%', text: '8 / 9 · 89%' }. points is what they earned. */
+/** @param {string} cid @param {string} sid @param {any} assessment @param {number} points */
+function studentPointsReading(cid, sid, assessment, points) {
+  const total = pointsPossibleFor(cid, sid, assessment) || 100;
+  const percent = formatPointsPercent(points, total);
+  return {
+    score: formatPoints(points),
+    outOf: formatPoints(total),
+    percent: percent,
+    text: formatPointsOutOf(points, total) + ' \u00B7 ' + percent,
+  };
+}
+
 /* A points score as a % of the assessment's most, "90%". */
 function formatPointsPercent(points, maxPoints) {
   var max = Number(maxPoints) || 100;
@@ -3186,7 +3265,8 @@ function formatPointsPercent(points, maxPoints) {
      criteria's percents by weight (Colin, 2026-11-03), other work the % its
      level counts as. text uses that %.
    - kind 'none': no score yet, text '—'.
-   `late` is true when the cell is marked Late (it keeps its score). */
+   `late` is true when the cell is marked Late (it keeps its score). `outOf` is a points score's own total for
+   the student (pointsOwnTotal; 8 / 9), or null for the piece's: its level and outOfRange use it. */
 function assessmentCellValue(cid, sid, assessment) {
   var a = assessment;
   var entries = _scoreRead.scores(cid)[sid] || [];
@@ -3226,6 +3306,7 @@ function assessmentCellValue(cid, sid, assessment) {
     late: status === 'LATE',
     mark: /** @type {string | null} */ (null),
     outOfRange: false,
+    outOf: pointsVal != null ? pointsOwnTotal(cid, sid, a) : null,
   };
   if (status === 'NS' || status === 'EXC') {
     out.kind = 'status';
@@ -3262,8 +3343,8 @@ function assessmentCellValue(cid, sid, assessment) {
   if (val > 0 || pointsVal != null) {
     out.kind = isPoints ? 'points' : 'level';
     out.value = val;
-    out.level = pointsVal != null ? pointsToProf(val, a.maxPoints || 100, _scaleOf(cid)) : roundLevel(val);
-    out.outOfRange = isScoreOutOfRange(a, val);
+    out.level = pointsVal != null ? pointsToProf(val, out.outOf || a.maxPoints || 100, _scaleOf(cid)) : roundLevel(val);
+    out.outOfRange = isScoreOutOfRange(a, val, out.outOf);
     if (isPoints) {
       out.text = formatPoints(val);
       return out;
@@ -3875,7 +3956,7 @@ function levelMoveText(cid, first, last) {
 function classColumnAverageText(cid, assessment, res) {
   if (!res) return '\u2014';
   if (res.pct != null) {
-    if (isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
+    if (isCompletionScored(assessment) || res.mixed) return _wholePercent(res.pct) + '%';
     return (
       formatPoints(_oneDecimal(res.avg)) +
       '/' +
@@ -4188,13 +4269,17 @@ function medianOf(list) {
    level, 0 for a Letter class's Missing); points work read as points gives
    { value: earned, possible, pct }. Null when nobody counts. */
 function classColumnSpread(cid, students, col) {
+  const pctOf = (/** @type {any} */ v) => v.pct;
   var a = col && col.assessment;
   if (!a) return null;
   var asPoints = isPointsScored(a) && col.measure !== 'level';
+  /** @type {any[]} */
   var values = [];
+  let mixed = false;
   (students || []).forEach(function (s) {
     var v = columnCountedValue(cid, s.id, col);
     if (!v) return;
+    if (asPoints && _onPaper(/** @type {any} */ (v).possible) !== _onPaper(Number(a.maxPoints) || 100)) mixed = true;
     if (asPoints)
       values.push({
         sid: s.id,
@@ -4208,7 +4293,7 @@ function classColumnSpread(cid, students, col) {
   values.sort(function (x, y) {
     return x.value - y.value;
   });
-  return {
+  const res = /** @type {any} */ ({
     values: values,
     median: medianOf(
       values.map(function (v) {
@@ -4219,7 +4304,15 @@ function classColumnSpread(cid, students, col) {
     high: values[values.length - 1].value,
     count: values.length,
     points: asPoints,
-  };
+  });
+  // Some student's total is not the piece's: points then read as each one's % (classSpreadFigureText).
+  if (mixed) {
+    res.mixed = true;
+    res.lowPct = Math.min.apply(null, values.map(pctOf));
+    res.highPct = Math.max.apply(null, values.map(pctOf));
+    res.medianPct = medianOf(values.map(pctOf));
+  }
+  return res;
 }
 
 // A counted value's band, 1–4: a level rounded, or points through the
@@ -4451,7 +4544,9 @@ function pointsBands(cid, students, assessment, bandSize) {
   }
   var spread = classColumnSpread(cid, students, { assessment: assessment });
   ((spread && spread.values) || []).forEach(function (v) {
-    var at = Math.min(count - 1, Math.max(0, Math.floor(v.value / size)));
+    // Banded at the points the student's % comes to on the piece's total (their own total is not the piece's).
+    const onPiece = v.possible > 0 ? (v.value / v.possible) * max : v.value;
+    const at = Math.min(count - 1, Math.max(0, Math.floor(onPiece / size)));
     bands[at].ids.push(v.sid);
     bands[at].byLevel[_spreadBand(cid, v, true)].push(v.sid);
   });
@@ -4623,11 +4718,36 @@ function classSpreadText(cid, assessment, value, points) {
   return formatColumnAverageLevel(cid, value);
 }
 
+/* A Class Average short enough for a narrow row: points work as its pooled %, the rest as classColumnAverageText. */
+/** @param {string} cid @param {any} assessment @param {any} res */
+function classColumnAverageShortText(cid, assessment, res) {
+  if (res && isPointsScored(assessment) && !isCompletionScored(assessment)) return _wholePercent(res.pct) + '%';
+  return classColumnAverageText(cid, assessment, res);
+}
+
+/* A points Class Average (classColumnAverage's result) as "6/10", or its pooled % ("76%") when some student's
+   total is not the piece's. */
+/** @param {any} assessment @param {any} stats */
+function classPointsAverageText(assessment, stats) {
+  if (stats.mixed) return _wholePercent(stats.pct) + '%';
+  return formatPoints(_oneDecimal(stats.avg)) + '/' + formatPoints(Number(assessment.maxPoints) || 100);
+}
+
+/* The median, lowest or highest (`which`) of a points spread as the class reads it: "38/50", or its % ("76%")
+   when some student's total is not the piece's, since points out of different totals cannot be lined up. */
+/** @param {string} cid @param {any} assessment @param {any} spread @param {'median' | 'low' | 'high'} which */
+function classSpreadFigureText(cid, assessment, spread, which) {
+  if (!spread) return '—';
+  if (spread.mixed) return _wholePercent(spread[which + 'Pct']) + '%';
+  return classSpreadText(cid, assessment, spread[which], true);
+}
+
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
    Letter class, "1.0–4.0" in a Proficiency or Both class, "18–50/50" for
    points. */
 function classSpreadRangeText(cid, assessment, spread) {
   if (!spread) return '—';
+  if (spread.points && spread.mixed) return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
   if (spread.points)
     return (
       formatPoints(_oneDecimal(spread.low)) +
@@ -4661,6 +4781,10 @@ window.Calc = {
   completionCounts,
   dibelsClassResults,
   classSpreadText,
+  classSpreadFigureText,
+  classPointsAverageText,
+  classColumnAverageShortText,
+  studentPointsReading,
   classSpreadRangeText,
   assessmentCourseShare,
   calcMethodExample,

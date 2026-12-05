@@ -29,6 +29,8 @@ async function demo(page, quizzes) {
   await page.evaluate(on => {
     if (on) localStorage.setItem('fv-build-quizzes', '1');
     else localStorage.removeItem('fv-build-quizzes');
+    // Today's Quiz card, which a device can still choose (the redrawn one is e2e/quiz-creator.spec.js's).
+    localStorage.setItem('fv-build-quizCreator2', '0');
     setStudentPageSwitch('sci8', true);
   }, quizzes);
   await page.goto('/assignments?course=sci8');

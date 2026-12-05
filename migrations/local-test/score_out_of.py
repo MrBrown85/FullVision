@@ -11,12 +11,12 @@ build) on a database rebuilt from the repo with 2026120501 in it, and proved equ
 The database named by PGDATABASE is only a template: every scenario runs on its own copy, made and dropped here.
 Never against gradebook-prod: a throwaway PostgreSQL 17 only.
 
-  write     upsert_score with p_out_of: stored with a score, null without one (and with a null value), a change of the
-            total alone saved (updated_at moves), the same call twice writes nothing; refused (bad_out_of): 0, below
-            0, over 100000; another teacher's student refused; no sign-in refused; a visitor may not run it.
+  write     upsert_score with p_out_of: stored with a score; null keeps the row's total (a new row has none); 0
+            clears it; a cleared score (null value) has none; a change of the total alone saved (updated_at moves),
+            the same call twice writes nothing; refused (bad_out_of): below 0, over 100000; another teacher's student refused; no sign-in refused; a visitor may not run it.
   released  What the app in teachers' browsers sends: upsert_score with three named arguments and with four (the
             + or -), upsert_tag_score on a points piece (which calls upsert_score with three): each answers and
-            writes as before the file, and puts a score with its own total back on the piece's total (null).
+            writes as before the file, and keeps a score's own total as it is.
   read      get_class_bundle's score_rows carry out_of as an eighth element (null when none); get_gradebook's score
             object carries out_of; get_assessment_detail's score row carries it (to_jsonb, unchanged).
   restore   import_json_restore brings a score's out_of back; a total of 0, below 0, over 100000, a string or none
@@ -191,7 +191,7 @@ def scen_write():
     s = score(w, w.cece, w.pts)
     ok('write: a score and its own total are stored', num_eq(s[0], 8) and num_eq(s[1], 9), s)
     US(w, w.dev, w.pts, 7)
-    ok('write: without p_out_of the total is null (the piece\'s)', score(w, w.dev, w.pts)[1] is None, score(w, w.dev, w.pts))
+    ok('write: a new score without p_out_of has no total (the piece\'s)', score(w, w.dev, w.pts)[1] is None, score(w, w.dev, w.pts))
     t0 = score(w, w.cece, w.pts)[3]
     d.run('select pg_sleep(0.01)')
     US(w, w.cece, w.pts, 8, 9)
@@ -199,10 +199,24 @@ def scen_write():
     US(w, w.cece, w.pts, 8, 8.5)
     s = score(w, w.cece, w.pts)
     ok('write: a change of the total alone is saved', num_eq(s[1], 8.5) and s[3] != t0, s)
+    US(w, w.cece, w.pts, 7)
+    s = score(w, w.cece, w.pts)
+    ok('write: p_out_of null keeps the row\'s total (a new value, the same total)', num_eq(s[0], 7) and num_eq(s[1], 8.5), s)
+    US(w, w.cece, w.pts, 6, 0)
+    s = score(w, w.cece, w.pts)
+    ok('write: p_out_of 0 clears the total, back to the piece\'s', num_eq(s[0], 6) and s[1] is None, s)
+    US(w, w.cece, w.pts, 6, 9); t1 = score(w, w.cece, w.pts)[3]
+    d.run('select pg_sleep(0.01)')
+    US(w, w.cece, w.pts, 6)
+    ok('write: the same score again with p_out_of null writes nothing', score(w, w.cece, w.pts)[3] == t1)
     US(w, w.cece, w.pts, None, 9)
     s = score(w, w.cece, w.pts)
-    ok('write: a null value takes no total', s[0] is None and s[1] is None, s)
-    for bad in (0, -1, 100001):
+    ok('write: a null value takes no total (a cleared score has none)', s[0] is None and s[1] is None, s)
+    US(w, w.cece, w.pts, 5)
+    ok('write: a score typed after a clear has the piece\'s total', score(w, w.cece, w.pts)[1] is None)
+    US(w, w.cece, w.pts, 0, 0)
+    ok('write: p_out_of 0 on a new row stores no total', score(w, w.cece, w.pts)[1] is None)
+    for bad in (-1, 100001):
         e = refused(lambda: US(w, w.dev, w.pts, 5, bad))
         ok('write: a total of %s is refused (bad_out_of, 22023)' % bad, e and e[0] == '22023' and e[1] == 'bad_out_of', e)
     ok('write: a refused call left the score as it was', num_eq(score(w, w.dev, w.pts)[0], 7) and score(w, w.dev, w.pts)[1] is None)
@@ -231,11 +245,11 @@ def scen_released():
         ok('released (%s): each call answers a score id' % tag, all(isinstance(x, str) and len(x) == 36 for x in (r1, r2, r3, r4)), (r1, r2, r3, r4))
         if with_file:
             US(w, w.cece, w.pts, 8, 9)
-            US(w, w.cece, w.pts, 8)
-            ok('released: three named arguments put a score with its own total back on the piece\'s', score(w, w.cece, w.pts)[1] is None)
+            US(w, w.cece, w.pts, 7)
+            ok('released: three named arguments keep a score\'s own total (they cannot set or clear one)', num_eq(score(w, w.cece, w.pts)[1], 9) and num_eq(score(w, w.cece, w.pts)[0], 7), score(w, w.cece, w.pts))
             US(w, w.dev, w.pts, 6, 9)
-            T(d, 'upsert_tag_score(:e, :a, :t, 6, cast(0 as smallint), null)', e=w.dev, a=w.pts, t=w.tag)
-            ok('released: upsert_tag_score on a points piece does too', score(w, w.dev, w.pts)[1] is None, score(w, w.dev, w.pts))
+            T(d, 'upsert_tag_score(:e, :a, :t, 5, cast(0 as smallint), null)', e=w.dev, a=w.pts, t=w.tag)
+            ok('released: upsert_tag_score on a points piece keeps it too', num_eq(score(w, w.dev, w.pts)[1], 9) and num_eq(score(w, w.dev, w.pts)[0], 5), score(w, w.dev, w.pts))
             US(w, w.cece, w.prof, 3, mod=-1)
             ok('released: four named arguments (the + or -) work', score(w, w.cece, w.prof)[2] == -1)
         d.close()

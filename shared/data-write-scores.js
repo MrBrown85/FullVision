@@ -160,10 +160,10 @@ function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
       // An unlinked assessment's single score. On proficiency work 0 clears
       // it; on points and Complete/Incomplete work 0 is a score.
       var cellValue = isUnlinkedTag(tid) && intVal === 0 && !isPointsScored(assessment) ? null : intVal;
-      // A proficiency score as a whole takes + / − like a competency's
-      // (score.modifier). Points work has none, so it sends none.
+      // A proficiency score as a whole takes + / − like a competency's (score.modifier); points work sends
+      // none, and its own total only when it has one (_addScoreParams, score-own-total.js).
       var scoreParams = { p_enrollment_id: sid, p_assessment_id: aid, p_value: cellValue };
-      if (!isPoints && cellValue != null) scoreParams.p_modifier = modifier;
+      if (cellValue != null) _addScoreParams(scoreParams, cid, sid, aid, isPoints, modifier);
       ops.push({ rpc: 'upsert_score', params: scoreParams });
     } else {
       ops.push({

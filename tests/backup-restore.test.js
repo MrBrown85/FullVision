@@ -522,11 +522,28 @@ describe('restore class from backup', () => {
       comment: 'Clear question',
       modifier: 0,
       report_note: 'Strong start',
+      // A points score's own total (2026120502): none here.
+      out_of: null,
     });
     expect(score(E2, A1)).toMatchObject({ value: null, status: 'LATE', comment: null });
     expect(score(E1, A3)).toMatchObject({ value: 17, modifier: 0 });
     expect(score(E1, A4)).toMatchObject({ value: 3, modifier: 1 });
     expect(plan.payload.scores).toHaveLength(4);
+  });
+
+  // A points score's own total (score.out_of, 2026120502): a quiz question that did not count for the student.
+  it("keeps a points score's own total, on the server and on this device", () => {
+    resetClass();
+    var b = bundle();
+    b.gradebook.score_rows[2] = [0, 2, 17, null, '', 0, null, 18];
+    _bundleToCache(CID, b);
+    var own = FVBackupRestore.planRestore(downloadBackup(), { name: 'Copy', makeId: counterIds() });
+    var row = own.payload.scores.find(s => s.enrollment_id === own.ids[E1] && s.assessment_id === own.ids[A3]);
+    expect(row).toMatchObject({ value: 17, out_of: 18 });
+    expect(own.payload.scores.filter(s => s.out_of != null)).toHaveLength(1);
+    var kept = own.cache.scores[own.ids[E1]].filter(e => e.assessmentId === own.ids[A3]);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every(e => e.score === 17 && e.outOf === 18)).toBe(true);
   });
 
   it('keeps notes, goals, reflections, overrides and custom tags', () => {

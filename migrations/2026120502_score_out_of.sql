@@ -15,11 +15,14 @@
 --                         this points piece. Read by the app's grade math (shared/calc.js) only on points work.
 --
 -- == What it changes that exists ==
---   public.upsert_score   gains p_out_of numeric default null, the last argument: the score's own total, or null for
---                         the piece's. Given with a null value it is ignored (no score, no total). A value at or
---                         under 0 or over 100000 is refused (bad_out_of, 22023). The old four-argument function is
---                         dropped and the five-argument one takes its place, so a call that names four arguments or
---                         fewer (the released app; upsert_tag_score's three) runs it with p_out_of null.
+--   public.upsert_score   gains p_out_of numeric default null, the last argument: the score's own total. Null KEEPS
+--                         the total the row has (a caller that does not know about it, the released app or
+--                         upsert_tag_score's three-argument call, never changes it); 0 clears it, back to the
+--                         piece's total; a number over 0 and at most 100000 sets it. Below 0 or over 100000 is
+--                         refused (bad_out_of, 22023). Given with a null value (a cleared score) the total is
+--                         cleared too: no score, no total. The old four-argument function is dropped and the
+--                         five-argument one takes its place, so a call that names four arguments or fewer runs it
+--                         with p_out_of null.
 --                         Still no idempotency key: it overwrites by student and piece (CLAUDE.md rule 7's list).
 -- Each patched in place behind its live md5 (migrations/baseline), one exact edit at a time:
 --   public.get_class_bundle     score_rows gain out_of as an eighth element (a client that reads seven is unaffected).
@@ -34,11 +37,14 @@
 --
 -- == What applying it accepts ==
 -- The app in teachers' browsers today calls upsert_score with three or four named arguments: it runs as before,
--- and its write puts the score back on the piece's total (null), since that app shows every score out of the
--- piece's total. The new app sends p_out_of only with a student's own total (a quiz's Confirm) and keeps it on a
--- later hand edit. A browser on the old app shows a score with its own total out of the piece's total until it
--- loads the new app. A change to out_of alone (the same points, a new total) is not written to the score audit and
--- does not mark a returned grade changed (_grade_copy reads value, modifier and comment, as before).
+-- and its write leaves the score's own total as it is (null keeps it); it can neither set nor clear one. A browser
+-- on the old app shows a score with its own total out of the piece's total until it loads the new app, and a score
+-- it types over keeps that total. The new app sends p_out_of with a student's own total (a quiz's Confirm, and a
+-- later hand edit that holds one) and 0 where it means the piece's total again (Undo of a Confirm that set one).
+-- A change to out_of alone (the same points, a new total) is not written to the score audit: score_audit has
+-- columns for the value and the status only, and a column or a second audit table is a bigger change than this
+-- file makes; it does not mark a returned grade changed either (_grade_copy reads value, modifier and comment, as
+-- before).
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns score and the patched
@@ -69,6 +75,7 @@
 -- Undo: local-test/score-out-of-undo.sql. PART 0 alone is the stop that deletes nothing (the three readers and
 -- upsert_score go back byte for byte; the column and what Confirm saved stay, unread); the whole file is the full
 -- removal, which refuses while any score has its own total.
+-- After PART 0 the old four-argument upsert_score never touches out_of: a score typed over keeps its total, unread.
 begin;
 
 set local lock_timeout = '5s';
@@ -126,7 +133,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN upsert
             ('public.upsert_score(uuid,uuid,numeric,smallint)', '4422dd90a27fea0e5f50ec2425d07bf3'),
-            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a3c481c373dc119704359008675d175f')
+            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a2e5ab43d2362db70a03794c1e167557')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -177,14 +184,15 @@ as $function$
 declare
     _id uuid; _old_v numeric; _old_s text; _old_m smallint; _old_o numeric;
     _m smallint := coalesce(p_modifier, 0);
-    -- The score's own total: only with a score; null is the piece's total.
-    _o numeric := case when p_value is null then null else p_out_of end;
+    _o numeric;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-    if _o is not null and not (_o > 0 and _o <= 100000) then
+    if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
         raise exception 'bad_out_of' using errcode = '22023',
-            detail = 'A score''s own total is more than 0 and at most 100000, or null for the piece''s total.';
+            detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
     end if;
+    -- A new row: its total is the one given (0 and a cleared score have none).
+    _o := case when p_value is null or p_out_of = 0 then null else p_out_of end;
 
     insert into score (enrollment_id, assessment_id, value, modifier, out_of)
     values (p_enrollment_id, p_assessment_id, p_value, _m, _o)
@@ -199,6 +207,9 @@ begin
     select id, value, status, modifier, out_of into _id, _old_v, _old_s, _old_m, _old_o
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
+
+    -- Null keeps the row's total; 0 and a cleared score clear it; a number sets it.
+    _o := case when p_value is null or p_out_of = 0 then null when p_out_of is null then _old_o else p_out_of end;
 
     if _old_v is distinct from p_value or _old_m is distinct from _m or _old_o is distinct from _o then
         update score set value = p_value, modifier = _m, out_of = _o, scored_at = now(), updated_at = now()
@@ -271,7 +282,7 @@ begin
             ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831'),
             ('public.get_gradebook(uuid)', '7c685561e2564210b3737d241e16d754'),
             ('public.import_json_restore(jsonb,uuid)', '5d3591e474fc32ad82af4258b87b6932'),
-            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a3c481c373dc119704359008675d175f')
+            ('public.upsert_score(uuid,uuid,numeric,smallint,numeric)', 'a2e5ab43d2362db70a03794c1e167557')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

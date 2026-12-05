@@ -169,6 +169,54 @@ describe('ReportIssues with the server', () => {
     expect(await ReportIssues.load('nope', CID)).toBeNull();
   });
 
+  it('load asks the server when the device has a store but not this copy', async () => {
+    // A store that holds nothing: get() answers with a request whose result
+    // is undefined, as a real browser does after the sign-out wipe.
+    const had = globalThis.indexedDB;
+    const fakeDb = {
+      close() {},
+      objectStoreNames: { contains: () => true },
+      transaction() {
+        const tx = {
+          objectStore: () => ({
+            get: () => ({ readyState: 'done', result: undefined }),
+            put: () => ({ readyState: 'done', result: I2 }),
+            delete: () => ({ readyState: 'done', result: undefined }),
+          }),
+        };
+        setTimeout(() => tx.oncomplete && tx.oncomplete(), 0);
+        return tx;
+      },
+    };
+    globalThis.indexedDB = {
+      open() {
+        const req = { result: fakeDb };
+        setTimeout(() => req.onsuccess && req.onsuccess(), 0);
+        return req;
+      },
+    };
+    try {
+      answers.list = [
+        {
+          id: I2,
+          course_id: CID,
+          term: 1,
+          paper: 'letter',
+          issued_at: '2026-10-15T20:00:00Z',
+          student_count: 1,
+          hashes: {},
+        },
+      ];
+      await ReportIssues.sync(CID);
+      answers.get = { id: I2, students: [{ enrollment_id: ENR1, sheets: 2, hash: 'h', html: '<p>from server</p>' }] };
+      const rec = await ReportIssues.load(I2, CID);
+      expect(calls.filter(c => c[0] === 'get')).toEqual([['get', I2]]);
+      expect(rec.students).toEqual([{ sid: ENR1, name: '', sheets: 2, html: '<p>from server</p>' }]);
+    } finally {
+      globalThis.indexedDB = had;
+    }
+  });
+
   it('remove deletes the server row when there is one', async () => {
     answers.create = { id: I1, issued_at: '2026-10-01T20:00:00Z', student_count: 2 };
     const sent = await ReportIssues.issue({ cid: CID, termId: 'term-1', paper: 'letter', students: students() });

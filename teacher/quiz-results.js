@@ -162,7 +162,7 @@ var QuizResults = (function () {
           var sugg = c.state === 'level' || c.state === 'total' ? { level: c.level, mod: 0 } : null;
           var hold = points
             ? pointsCell && pointsCell.level
-              ? { level: pointsCell.level, mod: 0 }
+              ? _quizWithOwn({ level: pointsCell.level, mod: 0 }, pointsCell.outOf)
               : null
             : held[c.tagId] || null;
           // A score an earlier Confirm wrote, which a new suggestion now differs from.
@@ -171,9 +171,9 @@ var QuizResults = (function () {
             !!hold &&
             !!written[key] &&
             Number(written[key].score) === Number(points ? pointsHeld : hold.level) &&
-            (written[key].mod || 0) === (points ? 0 : hold.mod || 0);
+            _modAndOwnTotal(written[key]) === _modAndOwnTotal(hold);
           var now = points ? sug.score : sugg ? sugg.level : null;
-          var newer = now != null && ours && Number(written[key].sugg) !== Number(now);
+          var newer = now != null && ours && _quizSuggMoved(written[key], now, points && sug.outOf);
           return Object.assign({}, c, {
             held: hold,
             suggested: sugg,
@@ -191,7 +191,7 @@ var QuizResults = (function () {
           row: row,
           sug: sug,
           cells: cells,
-          heldPoints: points ? getPointsScore(cid, st.id, aid) : null,
+          heldPoints: pointsCell && { value: pointsHeld, outOf: pointsCell.outOf },
           confirmed: confirmed,
           changedSince: !!confirmed && (!sug.counted || !_sameMarked(confirmed.marked, sug.marked)),
         };
@@ -249,6 +249,7 @@ var QuizResults = (function () {
           prior: s.confirmed ? { attempt_id: s.confirmed.attempt_id, marked: s.confirmed.marked } : null,
           levels: levels,
           points: m.points ? s.sug.score : null,
+          outOf: m.points ? s.sug.outOf : null,
           waiting: waiting,
         };
       });
@@ -284,7 +285,7 @@ var QuizResults = (function () {
         (s.sug.tries.length ? figure : '') +
         (c.newer
           ? '<span class="quiz-sub">' +
-            esc(m.points ? 'Now ' + _pts(s.sug.score) + ' points' : 'Now ' + _word(c.suggested)) +
+            esc('Now ' + (m.points ? formatPointsOutOf(s.sug.score, s.sug.outOf) + ' points' : _word(c.suggested))) +
             '</span>'
           : '') +
         '</span>'
@@ -442,7 +443,7 @@ var QuizResults = (function () {
               (s.locked
                 ? ''
                 : s.heldPoints != null
-                  ? '<b>' + esc(_pts(s.heldPoints)) + '</b> / ' + esc(_pts(tot.possible))
+                  ? '<b>' + esc(_pts(s.heldPoints.value)) + '</b> / ' + esc(_pts(s.heldPoints.outOf || tot.possible))
                   : tot.state === 'level'
                     ? '<span class="quiz-total is-suggested">' +
                       esc(_pts(tot.earned)) +

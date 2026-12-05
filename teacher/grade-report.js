@@ -172,7 +172,7 @@ window.GradeReport = (function () {
       } else if (cv.kind === 'complete') {
         row.score = cv.mark === 'complete' ? 'Complete' : 'Incomplete';
       } else if (cv.kind === 'points') {
-        var max = Number(a.maxPoints) || 100;
+        var max = cv.outOf || Number(a.maxPoints) || 100;
         row.score = formatPoints(cv.value);
         row.outOf = formatPoints(max);
         row.percent = formatPointsPercent(cv.value, max);

@@ -1939,7 +1939,8 @@ window.MGrade = (function () {
     // The points control: − 17.5 / 24 +, and the percent under it.
     // html-safe: names go through MC.esc; ids and numbers are ours
     function _pointsHtml(cid, st, assessment, unit, tagLines, tid) {
-      var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + assessment.maxPoints + '"';
+      var max = pointsPossibleFor(cid, st.id, assessment) || assessment.maxPoints;
+      var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + max + '"';
       var rawScore = getPointsScore(cid, st.id, assessment.id);
       return (
         '<div class="m-score-group m-pts-group" data-sid="' +
@@ -1956,7 +1957,7 @@ window.MGrade = (function () {
         '<input class="m-pts-input" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="\u2014" aria-label="Points for ' +
         MC.esc(unit && unit.view ? unit.view.label : displayNameWithLast(st)) +
         ', out of ' +
-        assessment.maxPoints +
+        max +
         '" id="m-pts-' +
         st.id +
         '-' +
@@ -1966,7 +1967,7 @@ window.MGrade = (function () {
         ' value="' +
         (rawScore != null ? formatPoints(rawScore) : '') +
         '"><span class="m-pts-of">/ ' +
-        assessment.maxPoints +
+        max +
         '</span><button type="button" class="m-pts-step" data-action="m-grade-points-inc"' +
         ids +
         ' aria-label="Plus 1">+</button></div>' +
@@ -1975,7 +1976,7 @@ window.MGrade = (function () {
         '-' +
         assessment.id +
         '">' +
-        pointsPctHtml(rawScore, assessment.maxPoints, 0) +
+        pointsPctHtml(rawScore, max, 0) +
         '</span>' +
         _factoredHtml(assessment, rawScore, 'm-pts-fac-' + st.id + '-' + assessment.id) +
         '</div></div>'

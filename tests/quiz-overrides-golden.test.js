@@ -1,15 +1,18 @@
 /**
  * The quiz overrides' grade math (G2 of docs/plans/quiz-board-build-plan.md;
- * migration 2026120501; shared/calc.js quizSuggestions): one golden case per
- * new rule, each worked out by hand on one ten-point quiz.
+ * migrations 2026120501 and 2026120502; shared/calc.js quizSuggestions):
+ * one golden case per new rule, each worked out by hand on one ten-point quiz.
  *
  * The order for one answer, first that applies: Dropped for everyone or
  * Doesn't Count for this student (out); Change Points or Count As Right;
  * Give Everyone Full Points; on Text the points given by hand, then Points
  * for This Answer; on other kinds Points for This Answer, then the key and
  * its accepted answers. A competency still needs three questions that count.
- * Points scoring's score is scaled back to the whole quiz when a question is
- * out; Complete/Incomplete is Complete with no blank answer. An Excused
+ * Points scoring's score is the points earned, out of the student's own
+ * total when a question is out for them (8 / 9 on a ten-point quiz; Colin,
+ * Dec 5, docs/decisions/2026-12-05-quiz-grading-math.md), never scaled back
+ * to ten. Points given by hand or by an override never go above what the
+ * question is worth now. Complete/Incomplete is Complete with no blank answer. An Excused
  * student who sent the quiz is in neither of the results screen's counts.
  *
  * Every number here is a suggestion: nothing is written (rule 1 of the plan).
@@ -83,6 +86,7 @@ describe('quiz overrides: the golden cases', () => {
     const out = run(quiz(), [sent(ALL_RIGHT())], POINTS);
     expect(out.total).toEqual({ earned: 10, possible: 10, state: 'level', level: 4 });
     expect(out.score).toBe(10);
+    expect(out.outOf).toBe(null);
     expect(out.complete).toBe(null);
   });
 
@@ -95,12 +99,12 @@ describe('quiz overrides: the golden cases', () => {
     expect(out.marked.possible).toBe(9);
     // T1 keeps two questions: too few for a level.
     expect(comp(out, T1)).toMatchObject({ questions: 2, state: 'too_few', level: 0 });
-    // Points: 9 of 9 is the whole quiz's 10.
-    expect(run(qs, [sent(ALL_RIGHT())], POINTS).score).toBe(10);
-    // Wrong on c2 too: 8 of 9 scales to 8.889 of 10 (88.9%, Extending).
+    // Points: 9 out of 9, the student's own total (everyone's, here), never scaled to 10.
+    expect(run(qs, [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 9, outOf: 9 });
+    // Wrong on c2 too: 8 / 9 (88.9%, Extending), not 8.889 / 10.
     const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], POINTS);
     expect(wrong.total).toMatchObject({ earned: 8, possible: 9, level: 4 });
-    expect(wrong.score).toBe(8.88888888889);
+    expect(wrong).toMatchObject({ score: 8, outOf: 9 });
   });
 
   it('Doesn’t Count for one student: out of that student’s earned and possible only', () => {
@@ -108,9 +112,10 @@ describe('quiz overrides: the golden cases', () => {
     const out = run(quiz(), [sent(answers, [rv('n1', 'out')])], POINTS);
     expect(out.marked.questions.n1).toEqual({ earned: 0, result: 'out' });
     expect(out.total).toMatchObject({ earned: 8, possible: 8, state: 'level', level: 4 });
-    expect(out.score).toBe(10);
-    // Without it, the same answers are 8 of 10.
-    expect(run(quiz(), [sent(answers)], POINTS).score).toBe(8);
+    // 8 / 8: that student's own total, unlike the rest of the class's 10.
+    expect(out).toMatchObject({ score: 8, outOf: 8 });
+    // Without it, the same answers are 8 of 10, the piece's total.
+    expect(run(quiz(), [sent(answers)], POINTS)).toMatchObject({ score: 8, outOf: null });
     // T2 keeps t1 and f1: too few.
     expect(comp(run(quiz(), [sent(answers, [rv('n1', 'out')])]), T2)).toMatchObject({ questions: 2, state: 'too_few' });
   });
@@ -208,7 +213,43 @@ describe('quiz overrides: the golden cases', () => {
       [7, 8],
     ]);
     expect(out.counted.try).toBe(2);
-    expect(out.score).toBe(8.75);
+    // 7 / 8 (87.5%) is written as it is: 7 out of the student's own 8.
+    expect(out).toMatchObject({ score: 7, outOf: 8 });
+  });
+
+  it("a student's own total reads the same level as the percent; nothing out is the piece's total", () => {
+    // Doesn't Count on c1 and c2, wrong on c3: 7 / 8. Scaled to the piece it would be the same 87.5%, so a
+    // proficiency class sees no difference.
+    const answers = swap(ALL_RIGHT(), 'c3', ['c3-b']);
+    const out = run(quiz(), [sent(answers, [rv('c1', 'out'), rv('c2', 'out')])], POINTS);
+    expect(out).toMatchObject({ score: 7, outOf: 8 });
+    expect(out.total.level).toBe(pointsToProf(7, 8));
+    expect(out.total.level).toBe(pointsToProf(8.75, 10));
+    // Wrong on c3 with nothing out: 9 / 10, the piece's total (outOf null).
+    expect(run(quiz(), [sent(answers)], POINTS)).toMatchObject({ score: 9, outOf: null });
+    // A piece whose total differs from the quiz's (the form keeps them equal): the student's own is what was
+    // taken off the piece's, 20 - 2 = 18.
+    const wide = run(quiz(), [sent(answers, [rv('c1', 'out'), rv('c2', 'out')])], { ...POINTS, maxPoints: 20 });
+    expect(wide).toMatchObject({ score: 7, outOf: 18 });
+  });
+
+  it('points are capped at what the question is worth now, when its points were lowered after marking', () => {
+    // t1 and m1 lowered to 1 point each after the teacher marked them: the quiz is now 8 points.
+    const qs = quiz().map(q => (q.id === 't1' || q.id === 'm1' ? { ...q, points: 1 } : q));
+    // A Text answer given 2 by hand earns 1.
+    const text = run(qs, [sent(swap(ALL_RIGHT(), 't1', 'Light.', 2))]);
+    expect(text.marked.questions.t1).toEqual({ earned: 1, result: 'right' });
+    // Points for This Answer of 2, on a Text answer with none given and on m1: 1 each.
+    const waiting = swap(ALL_RIGHT(), 't1', 'Light.', null);
+    const group = run(qs, [sent(waiting, [rv('t1', 'answer', 2), rv('m1', 'answer', 2)])]);
+    expect(group.marked.questions.t1).toEqual({ earned: 1, result: 'right' });
+    expect(group.marked.questions.m1).toEqual({ earned: 1, result: 'right' });
+    // Change Points of 2 on m1: 1.
+    const changed = run(qs, [sent(ALL_RIGHT(), [rv('m1', 'changed', 2)])], POINTS);
+    expect(changed.marked.questions.m1).toEqual({ earned: 1, result: 'right' });
+    // Never more than the whole: 8 of 8, written as 8 with the piece's total (nothing is out).
+    expect(changed.total).toMatchObject({ earned: 8, possible: 8 });
+    expect(changed).toMatchObject({ score: 8, outOf: null });
   });
 
   it('every question out for a student: no suggestion and nothing to write', () => {
