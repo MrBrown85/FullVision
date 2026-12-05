@@ -18394,7 +18394,9 @@ begin
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', (select v.note from quiz_review v
                                                           where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                                                            and not v.note_only_me))
+                                                            and not v.note_only_me
+                                                            -- 2026120503: where grades wait for Return, a note waits too.
+                                                            and (v.updated_at <= _at or not public._grade_return_holds(p_enrollment_id))))
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
