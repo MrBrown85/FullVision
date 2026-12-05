@@ -123,7 +123,9 @@ describe('the routes', () => {
       result: ['ok', 'returned', 'shows', 'total', 'questions'],
       total: ['earned', 'possible'],
       right: ['your_answer', 'result'],
+      note: ['note'],
       answers: ['answer', 'why'],
+      accepted: ['accepted'],
     });
   });
 
@@ -559,16 +561,41 @@ describe('quiz-list', () => {
 describe('quiz-result', () => {
   const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
   const Q4 = '94949494-0000-4000-8000-000000000004';
-  /* A returned view, as the contract says the database sends it with shows answers and Add a Total. */
+  /* A returned view, as the contract says the database sends it with shows answers and Add a Total. Since
+     2026120501 each question carries note (a For the Student comment, or null) and, with the answers, accepted. */
   const VIEW = {
     ok: true,
     returned: true,
     shows: 'answers',
     total: { earned: 4.5, possible: 9 },
     questions: [
-      { ...QUIZ.questions[0], your_answer: [C2], result: 'wrong', answer: [C1], why: 'Because ' + KEY_MARK },
-      { ...QUIZ.questions[1], your_answer: 3, result: 'wrong', answer: 31415.9265, why: null },
-      { ...QUIZ.questions[2], your_answer: 'Plants need light.', result: 'partly', answer: null, why: KEY_MARK },
+      {
+        ...QUIZ.questions[0],
+        your_answer: [C2],
+        result: 'wrong',
+        note: 'Look at the second paragraph again.',
+        answer: [C1],
+        why: 'Because ' + KEY_MARK,
+        accepted: null,
+      },
+      {
+        ...QUIZ.questions[1],
+        your_answer: 3,
+        result: 'wrong',
+        note: null,
+        answer: 31415.9265,
+        why: null,
+        accepted: [31415.93, 31416],
+      },
+      {
+        ...QUIZ.questions[2],
+        your_answer: 'Plants need light.',
+        result: 'partly',
+        note: null,
+        answer: null,
+        why: KEY_MARK,
+        accepted: null,
+      },
       {
         id: Q4,
         number: 4,
@@ -578,16 +605,18 @@ describe('quiz-result', () => {
         multiple: false,
         choices: null,
         your_answer: null,
-        result: null,
+        result: 'out',
+        note: 'This one does not count for you.',
         answer: true,
         why: null,
+        accepted: [false],
       },
     ],
   };
   const right = v => ({
     ...v,
     shows: 'right',
-    questions: v.questions.map(({ answer: _a, why: _w, ...q }) => q),
+    questions: v.questions.map(({ answer: _a, why: _w, accepted: _x, ...q }) => q),
   });
 
   it('asks student_submit.quiz_result with the session, the enrolment, the piece and the hashed address', async () => {
@@ -608,7 +637,14 @@ describe('quiz-result', () => {
     const r = (await setup(() => VIEW).send(ASK)).body;
     expect(Object.keys(r)).toEqual(SENT.result);
     expect(Object.keys(r.total)).toEqual(SENT.total);
-    for (const q of r.questions) expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.right, ...SENT.answers]);
+    for (const q of r.questions)
+      expect(Object.keys(q)).toEqual([
+        ...SENT.question,
+        ...SENT.right,
+        ...SENT.note,
+        ...SENT.answers,
+        ...SENT.accepted,
+      ]);
     for (const c of r.questions[0].choices) expect(Object.keys(c)).toEqual(SENT.choice);
   });
 
@@ -625,11 +661,19 @@ describe('quiz-result', () => {
     }
   });
 
-  it('shows right: each question with your_answer and result, never the key’s answer or why', async () => {
+  it('shows right: each question with your_answer, result and note, never the key’s answer, why or accepted', async () => {
     const r = await setup(() => ({ ...VIEW, shows: 'right' })).send(ASK);
     expect(r.body).toEqual(right(VIEW));
-    for (const q of r.body.questions) expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.right]);
-    expect(JSON.stringify(r.body)).not.toMatch(/ZQX|31415|"answer"|"why"/);
+    for (const q of r.body.questions) expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.right, ...SENT.note]);
+    expect(JSON.stringify(r.body)).not.toMatch(/ZQX|31415|31416|"answer"|"why"|"accepted"/);
+    expect(r.body.questions.map(q => q.note)).toEqual(VIEW.questions.map(q => q.note));
+  });
+
+  it('a result of out (the question does not count for this student) passes; an unknown one does not', async () => {
+    const r = (await setup(() => VIEW).send(ASK)).body;
+    expect(r.questions[3].result).toBe('out');
+    const odd = { ...VIEW, questions: [{ ...VIEW.questions[3], result: 'dropped' }] };
+    expect((await setup(() => odd).send(ASK)).body.questions[0].result).toBeNull();
   });
 
   it('shows grade: no questions at all, even when the database sends them', async () => {
@@ -661,7 +705,12 @@ describe('quiz-result', () => {
         tag_id: TAG,
         position: 3,
         given_points: 2,
-        note: 'ZQX-NOTE',
+        // Since 2026120501 note is a contract key (the For the Student comment) and passes as the database sends it;
+        // the rest of the teacher's review never does: its reason, points, Only Me switch or a copy of a note.
+        reason: 'changed',
+        review_points: 0.0271828,
+        note_only_me: true,
+        review: { note: 'ZQX-NOTE', note_only_me: true },
         earned: 1,
         choices: q.choices && q.choices.map(c => ({ ...c, right: c.id === C1, order: 1 })),
       })),
@@ -670,7 +719,7 @@ describe('quiz-result', () => {
     const r = await setup(() => leaky).send(ASK);
     expect(r.body).toEqual(VIEW);
     expect(JSON.stringify(r.body)).not.toMatch(
-      /0\.0271828|tag_id|position|given_points|NOTE|marked|"earned":1,|7a7a7a7a|e9e9e9e9|"grade"/,
+      /0\.0271828|tag_id|position|given_points|NOTE|marked|"earned":1,|7a7a7a7a|e9e9e9e9|"grade"|reason|only_me|review/,
     );
   });
 
@@ -683,10 +732,20 @@ describe('quiz-result', () => {
           ...VIEW.questions[1],
           your_answer: { nested: true },
           result: 'excellent',
+          note: { html: '<b>' },
           answer: 'the answer in words',
           why: { html: '<b>' },
+          accepted: ['in words', { n: 1 }, Infinity],
         },
-        { ...VIEW.questions[3], your_answer: [Q1, 'x'], result: 7, answer: [C1] },
+        {
+          ...VIEW.questions[3],
+          your_answer: [Q1, 'x'],
+          result: 7,
+          note: 'x'.repeat(1001),
+          answer: [C1],
+          accepted: [[C1], [C2, 'x'], true, 2.5],
+        },
+        { ...VIEW.questions[0], note: '', accepted: Array.from({ length: 51 }, () => [C1]) },
       ],
     };
     const r = (await setup(() => odd).send(ASK)).body;
@@ -696,8 +755,17 @@ describe('quiz-result', () => {
       shows: 'answers',
       total: { earned: null, possible: null },
       questions: [
-        { ...QUIZ.questions[1], your_answer: null, result: null, answer: null, why: null },
-        { ...VIEW.questions[3], your_answer: null, result: null, answer: [C1], why: null },
+        { ...QUIZ.questions[1], your_answer: null, result: null, note: null, answer: null, why: null, accepted: null },
+        {
+          ...VIEW.questions[3],
+          your_answer: null,
+          result: null,
+          note: null,
+          answer: [C1],
+          why: null,
+          accepted: [[C1], true, 2.5],
+        },
+        { ...VIEW.questions[0], note: null, accepted: null },
       ],
     });
   });

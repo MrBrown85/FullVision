@@ -1100,6 +1100,8 @@ table public.quiz_key (rls on)
   answer jsonb
   tolerance numeric
   why text
+  accepted jsonb
+  constraint quiz_key_accepted_check CHECK (((jsonb_typeof(accepted) = 'array'::text) AND ((jsonb_array_length(accepted) >= 1) AND (jsonb_array_length(accepted) <= 50))))
   constraint quiz_key_answer_check CHECK (((answer IS NULL) OR (jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text]))))
   constraint quiz_key_pkey PRIMARY KEY (question_id)
   constraint quiz_key_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.quiz_question(id) ON DELETE CASCADE
@@ -1119,9 +1121,11 @@ table public.quiz_question (rls on)
   archived_at timestamp with time zone
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  for_everyone text
   constraint quiz_question_archived_check CHECK (((archived_at IS NULL) = ("position" IS NOT NULL)))
   constraint quiz_question_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
   constraint quiz_question_choices_check CHECK ((((kind = 'choice'::text) = (choices IS NOT NULL)) AND ((choices IS NULL) OR ((jsonb_typeof(choices) = 'array'::text) AND ((jsonb_array_length(choices) >= 2) AND (jsonb_array_length(choices) <= 20))))))
+  constraint quiz_question_for_everyone_check CHECK ((for_everyone = ANY (ARRAY['full_points'::text, 'dropped'::text])))
   constraint quiz_question_id_assessment_key UNIQUE (id, assessment_id)
   constraint quiz_question_kind_check CHECK ((kind = ANY (ARRAY['choice'::text, 'true_false'::text, 'number'::text, 'text'::text])))
   constraint quiz_question_multiple_check CHECK (((NOT multiple) OR (kind = 'choice'::text)))
@@ -1134,6 +1138,26 @@ table public.quiz_question (rls on)
   CREATE UNIQUE INDEX quiz_question_pkey ON public.quiz_question USING btree (id)
   CREATE UNIQUE INDEX quiz_question_position_key ON public.quiz_question USING btree (assessment_id, "position")
   CREATE INDEX quiz_question_tag_idx ON public.quiz_question USING btree (assessment_id, tag_id) WHERE (tag_id IS NOT NULL)
+table public.quiz_review (rls on)
+  attempt_id uuid not null
+  question_id uuid not null
+  assessment_id uuid not null
+  reason text
+  points numeric
+  note text
+  note_only_me boolean not null default false
+  updated_at timestamp with time zone not null default now()
+  constraint quiz_review_attempt_fkey FOREIGN KEY (attempt_id, assessment_id) REFERENCES public.quiz_attempt(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_review_note_check CHECK (((char_length(note) >= 1) AND (char_length(note) <= 1000)))
+  constraint quiz_review_only_me_check CHECK (((note IS NOT NULL) OR (NOT note_only_me)))
+  constraint quiz_review_pkey PRIMARY KEY (attempt_id, question_id)
+  constraint quiz_review_points_check CHECK (((points >= (0)::numeric) AND (points <= (100)::numeric)))
+  constraint quiz_review_points_reason_check CHECK (((points IS NOT NULL) = COALESCE((reason = ANY (ARRAY['changed'::text, 'answer'::text])), false)))
+  constraint quiz_review_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_review_reason_check CHECK ((reason = ANY (ARRAY['changed'::text, 'answer'::text, 'right'::text, 'out'::text])))
+  constraint quiz_review_said_check CHECK (((reason IS NOT NULL) OR (note IS NOT NULL)))
+  CREATE UNIQUE INDEX quiz_review_pkey ON public.quiz_review USING btree (attempt_id, question_id)
+  CREATE INDEX quiz_review_question_idx ON public.quiz_review USING btree (question_id)
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb
@@ -2389,6 +2413,7 @@ function public.mark_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_points
 function public.mark_student_cards_printed(p_card_ids uuid[], p_idempotency_key uuid) returns jsonb security definer
 function public.move_rubric_scores(p_assessment_id uuid, p_rubric_id uuid, p_criterion_map jsonb, p_check_map jsonb, p_idempotency_key uuid) returns jsonb
 function public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) returns boolean security definer
+function public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) returns void
 procedure public.photo_lifecycle_nightly()
 function public.photo_removal_call() returns bigint
@@ -2412,6 +2437,7 @@ function public.restore_teacher() returns void
 function public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) returns jsonb security definer
 function public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) returns jsonb security definer
+function public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric, p_idempotency_key uuid) returns jsonb security definer
 function public.rls_auto_enable() returns event_trigger security definer
 function public.rotate_submission_page(p_file_id uuid, p_rotation integer, p_idempotency_key uuid) returns jsonb security definer
 function public.save_assessment_tags(p_id uuid, p_tag_ids uuid[]) returns void
@@ -2438,6 +2464,8 @@ function public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotenc
 function public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) returns jsonb
+function public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) returns jsonb security definer
+function public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) returns jsonb security definer
 function public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) returns boolean
 function public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) returns boolean
