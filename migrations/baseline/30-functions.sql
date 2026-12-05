@@ -566,7 +566,7 @@ AS $function$
         select x.position, x.archived_at, x.id,
                to_jsonb(x) - 'assessment_id' || jsonb_build_object(
                    'answered', exists (select 1 from quiz_answer a where a.question_id = x.id),
-                   'key', jsonb_build_object('answer', k.answer, 'tolerance', k.tolerance, 'why', k.why)) as j
+                   'key', jsonb_build_object('answer', k.answer, 'tolerance', k.tolerance, 'why', k.why, 'accepted', k.accepted)) as j
           from quiz_question x left join quiz_key k on k.question_id = x.id
          where x.assessment_id = p_assessment_id)
     select jsonb_build_object(
@@ -5092,9 +5092,11 @@ begin
                                          when not exists (select 1 from quiz_question q where q.id = k::uuid and q.assessment_id = p_assessment_id) then true
                                          when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
-                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting') then true
+                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out') then true
+                                         -- 2026120501: out, a question that does not count for this student, earns 0.
+                                         when v->>'result' = 'out' then (v->>'earned')::numeric <> 0
                                          else (v->>'earned')::numeric not between 0 and 100 end) then
-                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting).';
+                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0).';
             end if;
             exit when _bad is not null;
         end loop;
@@ -10226,7 +10228,13 @@ begin
                                   'answers', coalesce((
                                       select jsonb_agg(jsonb_build_object('question_id', a.question_id, 'answer', a.answer, 'saved_at', a.saved_at,
                                                                           'given_points', a.given_points, 'note', a.note) order by a.question_id)
-                                        from quiz_answer a where a.attempt_id = t.id), '[]'::jsonb))
+                                        from quiz_answer a where a.attempt_id = t.id), '[]'::jsonb),
+                                  -- 2026120501: the teacher's word on each answer (quiz_review).
+                                  'reviews', coalesce((
+                                      select jsonb_agg(jsonb_build_object('question_id', v.question_id, 'reason', v.reason, 'points', v.points,
+                                                                          'note', v.note, 'note_only_me', v.note_only_me,
+                                                                          'updated_at', v.updated_at) order by v.question_id)
+                                        from quiz_review v where v.attempt_id = t.id), '[]'::jsonb))
                               order by t.try)
                          from quiz_attempt t
                         where t.assessment_id = x.id and t.enrollment_id = e.id and t.sent_at is not null), '[]'::jsonb))
@@ -10658,6 +10666,61 @@ begin
     on conflict (course_id) do update set last_opened_at = greatest(course_opened.last_opened_at, excluded.last_opened_at);
     perform fv_idem_store(p_idempotency_key, 'note_course_opened', jsonb_build_object('noted', true));
     return true;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean DEFAULT false, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _t      record;
+    _r      quiz_review%rowtype;
+    -- White space at either end trimmed (ASCII's, the same under every collation), as mark_quiz_answer trims a note.
+    _note   text := nullif(regexp_replace(p_note collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'), '');
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'note_quiz_answer');
+    if _cached is not null then
+        return _cached;
+    end if;
+    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+     where t.id = p_attempt_id and e.withdrawn_at is null;
+    if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    perform 1 from assessment where id = _t.assessment_id for key share;
+    perform 1 from quiz where assessment_id = _t.assessment_id for key share;
+    perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    if _t.sent_at is null then
+        raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
+    end if;
+    if p_only_me is null then
+        raise exception 'bad_note' using errcode = '22023', detail = 'Only Me is true or false.';
+    end if;
+    if char_length(_note) > 1000 then
+        raise exception 'bad_note' using errcode = '22023', detail = 'A note is 1000 characters at most.';
+    end if;
+    if _note is null then
+        -- No note: the row goes unless it holds a reason, which stays.
+        delete from quiz_review where attempt_id = p_attempt_id and question_id = p_question_id and reason is null;
+        update quiz_review set note = null, note_only_me = false, updated_at = now()
+         where attempt_id = p_attempt_id and question_id = p_question_id
+        returning * into _r;
+    else
+        insert into quiz_review (attempt_id, question_id, assessment_id, note, note_only_me)
+        values (p_attempt_id, p_question_id, _t.assessment_id, _note, p_only_me)
+        on conflict (attempt_id, question_id) do update set note = excluded.note, note_only_me = excluded.note_only_me, updated_at = now()
+        returning * into _r;
+    end if;
+    _out := jsonb_build_object('review', case when _r.attempt_id is null then null else jsonb_build_object(
+                'attempt_id', _r.attempt_id, 'question_id', _r.question_id, 'reason', _r.reason, 'points', _r.points,
+                'note', _r.note, 'note_only_me', _r.note_only_me, 'updated_at', _r.updated_at) end);
+    perform fv_idem_store(p_idempotency_key, 'note_quiz_answer', _out);
+    return _out;
 end;
 $function$;
 
@@ -11551,6 +11614,65 @@ begin
     _cached := _r || jsonb_build_object('marks_given', _pages, 'marks_enrollment_ids', to_jsonb(_who));
     perform fv_idem_store(p_idempotency_key, 'return_work', _cached);
     return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric DEFAULT NULL::numeric, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _t      record;
+    _q      record;
+    _r      quiz_review%rowtype;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'review_quiz_answer');
+    if _cached is not null then
+        return _cached;
+    end if;
+    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+     where t.id = p_attempt_id and e.withdrawn_at is null;
+    if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The quiz writers' order: the piece, then the quiz, then rows.
+    perform 1 from assessment where id = _t.assessment_id for key share;
+    perform 1 from quiz where assessment_id = _t.assessment_id for key share;
+    select x.points into _q from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    if _t.sent_at is null then
+        raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
+    end if;
+    if p_reason is not null and p_reason not in ('changed', 'answer', 'right', 'out') then
+        raise exception 'bad_reason' using errcode = '22023', detail = 'The reason is changed, answer, right or out, or none for Back to the Key.';
+    end if;
+    if p_reason in ('changed', 'answer') then
+        if p_points is null or p_points < 0 or p_points > _q.points then
+            raise exception 'bad_points' using errcode = '22023', detail = format('Points are 0 to %s on this question.', _q.points);
+        end if;
+    elsif p_points is not null then
+        raise exception 'bad_points' using errcode = '22023', detail = 'Points go only with changed or answer.';
+    end if;
+    if p_reason is null then
+        -- Back to the Key: the row goes unless it holds a note, which stays.
+        delete from quiz_review where attempt_id = p_attempt_id and question_id = p_question_id and note is null;
+        update quiz_review set reason = null, points = null, updated_at = now()
+         where attempt_id = p_attempt_id and question_id = p_question_id
+        returning * into _r;
+    else
+        insert into quiz_review (attempt_id, question_id, assessment_id, reason, points)
+        values (p_attempt_id, p_question_id, _t.assessment_id, p_reason, p_points)
+        on conflict (attempt_id, question_id) do update set reason = excluded.reason, points = excluded.points, updated_at = now()
+        returning * into _r;
+    end if;
+    _out := jsonb_build_object('review', case when _r.attempt_id is null then null else jsonb_build_object(
+                'attempt_id', _r.attempt_id, 'question_id', _r.question_id, 'reason', _r.reason, 'points', _r.points,
+                'note', _r.note, 'note_only_me', _r.note_only_me, 'updated_at', _r.updated_at) end);
+    perform fv_idem_store(p_idempotency_key, 'review_quiz_answer', _out);
+    return _out;
 end;
 $function$;
 
@@ -13039,6 +13161,106 @@ begin
     _cached := jsonb_build_object('id', p_id, 'is_on', coalesce(p_is_on, false));
     perform fv_idem_store(p_idempotency_key, 'set_questionnaire_on', _cached);
     return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _q      record;
+    _have   jsonb;
+    _ans    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_accepted');
+    select x.assessment_id, x.kind, x.multiple, x.choices into _q from quiz_question x where x.id = p_question_id;
+    if not found or not fv_owns_assessment(_q.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The stored reply holds no answer: the same key again answers the list as it is now (the key is never copied
+    -- into fv_idempotency, as save_quiz keeps it).
+    if _cached is not null then
+        return jsonb_build_object('question_id', p_question_id,
+                                  'accepted', (select k.accepted from quiz_key k where k.question_id = p_question_id));
+    end if;
+    perform 1 from assessment where id = _q.assessment_id for key share;
+    perform 1 from quiz where assessment_id = _q.assessment_id for key share;
+    select k.accepted into _have from quiz_key k where k.question_id = p_question_id for update;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    if _q.kind = 'text' then
+        raise exception 'not_offered' using errcode = '22023', detail = 'A text answer is given points by hand.';
+    end if;
+    if p_accept is null then
+        raise exception 'bad_answer' using errcode = '22023', detail = 'Accept is true (Count As Right) or false (Stop Counting).';
+    end if;
+    -- The answer in its own format, as the key keeps one.
+    if _q.kind = 'choice' then
+        if jsonb_typeof(p_answer) is distinct from 'array' or jsonb_array_length(p_answer) = 0
+           or (not _q.multiple and jsonb_array_length(p_answer) <> 1)
+           or exists (select 1 from jsonb_array_elements(p_answer) r
+                       where jsonb_typeof(r) <> 'string' or not exists (select 1 from jsonb_array_elements(_q.choices) c where c->>'id' = r #>> '{}'))
+           or (select count(distinct r) from jsonb_array_elements(p_answer) r) <> jsonb_array_length(p_answer) then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'A choice answer is its choices'' ids (one, unless the question takes several).';
+        end if;
+        select jsonb_agg(r order by (r #>> '{}') collate "C") into _ans from jsonb_array_elements(p_answer) r;
+    elsif _q.kind = 'true_false' then
+        if jsonb_typeof(p_answer) is distinct from 'boolean' then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'A true or false answer is true or false.';
+        end if;
+        _ans := p_answer;
+    else
+        if jsonb_typeof(p_answer) is distinct from 'number' or abs((p_answer #>> '{}')::numeric) > 1e12 then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'A number answer is a number, -10^12 to 10^12.';
+        end if;
+        _ans := p_answer;
+    end if;
+    if p_accept then
+        if not exists (select 1 from jsonb_array_elements(coalesce(_have, '[]'::jsonb)) e where e = _ans) then
+            if jsonb_array_length(coalesce(_have, '[]'::jsonb)) >= 50 then
+                raise exception 'too_many' using errcode = '22023', detail = 'A question has 50 other right answers at most.';
+            end if;
+            _have := coalesce(_have, '[]'::jsonb) || jsonb_build_array(_ans);
+        end if;
+    else
+        select jsonb_agg(e order by o) into _have from jsonb_array_elements(coalesce(_have, '[]'::jsonb)) with ordinality x(e, o) where e <> _ans;
+    end if;
+    update quiz_key set accepted = _have where question_id = p_question_id;
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_accepted', '{"saved": true}'::jsonb);
+    return jsonb_build_object('question_id', p_question_id, 'accepted', _have);
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _a      uuid;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_question_for_everyone');
+    if _cached is not null then
+        return _cached;
+    end if;
+    select x.assessment_id into _a from quiz_question x where x.id = p_question_id;
+    if not found or not fv_owns_assessment(_a) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The quiz writers' order: a save of the quiz (save_quiz holds its row for update) is waited for.
+    perform 1 from assessment where id = _a for key share;
+    perform 1 from quiz where assessment_id = _a for key share;
+    if p_for_everyone is not null and p_for_everyone not in ('full_points', 'dropped') then
+        raise exception 'bad_value' using errcode = '22023', detail = 'For everyone is full_points or dropped, or none for Back to the Key.';
+    end if;
+    update quiz_question set for_everyone = p_for_everyone where id = p_question_id;
+    _out := jsonb_build_object('question', jsonb_build_object('id', p_question_id, 'for_everyone', p_for_everyone));
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_question_for_everyone', _out);
+    return _out;
 end;
 $function$;
 
@@ -18169,7 +18391,12 @@ begin
                                  'your_answer', (select n.answer from quiz_answer n
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
+                          -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
+                          || jsonb_build_object('note', (select v.note from quiz_review v
+                                                          where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
+                                                            and not v.note_only_me))
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
+                                                                 || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
                           order by q.n)
                  from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)
