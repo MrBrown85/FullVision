@@ -39,6 +39,10 @@
    is on since B4 (Dec 2 2026) and nothing asks for it any more; the name
    stays for the same reason as the others.
 
+   quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
+   Stage 2) is off until C2 turns it on; with it off the Quiz card is drawn
+   as before.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -61,6 +65,7 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
+    quizCreator2: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

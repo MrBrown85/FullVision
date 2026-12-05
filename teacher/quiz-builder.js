@@ -355,8 +355,7 @@ var QuizBuilder = (function () {
     return letter || !hasComps ? 'points' : 'competencies';
   }
   function _scoringOk() {
-    var m = _mode();
-    return m === 'competencies' || m === 'points';
+    return ['competencies', 'points'].indexOf(_mode()) >= 0;
   }
 
   /** @param {any} q */
@@ -433,11 +432,14 @@ var QuizBuilder = (function () {
     return '';
   }
 
-  /* The drawing is teacher/quiz-card-draw.js (QuizCardDraw), made with this module's readers. */
-  var D = QuizCardDraw.make({
+  /* The drawing is teacher/quiz-card-draw.js, or the Quiz Creator's behind quizCreator2 (teacher/quiz-creator-draw.js). */
+  var D = QuizCreatorDraw.make({
     state: function () {
       return S;
     },
+    draw: _draw,
+    newQ: _newQ,
+    shapeFor: _shapeFor,
     kinds: _kinds,
     tags: _tags,
     tagOn: _tagOn,
@@ -776,9 +778,7 @@ var QuizBuilder = (function () {
         var to = action === ACT.up ? i - 1 : i + 1;
         if (i < 0 || to < 0 || to >= S.qs.length) return;
         S.qs.splice(to, 0, S.qs.splice(i, 1)[0]);
-        var at0 = to === 0;
-        var atEnd = to === S.qs.length - 1;
-        var same = action === ACT.up ? !at0 : !atEnd;
+        var same = action === ACT.up ? to !== 0 : to !== S.qs.length - 1;
         return _draw(
           '.quiz-edit[data-k="' +
             k +

@@ -61,6 +61,19 @@ function _qtDemoReply(cid, aid) {
   };
 }
 
+/* Demo Mode: whether a student's try (sent or not) holds an answer to a
+   question, as list_quiz's answered says on the server. */
+/** @param {string} cid @param {string} aid @param {string} qid */
+function quizDemoAnswered(cid, aid, qid) {
+  var one = _qtLoad(cid)[aid] || {};
+  return Object.keys(one).some(function (sid) {
+    var mine = one[sid] || {};
+    return (mine.tries || []).concat(mine.open ? [mine.open] : []).some(function (/** @type {any} */ t) {
+      return (t.answers || []).some((/** @type {any} */ a) => a && a.question_id === qid);
+    });
+  });
+}
+
 /**
  * The sent tries of one quiz as last read: { students: [...] }, or null when
  * not read on this page. Demo Mode answers from its store at once.
