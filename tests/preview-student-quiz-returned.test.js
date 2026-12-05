@@ -241,9 +241,9 @@ describe('Preview as Student, a returned quiz', () => {
     // Jordan's own order: q3, q1, q2.
     expect(text).toContain('Question 1 · Right Hawks are producers. You chose: False');
     expect(text).toContain(
-      'Question 2 · Not Right Which is a producer? You chose: Hawk Right answer: Grass Grass makes its own food.',
+      'Question 2 · Not Right Which is a producer? You chose: Hawk Right Answer: Grass Grass makes its own food.',
     );
-    expect(text).toContain('Question 3 · Not Right Half of 7? You didn’t answer this question. Right answer: 3.5');
+    expect(text).toContain('Question 3 · Not Right Half of 7? You didn’t answer this question. Right Answer: 3.5');
     expect(text).toContain('Your Total 1 of 4');
     // The grade is the page's own.
     expect(screen().querySelector('.sp-quiz-top .sp-fb-big')).toBeTruthy();
@@ -253,7 +253,7 @@ describe('Preview as Student, a returned quiz', () => {
     teacher({ quiz: { shows: 'right' } });
     openFeedback();
     click(seeQuiz());
-    expect(words(screen().querySelector('.sp-quiz'))).not.toMatch(/Right answer|Grass makes its own food/);
+    expect(words(screen().querySelector('.sp-quiz'))).not.toMatch(/Right Answer|Grass makes its own food/);
     PreviewStudent.close();
     teacher({ quiz: { shows: 'grade' } });
     openFeedback();
@@ -454,9 +454,9 @@ describe('rule 4: the key only for a question the marking saw', () => {
     expect(text).toContain('Question 4');
     expect(text).toContain('Added later: 2 plus 2?');
     expect(text).not.toContain('LATER-WHY');
-    expect(text).not.toContain('Right answer: 4');
+    expect(text).not.toContain('Right Answer: 4');
     // The questions it did see still carry theirs.
-    expect(text).toContain('Right answer: Grass');
+    expect(text).toContain('Right Answer: Grass');
   });
 });
 
@@ -557,7 +557,7 @@ describe('the teacher’s comments, as quiz_result sends them', () => {
       return t;
     };
     expect(run('answers')).toContain('Question 3 · Doesn’t Count Half of 7?');
-    expect(run('answers')).toContain('Right answer: Grass Also accepted: Hawk');
+    expect(run('answers')).toContain('Right Answer: Grass Also accepted: Hawk');
     expect(run('right')).not.toContain('Also accepted');
   });
 });
