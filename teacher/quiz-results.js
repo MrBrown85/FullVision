@@ -1271,6 +1271,16 @@ var QuizResults = (function () {
     return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
   }
 
-  return { offered: offered, open: open, close: close, model: model, confirmRows: confirmRows, cardLine: cardLine };
+  /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
+  const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
+  return {
+    offered: offered,
+    open: open,
+    close: close,
+    model: model,
+    confirmRows: confirmRows,
+    cardLine: cardLine,
+    parts: p,
+  };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizResults = QuizResults;
