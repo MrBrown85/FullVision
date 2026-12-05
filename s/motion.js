@@ -61,27 +61,20 @@ window.StudentMotion = (function () {
 
   /** Reduce Motion is on: fade, do not slide. @returns {boolean} */
   function calm() {
-    try {
-      return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {
-      return false;
-    }
+    return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  /** The page can play a move at all: a slide, or with Reduce Motion a fade. @returns {boolean} */
-  function canMove() {
+  /** The page can play a move: a slide, or with Reduce Motion a fade. A finger moves the page (s/motion-swipe.js)
+   * only when `fade` is not given: not with Reduce Motion. @param {boolean} [fade] @returns {boolean} */
+  function motionOK(fade) {
     try {
       if (!window.matchMedia || typeof Element.prototype.animate !== 'function') return false;
+      if (!fade && calm()) return false;
       if (window.matchMedia('print').matches) return false;
       return document.visibilityState !== 'hidden';
     } catch (e) {
       return false;
     }
-  }
-
-  /** A finger may move the page (s/motion-swipe.js): not with Reduce Motion. @returns {boolean} */
-  function motionOK() {
-    return canMove() && !calm();
   }
 
   /** @param {any} s */
@@ -189,7 +182,7 @@ window.StudentMotion = (function () {
     let next = keyOf(S);
     let kind = kindOf(last, next);
     last = next;
-    if (!kind || !root || !canMove()) return null;
+    if (!kind || !root || !motionOK(true)) return null;
     let dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
     if (!dir) return null;
     end();
@@ -315,7 +308,7 @@ window.StudentMotion = (function () {
     );
     let was = sheets;
     sheets = now.map(sheetName);
-    if (!canMove()) return;
+    if (!motionOK(true)) return;
     now.forEach(function (el) {
       if (was.indexOf(sheetName(el)) >= 0 || el.getAnimations().length) return;
       let r = el.getBoundingClientRect();
@@ -328,14 +321,13 @@ window.StudentMotion = (function () {
   function rise(el, dy) {
     let copy = G.ghostOf([el], false, root);
     if (!copy) return;
-    let ms = calm() ? FADE_MS : SHEET_MS;
+    let fade = calm();
+    let ms = fade ? FADE_MS : SHEET_MS;
     let opts = { duration: ms, easing: EASE };
     G.show('50');
     let hide = el.animate(HIDE, opts);
-    let a = copy.animate(
-      calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }],
-      opts,
-    );
+    let from = fade ? { opacity: 0 } : { transform: 'translateY(' + dy + 'px)' };
+    let a = copy.animate([from, fade ? { opacity: 1 } : { transform: 'none' }], opts);
     let back = el.previousElementSibling;
     if (back && getComputedStyle(back).position === 'fixed') back.animate([{ opacity: 0 }, { opacity: 1 }], opts);
     let done = function () {
@@ -381,7 +373,7 @@ window.StudentMotion = (function () {
       share: function (/** @type {any} */ s, /** @type {HTMLElement} */ r) {
         S = s;
         root = r;
-        if (r && canMove()) G.ensureHost();
+        if (r && motionOK(true)) G.ensureHost();
       },
     });
   }

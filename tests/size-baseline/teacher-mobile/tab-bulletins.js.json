@@ -2,7 +2,7 @@
   "lines": 1476,
   "functions": {
     "_cardParts": 58,
-    "_drawFeed": 85,
+    "_drawFeed": 84,
     "_drawSeen": 68,
     "_drawWrite": 114,
     "_onClick": 58,

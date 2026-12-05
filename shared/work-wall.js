@@ -933,10 +933,11 @@ window.WorkWall = (function () {
     return true;
   }
 
-  // Reduce Motion: a card that stays does not slide; it is there at once and fades up.
-  function _calm() {
+  // A card that stays starts where it was (dx, dy away); with Reduce Motion it is in its place and fades up.
+  function _tabFrom(el, dx, dy) {
     var mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    return !!(mq && mq.matches);
+    if (mq && mq.matches) el.style.opacity = dx || dy ? '0.45' : '';
+    else el.style.transform = dx || dy ? 'translate(' + dx + 'px, ' + dy + 'px)' : '';
   }
 
   function _swKey(el) {
@@ -1038,7 +1039,6 @@ window.WorkWall = (function () {
     if (!before) return;
     t.gen = (t.gen || 0) + 1;
     var gen = t.gen;
-    var calm = _calm();
     // Every new place is read before any card is moved.
     var box = grid.getBoundingClientRect();
     var now = cards.map(function (el) {
@@ -1059,20 +1059,14 @@ window.WorkWall = (function () {
         el.classList.add('is-entering');
         return;
       }
-      var dx = a.left - now[n].left;
-      var dy = a.top - now[n].top;
-      if (calm) el.style.opacity = dx || dy ? '0.45' : '';
-      else el.style.transform = dx || dy ? 'translate(' + dx + 'px, ' + dy + 'px)' : '';
+      _tabFrom(el, a.left - now[n].left, a.top - now[n].top);
     });
     // One layout read, so the old places take before the change.
     void grid.offsetHeight;
     cards.concat(leaving).forEach(function (el) {
       el.classList.remove('is-placing', 'is-entering');
       el.classList.add('is-sliding');
-      if (!el.classList.contains('is-leaving')) {
-        el.style.transform = '';
-        if (calm) el.style.opacity = '';
-      }
+      if (!el.classList.contains('is-leaving')) el.style.transform = el.style.opacity = '';
     });
     leaving.forEach(function (el) {
       el.classList.add('is-gone');

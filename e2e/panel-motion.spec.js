@@ -494,14 +494,51 @@ test.describe('every slider', () => {
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('both panels change at once', async ({ page }) => {
+  /* Reduce Motion fades instead of switching motion off (docs/design.md "Motion"): the panel keeps its place and
+     its width the whole time, and its opacity runs; the page takes or gives up the room when the fade is over. */
+  async function fadeFrames(page, action, id) {
+    const frames = page.evaluate(
+      ([action, id]) =>
+        new Promise(resolve => {
+          const out = [];
+          const start = performance.now();
+          const tick = () => {
+            const el = document.getElementById(id);
+            const r = el && el.getBoundingClientRect();
+            out.push({
+              opacity: el ? Number(getComputedStyle(el).opacity) : null,
+              width: r ? r.width : 0,
+              left: r ? r.left : 0,
+            });
+            if (performance.now() - start < 700) requestAnimationFrame(tick);
+            else resolve(out);
+          };
+          requestAnimationFrame(tick);
+        }),
+      [action, id],
+    );
+    await page.click(`[data-action="${action}"]`);
+    return frames;
+  }
+  // Never wider or narrower than at its widest, and never off its place, while its opacity is part-way.
+  const heldWhileFading = frames => {
+    const part = frames.filter(f => f.opacity !== null && f.opacity > 0.02 && f.opacity < 0.98);
+    expect(part.length).toBeGreaterThan(0);
+    const widest = Math.max(...frames.map(f => f.width));
+    for (const f of part) {
+      expect(f.width).toBeCloseTo(widest, 0);
+      expect(f.left).toBeCloseTo(part[0].left, 0);
+    }
+  };
+
+  test('both panels fade in place and then the page takes the room', async ({ page }) => {
     await openDemo(page);
     const full = await sidebarWidth(page);
-    await page.click('[data-action="toggleSidebar"]');
+    heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
     expect(await sidebarWidth(page)).toBe(0);
-    await page.click('[data-action="toggleSidebar"]');
+    heldWhileFading(await fadeFrames(page, 'toggleSidebar', 'sidebar-mount'));
     expect(await sidebarWidth(page)).toBe(full);
-    await page.click('[data-action="toggleHelp"]');
+    heldWhileFading(await fadeFrames(page, 'toggleHelp', 'help-panel'));
     expect(await helpWidth(page)).toBe(400);
     await page.click('[data-action="toggleHelp"]');
     await expect(page.locator('#help-panel')).toHaveCount(0);

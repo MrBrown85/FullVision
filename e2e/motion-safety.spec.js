@@ -262,7 +262,38 @@ for (const [name, surface] of Object.entries(surfaces)) {
   });
 }
 
-test('with Reduce Motion the net does nothing', async ({ page }) => {
+/* Reduce Motion fades what would slide (docs/design.md "Motion"), and a fade from opacity 0 can hide a screen as a
+   slide can, so the net watches it like any other animation: it counts the toast's fade and finishes none while the
+   clock runs, and with the clock stalled the toast is in place all the same. */
+for (const stalled of [false, true]) {
+  test(`with Reduce Motion the net still watches the fade (clock ${stalled ? 'stalled' : 'running'})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    if (stalled) await stall(page);
+    await page.evaluate(() =>
+      showUndoToast(
+        'Moved a thing.',
+        () => {},
+        () => {},
+        60000,
+      ),
+    );
+    await expect(page.locator('#undo-toast')).toBeVisible();
+    await page.waitForTimeout(1500);
+    const [watched, finished] = await page.evaluate(() => [window.MotionSafety.watched, window.MotionSafety.finished]);
+    expect(watched).toBeGreaterThan(0);
+    if (stalled) {
+      expect(finished).toBeGreaterThan(0);
+      expect(await inPlace(page, '#undo-toast')).toBe(true);
+    } else expect(finished).toBe(0);
+  });
+}
+
+test('with Reduce Motion the net watches nothing it need not', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
@@ -280,5 +311,6 @@ test('with Reduce Motion the net does nothing', async ({ page }) => {
   );
   await expect(page.locator('#undo-toast')).toBeVisible();
   await page.waitForTimeout(500);
-  expect(await page.evaluate(() => [window.MotionSafety.watched, window.MotionSafety.finished])).toEqual([0, 0]);
+  // The toast's fade is watched; nothing was cut short.
+  expect(await page.evaluate(() => window.MotionSafety.finished)).toBe(0);
 });
