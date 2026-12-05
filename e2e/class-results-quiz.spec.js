@@ -49,6 +49,22 @@ for (const font of FONTS) {
   });
 }
 
+test('with the quizCard switch on, a row opens the card on that question', async ({ page }) => {
+  await openPanel(page, AID);
+  await page.evaluate(() => localStorage.setItem('fv-build-quizCard', '1'));
+  await page.locator('.crq-row').nth(1).click();
+  await expect(page).toHaveURL(/\/assignments/);
+  await expect(page.locator('#ac-' + AID + ' [data-qq="view"][data-view="question"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('#ac-' + AID + ' .quiz-grade-row[aria-current="true"]')).toBeFocused();
+  await expect(page.locator('#ac-' + AID + ' [data-qq="question"][data-n="1"]')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
 test('a piece that is not a quiz has no Results by Question', async ({ page }) => {
   await openPanel(page, 'sci8a4');
   await expect(page.locator('.cr-sh').first()).toBeVisible();
