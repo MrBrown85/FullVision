@@ -185,6 +185,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
 - `shared/data-scoring.js` (points-mode helpers, assignment statuses (excused, not submitted) and group grading)
+- `shared/score-own-total.js` (a points score's own total, `score.out_of`: a student's score out of their own smaller total when a quiz question does not count for them; the data layer's and the grader's helpers for it)
 - `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
@@ -261,6 +262,7 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
 - `shared/data-quizzes.js`: a quiz's questions, settings and answer key for the teacher (`list_quiz`, `save_quiz`;
   Demo Mode keeps the key apart from the questions), on since Q6 (the `quizzes` build switch;
   an old `fv-build-quizzes` key changes nothing).
+  The sent tries are `shared/data-quiz-tries.js`; the teacher's overrides on one answer or one question (Change Points, Doesn't Count, a note's switch, Full Points, Drop This Question, Count As Right; migration 2026120501) are `shared/data-quiz-overrides.js`.
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
   With the `quizCreator2` build switch (on since C2; a device can turn it off, which draws the card as before) the card is the Quiz Creator (`docs/plans/quiz-board-build-plan.md`, slices C1 and C2): `teacher/quiz-creator.js` (a key change on Done, its Undo and how many scores it moves, Copy, Move, Remove), `teacher/quiz-creator-keys.js` (its clicks, menus and Escape), `teacher/quiz-creator-edit.js` (the open question and Preview as a Student), `teacher/quiz-creator-side.js` (Evidence by Competency and Quiz Settings, slice C2), `teacher/quiz-creator-draw.js` (rows, head and the switch between the two drawings) and `teacher/quiz-creator.css`.
   A quiz's results and Confirm are `teacher/quiz-results.js`; the line on its card that opens them ("12 Answered · Confirm Levels") is `teacher/quiz-card-line.js`, which asks a signed-in class's server whether it keeps quizzes before it draws, then reads each card's quiz four at a time.

@@ -314,9 +314,9 @@ window.ClassResults = (function () {
         var pts = spread.points;
         var cells = pts
           ? [
-              ['Median', classSpreadText(cid, a, spread.median, true)],
-              ['Lowest', classSpreadText(cid, a, spread.low, true)],
-              ['Highest', classSpreadText(cid, a, spread.high, true)],
+              ['Median', classSpreadFigureText(cid, a, spread, 'median')],
+              ['Lowest', classSpreadFigureText(cid, a, spread, 'low')],
+              ['Highest', classSpreadFigureText(cid, a, spread, 'high')],
             ]
           : [
               ['Median', classSpreadText(cid, a, spread.median)],
@@ -500,8 +500,7 @@ window.ClassResults = (function () {
   }
   // A Class Average short enough for the Earlier row: points work as its %.
   function _shortAvgText(cid, a, avg) {
-    if (isPointsScored(a) && !isCompletionScored(a)) return formatPointsPercent(avg.avg, a.maxPoints);
-    return classColumnAverageText(cid, a, avg);
+    return classColumnAverageShortText(cid, a, avg);
   }
   function _dateOf(a) {
     return (a && (a.date || a.dateAssigned || a.date_assigned)) || '';
@@ -577,15 +576,16 @@ window.ClassResults = (function () {
     var spread = classColumnSpread(cid, students, { assessment: a });
     var lvl = avg ? pointsToProf(avg.pct, 100, getGradingScale(cid)) : 0;
     var avgText = avg
-      ? esc(classSpreadText(cid, a, avg.avg, true)) + ' <small>· ' + esc(wholePercent(avg.pct) + '%') + '</small>'
+      ? esc(classPointsAverageText(a, avg)) +
+        (avg.mixed ? '' : ' <small>· ' + esc(wholePercent(avg.pct) + '%') + '</small>')
       : '—';
     return (
       '<div class="cr-band">' +
       '<div class="cr-stats cr-stats-pts">' +
       _stat('Class Average', avgText, avg ? PROF_COLORS[lvl] : '') +
-      _stat('Median', esc(spread ? classSpreadText(cid, a, spread.median, true) : '—')) +
-      _stat('Lowest', esc(spread ? classSpreadText(cid, a, spread.low, true) : '—')) +
-      _stat('Highest', esc(spread ? classSpreadText(cid, a, spread.high, true) : '—')) +
+      _stat('Median', esc(spread ? classSpreadFigureText(cid, a, spread, 'median') : '—')) +
+      _stat('Lowest', esc(spread ? classSpreadFigureText(cid, a, spread, 'low') : '—')) +
+      _stat('Highest', esc(spread ? classSpreadFigureText(cid, a, spread, 'high') : '—')) +
       '</div>' +
       _chipsRow(
         st,
@@ -704,7 +704,7 @@ window.ClassResults = (function () {
         var fig =
           cell.kind === 'status'
             ? _statusChip(cell.status)
-            : esc(cell.kind === 'points' ? classSpreadText(cid, a, cell.value, true) : cell.text);
+            : esc(cell.kind === 'points' ? studentPointsReading(cid, sid, a, cell.value).text : cell.text);
         return (
           '<div class="cr-li cr-li-3">' +
           _nameCell(cid, byId[sid]) +
@@ -1113,7 +1113,7 @@ window.ClassResults = (function () {
             return st.id === v.sid;
           });
           var lvl = pointsToProf(v.value, v.possible, getGradingScale(cid)) || 1;
-          var t = (s ? displayName(s) : '') + ', ' + classSpreadText(cid, a, v.value, true);
+          const t = (s ? displayName(s) : '') + ', ' + formatPointsOutOf(v.value, v.possible);
           return (
             '<a class="cr-dotp" role="link" tabindex="0" data-href="/student?id=' +
             encodeURIComponent(v.sid) +
