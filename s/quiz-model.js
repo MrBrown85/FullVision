@@ -450,9 +450,9 @@ var StudentQuizModel = (function () {
      "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
      and lets it go at every way out. */
   var SHOWS = { grade: 1, right: 1, answers: 1 };
-  var RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1 };
+  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1 };
   var WHY_MAX = 500;
-  var NOTE_MAX = 1000;
+  const NOTE_MAX = 1000;
 
   /** The key's answer for a question, or undefined. @param {any} q @param {unknown} v */
   function keyKept(q, v) {
@@ -500,7 +500,7 @@ var StudentQuizModel = (function () {
         var q = questionFrom(raw);
         if (!q) return null;
         var key = shows === 'answers' ? keyKept(q, raw.answer) : undefined;
-        var also =
+        const also =
           shows === 'answers' && Array.isArray(raw.accepted)
             ? raw.accepted.map(function (/** @type {unknown} */ a) {
                 return keyKept(q, a);

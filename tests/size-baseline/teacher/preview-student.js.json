@@ -1,9 +1,9 @@
 {
-  "lines": 1068,
+  "lines": 1070,
   "functions": {
     "_loadWork": 57,
     "_previewHtml": 54,
-    "_quizResult": 102,
+    "_quizResult": 103,
     "open": 92
   }
 }

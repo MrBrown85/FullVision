@@ -196,3 +196,32 @@ for (const font of FONTS) {
     expect(spills).toEqual([]);
   });
 }
+
+// A question that does not count (dropped for everyone, or out for this student) reads "Doesn't Count" and is left out of
+// the total, so the quiz is out of 8, never 10. Full Points on a question reads Right (the sample's first).
+for (const font of FONTS)
+  for (const size of ['normal', 'large', 'larger']) {
+    test(`a question left out of the total says so, and the total is out of 8, in the ${font} font at ${size} Text Size`, async ({
+      page,
+    }) => {
+      const { errors } = await demo(page, font);
+      await page.locator('.sp-gear').locator('visible=true').first().click();
+      await page.locator('.sp-set-size[data-size="' + size + '"]').click();
+      await page.locator('.sp-set-done').click();
+      await takenAndReturned(page, { shows: 'answers', addTotal: true, out: 'dq2' });
+      await openReturned(page);
+      await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*6 of 8/);
+      const out = page.locator('.sp-quiz-ra-is-o');
+      await expect(out).toHaveCount(1);
+      await expect(out).toContainText(/Question \d · Doesn’t Count/);
+      await expect(out).toContainText('This question is not counted in your total.');
+      await expect(page.locator('.sp-quiz-ra-is-y').first()).not.toContainText('not counted');
+      for (const width of [390, 246]) {
+        await page.setViewportSize({ width, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+          0,
+        );
+      }
+      expect(errors).toEqual([]);
+    });
+  }

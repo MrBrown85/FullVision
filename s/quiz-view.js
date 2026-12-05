@@ -377,7 +377,7 @@ var StudentQuizView = (function () {
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right answer: ' + right) + '</p>';
-      var also = (q.accepted || [])
+      const also = (q.accepted || [])
         .map(function (/** @type {unknown} */ a) {
           return M.describe(q, a);
         })

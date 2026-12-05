@@ -223,6 +223,7 @@ window.PreviewStudent = (function () {
 
   /* The For the Student note on an answer, as quiz_result sends it (2026120503): where grades wait for Return, only
      if it was last written at or before the last return. */
+  /** @param {any} review @param {boolean} holds @param {string} returnedAt */
   function _noteSent(review, holds, returnedAt) {
     if (!review || !review.note || review.note_only_me) return null;
     return !holds || Date.parse(review.updated_at) <= Date.parse(returnedAt) ? review.note : null;
@@ -292,8 +293,9 @@ window.PreviewStudent = (function () {
     (counted.answers || []).forEach(function (a) {
       by[a.question_id] = a.answer;
     });
-    var said = {};
-    (counted.reviews || []).forEach(function (r) {
+    /** @type {Record<string, any>} */
+    const said = {};
+    (counted.reviews || []).forEach(function (/** @type {any} */ r) {
       said[r.question_id] = r;
     });
     var marked = counted.marked;
@@ -327,7 +329,7 @@ window.PreviewStudent = (function () {
         if (shows === 'answers') {
           item.answer = m && qu.key ? qu.key.answer : null;
           item.why = m && qu.key ? qu.key.why : null;
-          item.accepted = m && qu.key ? /** @type {any} */ (qu.key).accepted || null : null;
+          /** @type {any} */ (item).accepted = m && qu.key ? /** @type {any} */ (qu.key).accepted || null : null;
         }
         return item;
       });

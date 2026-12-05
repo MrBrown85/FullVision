@@ -374,7 +374,7 @@ var StudentData = (function () {
     }
     if (isPointsScored(a)) {
       if (grade.value == null) return [];
-      var scored = entry(scoreTagIds(a)[0], grade.value);
+      const scored = /** @type {any} */ (entry(scoreTagIds(a)[0], grade.value));
       if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
       return [scored];
     }

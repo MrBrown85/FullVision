@@ -134,8 +134,8 @@ window.GradeState = (function () {
     };
     // A student's own total on a points score (score.out_of): in a copy only when there is one, with a score, as
     // the server writes it (_grade_copy), so a copy with none is the copy it always was.
-    var own = _number(grade.out_of);
-    if (value != null && own != null && own > 0) copy.out_of = own;
+    const own = _number(grade.out_of);
+    if (value != null && own != null && own > 0) /** @type {any} */ (copy).out_of = own;
     var empty =
       copy.value == null &&
       !copy.comment &&
