@@ -30,19 +30,16 @@ for (const size of [
     test.use(size.use);
 
     test('the tabs, To Do and Coming Up, My Learning, Reflect and Sign Out', async ({ page }) => {
-      // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design), on a phone only: the tab bar now
-      // floats 8 px above the bottom edge.
-      test.fixme(size.tag === 'phone', 'FLAG: stale after the student-phone redesign; rewrite');
       const posts = await demo(page);
       const nav = page.getByRole('navigation', { name: 'Your Page' }).locator('visible=true');
       await expect(nav.locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
       await expect(nav.getByRole('button', { name: 'Assignments' })).toHaveAttribute('aria-current', 'page');
       // What came back is new on My Learning: its badge says how many.
       await expect(nav.locator('[data-tab="learning"] .sp-tab-badge')).toHaveText('6');
-      // On a phone the tabs sit along the bottom; on a Chromebook in the header.
+      // On a phone the tabs float along the bottom, 8 px clear of the edge (iOS 26's tab bar); on a Chromebook in the header.
       const box = await nav.boundingBox();
       const vh = page.viewportSize().height;
-      if (size.tag === 'phone') expect(box.y + box.height).toBeGreaterThan(vh - 4);
+      if (size.tag === 'phone') expect(Math.round(vh - (box.y + box.height))).toBe(8);
       else expect(box.y).toBeLessThan(60);
 
       await expect(page.locator('.sp-segment')).toHaveText(['To Do 3', 'Coming Up 1']);

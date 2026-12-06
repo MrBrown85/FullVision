@@ -1032,7 +1032,7 @@
     var mine = asked;
     var student = S.page.student.id;
     S.workPages = { id: id, state: 'loading', pages: [], asked: mine };
-    StudentPage.paint('#sp-work-title');
+    FbRubric.paintWork(id);
     var body = { enrollment_id: student, assessment_id: id };
     // The group's pages for a piece sent as One per Group (S12-W1); the student's own for any other.
     var links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
@@ -1050,7 +1050,7 @@
         Array.isArray(marks.files);
       if (!ok) {
         S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
-        return StudentPage.paint('#sp-work-title');
+        return FbRubric.paintWork(id);
       }
       var want = pagesFrom(links, marks);
       return StudentPage.whileCurrent(picturesOf(want)).then(function (pages) {
@@ -1060,7 +1060,7 @@
           want.length && !pages.length
             ? { id: id, state: 'failed', pages: [], asked: mine }
             : { id: id, state: 'ready', pages: pages, asked: mine };
-        StudentPage.paint('#sp-work-title');
+        FbRubric.paintWork(id);
       });
     });
   }
@@ -1080,10 +1080,9 @@
       }
       return;
     }
-    // app.js has opened See Your Work (StudentPageView.press); fetch its pages unless they are here.
-    if (act === 'work' && S.work && !(S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready')) {
-      return load(S.work);
-    }
+    // app.js has opened See Your Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
+    let have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
+    if ((act === 'work' || act === 'feedback') && S.work && !have) return load(S.work);
     if (act === 'work-retry' && S.work && S.work === ((el && el.getAttribute('data-piece')) || '')) {
       return load(S.work);
     }

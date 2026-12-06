@@ -568,7 +568,7 @@ window.StudentView = (function () {
     rows.forEach(function (r) {
       var p = before[r.id];
       var was = p && /** @type {number} */ (num(p.value)) > 0 ? scoreLevelText(num(p.value), num(p.modifier) || 0) : '';
-      if (was && was !== r.text) r.was = was;
+      if (was && was !== r.text) Object.assign(r, { was: was, wasLevel: num(p.value) });
     });
     /* A piece with a result only (points, or Complete/Incomplete) has no
        rows: its Your Result says what it was, worded as resultOf words a

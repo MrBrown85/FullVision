@@ -136,19 +136,20 @@ export const SCREENS = [
   })),
   { name: 'your feedback', marker: '#sp-fb-title', go: yourFeedback },
   {
-    name: 'the whole rubric',
-    marker: '.sp-fb-whole',
+    // The lab opens on Your Work (notes on its page); Your Rubric is the switch's other half.
+    name: 'your rubric',
+    marker: '.sp-fbr',
     go: async (p, c) => {
       await yourFeedback(p, c);
-      await visible(p, '[data-act="whole"]').click();
+      await visible(p, '[data-act="fb-rubric"]').click();
     },
   },
   {
-    name: 'see your work',
-    marker: '#sp-work-title',
+    name: 'your work, a note open',
+    marker: '.sp-work-inline .sp-work-pop',
     go: async (p, c) => {
       await yourFeedback(p, c);
-      await visible(p, '[data-act="work"]').click();
+      await visible(p, '.sp-work-over .sp-work-pin').click();
     },
   },
   {

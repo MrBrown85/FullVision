@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Your Feedback and The Whole Rubric (S4-F3), in Demo Mode, against the
+/* Your Feedback (S4-F3; the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
    built site with the live site's CSP: opened from My Learning's Your
    Work, on a phone as a screen of its own and on a Chromebook beside the
    list, and inside Preview as Student. Nothing is sent.
@@ -55,13 +55,20 @@ test.describe('on a phone', () => {
     await expect(page.locator('.sp-fb-sub')).toHaveText(/^Returned \S+ \d+$/);
     await expect(page.getByText('Your Result', { exact: true })).toBeVisible();
     await expect(page.locator('.sp-fb-comment')).toHaveText('Careful focusing. Label the nucleus next time.');
-    // Your Rubric: each criterion, its level and the teacher's comment on it, and nothing more.
-    await expect(page.getByRole('heading', { name: 'Your Rubric' })).toBeVisible();
-    const method = page.locator('.sp-fb-criterion', { hasText: 'Method' });
-    await expect(method.locator('.sp-level')).toHaveText('Proficient');
+    // The lab has notes on its page, so it opens on Your Work; Your Rubric is the switch's other half.
+    await expect(page.getByRole('button', { name: 'Your Work' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.sp-work-inline .sp-work-img')).toBeVisible();
+    await page.getByRole('button', { name: 'Your Rubric' }).click();
+    await expect(page.getByRole('button', { name: 'Your Rubric' })).toHaveAttribute('aria-pressed', 'true');
+    // Your Rubric: a card for each criterion, its level, and the teacher's comment under the student's box.
+    const method = page.locator('.sp-fbr-card', { hasText: 'Method' });
+    await expect(method.locator('.sp-fbr-given')).toHaveText('Proficient');
     await expect(method.getByText('Every step is there, in order.')).toBeVisible();
-    const drawing = page.locator('.sp-fb-criterion', { hasText: 'Labelled Drawing' });
-    await expect(drawing.locator('.sp-level')).toHaveText('Developing +');
+    await expect(method.getByText('Lists every step in order, so someone else could repeat it.')).toBeVisible();
+    const drawing = page.locator('.sp-fbr-card', { hasText: 'Labelled Drawing' });
+    await expect(drawing.locator('.sp-fbr-given')).toHaveText('Developing +');
+    // The plus is a solid dot after the level's name in the student's box.
+    await expect(drawing.locator('.sp-fbr-you .sp-fbr-sign')).toHaveAttribute('aria-label', 'plus');
     await expect(drawing.getByText('Label the nucleus and the cell wall.')).toBeVisible();
     await expect(
       page.locator('.sp-feedback').getByText(/Means Here|To Reach|What You Showed|Counts toward/),
@@ -75,17 +82,16 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
     await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
 
-    // The Whole Rubric still shows what each level asks.
-    await page.getByRole('button', { name: 'See the Whole Rubric' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'The Whole Rubric' })).toBeFocused();
-    await expect(page.locator('.sp-fb-you')).toHaveCount(2);
-    await expect(page.getByText('Lists every step in order, so someone else could repeat it.')).toBeVisible();
+    // Every level is on Your Rubric: no See the Whole Rubric. A folded level opens in place.
+    await expect(page.getByRole('button', { name: 'See the Whole Rubric' })).toHaveCount(0);
+    const fold = method.locator('[data-act="fb-fold"]').first();
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await fold.click();
+    await expect(method.locator('[data-act="fb-fold"]').first()).toHaveAttribute('aria-expanded', 'true');
     await fits(page);
     await named(page);
     await contrast(page);
-    await picture(page, 'phone-whole-rubric');
-    await page.getByRole('button', { name: 'Your Feedback' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Cell Microscope Lab' })).toBeFocused();
+    await picture(page, 'phone-feedback-levels-open');
 
     await expect(page.locator('.sp-fb-back')).toHaveText('My Learning');
     await page.locator('.sp-fb-back').click();
@@ -133,7 +139,11 @@ test.describe('on a Chromebook', () => {
     // What the Levels Mean is gone here too (docs/decisions/2026-12-04-handed-in-stays.md, 7).
     await expect(page.getByRole('button', { name: 'What the Levels Mean' })).toHaveCount(0);
     await expect(page.getByText('You went beyond the goal')).toHaveCount(0);
-    await expect(page.getByText('Every step is there, in order.')).toBeVisible();
+    // Wide enough for the rubric as printed: a row per criterion, its comment on a row under it.
+    await page.getByRole('button', { name: 'Your Rubric' }).click();
+    await expect(page.locator('.sp-fbg')).toBeVisible();
+    await expect(page.locator('.sp-fbr-cards')).toBeHidden();
+    await expect(page.locator('.sp-fbg-saidrow', { hasText: 'Every step is there, in order.' })).toBeVisible();
     await fits(page);
     await named(page);
     await contrast(page);
@@ -193,11 +203,12 @@ test.describe('inside Preview as Student', () => {
       await dialog.locator('.sp-tabs-top [data-tab="learning"]').click();
       await dialog.locator('.sp-ml-row[data-act="feedback"][data-piece="' + id + '"]').click();
       await expect(dialog.locator('.sp-feedback')).toBeVisible();
-      await dialog
-        .locator('.sp-fb-criterion')
-        .first()
-        .evaluate(el => el.scrollIntoView({ block: 'center' }));
-      await expect(dialog.locator('.sp-fb-criterion').first()).toBeVisible();
+      // A piece with notes on its pages opens on Your Work; its rubric is the switch's other half.
+      const rubricTab = dialog.locator('[data-act="fb-rubric"][aria-pressed="false"]');
+      if (await rubricTab.count()) await rubricTab.click();
+      const criterion = dialog.locator('.sp-fb-criterion:visible, .sp-fbr-card:visible, .sp-fbg-row:visible').first();
+      await criterion.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(criterion).toBeVisible();
       await picture(page, 'preview-chromebook-' + name);
     }
     // A Single-Point Rubric: each criterion's level, with no goal written out and no whole rubric to see.
