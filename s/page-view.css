@@ -1021,7 +1021,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
 }
 .sp-view .sp-tabs-bottom::before,
-.sp-view .sp-tabs-bottom .sp-tab-on::before {
+.sp-view .sp-tabs-bottom .sp-tab-on::before,
+.sp-view .sp-tabs-bottom .seg-glide::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1053,6 +1054,15 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-tabs-bottom .sp-tab:active {
   transform: scale(1.08);
+}
+/* Turning the tab, the lit pill glides to it (s/motion.js, shared/seg-glide.js): while its copy slides, with
+   the same rim, the real pill is hidden. */
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on {
+  background: transparent;
+  box-shadow: none;
+}
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on::before {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-view .sp-tabs-bottom .sp-tab:active {

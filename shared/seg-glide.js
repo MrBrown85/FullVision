@@ -7,8 +7,8 @@
    the Sentences sheet's parts (.qn-browse-tab), the rubric's scope
    (.rb-scope-btn), and the student page's tabs on a Chromebook and its
    To Do and Coming Up (.sp-tab, .sp-segment) (KINDS). The tabs along the
-   bottom of the student's phone never glide (SKIP: Colin, Dec 4 2026, no
-   pill in that bar). When the lit
+   bottom of the student's phone glide too, but s/motion.js plays that, in
+   step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
    one in 220 ms, the way the top tabs do (router.js), then the real pill is
    back. Nothing waits on it: the change itself has already happened.
