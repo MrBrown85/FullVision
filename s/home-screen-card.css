@@ -1,10 +1,10 @@
 /* The Add to Home Screen card (s/home-screen-card.js). */
 .sp-a2hs {
   align-self: stretch;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 16px;
   padding: 16px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -14,7 +14,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-a2hs-steps {
   list-style: none;
@@ -31,20 +31,20 @@
   min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
-  background: var(--sp-bg);
+  background: var(--bg);
   font-size: 16px;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-a2hs-steps svg {
   flex: none;
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-a2hs-n {
   flex: none;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -55,7 +55,7 @@
 .sp-a2hs-line {
   margin: 0;
   font-size: 16px;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-a2hs .sp-a2hs-no {
   align-self: flex-end;
@@ -66,7 +66,7 @@
   font: inherit;
   font-size: 16px;
   font-weight: 500;
-  color: var(--sp-blue-text);
+  color: var(--link);
   cursor: pointer;
 }
 /* On the page, the reminder bar pulls up 16px under what is above it. */

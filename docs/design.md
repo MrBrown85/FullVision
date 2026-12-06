@@ -1,6 +1,6 @@
 # How FullVision looks and behaves
 
-The design rules every screen follows, and how a designed screen is built. Colours, type sizes and radii are CSS variables in `teacher/styles.css` (`:root`); use them rather than new values. Wording rules for labels are also CLAUDE.md rule 9.
+The design rules every screen follows, and how a designed screen is built. Colours, type sizes, radii, spacing, shadows and motion are CSS variables in `shared/tokens.css`, which the desktop app, the teacher's phone app and the student page all load first; use them rather than new values. The student page is always light: it and the teacher's preview of it carry `.fv-light`, which the dark and standard-resolution values pass by. Wording rules for labels are also CLAUDE.md rule 9.
 
 ## Who it is for
 

@@ -216,6 +216,37 @@ body.mobile-mode {
     backdrop-filter: none;
   }
 }
+/* Dark mode: the same glass, dark. The edge and the rim are a faint white,
+   as iOS draws them on a dark bar, and the lit tab is a lighter grey lens.
+   The glass is a little thicker, so grey labels still read over a white
+   page of work. */
+@media (prefers-color-scheme: dark) {
+  #m-tab-bar {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.5),
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  #m-tab-bar::before,
+  #m-tab-bar .m-tab-active::before,
+  #m-tab-bar .seg-glide::before {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, 0) 70%,
+      rgba(255, 255, 255, 0.15) 100%
+    );
+  }
+  #m-tab-bar .m-tab-active {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.3),
+      inset 0 -6px 12px rgba(10, 132, 255, 0.08);
+  }
+}
 
 .m-seg-btn:active:not(.m-seg-active),
 .m-sweep-type:active:not(.m-selected) {

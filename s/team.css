@@ -20,7 +20,7 @@
 .sp-tm-card p {
   margin: 0;
   font-size: 16px;
-  color: var(--sp-text);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .sp-tm-center {
@@ -32,8 +32,8 @@
   gap: 12px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-tm-code {
   align-items: center;
@@ -54,8 +54,8 @@
   margin-top: 8px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-tm-block-head {
   display: flex;
@@ -70,8 +70,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sp-said);
-  color: var(--sp-said-text);
+  background: var(--said);
+  color: var(--said-text);
 }
 .sp-tm-wide {
   min-height: 56px;
@@ -82,7 +82,7 @@
   border: 0;
   border-radius: 12px;
   background: rgba(0, 122, 255, 0.12);
-  color: var(--sp-said-text);
+  color: var(--said-text);
   text-align: left;
 }
 .sp-tm-wide-t {
@@ -113,7 +113,7 @@
 .sp-tm-face-s {
   width: 28px;
   height: 28px;
-  box-shadow: 0 0 0 2px var(--sp-said);
+  box-shadow: 0 0 0 2px var(--said);
 }
 .sp-tm-face-s + .sp-tm-face-s {
   margin-left: -8px;
@@ -131,10 +131,10 @@
   justify-content: center;
   gap: 6px;
   padding: 0 8px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--sp-card);
-  color: var(--sp-text);
+  background: var(--surface);
+  color: var(--text);
   font-size: 16px;
   font-weight: 600;
 }
@@ -142,16 +142,16 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--sp-red-soft);
-  color: var(--sp-red);
+  background: var(--red-soft);
+  color: var(--red);
   font-size: 15px;
   font-weight: 600;
 }
 .sp-tm-refused {
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 /* The four boxes (59, 60, 70). */
 .sp-tm-boxes {
@@ -181,17 +181,17 @@
   font-size: 32px;
 }
 .sp-tm-boxes-typing .sp-tm-box {
-  background: var(--sp-card);
-  box-shadow: inset 0 0 0 2px var(--sp-field);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--border-2);
 }
 .sp-tm-boxes-typing .sp-tm-box-on {
-  box-shadow: inset 0 0 0 2px var(--sp-blue-fill);
+  box-shadow: inset 0 0 0 2px var(--active-fill);
 }
 .sp-tm-caret {
   display: none;
   width: 2px;
   height: 36px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 .sp-tm-typing:focus-within .sp-tm-box-on:empty + .sp-tm-caret,
 .sp-tm-typing:focus-within .sp-tm-box-on > .sp-tm-caret {
@@ -242,7 +242,7 @@
 }
 .sp-tm-when {
   font-size: 15px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-tm-remove {
   flex: none;
@@ -251,10 +251,10 @@
   align-items: center;
   gap: 4px;
   padding: 0 10px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--sp-card);
-  color: var(--sp-red);
+  background: var(--surface);
+  color: var(--red);
   font-size: 14px;
   font-weight: 600;
 }
@@ -265,7 +265,7 @@
   margin: 0 -16px;
   padding: 10px 16px;
   background: #fff3dc;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
   font-size: 15px;
   font-weight: 700;
 }
@@ -277,7 +277,7 @@
   gap: 8px;
   border: 0;
   background: none;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-size: 16px;
   font-weight: 600;
 }
@@ -290,7 +290,7 @@
   gap: 8px;
 }
 .sp-tm-leave {
-  color: var(--sp-red);
+  color: var(--red);
   gap: 8px;
 }
 .sp-tm-person .sp-tm-face {

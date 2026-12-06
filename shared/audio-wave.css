@@ -8,9 +8,9 @@
 .aw {
   --aw-played-c: var(--active-fill, #0066cc);
   --aw-ahead-c: #b9d3f0;
-  --aw-cut-c: var(--sp-line, #d1d1d6);
+  --aw-cut-c: var(--border, #d1d1d6);
   --aw-head-c: var(--text, #1d1d1f);
-  --aw-edge-c: var(--sp-amber-line, #c07a00);
+  --aw-edge-c: var(--amber-line, #c07a00);
   --aw-boundary-c: #8e8e93;
   position: relative;
   width: 100%;

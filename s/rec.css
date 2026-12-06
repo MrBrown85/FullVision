@@ -20,7 +20,7 @@
   padding: 14px 16px;
   min-height: 73px;
   background: #fff;
-  border-bottom: 1px solid var(--sp-line);
+  border-bottom: 1px solid var(--border);
 }
 .sp-rec-nav-mid {
   justify-content: space-between;
@@ -66,7 +66,7 @@
   min-width: 60px;
   border: 0;
   background: none;
-  color: var(--sp-blue-fill);
+  color: var(--active-fill);
   font-size: 17px;
   padding: 0 4px;
   text-align: left;
@@ -79,7 +79,7 @@
   height: 44px;
   border: 0;
   background: none;
-  color: var(--sp-blue-fill);
+  color: var(--active-fill);
   padding: 0;
 }
 .sp-rec-body {
@@ -136,12 +136,12 @@ div.sp-rec-center {
   justify-content: center;
 }
 .sp-rec-badge-amber {
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 .sp-rec-badge-red {
-  background: var(--sp-red-soft);
-  color: var(--sp-red);
+  background: var(--red-soft);
+  color: var(--red);
 }
 
 /* Buttons */
@@ -156,7 +156,7 @@ div.sp-rec-center {
   padding: 0 8px;
 }
 .sp-rec-danger {
-  color: var(--sp-red);
+  color: var(--red);
 }
 .sp-rec-foot,
 .sp-rec-foot-plain {
@@ -210,7 +210,7 @@ div.sp-rec-center {
   text-align: left;
 }
 .sp-rec-choice-primary {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
 }
 .sp-rec-choice-tint {
@@ -219,8 +219,8 @@ div.sp-rec-center {
 }
 .sp-rec-choice-line {
   background: #fff;
-  border: 1px solid var(--sp-line);
-  color: var(--sp-text);
+  border: 1px solid var(--border);
+  color: var(--text);
 }
 
 /* Your Recording */
@@ -264,8 +264,8 @@ div.sp-rec-center {
   padding: 4px 10px;
 }
 .sp-rec-chip-sent {
-  background: var(--sp-green-tint);
-  color: var(--sp-green-deep);
+  background: var(--green-tint);
+  color: var(--green-deep);
 }
 .sp-rec-device {
   display: flex;
@@ -281,7 +281,7 @@ div.sp-rec-center {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
 }
 .sp-rec-card-h {
   margin: 0;

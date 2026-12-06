@@ -25,14 +25,15 @@ function tokens(css, name) {
 }
 
 describe('white on the primary blue fill', () => {
+  // The house tokens, which the desktop, the teacher's phone and the student page all load.
+  const tokenCss = read('shared/tokens.css');
   const styles = read('teacher/styles.css');
 
-  /* The `:root` block inside `@media (prefers-color-scheme: dark)`, and the
-     `:root` block before it. */
-  const darkAt = styles.indexOf('@media (prefers-color-scheme: dark) {\n  :root {');
-  const darkEnd = styles.indexOf('\n  }\n', darkAt);
-  const dark = styles.slice(darkAt, darkEnd);
-  const light = styles.slice(0, darkAt);
+  /* The dark mode `:root` block, and the light one at the top of the file. */
+  const darkAt = tokenCss.indexOf('@media (prefers-color-scheme: dark) {\n  :root:not(.fv-light) {');
+  const darkEnd = tokenCss.indexOf('\n  }\n', darkAt);
+  const dark = tokenCss.slice(darkAt, darkEnd);
+  const light = tokenCss.slice(0, tokenCss.indexOf('\n}\n'));
   const one = (css, name) => {
     const found = tokens(css, name);
     expect(found.length, `${name} declared once here`).toBe(1);
@@ -85,17 +86,14 @@ describe('white on the primary blue fill', () => {
     }
   });
 
-  it('student page: --sp-blue-fill passes 4.5:1 in both stylesheets that define it', () => {
-    for (const f of ['s/student.css', 's/page-view.css']) {
-      const found = tokens(read(f), '--sp-blue-fill');
-      expect(found.length, f).toBe(1);
-      expect(whiteOn(found[0]), `${f} ${found[0]}`).toBeGreaterThanOrEqual(4.5);
-    }
+  it('the student page loads the same tokens and sets no blue of its own', () => {
+    expect(read('s/index.html')).toMatch(/<link rel="stylesheet" href="\.\.\/shared\/tokens\.css" \/>/);
+    for (const f of ['s/student.css', 's/page-view.css']) expect(tokens(read(f), '--active-fill'), f).toEqual([]);
   });
 
   it('the plain primary buttons use the fill token, not --active', () => {
     expect(styles).toMatch(/\.btn-primary\s*\{[^}]*background:\s*var\(--active-fill\)/);
     expect(read('login.css')).toMatch(/\.auth-submit\s*\{[^}]*background:\s*var\(--active-fill\)/);
-    expect(read('s/student.css')).toMatch(/\.sp-btn-primary\s*\{[^}]*background:\s*var\(--sp-blue-fill\)/);
+    expect(read('s/student.css')).toMatch(/\.sp-btn-primary\s*\{[^}]*background:\s*var\(--active-fill\)/);
   });
 });

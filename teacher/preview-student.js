@@ -457,7 +457,7 @@ window.PreviewStudent = (function () {
       '<div class="ps-body">' +
       '<div class="ps-stage"><div class="ps-device ps-device-' +
       device +
-      '"><div class="ps-screen" aria-label="' +
+      '"><div class="ps-screen fv-light" aria-label="' +
       esc(first + '’s page') +
       '" role="region">' +
       screen +

@@ -74,7 +74,7 @@ window.RecSheet = (function () {
       '<div class="sp-rec-sheet-wrap"><div class="sp-rec-backdrop" data-act="rec-sheet-close"></div>' +
       '<div class="sp-rec-sheet" role="dialog" aria-modal="true" aria-labelledby="sp-rec-sheet-title"><span class="sp-rec-grab" aria-hidden="true"></span>' +
       '<div class="sp-rec-sheet-head">' +
-      window.RecHome.playBtn('part:' + p.id, name, 'background:var(--sp-blue-fill);color:#fff', 20).replace(
+      window.RecHome.playBtn('part:' + p.id, name, 'background:var(--active-fill);color:#fff', 20).replace(
         'class="sp-rec-play"',
         'class="sp-rec-play sp-rec-play-big"',
       ) +

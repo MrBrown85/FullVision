@@ -110,7 +110,7 @@ export async function shot(page, name) {
 }
 
 /* Every word on the screen is readable (4.5 to 1), in light and in dark.
-   The student page's blue button is held to it too (white on --sp-blue-fill,
+   The student page's blue button is held to it too (white on --active-fill,
    5.57 to 1). */
 export async function contrast(page) {
   for (const scheme of ['light', 'dark']) {

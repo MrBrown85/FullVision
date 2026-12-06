@@ -53,7 +53,7 @@
   background: #fff;
   border-radius: 14px;
   padding: 12px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -63,7 +63,7 @@
   height: 10px;
   flex: none;
   border-radius: 50%;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 .sp-rec-gnew-words {
   flex: 1;
@@ -124,7 +124,7 @@ button.sp-rec-gtotal::after {
 }
 .sp-rec-seg-b[aria-pressed='true'] {
   background: #fff;
-  color: var(--sp-text);
+  color: var(--text);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
@@ -134,7 +134,7 @@ button.sp-rec-gtotal::after {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--sp-text);
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -173,7 +173,7 @@ button.sp-rec-gtotal {
   bottom: 100%;
   transform: translate(-50%, -6px);
   background: #fff;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   border-radius: 16px;
   padding: 6px 12px;
   font-size: 14px;
@@ -268,14 +268,14 @@ button.sp-rec-gtotal {
   visibility: hidden;
 }
 .sp-rec-who-in:checked + .sp-rec-who-box {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   box-shadow: none;
 }
 .sp-rec-who-in:checked + .sp-rec-who-box svg {
   visibility: visible;
 }
 .sp-rec-who-in:focus-visible + .sp-rec-who-box {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: 2px;
 }
 
