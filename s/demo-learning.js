@@ -59,15 +59,13 @@
      as the server sends them when Show My Learning is on. */
   /** @param {any} cls @param {string} system */
   function demoLearning(cls, system) {
-    /** @type {string[]} */
-    let tagIds = [];
+    let tagIds = /** @type {string[]} */ ([]);
     cls.work.forEach(function (/** @type {any} */ w) {
       (w.tag_ids || []).forEach(function (/** @type {string} */ id) {
         if (DEMO_TAGS[id] && tagIds.indexOf(id) < 0) tagIds.push(id);
       });
     });
-    /** @type {Record<string, any>} */
-    let steps = {};
+    let steps = /** @type {Record<string, any>} */ ({});
     tagIds.forEach(function (id) {
       if (DEMO_STEPS[id]) steps['bank-' + id] = DEMO_STEPS[id];
     });
