@@ -350,11 +350,6 @@ body.offline-active #app-dock {
   gap: 2px;
   min-width: 0;
 }
-.tb-badge-row small {
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--text-2);
-}
 .tb-badge-row input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
