@@ -25,9 +25,6 @@
       '<div class="m-revision-sheet" role="dialog" aria-labelledby="m-revision-title">' +
       '<div class="m-revision-head"><button type="button" class="m-revision-cancel" data-action="m-sheet-cancel">Cancel</button>' +
       '<h2 class="m-revision-title" id="m-revision-title">Return for Revision</h2><span aria-hidden="true"></span></div>' +
-      '<p class="m-revision-sub">' +
-      esc(w.displayNameWithLast(st) + ' · ' + (a.title || 'Assessment')) +
-      '</p>' +
       '<label class="m-sheet-label" for="m-revision-fix">What to Fix</label>' +
       '<textarea id="m-revision-fix" class="m-sheet-textarea m-revision-fix" rows="4" maxlength="2000"></textarea>' +
       '<label class="m-form-row m-revision-by-row" for="m-revision-by" data-empty=""><span>Revise By</span>' +

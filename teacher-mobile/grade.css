@@ -1953,13 +1953,6 @@ button.m-grade-chip:focus-visible {
   text-align: center;
   color: var(--text);
 }
-.m-revision-sub {
-  margin: -6px 0 0;
-  font-size: 14px;
-  text-align: center;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
 .m-revision-sheet .m-sheet-label {
   margin: 8px 0 -2px;
 }
