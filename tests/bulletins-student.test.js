@@ -475,6 +475,7 @@ describe('what the page reads from an answer', () => {
 
 function runView() {
   globalThis.window.StudentPageView = globalThis.window.StudentPageView || {};
+  runInThisContext(readFileSync('s/bulletins-tabs.js', 'utf-8'), { filename: 's/bulletins-tabs.js' });
   runInThisContext(readFileSync('s/bulletins-view.js', 'utf-8'), { filename: 's/bulletins-view.js' });
   return window.StudentBulletinsView;
 }

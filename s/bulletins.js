@@ -43,6 +43,10 @@
    message (CLAUDE.md rule 5). Nothing here is a grade. */
 (function () {
   'use strict';
+  /* In bulletins-demo.js (moved 2026-12-06). */
+  var demoAnswer = StudentBulletinsDemo.demoAnswer;
+  var demoFile = StudentBulletinsDemo.demoFile;
+  StudentBulletinsDemo.configure({ has: has });
 
   /** @type {any} */
   var w = window;
@@ -77,6 +81,7 @@
   var watcher = null; // StudentSeenWatch's, on the Bulletins tab
   /** @type {{ seen: Record<string, string>, reactions: Record<string, any> }} */
   var demoMemory = { seen: {}, reactions: {} }; // Demo Mode's Seen and reactions: this tab's memory only
+  StudentBulletinsDemo.configure({ demoMemory: demoMemory, w: w });
   /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
      is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
   var PINS_KEY = 'fv-s-pins-done';
@@ -141,7 +146,8 @@
      sample Seen and reactions included, nor an answer kept for the next open. */
   function forgetAll() {
     forget();
-    demoMemory = { seen: {}, reactions: {} };
+    demoMemory.seen = {};
+    demoMemory.reactions = {};
     demoPins = {};
     try {
       localStorage.removeItem(PINS_KEY);
@@ -149,150 +155,6 @@
       /* storage off: nothing kept */
     }
     kept = {};
-  }
-
-  /* ── Demo Mode: answered on this device ────────────────────── */
-
-  function isoAt(daysBack, hour, minute) {
-    var d = new Date();
-    d.setDate(d.getDate() - daysBack);
-    d.setHours(hour, minute, 0, 0);
-    // Never in the future: a sample "today at 10:15" read at 8 a.m. is five minutes ago.
-    return new Date(Math.min(d.getTime(), Date.now() - 5 * 60000)).toISOString();
-  }
-  function isoDay(ahead) {
-    var d = new Date();
-    d.setDate(d.getDate() + ahead);
-    return (
-      d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-    );
-  }
-  function sample(n, more) {
-    return Object.assign(
-      {
-        id: 'demo-bulletin-' + n,
-        kind: 'announcement',
-        body: '',
-        link_url: null,
-        link_title: null,
-        pinned: false,
-        pinned_until: null,
-        assessment_id: null,
-        reactions_on: false,
-        edited_at: null,
-        files: [],
-        seen_at: null,
-        reaction: null,
-      },
-      more,
-    );
-  }
-  /* The board's samples (C1, C2), for the sample class when the teacher's Demo
-     Mode has written none on this device: a reminder linked to the Science
-     Fair Proposal, a link, a photo of the board and a reading with
-     Reactions, the last two not seen yet. */
-  function demoSamples() {
-    return [
-      sample(1, {
-        kind: 'reminder',
-        body: 'Your Science Fair Proposal is due soon. Bring the question you want to test.',
-        pinned: true,
-        pinned_until: isoDay(4),
-        assessment_id: 'demo-fair',
-        posted_at: isoAt(2, 8, 42),
-        seen_at: isoAt(2, 9, 0),
-      }),
-      sample(2, {
-        body: 'Watch the first 6 minutes before class tomorrow. We’ll use it to start the cell model.',
-        link_url: 'https://www.youtube.com/watch?v=inside-a-cell',
-        link_title: 'Inside a Cell (video)',
-        posted_at: isoAt(1, 14, 30),
-        seen_at: isoAt(1, 15, 0),
-      }),
-      sample(3, {
-        files: [
-          {
-            id: 'demo-bulletin-file-board',
-            kind: 'photo',
-            title: 'Photo',
-            page_count: 1,
-            position: 1,
-            paths: ['/assets/sample-bulletins/cell-board-1.svg'],
-          },
-        ],
-        posted_at: isoAt(0, 9, 58),
-      }),
-      sample(4, {
-        body: 'Read the Cell Theory pages before Thursday’s lab. Bring one question.',
-        reactions_on: true,
-        files: [
-          {
-            id: 'demo-bulletin-file-reading',
-            kind: 'pdf',
-            title: 'Cell Theory Reading',
-            page_count: 2,
-            position: 1,
-            paths: ['/assets/sample-bulletins/cell-theory-1.svg', '/assets/sample-bulletins/cell-theory-2.svg'],
-          },
-        ],
-        posted_at: isoAt(0, 10, 15),
-      }),
-    ];
-  }
-  // The sample class's bulletins (the second sample class has none, so it opens on Assignments).
-  function demoList(student) {
-    if (student !== 'demo-cece') return [];
-    /** @type {any} */
-    var kept = null;
-    try {
-      kept = w.StudentData && w.StudentData.demoBulletins ? w.StudentData.demoBulletins(localStorage) : null;
-    } catch (e) {
-      kept = null;
-    }
-    return (kept && kept.length ? kept : demoSamples()).map(function (b) {
-      var out = Object.assign({}, b);
-      if (has(demoMemory.seen, b.id)) out.seen_at = demoMemory.seen[b.id];
-      if (has(demoMemory.reactions, b.id)) out.reaction = demoMemory.reactions[b.id];
-      return out;
-    });
-  }
-  function demoFile(student, fid) {
-    /** @type {any} */
-    var f = null;
-    demoList(student).forEach(function (b) {
-      (b.files || []).forEach(function (x) {
-        if (x.id === fid) f = x;
-      });
-    });
-    return f;
-  }
-  function demoAnswer(route, body, student) {
-    if (route === 'bulletins') {
-      var unseen = function (who) {
-        return demoList(who).filter(function (b) {
-          return !b.seen_at;
-        }).length;
-      };
-      // Every sample class's count, as the server counts every class on the device.
-      return {
-        ok: true,
-        bulletins: demoList(student),
-        new: ['demo-cece', 'demo-cece-hum'].map(function (who) {
-          return { enrollment_id: who, count: unseen(who) };
-        }),
-      };
-    }
-    if (route === 'bulletin-seen') {
-      (body.bulletin_ids || []).forEach(function (id) {
-        if (!has(demoMemory.seen, id)) demoMemory.seen[id] = new Date().toISOString();
-      });
-      return { ok: true, seen: (body.bulletin_ids || []).length };
-    }
-    if (route === 'bulletin-react') {
-      demoMemory.reactions[body.bulletin_id] = body.word;
-      return { ok: true, reaction: body.word };
-    }
-    return { ok: false, error: 'not_found' };
   }
 
   /* ── Asking ────────────────────────────────────────────────── */

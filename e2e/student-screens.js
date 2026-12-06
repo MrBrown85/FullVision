@@ -20,10 +20,11 @@ import { resolve } from 'node:path';
 const PHOTO = resolve('assets/sample-work/cell-lab-cece-1.jpg');
 
 export async function openDemo(page, ctx, hash) {
-  await page.goto('about:blank');
-  await page.goto((ctx.base || '') + '/s/#' + hash);
-  // No reflection's draft from the screen before: each screen starts fresh.
+  // No reflection's draft from the screen before, and no demo kept signed in (s/app.js, demoKept): each screen
+  // starts fresh at Continue. Cleared on a page of the site first, as the student page signs a kept demo in at once.
+  await page.goto((ctx.base || '') + '/s/manifest.json');
   await page.evaluate(() => sessionStorage.clear());
+  await page.goto((ctx.base || '') + '/s/#' + hash);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();

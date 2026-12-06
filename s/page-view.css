@@ -1050,7 +1050,7 @@ html.sp-size-larger .sp-view .sp-head-class {
     0 1px 3px rgba(0, 0, 0, 0.1),
     inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
     inset 0 -6px 12px rgba(0, 102, 204, 0.06);
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .sp-view .sp-tabs-bottom .sp-tab:active {
   transform: scale(1.08);
