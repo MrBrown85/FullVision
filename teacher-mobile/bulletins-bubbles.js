@@ -22,23 +22,32 @@
   'use strict';
 
   /** @type {any} */
-  var W = window;
-  var V = W.StudentBulletinsView;
-  var MM = W.MBulletinsModel;
-  var MC = W.MComponents;
+  const W = window;
+  const V = W.StudentBulletinsView;
+  const MM = W.MBulletinsModel;
+  const MC = W.MComponents;
 
-  var _cid = '';
+  let _cid = '';
   /** @type {any[]} */
-  var _items = []; // the bulletins as the view draws them, oldest first
+  let _items = []; // the bulletins as the view draws them, oldest first
   /** @type {Record<string, string[]>} */
-  var _urls = {}; // file id → its pages' addresses, as they come
+  let _urls = {}; // file id → its pages' addresses, as they come
   /** @type {WeakMap<Element, { bubble: string, under: string }>} */
-  var _drawn = new WeakMap();
-  var _pinHtml = ''; // the reminder's bar as drawn
+  const _drawn = new WeakMap();
+  let _pinHtml = ''; // the reminder's bar as drawn
 
-  /** @param {string} s */
-  function esc(s) {
-    return MC.esc(s);
+  /** @type {(s: string) => string} */
+  const esc = MC.esc;
+
+  /**
+   * The one place this file turns markup into nodes. html-safe: every caller's markup escapes its words, here
+   * (underHtml) or in s/bulletins-view.js, which escapes every word and checks every address it draws.
+   * @param {string} html @returns {DocumentFragment}
+   */
+  function nodesOf(html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    return t.content;
   }
 
   /** When a bulletin happened: when it was made, for one still on this phone. @param {any} b */
@@ -54,7 +63,7 @@
     return (list || [])
       .slice()
       .sort(function (a, b) {
-        var d = (Date.parse(timeOf(a)) || 0) - (Date.parse(timeOf(b)) || 0);
+        const d = (Date.parse(timeOf(a)) || 0) - (Date.parse(timeOf(b)) || 0);
         return d || (String(a.id) < String(b.id) ? -1 : 1);
       })
       .map(function (b) {
@@ -93,10 +102,10 @@
    * @param {boolean} canTakeBack
    */
   function underHtml(b, note, canTakeBack) {
-    var line = MM.seenLine(b);
-    var allSeen = !line.waiting && !line.rest && /^Seen by All/.test(line.main);
-    var react = b.waiting ? '' : W.bulletinReactionText(b);
-    var seen = line.waiting
+    const line = MM.seenLine(b);
+    const allSeen = !line.waiting && !line.rest && /^Seen by All/.test(line.main);
+    const react = b.waiting ? '' : W.bulletinReactionText(b);
+    const seen = line.waiting
       ? '<span class="m-bulletin-seen is-waiting">Not Sent Yet</span>' +
         (canTakeBack
           ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="take-back" data-key="' +
@@ -130,9 +139,9 @@
 
   /** @param {string} fid */
   function fileOf(fid) {
-    for (var i = 0; i < _items.length; i++) {
-      var b = _items[i].src;
-      var f = (b.files || []).filter(function (/** @type {any} */ x) {
+    for (let i = 0; i < _items.length; i++) {
+      const b = _items[i].src;
+      const f = (b.files || []).filter(function (/** @type {any} */ x) {
         return String(x.id) === fid;
       })[0];
       if (f) return { b: b, f: f };
@@ -140,17 +149,17 @@
     return null;
   }
 
-  var source = {
+  const source = {
     /** @param {string} fid @param {number} i */
     known: function (fid, i) {
       return (_urls[fid] && _urls[fid][i]) || '';
     },
     /** A page from the server (Demo Mode: the device), or a waiting photo from the phone. @param {string} fid @param {number} i */
     load: function (fid, i) {
-      var cid = _cid;
-      var hit = fileOf(fid);
+      const cid = _cid;
+      const hit = fileOf(fid);
       if (!hit) return Promise.resolve('');
-      var ask = hit.b.waiting
+      const ask = hit.b.waiting
         ? i === 0 && hit.b.key && hit.f.kind === 'photo'
           ? W.getBulletinWaitingPicture(hit.b.key)
           : null
@@ -180,24 +189,23 @@
    * @param {{ cid: string, list: any[], offered: boolean, noteOf: (id: string) => string, canTakeBack: (key: string) => boolean }} o
    */
   function draw(o) {
-    var feed = document.getElementById('m-bulletin-feed');
+    const feed = document.getElementById('m-bulletin-feed');
     if (!feed) return;
     if (o.cid !== _cid) _urls = {};
     _cid = o.cid;
     _items = o.offered ? viewList(o.list) : [];
-    var box = scroller(feed);
-    var first = !feed.querySelector('.m-bubble-item');
-    var atEnd = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    const box = scroller(feed);
+    const first = !feed.querySelector('.m-bubble-item');
+    const atEnd = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 48;
     drawPin(feed);
     if (!_items.length) {
-      var none = o.offered ? '<p class="m-bulletin-empty">Nothing Posted Yet</p>' : '';
-      // html-safe: fixed markup.
-      if (feed.innerHTML !== none) feed.innerHTML = none;
+      const none = o.offered ? '<p class="m-bulletin-empty">Nothing Posted Yet</p>' : '';
+      if (feed.innerHTML !== none) feed.replaceChildren(nodesOf(none));
       return;
     }
-    var empty = feed.querySelector('.m-bulletin-empty');
+    const empty = feed.querySelector('.m-bulletin-empty');
     if (empty) empty.remove();
-    var fresh = drawItems(feed, o);
+    const fresh = drawItems(feed, o);
     drawDays(feed);
     // Opened, it shows the newest; at the newest, it stays there as one comes in.
     if (box && ((first && box.scrollTop === 0) || atEnd)) box.scrollTop = box.scrollHeight;
@@ -207,29 +215,32 @@
   /** Each bulletin's bubble and line, in order; the ones new to the feed. @param {HTMLElement} feed @param {any} o */
   function drawItems(feed, o) {
     /** @type {Record<string, HTMLElement>} */
-    var had = {};
+    const had = {};
     Array.prototype.forEach.call(feed.querySelectorAll(':scope > .m-bubble-item'), function (/** @type {any} */ n) {
       had[n.getAttribute('data-id') || ''] = n;
     });
     // No pictures in the drawing: the strips are given theirs (source.known), so a picture that came in
     // since does not change a bubble's html and draw it again.
-    var m = { list: _items, pictures: {}, now: Date.now(), preview: true };
-    var view = { work: [] };
+    const m = { list: _items, pictures: {}, now: Date.now(), preview: true };
+    const view = { work: [] };
     /** @type {HTMLElement[]} */
-    var fresh = [];
+    const fresh = [];
     _items.forEach(function (it) {
-      var parts = {
+      const parts = {
         bubble: V.bubble(view, m, it),
         under: underHtml(it.src, o.noteOf(it.id), !!(it.key && o.canTakeBack(it.key))),
       };
-      var node = had[it.id];
+      let node = had[it.id];
       delete had[it.id];
       if (!node) {
         node = document.createElement('div');
         node.className = 'm-bubble-item';
         node.setAttribute('data-id', it.id);
-        // html-safe: the view escapes every word (s/bulletins-view.js); underHtml escapes its own.
-        node.innerHTML = '<div class="m-bubble-part"></div><div class="m-bubble-under"></div>';
+        const part = document.createElement('div');
+        part.className = 'm-bubble-part';
+        const line = document.createElement('div');
+        line.className = 'm-bubble-under';
+        node.append(part, line);
         fresh.push(node);
       }
       node.classList.toggle('is-waiting', it.waiting);
@@ -244,33 +255,28 @@
 
   /** The parts that changed, drawn again; a bubble drawn again asks for its pictures. @param {HTMLElement} node @param {{ bubble: string, under: string }} parts */
   function paint(node, parts) {
-    var was = _drawn.get(node) || { bubble: '', under: '' };
-    var bubble = /** @type {HTMLElement} */ (node.firstElementChild);
-    var under = /** @type {HTMLElement} */ (node.lastElementChild);
+    const was = _drawn.get(node) || { bubble: '', under: '' };
+    const bubble = /** @type {HTMLElement} */ (node.firstElementChild);
+    const under = /** @type {HTMLElement} */ (node.lastElementChild);
     if (was.bubble !== parts.bubble) {
-      // html-safe: s/bulletins-view.js escapes every word and address it draws.
-      bubble.innerHTML = parts.bubble;
+      bubble.replaceChildren(nodesOf(parts.bubble));
       V.attach(bubble, source, { scrollRoot: scroller(node) });
     }
-    // html-safe: underHtml escapes every word.
-    if (was.under !== parts.under) under.innerHTML = parts.under;
+    if (was.under !== parts.under) under.replaceChildren(nodesOf(parts.under));
     _drawn.set(node, parts);
   }
 
   /** The active reminder's bar, first in the tab, as the student page has it. @param {HTMLElement} feed */
   function drawPin(feed) {
-    var tab = feed.parentElement;
+    const tab = feed.parentElement;
     if (!tab) return;
-    var html = V.pinBar(V.pinned(_items), true);
-    var now = /** @type {HTMLElement | null} */ (tab.querySelector(':scope > .sp-bulletin-pinbar'));
+    const html = V.pinBar(V.pinned(_items), true);
+    const now = /** @type {HTMLElement | null} */ (tab.querySelector(':scope > .sp-bulletin-pinbar'));
     if (now && _pinHtml === html) return;
     if (now) now.remove();
     _pinHtml = html;
     if (!html) return;
-    var tmp = document.createElement('div');
-    // html-safe: the view escapes the reminder's words.
-    tmp.innerHTML = html;
-    if (tmp.firstElementChild) tab.insertBefore(tmp.firstElementChild, feed);
+    tab.insertBefore(nodesOf(html), feed);
   }
 
   /** "Today", "Sunday" before each day's first bubble, drawn again each time. @param {HTMLElement} feed */
@@ -281,14 +287,14 @@
         h.remove();
       },
     );
-    var last = '';
+    let last = '';
     _items.forEach(function (it) {
-      var day = MM.dayLabel(it.posted_at);
+      const day = MM.dayLabel(it.posted_at);
       if (!day || day === last) return;
       last = day;
-      var node = feed.querySelector(':scope > .m-bubble-item[data-id="' + it.id.replace(/["\\]/g, '') + '"]');
+      const node = feed.querySelector(':scope > .m-bubble-item[data-id="' + it.id.replace(/["\\]/g, '') + '"]');
       if (!node) return;
-      var h = document.createElement('h2');
+      const h = document.createElement('h2');
       h.className = 'sp-bulletin-day';
       h.textContent = day;
       feed.insertBefore(h, node);
@@ -297,7 +303,7 @@
 
   /** One that came in glides up into its place (200 ms); with Reduce Motion it fades in. @param {HTMLElement[]} fresh */
   function glide(fresh) {
-    var calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
     fresh.forEach(function (n) {
       if (calm) return void (W.MotionSafety && W.MotionSafety.fade(n));
       n.style.transition = 'none';
@@ -313,21 +319,21 @@
 
   /** A tap the feed handles; false when it is not one. @param {Element} el the [data-act] tapped */
   function press(el) {
-    var act = el.getAttribute('data-act');
-    var id = el.getAttribute('data-bulletin') || '';
+    const act = el.getAttribute('data-act');
+    const id = el.getAttribute('data-bulletin') || '';
     if (act === 'bulletin-pin') {
-      var at = document.querySelector('.m-bubble-item[data-id="' + id.replace(/["\\]/g, '') + '"]');
-      var calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const at = document.querySelector('.m-bubble-item[data-id="' + id.replace(/["\\]/g, '') + '"]');
+      const calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (at) at.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
       return true;
     }
     if (act === 'bulletin-page')
       return openPage(el.getAttribute('data-file') || '', Number(el.getAttribute('data-page')) || 0);
     if (act === 'bulletin-link') {
-      var b = _items.filter(function (x) {
+      const b = _items.filter(function (x) {
         return x.id === id;
       })[0];
-      var l = b && V.linkOf(b.link_url);
+      const l = b && V.linkOf(b.link_url);
       // The teacher's own link: it opens, with nothing of this page sent to it.
       if (l) W.open(l.href, '_blank', 'noopener,noreferrer');
       return true;
@@ -338,7 +344,7 @@
   }
 
   /** @type {{ file: string, page: number }} */
-  var _page = { file: '', page: 0 };
+  let _page = { file: '', page: 0 };
 
   /** A page of a file, full size, in a sheet (the student page's viewer). @param {string} fid @param {number} i */
   function openPage(fid, i) {
@@ -353,11 +359,10 @@
 
   /** @param {string} fid @param {number} i */
   function drawPage(fid, i) {
-    var box = document.getElementById('m-bubble-viewer');
+    const box = document.getElementById('m-bubble-viewer');
     if (!box) return true;
     _page = { file: fid, page: i };
-    // html-safe: the view escapes the file's title and checks its address (PAGE_URL).
-    box.innerHTML = V.body({ bulletins: model() }, { bulletinFile: fid, bulletinPage: i });
+    box.replaceChildren(nodesOf(V.body({ bulletins: model() }, { bulletinFile: fid, bulletinPage: i })));
     if (!source.known(fid, i))
       source.load(fid, i).then(function (url) {
         if (url && _page.file === fid && _page.page === i) drawPage(fid, i);

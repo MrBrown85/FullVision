@@ -16,16 +16,16 @@
 /** @type {any} */ (window).MTabSlide = (function () {
   'use strict';
 
-  var ORDER = ['students', 'observe', 'grade', 'bulletins'];
-  var MS = 280; // as the student page's tab (s/motion.js TAB_MS)
-  var FADE_MS = 150; // Reduce Motion: --motion-fast
-  var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease
+  const ORDER = ['students', 'observe', 'grade', 'bulletins'];
+  const MS = 280; // as the student page's tab (s/motion.js TAB_MS)
+  const FADE_MS = 150; // Reduce Motion: --motion-fast
+  const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease
   /** @type {HTMLElement | null} */
-  var running = null;
+  let running = null;
   /** @type {HTMLElement | null} */
-  var host = null;
+  let host = null;
   /** @type {HTMLElement | null} */
-  var stage = null;
+  let stage = null;
 
   /* The host, after the page's own content, with copies of the page's stylesheets in its closed shadow root (they
      load once). The copies sit in a <body class="mobile-mode"> of their own there, so the phone's selectors match;
@@ -37,7 +37,7 @@
       host.className = 'm-tab-host';
       host.setAttribute('aria-hidden', 'true');
       host.setAttribute('inert', '');
-      var shadow = host.attachShadow({ mode: 'closed' });
+      const shadow = host.attachShadow({ mode: 'closed' });
       document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
         shadow.appendChild(l.cloneNode(false));
       });
@@ -50,8 +50,10 @@
     return stage;
   }
 
+  // Reduce Motion, read when a move starts (the list follows the setting).
+  const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function calm() {
-    return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !!reduced && reduced.matches;
   }
   function canMove() {
     try {
@@ -63,9 +65,9 @@
 
   /** The screen showing on the stack: the last one not hidden. @param {HTMLElement} stack */
   function topScreen(stack) {
-    var all = stack.querySelectorAll(':scope > .m-screen');
-    for (var i = all.length - 1; i >= 0; i--) {
-      var s = /** @type {HTMLElement} */ (all[i]);
+    const all = stack.querySelectorAll(':scope > .m-screen');
+    for (let i = all.length - 1; i >= 0; i--) {
+      const s = /** @type {HTMLElement} */ (all[i]);
       if (s.style.display !== 'none' && !s.classList.contains('m-screen-hidden')) return s;
     }
     return null;
@@ -74,7 +76,7 @@
   /** A still copy of `el`: no ids (the sync dot's is looked up by id), its scroll kept.
    * @param {HTMLElement} el @returns {HTMLElement} */
   function still(el) {
-    var c = /** @type {HTMLElement} */ (el.cloneNode(true));
+    const c = /** @type {HTMLElement} */ (el.cloneNode(true));
     c.removeAttribute('id');
     c.querySelectorAll('[id]').forEach(function (n) {
       n.removeAttribute('id');
@@ -83,9 +85,9 @@
   }
   /** Put the copies' scroll where the page's was. @param {HTMLElement} from @param {HTMLElement} to */
   function keepScroll(from, to) {
-    var a = from.querySelectorAll('*');
-    var b = to.querySelectorAll('*');
-    for (var i = 0; i < a.length && i < b.length; i++) {
+    const a = from.querySelectorAll('*');
+    const b = to.querySelectorAll('*');
+    for (let i = 0; i < a.length && i < b.length; i++) {
       if (a[i].scrollTop) b[i].scrollTop = a[i].scrollTop;
       if (a[i].scrollLeft) b[i].scrollLeft = a[i].scrollLeft;
     }
@@ -96,49 +98,49 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureHost);
   else ensureHost();
 
-  /* Before the new tab is drawn: a copy of the page now showing. null when nothing moves.
-     @param {string} fromTab @param {string} toTab */
+  /** Before the new tab is drawn: a copy of the page now showing. null when nothing moves.
+   * @param {string} fromTab @param {string} toTab */
   function take(fromTab, toTab) {
     finish();
-    var a = ORDER.indexOf(fromTab);
-    var b = ORDER.indexOf(toTab);
+    const a = ORDER.indexOf(fromTab);
+    const b = ORDER.indexOf(toTab);
     if (a < 0 || b < 0 || a === b || !canMove()) return null;
-    var stack = /** @type {HTMLElement | null} */ (document.getElementById('m-nav-stack'));
-    var screen = stack && topScreen(stack);
+    const stack = /** @type {HTMLElement | null} */ (document.getElementById('m-nav-stack'));
+    const screen = stack && topScreen(stack);
     if (!stack || !screen) return null;
-    var tabBar = !!screen.querySelector(':scope > .m-tabbar');
-    var copy = still(screen);
+    const tabBar = !!screen.querySelector(':scope > .m-tabbar');
+    const copy = still(screen);
     copy.classList.add('m-tab-ghost');
     return { dir: b > a ? 1 : -1, copy: copy, tabBar: tabBar, from: screen };
   }
 
-  /* After the new tab is drawn (and put back where it was left): the move. @param {any} m */
+  /** After the new tab is drawn (and put back where it was left): the move. @param {any} m */
   function play(m) {
     if (!m) return;
-    var stack = /** @type {HTMLElement | null} */ (document.getElementById('m-nav-stack'));
-    var screen = stack && topScreen(stack);
+    const stack = /** @type {HTMLElement | null} */ (document.getElementById('m-nav-stack'));
+    const screen = stack && topScreen(stack);
     if (!stack || !screen) return;
-    var r = stack.getBoundingClientRect();
-    var box = document.createElement('div');
+    const r = stack.getBoundingClientRect();
+    const box = document.createElement('div');
     box.className = 'm-tab-ghosts';
     box.setAttribute('aria-hidden', 'true');
     box.inert = true;
     box.style.cssText = 'top:' + r.top + 'px;left:' + r.left + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
     // Both tabs show the top bar: it stays still, over the pages that move.
-    var keepBar = m.tabBar && !!screen.querySelector(':scope > .m-tabbar');
-    var leaving = m.copy;
+    const keepBar = m.tabBar && !!screen.querySelector(':scope > .m-tabbar');
+    const leaving = m.copy;
     if (keepBar) hideBar(leaving);
     box.appendChild(leaving);
-    var coming = calm() ? null : still(screen);
-    var anims = moves(box, leaving, coming, keepBar ? screen : null, m.dir * r.width);
-    var into = ensureHost();
+    const coming = calm() ? null : still(screen);
+    const anims = moves(box, leaving, coming, keepBar ? screen : null, m.dir * r.width);
+    const into = ensureHost();
     if (!into) return;
     into.appendChild(box);
     // The copies' scroll is set once they are in the page.
     keepScroll(m.from, leaving);
     if (coming) keepScroll(screen, coming);
     running = box;
-    var left = anims.length;
+    let left = anims.length;
     anims.forEach(function (a) {
       a.onfinish = a.oncancel = function () {
         if (--left <= 0 && running === box) finish();
@@ -150,21 +152,23 @@
     }, MS + 200);
   }
 
-  /* The copies' moves: the page leaving goes out one side and the copy of the page coming comes in the other, under
-     a still copy of the top bar when both have it (`barOf`). With Reduce Motion (no `coming`) the page leaving fades.
-     @param {HTMLElement} box @param {HTMLElement} leaving @param {HTMLElement | null} coming
-     @param {HTMLElement | null} barOf @param {number} dx @returns {Animation[]} */
+  /**
+   * The copies' moves: the page leaving goes out one side and the copy of the page coming comes in the other, under
+   * a still copy of the top bar when both have it (`barOf`). With Reduce Motion (no `coming`) the page leaving fades.
+   * @param {HTMLElement} box @param {HTMLElement} leaving @param {HTMLElement | null} coming
+   * @param {HTMLElement | null} barOf @param {number} dx @returns {Animation[]}
+   */
   function moves(box, leaving, coming, barOf, dx) {
     if (!coming) return [leaving.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, fill: 'forwards' })];
     coming.classList.add('m-tab-ghost');
     if (barOf) hideBar(coming);
     box.appendChild(coming);
     if (barOf) {
-      var bar = still(/** @type {HTMLElement} */ (barOf.querySelector(':scope > .m-tabbar')));
+      const bar = still(/** @type {HTMLElement} */ (barOf.querySelector(':scope > .m-tabbar')));
       bar.classList.add('m-tab-ghost-bar');
       box.appendChild(bar);
     }
-    var o = { duration: MS, easing: EASE, fill: /** @type {FillMode} */ ('forwards') };
+    const o = { duration: MS, easing: EASE, fill: /** @type {FillMode} */ ('forwards') };
     return [
       leaving.animate([{ transform: 'none' }, { transform: 'translateX(' + -dx + 'px)' }], o),
       coming.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], o),
@@ -173,7 +177,7 @@
 
   /** The copy keeps its bar's room but draws no bar. @param {HTMLElement} layer */
   function hideBar(layer) {
-    var nav = /** @type {HTMLElement | null} */ (layer.querySelector(':scope > .m-nav-bar'));
+    const nav = /** @type {HTMLElement | null} */ (layer.querySelector(':scope > .m-nav-bar'));
     if (nav) nav.style.visibility = 'hidden';
   }
 

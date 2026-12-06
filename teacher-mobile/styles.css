@@ -386,8 +386,9 @@ body.mobile-mode {
   overflow: hidden;
   pointer-events: none;
 }
-.m-tab-ghost-bar {
-  position: absolute !important;
+/* The still copy of the top bar, over the moving pages: placed in the box, not held by its sticky rules. */
+.m-tab-ghosts > .m-tab-ghost-bar.m-tab-ghost-bar {
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
