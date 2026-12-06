@@ -603,7 +603,7 @@ window.MBulletins = (function () {
                     (d.not_seen.length === 1 ? 'This Phone' : 'These ' + d.not_seen.length + ' Phones'),
             ) +
             '</button>' +
-            '<button type="button" class="m-bulletin-btn m-bulletin-btn-soft" data-m-bulletin="observe-these">' +
+            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these">' +
             esc(d.not_seen.length === 1 ? 'Observe This One' : 'Observe These ' + d.not_seen.length) +
             '</button></div>'
           : '<p class="m-bulletin-hint">Everyone who can see it has seen it.</p>') +

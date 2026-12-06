@@ -291,7 +291,7 @@ describe('nothing of it is kept', () => {
     expect(JSON.stringify([page.store, page.tab])).not.toMatch(/Grass|Prompt q9/);
   };
 
-  it('Log Out', async () => {
+  it('Sign Out', async () => {
     const page = await open(world());
     await page.click('[data-act="quiz-back"]');
     await page.click('[data-act="settings-open"]');

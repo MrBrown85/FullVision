@@ -32,9 +32,7 @@
   padding: 12px 6px 16px 16px;
   border-radius: 16px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -78,18 +76,17 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--active-fill);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
 }
+/* "20 Not In": a word in amber, not a chip, as the student page's statuses
+   are (a state must not look like a button: docs/design.md). */
 .m-tg-notin {
-  padding: 5px 12px;
-  border-radius: 14px;
-  background: var(--score-2-bg);
   color: var(--score-2-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .m-tg-done {
@@ -319,9 +316,7 @@
 .m-grade-marks {
   border-radius: 20px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 .m-work {
   position: relative;
@@ -1283,9 +1278,6 @@ button.m-grade-chip:focus-visible {
   background: var(--active-fill);
   color: #fff;
 }
-.m-grade-return-btn:active:not(:disabled) {
-  opacity: 0.8;
-}
 .m-grade-return-btn:disabled {
   background: var(--surface-2);
   color: var(--text-3);
@@ -1492,9 +1484,7 @@ button.m-grade-chip:focus-visible {
   padding: 32px 20px 20px;
   border-radius: 20px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   text-align: center;
 }
 .m-grade-done-tick {

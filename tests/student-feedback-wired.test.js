@@ -11,7 +11,7 @@
  * - Reflecting sends the student's words with their own enrollment and the
  *   session; the screen shows what the route answered.
  * - An answer the teacher sent is marked seen once it is on screen.
- * - Nothing is kept past the session: Log Out ends it, and the next student
+ * - Nothing is kept past the session: Sign Out ends it, and the next student
  *   in the same tab is asked their own `feedback`.
  * The stand-in answers only the routes this change calls; the rest of the
  * function is the real handler over the stand-in database.
@@ -215,7 +215,7 @@ describe('a class that takes work, with Reflect on Feedback on', () => {
     expect(bodies(page, 'answer-seen')).toHaveLength(1);
   });
 
-  it('nothing outlasts the session: after Log Out the next sign-in asks for its own `feedback`', async () => {
+  it('nothing outlasts the session: after Sign Out the next sign-in asks for its own `feedback`', async () => {
     const world = {
       reflect: true,
       assessments: [{ id: WORK.energy, marks: null, revision: null, reflection: reflection({}) }],
@@ -225,7 +225,7 @@ describe('a class that takes work, with Reflect on Feedback on', () => {
     expect(page.T.feedbackOf(page.T.state()).assessments).toHaveLength(1);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('.sp-logout [data-act="card-done"]');
     expect(page.T.state().realFeedback || null).toBeNull();

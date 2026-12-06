@@ -94,7 +94,7 @@ async function open(page, opts = {}) {
     },
     [ADBLOCK, !!opts.own],
   );
-  // A refresh keeps the sample signed in until Log Out (Colin, Dec 5 2026); a test opening it again in the
+  // A refresh keeps the sample signed in until Sign Out (Colin, Dec 5 2026); a test opening it again in the
   // same tab signs in afresh.
   await page.goto('/s/manifest.json');
   await page.evaluate(() => sessionStorage.removeItem('fv-s-demo-in'));

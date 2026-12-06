@@ -251,12 +251,12 @@ export async function openLearning(page) {
   await expect(page.locator('.sp-tab[data-tab="learning"][aria-current="page"]').locator('visible=true')).toBeVisible();
 }
 
-/* Log Out, from Settings (the gear), then Log Out on the sheet that asks first (the old Done). */
+/* Sign Out, from Settings (the gear), then Sign Out on the sheet that asks first (the old Done). */
 export async function logOut(page) {
   await page.locator('.sp-head [data-act="settings-open"]').click();
   await page.locator('.sp-set [data-act="logout-ask"]').click();
-  await expect(page.getByRole('alertdialog', { name: 'Log Out?' })).toBeVisible();
-  // Log Out? takes a press once it has been up a moment (a double tap is not a yes).
+  await expect(page.getByRole('alertdialog', { name: 'Sign Out?' })).toBeVisible();
+  // Sign Out? takes a press once it has been up a moment (a double tap is not a yes).
   await page.waitForTimeout(450);
   await page.locator('.sp-logout [data-act="card-done"]').click();
 }

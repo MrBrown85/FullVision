@@ -29,7 +29,7 @@
          true for its The Whole Rubric (also for work not back yet, from
          See the Rubric), compare: true for its Before and After (a
          returned revision, S11-F2), card: the id of a piece handed in,
-         opened from My Learning or from its Handed In card, logout: Log Out? is asking, settings: Settings (the
+         opened from My Learning or from its Handed In card, logout: Sign Out? is asking, settings: Settings (the
          gear) is open, textSize: 'large' or 'larger' ('' is Normal),
          classes and classOn: the classes Switch Class lists and the one
          showing,
@@ -2094,7 +2094,7 @@ window.StudentPageView = (function () {
      options for students."): a sheet from the bottom on a phone, a small
      menu under the gear on a Chromebook (page-view.css). Whose page this
      is, by the first name the page was sent; Switch Class, with more than
-     one class on this device; Add Another Card; Text Size; and Log Out,
+     one class on this device; Add Another Card; Text Size; and Sign Out,
      last and set apart, which asks first as it did in the header.
      `ui.classes` is the classes this device's session has opened
      ({ enrollmentId, name, block, toDo }, s/assignments.js), and
@@ -2182,7 +2182,7 @@ window.StudentPageView = (function () {
       '</div>' +
       '<p class="sp-set-hint" id="sp-set-size-hint">Makes everything on your page bigger on this device.</p>' +
       (ui.iconCount ? /** @type {any} */ (window).StudentSettings.iconCountHtml(ui.iconCount) : '') +
-      '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Log Out</button>' +
+      '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Sign Out</button>' +
       '</div>'
     );
   }
@@ -2196,8 +2196,8 @@ window.StudentPageView = (function () {
     if (sheet) sheet.classList.add('sp-set-in');
   }
 
-  /* Log Out? (Colin, 2026-11-14: "Done should be Log Out and should also
-     prompt a warning"): asked over the page before the session ends. Log
+  /* Sign Out? (Colin, 2026-11-14: "Done should be Log Out and should also
+     prompt a warning"): asked over the page before the session ends. Sign
      Out ends it as Done did (card-done, s/app.js). */
   function logoutSheetHtml(ui) {
     var left = !!ui && ui.quizWaiting > 0;
@@ -2205,18 +2205,18 @@ window.StudentPageView = (function () {
       '<button type="button" class="sp-sheet-back sp-set-back" data-act="logout-cancel" aria-label="Cancel" tabindex="-1"></button>' +
       '<div class="sp-sheet sp-logout" role="alertdialog" aria-modal="true" aria-labelledby="sp-logout-title" aria-describedby="sp-logout-line">' +
       '<span class="sp-sheet-grip sp-set-grip" aria-hidden="true"></span>' +
-      '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Log Out?</h2>' +
+      '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Sign Out?</h2>' +
       '<p class="sp-lead" id="sp-logout-line">' +
       (left
-        ? 'An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or log out and lose it.'
+        ? 'An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or sign out and lose it.'
         : 'You’ll need your card to open your page again.') +
       '</p>' +
       /* One under the other, Cancel last: at the foot of the sheet, where
-         Settings' Log Out was under the finger, so a double tap cancels
+         Settings' Sign Out was under the finger, so a double tap cancels
          (s/app.js also ignores presses here for a moment after it opens). */
       '<div class="sp-logout-buttons">' +
       '<button type="button" class="sp-btn sp-btn-danger" data-act="card-done">' +
-      (left ? 'Log Out Anyway' : 'Log Out') +
+      (left ? 'Sign Out Anyway' : 'Sign Out') +
       '</button>' +
       '<button type="button" class="sp-btn sp-btn-tint" data-act="logout-cancel">' +
       (left ? 'Wait' : 'Cancel') +
@@ -2341,7 +2341,7 @@ window.StudentPageView = (function () {
   /* A press on one of the page's own buttons, answered with what the
      student now looks at: { ui, focus } (focus: where the keyboard goes
      after the page is drawn again), or null when the press is not one of
-     these (Log Out, Switch Class, Add Another Card, Try Again: the
+     these (Sign Out, Switch Class, Add Another Card, Try Again: the
      student page's own).
      Nothing here reaches the network or the session, so the student page
      and the preview answer the same presses the same way. `el` is the
@@ -2351,11 +2351,11 @@ window.StudentPageView = (function () {
     var attr = function (name) {
       return (el && el.getAttribute && el.getAttribute(name)) || '';
     };
-    // Log Out? goes with any press but its own.
+    // Sign Out? goes with any press but its own.
     if (act !== 'logout-ask') next.logout = false;
     // Settings goes with any press but its own and a text size chosen in it.
     if (act !== 'settings-open' && act !== 'text-size') next.settings = false;
-    /* Settings, and Log Out? from it, open over whatever is showing and
+    /* Settings, and Sign Out? from it, open over whatever is showing and
        leave it as it was: the page is not scrolled (`stay`), and closing
        either gives the focus back to the gear. */
     if (act === 'settings-open') {

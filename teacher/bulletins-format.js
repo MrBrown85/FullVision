@@ -36,8 +36,8 @@
   }
 
   /**
-   * The heading a bulletin sits under: Today, a weekday for the last six days,
-   * else the date.
+   * The heading a bulletin sits under: Today, Yesterday, a weekday for the last
+   * six days, else the date ("Fri, Dec 4"), as every phone and desktop list words a day.
    * @param {string} iso @param {Date} [now]
    */
   function dayHeading(iso, now) {
@@ -51,6 +51,8 @@
     if (back === 1) return 'Yesterday';
     if (back > 1 && back < 7) return DAY_NAMES[at.getDay()];
     return (
+      DAYS[at.getDay()] +
+      ', ' +
       MONTHS[at.getMonth()] +
       ' ' +
       at.getDate() +

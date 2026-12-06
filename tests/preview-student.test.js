@@ -283,7 +283,7 @@ describe('the preview', () => {
     expect(text(el.querySelector('.sp-pill'))).toBe('Block C');
   });
 
-  it('the page inside the device answers presses as the student’s does: tabs, To Do and Coming Up, a row, Log Out', () => {
+  it('the page inside the device answers presses as the student’s does: tabs, To Do and Coming Up, a row, Sign Out', () => {
     const el = openJordan();
     const screen = () => el.querySelector('.ps-screen');
     const { view } = StudentView.fromCache(CID, S1);
@@ -329,10 +329,10 @@ describe('the preview', () => {
     expect(screen().querySelector('.sp-set')).toBeNull();
     expect(overlay()).toBeTruthy();
     expect(screen().querySelector('.sp-view').classList.contains('sp-text-larger')).toBe(true);
-    // Log Out asks first; its Log Out reaches for the student's session: here it does nothing.
+    // Sign Out asks first; its Sign Out reaches for the student's session: here it does nothing.
     click(screen().querySelector('[data-act="settings-open"]'));
     click(screen().querySelector('.sp-set [data-act="logout-ask"]'));
-    expect(text(screen().querySelector('#sp-logout-title'))).toBe('Log Out?');
+    expect(text(screen().querySelector('#sp-logout-title'))).toBe('Sign Out?');
     expect(screen().querySelector('.sp-set')).toBeNull();
     const before = screen().innerHTML;
     click(screen().querySelector('.sp-logout [data-act="card-done"]'));

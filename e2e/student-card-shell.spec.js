@@ -5,7 +5,7 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
    against the built site with the live site's CSP: the three tabs (along
    the bottom on a phone, in the header on a Chromebook), To Do and
    Coming Up with their counts, My Learning's list of work, Reflect, and
-   Log Out with the sheet that asks first. Nothing is sent anywhere. */
+   Sign Out with the sheet that asks first. Nothing is sent anywhere. */
 
 async function demo(page) {
   const posts = [];
@@ -29,7 +29,7 @@ for (const size of [
   test.describe('the shell on a ' + size.tag, () => {
     test.use(size.use);
 
-    test('the tabs, To Do and Coming Up, My Learning, Reflect and Log Out', async ({ page }) => {
+    test('the tabs, To Do and Coming Up, My Learning, Reflect and Sign Out', async ({ page }) => {
       // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design), on a phone only: the tab bar now
       // floats 8 px above the bottom edge.
       test.fixme(size.tag === 'phone', 'FLAG: stale after the student-phone redesign; rewrite');
@@ -110,16 +110,16 @@ for (const size of [
       await contrast(page);
       await shot(page, size.tag + '-s4f1-reflections');
 
-      // Log Out asks first; Cancel leaves the page as it was.
+      // Sign Out asks first; Cancel leaves the page as it was.
       await page.locator('.sp-head [data-act="settings-open"]').click();
       await page.locator('.sp-set [data-act="logout-ask"]').click();
-      const sheet = page.getByRole('alertdialog', { name: 'Log Out?' });
+      const sheet = page.getByRole('alertdialog', { name: 'Sign Out?' });
       await expect(sheet).toBeVisible();
       await expect(sheet).toContainText('You’ll need your card to open your page again.');
       await expect(page.locator('#sp-logout-title')).toBeFocused();
       await contrast(page);
       await shot(page, size.tag + '-s4f1-log-out');
-      await page.waitForTimeout(450); // Log Out? takes a press once it has been up a moment.
+      await page.waitForTimeout(450); // Sign Out? takes a press once it has been up a moment.
       await sheet.getByRole('button', { name: 'Cancel' }).click();
       await expect(sheet).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1, name: 'Reflect', exact: true })).toBeVisible();

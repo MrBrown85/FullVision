@@ -76,6 +76,10 @@
      --active-light; --link-inverse is for blue text on a dark toast. */
   --link: #0066cc;
   --link-inverse: #5ca9ff;
+  /* The second button beside a filled one: blue-tinted (docs/design.md),
+     its words 5.4:1 on the tint over white. Both apps use it. */
+  --btn-tint: rgba(0, 122, 255, 0.12);
+  --btn-tint-text: #0058d0;
   --late: #ff9500;
   /* The Demo Mode pill: amber, dark text. */
   --demo-pill-bg: #ffe2b8;
@@ -294,6 +298,8 @@
        The hover is darker, like the app's other hovers. */
     --active-fill: #0072e4;
     --link: #5ca9ff;
+    --btn-tint: rgba(10, 132, 255, 0.22);
+    --btn-tint-text: #6cb4ff;
     --priority: #ff453a;
     --priority-light: rgba(255, 69, 58, 0.18);
     --late: #ff9f0a;

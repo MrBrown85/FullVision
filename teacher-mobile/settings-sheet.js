@@ -32,7 +32,7 @@
         : '';
     return (
       '<div class="m-set-sheet">' +
-      '<div class="m-set-head"><span aria-hidden="true"></span><h2 class="m-set-title">Settings</h2>' +
+      '<div class="m-set-head"><h2 class="m-set-title">Settings</h2>' +
       '<button type="button" class="m-set-done" data-action="m-sheet-cancel">Done</button></div>' +
       account +
       '<div class="m-set-list">' +

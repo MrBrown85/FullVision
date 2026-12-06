@@ -37,7 +37,7 @@
   cursor: pointer;
 }
 
-/* The header: the class and its block, the tabs on a Chromebook, Log Out. */
+/* The header: the class and its block, the tabs on a Chromebook, Sign Out. */
 .sp-view .sp-head {
   position: sticky;
   top: 0;
@@ -2549,7 +2549,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 6px 2px -4px;
 }
 
-/* Log Out? */
+/* Sign Out? */
 .sp-logout .sp-lead {
   margin: 0 0 16px;
 }
@@ -2780,8 +2780,8 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-set-switch[aria-checked='true'] .sp-set-knob {
   transform: translateX(18px);
 }
-/* Log Out: last, and set apart from the rest by a line and a gap. It asks
-   first (Log Out?), so a stray tap here ends nothing. */
+/* Sign Out: last, and set apart from the rest by a line and a gap. It asks
+   first (Sign Out?), so a stray tap here ends nothing. */
 .sp-view .sp-set-out {
   width: 100%;
   min-height: 48px;

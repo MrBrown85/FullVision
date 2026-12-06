@@ -186,7 +186,7 @@ window.MCardStack = (function () {
       active.style.transform = '';
       setTimeout(function () {
         if (active) active.classList.remove('m-card-spring');
-      }, 350);
+      }, 240);
     }
 
     function _animateExit(dir) {

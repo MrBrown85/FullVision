@@ -696,7 +696,7 @@
         // Setup scroll for new screen
         var navBar = newScreen.querySelector('.m-nav-bar');
         if (navBar) MC.setupScrollTitle(newScreen, navBar.id);
-      }, 360);
+      }, 240);
     });
   }
 
@@ -724,7 +724,7 @@
       below.classList.add('m-pop-enter-active');
       setTimeout(function () {
         _finishPop(top, below, fromHistory);
-      }, 360);
+      }, 240);
     });
   }
 
@@ -785,7 +785,7 @@
       setTimeout(function () {
         top.remove();
         screen.classList.remove('m-pop-enter-active');
-      }, 360);
+      }, 240);
     });
   }
 
@@ -888,7 +888,7 @@
           b.classList.add('m-pop-enter-active');
           setTimeout(function () {
             _finishPop(t, b, false);
-          }, 360);
+          }, 240);
         } else {
           t.classList.add('m-swipe-settle');
           b.classList.add('m-swipe-settle');

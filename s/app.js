@@ -439,7 +439,7 @@
 
   // The sample card's code is a card's eight characters, shown P3R8-WDK4.
   var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
-  /* Demo Mode stays signed in across a refresh until Log Out (Colin, Dec 5 2026: "it should stay logged in
+  /* Demo Mode stays signed in across a refresh until Sign Out (Colin, Dec 5 2026: "it should stay logged in
      until we manually log out of it"): the sample’s address is kept in this tab only, and opening
      that address again goes straight to Cece's page. Only the address: what was seen, reacted or sent starts
      again, and the device's own storage keeps nothing, as Demo Mode always has. Closing the tab ends it. */
@@ -1757,7 +1757,7 @@
     'segment',
     'pick',
     'feedback',
-    // A sent piece's card open on My Learning, and Log Out? asking (Colin, 2026-11-14).
+    // A sent piece's card open on My Learning, and Sign Out? asking (Colin, 2026-11-14).
     'card',
     'logout',
     'whole',
@@ -1813,7 +1813,7 @@
     if (pageState.S.screen === 'assignments' && pageState.S.settings) paint('.sp-set-size[aria-checked="true"]');
   }
 
-  // Log Out? ignores presses at first: a double tap on Settings' Log Out is not a yes.
+  // Sign Out? ignores presses at first: a double tap on Settings' Sign Out is not a yes.
   var LOGOUT_SETTLE_MS = 400;
   pageState.logoutAt = 0;
 
@@ -2607,7 +2607,7 @@
     window.addEventListener('storage', function () {
       checkSession();
     });
-    // Escape and Tab over Settings and Log Out? (s/settings.js).
+    // Escape and Tab over Settings and Sign Out? (s/settings.js).
     StudentSettings.keys(
       function () {
         return pageState.S;

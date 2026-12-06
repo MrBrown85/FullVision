@@ -82,7 +82,7 @@
     var t = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     return Math.round((t - a) / 86400000);
   }
-  // The heading a bulletin sits under: Today, Yesterday, a weekday for the last six days, else the date.
+  // The heading a bulletin sits under: Today, Yesterday, a weekday for the last six days, else the date ("Fri, Dec 4").
   function dayHeading(iso, now) {
     var at = dateOf(iso);
     if (!at) return '';
@@ -91,12 +91,8 @@
     if (back === 0) return 'Today';
     if (back === 1) return 'Yesterday';
     if (back > 1 && back < 7) return DAY_NAMES[at.getDay()];
-    return (
-      MONTHS[at.getMonth()] +
-      ' ' +
-      at.getDate() +
-      (at.getFullYear() !== today.getFullYear() ? ', ' + at.getFullYear() : '')
-    );
+    var year = at.getFullYear() !== today.getFullYear() ? ', ' + at.getFullYear() : '';
+    return DAYS[at.getDay()] + ', ' + MONTHS[at.getMonth()] + ' ' + at.getDate() + year;
   }
   // The time on a bulletin, on the device's clock: "8:42 a.m." (the day is its heading's).
   function timeOf(iso) {

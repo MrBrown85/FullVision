@@ -142,7 +142,7 @@
     B = null;
     if (w.WebsiteAsk) w.WebsiteAsk.close();
   }
-  /* Log Out, or a new state (a sign-out): nothing of this student stays in this tab, Demo Mode's
+  /* Sign Out, or a new state (a sign-out): nothing of this student stays in this tab, Demo Mode's
      sample Seen and reactions included, nor an answer kept for the next open. */
   function forgetAll() {
     forget();
@@ -821,7 +821,7 @@
 
   function onClick(act, el) {
     if (!S) return;
-    /* Log Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
+    /* Sign Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
        s/app.js openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
     if (act === 'card-done') return forgetAll();
     if (!on()) return;

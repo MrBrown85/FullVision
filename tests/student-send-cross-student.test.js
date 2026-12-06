@@ -1,6 +1,6 @@
 /* A send left on Not Sent Yet belongs to the student who made it (M1 of
-   the Send Work wiring review). When a session ends without Log Out (15
-   idle minutes, Log Out in another tab), the page's unfinished sends go with it:
+   the Send Work wiring review). When a session ends without Sign Out (15
+   idle minutes, Sign Out in another tab), the page's unfinished sends go with it:
    coming back online under the next student's session sends nothing of
    the last student's. Against the real handler and send routes over the
    stand-in database. */
@@ -49,7 +49,7 @@ function omarCard() {
   });
 }
 
-describe('a send left on Not Sent Yet ends with the session, not only with Log Out', () => {
+describe('a send left on Not Sent Yet ends with the session, not only with Sign Out', () => {
   for (const how of ['idle', 'other-tab-done']) {
     it(how + ': Cece’s photos are not handed in under Omar’s session when the device comes back online', async () => {
       const fn = fakeStudentSubmit({
@@ -90,7 +90,7 @@ describe('a send left on Not Sent Yet ends with the session, not only with Log O
       expect(page.root().querySelector('[data-segment="upcoming"]').textContent).toBe('Coming Up 1');
       expect(page.root().querySelector(piece(WORK.fair) + ' [data-act="send-open"]')).toBeTruthy();
 
-      // Her session ends without Log Out.
+      // Her session ends without Sign Out.
       if (how === 'idle') page.advance(16 * 60 * 1000);
       else delete store[KEY];
       page.T.checkSession();

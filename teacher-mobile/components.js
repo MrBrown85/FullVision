@@ -280,7 +280,7 @@ window.MComponents = (function () {
         _sheetCloseCallback();
         _sheetCloseCallback = null;
       }
-    }, 350);
+    }, 240);
   }
 
   /* ── Confirm sheet ─────────────────────────────────────────────
@@ -414,9 +414,8 @@ window.MComponents = (function () {
     if (mins < 60) return mins + 'm ago';
     var hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
-    var days = Math.floor(hrs / 24);
-    if (days < 7) return days + 'd ago';
-    return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    // Past a day, the day as every list words it (bulletins-model.js): Yesterday, the weekday, then "Fri, Dec 4".
+    return /** @type {any} */ (window).MBulletinsModel.dayLabel(isoStr);
   }
 
   function dateGroupLabel(dateStr) {
