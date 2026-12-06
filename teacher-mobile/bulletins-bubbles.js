@@ -263,11 +263,12 @@
     _drawn.set(node, parts);
   }
 
-  /** The active reminder's bar, first in the tab, as the student page has it. @param {HTMLElement} feed */
+  /** The active reminder's bar, first in the tab, with the tick that clears it from this phone, as the student page
+   * has it (bulletins-pin-done.js). @param {HTMLElement} feed */
   function drawPin(feed) {
     const tab = feed.parentElement;
     if (!tab) return;
-    const html = V.pinBar(V.pinned(_items), true);
+    const html = V.pinBar(V.pinned(W.MBulletinPinDone.mark(_items)), false);
     const now = /** @type {HTMLElement | null} */ (tab.querySelector(':scope > .sp-bulletin-pinbar'));
     if (now && _pinHtml === html) return;
     if (now) now.remove();
@@ -322,6 +323,11 @@
       const at = document.querySelector('.m-bubble-item[data-id="' + id.replace(/["\\]/g, '') + '"]');
       const calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (at) at.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      return true;
+    }
+    if (act === 'bulletin-pin-done') {
+      const feed = document.getElementById('m-bulletin-feed');
+      if (feed) W.MBulletinPinDone.play(el, () => drawPin(feed), scroller(feed));
       return true;
     }
     if (act === 'bulletin-page')

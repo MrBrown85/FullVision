@@ -326,9 +326,9 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
     .locator('#m-bulletin-feed .sp-bulletin time')
     .evaluateAll(ts => ts.map(t => Date.parse(t.getAttribute('datetime'))));
   expect(times).toEqual([...times].sort((a, b) => a - b));
-  // The active reminder's bar, held under the top bar, as students have it, with no tick to hide it.
+  // The active reminder's bar, held under the top bar, as students have it, with their tick (bulletins-pin-done.js).
   await expect(page.locator('.m-bubbles .sp-bulletin-pinbar')).toBeVisible();
-  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveCount(0);
+  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveAttribute('aria-label', 'Hide This Reminder');
   // Opened at the newest, with Post a Photo and Write a Bulletin under it.
   const feed = page.locator('#m-screen-bulletins .m-screen-content');
   await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
@@ -411,25 +411,24 @@ test('Write a Bulletin and Post a Photo say nothing of where they post; Let Stud
   await expect(page.locator('#m-bulletin-camera')).not.toContainText('Posts to');
 });
 
-test('Unpin on the sheet takes the reminder’s bar away, and Pin puts it back', async ({ page }) => {
+test('the tick clears the reminder’s bar from this phone only, as a student’s does, and it stays gone', async ({
+  page,
+}) => {
   await openPhone(page);
   await openTab(page);
-  const bar = page.locator('#m-screen-bulletins .sp-bulletin-pinbar');
-  await expect(bar).toHaveCount(1);
-  const id = await page.evaluate(
-    () => getBulletins(getActiveCourse()).filter(b => b.pinned && b.kind === 'reminder')[0].id,
-  );
-  await page.evaluate(id => MBulletins.openSeen(id), id);
-  const sheet = page.locator('#m-bulletin-seen-sheet');
-  const pin = sheet.locator('[data-m-bulletin="pin"]');
-  await expect(pin).toHaveText('Unpin');
-  await pin.click();
+  const bar = page.locator('.m-bubbles .sp-bulletin-pinbar');
+  const id = await bar.locator('.sp-bulletin-pinbar-tick').getAttribute('data-bulletin');
+  await bar.locator('.sp-bulletin-pinbar-tick').click();
   await expect(bar).toHaveCount(0);
-  await expect(pin).toHaveText('Pin');
-  expect(await page.evaluate(id => getBulletins(getActiveCourse()).filter(b => b.id === id)[0].pinned, id)).toBe(false);
-  await pin.click();
-  await expect(bar).toHaveCount(1);
-  await expect(pin).toHaveText('Unpin');
+  // Still pinned for the students, and still in the feed.
+  expect(await page.evaluate(id => getBulletins(getActiveCourse()).filter(b => b.id === id)[0].pinned, id)).toBe(true);
+  await expect(page.locator('.m-bubble-item[data-id="' + id + '"]')).toHaveCount(1);
+  // Kept on this phone: opened again, the bar stays gone.
+  await page.reload();
+  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await openTab(page);
+  await expect(page.locator('.m-bubbles .sp-bulletin-item, #m-bulletin-feed .sp-bulletin').first()).toBeVisible();
+  await expect(bar).toHaveCount(0);
 });
 
 test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({

@@ -995,16 +995,6 @@ window.MBulletins = (function () {
   /** @type {Record<string, string>} */
   var _notes = {}; // bulletin id → the plain sentence of a refused delete (or a Take It Back that could not be done), on its card
 
-  /** Pin or unpin from the Seen sheet; the feed and the sheet redraw on the change (_onChanged). A refusal's
-   * sentence goes on the card, as a refused delete's does. @param {string} cid @param {string} id @param {boolean} on */
-  function _pinNow(cid, id, on) {
-    delete _notes[id];
-    Promise.resolve(W.setBulletinPinned(cid, id, on)).then((/** @type {any} */ out) => {
-      if (out && !out.ok && out.message) _notes[id] = out.message;
-      if (cid === _cid) _drawFeed();
-    });
-  }
-
   /** Delete a sent bulletin: gone from the feed at once (and while it waits in the outbox); a refusal brings it back with its sentence. @param {string} cid @param {string} id */
   function _deleteNow(cid, id) {
     delete _notes[id];
@@ -1102,8 +1092,6 @@ window.MBulletins = (function () {
       return _drawWrite();
     }
     if (what === 'take-back') return _askTakeBack(cid, el.getAttribute('data-key') || '', tap);
-    if (what === 'pin')
-      return _pinNow(cid, el.getAttribute('data-id') || '', el.getAttribute('data-pinned') !== 'true');
     if (what === 'delete') {
       var id = el.getAttribute('data-id') || '';
       return _confirm(

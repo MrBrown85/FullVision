@@ -163,6 +163,7 @@ load('teacher-mobile/level-sheet.js');
 load('teacher-mobile/bulletins-model.js');
 load('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
+load('teacher-mobile/bulletins-pin-done.js');
 load('teacher-mobile/bulletins-bubbles.js');
 load('teacher-mobile/bulletins-seen.js');
 load('teacher-mobile/tab-bulletins.js');

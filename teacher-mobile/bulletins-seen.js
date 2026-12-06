@@ -5,8 +5,9 @@
    Headings and names, no counts and no grey lines (Colin, Dec 6 2026, the text audit: "Yes, apply all"): the title
    says how many have seen it; Not Seen Yet lists them, with Show It Again and Record an Observation, each naming
    the students for a screen reader; with Reactions on, who answered what (the question first); the students not
-   counted under Page Paused and No Card Yet; Show Who Has Seen It opens the rest. Then Unpin or Pin (Colin, Dec 6:
-   "Yes, add Unpin"), as the desktop's menu has it, and Delete This Bulletin. */
+   counted under Page Paused and No Card Yet; Show Who Has Seen It opens the rest. Then Delete This Bulletin. No Unpin here
+   (Colin, Dec 6: "i don't want unpin"): the tick on the reminder's bar clears it from this screen, as a student's
+   does. */
 /** @type {any} */ (window).MBulletinsSeen = (function () {
   'use strict';
   /** @type {any} */
@@ -108,11 +109,6 @@
       esc(W.MBulletinsModel.seenLine(b).main) +
       '</h2><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Done</button></div>' +
       body +
-      '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="pin" data-id="' +
-      esc(b.id) +
-      '" data-pinned="' +
-      (b.pinned ? 'true">Unpin' : 'false">Pin') +
-      '</button>' +
       // A wrong photo can be removed from the phone that posted it.
       '<button type="button" class="m-bulletin-text-btn m-bulletin-delete" data-m-bulletin="delete" data-id="' +
       esc(b.id) +

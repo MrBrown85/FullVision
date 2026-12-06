@@ -1,8 +1,8 @@
 {
-  "lines": 1162,
+  "lines": 1150,
   "functions": {
     "_drawWrite": 114,
-    "_onClick": 57,
+    "_onClick": 55,
     "addFile": 53
   }
 }
