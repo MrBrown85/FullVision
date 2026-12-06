@@ -1,5 +1,7 @@
 # The Teacher's Bulletins on the Phone Are the Students' Bubbles (2026-12-06)
 
+Where Post a Photo and Write a Bulletin sit (point 2) is superseded by `2026-12-06-bulletin-buttons-pinned.md`: they stay above the tab bar.
+
 Colin, Dec 6 2026, from the Teacher Bulletins board (https://claude.ai/artifact/6C2XptZAHKqgtu9UhpW8Fc): of A (cards, as built on his Nov 24 call), B (the students' bubbles) and C (bubbles sent like Messages), he chose B, "add the counts to the board and build B". It replaces the Nov 24 cards on the phone; the desktop's Bulletins page is unchanged.
 
 1. **Drawn by the student page's own code.** Each bulletin is `s/bulletins-view.js`'s bubble, as Preview as Student draws it: every one seen, no New line, the students' reaction buttons pressed by nobody and not pressable. The teacher sees what students see, so the two cannot drift apart (`teacher-mobile/bulletins-bubbles.js`).

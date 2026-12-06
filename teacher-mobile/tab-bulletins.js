@@ -123,7 +123,7 @@ window.MBulletins = (function () {
       nav +
       '<div class="m-screen-content m-bulletin-content">' +
       // The bubbles are drawn by shown() (_drawFeed), each known and changed in place; the newest is last,
-      // with Post a Photo and Write a Bulletin under it, as a message is written under the last one.
+      // with Post a Photo and Write a Bulletin after it, held just above the tab bar (bulletins-bubbles.css).
       '<div class="sp-view m-bubbles"><div class="sp-bulletin-tab">' +
       '<div id="m-bulletin-feed" class="sp-bulletin-feed m-bulletin-feed" aria-live="polite"></div></div></div>' +
       '<div id="m-bulletin-head">' +
