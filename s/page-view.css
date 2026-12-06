@@ -60,7 +60,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 12px 10px 12px 18px;
+  padding: 2px 6px 2px 18px;
   background: var(--sp-card);
   border: 0;
   border-bottom: 1px solid var(--sp-line);
@@ -853,7 +853,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 0 16px;
+  padding: 0;
 }
 .sp-view .sp-form-card {
   display: flex;
@@ -862,11 +862,28 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 10px;
   padding: 16px;
   background: var(--sp-card);
-  border-radius: 18px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: var(--sp-shadow);
 }
 .sp-view .sp-form-card .sp-btn-big {
   align-self: stretch;
+}
+/* One strong button on the screen: the first open reflection's Start is
+   filled, the rest are tinted. */
+.sp-view .sp-forms-phone .sp-form-card ~ .sp-form-card .sp-btn-primary {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+}
+/* The tab bar already says Reflect. */
+@container sp-view (max-width: 759px) {
+  .sp-view .sp-page-title:has(+ .sp-forms) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    margin: 0;
+  }
 }
 .sp-view .sp-form-title {
   margin: 0;
@@ -953,7 +970,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   background: var(--sp-card);
   border-top: 1px solid rgba(0, 0, 0, 0.09);
-  padding: 6px 0 calc(16px + env(safe-area-inset-bottom));
+  padding: 0 0 env(safe-area-inset-bottom);
 }
 .sp-view .sp-tabs-top {
   display: none;
@@ -1159,9 +1176,19 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ml-card-title {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
+}
+/* A result on My Learning: the word in its level's colour, in one column
+   that lines up down the list, not a pastel capsule sized to its text. */
+.sp-view .sp-ml-rows .sp-level {
+  min-width: 96px;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
 }
 .sp-view .sp-ml-icon {
   flex: none;
@@ -1189,9 +1216,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ml-period {
   margin: 0;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
 }
 .sp-view .sp-ml-overall-row {
   display: flex;
@@ -2129,11 +2156,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 /* A list's heading: Reflections' Open Now, Done and Coming Up. */
 .sp-view .sp-list-head {
   margin: 14px 4px 6px;
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
 }
 .sp-view .sp-list + .sp-list {
   margin-top: 12px;
