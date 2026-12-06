@@ -184,12 +184,10 @@
     _turn();
   }
 
-  /** The teacher's marks over the page, as Mark Up saved them (shared/markup-draw.js paint; Colin, Dec 6 2026).
+  /** The teacher's marks over the page, as Mark Up saved them (shared/markup-paint.js).
    * @param {string} cid @param {any} file @param {HTMLImageElement} img */
   function _marks(cid, file, img) {
-    if (!window.MarkupDraw || !file || !file.id) return;
-    const row = getPageMarkup(cid, file.id);
-    /** @type {any} */ (window).MarkupDraw.paint(img, row && row.marks);
+    if (window.MarkupPaint && file && file.id) MarkupPaint.paint(img, (getPageMarkup(cid, file.id) || {}).marks);
   }
 
   /* Once a page is in, its own proportions. @param {Event} e */

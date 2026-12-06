@@ -219,13 +219,10 @@ window.MMarkUp = (function () {
     _releaseImg();
     if (_ro) _ro.disconnect();
     _ro = null;
-    var root = document.getElementById('m-markup');
-    if (root) root.remove();
+    document.querySelectorAll('#m-markup').forEach(el => el.remove());
     document.removeEventListener('keydown', _onKey);
-    const cid = _s.cid;
+    if (window.MGradePhotos) MGradePhotos.hydrate(document.body, _s.cid); // the pages under it show the marks saved
     _s = /** @type {MarkupState | null} */ (null);
-    // The pages under it show the marks just saved (the card, Full Screen).
-    if (window.MGradePhotos && MGradePhotos.paintMarks) MGradePhotos.paintMarks(document.body, cid);
   }
 
   function isOpen() {

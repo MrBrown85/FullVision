@@ -240,11 +240,9 @@
     document.body.appendChild(root);
     _draw();
     W.MGradePhotos.hydrate(root, cid);
-    _keepRoomForBar(root);
-    _swipeBar(root);
-    var close_ = root.querySelector('[data-action="m-reader-close"]');
-    if (close_ && typeof (/** @type {any} */ (close_).focus) === 'function')
-      /** @type {any} */ (close_).focus({ preventScroll: true });
+    W.MGradeReaderBar.wire(root, _step);
+    const close_ = /** @type {HTMLElement | null} */ (root.querySelector('[data-action="m-reader-close"]'));
+    if (close_) close_.focus({ preventScroll: true });
     var paper = /** @type {HTMLElement} */ (root.querySelector('.m-reader-paper'));
     if (paper)
       paper.addEventListener(
@@ -265,81 +263,15 @@
       );
   }
 
-  /* A sideways swipe on the white bar goes to the next criterion or back one,
-     as the dots do (Colin, Dec 6 2026: "if i swipe the rubric card it should
-     go to the next criterion"). It stops at the first and the last. The
-     criterion slides in from the side it came from (Reduce Motion: no slide),
-     and the tap a swipe ends on scores nothing.
-     @param {HTMLElement} root */
-  function _swipeBar(root) {
-    const bar = /** @type {HTMLElement | null} */ (root.querySelector('.m-reader-bar'));
-    if (!bar) return;
-    /** @type {{ x: number, y: number, id: number } | null} */
-    let start = null;
-    let swallow = false;
-    bar.addEventListener('pointerdown', function (e) {
-      start = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
-    });
-    bar.addEventListener('pointercancel', function () {
-      start = null;
-    });
-    bar.addEventListener('pointerup', function (e) {
-      const from = start;
-      start = null;
-      if (!from || from.id !== e.pointerId || !_s || !_s.model) return;
-      const dx = e.clientX - from.x;
-      const dy = e.clientY - from.y;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      swallow = true;
-      setTimeout(function () {
-        swallow = false;
-      }, 400);
-      const dir = dx < 0 ? 1 : -1;
-      const to = _s.at + dir;
-      if (to < 0 || to >= _s.model.items.length) return;
-      clearTimeout(_advance);
-      _s.at = to;
-      _draw();
-      const group = bar.querySelector('.m-score-group');
-      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (group && !calm && typeof group.animate === 'function')
-        group.animate(
-          [
-            { transform: 'translateX(' + dir * 48 + 'px)', opacity: 0 },
-            { transform: 'none', opacity: 1 },
-          ],
-          {
-            duration: 200,
-            easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
-          },
-        );
-    });
-    bar.addEventListener(
-      'click',
-      function (e) {
-        if (!swallow) return;
-        swallow = false;
-        e.stopPropagation();
-        e.preventDefault();
-      },
-      true,
-    );
-  }
-
-  /* The paper runs to the bottom of the screen, under the white bar (Colin,
-     Dec 6 2026: "make the black square that the rubric sits over top of
-     transparent, so that the entire screen is actually usable"). The bar's
-     height is kept in --m-reader-bar-h, so the paper's last lines can still
-     scroll up above it and the page count sits just over it.
-     @param {HTMLElement} root */
-  function _keepRoomForBar(root) {
-    const bar = /** @type {HTMLElement | null} */ (root.querySelector('.m-reader-bar'));
-    if (!bar) return;
-    const set = function () {
-      root.style.setProperty('--m-reader-bar-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
-    };
-    set();
-    if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(bar);
+  /** A swipe on the bar: the next criterion (dir 1) or the one before (-1); false at either end (grade-reader-bar.js).
+   * @param {number} dir */
+  function _step(dir) {
+    const to = _s && _s.model ? _s.at + dir : -1;
+    if (!_s || to < 0 || to >= _s.model.items.length) return false;
+    clearTimeout(_advance);
+    _s.at = to;
+    _draw();
+    return true;
   }
 
   function close() {
