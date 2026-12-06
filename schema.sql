@@ -1157,7 +1157,7 @@ create table revision_request (
   assessment_id uuid        not null,
   enrollment_id uuid        not null,
   state         text        not null default 'open',                -- open | done (its revision's grade was returned) | cancelled; sent and grading are read from the submissions
-  what_to_fix   text        not null,                               -- 1..2000 characters
+  what_to_fix   text        not null,                               -- 0..2000 characters; '' is no note (2026120601)
   revise_by     date,
   criterion_ids uuid[]      not null default '{}',                  -- criteria of the piece's rubric
   keep_grade    boolean     not null default true,                  -- always true: Hide is not in Batch C (a request for it answers hide_not_available)
