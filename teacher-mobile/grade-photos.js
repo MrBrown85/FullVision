@@ -532,6 +532,21 @@ window.MGradePhotos = (function () {
       for (var i = Math.max(0, idx - 1); i <= idx + 1 && i < cards.length; i++) _pics.fill(cards[i], cid, lookup);
     } else _pics.fill(root, cid, lookup);
     _pics.sweep();
+    paintMarks(root, cid);
+  }
+
+  /* The teacher's marks over each whole page in `root` (the card's strip, Full
+     Screen, the peek), as Mark Up left them: its saved working copy
+     (getPageMarkup). Drawn by MarkupDraw.paint, which waits for a picture to
+     load. Mark Up calls it again on Done. */
+  /** @param {ParentNode | null} root @param {string} cid */
+  function paintMarks(root, cid) {
+    if (!root || !window.MarkupDraw || !on(cid)) return;
+    root.querySelectorAll('img[data-work-pic][data-work-which="page"]').forEach(function (/** @type {Element} */ img) {
+      const f = _fileOf(cid, img);
+      const row = f && f.id ? getPageMarkup(cid, f.id) : null;
+      MarkupDraw.paint(/** @type {HTMLImageElement} */ (img), row && row.marks);
+    });
   }
 
   // Let go of every address no picture on the page shows.
@@ -623,6 +638,7 @@ window.MGradePhotos = (function () {
     notInCard: notInCard,
     pinHtml: pinHtml,
     hydrate: hydrate,
+    paintMarks: paintMarks,
     wire: wire,
     toTop: toTop,
     openFull: openFull,

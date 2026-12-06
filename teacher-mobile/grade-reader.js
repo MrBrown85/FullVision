@@ -226,11 +226,11 @@
       files
         .map(function (/** @type {any} */ f, /** @type {number} */ i) {
           return (
-            '<img class="m-reader-page" alt="' +
+            '<div class="m-reader-sheet"><img class="m-reader-page" alt="' +
             _esc('Page ' + (i + 1) + ' of ' + first + '’s work') +
             '" data-work-pic data-work-which="page" data-fv-page="' +
             i +
-            '">'
+            '"></div>'
           );
         })
         .join('') +

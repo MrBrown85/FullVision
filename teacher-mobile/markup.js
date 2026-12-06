@@ -222,7 +222,10 @@ window.MMarkUp = (function () {
     var root = document.getElementById('m-markup');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
+    const cid = _s.cid;
     _s = /** @type {MarkupState | null} */ (null);
+    // The pages under it show the marks just saved (the card, Full Screen).
+    if (window.MGradePhotos && MGradePhotos.paintMarks) MGradePhotos.paintMarks(document.body, cid);
   }
 
   function isOpen() {

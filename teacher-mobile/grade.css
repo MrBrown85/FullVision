@@ -401,6 +401,7 @@ button.m-grade-chip:focus-visible {
   display: none;
 }
 .m-work-page {
+  position: relative;
   flex: 0 0 100%;
   aspect-ratio: 3 / 4;
   scroll-snap-align: start;
@@ -1365,6 +1366,9 @@ button.m-grade-chip:focus-visible {
   background: var(--surface-2);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
+.m-peek-sheet {
+  position: relative;
+}
 .m-peek-card img {
   display: block;
   width: 100%;
@@ -1584,6 +1588,9 @@ button.m-grade-chip:focus-visible {
   inset: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+}
+.m-reader-sheet {
+  position: relative;
 }
 .m-reader-page {
   display: block;
