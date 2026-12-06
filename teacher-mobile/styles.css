@@ -2470,6 +2470,12 @@ body.mobile-mode .m-sheet-handle {
   background: color-mix(in srgb, var(--score-3) 12%, transparent);
   color: var(--score-3);
 }
+/* Growth lit as its tag is (blue). It had no rule: observe.css's resting grey
+   won over the plain lit style, so a picked Growth looked unpicked (Colin, Dec 6 2026). */
+.m-sweep-type.m-selected[data-sentiment='growth'] {
+  background: color-mix(in srgb, var(--active) 12%, transparent);
+  color: var(--link);
+}
 .m-sweep-type.m-selected[data-sentiment='concern'] {
   border-color: var(--score-2);
   background: color-mix(in srgb, var(--score-2) 14%, transparent);
