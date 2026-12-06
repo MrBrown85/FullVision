@@ -1554,7 +1554,7 @@ window.StudentPageView = (function () {
   }
 
   /* The Whole Rubric: every criterion with each of its levels, the level
-     given marked "You". A Single-Point Rubric has only its goal. */
+     given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view, p) {
     var cards = StudentRubric.cards(p);
     var back = hasFeedback(p) ? 'Your Feedback' : 'Assignments';

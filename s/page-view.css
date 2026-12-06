@@ -807,14 +807,14 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-fb-you .sp-fb-whole-words {
   color: var(--sp-text);
 }
+/* "You" is for a screen reader only: the outline shows it (Colin, Dec 5 2026). */
 .sp-view .sp-fb-you-tag {
-  display: inline-block;
-  padding: 0 7px;
-  border-radius: 8px;
-  background: var(--sp-text);
-  color: #fff;
-  font-size: 12px;
-  line-height: 18px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* On a phone, Your Feedback is a screen of its own: no class header, no
