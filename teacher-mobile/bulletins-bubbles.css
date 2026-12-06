@@ -73,12 +73,6 @@
 .m-bubble-under .m-bulletin-seen.is-waiting {
   padding: 0 2px;
 }
-.m-bubble-reacts {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
 .m-bubble-under .m-bulletin-note-line {
   flex-basis: 100%;
   margin: 0;
