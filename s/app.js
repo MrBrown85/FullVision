@@ -2501,7 +2501,9 @@
   }
 
   function startDemo(hash) {
-    // #demo-card-send: the sample class with Send Work on (S5-F2); off, as in every class, otherwise.
+    // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
+    // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
+    // samples keep it off too.
     // #demo-card-reflect: Send Work and Reflect on Feedback both on (S10).
     // #demo-card-group: Send Work on, and a piece sent as One per Group (S12-F1).
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
@@ -2510,7 +2512,7 @@
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
     // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
     var m =
-      /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
+      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
       );
     if (!m) return false;
@@ -2529,7 +2531,7 @@
     };
     pageState.adding = null;
     pageState.S.demo = true;
-    pageState.S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    pageState.S.demoSend = !kind || kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
     // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;

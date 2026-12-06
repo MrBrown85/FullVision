@@ -60,9 +60,9 @@ const LAB_NOTES = [
   'Good: you said why the nucleus was easier to see.',
 ];
 
-describe('Send Work off (#demo-card, and every class until Batch C): nothing of Mark Up shows', () => {
+describe('Send Work off (#demo-card-no-send, and every class until Batch C): nothing of Mark Up shows', () => {
   it('no See Your Work, no feedback reply, nothing asked', async () => {
-    const page = await demo('#demo-card');
+    const page = await demo('#demo-card-no-send');
     expect(page.T.feedbackOf(page.T.state())).toBeNull();
     await openFeedback(page, 'Cell Microscope Lab');
     expect(q(page, '[data-act="work"]')).toBeNull();

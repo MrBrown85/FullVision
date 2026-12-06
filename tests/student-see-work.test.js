@@ -82,8 +82,8 @@ describe('Demo Mode (#demo-card-send): pages with marks, pages without, and neit
     expect(q(page, '[data-act="work"]')).toBeNull();
   });
 
-  it('Send Work off (#demo-card): as it was, no pages', async () => {
-    const page = await demo('#demo-card');
+  it('Send Work off (#demo-card-no-send): as it was, no pages', async () => {
+    const page = await demo('#demo-card-no-send');
     expect(viewOf(page).work.every(p => p.pages === 0)).toBe(true);
   });
 });
