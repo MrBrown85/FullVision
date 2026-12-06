@@ -158,11 +158,17 @@ test('who has seen it: the sheet lists the students not seen first, with Show It
   await seen.click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.m-bulletin-sec').first()).toHaveText('Not Seen Yet · ' + n);
+  // Headings and names, no counts and no grey lines (Colin, Dec 6 2026, the text audit).
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet.locator('.m-bulletin-sec').first()).toHaveText('Not Seen Yet');
   await expect(sheet.locator('.m-bulletin-names').first().locator('.m-cell')).toHaveCount(n);
-  await expect(sheet.locator('[data-m-bulletin="again"]')).toHaveText('Show It Again on These ' + n + ' Phones');
-  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Observe These ' + n);
-  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText(/^Show Who Has Seen It \(\d+\)$/);
+  const names = await sheet.locator('.m-bulletin-names').first().locator('.m-cell-title').allTextContents();
+  const again = sheet.locator('[data-m-bulletin="again"]');
+  await expect(again).toHaveText('Show It Again');
+  // A screen reader hears whom it is for.
+  await expect(again).toHaveAttribute('aria-label', new RegExp('^Show It Again to ' + names[0]));
+  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Record an Observation');
+  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText('Show Who Has Seen It');
   await sheet.locator('[data-m-bulletin="again"]').click();
   await expect(sheet.locator('[data-m-bulletin="again"]')).toBeDisabled();
   await sheet.locator('[data-m-bulletin="close"]').click();
@@ -405,7 +411,32 @@ test('Write a Bulletin and Post a Photo say nothing of where they post; Let Stud
   await expect(page.locator('#m-bulletin-camera')).not.toContainText('Posts to');
 });
 
-test('8 Not Seen: Observe These starts one observation on the students who have not seen it', async ({ page }) => {
+test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const id = await page.locator('.m-bulletin-seen').first().getAttribute('data-id');
+  const ids = await page.evaluate(() => sortStudents(getStudents(getActiveCourse()), 'alpha').map(s => s.id));
+  await page.evaluate(
+    ([id, ids]) => {
+      window.getBulletinSeen = () =>
+        Promise.resolve({ ok: true, seen: ids.slice(3), not_seen: [], paused: [ids[0]], no_card: ids.slice(1, 3) });
+      MBulletins.openSeen(id);
+    },
+    [id, ids],
+  );
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  await expect(sheet.locator('.m-bulletin-sec')).toHaveText(['Page Paused', 'No Card Yet']);
+  await expect(sheet.locator('.m-bulletin-names').nth(0).locator('.m-cell')).toHaveCount(1);
+  await expect(sheet.locator('.m-bulletin-names').nth(1).locator('.m-cell')).toHaveCount(2);
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet).not.toContainText('Everyone');
+});
+
+test('8 Not Seen: Record an Observation starts one observation on the students who have not seen it', async ({
+  page,
+}) => {
   await openPhone(page);
   await openTab(page);
   const seen = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();

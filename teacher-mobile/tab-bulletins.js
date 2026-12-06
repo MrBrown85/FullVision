@@ -66,8 +66,6 @@ window.MBulletins = (function () {
   var dayLabel = MM.dayLabel;
   var kindLabel = MM.kindLabel;
   var seenLine = MM.seenLine;
-  var pausedText = MM.pausedText;
-  var noCardText = MM.noCardText;
   var feedModel = MM.feedModel;
 
   /* ── Small helpers ──────────────────────────────────────────── */
@@ -323,29 +321,27 @@ window.MBulletins = (function () {
   }
 
   /**
-   * Under who has not seen it: with Reactions on, who answered what, under the desktop's words ("Have a Question
-   * · 2", the question first); then the students not counted. html-safe: names and words through esc.
+   * Under who has not seen it: with Reactions on, who answered what, under the desktop's words ("Have a Question",
+   * the question first); then the students not counted, by name (Page Paused, No Card Yet). Headings and names,
+   * no counts and no grey lines (Colin, Dec 6 2026, the text audit). html-safe: names and words through esc.
    * @param {string} cid @param {any} b @param {any} d
    */
   function _answersHtml(cid, b, d) {
-    var out = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
-    var paused = pausedText(
-      d.paused.map(function (/** @type {string} */ id) {
-        return _name(cid, id);
-      }),
-    );
-    return (
-      out
-        .map(function (w) {
-          var ids = d.reactions[w] || [];
-          if (!ids.length) return '';
-          var head = esc(W.BULLETIN_REACTION_WORDS[w] + ' · ' + ids.length);
-          return '<h3 class="m-bulletin-sec">' + head + '</h3>' + _cellsHtml(cid, ids);
-        })
-        .join('') +
-      (paused ? '<p class="m-bulletin-hint">' + esc(paused) + '</p>' : '') +
-      (d.no_card.length ? '<p class="m-bulletin-hint">' + esc(noCardText(d.no_card.length)) + '</p>' : '')
-    );
+    const out = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
+    const groups = out.map(w => [W.BULLETIN_REACTION_WORDS[w], d.reactions[w] || []]);
+    groups.push(['Page Paused', d.paused], ['No Card Yet', d.no_card]);
+    return groups
+      .map(([head, ids]) =>
+        ids.length ? '<h3 class="m-bulletin-sec">' + esc(head) + '</h3>' + _cellsHtml(cid, ids) : '',
+      )
+      .join('');
+  }
+
+  /** "Darius Thompson and Caleb Firth", for a screen reader's label on a button the names sit above.
+   * @param {string} cid @param {string[]} ids */
+  function _names(cid, ids) {
+    const all = ids.map(id => _name(cid, id));
+    return all.length < 3 ? all.join(' and ') : all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1];
   }
 
   /** html-safe: names and words go through esc. */
@@ -356,47 +352,35 @@ window.MBulletins = (function () {
     var b = _bulletinOf(cid, _seen.id);
     if (!b) return;
     var line = seenLine(b);
-    var words = String(b.body || '').trim();
-    var hint = words.length > 80 ? words.slice(0, 79) + '…' : words || kindLabel(b);
     var head =
       '<div class="m-bulletin-sheet-head"><h2 class="m-bulletin-sheet-title" id="m-bulletin-seen-title">' +
       esc(line.main) +
-      '</h2><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Done</button></div>' +
-      '<p class="m-bulletin-hint">' +
-      esc(hint) +
-      '</p>';
+      '</h2><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Done</button></div>';
     var d = _seen.data;
     var body;
     if (!d) body = '<p class="m-bulletin-hint">Loading…</p>';
-    else if (!d.ok) body = '<p class="m-bulletin-hint">Who has seen it shows when the phone is back online.</p>';
+    else if (!d.ok) body = '<p class="m-bulletin-hint">This shows once you’re back online.</p>';
     else {
       body =
         (d.not_seen.length
-          ? '<h3 class="m-bulletin-sec">' +
-            esc('Not Seen Yet · ' + d.not_seen.length) +
-            '</h3>' +
+          ? '<h3 class="m-bulletin-sec">Not Seen Yet</h3>' +
             _cellsHtml(cid, d.not_seen) +
             '<div class="m-bulletin-acts">' +
             '<button type="button" class="m-bulletin-btn m-bulletin-btn-main" data-m-bulletin="again"' +
-            (_seen.again ? ' disabled' : '') +
+            (_seen.again ? ' disabled' : ' aria-label="' + esc('Show It Again to ' + _names(cid, d.not_seen)) + '"') +
             '>' +
-            esc(
-              _seen.again
-                ? 'Shown Again'
-                : 'Show It Again on ' +
-                    (d.not_seen.length === 1 ? 'This Phone' : 'These ' + d.not_seen.length + ' Phones'),
-            ) +
+            (_seen.again ? 'Shown Again' : 'Show It Again') +
             '</button>' +
-            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these">' +
-            esc(d.not_seen.length === 1 ? 'Observe This One' : 'Observe These ' + d.not_seen.length) +
-            '</button></div>'
-          : '<p class="m-bulletin-hint">Everyone who can see it has seen it.</p>') +
+            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these" aria-label="' +
+            esc('Record an Observation for ' + _names(cid, d.not_seen)) +
+            '">Record an Observation</button></div>'
+          : '') +
         _answersHtml(cid, b, d) +
         (d.seen.length
           ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="show-seen" aria-expanded="' +
             (_seen.open ? 'true' : 'false') +
             '">' +
-            esc('Show Who Has Seen It (' + d.seen.length + ')') +
+            'Show Who Has Seen It' +
             '</button>' +
             (_seen.open ? _cellsHtml(cid, d.seen) : '')
           : '');
@@ -1260,7 +1244,5 @@ window.MBulletins = (function () {
     seenLine: seenLine,
     dayLabel: dayLabel,
     dayText: dayText,
-    pausedText: pausedText,
-    noCardText: noCardText,
   };
 })();

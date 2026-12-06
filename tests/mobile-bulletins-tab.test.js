@@ -76,16 +76,6 @@ describe('the feed’s model', () => {
     expect(MB.seenLine(bulletin({ waiting: true, key: 'k' }))).toMatchObject({ waiting: true, text: 'Not Sent Yet' });
   });
 
-  it('the students not counted, named when one or two', () => {
-    expect(MB.pausedText([])).toBe('');
-    expect(MB.pausedText(['Jordan Kim'])).toBe('Jordan Kim Not Counted (Page Paused)');
-    expect(MB.pausedText(['Jordan Kim', 'Ava Li'])).toBe('Jordan Kim and Ava Li Not Counted (Page Paused)');
-    expect(MB.pausedText(['A', 'B', 'C'])).toBe('3 Not Counted (Page Paused)');
-    expect(MB.noCardText(0)).toBe('');
-    expect(MB.noCardText(1)).toBe('1 Has No Card Yet');
-    expect(MB.noCardText(4)).toBe('4 Have No Card Yet');
-  });
-
   it('is newest first, a waiting bulletin by when it was made; a pinned reminder is not lifted above it', () => {
     const cards = MB.feedModel(
       [
