@@ -687,6 +687,7 @@
   display: grid;
   gap: var(--space-1);
   max-width: 420px;
+  margin-bottom: var(--space-1);
   padding-left: var(--space-4);
   border-left: 2px solid var(--divider-medium);
 }
@@ -719,7 +720,7 @@
   color: var(--text);
 }
 .qz-rule-body .qz-line {
-  min-height: 40px;
+  min-height: 36px;
 }
 
 /* Foot of the open question */

@@ -47,12 +47,22 @@ test.describe('the Quiz Creator’s Short Answer', () => {
     await expect(open.locator('.qz-rule-val')).toHaveText('Ignores Capitals and Extra Spaces');
     await open.locator('[data-qc="spelling"]').click();
     await expect(open.locator('[data-qc="spell"]')).toHaveCount(3);
-    // The board's sizes: a Spelling switch row is 40px, Add Accepted Answer 32px.
-    const heights = await page.evaluate(() => [
-      ...Array.from(document.querySelectorAll('.qz-rule-body .qz-line'), el => el.getBoundingClientRect().height),
-      document.querySelector('.qz-ans-add').getBoundingClientRect().height,
-    ]);
-    expect(heights).toEqual([40, 40, 40, 32]);
+    // The Types2 board's sizes: Spelling's switch rows are 36px with a 4px gap (40px apart) and 4px under the last;
+    // Add Accepted Answer is 32px.
+    const [heights, gap, under] = await page.evaluate(() => {
+      const body = document.querySelector('.qz-rule-body');
+      const css = getComputedStyle(body);
+      return [
+        [
+          ...Array.from(body.querySelectorAll('.qz-line'), el => el.getBoundingClientRect().height),
+          document.querySelector('.qz-ans-add').getBoundingClientRect().height,
+        ],
+        css.rowGap,
+        css.marginBottom,
+      ];
+    });
+    expect(heights).toEqual([36, 36, 36, 32]);
+    expect([gap, under]).toEqual(['4px', '4px']);
     await open.locator('.qz-test').fill('Chlorophyl');
     await expect(open.locator('.qz-try-result')).toHaveText('Right');
     await open.locator('.qz-test').fill('chloroplast');
