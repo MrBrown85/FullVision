@@ -190,9 +190,6 @@
 }
 .sp-view .sp-bulletin-piece .sp-band {
   margin: 0;
-  padding: 10px 12px 0;
-}
-.sp-view .sp-bulletin-piece .sp-band-missing {
   border-radius: 0;
   padding: 7px 12px;
 }

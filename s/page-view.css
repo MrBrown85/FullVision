@@ -2369,10 +2369,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   align-items: center;
   column-gap: 6px;
   row-gap: 2px;
-  margin: 0 0 -2px;
-  font-size: 14px;
-  font-weight: 600;
+  min-height: 38px;
+  margin: -14px -16px 0;
+  padding: 8px 16px;
+  border-radius: 16px 16px 0 0;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.3;
+  color: #fff;
 }
 .sp-view .sp-band .sp-flag {
   gap: 6px;
@@ -2385,39 +2389,35 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-band-when {
   margin-left: auto;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
+/* Every band is solid and bright, so a student scrolling past sees it
+   (Colin, Dec 5 2026). White words pass 4.5:1 on each; Due Soon is the
+   one yellow, with dark words. */
 .sp-view .sp-band-later {
-  color: #1a56b8;
+  background: #0066cc;
 }
 .sp-view .sp-band-due {
-  color: #8a4b00;
+  background: #ffc400;
+  color: #2b1d00;
 }
 .sp-view .sp-band-waiting,
 .sp-view .sp-band-closed {
-  color: #3a3a3c;
+  background: #636366;
 }
 .sp-view .sp-band-missing {
-  /* Missing keeps its solid red band across the card's top, so a student
-     cannot miss it (Colin, 2026-11-17, kept Dec 5). */
-  min-height: 34px;
-  margin: -14px -16px 0;
-  padding: 7px 16px;
-  border-radius: 16px 16px 0 0;
   background: #c62828;
-  color: #fff;
-  font-weight: 700;
 }
 .sp-view .sp-band-revise {
-  color: #6b21a8;
+  background: #7e22ce;
 }
 .sp-view .sp-band-sent,
 .sp-view .sp-band-updated {
-  color: #0058d0;
+  background: #0e7490;
 }
 .sp-view .sp-band-back {
-  color: #166534;
+  background: #15803d;
 }
 .sp-view .sp-flag-late {
   color: #9b1c1c;
