@@ -192,6 +192,10 @@
   margin: 0;
   padding: 10px 12px 0;
 }
+.sp-view .sp-bulletin-piece .sp-band-missing {
+  border-radius: 0;
+  padding: 7px 12px;
+}
 .sp-view .sp-bulletin-piece-title {
   display: block;
   padding: 8px 12px 10px;

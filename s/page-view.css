@@ -2399,7 +2399,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #3a3a3c;
 }
 .sp-view .sp-band-missing {
-  color: #c62828;
+  /* Missing keeps its solid red band across the card's top, so a student
+     cannot miss it (Colin, 2026-11-17, kept Dec 5). */
+  min-height: 34px;
+  margin: -14px -16px 0;
+  padding: 7px 16px;
+  border-radius: 16px 16px 0 0;
+  background: #c62828;
+  color: #fff;
   font-weight: 700;
 }
 .sp-view .sp-band-revise {
