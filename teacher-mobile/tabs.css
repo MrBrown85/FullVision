@@ -453,6 +453,9 @@ button.m-tabbar-class {
   padding-top: 12px;
   background: var(--surface-2);
 }
+.m-screen > .m-nav-bar + .m-bulletin-content {
+  padding-top: calc(var(--m-nav-space) + 12px);
+}
 @media (prefers-color-scheme: dark) {
   .m-bulletin-content {
     background: var(--bg);

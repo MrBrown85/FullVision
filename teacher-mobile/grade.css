@@ -1745,7 +1745,7 @@ button.m-grade-chip:focus-visible {
   }
   .m-work {
     position: sticky;
-    top: 0;
+    top: var(--m-nav-space);
     max-height: calc(100vh - 150px);
     overflow-y: auto;
   }

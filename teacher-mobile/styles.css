@@ -384,11 +384,22 @@ body.mobile-mode {
 }
 
 /* ── Navigation Bar (iOS Large Title) ──────────────────────── */
+/* Glass, as the student page's header is (Colin, Dec 6 2026, asked what the
+   student page does up here): the bar lies over the top of the screen's
+   content, which scrolls on under it, blurred. Opened from the Home Screen
+   the page runs up under the clock (index.html, black-translucent) and the
+   glass runs up with it. --m-nav-space is the bar's height, which the
+   content leaves clear at its top. */
+body.mobile-mode {
+  --m-nav-space: calc(44px + env(safe-area-inset-top, 0px));
+}
 .m-nav-bar {
   position: sticky;
   top: 0;
   z-index: var(--z-navbar);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 0.5px solid transparent;
   transition: border-color 0.2s;
@@ -441,9 +452,33 @@ body.mobile-mode {
 .m-nav-bar-compact .m-nav-bar-title-inline {
   opacity: 1;
 }
+/* The bar over the screen's content: the content runs the screen's whole
+   height and starts below the bar; what sticks to the content's top sticks
+   below the bar. The grading screen, whose paper scrolls in its own cards,
+   keeps its bar above them. */
+.m-screen > .m-nav-bar:has(+ .m-screen-content) {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.m-screen > .m-nav-bar + .m-screen-content {
+  padding-top: var(--m-nav-space);
+  scroll-padding-top: var(--m-nav-space);
+}
+.m-nav-bar + .m-screen-content .m-search-wrap,
+.m-nav-bar + .m-screen-content .m-work-pin {
+  top: var(--m-nav-space);
+}
 /* Under a compact bar the content starts a little way down. */
-.m-nav-bar-compact + .m-screen-content {
-  padding-top: 12px;
+.m-screen > .m-nav-bar-compact + .m-screen-content {
+  padding-top: calc(var(--m-nav-space) + 12px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .m-nav-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 /* The grading screen has no large title and never scrolls its bar, so its
    title (the assessment and "N of 27") always shows. */
