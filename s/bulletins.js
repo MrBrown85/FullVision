@@ -513,24 +513,12 @@
     });
   }
 
-  /* The Bulletins tab opens at its New line, or at the newest bulletin when
-     nothing is new: the New line just under the header, or the foot of the
-     feed. */
+  /* The Bulletins tab opens at the top of the page, the reminder's bar and the oldest bulletin first (Colin,
+     Dec 5 2026: "it should bring users to the very top of the page"); the New line and the red count say
+     what is new. */
   function place() {
-    if (!showing() || typeof document === 'undefined' || S.bulletinFile) return;
-    var line = document.getElementById('sp-bulletin-new');
-    var head = document.querySelector('#app .sp-head');
-    var bar = document.querySelector('#app .sp-bulletin-pinbar');
-    if (line && typeof line.getBoundingClientRect === 'function') {
-      var top = line.getBoundingClientRect().top;
-      var under =
-        (head && head.getBoundingClientRect ? head.getBoundingClientRect().bottom : 0) +
-        (bar ? bar.getBoundingClientRect().height : 0);
-      if (typeof window.scrollBy === 'function') window.scrollBy(0, top - under - 8);
-      return;
-    }
-    var root = document.scrollingElement || document.documentElement;
-    if (root && typeof window.scrollTo === 'function') window.scrollTo(0, root.scrollHeight || 0);
+    if (!showing() || typeof window === 'undefined' || S.bulletinFile) return;
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
   /* ── Seen ──────────────────────────────────────────────────── */
@@ -939,7 +927,7 @@
     return B.state === 'ok' && B.list.length ? 'bulletins' : 'assignments';
   };
 
-  // s/app.js, once the class's page is drawn: Bulletins opens at its New line.
+  // s/app.js, once the class's page is drawn: Bulletins opens at the top.
   SP.bulletinsPlace = function () {
     if (showing()) place();
   };
@@ -1030,6 +1018,9 @@
       var head = root.querySelector('.sp-head');
       var view = root.querySelector('.sp-view');
       if (head && view && head.offsetHeight) view.style.setProperty('--sp-bulletin-under', head.offsetHeight + 'px');
+      // And how tall the bar is, so a bulletin brought into view stops below it, never under it.
+      var pinbar = /** @type {HTMLElement | null} */ (root.querySelector('.sp-bulletin-pinbar'));
+      if (view) view.style.setProperty('--sp-bulletin-pin', (pinbar ? pinbar.offsetHeight : 0) + 'px');
       if (w.StudentBulletinsView) {
         w.StudentBulletinsView.attach(root, source);
         w.StudentBulletinsView.fitViewer(root);

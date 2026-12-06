@@ -360,11 +360,12 @@
       esc(b.id) +
       '">' +
       PIN +
-      '<span class="sp-bulletin-pinbar-words">' +
+      // The words, and Until under them, so the words keep the bar's width at every Text Size.
+      '<span class="sp-bulletin-pinbar-text"><span class="sp-bulletin-pinbar-words">' +
       esc(words) +
       '</span>' +
       (d ? '<span class="sp-bulletin-pinbar-until">' + esc('Until ' + DAYS[d.getDay()]) + '</span>' : '') +
-      '</button>' +
+      '</span></button>' +
       (preview
         ? ''
         : '<button type="button" class="sp-bulletin-pinbar-tick" data-act="bulletin-pin-done" data-bulletin="' +

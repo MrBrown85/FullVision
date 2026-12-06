@@ -1363,7 +1363,10 @@ describe('the page sends nothing anywhere else', () => {
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
       // Camera), whose picture is read on the device and never sent.
-      expect(src.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
+      // And Demo Mode's one word in this tab's sessionStorage: which sample is signed in, so a refresh keeps
+      // it until Log Out (Colin, Dec 5 2026). No student's data; nothing in the device's own storage.
+      const kept = src.replace(/sessionStorage\.(getItem|setItem|removeItem)\(DEMO_IN_KEY\b/g, '');
+      expect(kept.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
         /Sentry|sendBeacon|navigator\.|document\.cookie|indexedDB|sessionStorage/,
       );
       expect(src, f).not.toMatch(/https?:\/\//);
@@ -1373,6 +1376,7 @@ describe('the page sends nothing anywhere else', () => {
     // session (`b`, true or false), so Log Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
+    expect(app.match(/sessionStorage\./g)).toHaveLength(3);
     expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');

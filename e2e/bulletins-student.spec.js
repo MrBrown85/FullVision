@@ -94,6 +94,10 @@ async function open(page, opts = {}) {
     },
     [ADBLOCK, !!opts.own],
   );
+  // A refresh keeps the sample signed in until Log Out (Colin, Dec 5 2026); a test opening it again in the
+  // same tab signs in afresh.
+  await page.goto('/s/manifest.json');
+  await page.evaluate(() => sessionStorage.removeItem('fv-s-demo-in'));
   await page.goto('/s/#' + (opts.hash || 'demo-card'));
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
@@ -138,7 +142,7 @@ function viewerFaults(page) {
 test.describe('on a phone, 390 px', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('opens on Bulletins at the New line, the board’s days and times, the red count', async ({ page }) => {
+  test('opens on Bulletins at the top of the page, the board’s days and times, the red count', async ({ page }) => {
     const posts = await open(page);
     await expect(bar(page).locator('.sp-tab-label')).toHaveText(['Bulletins', 'Assignments', 'My Learning', 'Reflect']);
     await expect(bar(page).locator('[data-tab="bulletins"]')).toHaveAttribute('aria-current', 'page');
@@ -146,13 +150,14 @@ test.describe('on a phone, 390 px', () => {
     await expect(page.locator('.sp-bulletin-day')).toHaveText(['Monday', 'Yesterday', 'Today']);
     await expect(page.locator('.sp-bulletin-time')).toHaveText(['8:42 a.m.', '2:30 p.m.', '9:58 a.m.', '10:15 a.m.']);
     await expect(page.locator('.sp-bulletin-kind')).toHaveText(['Reminder · Until Sun, Nov 22', 'Photo of the Board']);
-    // The New line sits just under the reminder's bar, which sits just under the header.
+    // At the top of the page (Colin, Dec 5 2026): the reminder's bar just under the header, the oldest bulletin under it.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const head = await page.locator('.sp-head').boundingBox();
     const pin = await page.locator('.sp-bulletin-pinbar').boundingBox();
-    const line = await page.locator('#sp-bulletin-new').boundingBox();
-    expect(Math.abs(pin.y - (head.y + head.height))).toBeLessThan(2);
-    expect(line.y - (pin.y + pin.height)).toBeGreaterThanOrEqual(0);
-    expect(line.y - (pin.y + pin.height)).toBeLessThan(24);
+    const first = await page.locator('.sp-bulletin').first().boundingBox();
+    expect(pin.y - (head.y + head.height)).toBeGreaterThanOrEqual(0);
+    expect(pin.y - (head.y + head.height)).toBeLessThan(16);
+    expect(first.y).toBeGreaterThanOrEqual(pin.y + pin.height);
     // The reminder carries its assignment's band, and opens its card.
     await expect(page.locator('.sp-bulletin-piece .sp-band')).toContainText('In 4 Days');
     await page.locator('.sp-bulletin-pinbar-open').click();

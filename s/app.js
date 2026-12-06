@@ -436,6 +436,26 @@
 
   // The sample card's code is a card's eight characters, shown P3R8-WDK4.
   var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
+  /* Demo Mode stays signed in across a refresh until Log Out (Colin, Dec 5 2026: "it should stay logged in
+     until we manually log out of it"): the sample’s address is kept in this tab only, and opening
+     that address again goes straight to Cece's page. Only the address: what was seen, reacted or sent starts
+     again, and the device's own storage keeps nothing, as Demo Mode always has. Closing the tab ends it. */
+  var DEMO_IN_KEY = 'fv-s-demo-in';
+  function demoKept() {
+    try {
+      return sessionStorage.getItem(DEMO_IN_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function keepDemo(hash) {
+    try {
+      if (hash) sessionStorage.setItem(DEMO_IN_KEY, hash);
+      else sessionStorage.removeItem(DEMO_IN_KEY);
+    } catch (e) {
+      /* storage off: the sample signs in again after a refresh */
+    }
+  }
   // Which demo is running: { hash, check, system, wrong, seen }. Null outside Demo Mode.
   // Null outside Demo Mode; the demo routes run only after the demo address has set it.
   pageState.demo = /** @type {StudentAppDemo} */ (/** @type {unknown} */ (null));
@@ -1411,6 +1431,7 @@
      pressed Done) draws After Done instead, in Demo Mode too. */
   function leave(message, stored, done) {
     var hash = pageState.demo && pageState.demo.hash;
+    if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
     forget(pageState.S.demo ? false : stored);
     StudentPage.reset();
@@ -2443,6 +2464,7 @@
       return Promise.resolve();
     }
     if (!pageState.S.demo) keep(pageState.session);
+    else if (pageState.demo) keepDemo(pageState.demo.hash);
     return openPage();
   }
 
@@ -2542,6 +2564,12 @@
     pageState.S.typed = prettyCode(DEMO.code);
     pageState.S.screen = 'cardstart';
     setTitle();
+    // Signed in to this sample before, and not logged out: back to the page, past the card's screens.
+    if (hash && demoKept() === hash && !StudentData.demoPaused(localStorage)) {
+      pageState.S.data = demoCard();
+      signedIn(demoVerify({}, false));
+      return true;
+    }
     paint();
     return true;
   }
