@@ -387,7 +387,7 @@
   ],
   "student styles": {
     "button.sp-tab": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
-    "button.sp-tab.sp-tab-on": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
+    "button.sp-tab.sp-tab-on": "T transform | 0.22s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
     "button.sp-gear": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
     "button.sp-segment.sp-segment-on": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",
     "button.sp-segment": "T scale | 0.1s | 0s | cubic-bezier(0.2, 0.7, 0.2, 1) A none | 0s | 0s | ease | none",

@@ -99,11 +99,10 @@ for (const [where, device] of [
 test.describe('Send Work off', () => {
   test.use(PHONE);
 
-  test('#demo-card shows no See Your Work', async ({ page }) => {
-    // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design): the plain #demo-card has Send Work on now;
-    // #demo-card-no-send is the sample with it off.
-    test.fixme(true, 'FLAG: stale after the student-phone redesign; rewrite');
-    await page.goto('/s/#demo-card');
+  test('#demo-card-no-send: Your Feedback is Your Rubric alone, with no Your Work', async ({ page }) => {
+    // The plain #demo-card has Send Work on since Dec 5 2026; #demo-card-no-send is the sample with it off, as
+    // every class starts. With nothing sent, there are no pages to show: no switch, no Your Work, only the cards.
+    await page.goto('/s/#demo-card-no-send');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Student Number').fill('1234567');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
@@ -111,6 +110,10 @@ test.describe('Send Work off', () => {
     await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
     await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toBeVisible();
     await openLab(page);
+    await expect(page.locator('.sp-fbr-cards .sp-fbr-card')).toHaveCount(2);
+    await expect(page.locator('.sp-fbr-switch')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Your Work' })).toHaveCount(0);
+    await expect(page.locator('.sp-work-inline')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
   });
 });
