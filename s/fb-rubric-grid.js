@@ -7,40 +7,16 @@
 (function () {
   'use strict';
 
-  var TICKED =
-    '<svg class="sp-fbr-box" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var NOT_YET =
-    '<svg class="sp-fbr-box sp-fbr-box-open" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
-
-  /** @param {unknown} level */
-  function lvClass(level) {
-    var lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
-
-  /** @param {any[]} checks */
-  function checksHtml(checks) {
-    return (checks || [])
-      .map(function (k) {
-        return (
-          '<span class="sp-fbr-check' +
-          (k.ticked ? '' : ' sp-fbr-check-open') +
-          '">' +
-          (k.ticked ? TICKED : NOT_YET) +
-          '<span>' +
-          esc(k.label) +
-          '<span class="sp-vh">' +
-          (k.ticked ? ', ticked' : ', not ticked') +
-          '</span></span></span>'
-        );
-      })
-      .join('');
-  }
+  /* Shared with the cards (s/fb-rubric.js), handed over on each call: the level's colour class and the boxes. */
+  /** @type {(level: unknown) => number} */
+  let lvClass = () => 0;
+  /** @type {(checks: any[]) => string} */
+  let checksHtml = () => '';
 
   // The column heads: the level names of the first row, highest first.
   /** @param {any[]} rows */
   function headHtml(rows) {
-    var levels = (rows[0] && rows[0].whole) || [];
+    let levels = (rows[0] && rows[0].whole) || [];
     return (
       '<thead><tr><th scope="col" class="sp-fbg-corner"><span class="sp-vh">Criterion</span></th>' +
       levels
@@ -56,7 +32,7 @@
 
   /** @param {any} row @param {any} l @param {any} o */
   function cellHtml(row, l, o) {
-    var four = (row.whole || []).length === 4;
+    let four = (row.whole || []).length === 4;
     return (
       '<td class="sp-fbg-cell sp-fbr-c' +
       lvClass(l.level) +
@@ -76,7 +52,7 @@
 
   /** @param {any} row */
   function saidHtml(row) {
-    var whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
+    let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return '';
     return (
       whose +
@@ -87,8 +63,8 @@
 
   /** @param {any} row @param {any} o @param {number} span */
   function rowHtml(row, o, span) {
-    var fix = (o.fixing || []).indexOf(row.name) >= 0;
-    var said = saidHtml(row);
+    let fix = (o.fixing || []).indexOf(row.name) >= 0;
+    let said = saidHtml(row);
     return (
       '<tr class="sp-fbg-row' +
       (fix ? ' sp-fbr-fix' : '') +
@@ -119,10 +95,12 @@
   }
 
   /* The table, or nothing for a rubric whose rows do not share one set of columns. */
-  /** @param {any} p @param {{ fixing: string[], sign: (s: string) => string, signOf: (t: string) => string }} o */
+  /** @param {any} p @param {{ fixing: string[], sign: (s: string) => string, signOf: (t: string) => string, lvClass: (level: unknown) => number, checksHtml: (checks: any[]) => string }} o */
   function html(p, o) {
-    var rows = p.rubric.rows || [];
-    var span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
+    lvClass = o.lvClass;
+    checksHtml = o.checksHtml;
+    let rows = p.rubric.rows || [];
+    let span = rows.length && rows[0].whole ? rows[0].whole.length : 0;
     if (
       !span ||
       rows.some(function (r) {

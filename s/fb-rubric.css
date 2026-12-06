@@ -134,12 +134,12 @@
   font-weight: 700;
   color: var(--lv);
 }
-.sp-view .sp-fbr-you {
+.sp-view .sp-fbr-level.sp-fbr-you {
   margin: 4px 0;
   background: var(--lv-soft);
   border: 2px solid var(--lv-line);
   color: var(--sp-text);
-  box-shadow: none !important;
+  box-shadow: none;
 }
 .sp-view .sp-fbr-you + .sp-fbr-level,
 .sp-view .sp-fbr-saidrow + .sp-fbr-level {
@@ -148,10 +148,10 @@
 .sp-view .sp-fbr-you .sp-fbr-lvname {
   font-size: 16px;
 }
-.sp-view .sp-fbr-was {
+.sp-view .sp-fbr-level.sp-fbr-was {
   margin: 4px 0;
   border: 2px dashed #8e8e93;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 .sp-view .sp-fbr-sign {
   display: inline-grid;

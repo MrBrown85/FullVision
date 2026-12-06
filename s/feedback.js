@@ -1081,7 +1081,7 @@
       return;
     }
     // app.js has opened See Your Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
-    var have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
+    let have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
     if ((act === 'work' || act === 'feedback') && S.work && !have) return load(S.work);
     if (act === 'work-retry' && S.work && S.work === ((el && el.getAttribute('data-piece')) || '')) {
       return load(S.work);

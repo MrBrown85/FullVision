@@ -335,6 +335,7 @@ load('shared/work-thumbs.js');
 // Mark Up: drawing over a page of student work (S9).
 load('shared/markup-draw.js');
 load('s/rubric-whole.js');
+load('s/work-marks.js');
 load('s/page-work.js');
 load('s/fb-rubric-grid.js');
 load('s/fb-rubric.js');

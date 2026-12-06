@@ -11,36 +11,36 @@
 (function () {
   'use strict';
 
-  var TICKED =
+  let TICKED =
     '<svg class="sp-fbr-box" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var NOT_YET =
+  let NOT_YET =
     '<svg class="sp-fbr-box sp-fbr-box-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
-  var CHEVRON =
+  let CHEVRON =
     '<svg class="sp-fbr-chev" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.25 8 10.25l4-4"/></svg>';
-  var REVISE =
+  let REVISE =
     '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8a5 5 0 1 1-1.6-3.67M13.25 2.5v3h-3"/></svg>';
-  var PAGE_ICON =
+  let PAGE_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 1.75h5.5L12.25 4.5v9.75H4z"/><path d="M9.25 1.75V4.75h3"/></svg>';
-  var GRID_ICON =
+  let GRID_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.25h12M2 9.75h12M6 2.5v11"/></svg>';
 
   // Which folded levels the student has opened: "piece|row|level" → true. Kept here, not in the page's state.
   /** @type {Record<string, boolean>} */
-  var opened = {};
+  let opened = {};
   // The pieces whose Your Feedback has been drawn with the switch: Your Work there is not a screen of its own.
   /** @type {Record<string, boolean>} */
-  var drawn = {};
+  let drawn = {};
 
   /** @param {unknown} level */
   function lvClass(level) {
-    var lv = Math.round(Number(level));
+    let lv = Math.round(Number(level));
     return lv >= 1 && lv <= 4 ? lv : 0;
   }
 
   // The plus or minus on "Proficient +", "Developing −"; '' for none.
   /** @param {string} text */
   function signOf(text) {
-    var last = String(text || '').slice(-1);
+    let last = String(text || '').slice(-1);
     return last === '+' || last === '\u2212' ? last : '';
   }
 
@@ -79,18 +79,18 @@
      ticked, and the one the row was before it changed. With no level given every level folds. */
   /** @param {any} row */
   function openLevels(row) {
-    var all = levelsOf(row);
-    var at = -1;
+    let all = levelsOf(row);
+    let at = -1;
     all.forEach(function (l, i) {
       if (l.you) at = i;
     });
     /** @type {Record<number, boolean>} */
-    var open = {};
+    let open = {};
     if (at < 0) return open;
     open[at] = true;
     open[at > 0 ? at - 1 : at + 1] = true;
     all.forEach(function (l, i) {
-      var ticked = (l.checks || []).some(function (k) {
+      let ticked = (l.checks || []).some(function (k) {
         return k.ticked;
       });
       if (ticked || (row.wasLevel && !row.six && l.level === row.wasLevel)) open[i] = true;
@@ -125,7 +125,7 @@
   // The teacher's words on a row: the comment, and on pair or group work whose it is and a line for this student.
   /** @param {any} row */
   function saidHtml(row) {
-    var whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
+    let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
     if (!row.comment && !row.own) return whose ? '<div class="sp-fbr-said">' + whose + '</div>' : '';
     return (
       '<div class="sp-fbr-said">' +
@@ -139,7 +139,7 @@
   // A level's name as it heads its box: theirs with its plus or minus; the one they were with "Was".
   /** @param {any} row @param {any} l */
   function nameHtml(row, l) {
-    var four = !row.six;
+    let four = !row.six;
     if (l.you) {
       return (
         '<span class="sp-fbr-lvname"><span class="sp-vh">Your level: </span>' +
@@ -166,8 +166,8 @@
 
   /** @param {string} pid @param {any} row @param {any} l @param {number} i */
   function foldedHtml(pid, row, l, i) {
-    var key = pid + '|' + row.id + '|' + l.level + '|' + i;
-    var open = !!opened[key];
+    let key = pid + '|' + row.id + '|' + l.level + '|' + i;
+    let open = !!opened[key];
     return (
       '<li class="sp-fbr-level sp-fbr-folded sp-fbr-c' +
       lvClass(l.level) +
@@ -186,13 +186,13 @@
 
   /** @param {string} pid @param {any} row */
   function levelsHtml(pid, row) {
-    var open = openLevels(row);
-    var said = saidHtml(row);
-    var given = false;
-    var out = levelsOf(row).map(function (l, i) {
-      var bare = !l.descriptor && !(l.checks || []).length;
+    let open = openLevels(row);
+    let said = saidHtml(row);
+    let given = false;
+    let out = levelsOf(row).map(function (l, i) {
+      let bare = !l.descriptor && !(l.checks || []).length;
       if (!l.you && !bare && !open[i]) return foldedHtml(pid, row, l, i);
-      var was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
+      let was = !row.six && !l.you && row.wasLevel && l.level === row.wasLevel;
       if (l.you) given = true;
       return (
         '<li class="sp-fbr-level sp-fbr-c' +
@@ -228,20 +228,20 @@
   // The criteria a revision was asked on, by name (shared/student-view.js, revisionView).
   /** @param {any} p */
   function fixing(p) {
-    var r = p && p.kind === 'revise' && p.revision;
+    let r = p && p.kind === 'revise' && p.revision;
     return r && Array.isArray(r.criteria) ? r.criteria : [];
   }
 
   /** @param {any} p */
   function cardsHtml(p) {
-    var fix = fixing(p);
-    var six = window.RubricScale && p.rubric.rows.some(sixRow);
+    let fix = fixing(p);
+    let six = window.RubricScale && p.rubric.rows.some(sixRow);
     return (
       '<div class="sp-fbr-cards">' +
       p.rubric.rows
         .map(function (row) {
           row = Object.assign({}, row, { six: !!six && sixRow(row) });
-          var mine = fix.indexOf(row.name) >= 0;
+          let mine = fix.indexOf(row.name) >= 0;
           return (
             '<section class="sp-fbr-card' +
             (mine ? ' sp-fbr-fix' : '') +
@@ -271,9 +271,13 @@
     return (
       '<div class="sp-fbr">' +
       cardsHtml(p) +
-      (typeof FbRubricGrid !== 'undefined'
-        ? FbRubricGrid.html(p, { fixing: fixing(p), sign: dotHtml, signOf: signOf })
-        : '') +
+      FbRubricGrid.html(p, {
+        fixing: fixing(p),
+        sign: dotHtml,
+        signOf: signOf,
+        lvClass: lvClass,
+        checksHtml: checksHtml,
+      }) +
       '</div>'
     );
   }
@@ -281,8 +285,8 @@
   // The switch between Your Work and Your Rubric; Your Work is on while See Your Work is open on this piece.
   /** @param {any} ui @param {any} p */
   function switchHtml(ui, p) {
-    var work = !!(ui && ui.work === p.id);
-    var btn = function (on, act, icon, word) {
+    let work = !!(ui && ui.work === p.id);
+    let btn = function (on, act, icon, word) {
       return (
         '<button type="button" class="sp-segment sp-fbr-tab' +
         (on ? ' sp-segment-on' : '') +
@@ -314,7 +318,7 @@
     if (!p.rubric || p.rubric.style === 'single_point') return '';
     if (!tabbed(p)) return '<h2 class="sp-fb-section">Your Rubric</h2>' + rubricHtml(p);
     drawn[p.id] = true;
-    var work = ui && ui.work === p.id;
+    let work = ui && ui.work === p.id;
     return switchHtml(ui, p) + (work ? workHtml(view, ui, p) : rubricHtml(p));
   }
 
@@ -329,7 +333,7 @@
   function press(next, view, act, el) {
     if (act === 'fb-rubric') return { ui: next, focus: '.sp-fbr-tab[data-act="fb-rubric"]', stay: true };
     if (act !== 'fb-fold') return null;
-    var key = (el && el.getAttribute && el.getAttribute('data-key')) || '';
+    let key = (el && el.getAttribute && el.getAttribute('data-key')) || '';
     if (!key) return null;
     opened[key] = !opened[key];
     return { ui: next, focus: '[data-act="fb-fold"][data-key="' + key.replace(/["\\]/g, '') + '"]', stay: true };
@@ -339,7 +343,7 @@
      and the page stays where it was; from anywhere else, its own screen. */
   /** @param {any} next @param {any} w @param {boolean} fromFeedback */
   function workOpened(next, w, fromFeedback) {
-    var inline = fromFeedback && tabbed(w);
+    let inline = fromFeedback && tabbed(w);
     return { ui: next, focus: inline ? '.sp-fbr-tab[data-act="work"]' : '#sp-work-title', work: w.id, stay: inline };
   }
 
