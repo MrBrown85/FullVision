@@ -1319,6 +1319,16 @@ body.mobile-mode {
   max-height: 50vh;
   max-height: 50dvh;
 }
+/* Over the keyboard (pin-page.js): the sheet's bottom sits on the keyboard's
+   top and it fits in what is left of the screen, its content scrolling. */
+html.m-kb-up .m-sheet {
+  bottom: var(--m-kb, 0px);
+  max-height: calc(var(--m-vvh, 100dvh) - 12px);
+  padding-bottom: 0;
+}
+html.m-kb-up .m-sheet.m-sheet-half {
+  max-height: min(50dvh, calc(var(--m-vvh, 100dvh) - 12px));
+}
 
 .m-sheet-handle {
   width: 40px;

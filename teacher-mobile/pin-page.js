@@ -31,5 +31,37 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', settle);
   }
 
+  /* A sheet stays above the keyboard. The keyboard shrinks only the visible
+     part of the screen (visualViewport), so a sheet fixed to the bottom stayed
+     under it, and its field with it (Colin, Dec 6 2026: Write a Bulletin's
+     Words, from the Home Screen). --m-kb is how much of the screen's bottom
+     the keyboard covers and --m-vvh the height left above it; styles.css
+     lifts and fits .m-sheet by them, and the field being typed in is brought
+     into sight inside the sheet. */
+  function _sheetOverKeyboard() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var view = vv;
+    var root = document.documentElement;
+    var raf = 0;
+    function measure() {
+      raf = 0;
+      var kb = Math.max(0, Math.round(root.clientHeight - (view.offsetTop + view.height)));
+      root.style.setProperty('--m-kb', kb + 'px');
+      root.style.setProperty('--m-vvh', Math.round(view.height) + 'px');
+      root.classList.toggle('m-kb-up', kb > 80);
+      var a = document.activeElement;
+      if (kb > 80 && a instanceof HTMLElement && a.closest('.m-sheet')) a.scrollIntoView({ block: 'nearest' });
+    }
+    function later() {
+      if (!raf) raf = requestAnimationFrame(measure);
+    }
+    vv.addEventListener('resize', later);
+    vv.addEventListener('scroll', later);
+    document.addEventListener('focusin', later);
+    measure();
+  }
+
   _pinPage();
+  _sheetOverKeyboard();
 })();
