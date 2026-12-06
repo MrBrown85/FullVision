@@ -37,20 +37,24 @@ async function openFeedback(page, id, title) {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
 }
 
-// Each row: its name, its level and whose it is; and the line sits under the head, inside the row.
+// Each row: its name, its level and whose it is; and the line sits under the head, inside the row. On a phone a
+// row is Your Rubric's card (s/fb-rubric.js); where the screen is wide, a row of the printed grid, its line on the
+// row under it (s/fb-rubric-grid.js).
 async function rows(page) {
-  return page.locator('.sp-fb-criterion').evaluateAll(list =>
-    list.map(li => {
-      const head = li.querySelector('.sp-fb-crit-head').getBoundingClientRect();
-      const whose = li.querySelector('.sp-fb-whose');
+  return page.locator('.sp-fbr-card:visible, .sp-fbg-row:visible').evaluateAll(list =>
+    list.map(el => {
+      const grid = el.classList.contains('sp-fbg-row');
+      const said = grid ? el.nextElementSibling : el;
+      const head = (grid ? el : el.querySelector('.sp-fbr-head')).getBoundingClientRect();
+      const whose = said && said.querySelector('.sp-fb-whose');
       const w = whose ? whose.getBoundingClientRect() : null;
-      const box = li.getBoundingClientRect();
+      const box = (grid ? el.closest('table') : el).getBoundingClientRect();
       // The words on one line: one box for the text node, whatever the zoom.
       const range = document.createRange();
       if (whose) range.selectNodeContents(whose.lastChild);
       return {
-        name: li.querySelector('.sp-fb-crit-name').textContent,
-        level: li.querySelector('.sp-level').textContent,
+        name: el.querySelector(grid ? '.sp-fbg-crit' : '.sp-fbr-name').textContent,
+        level: el.querySelector('.sp-fbr-given').textContent,
         whose: whose ? whose.textContent : '',
         under: !!w && w.top >= head.bottom - 0.5,
         inside: !!w && w.left >= box.left - 0.5 && w.right <= box.right + 0.5 && w.bottom <= box.bottom + 0.5,
@@ -69,7 +73,7 @@ async function checkJigsaw(page) {
     { name: 'Simulation', level: 'Proficient', whose: 'Your Group' },
   ];
   expect(await rows(page)).toEqual(want.map(r => ({ ...r, under: true, inside: true, oneLine: true })));
-  await expect(page.locator('.sp-fb-whose svg')).toHaveCount(2);
+  await expect(page.locator('.sp-fb-whose:visible svg')).toHaveCount(2);
   await fits(page);
   await named(page);
   await contrast(page);
@@ -97,7 +101,7 @@ for (const [label, wide] of [
       await checkJigsaw(page);
       // The wide font really is on (the built site's CSP lets a test's style in).
       const font = await page
-        .locator('.sp-fb-whose')
+        .locator('.sp-fb-whose:visible')
         .first()
         .evaluate(el => getComputedStyle(el).fontFamily);
       expect(/Verdana/.test(font)).toBe(wide);
@@ -115,7 +119,8 @@ test.describe('on a phone', () => {
     await page.locator('.sp-tab[data-tab="learning"]:visible').click();
     await expect(page.locator('.sp-ml-row[data-piece="demo-jigsaw"]')).toHaveCount(0);
     await openFeedback(page, 'demo-lab', 'Cell Microscope Lab');
-    await expect(page.locator('.sp-fb-criterion')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Your Rubric' }).click();
+    await expect(page.locator('.sp-fbr-card:visible')).toHaveCount(2);
     await expect(page.locator('.sp-fb-whose')).toHaveCount(0);
     await picture(page, 'phone-lab-unchanged');
   });

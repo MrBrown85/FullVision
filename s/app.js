@@ -2560,7 +2560,7 @@
     } else if (act === 'card-back') {
       backToPage();
     } else if (
-      /^(tab|segment|pick|open-piece|card-close|settings-open|settings-close|text-size|logout-ask|logout-cancel|feedback|feedback-close|whole|whole-close|form-pick|work|work-close|work-page|work-marks|compare|handout|handout-close|handout-page|bulletin-page|bulletin-page-close|bulletin-turn|bulletin-pin)$/.test(
+      /^(tab|segment|pick|open-piece|card-close|settings-open|settings-close|text-size|logout-ask|logout-cancel|feedback|feedback-close|whole|whole-close|form-pick|work|work-close|work-page|work-marks|work-note|fb-rubric|fb-fold|compare|handout|handout-close|handout-page|bulletin-page|bulletin-page-close|bulletin-turn|bulletin-pin)$/.test(
         act,
       )
     ) {

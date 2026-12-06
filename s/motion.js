@@ -79,7 +79,8 @@ window.StudentMotion = (function () {
     let over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
-            return !!s[k];
+            // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.js).
+            return !!s[k] && !(k === 'work' && s.work === s.feedback && window.FbRubric && FbRubric.drewTabs(s.work));
           }).join('+')
         : '';
     return {
