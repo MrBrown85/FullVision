@@ -1,5 +1,7 @@
 # The Teacher Phone's Bars Match the Student Page's (2026-12-06)
 
+Its point 4 (the top bar is glass) is superseded by `2026-12-06-phone-top-bar-solid.md`.
+
 Its last line's fade between tabs is superseded by `2026-12-06-phone-apps-one-family.md` (point 11): a tapped tab now slides.
 
 Colin, Dec 6 2026, in the iPhone simulator: "make the same changes to the teacher app tray that we did with the student app." The tab bar along the bottom of the teacher phone app (`teacher-mobile/`) now looks and moves like the student page's (`s/page-view.css`, `2026-12-05-tab-bar-glide.md`).
