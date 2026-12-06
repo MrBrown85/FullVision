@@ -11549,8 +11549,8 @@ begin
         end if;
     end loop;
     if jsonb_typeof(p_request->'what_to_fix') is distinct from 'string'
-       or char_length(btrim(p_request->>'what_to_fix')) not between 1 and 2000 then
-        raise exception 'what_to_fix must be 1 to 2000 characters' using errcode = '22023';
+       or char_length(btrim(p_request->>'what_to_fix')) > 2000 then
+        raise exception 'what_to_fix must be text of at most 2000 characters' using errcode = '22023';
     end if;
     _fix := btrim(p_request->>'what_to_fix');
     if p_request ? 'revise_by' and jsonb_typeof(p_request->'revise_by') <> 'null' then
@@ -13559,8 +13559,8 @@ begin
         end if;
     end loop;
     if p_patch ? 'what_to_fix' and (jsonb_typeof(p_patch->'what_to_fix') is distinct from 'string'
-                                    or char_length(btrim(p_patch->>'what_to_fix')) not between 1 and 2000) then
-        raise exception 'what_to_fix must be 1 to 2000 characters' using errcode = '22023';
+                                    or char_length(btrim(p_patch->>'what_to_fix')) > 2000) then
+        raise exception 'what_to_fix must be text of at most 2000 characters' using errcode = '22023';
     end if;
     if p_patch ? 'revise_by' and jsonb_typeof(p_patch->'revise_by') <> 'null'
        and (jsonb_typeof(p_patch->'revise_by') <> 'string' or _fv_date(p_patch->>'revise_by') is null) then
