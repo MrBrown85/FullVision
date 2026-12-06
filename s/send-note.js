@@ -153,6 +153,24 @@
    * @param {string} act @param {any} el @param {any} S the page's state */
   function press(act, el, S) {
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') drafts = {};
+    // Back from a handout opened here: Check and Hand In again, where the student was (Colin, Dec 5 2026:
+    // "i back out, and it takes me out to this other screen and i have to find where i was again").
+    var from = S.handoutFrom;
+    if (from && act === 'handout-close') {
+      S.handoutFrom = null;
+      kept(from.send.student, from.send.id, from.send.replace);
+      S.send = from.send;
+      S.screen = 'send';
+      S.handout = '';
+      S.handoutMenu = false;
+      S.handoutPiece = '';
+      S.handoutPage = 0;
+      var SP = /** @type {any} */ (window).StudentPage;
+      SP.paint('[data-act="send-handout"][data-resource="' + String(from.resource).replace(/["\\]/g, '') + '"]');
+      if (typeof window.scrollTo === 'function') window.scrollTo(0, from.y);
+      return true;
+    }
+    if (from && !/^handout/.test(act)) S.handoutFrom = null;
     if (S.screen !== 'send' || !S.send) return false;
     if (act === 'send-about') {
       S.send.about = !S.send.about;
@@ -161,8 +179,13 @@
     }
     if (act !== 'send-handout') return false;
     // A handout under See the Assignment: the draft kept, then the handout opened as from its card,
-    // before any redraw, so the page's own press (s/app.js, s/handouts.js) opens it.
+    // before any redraw, so the page's own press (s/app.js, s/handouts.js) opens it. Its Back comes here again (above).
     keep(S.send);
+    S.handoutFrom = {
+      send: S.send,
+      resource: el.getAttribute('data-resource') || '',
+      y: typeof window.scrollY === 'number' ? window.scrollY : 0,
+    };
     S.send = null;
     S.screen = 'assignments';
     el.setAttribute('data-act', 'handout');
