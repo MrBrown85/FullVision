@@ -64,6 +64,22 @@ Artboards: Types, Types2. Each slice is one type end to end: its migration, `cal
 
 Turns `quizTypes` on after T8, or earlier per type if Colin asks.
 
+T0 (migration `2026120506_quiz_types.sql`, not applied) stores the key and answers of every type but T6, so T1–T5, T7 and T8 are app code only. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
+
+### T6 Picture storage, for Colin to see before it is built
+
+Not built and not in T0. Proposed, as the handouts and the students' photos are stored now:
+
+- **Where.** A private Storage bucket, `quiz-pictures`, in `gradebook-prod` (`ca-central-1`, Canada). Nothing goes to another service. Path `<course id>/<quiz id>/<picture id>.webp`.
+- **What is kept.** A table `quiz_picture` (id, quiz, class, Description for Screen Readers 1 to 300 characters, size, uploading or ready), one row a picture; a question names its picture in `quiz_question.body` (`picture`: the picture's id). `save_quiz` already takes `picture` (a version-4 UUID) on every kind since T0, so T6 does not replace it again: the picture is checked against the quiz when a link is made, and an id that is not the quiz's gives none. Row security as the quiz's; the teacher's own class only.
+- **Before upload, in the teacher's browser.** Resized to 1600 px on the long side, saved as WebP, which drops the photo's location and camera data. 2 MB at most after that. JPEG, PNG, WebP and HEIC in.
+- **Upload.** As handouts: `start_quiz_picture_upload` makes the row and the path, the browser uploads to that path only, `finish_quiz_picture_upload` checks the size and marks it ready. Both idempotent.
+- **The student.** Only through the `student-submit` edge function: a link that works for 10 minutes, for a picture on a question of a quiz the student may open (or has had returned). No public link, ever.
+- **Removed.** A question's picture removed, the question or the quiz deleted, or the class deleted: the file goes through `submission_file_removal`, as a removed handout's pages do.
+- **Copied.** Copying a quiz to another class copies the file to the new class's path, so each class's quiz stands alone.
+
+Calls for Colin: the 2 MB cap and the 1600 px size; a picture on each choice as well as on the question (the board draws the question only); whether HEIC from an iPhone is needed.
+
 ## Stage 3: Late Writers and Corrections
 
 Artboards: Corrections, PhoneHeld, PhoneFix, PhoneChanged, and the Corrections rows of Creator2. Hold for Other Classes is not built: each class's quiz stands alone, as in Teams (`docs/decisions/2026-12-05-quiz-no-linked-blocks.md`).

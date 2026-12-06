@@ -1,0 +1,83 @@
+import { test, expect } from '@playwright/test';
+import { openDemo } from './student-screens.js';
+
+/* The student's Short Answer (Quiz Answers Board, Stage 4, slice T1), behind the quizTypes build switch, in Demo
+   Mode: the sample quiz's last question, a one-line box, at each Text Size in the page's font and a wide one, at
+   390 px and the 246 px the largest Text Size lays out at; in WebKit too (e2e/webkit/student/quiz-short-answer.txt).
+   The Quiz Creator's side: e2e/quiz-creator-short.spec.js. QUIZ_SHOTS=<folder> keeps a picture of each. */
+
+const WIDE =
+  '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
+
+test.describe('the student’s Short Answer', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  for (const font of ['own', 'wide'])
+    for (const size of ['normal', 'large', 'larger']) {
+      test(`one line the phone does not correct, kept as typed, in the ${font} font at ${size} Text Size`, async ({
+        page,
+      }) => {
+        const errors = [];
+        page.on('pageerror', e => errors.push(String(e)));
+        await page.addInitScript(
+          ([css, wide]) => {
+            try {
+              localStorage.setItem('fv-build-quizzes', '1');
+              localStorage.setItem('fv-build-quizTypes', '1');
+            } catch (e) {
+              /* about:blank has no storage */
+            }
+            if (!wide) return;
+            const put = () => {
+              const t = document.createElement('style');
+              t.textContent = css;
+              document.documentElement.appendChild(t);
+            };
+            if (document.documentElement) put();
+            else document.addEventListener('DOMContentLoaded', put);
+          },
+          [WIDE, font === 'wide'],
+        );
+        await openDemo(page, {}, 'demo-card');
+        await page.locator('.sp-gear').locator('visible=true').first().click();
+        await page.locator('.sp-set-size[data-size="' + size + '"]').click();
+        await page.locator('.sp-set-done').click();
+        await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
+        const box = page.locator('input[data-kind="short"]');
+        await expect(box).toHaveCount(1);
+        await expect(box).toHaveAttribute('autocorrect', 'off');
+        await expect(box).toHaveAttribute('autocapitalize', 'off');
+        await expect(box).toHaveAttribute('spellcheck', 'false');
+        await expect(box).toHaveAttribute('maxlength', '200');
+        await box.fill('  Centimetres ');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 6 answered');
+        await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+        expect((await box.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        // Its card and the box in it stay on the screen. (At 246 px in a wide font at Larger, WebKit pushes the page
+        // 10 px wider from the bar's Next Unanswered, with or without this question.)
+        const card = page.locator('.sp-quiz-q', { has: box });
+        for (const width of [390, 246]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const el of [card, box]) {
+            const r = await el.boundingBox();
+            expect(r.x >= 0 && r.x + r.width <= width + 1, el + ' at ' + width + ' px').toBe(true);
+          }
+          expect(
+            await card.evaluate(el => el.scrollWidth - el.clientWidth),
+            'the card at ' + width,
+          ).toBeLessThanOrEqual(0);
+        }
+        if (process.env.QUIZ_SHOTS) {
+          await box.scrollIntoViewIfNeeded();
+          await page.screenshot({ path: `${process.env.QUIZ_SHOTS}/student-${font}-${size}.png` });
+        }
+        // Back and in again: the answer is as typed, its ends trimmed.
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.locator('[data-act="quiz-back"]').click();
+        await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
+        await page.getByRole('button', { name: /^Carry On at Question \d+$/ }).click();
+        await expect(page.locator('input[data-kind="short"]')).toHaveValue('Centimetres');
+        expect(errors).toEqual([]);
+      });
+    }
+});

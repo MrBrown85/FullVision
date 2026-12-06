@@ -110,6 +110,7 @@
 
   /* ── Demo Mode's sample quiz ───────────────────────────────
      The student's reply shape, with no key: the page never knows an answer. */
+  const SHORT_SAMPLE = BuildFlags.on('quizTypes');
   function choice(/** @type {string} */ id, /** @type {string[]} */ texts) {
     return texts.map(function (t, i) {
       return { id: id + '-' + String.fromCharCode(97 + i), text: t };
@@ -158,11 +159,11 @@
     },
     {
       id: 'dq6',
-      kind: 'choice',
+      kind: SHORT_SAMPLE ? 'short' : 'choice',
       prompt: 'Which unit is plant height measured in?',
       points: 1,
       multiple: false,
-      choices: choice('dq6', ['Centimetres', 'Grams', 'Litres']),
+      choices: SHORT_SAMPLE ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
   ];
 
@@ -178,7 +179,7 @@
     },
     dq4: { answer: 10, tolerance: 0, why: 'Add 2.5, 3.5 and 4.' },
     dq5: { answer: null, tolerance: null, why: null },
-    dq6: { answer: ['dq6-a'], tolerance: null, why: null },
+    dq6: { answer: SHORT_SAMPLE ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -334,7 +335,7 @@
       dq3: true,
       dq4: 10,
       dq5: 'The plants with more light grew taller each week.',
-      dq6: ['dq6-a'],
+      dq6: SHORT_SAMPLE ? 'Centimetres' : ['dq6-a'],
     },
     earned: 6,
     possible: 10,
@@ -1019,8 +1020,7 @@
   function onInput(el) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    var kind = el.getAttribute('data-kind');
-    if (kind !== 'text' && kind !== 'number') return;
+    if (['text', 'number', 'short'].indexOf(el.getAttribute('data-kind')) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {

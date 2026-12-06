@@ -778,13 +778,28 @@ function quizGivenPoints(/** @type {number} */ n, /** @type {any} */ worth) {
   return Math.min(Number(worth) || 0, Math.max(0, Math.round(n * 2) / 2));
 }
 
-/** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper; or
-   one of the key's accepted answers (2026120501), that answer exactly.
+/** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces and accents ignored
+   when they say so. @param {string} s @param {any} rules */
+function quizSpelled(s, rules) {
+  let x = String(s).normalize('NFC');
+  if (rules.ignore_spaces) x = x.trim().replace(/\s+/g, ' ');
+  if (rules.ignore_caps) x = x.toLowerCase();
+  if (rules.ignore_accents) x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return x;
+}
+
+/** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
+   Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
+   answer exactly (a Short Answer's by its Spelling).
    @param {any} q @param {any} ans @param {any} k */
 function _quizRightAnswer(q, ans, k) {
   const sorted = (/** @type {any} */ x) => (Array.isArray(x) ? JSON.stringify(x.slice().sort()) : null);
   const same = (/** @type {any} */ want, /** @type {number} */ within) => {
     if (q.kind === 'choice') return sorted(ans) !== null && sorted(ans) === sorted(want);
+    if (q.kind === 'short') {
+      const typed = typeof ans === 'string' ? quizSpelled(ans, k.rules || {}) : null;
+      return (Array.isArray(want) ? want : [want]).some(w => quizSpelled(w, k.rules || {}) === typed);
+    }
     if (q.kind === 'true_false') return typeof ans === 'boolean' && ans === want;
     if (q.kind !== 'number' || typeof ans !== 'number' || typeof want !== 'number') return false;
     return _onPaper(Math.abs(ans - want)) <= _onPaper(within);
@@ -798,8 +813,9 @@ function _quizRightAnswer(q, ans, k) {
    (result out: earns 0 and is out of the student's possible); Change Points for this student, or Count As Right
    (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
    Points for This Answer (the answer's group); on any other kind Points for This Answer, then the key and its
-   accepted answers. No answer earns 0, and a Text answer with no points waits. Points never go above what the
-   question is worth now.
+   accepted answers. No answer earns 0, and a Text answer with no points waits. A Short Answer is a Text one once
+   given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Points never go
+   above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
   const worth = _quizWorth(q);
@@ -812,11 +828,17 @@ function _quizMarkAnswer(q, a, v, k) {
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
   if (why === 'changed' && v.points != null) return given(v.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
-  if (q.kind === 'text' && a && a.given_points != null) return given(a.given_points);
+  if ((q.kind === 'text' || q.kind === 'short') && a && a.given_points != null) return given(a.given_points);
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
-  return _quizRightAnswer(q, a.answer, k) ? r(worth, 'right') : r(0, 'wrong');
+  if (_quizRightAnswer(q, a.answer, k)) return r(worth, 'right');
+  return q.kind === 'short' && (k.rules || {}).others !== 'wrong' ? r(0, 'waiting') : r(0, 'wrong');
+}
+
+/** Test an Answer: right, waiting or wrong, as a Short Answer's key marks it. @param {any} key @param {string} a */
+function quizShortResult(key, a) {
+  return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
 }
 
 /** An answer left blank: none, or nothing in it. @param {any} a */
@@ -4814,6 +4836,8 @@ window.Calc = {
   courseShowsLetterGrades,
   pointsToProf,
   quizSuggestions,
+  quizShortResult,
+  quizSpelled,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

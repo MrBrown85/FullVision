@@ -9,6 +9,10 @@ window.QuizCardGradeAnswers = (function () {
   const G = /** @type {any} */ (window);
   const { btn: _btn, outOf, pts } = G.QuizCardGradeDraw.kit;
 
+  /** Given points by hand: a Text answer, or a Short Answer To Assess or once given them. @param {any} x */
+  const _byHand = x =>
+    x.q.kind === 'text' || (x.q.kind === 'short' && !!x.a && (x.r.result === 'waiting' || x.a.given_points != null));
+
   /** The points box for a Text answer: typed, or by half a point, dashed until assessed. With `own` it is Change Points on
    * any other answer, a score the teacher gave this answer alone. @param {any} v @param {any} x @param {boolean} [own] */
   function _points(v, x, own) {
@@ -142,7 +146,7 @@ window.QuizCardGradeAnswers = (function () {
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     const out = x.r.result === 'out';
     const change =
-      x.q.kind === 'text' || out
+      _byHand(x) || out
         ? ''
         : _btn(
             'quiz-grade-link',
@@ -189,11 +193,7 @@ window.QuizCardGradeAnswers = (function () {
       m.fig +
       '</span></div>' +
       _said(v, x) +
-      (v.kind !== 'mark' &&
-      q.kind === 'text' &&
-      a &&
-      x.r.result !== 'out' &&
-      !(x.review && x.review.reason === 'changed')
+      (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' && !(x.review && x.review.reason === 'changed')
         ? _points(v, x)
         : '') +
       _changed(v, x) +

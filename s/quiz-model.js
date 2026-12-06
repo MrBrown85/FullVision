@@ -23,7 +23,7 @@
 var StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1 };
+  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1 };
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;
   var CHOICES_MAX = 20;
@@ -89,7 +89,7 @@ var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
-    if (q.kind === 'text') return typeof v === 'string' && v.trim() !== '' ? v : undefined;
+    if (q.kind === 'text' || q.kind === 'short') return typeof v === 'string' && v.trim() !== '' ? v : undefined;
     return undefined;
   }
 
@@ -201,6 +201,7 @@ var StudentQuizModel = (function () {
 
   /** The words for an answer that is shown, not drawn as a control. @param {any} q @param {unknown} a */
   function describe(q, a) {
+    if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
     var v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
@@ -468,7 +469,10 @@ var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
-    return undefined;
+    if (q.kind !== 'short') return undefined;
+    // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
+    const words = typeof v === 'string' ? [v] : v;
+    return Array.isArray(words) && words.length && words.every(x => typeof x === 'string') ? words : undefined;
   }
 
   /** @param {unknown} n */

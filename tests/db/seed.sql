@@ -20,7 +20,7 @@ declare
     c uuid; subj uuid; st1 uuid; st2 uuid; e1 uuid; e2 uuid; cat uuid; md uuid; cg uuid; sec uuid; tg uuid;
     rub uuid; crit uuid; chk uuid; a_pts uuid; a_prof uuid; a_rub uuid; a_dib uuid; ctag uuid; otpl uuid;
     obs uuid; tr uuid; q uuid; qq uuid; resp uuid; ri uuid; gu uuid; ct uuid; rt uuid; res uuid;
-    sec2 uuid; ho uuid; sub2 uuid; sf2 uuid; qz uuid; qa uuid;
+    sec2 uuid; ho uuid; sub2 uuid; sf2 uuid; qz uuid; qa uuid; qp uuid := gen_random_uuid();
     fup uuid; bl uuid; blf uuid;
     sub uuid; sf uuid; card uuid; rr uuid; sc uuid; nt uuid; ds uuid; fr uuid;
     a_grp uuid := gen_random_uuid();
@@ -120,8 +120,9 @@ begin
         execute 'select public.save_quiz($1, $2, gen_random_uuid())' into _r using a_pts, jsonb_build_object(
             'shuffle_questions', true, 'shuffle_choices', true, 'tries', 1, 'counts', 'best', 'shows', 'answers',
             'add_total', false, 'after_due', 'keep', 'accept_until', null, 'updated_at', null,
+            'passages', jsonb_build_array(jsonb_build_object('id', qp, 'title', p_mark || ' Passage', 'text', p_mark || ' Read this.')),
             'questions', jsonb_build_array(jsonb_build_object('kind', 'text', 'prompt', p_mark || ' Explain', 'points', 2,
-                'tag_id', tg, 'key', jsonb_build_object('answer', null, 'why', p_mark || ' Because'))));
+                'tag_id', tg, 'passage_id', qp, 'key', jsonb_build_object('answer', null, 'why', p_mark || ' Because'))));
         qz := _r->'questions'->0->>'id';
     end if;
     sec2 := public.upsert_section(null, subj, p_mark || ' Removed', '#336699', cg, 1, gen_random_uuid());

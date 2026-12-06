@@ -168,6 +168,8 @@ export const VALUES = {
   review_quiz_answer: { p_reason: "'out'" },
   set_quiz_question_for_everyone: { p_for_everyone: "'dropped'" },
   set_quiz_accepted: { p_answer: "'true'::jsonb", p_accept: 'true' },
+  // Quiz types (2026120506). The seed's Text question has no levels, so level_quiz_answer is refused (not_level).
+  level_quiz_answer: { p_level: '2' },
   update_course: { p_patch: { name: 'rls test' } },
   update_assessment: { p_patch: { title: 'rls test' } },
   update_enrollment: { p_patch: { is_flagged: true } },
