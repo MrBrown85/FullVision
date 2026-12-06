@@ -1,0 +1,293 @@
+/* A quiz graded in its own card, By Question, and the overrides on one answer (quiz board G4; Overrides, Math10 and
+   French9 of the board). Drawn by teacher/quiz-card-question-draw.js; the list, panel, points box, links and chips
+   are teacher/quiz-card-grade.css's. Controls are 44 px high, inline links 24 px. */
+.quiz-grade-name b {
+  font-weight: 700;
+}
+.qq-prompt {
+  font-weight: 400;
+}
+.qq-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+.qq-meter .quiz-fig {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qq-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.qq-state {
+  justify-self: start;
+}
+.qq-groups,
+.qq-col,
+.qq-others,
+.qq-names {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.qq-groups,
+.qq-col {
+  display: grid;
+  gap: var(--space-2);
+}
+.qq-subhead {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* An answer row: the mark, the words, the points, the bar and who gave it. */
+.qq-group {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto 96px auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+.qq-gtext {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.qq-chg {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 12px;
+  background: rgba(255, 149, 0, 0.12);
+  color: #8a5300;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qq-fixed {
+  justify-self: end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qq-gbar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.qq-gbar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--score-1);
+}
+.qq-group.is-right .qq-gbar > span {
+  background: var(--score-3);
+}
+.qq-group.is-partly .qq-gbar > span {
+  background: var(--score-2);
+}
+.qq-group.is-wait .qq-gbar > span {
+  background: var(--text-3, #b0b0b8);
+}
+.qq-gn-wrap {
+  justify-self: end;
+  display: inline-flex;
+}
+.qq-gn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+}
+.qq-gn:hover {
+  background: rgba(118, 118, 128, 0.12);
+}
+.qq-gn .quiz-grade-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
+.qq-gn[aria-expanded='true'] .quiz-grade-icon {
+  transform: rotate(180deg);
+}
+.qq-acc {
+  margin-left: var(--space-2);
+}
+.qq-gopen {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.qq-gopen.is-wide {
+  grid-column: 1 / -1;
+  padding: 0;
+}
+.qq-takeout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.qq-names {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+}
+.qq-who {
+  min-height: 24px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--link);
+  text-align: left;
+  cursor: pointer;
+}
+.qq-who:hover {
+  text-decoration: underline;
+}
+.qq-otext {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qq-orow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 44px;
+  border-radius: 8px;
+}
+.qq-orow > .qq-otext {
+  grid-column: 2;
+}
+.qq-orow > .qq-who {
+  grid-column: 3;
+}
+
+/* A Text answer given once: the student, their points and their words. */
+.qq-colrow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: var(--text-sm);
+}
+.qq-colrow > .quiz-mk {
+  grid-column: 1;
+  grid-row: 1;
+}
+.qq-colrow > .qq-who {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.qq-colrow > .quiz-grade-pts {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.qq-colrow > .quiz-yours {
+  grid-column: 2;
+  grid-row: 2;
+}
+.qq-colrow > .qq-span,
+.qq-colrow > .quiz-grade-link {
+  grid-column: 2 / -1;
+}
+
+/* Who gave an answer, in a card over its count. */
+.qq-peek {
+  display: none;
+  position: fixed;
+  z-index: 50;
+  width: 320px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.16),
+    0 0 0 1px var(--divider-light, rgba(0, 0, 0, 0.06));
+}
+.qq-gn-wrap:hover .qq-peek,
+.qq-gn-wrap:focus-within .qq-peek {
+  display: block;
+}
+.qq-peek-names {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-3);
+}
+.qq-peek-names li {
+  display: grid;
+  min-height: 28px;
+  align-items: center;
+}
+.qq-peek .qq-who {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* The students in the class list who gave the answer pointed at. */
+#gb-roster-list .student-row.is-lit {
+  background: var(--active-light);
+}
+#gb-roster-list .student-row.is-lit .student-row-name {
+  font-weight: 600;
+}
+
+/* Answer links appear on the answer pointed at or tabbed to, and stay in the Tab order. */
+.quiz-grade-hov {
+  display: contents;
+}
+@media (hover: hover) {
+  .quiz-grade-hov > * {
+    opacity: 0;
+  }
+  .quiz-ans:hover .quiz-grade-hov > *,
+  .quiz-ans:focus-within .quiz-grade-hov > * {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qq-gbar > span,
+  .qq-meter .quiz-fill {
+    transition: width 220ms var(--ease-out);
+  }
+  .qq-gn .quiz-grade-icon {
+    transition: transform 180ms var(--ease-out);
+  }
+}

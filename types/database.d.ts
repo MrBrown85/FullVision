@@ -2324,6 +2324,7 @@ export type Database = {
           answer: NonNullable<Json>
           assessment_id: string
           attempt_id: string
+          given_level: number | null
           given_points: number | null
           note: string | null
           question_id: string
@@ -2334,6 +2335,7 @@ export type Database = {
           answer: NonNullable<Json>
           assessment_id: string
           attempt_id: string
+          given_level?: number | null
           given_points?: number | null
           note?: string | null
           question_id: string
@@ -2343,6 +2345,7 @@ export type Database = {
           answer?: NonNullable<Json>
           assessment_id?: string
           attempt_id?: string
+          given_level?: number | null
           given_points?: number | null
           note?: string | null
           question_id?: string
@@ -2421,21 +2424,27 @@ export type Database = {
       }
       quiz_key: {
         Row: {
+          accepted: Json | null
           answer: Json | null
           question_id: string
+          rules: Json | null
           tolerance: number | null
           why: string | null
         }
         ComputedFields: never
         Insert: {
+          accepted?: Json | null
           answer?: Json | null
           question_id: string
+          rules?: Json | null
           tolerance?: number | null
           why?: string | null
         }
         Update: {
+          accepted?: Json | null
           answer?: Json | null
           question_id?: string
+          rules?: Json | null
           tolerance?: number | null
           why?: string | null
         }
@@ -2448,15 +2457,47 @@ export type Database = {
           },
         ]
       }
+      quiz_passage: {
+        Row: {
+          assessment_id: string
+          id: string
+          text: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          id: string
+          text: string
+          title: string
+        }
+        Update: {
+          assessment_id?: string
+          id?: string
+          text?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_passage_assessment_id_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "quiz"
+            referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
       quiz_question: {
         Row: {
           archived_at: string | null
           assessment_id: string
+          body: Json | null
           choices: Json | null
           created_at: string
+          for_everyone: string | null
           id: string
           kind: string
           multiple: boolean
+          passage_id: string | null
           points: number
           position: number | null
           prompt: string
@@ -2467,11 +2508,14 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           assessment_id: string
+          body?: Json | null
           choices?: Json | null
           created_at?: string
+          for_everyone?: string | null
           id?: string
           kind: string
           multiple?: boolean
+          passage_id?: string | null
           points?: number
           position?: number | null
           prompt: string
@@ -2481,11 +2525,14 @@ export type Database = {
         Update: {
           archived_at?: string | null
           assessment_id?: string
+          body?: Json | null
           choices?: Json | null
           created_at?: string
+          for_everyone?: string | null
           id?: string
           kind?: string
           multiple?: boolean
+          passage_id?: string | null
           points?: number
           position?: number | null
           prompt?: string
@@ -2498,6 +2545,59 @@ export type Database = {
             columns: ["assessment_id"]
             referencedRelation: "quiz"
             referencedColumns: ["assessment_id"]
+          },
+          {
+            foreignKeyName: "quiz_question_passage_fkey"
+            columns: ["passage_id", "assessment_id"]
+            referencedRelation: "quiz_passage"
+            referencedColumns: ["id", "assessment_id"]
+          },
+        ]
+      }
+      quiz_review: {
+        Row: {
+          assessment_id: string
+          attempt_id: string
+          note: string | null
+          note_only_me: boolean
+          points: number | null
+          question_id: string
+          reason: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          attempt_id: string
+          note?: string | null
+          note_only_me?: boolean
+          points?: number | null
+          question_id: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          attempt_id?: string
+          note?: string | null
+          note_only_me?: boolean
+          points?: number | null
+          question_id?: string
+          reason?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_review_attempt_fkey"
+            columns: ["attempt_id", "assessment_id"]
+            referencedRelation: "quiz_attempt"
+            referencedColumns: ["id", "assessment_id"]
+          },
+          {
+            foreignKeyName: "quiz_review_question_fkey"
+            columns: ["question_id", "assessment_id"]
+            referencedRelation: "quiz_question"
+            referencedColumns: ["id", "assessment_id"]
           },
         ]
       }
@@ -3283,6 +3383,7 @@ export type Database = {
           enrollment_id: string
           id: string
           modifier: number
+          out_of: number | null
           report_note: string | null
           scored_at: string
           status: string | null
@@ -3297,6 +3398,7 @@ export type Database = {
           enrollment_id: string
           id?: string
           modifier?: number
+          out_of?: number | null
           report_note?: string | null
           scored_at?: string
           status?: string | null
@@ -3310,6 +3412,7 @@ export type Database = {
           enrollment_id?: string
           id?: string
           modifier?: number
+          out_of?: number | null
           report_note?: string | null
           scored_at?: string
           status?: string | null
@@ -5349,6 +5452,15 @@ export type Database = {
         Args: { p_course_id: string; p_idempotency_key?: string }
         Returns: Json
       }
+      level_quiz_answer: {
+        Args: {
+          p_attempt_id: string
+          p_idempotency_key?: string
+          p_level: number
+          p_question_id: string
+        }
+        Returns: Json
+      }
       list_assessment_copies: {
         Args: { p_copy_group: string }
         Returns: {
@@ -5526,6 +5638,16 @@ export type Database = {
         Args: { p_course_id: string; p_idempotency_key?: string }
         Returns: boolean
       }
+      note_quiz_answer: {
+        Args: {
+          p_attempt_id: string
+          p_idempotency_key?: string
+          p_note: string
+          p_only_me?: boolean
+          p_question_id: string
+        }
+        Returns: Json
+      }
       patch_teacher_preferences: {
         Args: { p_idempotency_key?: string; p_patch: Json }
         Returns: undefined
@@ -5606,6 +5728,16 @@ export type Database = {
           p_assessment_id: string
           p_enrollment_ids: string[]
           p_idempotency_key?: string
+        }
+        Returns: Json
+      }
+      review_quiz_answer: {
+        Args: {
+          p_attempt_id: string
+          p_idempotency_key?: string
+          p_points?: number
+          p_question_id: string
+          p_reason: string
         }
         Returns: Json
       }
@@ -5774,6 +5906,23 @@ export type Database = {
       }
       set_questionnaire_on: {
         Args: { p_id: string; p_idempotency_key?: string; p_is_on: boolean }
+        Returns: Json
+      }
+      set_quiz_accepted: {
+        Args: {
+          p_accept: boolean
+          p_answer: Json
+          p_idempotency_key?: string
+          p_question_id: string
+        }
+        Returns: Json
+      }
+      set_quiz_question_for_everyone: {
+        Args: {
+          p_for_everyone: string
+          p_idempotency_key?: string
+          p_question_id: string
+        }
         Returns: Json
       }
       set_revision_request: {
@@ -6085,6 +6234,7 @@ export type Database = {
           p_assessment_id: string
           p_enrollment_id: string
           p_modifier?: number
+          p_out_of?: number
           p_value: number
         }
         Returns: string

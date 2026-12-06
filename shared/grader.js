@@ -53,9 +53,9 @@ window.Grader = (function () {
     return _saved(cid, sid, aid, 'plusMinus', _writeLevel(cid, sid, aid, key, level, mod));
   }
 
-  /* Points for the whole piece. null clears; 0 is a score. */
-  function setPoints(cid, sid, aid, points) {
-    return _saved(cid, sid, aid, 'points', setPointsScore(cid, sid, aid, points));
+  /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
+  function setPoints(cid, sid, aid, points, outOf) {
+    return _saved(cid, sid, aid, 'points', /** @type {any} */ (setPointsScore).apply(null, arguments));
   }
 
   /* 'complete' or 'incomplete'. null clears. */
@@ -325,7 +325,7 @@ window.Grader = (function () {
      a student: { sid, attemptId, marked (calc.js's marking of the try that
      counts), prior (the student's try confirmed before and its marking, or
      null), levels: [{ tagId, level, mod }] on Competencies scoring, points
-     on Points scoring, waiting (levels still waiting for a Text answer) }.
+     and outOf (its own total) on Points scoring, waiting (levels still waiting for a Text answer) }.
      quizConfirmPlan (a read, on GraderWork) works out the cells and the
      question; confirmQuiz writes them through setLevel and setPoints and
      nothing else. A cell is written when it has no score yet, or when it
@@ -340,11 +340,11 @@ window.Grader = (function () {
      score), the record, and the marking each student had before. */
   var _QUIZ_POINTS_KEY = 'points';
 
-  // What a cell holds now: { score, mod }, or null with no score.
+  // What a cell holds now: { score, mod } (and a points score's own total), or null with no score.
   function _quizCellNow(cid, a, sid, key) {
     if (isPointsScored(a)) {
       var p = getPointsScore(cid, sid, a.id);
-      return p == null ? null : { score: Number(p), mod: 0 };
+      return p == null ? null : _quizWithOwn({ score: Number(p), mod: 0 }, _ownTotalOf(cid, sid, a.id));
     }
     var e = (getScores(cid)[sid] || []).find(function (x) {
       return x && x.assessmentId === a.id && x.tagId === key;
@@ -352,7 +352,7 @@ window.Grader = (function () {
     return isScoreEntered(a, e) ? { score: Number(e.score), mod: normalizeScoreMod(e.score, e.mod) } : null;
   }
   function _quizSame(x, y) {
-    return !!x && !!y && Number(x.score) === Number(y.score) && (x.mod || 0) === (y.mod || 0);
+    return !!x && !!y && Number(x.score) === Number(y.score) && _modAndOwnTotal(x) === _modAndOwnTotal(y);
   }
   function _quizWritten(cid, aid) {
     return typeof QuizTries !== 'undefined' && QuizTries.written ? QuizTries.written(cid, aid) : {};
@@ -387,7 +387,7 @@ window.Grader = (function () {
                 sid: row.sid,
                 key: _QUIZ_POINTS_KEY,
                 points: row.points,
-                want: { score: row.points, mod: 0, sugg: row.points },
+                want: _quizWant(row),
               },
             ]
         : (row.levels || [])
@@ -413,7 +413,7 @@ window.Grader = (function () {
         var ours = _quizSame(rec, now);
         // Confirm's own score stands while the suggestion it was written from stands (a level the
         // teacher stepped before confirming stays stepped); a new suggestion replaces it.
-        var moved = ours && Number(rec.sugg) !== Number(c.want.sugg) && !_quizSame(now, c.want);
+        var moved = ours && _quizSuggMoved(rec, c.want.sugg, c.want.suggOutOf) && !_quizSame(now, c.want);
         if (!now) mine.push(c);
         else if (moved) {
           c.replaces = now;
@@ -496,10 +496,10 @@ window.Grader = (function () {
       );
     if (plan.waiting)
       parts.push(
-        _n(plan.waiting, plan.points ? 'score waits' : 'level waits', plan.points ? 'scores wait' : 'levels wait') +
+        _n(plan.waiting, 'student waits', 'students wait') +
           ' for a short answer to be assessed and ' +
           (plan.waiting === 1 ? 'is' : 'are') +
-          ' not included.',
+          ' left out.',
       );
     return {
       title: 'Confirm ' + _n(n, unit[2], unit[3]),
@@ -523,7 +523,7 @@ window.Grader = (function () {
       if (isScoreLocked(cid, c.sid, aid)) return;
       var now = _quizCellNow(cid, a, c.sid, c.key);
       if (c.replaces ? !_quizSame(now, c.replaces) || !_quizSame(record[c.sid + '|' + c.key], now) : now) return;
-      if (plan.points) setPoints(cid, c.sid, aid, c.points);
+      if (plan.points) setPoints(cid, c.sid, aid, c.points, c.want.outOf || null);
       else setLevel(cid, c.sid, aid, c.key, c.level, c.mod);
       next[c.sid + '|' + c.key] = c.want;
       wrote[c.sid] = true;
@@ -630,18 +630,17 @@ window.Grader = (function () {
     return typeof revisionsOn === 'function' && revisionsOn(cid);
   }
 
-  /* GradeState.draftsIn and draftsReturned, less the pieces held for a
-     revision: who a Return N Graded returns, and its N. With no revision
-     open they are GradeState's exactly. */
+  /* GradeState.draftsIn and draftsReturned, less the pieces held for a revision and a quiz's students with an
+     answer still to assess (GraderQuiz.work): who a Return N Graded returns, and its N. */
+  function _returnable(cid, aid) {
+    const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
+    return (/** @type {string} */ sid) => !heldForRevision(cid, sid, aid) && !(quiz && quiz.assessing[sid]);
+  }
   function draftsIn(cid, aid, studentIds) {
-    return GradeState.draftsIn(cid, aid, studentIds).filter(function (sid) {
-      return !heldForRevision(cid, sid, aid);
-    });
+    return GradeState.draftsIn(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
   function draftsReturned(cid, aid, studentIds) {
-    return GradeState.draftsReturned(cid, aid, studentIds).filter(function (sid) {
-      return !heldForRevision(cid, sid, aid);
-    });
+    return GradeState.draftsReturned(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
 
   /* ── Student work: what is in, and the counts (S6-F3) ──────────────
@@ -741,8 +740,12 @@ window.Grader = (function () {
     if (revision === 'revised') return 'tograde';
     if (revision === 'grading') return 'toreturn';
     var state = GradeState.stateOf(cid, sid, aid);
-    if (state === GradeState.DRAFT) return 'toreturn';
+    // A quiz is To Grade while an answer waits, even over a draft or returned grade (shared/grader-quiz.js, G6).
+    const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
+    if (quiz && quiz.waiting[sid]) return 'tograde';
     if (state === GradeState.RETURNED) return 'returned';
+    if (state === GradeState.DRAFT) return 'toreturn';
+    if (quiz) return null;
     if (!workOn(cid, _piece(cid, aid))) return null;
     if (getStudentSubmission(cid, sid, aid)) return studentWorkGradingStarted(cid, sid, aid) ? null : 'tograde';
     var status = getAssignmentStatus(cid, sid, aid);

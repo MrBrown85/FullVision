@@ -32,7 +32,7 @@
     "row",
     "shown"
   ],
-  "teacher/report-feedback.js": ["_grade", "forStudentBare"],
+  "teacher/report-feedback.js": ["_grade", "_item", "forStudentBare"],
   "teacher/report-questionnaire.js": [
     "_basisHtmlBare",
     "_requiredSourceBare",

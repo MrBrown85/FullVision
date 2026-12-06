@@ -18,9 +18,11 @@
  *   { v: 1, value, modifier, comment,          the score row: points, a mark
  *                                              or the Overall level, its + or
  *                                              −, the Overall Comment
+ *     out_of:                                  a points score's own total, only when it has one
  *     tags:     { id: { value, modifier, comment } },           competencies
  *     criteria: { id: { value, modifier, comment, beyond } },   rubric rows
- *     checks:   [ id, … ] }                    ticked boxes, sorted
+ *     checks:   [ id, … ],                     ticked boxes, sorted
+ *     quiz:     { try, marked, notes } }       a quiz's confirmed try, its marking and its For the Student notes
  * A blank comment is null. A row with no level and no note is left out. A
  * grade with nothing in it is null, never an empty copy. A status (Missing,
  * Excused, Late) and the Note for the Report are not in a copy, so neither
@@ -111,6 +113,17 @@ window.GradeState = (function () {
     return out;
   }
 
+  // A value with every object's keys in order, at every depth (a quiz's marking and notes).
+  /** @param {any} v @returns {any} */
+  function _sorted(v) {
+    if (Array.isArray(v)) return v.map(_sorted);
+    if (!v || typeof v !== 'object') return v;
+    /** @type {Record<string, any>} */
+    const out = {};
+    for (const k of Object.keys(v).sort()) out[k] = _sorted(v[k]);
+    return out;
+  }
+
   /* A copy in its one written form: keys in order, blanks as null, empty
      rows left out. null when nothing is in it. On the score row a 0 is a
      score (0 points, Incomplete), so `value` keeps it. */
@@ -131,6 +144,11 @@ window.GradeState = (function () {
         })
         .sort(),
     };
+    // A student's own total on a points score (score.out_of) and a quiz (2026120505) are in a copy only when there
+    // is one, with a grade, as the server writes them (_grade_copy), so a copy with none is the copy it always was.
+    const own = _number(grade.out_of);
+    if (value != null && own != null && own > 0) /** @type {any} */ (copy).out_of = own;
+    if (grade.quiz) /** @type {any} */ (copy).quiz = _sorted(grade.quiz);
     var empty =
       copy.value == null &&
       !copy.comment &&
@@ -394,6 +412,7 @@ window.GradeState = (function () {
     var level = kind === 'overall' || (kind === 'competencies' && bare);
     return copyOf({
       value: kind === 'points' ? copy.value : level ? copy.value || null : null,
+      out_of: kind === 'points' ? copy.out_of : null,
       modifier: copy.modifier,
       comment: copy.comment,
       tags: kind === 'competencies' ? only(copy.tags, scoring.tags) : {},

@@ -97,7 +97,9 @@ revoke all on table public.quiz from public;
 revoke all on table public.quiz_answer from public;
 revoke all on table public.quiz_attempt from public;
 revoke all on table public.quiz_key from public;
+revoke all on table public.quiz_passage from public;
 revoke all on table public.quiz_question from public;
+revoke all on table public.quiz_review from public;
 revoke all on table public.recording_comments from public;
 revoke all on table public.recording_part from public;
 revoke all on table public.recording_take from public;
@@ -216,6 +218,7 @@ grant execute on routine fv_private.handout_read_allowed(p_name text) to authent
 revoke all on routine fv_private.handout_upload_allowed(p_name text) from public;
 grant execute on routine fv_private.handout_upload_allowed(p_name text) to authenticated;
 revoke all on routine fv_private.observation_follow_up_rule() from public;
+revoke all on routine fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) from public;
 revoke all on routine fv_private.quiz_json(p_assessment_id uuid) from public;
 revoke all on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) from public;
 grant execute on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) to authenticated;
@@ -680,6 +683,8 @@ grant execute on routine public.import_roster_csv(p_course_id uuid, p_rows jsonb
 revoke all on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) from public;
 grant execute on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) to service_role;
+revoke all on routine public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid) from public;
+grant execute on routine public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.list_assessment_copies(p_copy_group uuid) from public;
 grant execute on routine public.list_assessment_copies(p_copy_group uuid) to authenticated;
 grant execute on routine public.list_assessment_copies(p_copy_group uuid) to service_role;
@@ -790,6 +795,8 @@ grant execute on routine public.move_rubric_scores(p_assessment_id uuid, p_rubri
 revoke all on routine public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) from public;
 grant execute on routine public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) to service_role;
+revoke all on routine public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) from public;
+grant execute on routine public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) from public;
 grant execute on routine public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) to service_role;
@@ -850,6 +857,8 @@ grant execute on routine public.return_grades(p_assessment_id uuid, p_enrollment
 revoke all on routine public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) from public;
 grant execute on routine public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) to authenticated;
 grant execute on routine public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) to service_role;
+revoke all on routine public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric, p_idempotency_key uuid) from public;
+grant execute on routine public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.rls_auto_enable() from public;
 grant execute on routine public.rls_auto_enable() to authenticated;
 grant execute on routine public.rls_auto_enable() to service_role;
@@ -927,6 +936,10 @@ grant execute on routine public.set_course_send_work(p_course_id uuid, p_patch j
 revoke all on routine public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) from public;
 grant execute on routine public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) to service_role;
+revoke all on routine public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) from public;
+grant execute on routine public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) to authenticated;
+revoke all on routine public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) from public;
+grant execute on routine public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) from public;
 grant execute on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) to service_role;
@@ -1025,9 +1038,9 @@ grant execute on routine public.upsert_rubric(p_id uuid, p_course_id uuid, p_nam
 revoke all on routine public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) from public;
 grant execute on routine public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) to authenticated;
 grant execute on routine public.upsert_rubric_score(p_enrollment_id uuid, p_assessment_id uuid, p_criterion_id uuid, p_value integer, p_modifier smallint, p_comment text, p_beyond text, p_own_comment text) to service_role;
-revoke all on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint) from public;
-grant execute on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint) to authenticated;
-grant execute on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint) to service_role;
+revoke all on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) from public;
+grant execute on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) to authenticated;
+grant execute on routine public.upsert_score(p_enrollment_id uuid, p_assessment_id uuid, p_value numeric, p_modifier smallint, p_out_of numeric) to service_role;
 revoke all on routine public.upsert_section(p_id uuid, p_subject_id uuid, p_name text, p_color text, p_competency_group_id uuid, p_display_order integer, p_idempotency_key uuid) from public;
 grant execute on routine public.upsert_section(p_id uuid, p_subject_id uuid, p_name text, p_color text, p_competency_group_id uuid, p_display_order integer, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.upsert_section(p_id uuid, p_subject_id uuid, p_name text, p_color text, p_competency_group_id uuid, p_display_order integer, p_idempotency_key uuid) to service_role;

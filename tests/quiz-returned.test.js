@@ -159,7 +159,7 @@ describe('the returned view', () => {
     expect(t).toContain('Question 4 · Partly Right');
     expect(t).toContain('Question 5 · Not Assessed Yet');
     expect(t).toContain('You chose: Hawk');
-    expect(t).not.toContain('Right answer');
+    expect(t).not.toContain('Right Answer');
     expect(t).not.toContain('Grass makes its own food');
     // A question the marking has no result for carries no word.
     expect(t).toContain('Question 6 Prompt q8');
@@ -168,14 +168,14 @@ describe('the returned view', () => {
 
   it('Grade, Which Were Right and the Answers: the right answer and the why, for a question not right only', () => {
     const t = text(draw('answers'));
-    expect(t).toContain('Right answer: Grass');
+    expect(t).toContain('Right Answer: Grass');
     expect(t).toContain('Grass makes its own food.');
-    expect(t).toContain('Right answer: True');
+    expect(t).toContain('Right Answer: True');
     expect(t).toContain('It held for every tray.');
-    expect(t).toContain('Right answer: 4'); // the question with no result is not "right"
+    expect(t).toContain('Right Answer: 4'); // the question with no result is not "right"
     // The right question shows no key line.
     const two = text(draw('answers')).split('Question 2')[1].split('Question 3')[0];
-    expect(two).not.toContain('Right answer');
+    expect(two).not.toContain('Right Answer');
   });
 
   it('an unanswered question says so, in the student’s own numbering', () => {
@@ -223,6 +223,106 @@ describe('the returned view', () => {
   it('has no control but Back and Look Again, and no right answer where none is shown', () => {
     const html = draw('right');
     expect(html.match(/data-act="[^"]+"/g).sort()).toEqual(['data-act="quiz-back"', 'data-act="quiz-look"']);
+  });
+});
+
+describe('the teacher’s word on an answer (2026120501)', () => {
+  const withOverrides = shows => {
+    const r = reply(shows);
+    r.questions[0].note = 'Look at the second paragraph again.';
+    r.questions[0].accepted = [['b'], ['zzz'], 'junk'];
+    r.questions[1].result = 'out';
+    r.questions[1].note = 'This one does not count for you.';
+    r.questions[1].accepted = [3.5, 7];
+    r.questions[2].accepted = [false];
+    return r;
+  };
+  const drawn = shows => V.html(ctx(M.resultFrom(withOverrides(shows))));
+
+  it('reads a note as text, trimmed and cut at 1000 characters, and any other kind as none', () => {
+    const r = withOverrides('right');
+    r.questions[3].note = '  ' + 'x'.repeat(1200) + '  ';
+    r.questions[4].note = { html: '<b>' };
+    const got = M.resultFrom(r).questions;
+    expect(got[0].note).toBe('Look at the second paragraph again.');
+    expect(got[3].note).toHaveLength(1000);
+    expect(got.map(x => x.note).slice(4)).toEqual(['', '']);
+  });
+
+  it('reads accepted answers only with the answers, each as the key’s answer is read, and drops the rest', () => {
+    const got = M.resultFrom(withOverrides('answers')).questions;
+    expect(got[0].accepted).toEqual([['b']]);
+    expect(got[1].accepted).toEqual([3.5, 7]);
+    expect(got[2].accepted).toEqual([false]);
+    expect(M.resultFrom(withOverrides('right')).questions.map(x => x.accepted)).toEqual([[], [], [], [], [], []]);
+  });
+
+  it('out is a result of its own', () => {
+    expect(M.resultFrom(withOverrides('right')).questions[1].result).toBe('out');
+  });
+
+  it('draws the teacher’s comment under the answer, with Which Were Right and with the Answers, on a right answer too', () => {
+    for (const shows of ['right', 'answers']) {
+      const t = text(drawn(shows));
+      expect(t).toContain('From Your Teacher Look at the second paragraph again.');
+      expect(t).toContain('From Your Teacher This one does not count for you.');
+    }
+    expect(text(draw('right'))).not.toContain('From Your Teacher');
+  });
+
+  it('an answer that Doesn’t Count says so, and is not drawn as wrong', () => {
+    const html = drawn('right');
+    const t = text(html);
+    expect(t).toContain('Question 2 · Doesn’t Count');
+    expect(html).toContain('sp-quiz-ra-is-o');
+    expect(html).toContain('>–<');
+    expect(html.split('sp-quiz-ra-is-o')[1].split('</li>')[0]).not.toContain('sp-quiz-mk-n');
+    // Look Again skips it: it is not a miss.
+    const out = reply('right');
+    out.questions.forEach(x => (x.result = 'right'));
+    out.questions[1].result = 'out';
+    expect(V.html(ctx(M.resultFrom(out)))).not.toContain('quiz-look');
+  });
+
+  it('shows the other answers that count beside the right answer, when the quiz shows answers only', () => {
+    const t = text(drawn('answers'));
+    expect(t).toContain('Right Answer: Grass Also accepted: Hawk');
+    expect(t).toContain('Also accepted: False');
+    // A question marked right shows no key lines.
+    expect(text(drawn('right'))).not.toContain('Also accepted');
+  });
+
+  it('draws nothing it did not esc', () => {
+    const r = withOverrides('answers');
+    r.questions[0].note = '<img src=x onerror=alert(1)>';
+    expect(V.html(ctx(M.resultFrom(r)))).not.toContain('<img src=x');
+  });
+});
+
+describe('a question dropped, one that does not count for the student, and Full Points', () => {
+  const html = (result, extra = {}) => {
+    const r = reply('answers');
+    r.questions = [{ ...r.questions[0], result, your_answer: ['b'], ...extra }];
+    return V.html(ctx(M.resultFrom(r)));
+  };
+  it('a question out of the total says so, whether it was dropped for everyone or for this student', () => {
+    const out = html('out');
+    expect(out).toContain('Question 1 · Doesn’t Count');
+    expect(out).not.toContain('not counted in your total');
+  });
+  it('Full Points reads as Right, full marks, and never says not counted', () => {
+    const right = html('right');
+    expect(right).toContain('Question 1 · Right');
+    expect(right).not.toContain('not counted');
+    expect(right).not.toContain('Doesn’t Count');
+  });
+  it('a wrong answer says nothing about the total', () => {
+    expect(html('wrong')).not.toContain('not counted');
+  });
+  it('the total is the student’s own: 8 of 9 when the piece is 10', () => {
+    const r = reply('answers');
+    r.total = { earned: 8, possible: 9 };
+    expect(V.html(ctx(M.resultFrom(r)))).toContain('8 of 9');
   });
 });
 

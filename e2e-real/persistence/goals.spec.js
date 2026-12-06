@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signIn, recycleSession } from '../helpers/auth.js';
-import { archiveTestCourses, createTestCourse, makeCourseName } from '../helpers/course.js';
+import { cleanupTestCourses, createTestCourse, makeCourseName } from '../helpers/course.js';
 import { readCourseRowCounts } from '../helpers/db.js';
 import {
   openWizardFromClassManager,
@@ -36,7 +36,7 @@ test.describe('Goals — persistence across sign-out', () => {
 
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await archiveTestCourses(page);
+    await cleanupTestCourses(page);
   });
 
   /**

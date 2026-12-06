@@ -56,6 +56,8 @@ function seedWith(config, extra) {
     });
     // The page's mount clears localStorage: the switch is set after it.
     if (SWITCH_ON) localStorage.setItem('fv-build-quizzes', '1');
+    // Today's Quiz card, which a device can still choose (the redrawn one is tests/quiz-creator.test.js's).
+    localStorage.setItem('fv-build-quizCreator2', '0');
   };
 }
 let SWITCH_ON = false;
@@ -282,14 +284,12 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(QuizData.problem(p, [T1, T2])).toBeNull();
   });
 
-  it('Multiple Answers: every right answer, sorted as the server sorts, and the hint says all or nothing', async () => {
+  it('Multiple Answers: every right answer, sorted as the server sorts, with no hint line', async () => {
     await newQuiz();
     writeQuiz();
     click(mount().querySelector('.quiz-row[data-k="' + q(0).k + '"]'));
     click(edit(q(0).k).querySelector('[data-quiz-act="multiple"]'));
-    expect(edit(q(0).k).textContent).toContain(
-      'Several are right. A student gets the points only by choosing every right answer and no other.',
-    );
+    expect(edit(q(0).k).querySelector('.cm-hint')).toBeNull();
     const boxes = edit(q(0).k).querySelectorAll('.quiz-key');
     expect(boxes[0].type).toBe('checkbox');
     choose(boxes[1]);
@@ -394,14 +394,14 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(choices.map(b => b.textContent)).toEqual(['Yes', 'Until ' + formatShortDate(_weekAfterForTest(due)), 'No']);
     expect(row.querySelector('[aria-checked="true"]').dataset.value).toBe('stop');
     const line = () => settings().querySelector('#quiz-closes').textContent;
-    expect(line()).toBe('Students see it once you assign it. It closes on the due date unless you keep it open.');
+    expect(line()).toBe('It closes on the due date unless you keep it open.');
     click(settings().querySelector('[data-action="quizAfterDue"][data-value="keep"]'));
-    expect(line()).toBe('Students see it once you assign it. It stays open after the due date.');
+    expect(line()).toBe('It stays open after the due date.');
     expect(QuizBuilder._payload()).toMatchObject({ after_due: 'keep', accept_until: null });
     click(settings().querySelector('[data-action="quizAfterDue"][data-value="until"]'));
     const last = _weekAfterForTest(due);
     expect(settings().querySelector('#quiz-accept-until').value).toBe(last);
-    expect(line()).toBe('Students see it once you assign it. It stays open until ' + formatShortDate(last) + '.');
+    expect(line()).toBe('It stays open until ' + formatShortDate(last) + '.');
     expect(QuizBuilder._payload()).toMatchObject({ after_due: 'until', accept_until: last });
     // The Student Work card's own question is untouched by the quiz's.
     expect(form().querySelector('#af-accept-until')).toBeNull();
@@ -432,9 +432,7 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     await reopen(made.id);
     expect(values()).toEqual(['keep', 'until', 'stop']);
     expect(mount().querySelector('[data-action="quizAfterDue"][aria-checked="true"]')).toBeNull();
-    expect(line()).toBe(
-      'Students see it once you assign it. It stays open until ' + formatShortDate(ends) + ', when the term ends.',
-    );
+    expect(line()).toBe('It stays open until ' + formatShortDate(ends) + ', when the term ends.');
     expect(mount().querySelector('.af-work-term-day')).toBeNull();
     // Saved again untouched, it is still Until End of Term; another answer chosen replaces it.
     expect(QuizBuilder._payload()).toMatchObject({ after_due: 'term', accept_until: null });
@@ -487,9 +485,7 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     fire(due, 'change');
     await settled();
     expect(mount().querySelector('[data-work-row="quiz_after_due"]')).toBeNull();
-    expect(mount().querySelector('#quiz-closes').textContent).toBe(
-      'Students see it once you assign it. It has no due date, so it stays open.',
-    );
+    expect(mount().querySelector('#quiz-closes').textContent).toBe('It has no due date, so it stays open.');
     // The choice is kept and sent as it stands: the contract reads Stop with no due date as open.
     expect(QuizBuilder._payload()).toMatchObject({ after_due: 'stop', accept_until: null });
   });
@@ -571,14 +567,13 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(pv.innerHTML).not.toContain('checked');
   });
 
-  it('Tries: Counts and its line only with more than one', async () => {
+  it('Tries: Counts only with more than one, and no hint line', async () => {
     await newQuiz();
     const settings = () => mount().querySelector('#quiz-settings').textContent;
     expect(mount().querySelector('[data-quiz-set="counts"]')).toBeNull();
-    expect(settings()).toContain('You can reopen it for one student.');
     click(mount().querySelector('[data-quiz-set="tries"][data-value="u"]'));
     expect(mount().querySelectorAll('[data-quiz-set="counts"]')).toHaveLength(2);
-    expect(settings()).toContain('Each try is a fresh shuffle. You can reopen it for one student.');
+    expect(settings()).not.toContain('reopen');
     expect(QuizBuilder._payload().tries).toBe(0);
   });
 

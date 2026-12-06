@@ -29,6 +29,8 @@ async function demo(page, quizzes) {
   await page.evaluate(on => {
     if (on) localStorage.setItem('fv-build-quizzes', '1');
     else localStorage.removeItem('fv-build-quizzes');
+    // Today's Quiz card, which a device can still choose (the redrawn one is e2e/quiz-creator.spec.js's).
+    localStorage.setItem('fv-build-quizCreator2', '0');
     setStudentPageSwitch('sci8', true);
   }, quizzes);
   await page.goto('/assignments?course=sci8');
@@ -276,7 +278,6 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
   await expect(page.locator('[data-quiz-set="tries"][aria-checked="true"]')).toHaveText('One');
   await expect(page.locator('[data-quiz-set="counts"]')).toHaveCount(0);
   await expect(page.locator('[data-quiz-sees="answers"]')).toBeChecked();
-  await expect(page.locator('#quiz-settings')).toContainText('You can reopen it for one student.');
   await shot(page, 'q2b-built');
   await tabTo(page, '.quiz-row', true, 3);
   await page.keyboard.press('Enter');
@@ -327,7 +328,7 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
       expect(q.key.answer.slice().sort()).toEqual(b.right.map(r => q.choices[r].id).sort());
     }
     if (b.kind === 'True or False') expect(q.key.answer).toBe(false);
-    if (b.kind === 'Number') expect(q.key).toEqual({ answer: 12.5, tolerance: 0.1, why: b.why });
+    if (b.kind === 'Number') expect(q.key).toEqual({ answer: 12.5, tolerance: 0.1, why: b.why, rules: null });
   });
   // The key is not in the questions' store.
   expect(kept.questionsStore).not.toContain('Add the four trays');
@@ -386,9 +387,7 @@ test('the sample quiz opens on its Draft piece, with the board’s ten questions
   }));
   expect(sample.quiz).toMatchObject({ after_due: 'stop', accept_until: null });
   expect(sample.due > sample.today).toBe(true);
-  await expect(page.locator('#quiz-closes')).toHaveText(
-    'Students see it once you assign it. It closes on the due date unless you keep it open.',
-  );
+  await expect(page.locator('#quiz-closes')).toHaveText('It closes on the due date unless you keep it open.');
   // A Delete on a question with words asks first, and its button is not under the click.
   await page.locator('.quiz-row').first().click();
   const del = page.locator(open + ' [data-action="quizDelete"]');

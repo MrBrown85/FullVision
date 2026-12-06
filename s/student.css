@@ -34,6 +34,9 @@
   /* Motion, as the teacher's pages (teacher/styles.css): a part gliding to its new place (s/rec-glide.js). */
   --motion-base: 220ms;
   --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* How far things move: 1, and 0 under Reduce Motion, which leaves each slide, scale and glide as its fade
+     (docs/design.md, "Motion"; the same token as teacher/styles.css). */
+  --move: 1;
   /* Text Size (Settings): how much the page is zoomed, and the screen's
      height in the zoomed page's own pixels. Every sheet, menu and
      full-screen length uses --sp-screen-h, never vh: a zoomed vh is
@@ -44,6 +47,11 @@
      cap, a report's height): they must not follow iOS Safari's toolbar as
      it hides and shows while the student scrolls. */
   --sp-steady-h: calc(100vh / var(--sp-zoom));
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --move: 0;
+  }
 }
 @supports (height: 100dvh) {
   :root {

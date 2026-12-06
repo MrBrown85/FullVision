@@ -736,6 +736,65 @@ The route (`quiz-result`): request `{ "route": "quiz-result", "session", "enroll
 
 For the student's screen (Q5b): ask `quiz-result` for a quiz `quiz-list` shows as not answerable; on `returned: false` show the sent view as now. It spends no write, so it may be asked each time the screen opens.
 
+## G1, the overrides (2026120501, the Quiz Answers Board): as built
+
+`migrations/2026120501_quiz_overrides.sql`, proved by `quiz_overrides.py` (`sections/2026-12-05-quiz-overrides.md`). Not yet applied. The plan and Colin's calls: `docs/plans/quiz-board-build-plan.md`.
+
+### What it adds, and what it changes
+
+- **`quiz_question.for_everyone text`**, null or `full_points` (every student earns the question's points) or `dropped` (out of everyone's earned and possible). Dropped is not archived: the question stays on the quiz, on the student's page and in every try. `save_quiz` never sends or clears it.
+- **`quiz_key.accepted jsonb`**, null or a list of 1 to 50 other right answers, each in the raw answer's own format: a choice answer as its choice ids sorted (`collate "C"`; exactly one on a single-answer question), a boolean, or a number. Never for a Text question. It is key data: no student function reads it before the return. `save_quiz` keeps it.
+- **`quiz_review`**, one row per try and question the teacher has said something about, and only those. Its own table, not columns on `quiz_answer`, so the released app's lock on an answer, `answer not null`, and every reader of `quiz_answer` are unchanged; and so a review works on a question the student left blank (no `quiz_answer` row). Row security on, no policy, no client role may read or write it: only the functions below.
+
+| Column          | Value                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attempt_id`    | the try (cascade: a try deleted takes its reviews)                                                                                                                                      |
+| `question_id`   | the question (cascade: a question deleted takes them; an archived one keeps them)                                                                                                       |
+| `assessment_id` | both of the above are of this assessment (two composite foreign keys)                                                                                                                   |
+| `reason`        | null, or `changed` (points set by hand), `answer` (points for the answer group), `right` (counted right: full points), `out` (doesn't count: out of this student's earned and possible) |
+| `points`        | 0 to 100, with `changed` and `answer` only, and then required                                                                                                                           |
+| `note`          | 1 to 1000 characters, or null                                                                                                                                                           |
+| `note_only_me`  | false (For the Student, the default) or true (Only Me)                                                                                                                                  |
+| `updated_at`    | the last write                                                                                                                                                                          |
+
+A row with neither a reason nor a note is not kept.
+
+### `review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric default null, p_idempotency_key uuid default null) → jsonb`
+
+Sets the reason on one answer, blank or not. `{ "review": { attempt_id, question_id, reason, points, note, note_only_me, updated_at } }`, or `{ "review": null }` when nothing is left. A null reason is Back to the Key: the row goes, or keeps only its note. Points are 0 to the question's points with `changed` and `answer`, and none with `right` and `out`. Refused (22023): `not_sent` (an unsent try), `bad_reason`, `bad_points`. `not found` (P0002) for another teacher's try, another quiz's question or a withdrawn student; `not authenticated` (PT401) with no sign-in. `quiz_answer` is never touched.
+
+### `note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean default false, p_idempotency_key uuid default null) → jsonb`
+
+The note on one answer and its switch. The note is trimmed; an empty one removes the note and keeps the reason. Refused: `not_sent`, `bad_note` (over 1000 characters, or a null switch). The same `{ "review": ... }`. One comment for everyone with an answer is the client's: one call per student.
+
+### `set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid default null) → jsonb`
+
+`full_points`, `dropped` or null (Back to the Key). `{ "question": { "id", "for_everyone" } }`. Refused: `bad_value`.
+
+### `set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid default null) → jsonb`
+
+Count As Right (`p_accept` true) adds one answer once (the same set of ids in any order, or 3 and 3.0, is one); Stop Counting (false) removes it; none left is null. `{ "question_id", "accepted" }`. Refused: `not_offered` (Text), `bad_answer` (the wrong shape for the question, a null switch), `too_many` (over 50). Its idempotency record holds only `{ "saved": true }`, so no key data sits in `fv_idempotency`; a replay answers the list as it is now.
+
+Each of the four: `security definer`, `search_path public, pg_temp`, run by `authenticated` only, owner checked through `fv_owns_assessment`, idempotent through `fv_idem_check` and `fv_idem_store`, and, like `mark_quiz_answer`, no `write_log` row and no sync-cursor move. None writes a score: the grade still goes through `confirm_quiz` and the app's score writes.
+
+### The readers
+
+- `list_quiz` (through `fv_private.quiz_json`): each question's `for_everyone` (it already sent every column) and, on its key, `accepted`.
+- `list_quiz_tries`: each try gains `reviews`, `[{ question_id, reason, points, note, note_only_me, updated_at }]` by question id, `[]` with none. Only Me notes are here: this is the teacher's.
+- `confirm_quiz`: a question's result may be `out`, with `earned` 0 (`out` with other points is refused); every marking it took before it still takes.
+- `student_submit.quiz_result`: each question shown (`right` and `answers`) gains `note`, the For the Student note on this try's answer or null; an Only Me note is never read. With `answers` it also gains `accepted`, read as `answer` is (only for a question in the marking). `result` may be `out`. The key is read live. The note is too, until `2026120503_quiz_notes_wait.sql`: from then on, in a class that holds grades until Return, a note is sent only if its row was last written at or before the student's last return (`docs/decisions/2026-12-05-quiz-comments-wait-for-return.md`).
+- No other student function reads `quiz_key` or `quiz_review` (the post-check proves it).
+
+### The route (`quiz-routes.ts`)
+
+`SENT.note = ['note']` (with `right`) and `SENT.accepted = ['accepted']` (with `answers`); `RESULTS` adds `out`. A note passes only as text of 1 to 1000 characters; accepted only as a list of at most 50 raw answers that are not text. Deploying the route before the migration is safe (both are null); the released route against the migrated database drops both, as its allow-list does with any key it does not know. Not deployed.
+
+### For the grade-math builder (G2, `quizSuggestions`)
+
+Order for one answer, the first that applies (the board's own order, Overrides.dc.html): the question `dropped` or the review `out` (earns 0, out of the student's earned and possible) > `changed` (those points) or `right` (full points) > the question's `full_points` > on a Text question its `given_points` (`mark_quiz_answer`), then `answer` (Points for This Answer) > on any other kind `answer`, then the key and its `accepted` answers. A `dropped` question is out of every student's earned and possible and of every competency's count. A competency still needs 3 or more questions worth more than 0, counting only questions that still count.
+
+On Points scoring the score is the points earned, never scaled. When less than the whole quiz counts for a student, the score has its own total: the piece's total less the points that do not count (`score.out_of`, `2026120502_score_out_of.sql`; `upsert_score`'s `p_out_of`: null keeps the row's total, 0 clears it, a number sets it). Colin, Dec 5: `docs/decisions/2026-12-05-quiz-grading-math.md`.
+
 ## Limits (the author's, easy to change, listed for Colin)
 
 100 questions; a prompt 1000 characters; 2 to 20 choices of 300; a "why" 500; points 0 to 100 a question; a number ±10¹²; a Text answer 5000; a teacher's note 1000; 200 tries in one `confirm_quiz`; tries one, two or unlimited; 600 student quiz writes an hour per card (MQ2).

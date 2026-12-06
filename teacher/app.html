@@ -53,6 +53,7 @@
     <link rel="stylesheet" href="/teacher/scan-labels.css" />
     <link rel="stylesheet" href="/teacher/gradebook.css" />
     <link rel="stylesheet" href="/teacher/class-results.css" />
+    <link rel="stylesheet" href="/teacher/class-results-quiz.css" />
     <link rel="stylesheet" href="/teacher/bulletins.css" />
     <link rel="stylesheet" href="/teacher/dash-bulletins.css" />
     <link rel="stylesheet" href="/teacher/observations.css" />
@@ -66,7 +67,11 @@
     <link rel="stylesheet" href="/teacher/qr-slips.css" media="print" />
     <link rel="stylesheet" href="/teacher/cm-reflect-answers.css" />
     <link rel="stylesheet" href="/teacher/quiz.css" />
+    <link rel="stylesheet" href="/teacher/quiz-creator.css" />
     <link rel="stylesheet" href="/teacher/quiz-results.css" />
+    <link rel="stylesheet" href="/teacher/quiz-card-grade.css" />
+    <link rel="stylesheet" href="/teacher/quiz-card-question.css" />
+    <link rel="stylesheet" href="/teacher/quiz-card-competency.css" />
     <link rel="stylesheet" href="/teacher/preview-student.css" />
     <link rel="stylesheet" href="/s/page-view.css" />
     <link rel="stylesheet" href="/shared/handout-viewer.css" />
@@ -134,9 +139,11 @@
     <script src="/shared/data-utilities.js"></script>
     <script src="/shared/data-report-notes.js"></script>
     <script src="/shared/data-scoring.js"></script>
+    <script src="/shared/score-own-total.js"></script>
     <script src="/shared/data-shape-upgrades.js"></script>
     <script src="/shared/data-draft-returned.js"></script>
     <script src="/shared/data-server-rows.js"></script>
+    <script src="/shared/data-quiz-copy.js"></script>
     <script src="/shared/data-resources.js"></script>
     <script src="/shared/data-map-helpers.js"></script>
     <script src="/shared/data-dibels.js"></script>
@@ -187,6 +194,7 @@
     <script src="/teacher/calc-scale.js"></script>
     <script src="/shared/grade-state.js"></script>
     <script src="/shared/grader.js"></script>
+    <script src="/shared/grader-quiz.js"></script>
     <script src="/shared/rubric-draft.js"></script>
     <script src="/shared/rubric-checks.js"></script>
     <script src="/shared/rubric-comments.js"></script>
@@ -283,12 +291,38 @@
     <script src="/teacher/cm-reflect-builder.js"></script>
     <script src="/teacher/cm-reflect-answers.js"></script>
     <!-- Quizzes (Q2b): the Quiz card on the assessment form, behind the quizzes build switch -->
+    <script src="/shared/data-quiz-kinds.js"></script>
     <script src="/shared/data-quizzes.js"></script>
     <script src="/teacher/quiz-card-draw.js"></script>
+    <!-- The Quiz Creator redrawn (quiz board, Stage 2), behind the quizCreator2 build switch -->
+    <script src="/teacher/quiz-creator.js"></script>
+    <script src="/teacher/quiz-creator-keys.js"></script>
+    <script src="/teacher/quiz-creator-edit.js"></script>
+    <script src="/teacher/quiz-creator-short.js"></script>
+    <script src="/teacher/quiz-creator-side.js"></script>
+    <script src="/teacher/quiz-creator-draw.js"></script>
     <script src="/teacher/quiz-builder.js"></script>
     <!-- Quizzes (Q4): a quiz's results and Confirm, behind the quizzes build switch -->
     <script src="/shared/data-quiz-tries.js"></script>
+    <script src="/shared/data-quiz-overrides.js"></script>
+    <script src="/teacher/quiz-results-same.js"></script>
     <script src="/teacher/quiz-results.js"></script>
+    <script src="/teacher/quiz-card-line.js"></script>
+    <!-- A quiz graded in its own card, By Student (quiz board G3), behind the quizCard switch -->
+    <script src="/teacher/quiz-card-grade-draw.js"></script>
+    <script src="/teacher/quiz-card-grade-answers.js"></script>
+    <script src="/teacher/quiz-card-grade.js"></script>
+    <!-- By Question and the overrides (quiz board G4) -->
+    <script src="/teacher/quiz-card-groups.js"></script>
+    <script src="/teacher/quiz-card-override.js"></script>
+    <script src="/teacher/quiz-card-question-draw.js"></script>
+    <script src="/teacher/quiz-card-question-open.js"></script>
+    <script src="/teacher/quiz-card-question.js"></script>
+    <script src="/teacher/quiz-card-question-pointer.js"></script>
+    <script src="/teacher/quiz-card-update.js"></script>
+    <script src="/teacher/quiz-card-undo.js"></script>
+    <script src="/teacher/quiz-card-competency.js"></script>
+    <script src="/teacher/quiz-card-observe.js"></script>
     <script src="/teacher/cm-questionnaires.js"></script>
     <script src="/teacher/card-show.js"></script>
     <script src="/teacher/student-cards.js"></script>
@@ -366,6 +400,8 @@
     <!-- The Inbox's All Caught Up and file drop (D5); calls AddWorkClass at click and drop time -->
     <script src="/teacher/dash-inbox-drop.js"></script>
     <!-- The redrawn Inbox: the queue and the To Grade stacks -->
+    <!-- A quiz's stack in the Inbox (Quiz Answers Board, G6) -->
+    <script src="/teacher/dash-inbox-quiz.js"></script>
     <script src="/teacher/dash-inbox-queue.js"></script>
     <script src="/teacher/dash-inbox-stacks.js"></script>
     <!-- Nothing waiting, and a scan held over the tile -->
@@ -380,6 +416,7 @@
     <script src="/teacher/assessment-copy.js"></script>
     <script src="/teacher/add-from-class.js"></script>
     <script src="/teacher/factor-field.js"></script>
+    <script src="/teacher/class-results-quiz.js"></script>
     <script src="/teacher/class-results.js"></script>
     <script src="/teacher/export-all.js"></script>
     <script src="/teacher/rubric-guard.js"></script>

@@ -110,6 +110,7 @@
 
   /* ── Demo Mode's sample quiz ───────────────────────────────
      The student's reply shape, with no key: the page never knows an answer. */
+  const SHORT_SAMPLE = BuildFlags.on('quizTypes');
   function choice(/** @type {string} */ id, /** @type {string[]} */ texts) {
     return texts.map(function (t, i) {
       return { id: id + '-' + String.fromCharCode(97 + i), text: t };
@@ -158,11 +159,11 @@
     },
     {
       id: 'dq6',
-      kind: 'choice',
+      kind: SHORT_SAMPLE ? 'short' : 'choice',
       prompt: 'Which unit is plant height measured in?',
       points: 1,
       multiple: false,
-      choices: choice('dq6', ['Centimetres', 'Grams', 'Litres']),
+      choices: SHORT_SAMPLE ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
   ];
 
@@ -178,7 +179,13 @@
     },
     dq4: { answer: 10, tolerance: 0, why: 'Add 2.5, 3.5 and 4.' },
     dq5: { answer: null, tolerance: null, why: null },
-    dq6: { answer: ['dq6-a'], tolerance: null, why: null },
+    dq6: { answer: SHORT_SAMPLE ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
+  };
+  /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
+  /** @type {Record<string, string>} */
+  const DEMO_NOTES = {
+    dq2: 'You found two of the three. Read the list again.',
+    dq5: 'Good pattern. Name the weeks you compared.',
   };
   var DEMO_COMMENT =
     'Your pattern is clear and you explained it well. Look again at the question about cause and effect.';
@@ -328,7 +335,7 @@
       dq3: true,
       dq4: 10,
       dq5: 'The plants with more light grew taller each week.',
-      dq6: ['dq6-a'],
+      dq6: SHORT_SAMPLE ? 'Centimetres' : ['dq6-a'],
     },
     earned: 6,
     possible: 10,
@@ -342,6 +349,15 @@
       dq6: { earned: 1, result: 'right' },
     },
   };
+  /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
+  function demoMarked(out) {
+    const qs = JSON.parse(JSON.stringify(DEMO_TRY.questions));
+    const gone = DEMO_QUESTIONS.filter(function (/** @type {any} */ x) {
+      return x.id === out;
+    })[0];
+    if (gone) qs[out || ''] = { earned: 0, result: 'out' };
+    return { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible - (gone ? gone.points : 0), questions: qs };
+  }
   function demoReturn(opts) {
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
@@ -357,7 +373,7 @@
       shows: o.shows === 'grade' || o.shows === 'right' ? o.shows : 'answers',
       add_total: o.addTotal === true,
       level: DEMO_TRY.level,
-      marked: { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible, questions: DEMO_TRY.questions },
+      marked: demoMarked(o.out),
       counted_try: counted.number,
       at: new Date().toISOString(),
     };
@@ -393,6 +409,7 @@
         choices: q.choices,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
+        note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
       if (r.shows === 'answers') {
         item.answer = DEMO_ANSWERS[id].answer;
@@ -1003,8 +1020,7 @@
   function onInput(el) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    var kind = el.getAttribute('data-kind');
-    if (kind !== 'text' && kind !== 'number') return;
+    if (['text', 'number', 'short'].indexOf(el.getAttribute('data-kind')) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {

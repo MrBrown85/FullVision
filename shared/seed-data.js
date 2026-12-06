@@ -4278,6 +4278,8 @@ function seedIfNeeded() {
   seedDemoDrafts();
   seedDemoQuiz();
   seedDemoQuizResults();
+  seedDemoQuizOverrides();
+  seedDemoQuizShort();
 
   // ── Migrate old gb-notes into gb-quick-obs (one-time) ──
   Object.keys(COURSES).forEach(cid => {
@@ -5300,4 +5302,288 @@ function seedDemoQuizResults() {
   });
   if (!saveDemoQuizTriesSeed('sci8', DEMO_QUIZ_RESULTS_AID, tries)) return false;
   return true;
+}
+
+/* ── Sample quizzes with overrides (Quiz Answers Board, G2) ────────
+   Three answered quizzes in Science 8 that show what the overrides do
+   (docs/plans/quiz-board-build-plan.md, G2; migration 2026120501): one
+   scored by competencies, one by points (as a Letter class scores a quiz:
+   one Score) and one Complete/Incomplete. Each has a question Dropped or
+   given Full Points, an accepted answer, an answer that Doesn't Count, a
+   changed mark, For the Student and Only Me notes, and an Excused student
+   who sent it. Science 8 is Demo Mode's only class (CLAUDE.md rule 4), so
+   the points and Complete/Incomplete samples are pieces of it. Nothing here
+   writes a score: every number is a suggestion until Confirm. Made only
+   while the quizCard build switch is on, and each only once. */
+// [aid, title, scoring, rows, earned (null: the same as Plant Growth's), for everyone, accepted, reviews, excused]
+// A review: [first name, question number, reason, points, note, Only Me].
+const DEMO_QUIZ_OVERRIDES = [
+  [
+    'sci8-quiz-light-review',
+    'Light and Growth Review',
+    null,
+    DEMO_QUIZ,
+    null,
+    { 4: 'full_points', 10: 'dropped' },
+    { 2: [12] },
+    [
+      ['Mateo', 7, 'right', null, 'Your reason is right; the wording on the choice threw you.', false],
+      ['Fatima', 1, 'out', null, 'Away for the lesson on graphs.', true],
+      ['Liam', 8, 'changed', 1.5, 'Good idea. Say what you would keep the same.', false],
+      ['Noor', 8, 'answer', 2, null, false],
+    ],
+    ['Jordan'],
+  ],
+  [
+    'sci8-quiz-points-check',
+    'Measuring Growth Points Check',
+    'points',
+    DEMO_QUIZ,
+    null,
+    { 3: 'dropped' },
+    { 2: [12] },
+    [
+      ['Raj', 6, 'changed', 0.5, 'Half a point: the pattern is right, the reason is not.', false],
+      ['Ines', 5, 'out', null, 'This one does not count for you: the page was cut off.', false],
+    ],
+    ['Olivia'],
+  ],
+  [
+    'sci8-quiz-journal-check',
+    'Growth Journal Check-In',
+    'complete',
+    [
+      ['PA3', 'text', 1, 'What did your plant do this week?'],
+      ['PA4', 'text', 1, 'What pattern do you notice so far?'],
+      ['PA5', 'text', 1, 'What will you change next week, and why?'],
+    ],
+    [
+      [
+        'Cece',
+        ['It grew 2 cm and got a new leaf.', 'The trays with more light are taller.', 'Turn the trays each day.'],
+      ],
+      ['Maya', ['It leaned toward the window.', 'Taller in more light.', '']],
+      ['Aiden', ['It grew a little.', '', 'Water it more.']],
+      ['Ines', ['Two new leaves.', 'More light, more growth.', '']],
+      ['Priya', ['It doubled in height.', 'Light matters most.', 'Measure at the same time each day.']],
+      ['Sofia', ['It is 9 cm now.', 'It grows faster on sunny days.', 'Add a tray with no light.']],
+    ],
+    {},
+    {},
+    [['Ines', 3, 'out', null, 'You were away for this part; it does not count for you.', false]],
+    ['Sofia'],
+  ],
+];
+
+/* Question rows as DEMO_QUIZ writes them, made into a quiz's questions. */
+function _demoQuizRows(rows, tags) {
+  return rows.map(function (row) {
+    const kind = row[1];
+    const q = { kind: kind, prompt: row[3], multiple: false, points: row[2], tag_id: row[0] ? tags[row[0]] : null };
+    q.key = { answer: null, tolerance: null, why: row[7] || null };
+    if (kind === 'choice') {
+      q.choices = row[4].map(text => ({ id: quizNewId(), text: text }));
+      q.multiple = row[5].length > 1;
+      q.key.answer = row[5].map(i => q.choices[i].id).sort();
+    } else if (kind === 'true_false' || kind === 'number') {
+      q.key.answer = row[5];
+      if (kind === 'number') q.key.tolerance = row[6];
+    } else if (kind === 'short') {
+      q.key.answer = row[5];
+      q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
+    }
+    return q;
+  });
+}
+
+/* One student's answer on question q that earns e (as the sample's earned row says); a Number question's wrong
+   answer is 12 for every other student (an answer the key's accepted answers count), 11.5 for the rest. */
+function _demoQuizAnswer(q, e, words, n) {
+  if (q.kind === 'short') return { answer: e };
+  if (q.kind === 'text')
+    return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
+  if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
+  if (q.kind === 'number') return { answer: e > 0 ? q.key.answer : n % 2 === 0 ? 12 : 11.5 };
+  const right = q.key.answer;
+  const wrong = q.choices.filter(c => right.indexOf(c.id) < 0).map(c => c.id);
+  if (q.multiple) return { answer: e > 0 ? right.slice() : [right[0], wrong[0]] };
+  return { answer: e > 0 ? [right[0]] : [wrong[0]] };
+}
+
+function _demoQuizOverride(sample, tags, today) {
+  const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused] = sample;
+  const pieces = getAssessments('sci8') || [];
+  if (!pieces.some(a => a && a.id === aid)) {
+    const piece = {
+      id: aid,
+      title: title,
+      date: _demoDayAfter(today, -5),
+      dateAssigned: _demoDayAfter(today, -5),
+      dueDate: _demoDayAfter(today, -1),
+      type: 'formative',
+      tagIds: [tags.PA3, tags.PA4, tags.PA5],
+      evidenceType: 'quiz',
+      categoryId: 'sci8-cat-checks',
+      category_id: 'sci8-cat-checks',
+      isDraft: false,
+      created: new Date('2025-10-01').toISOString(),
+    };
+    if (scoring) piece.scoreMode = scoring;
+    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
+    pieces.push(piece);
+    saveAssessments('sci8', pieces);
+  }
+  const kept = _quizDemoReply('sci8', aid);
+  const settings = Object.assign(quizDefaults(), { after_due: 'stop', updated_at: null });
+  const saved = kept.quiz
+    ? { ok: true, quiz: kept }
+    : _quizDemoSave('sci8', aid, Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), [
+        tags.PA3,
+        tags.PA4,
+        tags.PA5,
+      ]);
+  if (!saved.ok) return false;
+  const qs = saved.quiz.questions;
+  // Full Points, Dropped and accepted answers, as shared/data-quiz-overrides.js keeps them in Demo Mode.
+  const extras = _safeParseLS('gb-quiz-extras-sci8', null) || {};
+  qs.forEach((q, i) => {
+    if (everyone[i + 1] || accepted[i + 1])
+      extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
+  });
+  _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  const students = getStudents('sci8') || [];
+  const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
+  const tries = {};
+  list.forEach(function (row, n) {
+    const st = students.find(s => s && s.firstName === row[0]);
+    if (!st) return;
+    const sent = _demoDayAfter(today, -3 + (n % 2)) + 'T17:' + String(10 + n).padStart(2, '0') + ':00.000Z';
+    const mine = reviews.filter(r => r[0] === row[0]);
+    tries[st.id] = {
+      tries: [
+        {
+          attempt_id: quizNewId(),
+          try: 1,
+          started_at: sent,
+          sent_at: sent,
+          reopened_at: null,
+          question_order: { questions: qs.map(q => q.id), choices: {} },
+          marked: null,
+          marked_at: null,
+          answers: qs
+            .map((q, i) =>
+              Object.assign(
+                { question_id: q.id, saved_at: sent, given_points: null, note: null },
+                _demoQuizAnswer(q, row[1][i], row[2], n),
+              ),
+            )
+            .filter(x => !(typeof x.answer === 'string' && !x.answer)),
+          reviews: mine
+            .map(r => ({
+              question_id: qs[r[1] - 1].id,
+              reason: r[2],
+              points: r[3],
+              note: r[4],
+              note_only_me: !!r[4] && r[5],
+              updated_at: sent,
+            }))
+            .sort((x, y) => (x.question_id < y.question_id ? -1 : 1)),
+        },
+      ],
+    };
+  });
+  if (!saveDemoQuizTriesSeed('sci8', aid, tries)) return false;
+  const statuses = getAssignmentStatuses('sci8');
+  excused.forEach(name => {
+    const st = students.find(s => s && s.firstName === name);
+    if (st) statuses[st.id + ':' + aid] = 'EXC';
+  });
+  saveAssignmentStatuses('sci8', statuses);
+  return true;
+}
+
+/* ── A sample quiz with Short Answers (Quiz Answers Board, T1) ──────
+   Two Short Answers, one whose Other Answers are To Assess and one whose
+   are Wrong, answered by six students: answers the key takes whatever
+   their capitals and spaces, one To Assess, and wrong ones. Made only while
+   the quizTypes build switch is on, and only once. A Short Answer row's
+   right answers are its accepted answers, and its last place says Other
+   Answers; each student's entry is what they typed. */
+const DEMO_QUIZ_SHORT = [
+  'sci8-quiz-plant-words',
+  'Plant Words Check',
+  null,
+  [
+    ['PA3', 'short', 1, 'What is the green pigment in leaves called?', null, ['chlorophyll'], 'assess'],
+    ['PA4', 'short', 1, 'Which gas do plants take in to make food?', null, ['carbon dioxide', 'CO2'], 'wrong'],
+    ['PA5', 'choice', 1, 'Which part of a plant takes in water?', ['The roots', 'The leaves', 'The flowers'], [0]],
+  ],
+  [
+    ['Cece', ['Chlorophyll', 'carbon dioxide', 1]],
+    ['Noor', ['chlorophyl', 'CO2', 1]],
+    ['Sam', ['chloroplast', 'oxygen', 0]],
+    ['Liam', [' chlorophyll ', 'Carbon  Dioxide', 1]],
+    ['Mateo', ['green stuff', 'co2', 0]],
+    ['Priya', ['Chlorophyll', 'carbon dioxyde', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+function seedDemoQuizShort() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes')) return false;
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
+}
+
+function seedDemoQuizOverrides() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
+  return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
+}
+
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. */
+function _seedDemoQuizSamples(samples) {
+  if (!COURSES.sci8) return false;
+  const tags = {};
+  getAllTags('sci8').forEach(function (t) {
+    if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
+    if (t && (t.id === 'PA3' || t.id === 'PA4' || t.id === 'PA5')) tags[t.id] = t.id;
+  });
+  if (!tags.PA3 || !tags.PA4 || !tags.PA5) return false;
+  const today = getTodayStr();
+  const done = _safeParseLS('gb-quiz-tries-sci8', null) || {};
+  return samples
+    .filter(s => !done[s[0]])
+    .map(s => _demoQuizOverride(s, tags, today))
+    .every(Boolean);
+}
+
+/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
+   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
+   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
+   and Complete/Incomplete to open. */
+function seedDemoAfterStudentPage() {
+  seedDemoDrafts();
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
+  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+    QuizTries.get('sci8', aid).students.forEach(s =>
+      s.tries.forEach(t =>
+        t.answers
+          .filter(x => typeof x.answer === 'string' && x.given_points == null)
+          .forEach(x => QuizTries.mark('sci8', aid, t.attempt_id, x.question_id, 1, null)),
+      ),
+    );
+    Grader.confirmQuiz(
+      'sci8',
+      aid,
+      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+    );
+    Grader.returnGrades(
+      'sci8',
+      aid,
+      getStudents('sci8').map(s => s.id),
+    );
+  });
 }

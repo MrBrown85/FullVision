@@ -94,7 +94,7 @@
   color: var(--text);
   cursor: pointer;
   transition:
-    top 180ms var(--ease-out),
+    top calc(180ms * var(--move, 1)) var(--ease-out),
     box-shadow 150ms var(--ease-out);
 }
 .wc-card.is-lit {
@@ -248,11 +248,4 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--text-2);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wc-card,
-  .wc-mark {
-    transition: none;
-  }
 }

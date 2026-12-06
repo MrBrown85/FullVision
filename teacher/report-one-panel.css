@@ -538,16 +538,10 @@
   color: var(--danger);
 }
 
+/* A fold opens by its height: under Reduce Motion it just opens. */
 @media (prefers-reduced-motion: reduce) {
   .one-fold,
   .one-opts,
-  .one-sec-chev,
-  .one-chev,
-  .one-tint,
-  .one-sw,
-  .one-sw i {
-    transition: none;
-  }
   .one-fold-in,
   .one-opts-in {
     transition: none;

@@ -491,7 +491,7 @@
     else if (cell.kind === 'none') out.mark = '—';
     var as = opts.scoresAs || defaultScoresAs(cid);
     if (cell.kind === 'points' && as === 'percent') {
-      out.text = formatPointsPercent(cell.value, col.outOf);
+      out.text = formatPointsPercent(cell.value, cell.outOf || col.outOf);
     } else if (cell.kind === 'points' && as === 'proficiency') {
       out.text = formatLevelAs(cid, getAssessmentOverallScore(cid, sid, col.id), 'proficiency');
     } else if (cell.kind === 'level' && as !== 'points') {
@@ -512,7 +512,7 @@
       var stats = getClassPointsAverage(cid, students, a);
       if (!stats) return '—';
       if (col.complete || as === 'percent') return wholePercent(stats.pct) + '%';
-      return formatPoints(oneDecimal(stats.avg));
+      return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
     }
     // Proficiency work, or points work printed as a proficiency: calc.js's
     // one column rule, the same as the gradebook's Class Average.

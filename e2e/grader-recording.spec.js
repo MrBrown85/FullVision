@@ -257,10 +257,10 @@ test('where the teacher stopped is kept per submission', async ({ page }) => {
   await openDemo(page);
   let dialog = await openGrader(page);
   await dialog.locator('.gra-part').nth(1).click();
-  await expect.poll(() => clock(dialog)).toBeGreaterThanOrEqual(11000);
+  // Choosing a part plays it: let it run a second in, then pause.
+  await expect.poll(() => clock(dialog)).toBeGreaterThanOrEqual(12000);
   await dialog.locator('[data-gra="play"]').click();
-  await page.waitForTimeout(1500);
-  await dialog.locator('[data-gra="play"]').click();
+  await expect(dialog.locator('[data-gra="play"]')).toHaveAttribute('aria-label', 'Play');
   const stopped = await clock(dialog);
   await dialog.locator('[data-grader="close"]').click();
   await expect(page.locator('#grader-overlay')).toHaveCount(0);

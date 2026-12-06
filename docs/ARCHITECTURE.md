@@ -42,6 +42,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     `calc-scale.js` works grades out under a draft scale for one call (`withGradingScale`).
     Its middle row is `rowHtml` in `dash-overview.js`, fitted to the screen by `dash-row-fit.js` (the sizing rules, pure) and `dash-row-size.js` (reads the page and writes the sizes;
     `DashOverview.sizeRow` calls it), with how far a long bulletin's note grows in `dash-notes-need.js`, with Coming Up in `dash-coming-up.js`: the Competencies tile (Curricular | Core) is `dash-competencies.js` and the left tile is the Inbox (`dash-inbox.js`;
+    a quiz's stack, `dash-inbox-quiz.js`;
     the queue it draws, `dash-inbox-queue.js`;
     its two views, To Grade stacks `dash-inbox-stacks.js` and Roll Call `dash-inbox-rollcall.js`;
     the nothing-waiting line and the scan targets `dash-inbox-targets.js`;
@@ -184,9 +185,11 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-utilities.js` (the small helpers every file uses: student names, dates, colours, ids and RPC results)
 - `shared/data-report-notes.js` (the notes on a score: rubric criterion notes, competency comments, the overall comment and the Note for the Report)
 - `shared/data-scoring.js` (points-mode helpers, assignment statuses (excused, not submitted) and group grading)
+- `shared/score-own-total.js` (a points score's own total, `score.out_of`: a student's score out of their own smaller total when a quiz question does not count for them; the data layer's and the grader's helpers for it)
 - `shared/data-shape-upgrades.js` (student migration, and where scores are kept and saved: the rubric key upgrade, getScores, saveScores)
 - `shared/data-draft-returned.js` (Draft and Returned: the grade rows, the returned set, and the student page's switch; the state they keep stays in data.js)
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
+- `shared/data-quiz-copy.js` (a quiz in a grade's copy: each student's confirmed try, marking and For the Student notes, and the Draft and Returned rule run on Confirm and a note; migration 2026120505)
 - `shared/data-resources.js` (handouts and links on an assignment: adding and removing them, reading the server's list, and a handout's upload)
 - `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
 - `shared/data-dibels.js` (DIBELS benchmark scores: reading, saving and loading a class's raw scores; the period and field lists stay in data.js)
@@ -236,6 +239,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/calc.js`
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
+- `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
 - `shared/rubric-draft.js`
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)
@@ -258,8 +262,15 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
 - `shared/website-ask.js`: "Open this website in a new tab?", the one question asked before a web address leaves FullVision (a link in a handout, a link on a bulletin); it opens the site in a new tab with no referrer only on Open Website.
 - `shared/data-quizzes.js`: a quiz's questions, settings and answer key for the teacher (`list_quiz`, `save_quiz`;
   Demo Mode keeps the key apart from the questions), on since Q6 (the `quizzes` build switch;
-  an old `fv-build-quizzes` key changes nothing).
+  an old `fv-build-quizzes` key changes nothing). Each kind's key is checked in `shared/data-quiz-kinds.js`, loaded before it.
+  The sent tries are `shared/data-quiz-tries.js`; the teacher's overrides on one answer or one question (Change Points, Doesn't Count, a note's switch, Full Points, Drop This Question, Count As Right; migration 2026120501) are `shared/data-quiz-overrides.js`.
   The assessment form's Quiz card is `teacher/quiz-builder.js` (its drawing in `teacher/quiz-card-draw.js`, its styles in `teacher/quiz.css`), drawn from `teacher/question-cards.js`'s pieces.
+  With the `quizCreator2` build switch (on since C2; a device can turn it off, which draws the card as before) the card is the Quiz Creator (`docs/plans/quiz-board-build-plan.md`, slices C1 and C2): `teacher/quiz-creator.js` (a key change on Done, its Undo and how many scores it moves, Copy, Move, Remove), `teacher/quiz-creator-keys.js` (its clicks, menus and Escape), `teacher/quiz-creator-edit.js` (the open question and Preview as a Student), `teacher/quiz-creator-short.js` (a Short Answer's accepted answers, Spelling, Other Answers and Test an Answer, behind `quizTypes`, slice T1), `teacher/quiz-creator-side.js` (Evidence by Competency and Quiz Settings, slice C2), `teacher/quiz-creator-draw.js` (rows, head and the switch between the two drawings) and `teacher/quiz-creator.css`.
+  A quiz's results and Confirm are `teacher/quiz-results.js`; the line on its card that opens them ("12 Answered · Confirm Levels") is `teacher/quiz-card-line.js`, which asks a signed-in class's server whether it keeps quizzes before it draws, then reads each card's quiz four at a time.
+  Behind the `quizCard` build switch (off, quiz board slice G3) the card's body is that quiz graded in place, By Student: `teacher/quiz-card-grade.js` (the state, what a click writes, the keys; it reads `QuizResults.model` and writes a level, mark or status through `Grader`, a Text answer's points through `QuizTries.mark` and a comment through `QuizOverrides.note`), `teacher/quiz-card-grade-draw.js` (the bar, the students, the level control, Score, Complete and Incomplete), `teacher/quiz-card-grade-answers.js` (the answers, the points box, the comment and its switch) and `teacher/quiz-card-grade.css`. The results screen stays, opened by Results Screen on the card.
+  The card's By Question (quiz board slice G4) and the overrides on one answer: `teacher/quiz-card-groups.js` (one question's answers folded into rows; French ignores case and extra spaces, never accents), `teacher/quiz-card-override.js` (what Change Points, Points for This Answer, Back to the Key, Count As Right, Doesn't Count, Give Everyone Full Points, Drop This Question and a comment for everyone write, through `QuizOverrides` and `QuizTries`), `teacher/quiz-card-question-draw.js` and `teacher/quiz-card-question.js` (the drawing, the clicks and keys) and `teacher/quiz-card-question.css`.
+  The card's By Competency, Update and Return (quiz board slice G5): `teacher/quiz-card-update.js` splits `GraderWork.quizConfirmPlan` into what Confirm still has to confirm and what an update moves (a score Confirm wrote that its suggestion has since left; a level picked by hand is never moved), draws "Now Proficient" with Use It, Update N Levels, the "N Changed" filter and Update and Return N, and puts back a group points change; `teacher/quiz-card-undo.js` keeps the Undo after Confirm or an Update until a draft it left is returned; `teacher/quiz-card-competency.js` draws By Competency; `teacher/quiz-card-observe.js` is Record an Observation for These N; `teacher/quiz-results-same.js` says whether the try that counts is the one that was confirmed.
+  Results by Question on the Class Results panel for a quiz piece (slice G9) is `teacher/class-results-quiz.js` (styles `teacher/class-results-quiz.css`): one row a question from `QuizResults.model`'s counted tries; a row opens the quiz on that question.
   A quiz starts only from New Quiz; Remove Quiz on the Quiz card takes it off. The form's Student Work card is `teacher/assign-form-work.js` with its rows in `teacher/assign-form-card.js`, its answers in `teacher/assign-form-rec.js`, "<First Name> Sees" in `teacher/assign-form-peek.js`, the Students row's group switches in `teacher/assign-form-groups.js`, Grade Individually under each row of pair and group work in `teacher/assign-form-each.js` (its Save question, writes and Undo in `teacher/assign-form-each-save.js`, through `Grader.gradeRowIndividually`), and their styles in `teacher/assign-form-card.css` (`docs/plans/student-work-card-plan.md`).
 - `teacher/preview-send.js`: Hand In My Work inside Preview as Student.
   It holds a small stand-in for `StudentPage` so the student page's own Check and Send screen (`s/send.js`, `s/send-note.js`, `s/send-writing.js`, `s/send-word-from.js`, `s/send-word-view.js`, `s/send-word-keep.js`, `s/send-word.js`, `s/send-ways.js`, `s/send-ways-held.js`, loaded in the teacher app;

@@ -30,9 +30,6 @@
 .quiz-head-btns .btn {
   min-height: 44px;
 }
-.quiz-lead {
-  margin: 0;
-}
 .quiz-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;

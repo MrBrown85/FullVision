@@ -3,7 +3,8 @@
    (docs/plans/quizzes-plan.md, slice Q4; migrations/local-test/
    quizzes-contract.md, "Teacher functions").
 
-   Server: list_quiz_tries (sent tries only, every active student),
+   Server: list_quiz_tries (sent tries only, every active student, each try
+   with the teacher's reviews, shared/data-quiz-overrides.js),
    mark_quiz_answer (a Text answer's points and note), reopen_quiz (one more
    try for one student) and confirm_quiz (what the teacher confirmed for each
    try; it writes no score). In Demo Mode the tries are kept on this device in
@@ -55,10 +56,23 @@ function _qtDemoReply(cid, aid) {
         sent: sent.length,
         in_progress: !!open && open.started === true,
         reopened: !!open && open.reopened === true,
-        tries: JSON.parse(JSON.stringify(sent)),
+        tries: JSON.parse(JSON.stringify(sent)).map((/** @type {any} */ t) => Object.assign({ reviews: [] }, t)),
       };
     }),
   };
+}
+
+/* Demo Mode: whether a student's try (sent or not) holds an answer to a
+   question, as list_quiz's answered says on the server. */
+/** @param {string} cid @param {string} aid @param {string} qid */
+function quizDemoAnswered(cid, aid, qid) {
+  const one = _qtLoad(cid)[aid] || {};
+  return Object.keys(one).some(function (sid) {
+    const mine = one[sid] || {};
+    return (mine.tries || []).concat(mine.open ? [mine.open] : []).some(function (/** @type {any} */ t) {
+      return (t.answers || []).some((/** @type {any} */ a) => a && a.question_id === qid);
+    });
+  });
 }
 
 /**
@@ -245,14 +259,17 @@ function confirmQuizMarks(cid, aid, marks) {
       });
     });
   };
-  if (_qtOnDevice(cid)) {
-    _qtDemoChange(cid, aid, function (one) {
-      apply(Object.keys(one).map(sid => one[sid]));
-    });
-    return Promise.resolve({ ok: true });
-  }
-  if (_qtHeld[aid]) apply(_qtHeld[aid].students || []);
-  return _qtWrite('confirm_quiz', { p_assessment_id: aid, p_marks: marks }, aid);
+  // A marking is in the grade's copy (data-quiz-copy.js): the Draft and Returned rule runs on it.
+  return _quizGradeWrite(cid, aid, function () {
+    if (_qtOnDevice(cid)) {
+      _qtDemoChange(cid, aid, function (one) {
+        apply(Object.keys(one).map(sid => one[sid]));
+      });
+      return Promise.resolve({ ok: true });
+    }
+    if (_qtHeld[aid]) apply(_qtHeld[aid].students || []);
+    return _qtWrite('confirm_quiz', { p_assessment_id: aid, p_marks: marks }, aid);
+  });
 }
 
 /* What Confirm wrote, cell by cell, so a later Confirm of the same quiz can

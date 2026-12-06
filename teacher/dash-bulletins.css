@@ -741,17 +741,6 @@ html.fv-tablet .dash-row .dash-bulletins-tile .dash-bulletins-row {
     height: 16px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .dash-bulletins-blank-btn {
-    transition: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dash-bulletins-tile .dash-bulletins-row {
-    transition: none;
-  }
-}
-
 /* Narrower than three notes need (580 to 860 px across): two notes and the
    slim blank one; Open Bulletins has the rest. */
 @container dash-bulletins (min-width: 580px) and (max-width: 859.99px) {

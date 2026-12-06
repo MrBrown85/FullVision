@@ -203,9 +203,9 @@ describe('See Your Quiz and the returned view', () => {
     expect(words(q(page, '.sp-quiz-top'))).toBe(feedbackResult);
     expect(words(q(page, '.sp-quiz-top'))).toContain('Extending');
     const text = words(q(page, '.sp-quiz'));
-    expect(text).toContain('Question 1 · Not Right Prompt q9 You chose: Hawk Right answer: Grass Grass makes food.');
+    expect(text).toContain('Question 1 · Not Right Prompt q9 You chose: Hawk Right Answer: Grass Grass makes food.');
     expect(text).toContain('Question 2 · Right Prompt q2 Your answer: 3.5');
-    expect(text).toContain('Question 3 · Not Right Prompt q5 You didn’t answer this question. Right answer: True');
+    expect(text).toContain('Question 3 · Not Right Prompt q5 You didn’t answer this question. Right Answer: True');
     expect(text).toContain('Look Again at Question 1');
     // No quiz route was asked to open it: the result was already in.
     expect(routes(page).filter(r => r === 'quiz')).toEqual([]);
@@ -226,7 +226,7 @@ describe('See Your Quiz and the returned view', () => {
     const page = await signIn(world({ shows: 'right' }));
     await feedbackOf(page, AID);
     await page.click('[data-act="quiz-open"]');
-    expect(words(q(page, '.sp-quiz'))).not.toMatch(/Right answer|Grass makes food/);
+    expect(words(q(page, '.sp-quiz'))).not.toMatch(/Right Answer|Grass makes food/);
     expect(page.root().innerHTML).not.toContain('Grass makes food');
   });
 

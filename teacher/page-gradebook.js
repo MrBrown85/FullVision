@@ -911,7 +911,6 @@ window.PageGradebook = (function () {
     });
     var out = { total: 0, byAid: {}, bySid: {}, n: {} };
     assessments.forEach(function (a) {
-      if (!GraderWork.workOn(cid, a)) return;
       var c = GraderWork.workCounts(cid, a.id, ids);
       out.total += c.tograde;
       out.n[a.id] = c.tograde;
@@ -1034,7 +1033,7 @@ window.PageGradebook = (function () {
     button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting),
+      GradeState.draftsSentence(cid, waiting) + GraderQuiz.leftOut(cid, aid, _rowIds()),
       GradeState.returnNGraded(n),
       'primary',
       function () {
@@ -1651,7 +1650,7 @@ window.PageGradebook = (function () {
         (statusMark || completionCellHtml(mark) + (mark ? lateMark : '')) +
         '</td>';
     } else if (col.isPointsCol) {
-      var max = assess.maxPoints || 100;
+      var max = pointsPossibleFor(cid, s.id, assess) || 100;
       var score = getPointsScore(cid, s.id, col.assessmentId);
       var pct = score != null ? oneDecimal((score / max) * 100).toFixed(1) : '0.0';
       var title = score != null ? formatPoints(score) + '/' + max + ' (' + pct + '%)' : '';
@@ -2153,7 +2152,7 @@ window.PageGradebook = (function () {
             : 'Incomplete'
           : val > 0
             ? cell.kind === 'points'
-              ? cell.text + ' out of ' + (a.maxPoints || 100)
+              ? cell.text + ' out of ' + (cell.outOf || a.maxPoints || 100)
               : cell.text + (levelWord(cid, cell.level) ? ', ' + levelWord(cid, cell.level) : '')
             : 'no score') +
       (cell.late && !statusMark ? ', Late' : '') +
@@ -2627,7 +2626,7 @@ window.PageGradebook = (function () {
     var aid = td.dataset.aid;
     var sid = td.dataset.sid;
     var isPtsCol = td.dataset.pts === '1';
-    var max = assess.maxPoints || 100;
+    var max = (isPtsCol && pointsPossibleFor(cid, sid, assess)) || assess.maxPoints || 100;
     var current = isPtsCol
       ? getPointsScore(cid, sid, aid)
       : (function () {
@@ -2859,7 +2858,7 @@ window.PageGradebook = (function () {
 
   /* A points Class Average on screen, in both views: "6/10". */
   function _pointsAverageText(a, stats) {
-    return formatPoints(oneDecimal(stats.avg)) + '/' + formatPoints(Number(a.maxPoints) || 100);
+    return classPointsAverageText(a, stats);
   }
 
   /* A points Class Average in the Scores grid's 48px column: four
@@ -2880,7 +2879,7 @@ window.PageGradebook = (function () {
   function _csvAverageText(cid, a, stats) {
     if (!stats) return '';
     if (isCompletionScored(a)) return wholePercent(stats.pct) + '%';
-    if (isPointsScored(a)) return formatPoints(oneDecimal(stats.avg));
+    if (isPointsScored(a)) return stats.mixed ? wholePercent(stats.pct) + '%' : formatPoints(oneDecimal(stats.avg));
     return formatColumnAverageLevel(cid, stats.avg, 'proficiency');
   }
 
@@ -3573,7 +3572,7 @@ window.PageGradebook = (function () {
 
     // A points assessment is edited as its points (33.5 of 40), not a level.
     var isPts = isPointsScored(assess);
-    var maxPts = assess.maxPoints || 100;
+    var maxPts = (isPts && pointsPossibleFor(cid, sid, assess)) || assess.maxPoints || 100;
     var span = td.querySelector('.gb-scores-val');
     if (span) span.style.display = 'none';
     var inp = document.createElement('input');

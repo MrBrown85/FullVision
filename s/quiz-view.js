@@ -342,13 +342,15 @@ var StudentQuizView = (function () {
      (s/page-view.js, drawn from calc.js's words), handed in as `top`: nothing here
      works out or formats a grade. Under it, with Look Again, the student's own
      numbering, each question marked with a word and a mark (never colour alone),
-     the right answer and the "why" line only where the quiz shows them. "Grade
+     the teacher's comment on an answer, the right answer, any other answer that
+     counts and the "why" line only where the quiz shows them. "Grade
      Only" stops after the comment. */
   var MARKS = {
     right: { word: 'Right', mark: '✓', cls: 'y' },
     partly: { word: 'Partly Right', mark: '½', cls: 'p' },
     wrong: { word: 'Not Right', mark: '✗', cls: 'n' },
     waiting: { word: 'Not Assessed Yet', mark: '…', cls: 't' },
+    out: { word: 'Doesn’t Count', mark: '–', cls: 'o' },
   };
 
   /** The first question that is not right, or 0. @param {any[]} questions */
@@ -371,8 +373,18 @@ var StudentQuizView = (function () {
       : '<p class="sp-quiz-ra-yours">' + esc('You didn’t answer this question.') + '</p>';
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
-      if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right answer: ' + right) + '</p>';
+      if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right Answer: ' + right) + '</p>';
+      const also = (q.accepted || [])
+        .map(function (/** @type {unknown} */ a) {
+          return M.describe(q, a);
+        })
+        .filter(Boolean);
+      if (also.length) lines += '<p class="sp-quiz-ra-key">' + esc('Also accepted: ' + also.join('; ')) + '</p>';
       if (q.why) lines += '<p class="sp-quiz-ra-why">' + esc(q.why) + '</p>';
+    }
+    if (q.note) {
+      lines +=
+        '<p class="sp-quiz-ra-note"><span class="sp-quiz-ra-by">From Your Teacher</span> ' + esc(q.note) + '</p>';
     }
     return (
       '<li class="sp-quiz-ra' +
@@ -556,7 +568,7 @@ var StudentQuizView = (function () {
     var q = questionOf(m, el);
     var raw = /** @type {HTMLInputElement} */ (el).value;
     if (!q) return null;
-    if (q.kind === 'text') return { q: q, value: M.textValue(raw), hint: '' };
+    if (q.kind === 'text' || q.kind === 'short') return { q: q, value: M.textValue(raw), hint: '' };
     if (q.kind === 'number') {
       var r = M.parseNumber(raw);
       return r.ok ? { q: q, value: r.value, hint: '' } : { q: q, value: null, hint: 'Type a number, like 3.5.' };

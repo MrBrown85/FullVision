@@ -40,8 +40,8 @@ function _bundleCells(gb) {
     var cell = cellFor(r[0], r[1]);
     // A sixth value, the + / −, from migrations/20261022_score_modifier.sql;
     // a seventh, the Note for the Report, from
-    // migrations/20261031_score_report_note.sql (a six-value row has none).
-    if (cell) cell.score = { value: r[2], status: r[3], comment: r[4], modifier: r[5] || 0, report_note: r[6] || null };
+    // migrations/20261031_score_report_note.sql; an eighth, its own total, 2026120502 (_bundleScoreOf).
+    if (cell) cell.score = _bundleScoreOf(r);
   });
   sorted(gb.tag_rows).forEach(function (r) {
     var cell = cellFor(r[0], r[1]);

@@ -655,19 +655,18 @@ button.grader-chip {
 .grader-markup-tray[hidden] {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .grader-markup-tray {
-    transition:
-      transform 200ms var(--ease-out),
-      opacity 200ms var(--ease-out),
-      visibility 0s linear 200ms;
-  }
-  .grader-work.is-marking .grader-markup-tray {
-    transition:
-      transform 200ms var(--ease-out),
-      opacity 200ms var(--ease-out),
-      visibility 0s;
-  }
+/* The tray drops in and rises out; under Reduce Motion (--move 0) it stays put and fades. */
+.grader-markup-tray {
+  transition:
+    transform calc(200ms * var(--move, 1)) var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 0s linear 200ms;
+}
+.grader-work.is-marking .grader-markup-tray {
+  transition:
+    transform calc(200ms * var(--move, 1)) var(--ease-out),
+    opacity 200ms var(--ease-out),
+    visibility 0s;
 }
 .markup-tools .markup-tool svg {
   flex: none;

@@ -1805,11 +1805,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex: none;
   color: #8e8e93;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sp-view .sp-res-row {
-    transition: none;
-  }
-}
 
 /* Reflect on Feedback (S10): its button under Your Feedback, and Your Plan
    From Last Time on the next piece to do. */
@@ -2709,12 +2704,6 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-set-switch[aria-checked='true'] .sp-set-knob {
   transform: translateX(18px);
 }
-@media (prefers-reduced-motion: reduce) {
-  .sp-view .sp-set-track,
-  .sp-view .sp-set-knob {
-    transition: none;
-  }
-}
 /* Log Out: last, and set apart from the rest by a line and a gap. It asks
    first (Log Out?), so a stray tap here ends nothing. */
 .sp-view .sp-set-out {
@@ -2882,9 +2871,15 @@ html.sp-size-larger .sp-view .sp-head-class {
     animation: sp-set-drop 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
+/* Under Reduce Motion the sheet and the menu under the gear fade in instead of rising or dropping. */
+@keyframes sp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sp-view .sp-set.sp-set-in {
-    animation: none;
+    animation: sp-fade-in 150ms var(--motion-ease, ease-out);
   }
 }
 

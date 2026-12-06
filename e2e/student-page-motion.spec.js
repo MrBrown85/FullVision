@@ -157,13 +157,34 @@ test.describe('the student page moves (phone)', () => {
     expect(await scaleWhenPressed('.sp-tabs-bottom .sp-tab[data-tab="learning"]')).toBe('0.97');
   });
 
-  test('with Reduce Motion nothing moves', async ({ page }) => {
+  /* Reduce Motion fades instead of switching motion off (docs/design.md "Motion"): the screen leaving fades out and
+     the one coming fades in; no animation on the page moves, scales or turns anything. */
+  const kinds = page =>
+    page.evaluate(() => {
+      const out = new Set();
+      for (const a of document.getAnimations()) {
+        if (a.playState !== 'running' || !a.effect || !a.effect.target) continue;
+        for (const kf of a.effect.getKeyframes())
+          for (const k of Object.keys(kf))
+            if (['opacity', 'transform', 'translate', 'scale', 'rotate', 'clipPath'].includes(k)) out.add(k);
+      }
+      return [...out];
+    });
+  test('with Reduce Motion the screens fade and nothing moves', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await demo(page);
     await tab(page, 'learning');
+    await expect(page.locator('.sp-ml-work')).toBeVisible();
+    let seen = await kinds(page);
+    expect(seen).toContain('opacity');
+    expect(seen).not.toEqual(expect.arrayContaining(['transform']));
+    await settled(page);
     await page.locator('[data-act="feedback"]').locator('visible=true').first().click();
     await expect(page.locator('#sp-fb-title')).toBeVisible();
-    expect(await moving(page)).toEqual([]);
+    seen = await kinds(page);
+    expect(seen).toContain('opacity');
+    for (const k of ['transform', 'translate', 'scale', 'rotate', 'clipPath']) expect(seen).not.toContain(k);
+    await settled(page);
     expect(await hostZ(page)).toMatch(/^none/);
   });
 

@@ -204,11 +204,17 @@ for (const slow of [false, true]) {
   });
 }
 
-test('Reduce Motion: the parts jump to their places, nothing glides', async ({ page }) => {
+test('Reduce Motion: the parts take their places at once and fade up, none moving', async ({ page }) => {
   await start(page, { reduce: true });
   await page.getByRole('button', { name: 'Open Opening' }).click();
   const glides = await pressAndRead(page, '[data-act="rec-down"]');
-  expect(glides).toEqual([]);
+  expect(glides.map(g => g.id).sort()).toEqual(['dp-1', 'dp-2']);
+  for (const g of glides) {
+    expect(g.from).toBeUndefined();
+    expect(g.to).toBeUndefined();
+    expect(g.fades).toBe(true);
+    expect(g.duration).toBe(150);
+  }
   expect((await ids(page)).slice(0, 2)).toEqual(['dp-2', 'dp-1']);
 });
 

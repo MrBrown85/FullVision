@@ -39,11 +39,25 @@
    is on since B4 (Dec 2 2026) and nothing asks for it any more; the name
    stays for the same reason as the others.
 
+   quizCard (Quiz Answers Board, Stage 1: grading in the quiz's own card,
+   docs/plans/quiz-board-build-plan.md) is off until slice G8 turns it on:
+   a quiz counts in To Grade and the Inbox draws its stack only behind it,
+   and Demo Mode shows its sample quizzes with overrides (G2).
+
+   quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
+   Stage 2) is on since C2. Like the four above, a device can still turn
+   it OFF ('fv-build-quizCreator2' is '0'), which draws the Quiz card as
+   before: the escape hatch, and how today's card keeps its tests.
+
+   quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
+   Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
+   Answer only behind it.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for the four above it sets the key to '0', and '0' wins over their
+   key; for those five it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
@@ -61,10 +75,13 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
+    quizCard: false,
+    quizCreator2: true,
+    quizTypes: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
-  var DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true };
+  const DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {

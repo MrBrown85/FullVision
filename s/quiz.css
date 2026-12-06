@@ -56,7 +56,7 @@
 .sp-quiz-class {
   margin: 0;
   font-size: 12px;
-  color: var(--sp-text-2, #636366);
+  color: var(--sp-text, #1d1d1f);
   overflow-wrap: anywhere;
 }
 .sp-quiz-title {
@@ -101,7 +101,7 @@
   height: 100%;
   border-radius: 2px;
   background: var(--sp-blue, #007aff);
-  transition: width 200ms ease;
+  transition: width 200ms var(--motion-ease);
 }
 .sp-quiz-link {
   display: inline-flex;
@@ -367,7 +367,7 @@
   padding: 8px 16px 16px;
   font-size: 12px;
   text-align: center;
-  color: var(--sp-text-2, #636366);
+  color: var(--sp-text, #1d1d1f);
 }
 
 /* When it comes back (slice Q5b): the page's own Your Result and comment, then each question, marked with a
@@ -454,6 +454,9 @@
 .sp-quiz-mk-t {
   background: #636366;
 }
+.sp-quiz-mk-o {
+  background: #636366;
+}
 .sp-quiz-mk-none {
   background: transparent;
 }
@@ -473,7 +476,7 @@
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: var(--sp-text-2, #636366);
+  color: var(--sp-text, #1d1d1f);
 }
 .sp-quiz-ra-is-y .sp-quiz-ra-n {
   color: #166534;
@@ -486,7 +489,7 @@
 }
 .sp-quiz-ra-yours {
   font-size: 13px;
-  color: var(--sp-text-2, #636366);
+  color: var(--sp-text, #1d1d1f);
 }
 .sp-quiz-ra-key {
   font-size: 13px;
@@ -495,11 +498,15 @@
 }
 .sp-quiz-ra-why {
   font-size: 13px;
-  color: var(--sp-text-2, #636366);
+  color: var(--sp-text, #1d1d1f);
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-quiz-bar i {
-    transition: none;
-  }
+.sp-quiz-ra-note {
+  font-size: 13px;
+  color: var(--sp-text, #1d1d1f);
+}
+.sp-quiz-ra-by {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sp-text, #1d1d1f);
 }

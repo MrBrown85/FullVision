@@ -1,7 +1,7 @@
 {
-  "lines": 1461,
+  "lines": 1484,
   "functions": {
-    "_act": 112,
+    "_act": 110,
     "formOk": 65,
     "mountHtml": 52,
     "takeAnswer": 56

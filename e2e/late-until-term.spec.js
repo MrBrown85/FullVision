@@ -36,6 +36,8 @@ async function demo(page, quizzes) {
   return page.evaluate(on => {
     const cid = 'sci8';
     if (on) localStorage.setItem('fv-build-quizzes', '1');
+    // Today's Quiz card, which a device can still choose (the redrawn one's After Due Date is e2e/quiz-creator.spec.js's).
+    if (on) localStorage.setItem('fv-build-quizCreator2', '0');
     setStudentPageSwitch(cid, true, 'on_return');
     const work = getCourseSubmissions(cid);
     work.course.send_work = true;

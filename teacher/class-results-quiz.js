@@ -1,0 +1,269 @@
+// @ts-check
+/* class-results-quiz.js: By Question on the Class Results panel for a quiz piece (Quiz Answers Board, slice G9).
+   Item analysis as Schoology and Microsoft Forms show it: one row a question, in quiz order, with its
+   number and stem, competency, how many had it Right, Partly Right and Not Right (a small stacked bar
+   and the numbers), the share right, and the wrong answer picked most. A Text answer not assessed yet
+   is "N to Assess". A row opens the quiz on that question: the quiz card's By Question when the
+   quizCard build switch is on, else the results screen (teacher/quiz-results.js).
+   Reads the quiz through QuizResults.model, so a student's counted try (Best or Latest) is the one the
+   results screen counts. Grades nothing and writes nothing. Text reaches the HTML only through esc. */
+window.ClassResultsQuiz = (function () {
+  'use strict';
+
+  const G = /** @type {any} */ (window);
+  /** @type {Record<string, boolean>} */
+  const asked = {};
+
+  /** How the students' counted tries answered one question, from the card's own grouping (QuizCardGroups): the
+   * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most (the first
+   * named wins a tie; a Text question names none). An answer that does not count for a student, or any answer on a
+   * question Dropped for everyone, counts for no one. On a question given Full Points the answers are marked again
+   * without that, so the counts are what the students really answered.
+   * @param {any} m @param {any} q */
+  function _tally(m, q) {
+    const lay = G.QuizCardGroups.layout(m, q);
+    if (q.for_everyone === 'full_points') {
+      lay.es.forEach(function (/** @type {any} */ x) {
+        if (x.r.result === 'out') return;
+        const tries = x.s.row.tries.filter((/** @type {any} */ t) => t.attempt_id === x.attempt);
+        x.r = G.QuizResults.markPlain(q, tries);
+      });
+    }
+    const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
+    lay.es.forEach(function (/** @type {any} */ x) {
+      const r = /** @type {string} */ (x.r.result);
+      if (r === 'out') return;
+      n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
+    });
+    if (q.kind === 'text') return { n: n, top: null };
+    /** @type {{ text: string, count: number }[]} */
+    const wrong = [];
+    lay.rows.forEach(function (/** @type {any} */ r) {
+      (r.other ? r.others : [r]).forEach(function (/** @type {any} */ o) {
+        const live = o.who.filter((/** @type {any} */ x) => x.r.result !== 'out');
+        if (o.id !== 'none' && live.some((/** @type {any} */ x) => x.r.result !== 'right'))
+          wrong.push({ text: o.text, count: live.length });
+      });
+    });
+    wrong.sort(function (x, y) {
+      return y.count - x.count;
+    });
+    return { n: n, top: wrong[0] || null };
+  }
+
+  /**
+   * One row a question, from a QuizResults model: Right, Partly Right and Not Right counts of the
+   * students' counted tries, Text answers waiting, the share right of those assessed, and the wrong
+   * answer picked most.
+   * @param {any} m
+   */
+  function stats(m) {
+    return (m.questions || []).map(function (/** @type {any} */ q, /** @type {number} */ i) {
+      const t = _tally(m, q);
+      const assessed = t.n.right + t.n.partly + t.n.wrong;
+      const tag = (m.tags || []).find(function (/** @type {any} */ x) {
+        return x.id === q.tag_id;
+      });
+      return {
+        id: q.id,
+        n: i + 1,
+        prompt: String(q.prompt || ''),
+        tag: tag ? tag.name : '',
+        dropped: q.for_everyone === 'dropped',
+        full: q.for_everyone === 'full_points',
+        right: t.n.right,
+        partly: t.n.partly,
+        wrong: t.n.wrong,
+        waiting: t.n.waiting,
+        pct: assessed ? Math.round((100 * t.n.right) / assessed) : null,
+        top: t.top,
+      };
+    });
+  }
+
+  /** @param {string} cls @param {string} sym @param {number} n @param {string} word */
+  function _count(cls, sym, n, word) {
+    return (
+      '<span class="crq-n" title="' +
+      esc(word) +
+      '"><span class="quiz-mk ' +
+      cls +
+      '" aria-hidden="true">' +
+      sym +
+      '</span><span class="crq-fig">' +
+      n +
+      '</span></span>'
+    );
+  }
+
+  /** @param {any} r @param {string} top */
+  function _say(r, top) {
+    if (r.dropped) return 'Question ' + r.n + ', ' + r.prompt + '. Dropped. Open this question';
+    return (
+      'Question ' +
+      r.n +
+      ', ' +
+      r.prompt +
+      (r.full ? '. Full Points for everyone. ' : '. ') +
+      r.right +
+      ' Right, ' +
+      r.partly +
+      ' Partly Right, ' +
+      r.wrong +
+      ' Not Right' +
+      (r.waiting ? ', ' + r.waiting + ' to Assess' : '') +
+      (r.pct != null ? ', ' + r.pct + '% right' : '') +
+      (top ? '. ' + top : '') +
+      '. Open this question'
+    );
+  }
+
+  /** The stacked bar: Right, Partly Right, Not Right, then waiting.
+   * @param {any} r */
+  function _bar(r) {
+    const seg = function (/** @type {string} */ cls, /** @type {number} */ n) {
+      return n ? '<i class="' + cls + '" style="flex:' + n + '"></i>' : '';
+    };
+    return (
+      '<span class="crq-bar" aria-hidden="true">' +
+      seg('is-right', r.right) +
+      seg('is-partly', r.partly) +
+      seg('is-wrong', r.wrong) +
+      seg('is-waiting', r.waiting) +
+      '</span>'
+    );
+  }
+
+  /** @param {any} r @param {string} cid @param {string} aid */
+  function _row(r, cid, aid) {
+    const top = r.top ? 'Most Picked Wrong: “' + r.top.text + '” (' + r.top.count + ')' : '';
+    const say = _say(r, top);
+    return (
+      '<li><button type="button" class="crq-row" data-crq-q="' +
+      esc(r.id) +
+      '" data-cid="' +
+      esc(cid) +
+      '" data-aid="' +
+      esc(aid) +
+      '" aria-label="' +
+      esc(say) +
+      '">' +
+      '<span class="crq-q"><b>' +
+      r.n +
+      '</b><span class="crq-stem" title="' +
+      esc(r.prompt) +
+      '">' +
+      esc(r.prompt) +
+      '</span>' +
+      (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
+      (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
+      '</span>' +
+      (r.dropped
+        ? '<span class="crq-off">Dropped</span>'
+        : _bar(r) +
+          '<span class="crq-nums" aria-hidden="true">' +
+          _count('is-right', '✓', r.right, 'Right') +
+          _count('is-partly', '½', r.partly, 'Partly Right') +
+          _count('is-wrong', '✗', r.wrong, 'Not Right') +
+          (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
+          '</span><span class="crq-pct" aria-hidden="true">' +
+          (r.pct != null ? r.pct + '%' : '–') +
+          '</span>' +
+          '<span class="crq-top" title="' +
+          esc(top) +
+          '" aria-hidden="true">' +
+          esc(top) +
+          '</span>') +
+      '<svg class="crq-go" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"></path></svg>' +
+      '</button></li>'
+    );
+  }
+
+  /**
+   * The By Question section for the open piece, or '' when it is not a quiz or its answers are not
+   * read yet (they are asked for once, and the panel redraws when they land).
+   * html-safe: every name, prompt and id through esc; otherwise numbers and this file's fixed markup.
+   * @param {string} cid @param {any} a
+   */
+  function html(cid, a) {
+    if (!G.QuizResults || !G.QuizResults.offered(cid, a)) return '';
+    const m = G.QuizResults.model(cid, a.id);
+    if (!m) {
+      const key = cid + '|' + a.id;
+      if (!asked[key] && G.QuizTries) {
+        asked[key] = true;
+        Promise.resolve(G.QuizTries.load(cid, a.id)).then(function () {
+          if (G.ClassResults) G.ClassResults.refresh();
+        });
+      }
+      return '';
+    }
+    const rows = stats(m);
+    if (!rows.length) return '';
+    return (
+      '<section class="cr-sec crq"><div class="cr-sh"><h3>Results by Question <span>' +
+      rows.length +
+      (rows.length === 1 ? ' Question' : ' Questions') +
+      '</span></h3><span class="crq-key" aria-hidden="true"><span class="quiz-mk is-right">✓</span> Right ' +
+      '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right</span></div>' +
+      '<ol class="crq-list" aria-label="Results by Question">' +
+      rows
+        .map(function (/** @type {any} */ r) {
+          return _row(r, cid, a.id);
+        })
+        .join('') +
+      '</ol></section>'
+    );
+  }
+
+  /** Open the quiz on one question: its card on Assignments, turned to By Question with that question picked, when
+   * the quizCard build switch is on; else the results screen on By Question.
+   * @param {string} cid @param {string} aid @param {string} qid */
+  function open(cid, aid, qid) {
+    if (G.QuizCardGrade && G.QuizCardGrade.on() && G.Router) {
+      G.QuizCardGrade.show(aid, qid);
+      G.Router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
+      return;
+    }
+    if (!G.QuizResults || !G.QuizResults.open(cid, aid)) return;
+    _land(cid, aid, qid);
+    // The results screen draws again when its answers land: the question is found again then.
+    Promise.all([G.QuizData.load(cid, aid), G.QuizTries.load(cid, aid)]).then(function () {
+      _land(cid, aid, qid);
+    });
+  }
+
+  /** Show By Question on the open results screen, with one question in focus.
+   * @param {string} cid @param {string} aid @param {string} qid */
+  function _land(cid, aid, qid) {
+    const view = /** @type {HTMLElement | null} */ (document.querySelector('[data-quiz-view="question"]'));
+    if (!view) return;
+    if (view.getAttribute('aria-pressed') !== 'true') view.click();
+    const m = G.QuizResults.model(cid, aid);
+    const at = m
+      ? m.questions.findIndex(function (/** @type {any} */ q) {
+          return q.id === qid;
+        })
+      : -1;
+    const item = /** @type {HTMLElement | null} */ (
+      at >= 0 ? document.querySelectorAll('.quiz-q-list > li')[at] : null
+    );
+    if (!item) return;
+    item.setAttribute('tabindex', '-1');
+    item.scrollIntoView({ block: 'nearest' });
+    item.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('click', function (e) {
+    const row = e.target instanceof Element ? e.target.closest('[data-crq-q]') : null;
+    if (row)
+      open(
+        row.getAttribute('data-cid') || '',
+        row.getAttribute('data-aid') || '',
+        row.getAttribute('data-crq-q') || '',
+      );
+  });
+
+  return { stats: stats, html: html, open: open };
+})();

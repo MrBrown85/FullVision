@@ -241,9 +241,9 @@ describe('Preview as Student, a returned quiz', () => {
     // Jordan's own order: q3, q1, q2.
     expect(text).toContain('Question 1 · Right Hawks are producers. You chose: False');
     expect(text).toContain(
-      'Question 2 · Not Right Which is a producer? You chose: Hawk Right answer: Grass Grass makes its own food.',
+      'Question 2 · Not Right Which is a producer? You chose: Hawk Right Answer: Grass Grass makes its own food.',
     );
-    expect(text).toContain('Question 3 · Not Right Half of 7? You didn’t answer this question. Right answer: 3.5');
+    expect(text).toContain('Question 3 · Not Right Half of 7? You didn’t answer this question. Right Answer: 3.5');
     expect(text).toContain('Your Total 1 of 4');
     // The grade is the page's own.
     expect(screen().querySelector('.sp-quiz-top .sp-fb-big')).toBeTruthy();
@@ -253,7 +253,7 @@ describe('Preview as Student, a returned quiz', () => {
     teacher({ quiz: { shows: 'right' } });
     openFeedback();
     click(seeQuiz());
-    expect(words(screen().querySelector('.sp-quiz'))).not.toMatch(/Right answer|Grass makes its own food/);
+    expect(words(screen().querySelector('.sp-quiz'))).not.toMatch(/Right Answer|Grass makes its own food/);
     PreviewStudent.close();
     teacher({ quiz: { shows: 'grade' } });
     openFeedback();
@@ -333,27 +333,37 @@ const offered = () => {
 };
 const try1 = more => ({ ...structuredClone(TRY), ...more });
 
-describe('rule 3: confirmed, and returned since', () => {
-  it('keeping changes until Return: the marking must not be after the return', () => {
+/* Rule 3 since 2026120505: the confirmed try, its marking and its notes are in the grade's copy; the student is
+   shown the returned copy's while a draft waits, else the grade's as it is. Never chosen by a time. */
+const GRADE = { v: 1, value: null, modifier: 0, comment: null, tags: { t1: lv(3) }, criteria: {}, checks: [] };
+const waiting = quiz => ({ is_draft: true, returned_at: RETURNED, returned_copy: { ...GRADE, ...(quiz && { quiz }) } });
+const given = (marked, notes = {}) => ({ try: 't1', notes, marked });
+
+describe('rule 3: a confirmed try in the copy the student is given', () => {
+  it('with nothing waiting, the confirmed try as it is, whenever it was confirmed', () => {
     teacher({ tries: [try1({ marked_at: BEFORE })] });
     expect(offered()).toBe(true);
-    teacher({ tries: [try1({ marked_at: RETURNED })] });
-    expect(offered()).toBe(true); // equal is not after
+    // Confirmed again since the last Return with the same marking: nothing waits, so it still shows (finding 1).
     teacher({ tries: [try1({ marked_at: AFTER })] });
-    expect(offered()).toBe(false); // confirmed since the last Return: waits for the next
-    teacher({ tries: [try1({ marked_at: null })] });
+    expect(offered()).toBe(true);
+    teacher({ tries: [try1({ marked: null, marked_at: null })] });
     expect(offered()).toBe(false);
   });
 
-  it('keeping changes until Return: a draft over a returned grade still shows the returned marking', () => {
-    seed(HELD, {
-      is_draft: true,
-      returned_at: RETURNED,
-      returned_copy: { v: 1, value: null, modifier: 0, comment: null, tags: { t1: lv(3) }, criteria: {}, checks: [] },
-    });
-    teacher({ tries: [try1({ marked_at: BEFORE })] });
-    expect(offered()).toBe(true);
+  it('keeping changes until Return: a draft shows the returned copy’s marking, or nothing if it had none', () => {
+    const was = { ...TRY.marked, questions: { ...TRY.marked.questions, q1: { earned: 1, result: 'right' } } };
+    seed(HELD, waiting(given(was)));
     teacher({ tries: [try1({ marked_at: AFTER })] });
+    openFeedback();
+    click(seeQuiz());
+    expect(words(screen().querySelector('.sp-quiz'))).toContain('Question 2 · Right Which is a producer?');
+    PreviewStudent.close();
+    // A Confirm undone since: the returned marking still shows until the next Return.
+    teacher({ tries: [try1({ marked: null, marked_at: null })] });
+    expect(offered()).toBe(true);
+    // First confirmed after the last Return: it waits.
+    seed(HELD, waiting(null));
+    teacher();
     expect(offered()).toBe(false);
   });
 
@@ -372,7 +382,7 @@ describe('rule 3: confirmed, and returned since', () => {
     expect(offered()).toBe(true); // the scores landed first, the marking after
     seed({ student_page_enabled: true, return_grades: 'on_save' }, { is_draft: true, returned_at: RETURNED });
     teacher({ tries: [try1({ marked_at: BEFORE })] });
-    expect(offered()).toBe(false); // a draft is waiting
+    expect(offered()).toBe(false); // a draft is waiting, from before the class returned at once, with no quiz
   });
 });
 
@@ -454,9 +464,9 @@ describe('rule 4: the key only for a question the marking saw', () => {
     expect(text).toContain('Question 4');
     expect(text).toContain('Added later: 2 plus 2?');
     expect(text).not.toContain('LATER-WHY');
-    expect(text).not.toContain('Right answer: 4');
+    expect(text).not.toContain('Right Answer: 4');
     // The questions it did see still carry theirs.
-    expect(text).toContain('Right answer: Grass');
+    expect(text).toContain('Right Answer: Grass');
   });
 });
 
@@ -498,5 +508,75 @@ describe('what the preview reads from the teacher’s side', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(asked).toEqual([AID]);
+  });
+});
+
+/* The teacher's word on each answer (2026120501, 2026120503): the preview shows what quiz_result would send. */
+describe('the teacher’s comments, as quiz_result sends them', () => {
+  const review = (question_id, more) => ({
+    question_id,
+    reason: null,
+    points: null,
+    note: 'ZQX-NOTE ' + question_id,
+    note_only_me: false,
+    updated_at: BEFORE,
+    ...more,
+  });
+  const seeNotes = opts => {
+    teacher(opts);
+    openFeedback();
+    click(seeQuiz());
+    return words(screen().querySelector('.sp-quiz'));
+  };
+
+  it('shows a For the Student comment under its answer, never an Only Me one', () => {
+    const t = seeNotes({
+      tries: [try1({ reviews: [review('q1'), review('q2', { note_only_me: true }), review('q3', { note: null })] })],
+    });
+    expect(t).toContain('From Your Teacher ZQX-NOTE q1');
+    expect(t).not.toContain('ZQX-NOTE q2');
+  });
+
+  it('where grades wait for Return, a comment written, changed, removed or made Only Me since waits', () => {
+    seed(HELD, waiting(given(TRY.marked, { q1: 'ZQX-NOTE q1 as returned', q2: 'ZQX-NOTE q2 as returned' })));
+    const now = [review('q1'), review('q2', { note_only_me: true }), review('q3')];
+    const t = seeNotes({ tries: [try1({ reviews: now })] });
+    expect(t).toContain('ZQX-NOTE q1 as returned');
+    expect(t).toContain('ZQX-NOTE q2 as returned');
+    expect(t).not.toContain('ZQX-NOTE q3');
+    PreviewStudent.close();
+    // Returned (no draft): the comments as they are now.
+    seed();
+    const after = seeNotes({ tries: [try1({ reviews: now })] });
+    expect(after).toContain('ZQX-NOTE q1');
+    expect(after).toContain('ZQX-NOTE q3');
+    expect(after).not.toContain('as returned');
+    expect(after).not.toContain('ZQX-NOTE q2');
+  });
+
+  it('where grades are not held, a comment written after the return shows at once', () => {
+    seed({ student_page_enabled: true, return_grades: 'on_save' });
+    expect(seeNotes({ tries: [try1({ reviews: [review('q3', { updated_at: AFTER })] })] })).toContain('ZQX-NOTE q3');
+  });
+
+  it('shows a Doesn’t Count answer as that, and the other answers that count with the answers only', () => {
+    const marked = { ...TRY.marked, questions: { ...TRY.marked.questions, q2: { earned: 0, result: 'out' } } };
+    const questions = structuredClone(QUESTIONS);
+    questions[0].key.accepted = [['b']];
+    const run = shows => {
+      teacher({ quiz: { shows }, tries: [try1({ marked })] });
+      globalThis.getQuiz = () => ({
+        quiz: { tries: 1, counts: 'best', shows, add_total: false, after_due: 'keep', accept_until: null },
+        questions: structuredClone(questions),
+      });
+      openFeedback();
+      click(seeQuiz());
+      const t = words(screen().querySelector('.sp-quiz'));
+      PreviewStudent.close();
+      return t;
+    };
+    expect(run('answers')).toContain('Question 3 · Doesn’t Count Half of 7?');
+    expect(run('answers')).toContain('Right Answer: Grass Also accepted: Hawk');
+    expect(run('right')).not.toContain('Also accepted');
   });
 });

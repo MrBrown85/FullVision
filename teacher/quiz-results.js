@@ -45,8 +45,6 @@ var QuizResults = (function () {
 
   /** @type {any} */
   var R = null; // the open screen: see open()
-  /** @type {Record<string, boolean>} */
-  var _asked = {}; // aid → this page has asked the server for the quiz and its tries
 
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
@@ -86,34 +84,20 @@ var QuizResults = (function () {
 
   /* ── The model ─────────────────────────────────────────────── */
 
-  /* The same marking two ways round: the stored one (jsonb, keys in its own
-     order) and calc.js's. */
-  /** @param {any} a @param {any} b */
-  function _sameMarked(a, b) {
-    if (!a || !b) return !a && !b;
-    if (Number(a.earned) !== Number(b.earned) || Number(a.possible) !== Number(b.possible)) return false;
-    var qa = a.questions || {};
-    var qb = b.questions || {};
-    var ids = Object.keys(Object.assign({}, qa, qb));
-    return ids.every(function (id) {
-      return !!qa[id] && !!qb[id] && Number(qa[id].earned) === Number(qb[id].earned) && qa[id].result === qb[id].result;
-    });
-  }
-
   /**
    * Everything the screen draws, from the data layer and calc.js: the quiz,
    * its questions and competencies, and each student with their tries,
    * suggestions and what the gradebook holds. null when the quiz or its
    * tries are not read yet.
-   * @param {string} cid @param {string} aid @param {Record<string, any>} [changes]
+   * @param {string} cid @param {string} aid @param {Record<string, any>} [changes] @param {any[]} [swap] questions in their place
    */
-  function model(cid, aid, changes) {
+  function model(cid, aid, changes, swap) {
     var a = _piece(cid, aid);
     var quiz = !!G.QuizData ? G.QuizData.get(cid, aid) : null;
     var tries = !!G.QuizTries ? G.QuizTries.get(cid, aid) : null;
     if (!a || !quiz || !quiz.quiz || !tries) return null;
     var points = isPointsScored(a);
-    var questions = quiz.questions || [];
+    var questions = swap || quiz.questions || [];
     var tagIds = (points ? a.tagIds || [] : scoreTagIds(a, cid)).filter(function (/** @type {string} */ id) {
       return !isUnlinkedTag(id);
     });
@@ -128,7 +112,7 @@ var QuizResults = (function () {
     var settings = {
       tries: quiz.quiz.tries,
       counts: quiz.quiz.counts,
-      scoring: points ? 'points' : 'competencies',
+      scoring: points ? (isCompletionScored(a) ? 'complete' : 'points') : 'competencies',
       tagIds: tagIds,
       maxPoints: a.maxPoints,
     };
@@ -164,7 +148,7 @@ var QuizResults = (function () {
           var sugg = c.state === 'level' || c.state === 'total' ? { level: c.level, mod: 0 } : null;
           var hold = points
             ? pointsCell && pointsCell.level
-              ? { level: pointsCell.level, mod: 0 }
+              ? _quizWithOwn({ level: pointsCell.level, mod: 0 }, pointsCell.outOf)
               : null
             : held[c.tagId] || null;
           // A score an earlier Confirm wrote, which a new suggestion now differs from.
@@ -173,9 +157,9 @@ var QuizResults = (function () {
             !!hold &&
             !!written[key] &&
             Number(written[key].score) === Number(points ? pointsHeld : hold.level) &&
-            (written[key].mod || 0) === (points ? 0 : hold.mod || 0);
-          var now = points ? (sug.total.state === 'level' ? sug.total.earned : null) : sugg ? sugg.level : null;
-          var newer = now != null && ours && Number(written[key].sugg) !== Number(now);
+            _modAndOwnTotal(written[key]) === _modAndOwnTotal(hold);
+          var now = points ? sug.score : sugg ? sugg.level : null;
+          var newer = now != null && ours && _quizSuggMoved(written[key], now, points && sug.outOf);
           return Object.assign({}, c, {
             held: hold,
             suggested: sugg,
@@ -193,15 +177,15 @@ var QuizResults = (function () {
           row: row,
           sug: sug,
           cells: cells,
-          heldPoints: points ? getPointsScore(cid, st.id, aid) : null,
+          heldPoints: pointsCell && { value: pointsHeld, outOf: pointsCell.outOf },
           confirmed: confirmed,
-          changedSince: !!confirmed && (!sug.counted || !_sameMarked(confirmed.marked, sug.marked)),
+          changedSince: !!confirmed && G.QuizResultsSame.changed(confirmed, sug),
         };
       },
     );
     var toAssess = 0;
     students.forEach(function (/** @type {any} */ s) {
-      s.sug.tries.forEach(function (/** @type {any} */ t) {
+      (s.status === 'EXC' ? [] : s.sug.tries).forEach(function (/** @type {any} */ t) {
         toAssess += t.waiting;
       });
     });
@@ -215,14 +199,15 @@ var QuizResults = (function () {
       tags: tags,
       students: students,
       sent: students.filter(function (/** @type {any} */ s) {
-        return s.sug.tries.length > 0;
+        return s.sug.tries.length > 0 && s.status !== 'EXC';
       }).length,
       toAssess: toAssess,
     };
   }
 
   /* What Confirm would confirm: one row a student who sent it, for
-     GraderWork.quizConfirmPlan. A changed level goes in its place. */
+     GraderWork.quizConfirmPlan. A changed level goes in its place. A
+     student with an answer still waiting is left out whole (waiting 1). */
   /** @param {any} m */
   function confirmRows(m) {
     return m.students
@@ -230,27 +215,22 @@ var QuizResults = (function () {
         return s.sug.tries.length > 0;
       })
       .map(function (/** @type {any} */ s) {
+        var waiting = s.sug.waiting > 0 ? 1 : 0;
         var levels = s.cells
           .filter(function (/** @type {any} */ c) {
-            return c.state === 'level';
+            return c.state === 'level' && !waiting;
           })
           .map(function (/** @type {any} */ c) {
             return { tagId: c.tagId, level: c.shown.level, mod: c.shown.mod || 0, suggested: c.level };
           });
-        var waiting = m.points
-          ? s.sug.total.state === 'waiting'
-            ? 1
-            : 0
-          : s.cells.filter(function (/** @type {any} */ c) {
-              return c.state === 'waiting';
-            }).length;
         return {
           sid: s.sid,
           attemptId: s.sug.counted ? s.sug.counted.attempt_id : null,
           marked: s.sug.marked,
           prior: s.confirmed ? { attempt_id: s.confirmed.attempt_id, marked: s.confirmed.marked } : null,
           levels: levels,
-          points: m.points && s.sug.total.state === 'level' ? s.sug.total.earned : null,
+          points: m.points ? s.sug.score : null,
+          outOf: m.points ? s.sug.outOf : null,
           waiting: waiting,
         };
       });
@@ -286,7 +266,7 @@ var QuizResults = (function () {
         (s.sug.tries.length ? figure : '') +
         (c.newer
           ? '<span class="quiz-sub">' +
-            esc(m.points ? 'Now ' + _pts(s.sug.total.earned) + ' points' : 'Now ' + _word(c.suggested)) +
+            esc('Now ' + (m.points ? formatPointsOutOf(s.sug.score, s.sug.outOf) + ' points' : _word(c.suggested))) +
             '</span>'
           : '') +
         '</span>'
@@ -444,7 +424,7 @@ var QuizResults = (function () {
               (s.locked
                 ? ''
                 : s.heldPoints != null
-                  ? '<b>' + esc(_pts(s.heldPoints)) + '</b> / ' + esc(_pts(tot.possible))
+                  ? '<b>' + esc(_pts(s.heldPoints.value)) + '</b> / ' + esc(_pts(s.heldPoints.outOf || tot.possible))
                   : tot.state === 'level'
                     ? '<span class="quiz-total is-suggested">' +
                       esc(_pts(tot.earned)) +
@@ -517,15 +497,15 @@ var QuizResults = (function () {
         .join('; ');
     if (q.kind === 'true_false') return k.answer ? 'True' : 'False';
     if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
-    return '';
+    return q.kind === 'short' ? (k.answer || []).join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {string} result */
   function _mark(result) {
     var M = {
       right: ['is-right', '✓', 'Right'],
-      wrong: ['is-wrong', '✗', 'Not right'],
-      partly: ['is-partly', '½', 'Partly right'],
+      wrong: ['is-wrong', '✗', 'Not Right'],
+      partly: ['is-partly', '½', 'Partly Right'],
       waiting: ['is-waiting', '?', 'Not assessed yet'],
     };
     var x = M[/** @type {'right'} */ (result)] || M.wrong;
@@ -697,7 +677,7 @@ var QuizResults = (function () {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
         var extra = '';
-        if (q.kind === 'text')
+        if (q.kind === 'text' || (q.kind === 'short' && a && (r.result === 'waiting' || a.given_points != null)))
           extra =
             '<div class="quiz-yours">' +
             esc(a ? String(a.answer) : 'No answer') +
@@ -791,16 +771,7 @@ var QuizResults = (function () {
             esc(right + ' of ' + of + ' right') +
             '</span></div>' +
             (topChoice && of - right
-              ? '<p class="quiz-hint">' +
-                esc(
-                  _n(of - right, 'student', 'students') +
-                    ' missed it. ' +
-                    picks[top] +
-                    ' of them picked “' +
-                    topChoice.text +
-                    '”.',
-                ) +
-                '</p>'
+              ? '<p class="quiz-hint">' + esc(picks[top] + ' picked “' + topChoice.text + '”') + '</p>'
               : '');
           if (q.kind === 'text')
             body +=
@@ -849,17 +820,16 @@ var QuizResults = (function () {
       (m.a.isDraft || !n ? ' disabled' : '') +
       '>' +
       esc(n ? 'Confirm ' + _n(n, unit[0], unit[1]) : 'Nothing to Confirm Yet') +
-      '</button><span class="quiz-hint">' +
-      esc(
-        (plan.waiting
-          ? _n(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
-            ' for a short answer to be assessed. '
-          : '') +
-          (m.points
-            ? 'Each total becomes the student’s points on this piece.'
-            : 'Pick any level first to step it up or down.'),
-      ) +
-      '</span></div>'
+      '</button>' +
+      (plan.waiting
+        ? '<span class="quiz-hint">' +
+          esc(
+            _n(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
+              ' for a short answer to be assessed.',
+          ) +
+          '</span>'
+        : '') +
+      '</div>'
     );
   }
 
@@ -1274,41 +1244,32 @@ var QuizResults = (function () {
   }
 
   /**
-   * The line on a quiz piece's card, a button that opens its results:
-   * "12 Answered · Confirm Levels". '' with the switch off, on a Draft, on a
-   * piece that is not a quiz, and (signed in) until the piece's quiz has been
-   * read; the first ask reads it and draws the line in place.
+   * The line on a quiz piece's card ("12 Answered · Confirm Levels"), drawn
+   * by teacher/quiz-card-line.js. '' until that file has loaded.
    * @param {string} cid @param {any} a
    */
   function cardLine(cid, a) {
-    if (!_on() || !a || a.isDraft || !G.QuizData || !G.QuizData.offered(cid)) return '';
-    var m = model(cid, a.id);
-    if (!m) {
-      var ask = cid + '|' + a.id;
-      if (!_asked[ask]) {
-        _asked[ask] = true;
-        Promise.all([G.QuizData.load(cid, a.id), G.QuizTries.load(cid, a.id)]).then(function () {
-          var slot = document.querySelector('[data-quiz-line="' + CSS.escape(a.id) + '"]');
-          if (slot) slot.outerHTML = cardLine(cid, a) || '<span data-quiz-line="' + esc(a.id) + '" hidden></span>';
-        });
-      }
-      return '<span data-quiz-line="' + esc(a.id) + '" hidden></span>';
-    }
-    var plan = G.GraderWork.quizConfirmPlan(cid, a.id, confirmRows(m));
-    var text = m.sent ? _n(m.sent, 'Answered', 'Answered') : 'No Answers Yet';
-    if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';
-    else if (m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
-    return (
-      '<button type="button" class="quiz-card-line" data-quiz-line="' +
-      esc(a.id) +
-      '" data-action="openQuizResults" data-aid="' +
-      esc(a.id) +
-      '">' +
-      esc(text) +
-      '</button>'
-    );
+    return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
   }
 
-  return { offered: offered, open: open, close: close, model: model, confirmRows: confirmRows, cardLine: cardLine };
+  /** How a question marks one try's answers when it is not Dropped or given Full Points for everyone: its mark, { earned, result }.
+   * @param {any} q @param {any[]} tries */
+  function _markPlain(q, tries) {
+    return quizSuggestions([Object.assign({}, q, { for_everyone: null })], null, tries, { tries: 1, scoring: 'points' })
+      .counted.questions[q.id];
+  }
+
+  /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
+  const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
+  return {
+    offered: offered,
+    open: open,
+    close: close,
+    model: model,
+    confirmRows: confirmRows,
+    cardLine: cardLine,
+    parts: p,
+    markPlain: _markPlain,
+  };
 })();
 if (typeof window !== 'undefined') /** @type {any} */ (window).QuizResults = QuizResults;

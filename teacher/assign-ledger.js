@@ -380,6 +380,7 @@
       '</button></div></div>';
     students.forEach(function (st) {
       var raw = getPointsScore(cid, st.id, a.id);
+      var max = pointsPossibleFor(cid, st.id, a) || 100;
       var stStatus = statuses[st.id + ':' + a.id] || null;
       var disableRow = stStatus && stStatus !== 'LATE';
       html +=

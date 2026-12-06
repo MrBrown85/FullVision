@@ -20,12 +20,31 @@ export async function signIn(page) {
   await page.fill('#si-password', TEST_USER_PASSWORD);
   await page.click('#si-submit');
   await page.waitForURL('**/dashboard**', { timeout: 15_000 });
+  await waitForDashboard(page);
+}
+
+/**
+ * Wait until the app has signed in and the Dashboard page has started.
+ * DashClassManager exists as soon as its script loads, before the Dashboard
+ * starts; starting resets the class manager (CM.resetState in
+ * page-dashboard.js init), so a test that opens New Class before then has
+ * the wizard closed under it. Tests ran slowly enough to miss this until Dec 4.
+ */
+export async function waitForDashboard(page) {
   await page.waitForFunction(() => window.DashClassManager !== undefined, null, { timeout: 15_000 });
   await page.waitForFunction(
     async () => {
       if (!window._supabase || !window._supabase.auth) return false;
       const { data } = await window._supabase.auth.getSession();
       return !!(data && data.session);
+    },
+    null,
+    { timeout: 15_000 },
+  );
+  await page.waitForFunction(
+    () => {
+      const main = document.getElementById('main');
+      return !!main && main.classList.contains('page-dashboard');
     },
     null,
     { timeout: 15_000 },

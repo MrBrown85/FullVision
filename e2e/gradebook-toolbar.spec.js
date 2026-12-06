@@ -711,7 +711,7 @@ test.describe('point to preview', () => {
     await expect.poll(() => opacity(page, '#gb-rowheads .gb-grid-rowhead')).toBe(1);
   });
 
-  test('is a transition of 150ms after 120ms, and none with reduced motion', async ({ page }) => {
+  test('is a transition of 150ms after 120ms, with reduced motion too (opacity is not movement)', async ({ page }) => {
     for (const reduce of [false, true]) {
       await open(page, reduce);
       await show(page, 'toreturn').hover();
@@ -723,9 +723,7 @@ test.describe('point to preview', () => {
           const cs = getComputedStyle(el);
           return [cs.transitionDuration, cs.transitionDelay];
         });
-      // The app's own reduced-motion rule makes a transition 1e-5s long.
-      if (reduce) expect(parseFloat(t[0])).toBeLessThan(0.001);
-      else expect(t).toEqual(['0.15s', '0.12s']);
+      expect(t).toEqual(['0.15s', '0.12s']);
     }
   });
 

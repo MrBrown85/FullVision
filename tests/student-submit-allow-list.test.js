@@ -644,10 +644,107 @@ describe('quiz-result: the route copies exactly the keys the SQL builds', () => 
     const route = makeQuizRoutes({ db: { call: async () => extra(VIEW) } });
     const body = { session: 'a'.repeat(64), enrollment_id: U(4), assessment_id: U(5) };
     const r = await route('quiz-result', body, 'h');
-    expect(r.body).toEqual(VIEW);
+    // Since 2026120501 the route also sends note and accepted on every question; a database before it sends neither,
+    // so both are null.
+    expect(r.body).toEqual({ ...VIEW, questions: VIEW.questions.map(q => ({ ...q, note: null, accepted: null })) });
     expect(JSON.stringify(r.body)).not.toMatch(/LEAK|made_up|tag_id|tolerance|00000009/);
     const none = makeQuizRoutes({ db: { call: async () => extra({ ok: true, returned: false }) } });
     expect((await none('quiz-result', body, 'h')).body).toEqual({ ok: true, returned: false });
+  });
+});
+
+/* The overrides (migrations/2026120501_quiz_overrides.sql, G1) add note and accepted to quiz_result by exact edits
+   inside a DO block, so the function as it stands after them is read from migrations/baseline/30-functions.sql. */
+describe('quiz-result after the overrides: the route copies exactly the keys the SQL builds', () => {
+  const file = read('migrations/baseline/30-functions.sql');
+  const at = file.indexOf('CREATE OR REPLACE FUNCTION student_submit.quiz_result(');
+  const open = file.indexOf('$function$', at);
+  const text = file.slice(open, file.indexOf('$function$', open + 1)).replace(/--.*$/gm, '');
+  const found = [];
+  let i = -1;
+  while ((i = text.indexOf('jsonb_build_object(', i + 1)) >= 0) {
+    found.push(
+      args(text, i + 'jsonb_build_object('.length)
+        .filter((_, n) => n % 2 === 0)
+        .map(k => /^'([a-z0-9_]+)'$/.exec(k)[1]),
+    );
+  }
+  const REFUSAL = ['ok', 'error'];
+
+  it('adds note to each question shown and accepted to each with the answers, and nothing else', () => {
+    expect(at).toBeGreaterThan(-1);
+    expect(found).toEqual([
+      REFUSAL,
+      REFUSAL,
+      ['ok', 'returned'],
+      ['ok', 'returned', 'shows'],
+      ['total'],
+      Q.total,
+      ['questions'],
+      Q.right,
+      Q.note,
+      Q.answers,
+      Q.accepted,
+    ]);
+    expect(Q.note).toEqual(['note']);
+    expect(Q.accepted).toEqual(['accepted']);
+  });
+
+  it('a note reaches the student only when it is For the Student', () => {
+    const note = text.slice(text.indexOf("jsonb_build_object('note'"));
+    const noteQuery = note.slice(0, note.indexOf("jsonb_build_object('answer'"));
+    // The note is the grade copy's (2026120505): the returned copy while a draft waits, so where grades wait for
+    // Return a note waits too; and a copy's notes are For the Student only.
+    expect(noteQuery).toMatch(/jsonb_build_object\('note', _q->'notes'->\(q\.e->>'id'\)\)/);
+    expect(text).toMatch(
+      /case when g\.is_draft then g\.returned_copy else public\._grade_copy\(p_enrollment_id, p_assessment_id\) end\)->'quiz'/,
+    );
+    const copy = file.slice(file.indexOf('CREATE OR REPLACE FUNCTION public._grade_copy('));
+    expect(copy.slice(0, copy.indexOf('$function$;'))).toMatch(
+      /where v\.attempt_id = t\.id and v\.note is not null and not v\.note_only_me\)/,
+    );
+    // The note is shown with which were right; accepted answers only with the answers, like the key's own.
+    expect(text).toMatch(
+      /when _z\.shows = 'answers' then jsonb_build_object\('answer', k\.answer, 'why', k\.why\)\s*\|\| jsonb_build_object\('accepted', k\.accepted\)/,
+    );
+  });
+
+  it('a reply with a made-up key at every level comes out with exactly the SQL’s keys', async () => {
+    const extra = v => {
+      if (Array.isArray(v)) return v.map(extra);
+      if (!v || typeof v !== 'object') return v;
+      const out = { made_up: 'LEAK', key: 'LEAK', tag_id: U(9), note_only_me: true, reason: 'LEAK' };
+      for (const [k, inner] of Object.entries(v)) out[k] = extra(inner);
+      return out;
+    };
+    const VIEW = {
+      ok: true,
+      returned: true,
+      shows: 'answers',
+      total: { earned: 1, possible: 2 },
+      questions: [
+        {
+          id: U(1),
+          number: 1,
+          kind: 'choice',
+          prompt: 'Which is a producer?',
+          points: 1,
+          multiple: false,
+          choices: [{ id: U(2), text: 'Grass' }],
+          your_answer: [U(3)],
+          result: 'out',
+          note: 'Not counted: the picture was missing.',
+          answer: [U(2)],
+          why: 'It makes its own food.',
+          accepted: [[U(3)]],
+        },
+      ],
+    };
+    const route = makeQuizRoutes({ db: { call: async () => extra(VIEW) } });
+    const body = { session: 'a'.repeat(64), enrollment_id: U(4), assessment_id: U(5) };
+    const r = await route('quiz-result', body, 'h');
+    expect(r.body).toEqual(VIEW);
+    expect(JSON.stringify(r.body)).not.toMatch(/LEAK|made_up|tag_id|only_me|reason|00000009/);
   });
 });
 

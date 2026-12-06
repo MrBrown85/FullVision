@@ -527,6 +527,17 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** A quiz's Short Answer: one line, with no autocorrect, so the student's own spelling is marked.
+   * @param {any} q @param {unknown} v */
+  function shortBody(q, v) {
+    const said = esc(typeof v === 'string' ? v : '');
+    return (
+      head(q, q.prompt || '', base(q)) +
+      `<input class="sp-input" id="${esc(base(q))}" type="text" autocomplete="off" autocapitalize="off" ` +
+      `autocorrect="off" spellcheck="false" maxlength="200"${attrs(q, 'short')} value="${said}">`
+    );
+  }
+
   function trueFalseBody(q, v) {
     return (
       head(q, q.prompt || '') +
@@ -564,6 +575,7 @@ var StudentQuestionKinds = (function () {
     if (q.kind === 'true_false') return trueFalseBody(q, v);
     if (q.kind === 'number') return numberBody(q, v);
     if (q.kind === 'text') return textBody(q, v, q.prompt || '');
+    if (q.kind === 'short') return shortBody(q, v);
     return '';
   }
 
