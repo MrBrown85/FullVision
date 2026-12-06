@@ -2941,7 +2941,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   .sp-view .sp-set,
   .sp-view .sp-logout {
     top: 58px;
-    right: 10px;
+    /* Its right edge at the gear's: the header's right padding (.sp-head). */
+    right: 6px;
     bottom: auto;
     left: auto;
     width: 340px;

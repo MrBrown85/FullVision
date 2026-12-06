@@ -21,8 +21,16 @@
    longest word, centred under its icon, and may reach past its tab but never
    into a neighbour's label or off the bar. One label size for every label,
    12 px at most. The 2 px a side are kept on the screen at every Text Size
-   (divided by the zoom), so a bigger Text Size never draws the labels smaller.
-   Before it has measured, the bar is s/page-view.css's. */
+   (divided by the zoom), so a bigger Text Size never draws the labels smaller;
+   so are the floating bar's own 12 px margins and 4 px padding a side
+   (s/page-view.css .sp-tabs). Before it has measured, the bar is
+   s/page-view.css's. */
+.sp-view .sp-tabs-bottom.sp-bulletin-tabs:has(> .sp-tab[data-tab='bulletins']) {
+  margin-left: calc(12px / var(--sp-zoom, 1));
+  margin-right: calc(12px / var(--sp-zoom, 1));
+  padding-left: calc(4px / var(--sp-zoom, 1));
+  padding-right: calc(4px / var(--sp-zoom, 1));
+}
 .sp-view .sp-tabs-bottom.sp-bulletin-tabs:has(> .sp-tab[data-tab='bulletins']) > .sp-tab {
   padding-left: var(--sp-bulletin-tab-pad, 2px);
   padding-right: var(--sp-bulletin-tab-pad, 2px);

@@ -2526,8 +2526,7 @@
     // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
     // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
     // samples keep it off too.
-    // #demo-card-reflect: Send Work and Reflect on Feedback both on (S10).
-    // #demo-card-group: Send Work on, and a piece sent as One per Group (S12-F1).
+    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
