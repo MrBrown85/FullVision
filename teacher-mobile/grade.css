@@ -1735,7 +1735,8 @@ button.m-grade-chip:focus-visible {
   }
   .m-work {
     position: sticky;
-    top: var(--m-nav-space);
+    /* The grader keeps its bar above its cards (styles.css), so the paper sticks to the card's own top. */
+    top: 0;
     max-height: calc(100vh - 150px);
     overflow-y: auto;
   }

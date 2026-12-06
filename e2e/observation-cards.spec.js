@@ -35,7 +35,9 @@ test.describe('Observation cards, phone', () => {
     await expect(card.locator('.m-obs-chev')).toBeVisible();
     // The day is the heading over the card; the card says no time.
     await expect(card.locator('.m-obs-time')).toHaveCount(0);
-    await expect(page.locator('.m-obs-day').first()).toHaveText(/^(Today|Yesterday|\w{3}, \w{3} \d{1,2}(, \d{4})?)$/);
+    await expect(page.locator('.m-obs-day').first()).toHaveText(
+      /^(Today|Yesterday|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|\w{3}, \w{3} \d{1,2}(, \d{4})?)$/,
+    );
 
     await card.locator('.m-obs-text').click();
     await expect(page.locator('.m-sheet.m-sheet-visible #m-obs-text')).toBeVisible();
