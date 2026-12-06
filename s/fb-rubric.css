@@ -1,0 +1,515 @@
+/* Your Feedback's switch, Your Rubric and Your Work (s/fb-rubric.js, s/fb-rubric-grid.js, s/page-work.js;
+   the Student Feedback Screen board, Dec 5 2026). Levels run highest first; each level's name is in its colour
+   and its words are dark (Colin: "the grey text all blends together"); the student's level is outlined, with a
+   plus or minus in a solid dot. */
+
+.sp-view .sp-fbr-switch {
+  margin-top: 2px;
+}
+.sp-view .sp-fbr-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 15px;
+}
+
+.sp-view .sp-fbr {
+  container-type: inline-size;
+}
+.sp-view .sp-fbr-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sp-view .sp-fbr-card {
+  background: var(--sp-card);
+  border-radius: 18px;
+  box-shadow: var(--sp-shadow);
+  overflow: hidden;
+}
+.sp-view .sp-fbr-fix {
+  box-shadow:
+    inset 4px 0 0 #7e22ce,
+    var(--sp-shadow);
+}
+/* The name and the level side by side; when a long name and a wide font do not fit, the level drops under the
+   name rather than breaking a word of it. */
+.sp-view .sp-fbr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 14px 16px 8px;
+}
+.sp-view .sp-fbr-name {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+.sp-view .sp-fbr-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+  margin-left: auto;
+  text-align: right;
+}
+.sp-view .sp-fbr-given {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sp-view .sp-fbr-none {
+  color: var(--sp-text-2);
+}
+.sp-view .sp-fbr-wasline {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3a3c;
+}
+.sp-view .sp-fbr-fixtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #7e22ce;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sp-view .sp-fbr-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+/* Each level's colour: its name, its dot, its box. */
+.sp-view .sp-fbr-c1 {
+  --lv: #8a1c1c;
+  --lv-line: #b91c1c;
+  --lv-soft: #fef2f2;
+}
+.sp-view .sp-fbr-c2 {
+  --lv: #8a4b00;
+  --lv-line: #c07a00;
+  --lv-soft: #fff7e8;
+}
+.sp-view .sp-fbr-c3 {
+  --lv: #1b5e20;
+  --lv-line: #2e7d32;
+  --lv-soft: #eef7ef;
+}
+.sp-view .sp-fbr-c4 {
+  --lv: #1e40af;
+  --lv-line: #1d4ed8;
+  --lv-soft: #eef3ff;
+}
+.sp-view .sp-fbr-c0 {
+  --lv: #3a3a3c;
+  --lv-line: #8e8e93;
+  --lv-soft: #f2f2f7;
+}
+.sp-view .sp-fbr-level {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #3a3a3c;
+}
+.sp-view .sp-fbr-level + .sp-fbr-level {
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+.sp-view .sp-fbr-lvname {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lv);
+}
+.sp-view .sp-fbr-level.sp-fbr-you {
+  margin: 4px 0;
+  background: var(--lv-soft);
+  border: 2px solid var(--lv-line);
+  color: var(--sp-text);
+  box-shadow: none;
+}
+.sp-view .sp-fbr-you + .sp-fbr-level,
+.sp-view .sp-fbr-saidrow + .sp-fbr-level {
+  box-shadow: none;
+}
+.sp-view .sp-fbr-you .sp-fbr-lvname {
+  font-size: 16px;
+}
+.sp-view .sp-fbr-level.sp-fbr-was {
+  margin: 4px 0;
+  border: 2px dashed #8e8e93;
+  box-shadow: none;
+}
+.sp-view .sp-fbr-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--lv);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+.sp-view .sp-fbr-sign-was {
+  width: 22px;
+  height: 22px;
+  background: none;
+  border: 2px solid var(--lv);
+  color: var(--lv);
+  font-size: 17px;
+}
+.sp-view .sp-fbr-wastag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--sp-fill);
+  color: #3a3a3c;
+  font-size: 12px;
+}
+.sp-view .sp-fbr-bare {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.sp-view .sp-fbr-words {
+  overflow-wrap: anywhere;
+}
+
+/* An Advanced Rubric's boxes under their level. */
+.sp-view .sp-fbr-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 4px;
+}
+.sp-view .sp-fbr-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 15px;
+}
+.sp-view .sp-fbr-box {
+  flex: none;
+  margin-top: 1px;
+  color: var(--sp-green-line);
+}
+.sp-view .sp-fbr-check-open {
+  color: var(--sp-text-2);
+}
+.sp-view .sp-fbr-box-open {
+  color: #aeaeb2;
+}
+
+/* A folded level: its coloured name, a chevron, one tap to read. */
+.sp-view .sp-fbr-folded {
+  padding: 0 12px;
+}
+.sp-view .sp-fbr-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-view .sp-fbr-chev {
+  flex: none;
+  color: var(--sp-blue-text);
+  transition: transform var(--motion-base, 0.16s) ease-out;
+}
+.sp-view .sp-fbr-fold[aria-expanded='true'] .sp-fbr-chev {
+  transform: rotate(180deg);
+}
+.sp-view .sp-fbr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+/* The teacher's words on a row: right under the student's box, its corner pointing up at it. */
+.sp-view .sp-fbr-saidrow {
+  padding: 2px 4px 8px;
+}
+.sp-view .sp-fbr-card > .sp-fbr-said {
+  padding: 0 12px 8px;
+}
+.sp-view .sp-fbr-said {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sp-view .sp-fbr-note {
+  margin: 0;
+  padding: 12px 15px;
+  border-radius: 6px 20px 20px 20px;
+  background: #e8f1ff;
+  color: var(--sp-text);
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The rubric as printed: shown only where Your Rubric is at least 640 px wide; there the cards go. */
+.sp-view .sp-fbg {
+  display: none;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--sp-card);
+  border-radius: 16px;
+  box-shadow: var(--sp-shadow);
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  table-layout: fixed;
+}
+@container (min-width: 640px) {
+  .sp-view .sp-fbr-cards {
+    display: none;
+  }
+  .sp-view .sp-fbg {
+    display: table;
+  }
+}
+.sp-view .sp-fbg th,
+.sp-view .sp-fbg td {
+  padding: 10px;
+  vertical-align: top;
+  text-align: left;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.sp-view .sp-fbg thead th {
+  border-top: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lv, var(--sp-text-2));
+}
+.sp-view .sp-fbg-corner {
+  width: 22%;
+}
+.sp-view .sp-fbg-name {
+  display: table-cell;
+}
+.sp-view .sp-fbg-crit {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--sp-text);
+  overflow-wrap: anywhere;
+}
+.sp-view .sp-fbg-name .sp-fbr-given,
+.sp-view .sp-fbg-name .sp-fbr-wasline {
+  display: block;
+  margin-top: 4px;
+}
+.sp-view .sp-fbg-cell {
+  color: #3a3a3c;
+}
+.sp-view .sp-fbg-cell .sp-fbr-check {
+  margin-top: 5px;
+  font-size: 14px;
+}
+.sp-view .sp-fbg-you {
+  background: var(--lv-soft);
+  box-shadow: inset 0 0 0 2px var(--lv-line);
+  border-radius: 10px;
+  color: var(--sp-text);
+}
+.sp-view .sp-fbg-mine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--lv);
+}
+.sp-view .sp-fbg-saidrow td {
+  border-top: 0;
+  padding-top: 0;
+}
+.sp-view .sp-fbg .sp-fbr-fix .sp-fbg-name {
+  box-shadow: inset 4px 0 0 #7e22ce;
+}
+
+/* Your Work: the page whole, its notes' numbers to tap, a note open beside its number, the arrows on the page. */
+.sp-view .sp-work-page {
+  overflow: visible;
+}
+.sp-view .sp-work-page .sp-work-img {
+  border-radius: 12px;
+}
+.sp-view .sp-work-over .sp-work-pin {
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  min-width: 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  z-index: 1;
+}
+.sp-view .sp-work-pin-open {
+  outline: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.sp-view .sp-work-pop {
+  position: absolute;
+  z-index: 2;
+  width: 240px;
+  max-width: calc(100% - 16px);
+  transform: translateX(-50%);
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--sp-text);
+  font-size: 16px;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.sp-view .sp-work-pop-above {
+  translate: 0 calc(-100% - 22px);
+}
+.sp-view .sp-work-pop-below {
+  translate: 0 22px;
+}
+.sp-view .sp-work-turn {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--sp-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  z-index: 1;
+}
+.sp-view .sp-work-turn:disabled {
+  visibility: hidden;
+}
+.sp-view .sp-work-prev {
+  left: 10px;
+}
+.sp-view .sp-work-next {
+  right: 10px;
+}
+.sp-view .sp-work-num {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 11px;
+  border-radius: 14px;
+  background: rgba(60, 60, 67, 0.72);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sp-view .sp-work-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.sp-view .sp-work-thumbs::-webkit-scrollbar {
+  display: none;
+}
+.sp-view .sp-work-th {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 62px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #eceef2;
+  overflow: hidden;
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+.sp-view .sp-work-th img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sp-view .sp-work-th span {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3a3a3c;
+  font-size: 11px;
+  font-weight: 700;
+}
+.sp-view .sp-work-th-on {
+  border-color: var(--sp-blue-fill);
+}
+.sp-view .sp-work-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--sp-text);
+  text-align: left;
+  cursor: pointer;
+}
+.sp-view .sp-work-note-open {
+  background: #e8f1ff;
+}
+.sp-view .sp-work-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-view .sp-fbr-chev {
+    transition: none;
+  }
+}

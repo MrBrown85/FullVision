@@ -80,8 +80,8 @@ window.StudentPageView = (function () {
     return /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
   }
 
-  /* The page never names the teacher (Colin's ruling 112, "Leave the
-     name off."): it says "your teacher". */
+  /* Only Bulletins names the teacher (Dec 5 2026; was ruling 112, "Leave
+     the name off."): elsewhere it says "your teacher". */
 
   /* ── One row ───────────────────────────────────────────────── */
 
@@ -1459,17 +1459,15 @@ window.StudentPageView = (function () {
 
   function feedbackHtml(view, ui, p) {
     var rubric = p.rubric;
-    var style = rubric ? rubric.style : '';
-    var crits = rubric
-      ? rubric.rows
-          .filter(function (row) {
-            return row.text || row.comment || row.beyond || row.own;
-          })
-          .map(function (row) {
-            return criterionHtml(style, row);
-          })
-          .join('')
-      : '';
+    // A Single-Point Rubric keeps its card per criterion; any other is Your Rubric as the student knows it (s/fb-rubric.js).
+    var crits = (rubric && rubric.style === 'single_point' ? rubric.rows : [])
+      .filter(function (row) {
+        return row.text || row.comment || row.beyond || row.own;
+      })
+      .map(function (row) {
+        return criterionHtml('single_point', row);
+      })
+      .join('');
     return (
       '<section class="sp-feedback" aria-labelledby="sp-fb-title">' +
       feedbackHead(
@@ -1482,7 +1480,7 @@ window.StudentPageView = (function () {
       ) +
       reviseBlockHtml(p, 'fb') +
       (window.RecFeedback ? window.RecFeedback.listenHtml(p) : '') +
-      seeWorkHtml(p) +
+      (FbRubric.tabbed(p) ? '' : seeWorkHtml(p)) +
       seeQuizHtml(p) +
       '<div class="sp-fb-top' +
       (p.comment && !p.feedbackOnly ? ' sp-fb-top-two' : '') +
@@ -1496,17 +1494,8 @@ window.StudentPageView = (function () {
           esc(p.id) +
           '">Before and After</button>'
         : '') +
-      (crits
-        ? '<h2 class="sp-fb-section">Your Rubric</h2>' +
-          '<ul class="sp-fb-crits">' +
-          crits +
-          '</ul>' +
-          (style !== 'single_point'
-            ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="whole" data-piece="' +
-              esc(p.id) +
-              '">See the Whole Rubric</button>'
-            : '')
-        : '') +
+      (crits ? '<h2 class="sp-fb-section">Your Rubric</h2><ul class="sp-fb-crits">' + crits + '</ul>' : '') +
+      FbRubric.html(view, ui, p, StudentPageWork.inlineHtml) +
       reflectButtonHtml(view, p) +
       '</section>'
     );
@@ -1554,7 +1543,7 @@ window.StudentPageView = (function () {
   }
 
   /* The Whole Rubric: every criterion with each of its levels, the level
-     given marked "You". A Single-Point Rubric has only its goal. */
+     given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view, p) {
     var cards = StudentRubric.cards(p);
     var back = hasFeedback(p) ? 'Your Feedback' : 'Assignments';
@@ -1580,7 +1569,7 @@ window.StudentPageView = (function () {
         ? wholeHtml(view, p)
         : ui.compare
           ? compareHtml(view, p)
-          : workOpen(ui, p)
+          : workOpen(ui, p) && !FbRubric.tabbed(p)
             ? seeWorkPaneHtml(view, ui, p)
             : feedbackHtml(view, ui, p)) +
       '</div>'
@@ -1692,7 +1681,6 @@ window.StudentPageView = (function () {
             lvClass(st.level) +
             (on ? ' sp-ml-step-on' : '') +
             '">' +
-            (on ? '<span class="sp-ml-you">You</span>' : '') +
             '<span class="sp-ml-bar' +
             (st.level <= at ? ' sp-ml-bar-on' : '') +
             '"></span>' +
@@ -2312,6 +2300,9 @@ window.StudentPageView = (function () {
     'work-close': 1,
     'work-page': 1,
     'work-marks': 1,
+    'work-note': 1,
+    'fb-rubric': 1,
+    'fb-fold': 1,
     compare: 1,
   };
   function has(map, key) {
@@ -2390,6 +2381,8 @@ window.StudentPageView = (function () {
       next.workPage = 0;
       next.marksOff = false;
     }
+    if (/^fb-|^work-note$/.test(act))
+      return (act === 'work-note' ? StudentPageWork : FbRubric).press(next, view, act, el);
     // A handout open in the page goes with any press but its own (Handouts and Links).
     if (!/^handout/.test(act)) {
       next.handoutMenu = false;
@@ -2468,13 +2461,10 @@ window.StudentPageView = (function () {
       next.feedback = fromFeedback ? w.id : '';
       // The card of work sent stays under its own pages only.
       if (next.card && next.card !== w.id) next.card = '';
-      next.whole = false;
-      next.work = w.id;
-      next.workPage = 0;
-      next.marksOff = false;
+      Object.assign(next, { whole: false, work: w.id, workPage: 0, marksOff: false });
       // Pages fetched for another piece are not this one's.
       if (next.workPages && next.workPages.id !== w.id) next.workPages = null;
-      return { ui: next, focus: '#sp-work-title', work: w.id };
+      return FbRubric.workOpened(next, w, fromFeedback);
     }
     if (act === 'work-close') {
       var shut = view && next.work ? pieceIn(view.work, next.work) : null;
@@ -2494,13 +2484,13 @@ window.StudentPageView = (function () {
       if (act === 'work-marks' && !on.marks) return null;
       if (act === 'work-marks') {
         next.marksOff = !next.marksOff;
-        return { ui: next, focus: '[data-act="work-marks"]' };
+        return { ui: next, focus: '[data-act="work-marks"]', stay: true };
       }
       var count = (readyPages(next, on) || []).length;
       var to = Number(attr('data-page'));
       if (!count || !(to >= 0 && to < count) || Math.floor(to) !== to) return null;
       next.workPage = to;
-      return { ui: next, focus: '#sp-work-title' };
+      return { ui: next, focus: '#sp-work-title', stay: !!next.feedback };
     }
     if (act === 'tab') {
       if (!has(TAB_IDS, attr('data-tab'))) return null;
@@ -2535,7 +2525,7 @@ window.StudentPageView = (function () {
       next.whole = act === 'whole';
       if (!feedbackPiece(view, next)) return null;
       goHome(next, f, view);
-      return { ui: next, focus: '#sp-fb-title' };
+      return FbRubric.feedbackOpened(next, f);
     }
     if (act === 'feedback-close' || act === 'whole-close') {
       var open = view && feedbackPiece(view, next);
@@ -2578,6 +2568,7 @@ window.StudentPageView = (function () {
      phone, where the cards are one under another. `onPick` is kept for
      the callers; scrolling picks nothing. */
   function settle(root) {
+    StudentPageWork.settle(root);
     var deck = root && root.querySelector ? root.querySelector('.sp-deck') : null;
     var on = deck && deck.querySelector('.sp-picked');
     if (!on || deck.children[0] === on || typeof on.scrollIntoView !== 'function') return;

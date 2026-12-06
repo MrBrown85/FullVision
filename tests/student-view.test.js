@@ -1191,11 +1191,11 @@ describe.each(STYLES)('a %s class: Preview as Student and the real page draw the
 describe('the parts the server now sends, drawn (S4-W1)', () => {
   beforeEach(() => seed('letter'));
 
-  it('no teacher’s name anywhere, from Preview or from a reply that carries one (Colin’s ruling 112)', () => {
+  it('no teacher’s name outside Bulletins, from Preview or from a reply that carries one (was ruling 112; Bulletins names the teacher, Dec 5 2026)', () => {
     // The teacher has a name on this device (displayName is TEACHER).
     expect(StudentView.reply(CID, S1).course).not.toHaveProperty('teacher_name');
     const { view } = StudentView.fromCache(CID, S1);
-    expect(view.course).not.toHaveProperty('teacherName');
+    expect(view.course.teacherName).toBe(''); // Preview's reply carries no name
     UIS.forEach(ui => expect(StudentPageView.html(view, ui)).not.toContain('Colin'));
     // A reply that carries teacher_name, as the database may send it: the
     // phone draws exactly what it draws without it, and never the name.
@@ -1282,12 +1282,13 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     const { view } = StudentView.fromCache(CID, S1);
     const lab = view.work.find(p => p.id === 'a-lab');
     const fb = drawn(view, UIS[4]);
-    const crits = [...fb.querySelectorAll('ul.sp-fb-crits > li.sp-fb-criterion')];
+    // Your Rubric's cards (s/fb-rubric.js): one a criterion, its level in the corner, the comment under its box.
+    const crits = [...fb.querySelectorAll('.sp-fbr-cards > .sp-fbr-card')];
     expect(
       crits.map(c => [
-        words(c.querySelector('.sp-fb-crit-name')),
-        words(c.querySelector('.sp-level')),
-        words(c.querySelector('.sp-fb-note')),
+        words(c.querySelector('.sp-fbr-name')),
+        words(c.querySelector('.sp-fbr-given')),
+        words(c.querySelector('.sp-fbr-note')),
       ]),
     ).toEqual([
       ['Method', lab.rubric.rows[0].text, null],
@@ -1299,7 +1300,8 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     );
     // A rubric piece's result card lists no rows (they are under Your Rubric); a competency piece's lists each.
     expect(fb.querySelector('.sp-fb-card .sp-fb-rows')).toBeNull();
-    expect(words(fb.querySelector('[data-act="whole"]'))).toBe('See the Whole Rubric');
+    // Every level of every criterion is on Your Rubric already: no See the Whole Rubric.
+    expect(fb.querySelector('[data-act="whole"]')).toBeNull();
     expect([...drawn(view, UIS[3]).querySelectorAll('.sp-fb-row .sp-fb-row-name')].map(words)).toEqual([
       'Questioning and Predicting',
       'Communicating',

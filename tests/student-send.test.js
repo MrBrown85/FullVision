@@ -95,9 +95,9 @@ async function choose(page, files) {
   await page.settle();
 }
 
-describe('Send Work off (every class, and #demo-card): nothing about sending shows', () => {
+describe('Send Work off (every class, and #demo-card-no-send): nothing about sending shows', () => {
   it('no Hand In My Work, no Closed, no Sent; the page is as it was', async () => {
-    const { page } = await demo('#demo-card');
+    const { page } = await demo('#demo-card-no-send');
     expect(page.T.workOf(page.T.state())).toBeNull();
     expect(page.root().innerHTML).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
     expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');

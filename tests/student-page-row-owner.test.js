@@ -200,10 +200,14 @@ async function openFeedback(page, title) {
   await page.click('[data-tab="learning"]');
   const p = page.T.viewOf(page.T.state()).work.find(w => w.title === title);
   await page.click('.sp-ml-row[data-act="feedback"][data-piece="' + p.id + '"]');
+  // A piece with notes on its pages opens on Your Work; its rubric is the switch's other half.
+  const tab = page.root().querySelector('[data-act="fb-rubric"]');
+  if (tab && tab.getAttribute('aria-pressed') === 'false') await page.click('[data-act="fb-rubric"]');
 }
+// A rubric's criteria are Your Rubric's cards (s/fb-rubric.js); the printed grid beside them shows only on a wide screen.
 const crits = page =>
-  qa(page, '.sp-fb-criterion').map(c => [
-    words(c.querySelector('.sp-fb-crit-name')),
+  qa(page, '.sp-fbr-cards .sp-fbr-card').map(c => [
+    words(c.querySelector('.sp-fbr-name')),
     words(c.querySelector('.sp-fb-whose')),
   ]);
 function withOwner(id, owner, change) {
@@ -222,7 +226,7 @@ describe('the student page', () => {
       ['Method', 'You'],
       ['Labelled Drawing', 'Your Group'],
     ]);
-    expect(qa(page, '.sp-fb-whose[data-whose="you"] svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(qa(page, '.sp-fbr-cards .sp-fb-whose[data-whose="you"] svg[aria-hidden="true"]')).toHaveLength(1);
   });
 
   it('no row_owner, or one naming none of the piece’s rows: today’s page, no labels', async () => {

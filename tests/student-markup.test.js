@@ -60,9 +60,9 @@ const LAB_NOTES = [
   'Good: you said why the nucleus was easier to see.',
 ];
 
-describe('Send Work off (#demo-card, and every class until Batch C): nothing of Mark Up shows', () => {
+describe('Send Work off (#demo-card-no-send, and every class until Batch C): nothing of Mark Up shows', () => {
   it('no See Your Work, no feedback reply, nothing asked', async () => {
-    const page = await demo('#demo-card');
+    const page = await demo('#demo-card-no-send');
     expect(page.T.feedbackOf(page.T.state())).toBeNull();
     await openFeedback(page, 'Cell Microscope Lab');
     expect(q(page, '[data-act="work"]')).toBeNull();
@@ -85,22 +85,29 @@ describe('S9-F3: the marks the student was given, on returned work only', () => 
     expect(working.map(m => m.text)).toContain('Add the date you did the lab.');
   });
 
-  it('Your Feedback has See Your Work with the board’s line; no other piece has it', async () => {
+  it('Your Feedback opens on Your Work, its half of the switch pressed; no other piece has marks', async () => {
     const page = await demo();
     await openFeedback(page, 'Cell Microscope Lab');
-    const b = q(page, '[data-act="work"]');
-    expect(words(b.querySelector('.sp-fb-work-title'))).toBe('See Your Work');
-    expect(words(b.querySelector('.sp-fb-work-line'))).toBe('1 page · 3 notes on your work');
+    const tab = q(page, '.sp-fbr-tab[data-act="work"]');
+    expect(words(tab)).toBe('Your Work');
+    expect(tab.getAttribute('aria-pressed')).toBe('true');
+    expect(q(page, '.sp-fbr-tab[data-act="fb-rubric"]').getAttribute('aria-pressed')).toBe('false');
+    // No See Your Work row: the pages are on Your Feedback itself.
+    expect(q(page, '.sp-fb-work')).toBeNull();
+    expect(q(page, '.sp-work-inline .sp-work-img')).not.toBeNull();
+    expect(page.T.state().work).toBe('demo-lab');
     const marked = viewOf(page).work.filter(p => p.marks);
     expect(marked.map(p => p.title)).toEqual(['Cell Microscope Lab']);
   });
 
-  it('See Your Work: the title, the page, the given marks over it, the notes by number', async () => {
+  it('Your Work: the page, the given marks over it, the notes by number', async () => {
     const page = await demo();
     await openWork(page);
     expect(page.T.state().work).toBe('demo-lab');
-    expect(words(q(page, '#sp-work-title'))).toBe('Cell Microscope Lab');
-    expect(words(q(page, '.sp-work .sp-fb-sub'))).toBe('Page 1 of 1');
+    // One page: no page number, no arrows, no row of small pages.
+    expect(q(page, '.sp-work-num')).toBeNull();
+    expect(q(page, '.sp-work-turn')).toBeNull();
+    expect(q(page, '.sp-work-thumbs')).toBeNull();
     const img = q(page, '.sp-work-img');
     expect(img.getAttribute('src')).toBe('../assets/sample-work/cell-lab-cece-1.jpg');
     expect(img.getAttribute('alt')).toBe('Your page 1 with your teacher’s marks');
@@ -133,11 +140,13 @@ describe('S9-F3: the marks the student was given, on returned work only', () => 
     expect(qa(page, '.sp-work-notes li')).toHaveLength(3);
   });
 
-  it('Back goes to Your Feedback; another press leaves See Your Work', async () => {
+  it('Your Rubric leaves Your Work on Your Feedback; Your Work comes back; another press leaves it', async () => {
     const page = await demo();
     await openWork(page);
-    await page.click('[data-act="work-close"]');
+    await page.click('[data-act="fb-rubric"]');
     expect(q(page, '.sp-work')).toBeNull();
+    expect(page.T.state().work).toBe('');
+    expect(q(page, '.sp-fbr-card')).not.toBeNull();
     expect(words(q(page, '#sp-fb-title'))).toBe('Cell Microscope Lab');
     await page.click('[data-act="work"]');
     expect(q(page, '.sp-work-img')).not.toBeNull();
@@ -192,7 +201,7 @@ describe('S9-F3: the marks the student was given, on returned work only', () => 
     try {
       expect(page.T.feedbackOf(page.T.state()).assessments[0].marks).toEqual({ pages: 1, notes: 3 });
       await openWork(page);
-      expect(words(q(page, '.sp-work .sp-fb-sub'))).toBe('Page 1 of 2');
+      expect(words(q(page, '.sp-work-num'))).toBe('1 / 2');
       await page.click('[aria-label="Next Page"]');
       expect(q(page, '.sp-work-over').innerHTML).toBe('');
       expect(q(page, '.sp-work-img').getAttribute('alt')).toBe('Your page 2');
@@ -240,13 +249,13 @@ describe('the view keeps Mark Up off anything not returned with a grade', () => 
 });
 
 describe('answers that arrive late, or wrong', () => {
-  it('an answer that lands after Back draws nothing', async () => {
+  it('an answer that lands after Your Rubric draws nothing', async () => {
     const page = await demo();
     const h = held();
     page.T.setFeedbackAnswer(() => h.promise);
     await openWork(page);
     expect(words(q(page, '.sp-work [role="status"]'))).toBe('Getting your work…');
-    await page.click('[data-act="work-close"]');
+    await page.click('[data-act="fb-rubric"]');
     h.settle({ ok: true, files: [{ file_id: 'f1', page: 1, url: '../assets/sample-work/cell-lab-cece-1.jpg' }] });
     await page.settle();
     expect(page.T.state().workPages.state).toBe('loading');
@@ -274,7 +283,7 @@ describe('answers that arrive late, or wrong', () => {
     const first = held();
     page.T.setFeedbackAnswer(() => first.promise);
     await openWork(page);
-    await page.click('[data-act="work-close"]');
+    await page.click('[data-act="fb-rubric"]');
     // The pages were never in, so opening again asks again; this one answers at once.
     page.T.setFeedbackAnswer(null);
     await page.click('[data-act="work"]');
@@ -313,11 +322,11 @@ describe('what is drawn over the photo', () => {
       { url: '../assets/sample-work/a.jpg', marks: { v: 1, marks: [{ type: 'note', x: 0.5, y: 0.5, text: 'One' }] } },
       { url: '../assets/sample-work/b.jpg', marks: { v: 1, marks: [{ type: 'note', x: 0.5, y: 0.5, text: 'Two' }] } },
     ]);
-    expect(words(q(page, '.sp-work .sp-fb-sub'))).toBe('Page 1 of 2');
-    expect(q(page, '.sp-work-dots').getAttribute('aria-label')).toBe('Page 1 of 2');
+    expect(words(q(page, '.sp-work-num'))).toBe('1 / 2');
+    expect(q(page, '.sp-work-thumbs').getAttribute('aria-label')).toBe('Page 1 of 2');
     expect(q(page, '[aria-label="Previous Page"]').hasAttribute('disabled')).toBe(true);
     await page.click('[aria-label="Next Page"]');
-    expect(words(q(page, '.sp-work .sp-fb-sub'))).toBe('Page 2 of 2');
+    expect(words(q(page, '.sp-work-num'))).toBe('2 / 2');
     expect(q(page, '.sp-work-img').getAttribute('src')).toBe('../assets/sample-work/b.jpg');
     expect(qa(page, '.sp-work-notes li span:last-child').map(words)).toEqual(['Two']);
     expect(q(page, '[aria-label="Next Page"]').hasAttribute('disabled')).toBe(true);

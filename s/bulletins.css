@@ -21,8 +21,16 @@
    longest word, centred under its icon, and may reach past its tab but never
    into a neighbour's label or off the bar. One label size for every label,
    12 px at most. The 2 px a side are kept on the screen at every Text Size
-   (divided by the zoom), so a bigger Text Size never draws the labels smaller.
-   Before it has measured, the bar is s/page-view.css's. */
+   (divided by the zoom), so a bigger Text Size never draws the labels smaller;
+   so are the floating bar's own 12 px margins and 4 px padding a side
+   (s/page-view.css .sp-tabs). Before it has measured, the bar is
+   s/page-view.css's. */
+.sp-view .sp-tabs-bottom.sp-bulletin-tabs:has(> .sp-tab[data-tab='bulletins']) {
+  margin-left: calc(12px / var(--sp-zoom, 1));
+  margin-right: calc(12px / var(--sp-zoom, 1));
+  padding-left: calc(4px / var(--sp-zoom, 1));
+  padding-right: calc(4px / var(--sp-zoom, 1));
+}
 .sp-view .sp-tabs-bottom.sp-bulletin-tabs:has(> .sp-tab[data-tab='bulletins']) > .sp-tab {
   padding-left: var(--sp-bulletin-tab-pad, 2px);
   padding-right: var(--sp-bulletin-tab-pad, 2px);
@@ -44,37 +52,101 @@
   min-width: 0;
 }
 
-/* The active reminder, a slim amber bar that stays under the header. */
+/* The active reminder: a solid amber card held under the header, as bright
+   as the assignment bands, so no student scrolls past it (Colin, Dec 5 2026). */
 .sp-view .sp-bulletin-pinbar {
   position: sticky;
-  top: var(--sp-bulletin-under, 69px);
+  top: calc(var(--sp-bulletin-under, 69px) + 6px);
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: auto;
-  min-height: 44px;
-  margin: -16px -16px 0;
-  padding: 0 16px;
+  min-height: 52px;
+  margin: -6px -4px 0;
+  padding: 0 14px;
   border: 0;
-  border-bottom: 1px solid #f0dcb8;
-  background: #fff8ec;
-  color: #7a4200;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffd12e 0%, #ffc400 55%, #f5b800 100%);
+  box-shadow:
+    0 6px 18px rgba(120, 80, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(120, 80, 0, 0.18);
+  color: #2b1d00;
+  font-size: 15px;
+  font-weight: 700;
   text-align: left;
 }
-.sp-view .sp-bulletin-pinbar-words {
+/* The words take a press that brings the reminder into view; the tick at the end hides it from the bar. */
+.sp-view .sp-bulletin-pinbar-open {
   flex: 1;
   min-width: 0;
-  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+.sp-view .sp-bulletin-pinbar-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #2b1d00;
+}
+.sp-view .sp-bulletin-pinbar-tick-icon circle {
+  fill: rgba(255, 255, 255, 0.35);
+  transition:
+    fill 150ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    stroke 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sp-view .sp-bulletin-pinbar-tick-icon path {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Ticked: the circle fills dark and the check shows white, then the bar fades away (s/bulletins.js). */
+.sp-view .sp-bulletin-pinbar-ticked .sp-bulletin-pinbar-tick-icon circle {
+  fill: #2b1d00;
+}
+.sp-view .sp-bulletin-pinbar-ticked .sp-bulletin-pinbar-tick-icon path {
+  opacity: 1;
+  stroke: #ffd12e;
+}
+.sp-view .sp-bulletin-pinbar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 0;
+}
+.sp-view .sp-bulletin-pinbar-words {
+  max-width: 100%;
   overflow-wrap: break-word;
 }
 .sp-view .sp-bulletin-pinbar-until {
   flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(43, 29, 0, 0.12);
+  font-size: 13px;
 }
 .sp-view .sp-bulletin-pin-icon {
   flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 .sp-view .sp-bulletin-feed {
@@ -99,7 +171,8 @@
   font-size: 12px;
   font-weight: 700;
   color: #c0000f;
-  scroll-margin-top: 130px;
+  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.js measures both). */
+  scroll-margin-top: calc(var(--sp-bulletin-under, 69px) + var(--sp-bulletin-pin, 0px) + 16px);
 }
 .sp-view .sp-bulletin-new::before,
 .sp-view .sp-bulletin-new::after {
@@ -109,21 +182,32 @@
   background: rgba(215, 0, 21, 0.35);
 }
 
-/* A bulletin: the teacher's words, as a bubble from the left. */
+/* A bulletin: the teacher's words, as a received message in iOS Messages:
+   a grey bubble from the left on a white page, the teacher's name over each
+   day's first (Colin, Dec 5 2026). */
+.sp-view:has(.sp-bulletin-tab) {
+  background: #fff;
+}
+.sp-view .sp-bulletin-from {
+  align-self: flex-start;
+  margin: 4px 0 -6px 12px;
+  font-size: 12px;
+  color: #8e8e93;
+}
 .sp-view .sp-bulletin {
   align-self: flex-start;
   display: flex;
   flex-direction: column;
   gap: 7px;
-  max-width: 88%;
+  max-width: 82%;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 18px 18px 18px 6px;
-  background: var(--sp-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 9px 13px;
+  border-radius: 20px 20px 20px 6px;
+  background: #e9e9eb;
   font-size: 15px;
   line-height: 1.4;
-  scroll-margin-top: 130px;
+  /* Brought into view, it stops below the header and the reminder's bar (s/bulletins.js measures both). */
+  scroll-margin-top: calc(var(--sp-bulletin-under, 69px) + var(--sp-bulletin-pin, 0px) + 16px);
   scroll-margin-bottom: 96px;
 }
 .sp-view .sp-bulletin:focus {
@@ -153,16 +237,16 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  padding: 1px 7px;
-  border-radius: 6px;
-  background: var(--sp-fill);
-  color: #3a3a3c;
-  font-size: 12px;
+  color: #58585d;
+  font-size: 13px;
   font-weight: 600;
 }
 .sp-view .sp-bulletin-kind-reminder {
-  background: #fff1db;
-  color: #7a4200;
+  color: #8a4b00;
+}
+/* A reminder's bubble in the feed: pale amber, the pinned card's colour. */
+.sp-view .sp-bulletin-reminder {
+  background: #fff1c2;
 }
 .sp-view .sp-bulletin-words {
   margin: 0;

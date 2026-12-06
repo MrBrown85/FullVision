@@ -11,7 +11,8 @@
  * called.
  */
 import { sha256 } from './helpers/session-hash.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseHTML } from 'linkedom';
 import { openStudentPage } from './helpers/student-page-context.js';
 import {
   CECE,
@@ -1362,7 +1363,10 @@ describe('the page sends nothing anywhere else', () => {
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
       // Camera), whose picture is read on the device and never sent.
-      expect(src.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
+      // And Demo Mode's one word in this tab's sessionStorage: which sample is signed in, so a refresh keeps
+      // it until Log Out (Colin, Dec 5 2026). No student's data; nothing in the device's own storage.
+      const kept = src.replace(/sessionStorage\.(getItem|setItem|removeItem)\(DEMO_IN_KEY\b/g, '');
+      expect(kept.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
         /Sentry|sendBeacon|navigator\.|document\.cookie|indexedDB|sessionStorage/,
       );
       expect(src, f).not.toMatch(/https?:\/\//);
@@ -1372,6 +1376,7 @@ describe('the page sends nothing anywhere else', () => {
     // session (`b`, true or false), so Log Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
+    expect(app.match(/sessionStorage\./g)).toHaveLength(3);
     expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
@@ -1393,5 +1398,67 @@ describe('the page sends nothing anywhere else', () => {
     expect(sw).toMatch(/if \(event\.request\.method !== 'GET'\) \{\s*return;/);
     // It only ever stores a GET for a file of this site.
     expect(sw).toContain("if (!response || !response.ok || response.type !== 'basic') return;");
+  });
+});
+
+describe('Is This You? on a phone', () => {
+  // A phone (a finger) or a computer (a mouse), as matchMedia tells the page.
+  const device = coarse => ({ matchMedia: q => ({ matches: coarse && /pointer:\s*coarse/.test(q) }) });
+  async function openOn(coarse) {
+    const fn = fakeStudentSubmit({ cards: [sampleCard(TODAY)] });
+    const page = openStudentPage({ store: {}, device: device(coarse) });
+    page.server = body => fn.handle(body);
+    await page.start('#P3R8-WDK4');
+    return page;
+  }
+  // The ids the page put the focus on (the test DOM keeps no activeElement).
+  const focusedIds = [];
+  const proto = Object.getPrototypeOf(
+    Object.getPrototypeOf(Object.getPrototypeOf(parseHTML('').document.createElement('select'))),
+  );
+  const realFocus = proto.focus;
+  beforeEach(() => {
+    focusedIds.length = 0;
+    proto.focus = function () {
+      focusedIds.push(this.id);
+    };
+  });
+  afterEach(() => {
+    proto.focus = realFocus;
+  });
+
+  it('does not open the Month list by itself on a phone', async () => {
+    const page = await openOn(true);
+    expect(page.root().querySelector('#sp-bm')).toBeTruthy();
+    expect(focusedIds).not.toContain('sp-bm');
+  });
+
+  it('still starts a keyboard on Month on a computer', async () => {
+    await openOn(false);
+    expect(focusedIds).toContain('sp-bm');
+  });
+
+  it('signs in with the student number when a month was chosen by mistake', async () => {
+    const dev = school();
+    const page = await dev.open('#P3R8-WDK4');
+    page.choose('#sp-bm', 3);
+    page.type('#sp-ident', '0123456');
+    await page.click('[data-act="card-yes"]');
+    expect(page.calls[1].body).toEqual({
+      route: 'verify',
+      code: 'P3R8WDK4',
+      birthday: null,
+      student_number: '0123456',
+      password: null,
+    });
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+  });
+
+  it('still asks for the whole birthday when no number is typed', async () => {
+    const dev = school();
+    const page = await dev.open('#P3R8-WDK4');
+    page.choose('#sp-bm', 3);
+    await page.click('[data-act="card-yes"]');
+    expect(page.root().textContent).toContain('Choose the month, day and year you were born.');
   });
 });
