@@ -83,8 +83,34 @@
   flex-basis: 100%;
   margin: 0;
 }
-.m-bulletin-content > #m-bulletin-head {
-  padding-top: 4px;
+/* Post a Photo and Write a Bulletin stay put just above the tab bar while the
+   bubbles scroll under them (Colin, Dec 6 2026: having to scroll to the bottom
+   for them was a downgrade). The content is a column, so with few bubbles they
+   still sit at the bottom. Their solid page colour runs on down behind the tab
+   bar (::after), so no bubble shows between them and it. */
+.sp-view.m-bubbles ~ #m-bulletin-head {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: auto;
+  padding-top: 8px;
+  background: var(--bg);
+}
+.sp-view.m-bubbles ~ #m-bulletin-head::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--m-tab-under);
+  background: var(--bg);
+}
+.m-bulletin-content:has(> .m-bubbles) {
+  display: flex;
+  flex-direction: column;
+}
+.m-bulletin-content:has(> .m-bubbles) > * {
+  flex-shrink: 0;
 }
 
 /* A page full size, in a sheet. */

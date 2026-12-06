@@ -1,8 +1,9 @@
 /**
- * The phone's tab bar and top bar are glass, as on the student page
+ * The phone's tab bar is glass, as on the student page
  * (docs/decisions/2026-12-06-teacher-tab-bar-glass.md, which replaces speed
  * P8's solid bars): the page shows through, blurred. Under Reduce
- * Transparency they are solid --surface with no blur, and no other part of
+ * Transparency it is solid --surface with no blur. The top bar is solid
+ * (docs/decisions/2026-12-06-phone-top-bar-solid.md), and no other part of
  * the phone app blurs what is under it. In dark mode the tab bar's edge is a
  * faint white, not the light mode's bright rim.
  */
@@ -43,7 +44,7 @@ function mediaBlocks(query) {
 }
 
 describe('phone bars: glass, solid under Reduce Transparency', () => {
-  for (const selector of ['#m-tab-bar', '.m-nav-bar']) {
+  for (const selector of ['#m-tab-bar']) {
     it(selector + ' lets the page show through, blurred', () => {
       const body = rule(selector);
       expect(body).toMatch(/background:\s*color-mix\(in srgb, var\(--surface\) \d+%, transparent\);/);
@@ -61,9 +62,15 @@ describe('phone bars: glass, solid under Reduce Transparency', () => {
     });
   }
 
-  it('only the two bars blur; the grading screen does not', () => {
+  it('the top bar is solid --surface: nothing under it shows through', () => {
+    const body = rule('.m-nav-bar');
+    expect(body).toMatch(/background:\s*var\(--surface\);/);
+    expect(body).not.toMatch(/backdrop-filter/);
+  });
+
+  it('only the tab bar blurs; the grading screen does not', () => {
     const blurs = [...css.matchAll(/(?<!-webkit-)backdrop-filter:\s*blur\(/g)];
-    expect(blurs).toHaveLength(2);
+    expect(blurs).toHaveLength(1);
     expect(gradeCss).not.toMatch(/backdrop-filter/);
   });
 
