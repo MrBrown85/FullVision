@@ -336,6 +336,8 @@ load('shared/work-thumbs.js');
 load('shared/markup-draw.js');
 load('s/rubric-whole.js');
 load('s/page-work.js');
+load('s/fb-rubric-grid.js');
+load('s/fb-rubric.js');
 load('s/page-reflections.js');
 load('s/page-view.js');
 // A handout's pages on a card still to do, to swipe through.

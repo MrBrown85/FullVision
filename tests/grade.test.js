@@ -321,6 +321,8 @@ describe('grade-format-guard', () => {
     's/page-view.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
     's/page-work.js round v * 10000': 'a share',
     's/rubric-whole.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
+    's/fb-rubric.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
+    's/fb-rubric-grid.js round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
     's/student-data.js floor v': 'a whole-number check',
   };
 
