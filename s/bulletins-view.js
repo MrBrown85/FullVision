@@ -428,6 +428,8 @@
       );
     }
     var now = nowOf(model);
+    var name = (view.course && view.course.teacherName) || '';
+    var from = name ? '<p class="sp-bulletin-from">' + esc(name) + '</p>' : '';
     var lastDay = '';
     var newDrawn = false;
     var feed = list
@@ -439,7 +441,8 @@
           out += '<p class="sp-bulletin-new" id="sp-bulletin-new"><span>New</span></p>';
         }
         var day = dayHeading(b.posted_at, now);
-        if (day && day !== lastDay) out += '<h2 class="sp-bulletin-day">' + esc(day) + '</h2>';
+        // A day's first bubble: the day, and the teacher's name, as Messages names a sender.
+        if (day && day !== lastDay) out += '<h2 class="sp-bulletin-day">' + esc(day) + '</h2>' + from;
         lastDay = day;
         return out + bubbleHtml(view, model, b);
       })

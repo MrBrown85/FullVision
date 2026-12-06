@@ -1267,7 +1267,7 @@ window.StudentView = (function () {
           course.grading_system === 'letter' || course.grading_system === 'both'
             ? course.grading_system
             : 'proficiency',
-        // course.teacher_name is never read (Colin's ruling 112, "Leave the name off.").
+        teacherName: str(course.teacher_name), // over bulletins (Colin, Dec 5 2026; was ruling 112)
       },
       // To Do holds work still to hand in, a revision asked for among it (S11-F2).
       counts: {

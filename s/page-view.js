@@ -80,8 +80,8 @@ window.StudentPageView = (function () {
     return /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
   }
 
-  /* The page never names the teacher (Colin's ruling 112, "Leave the
-     name off."): it says "your teacher". */
+  /* Only Bulletins names the teacher (Dec 5 2026; was ruling 112, "Leave
+     the name off."): elsewhere it says "your teacher". */
 
   /* ── One row ───────────────────────────────────────────────── */
 

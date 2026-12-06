@@ -995,6 +995,14 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-tabs-bottom .sp-tab-on {
   background: rgba(0, 0, 0, 0.06);
 }
+/* The lit tab's icon is filled, as iOS draws it: each icon's first shape
+   is its body (s/page-view.js TABS), the rest its lines, drawn white. */
+.sp-view .sp-tab-on .sp-tab-icon > :first-child {
+  fill: currentColor;
+}
+.sp-view .sp-tab-on .sp-tab-icon > :not(:first-child) {
+  stroke: #fff;
+}
 
 @container sp-view (min-width: 760px) {
   .sp-view .sp-head {
