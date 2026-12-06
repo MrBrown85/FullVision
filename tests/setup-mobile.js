@@ -160,5 +160,8 @@ load('teacher-mobile/tab-grade.js');
 load('teacher-mobile/level-sheet.js');
 // Bulletins (B1f): the fourth tab, shown only with the build flag on.
 load('teacher-mobile/bulletins-model.js');
+load('s/bulletins-tabs.js');
+load('s/bulletins-view.js');
+load('teacher-mobile/bulletins-bubbles.js');
 load('teacher-mobile/tab-bulletins.js');
 // NOTE: shell.js auto-boots — we test its logic through the modules instead

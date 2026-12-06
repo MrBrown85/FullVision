@@ -16,4 +16,6 @@ Colin, Dec 6 2026, after a list of every difference between the teacher's phone 
 
 Kept different on purpose: figures on teacher screens and words for students (`DECISIONS.md`, "Student-facing levels are proficiencies"); no unread dots for the teacher (his Nov 27 call); the teacher's tools (sync dot, ⋯, filter, Demo pill). The dashed Draft mark and the observation tags stay as the desktop draws them.
 
-What it does not change: the teacher's Bulletins tab, which stays as cards until he picks from the Teacher Bulletins board (cards as now, the students' bubbles, or bubbles sent like Messages); and the student page's body text, which goes from 15 to 17 px only as the last step, on its own.
+12. **The teacher's Bulletins tab is the students' bubbles,** his pick from the Teacher Bulletins board (B, Dec 6): `docs/decisions/2026-12-06-teacher-bulletins-bubbles.md`.
+
+What it does not change: the student page's body text, which goes from 15 to 17 px only as the last step, on its own.

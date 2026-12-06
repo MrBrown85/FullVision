@@ -440,19 +440,12 @@ button.m-tabbar-class {
   cursor: pointer;
 }
 
-/* ── Bulletins: the fourth tab, its sheets and Post a Photo ───
-   The page is a step darker than the cards, so each bulletin stands off it. */
+/* ── Bulletins: the fourth tab, its sheets and Post a Photo (the feed: bulletins-bubbles.css) ── */
 .m-bulletin-content {
   padding-top: 12px;
-  background: var(--surface-2);
 }
 .m-screen > .m-nav-bar + .m-bulletin-content {
   padding-top: calc(var(--m-nav-space) + 12px);
-}
-@media (prefers-color-scheme: dark) {
-  .m-bulletin-content {
-    background: var(--bg);
-  }
 }
 .m-bulletin-actions {
   display: grid;
@@ -509,80 +502,6 @@ button.m-tabbar-class {
   gap: 10px;
   padding: 0 16px 24px;
 }
-/* "Today", "Sunday": one heading for each day's cards. */
-.m-bulletin-day {
-  margin: 6px 0 -2px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.m-bulletin-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-/* Only a reminder says what it is, and until when. */
-.m-bulletin-reminder {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 12px;
-  background: var(--active-light);
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.m-bulletin-words {
-  font-size: 16px;
-  line-height: 1.35;
-  color: var(--text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.m-bulletin-photo {
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--overlay-pressed);
-}
-.m-bulletin-photo img {
-  display: block;
-  width: 100%;
-  max-height: 260px;
-  min-height: 96px;
-  object-fit: cover;
-}
-/* A photo still on its way: the plain grey box, not the browser's
-   broken-picture mark and alt text (Colin, Nov 16). */
-.m-bulletin-photo img:not([src]) {
-  content: url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
-  background: #eceef2;
-  color: transparent;
-  font-size: 0;
-}
-/* A file and a link are tiles: the name, then what it is. */
-.m-bulletin-tile {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--overlay-hover);
-  overflow-wrap: anywhere;
-}
-.m-bulletin-tile-title {
-  color: var(--link);
-  font-size: 15px;
-  font-weight: 600;
-}
-.m-bulletin-tile-sub {
-  font-size: 13px;
-  color: var(--text-2);
-}
 /* Who has not seen it is the part to act on: "8 Not Seen" is one button.
    Seen by everyone, it says so. */
 .m-bulletin-seen {
@@ -606,13 +525,6 @@ button.m-tabbar-class {
   padding: 0 4px;
   background: none;
   color: var(--score-3-text);
-}
-.m-bulletin-seen-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .m-bulletin-seen.is-waiting {
   min-height: 0;
@@ -916,10 +828,6 @@ button.m-tabbar-class {
   background: #2c2c2e;
 }
 
-/* A card's parts (drawn one by one, so a changed count changes one line). */
-.m-bulletin-part:empty {
-  display: none;
-}
 .m-bulletin-returned {
   display: flex;
   flex-direction: column;

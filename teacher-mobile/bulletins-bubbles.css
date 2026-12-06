@@ -1,0 +1,125 @@
+/* The teacher's Bulletins feed on the phone as the students' bubbles
+   (teacher-mobile/bulletins-bubbles.js). The bubbles are drawn by
+   s/bulletins.css, the student page's own rules; this file gives them the
+   frame the student page's s/page-view.css gives them there (not loaded on
+   the phone), the teacher's line under each bubble, and the dark colours: the
+   student page is light always, the teacher's phone follows the phone. */
+
+.m-bulletin-content {
+  background: var(--bg);
+}
+.sp-view.m-bubbles {
+  /* The reminder's bar is held 8 px under the glass top bar. A sticky bar's top is measured inside the
+     content's padding, which already clears the bar and 12 px more (tabs.css). */
+  --sp-bulletin-under: -10px;
+  padding: 0 16px 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-base);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+}
+.sp-view.m-bubbles *,
+.sp-view.m-bubbles *::before,
+.sp-view.m-bubbles *::after {
+  box-sizing: border-box;
+}
+/* The student page's buttons take the bubble's type and colour; the teacher's own keep theirs. */
+.sp-view.m-bubbles .sp-bulletin button,
+.sp-view.m-bubbles .sp-bulletin-pinbar button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp-view.m-bubbles .m-bulletin-feed {
+  padding: 4px 0 0;
+}
+.m-bubbles .m-bulletin-empty {
+  margin: 0;
+}
+
+/* One bulletin: the bubble, and the teacher's line under it. */
+.m-bubble-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.m-bubble-part {
+  display: contents;
+}
+.m-bubble-item.is-waiting .sp-bulletin {
+  opacity: 0.6;
+}
+.m-bubble-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  max-width: 100%;
+  margin-left: 2px;
+}
+.m-bubble-under:empty {
+  display: none;
+}
+.m-bubble-under .m-bulletin-seen {
+  padding: 0 12px;
+  font-size: 14px;
+}
+.m-bubble-under .m-bulletin-seen.is-all,
+.m-bubble-under .m-bulletin-seen.is-waiting {
+  padding: 0 2px;
+}
+.m-bubble-reacts {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.m-bubble-under .m-bulletin-note-line {
+  flex-basis: 100%;
+  margin: 0;
+}
+.m-bulletin-content > #m-bulletin-head {
+  padding-top: 4px;
+}
+
+/* A page full size, in a sheet. */
+.sp-view.m-bubble-viewer {
+  padding: 0 0 8px;
+}
+.m-bubble-viewer .sp-bulletin-viewer-img {
+  max-height: 62vh;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.fv-light) .m-bubbles .sp-bulletin {
+    background: var(--surface);
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-kind {
+    color: var(--text-2);
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-reminder {
+    background: #3d3416;
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-kind-reminder {
+    color: #ffcc66;
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-react,
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-link {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-file-frame {
+    background: var(--surface-2);
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-file-dot {
+    background: #636366;
+  }
+  :root:not(.fv-light) .m-bubbles .sp-bulletin-file-dot-on {
+    background: #f5f5f7;
+  }
+}
