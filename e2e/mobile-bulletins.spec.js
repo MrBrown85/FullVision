@@ -327,6 +327,26 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
   const feed = page.locator('#m-screen-bulletins .m-screen-content');
   await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
   await expect(page.locator('[data-m-bulletin="photo"]')).toBeInViewport();
+  // Scrolled back to the oldest, Post a Photo and Write a Bulletin stay just above the tab bar, and no bubble
+  // shows between them and it (Colin, Dec 6: scrolling down to them was a downgrade).
+  await feed.evaluate(el => el.scrollTo(0, 0));
+  await expect.poll(() => feed.evaluate(el => el.scrollTop)).toBe(0);
+  const pinned = await page.evaluate(() => {
+    const head = document.getElementById('m-bulletin-head').getBoundingClientRect();
+    const tabs = document.getElementById('m-tab-bar').getBoundingClientRect();
+    const x = innerWidth / 2;
+    const between = document.elementFromPoint(x, (head.bottom + tabs.top) / 2);
+    return {
+      gap: tabs.top - head.bottom,
+      photo: document.elementFromPoint(x / 2, head.bottom - 30)?.closest('[data-m-bulletin]')?.dataset.mBulletin,
+      bubbleBetween: !!between?.closest('.sp-bulletin, .m-bubble-item'),
+    };
+  });
+  expect(pinned.gap).toBeGreaterThanOrEqual(0);
+  expect(pinned.gap).toBeLessThan(24);
+  expect(pinned.photo).toBe('photo');
+  expect(pinned.bubbleBetween).toBe(false);
+  await feed.evaluate(el => el.scrollTo(0, el.scrollHeight));
   // The students' reaction buttons, pressed by nobody and not pressable here.
   const reacts = page.locator('.m-bubbles .sp-bulletin-react');
   await expect(reacts.first()).toBeDisabled();
