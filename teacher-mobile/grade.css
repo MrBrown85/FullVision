@@ -1242,7 +1242,7 @@ button.m-grade-chip:focus-visible {
 /* ── The bottom bar: For Revision, Return and Next ───────────── */
 .m-grade-return {
   flex: none;
-  padding: 0 16px var(--m-tab-space);
+  padding: 0 16px var(--m-tab-under);
   background: var(--bg);
 }
 .m-grade-return-state {
@@ -1478,7 +1478,7 @@ button.m-grade-chip:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px var(--m-tab-space);
+  padding: 24px 16px var(--m-tab-under);
   background: var(--bg);
 }
 .m-grade-done-card {

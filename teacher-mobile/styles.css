@@ -16,16 +16,18 @@ body.mobile-mode {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
   overflow: hidden;
-  /* The page is pinned to the screen and never scrolls; only each screen's
-     content scrolls. A height in vh measured the screen wrongly from the
-     home screen (iOS standalone) and teacher/styles.css gives every body a
-     min-height of 100vh, so the page came out taller than the screen: it
-     scrolled and bounced under the tab bar, and after a reload iOS put the
-     old scroll back and showed the page's grey under the tab bar. Pinned to
-     the four edges, it is always exactly the screen. */
-  position: fixed;
-  inset: 0;
-  height: auto;
+  /* The page is the screen's height and never scrolls; only each screen's
+     content scrolls (html.m-root and this body hide the overflow, and
+     teacher-mobile/pin-page.js puts back any scroll iOS leaves). It is in
+     the page's flow, not fixed: Safari cuts a fixed page off at the top of
+     its toolbar, but draws the page's own flow on under the toolbar's glass,
+     as the student page's is (Colin, Dec 6 2026: "the user sees behind it").
+     So its height is the screen with the toolbar out of the way (lvh); the
+     tab bar stays above the toolbar (#m-tab-bar). From the Home Screen there
+     is no toolbar and lvh is the screen. teacher/styles.css gives every body
+     a min-height of 100vh, taken off here. */
+  position: relative;
+  height: 100lvh;
   min-height: 0;
   /* Landscape: keep the content clear of the notch. */
   padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
@@ -96,9 +98,12 @@ body.fv-switching-course::after {
 body.mobile-mode {
   --m-tab-gap: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
   --m-tab-space: calc(56px + var(--m-tab-gap));
+  /* The same, measured from the page's bottom, which runs on under Safari's
+     toolbar: what a screen's own content leaves clear. */
+  --m-tab-under: calc(var(--m-tab-space) + 100lvh - 100svh);
 }
 #m-tab-bar {
-  position: absolute;
+  position: fixed;
   left: 12px;
   right: 12px;
   bottom: var(--m-tab-gap);
@@ -118,7 +123,7 @@ body.mobile-mode {
   z-index: var(--z-fab);
 }
 .m-screen-content {
-  padding-bottom: var(--m-tab-space);
+  padding-bottom: var(--m-tab-under);
 }
 
 .m-tab-item {
